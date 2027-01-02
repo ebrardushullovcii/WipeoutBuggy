@@ -121,6 +121,8 @@ bash Game/Tools/wait-for.sh -f 'MENU: FAILED,' 'MENU: ALL GOOD,' "$log"
 - **Menu tests play a short list of five waves by default.** What only comes later, like the riders from wave 14, needs `-Waves=Normal`.
 - **A picture of the screen can be painted twice in the same moment.** A sign that makes room for "somebody already stood here in this moment" then makes room for itself, and is missing in the picture. The tutorial's tip did that.
 
+- **Windows refuses names that hide another one.** A local variable with the name of a base class's member (`Owner` in an actor) or of something that came in with `using namespace` compiles in the harness and stops Visual Studio (C4458, C4459). `python3 harness/names.py` finds them in about a second. Run it before you hand over code that was only built in the cloud.
+
 ## Known gaps in the code
 
 Found by reading the code at `e6bdd6e` on 23 December 2026. Nobody ran the game for this, so check before you fix.

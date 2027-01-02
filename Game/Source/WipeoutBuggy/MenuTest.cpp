@@ -80,7 +80,7 @@ void AMenuTest::Begin(const FString& InName)
 	FParse::Value(FCommandLine::Get(), TEXT("MenuTag="), Tag);
 	FString Video, FFmpeg;
 	// The riders' film starts with its wave, not with the title.
-	if (Name != TEXT("riders") && FParse::Value(FCommandLine::Get(), TEXT("MenuVideo="), Video) && FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg)) { Tape.Start(Video, FFmpeg); Sign::FilmTime = 0; }
+	if (Name != TEXT("riders") && Name != TEXT("tideshow") && FParse::Value(FCommandLine::Get(), TEXT("MenuVideo="), Video) && FParse::Value(FCommandLine::Get(), TEXT("FFmpeg="), FFmpeg)) { Tape.Start(Video, FFmpeg); Sign::FilmTime = 0; }
 }
 
 void AMenuTest::Press(const FKey& K)
@@ -96,6 +96,8 @@ void AMenuTest::Fill()
 	const auto Is = [this](EMenu P) { return TFunction<bool()>([this, P] { return Menu->Current() == P; }); };
 	const auto Keys = [this](TArray<FKey> K) { return TFunction<void()>([this, K] { for (const FKey& One : K) Press(One); }); };
 	if (Name == TEXT("departure") || Name == TEXT("departurefilm") || Name == TEXT("departurecopy") || Name == TEXT("garagepairs")) { FillDeparture(); return; }
+	if (Name == TEXT("tideshow")) { FillTideShow(); return; }
+	if (Name.StartsWith(TEXT("tide"))) { FillTide(); return; }
 	if (Name == TEXT("controlcheck") || Name == TEXT("control137")) { FillControlCheck(); return; }
 	if (Name == TEXT("buttons") || Name == TEXT("buttonsload")) { FillButtons(); return; }
 	if (Name == TEXT("screenwalk")) { FillScreenWalk(); return; }
@@ -105,6 +107,11 @@ void AMenuTest::Fill()
 	if (Name == TEXT("presses")) { FillPresses(); return; }
 	if (Name == TEXT("newcomer")) { FillNewcomer(); return; }
 	if (Name == TEXT("gate")) { FillGate(); return; }
+	if (Name == TEXT("auto")) { FillAuto(); return; }
+	if (Name == TEXT("picture")) { FillPicture(); return; }
+	if (Name == TEXT("phonedrive")) { FillPhoneDrive(); return; }
+	if (Name == TEXT("phonetexts")) { FillPhoneTexts(); return; }
+	if (Name == TEXT("phoneedges")) { FillPhoneEdges(); return; }
 	if (Name == TEXT("views")) { FillViews(); return; }
 	if (Name == TEXT("boost")) { FillBoost(); return; }
 	if (Name == TEXT("fire")) { FillFire(); return; }
@@ -119,6 +126,7 @@ void AMenuTest::Fill()
 	if (Name == TEXT("shipcompany")) { FillShipCompany(); return; }
 	if (Name == TEXT("f1")) { FillTune(); return; }
 	if (Name == TEXT("mappage")) { FillMapPage(); return; }
+	if (Name == TEXT("trip")) { FillTrip(); return; }
 	if (Name == TEXT("runaway")) { FillRunaway(); return; }
 	if (Name == TEXT("drivers"))
 	{

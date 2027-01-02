@@ -1,4 +1,5 @@
 #include "RaceScreens.h"
+#include "Misc/CoreDelegates.h"
 #include "FrameCost.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -10,6 +11,8 @@
 #include "Challenges.h"
 #include "GameData.h"
 #include "MapActors.h"
+#include "Fingers.h"
+#include "TouchControls.h"
 #include "MenuScreens.h"
 #include "RaceController.h"
 #include "RaceDirector.h"
@@ -108,7 +111,7 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 			SpeedLines(P);
 			// The player's own HUD size, as in RoundScreens.
 			SRaceScreens* Self = const_cast<SRaceScreens*>(this);
-			const float Full = W, FullH = H, K = FMath::Min(FGameSettings::Live.Hud, FMath::Max(1.f, W * .5f / 779.f));
+			const float Full = W, FullH = H, K = Fingers::Used() ? 1.f : FMath::Min(FGameSettings::Live.Hud, FMath::Max(1.f, W * .5f / 779.f));
 			Self->W = Full / K; Self->H = FullH / K;
 			FPainter Q = P.Group({ 0, 0 }, { W, H }, K, 0.f, { 0, 0 });
 			Q.Thin = K;
@@ -118,7 +121,7 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 			P.Layer = Q.Layer;
 		}
 	}
-	else if (Race->GetDoneAge() > 1.2f) Result(P);
+	else if (Race->GetDoneAge() > 1.2f && !Fingers::Used()) Result(P);
 	if (FShaderPrep::HoldsRace())
 	{
 		// Behind this the graphics card gets ready for the race.
@@ -128,6 +131,22 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	}
 	if (FGameSettings::Live.bFrames && !IsModal())
 		P.Text(FString::FromInt(FMath::RoundToInt(1.f / FMath::Max(FrameTime, .001f))), { W * .5f, H - 34 }, EFont::Black, 22, Cream, EAlign::Center, 3.f);
+	const bool bResult = Race->GetPhase() == ERacePhase::Done && Race->GetDoneAge() > 1.2f, bStopped = Owner.IsValid() && Owner->IsStopped();
+	Sheet = FPhoneSheet();
+	if (Fingers::Used() && (Settings.IsOpen() || bStopped || bResult))
+	{
+		int32 VX = 0, VY = 0; if (Owner.IsValid()) Owner->GetViewportSize(VX, VY);
+		Sheet = FPhoneSheet({ W, H }, VY / 1080.f, Settings.IsOpen() ? 860.f : bStopped ? 820.f : 1000.f, Settings.IsOpen() ? 1660.f : 1400.f);
+		SRaceScreens* Self = const_cast<SRaceScreens*>(this);
+		const FVector2f Full(W, H);
+		FPainter Q = Sheet.Painter(P);
+		Self->W = Sheet.Size.X; Self->H = Sheet.Size.Y;
+		if (Settings.IsOpen()) Settings.Paint(Q, W, H, Dt); else if (bStopped) Pause(Q); else Result(Q);
+		Self->W = Full.X; Self->H = Full.Y;
+		FPhoneSheet::Done();
+		Spots.End();
+		return Q.Layer + 1;
+	}
 	if (Settings.IsOpen()) Settings.Paint(P, W, H, Dt);
 	else if (Owner.IsValid() && Owner->IsStopped()) Pause(P);
 	Spots.End();
@@ -177,6 +196,7 @@ void SRaceScreens::Racing(const FPainter& P) const
 	Edges(P);
 	Count(P);
 	Call(P);
+	DriverNote(P, 390.f, false);
 	Behind(P);
 	WrongWay(P);
 }
@@ -184,16 +204,66 @@ void SRaceScreens::Racing(const FPainter& P) const
 void SRaceScreens::RacingCalm(const FPainter& P) const
 {
 	using ESign = FCalmScreen;
-	const float K = FCalmScreen::Size;
+	const bool bTouch = Fingers::Drive();
+	const FMargin Safe = Fingers::Safe();
+	int32 Vx = 0, Vy = 0;
+	if (Owner.IsValid()) Owner->GetViewportSize(Vx, Vy);
+	const float K = bTouch ? STouchControls::SignSize : FCalmScreen::Size, Unit = H / FMath::Max(Vy, 1);
 	// As in SRoundScreens::DriveCalm: the whole sheet shrinks into the corner a sign belongs to.
 	const auto On = [&](FVector2f Corner, float Down, float Alpha, TFunctionRef<void(const FPainter&)> Paint, float By)
 	{
 		if (Alpha < .01f) return;
-		FPainter Q = P.Group({ 0.f, Down * By }, { W, H }, By, 0.f, Corner).Faded(Alpha);
+		const FVector2f In((Corner.X == 0.f ? Safe.Left : Corner.X == 1.f ? -Safe.Right * .65f : 0.f) * Unit, (Corner.Y == 1.f ? -Safe.Bottom * .5f : Corner == FVector2f(1.f, 0.f) && bTouch ? 118.f * STouchControls::ButtonSize : 0.f) * (Corner.Y == 1.f ? Unit : 1.f));
+		FPainter Q = P.Group(FVector2f(0.f, Down * By) + In, { W, H }, By, 0.f, Corner).Faded(Alpha);
 		Q.Thin = P.Thin * By;
 		Paint(Q);
 		P.Layer = Q.Layer;
 	};
+	if (bTouch)
+	{
+		// The places are the same as in a round, see RoundPhone.cpp.
+		const auto Put = [&](FVector2f From, FVector2f To, float By, float Alpha, TFunctionRef<void(const FPainter&)> Paint)
+		{
+			FPainter Q = P.Group(To - From * By, { W, H }, By, 0.f, { 0.f, 0.f }).Faded(Alpha);
+			Q.Thin = P.Thin * By;
+			Paint(Q);
+			P.Layer = Q.Layer;
+		};
+		const float Left = FMath::Max(Safe.Left * Unit, 24.f), Top = FMath::Max(Safe.Top * Unit, 10.f), Right = W - FMath::Max(Safe.Right * Unit, 24.f);
+		Put({ 30.f, 28.f }, { Left, Top }, .62f, 1.f, [this](const FPainter& Q) { PlaceSign(Q); });
+		Put({ 26.f, H - 234.f }, { Left + 222.f, Top + 6.f }, .5f, 1.f, [this](const FPainter& Q) { LifeRing(Q); });
+		if (MapSpot != MapNowhere) { const FMapSign M = MapSign(); constexpr float By = .7f; Put(M.At, { Right - 296.f - M.Size.X * By, Top + 2.f }, By, .7f, [this](const FPainter& Q) { TrackSign(Q); }); }
+		if (bPhoneMore)
+		{
+			// Style points beside the life, the last two things that happened under both, and what you just did in the sky.
+			const FString N = FString::FromInt(Race->GetScore());
+			const FVector2f A(Left + 352.f, Top + 14.f);
+			const float Nw = Measure(N, Font(EFont::Black, 42)).X;
+			P.Piece(TEXT("garage-bolt"), A, { 50.f, 46.f });
+			P.Text(N, A + FVector2f(58.f, -4.f), EFont::Black, 42, Cream, EAlign::Left, 5);
+			P.Text(FString::Printf(TEXT("/%d"), Race->StyleMost()), A + FVector2f(62.f + Nw, 11.f), EFont::ExtraBold, 27, Cream, EAlign::Left, 4);
+			P.Text(TEXT("Style"), A + FVector2f(2.f, 46.f), EFont::ExtraBold, 27, Cream, EAlign::Left, 4);
+			float Y = Top + 130.f; int32 Shown = 0;
+			for (const FRaceFeed& F : Race->GetFeed())
+			{
+				if (++Shown > 2) break;
+				const float Tw = Measure(F.Text, Font(EFont::ExtraBold, 27)).X, Vw = F.Worth.IsEmpty() ? 0.f : Measure(F.Worth, Font(EFont::Black, 29)).X + 12.f;
+				const FPainter Q = P.Faded(FMath::Clamp(FMath::Min(F.Age * 8.f, (3.5f - F.Age) * 4.f), 0.f, 1.f));
+				Q.Fill({ Left, Y }, { Tw + Vw + 32.f, 46.f }, Navy.CopyWithNewOpacity(.85f), 12);
+				Q.Text(F.Text, { Left + 16.f, Y + 6.f }, EFont::ExtraBold, 27);
+				if (Vw) Q.Text(F.Worth, { Left + 28.f + Tw, Y + 4.f }, EFont::Black, 29, Mustard);
+				P.Layer = Q.Layer;
+				Y += 52.f;
+			}
+			FString Call = Race->GetCall().ToUpper();
+			if (!Race->IsWrongWay()) PhoneCall(P, { W * .5f, Top + 92.f }, FMath::Min(780.f, W * .38f), Call, Race->GetCallSub(), Race->GetCallAge(), Race->GetCallStay(), FGameSettings::Live.bCalm);
+		}
+		Put({ W * .5f, 0.f }, { W * .5f, 40.f }, .8f, 1.f, [this](const FPainter& Q) { WrongWay(Q); });
+		Edges(P);
+		DriverNote(P, Top + 110.f, true);
+		Count(P);
+		return;
+	}
 	const FVector2f TopLeft(0.f, 0.f), TopRight(1.f, 0.f), LowLeft(0.f, 1.f), LowRight(1.f, 1.f);
 	On(TopLeft, 0.f, Signs.Shown(ESign::Place), [this](const FPainter& Q) { PlaceSign(Q); }, K * .85f);
 	// Top right, one under the other: points, course, and the last two things that happened
@@ -205,18 +275,19 @@ void SRaceScreens::RacingCalm(const FPainter& P) const
 	On(TopRight, 0.f, 1.f, [this, FeedTop](const FPainter& Q) { Feed(Q, W - 30.f, FeedTop, false, 2); }, K);
 
 	On(LowLeft, 0.f, Signs.Shown(ESign::Health), [this](const FPainter& Q) { LifeRing(Q); }, K);
-	On(LowLeft, 0.f, Signs.Shown(ESign::Boost), [this](const FPainter& Q) { BoostBoard(Q); }, K);
+	if (!bTouch) On(LowLeft, 0.f, Signs.Shown(ESign::Boost), [this](const FPainter& Q) { BoostBoard(Q); }, K);
 	On(LowLeft, 0.f, 1.f, [this](const FPainter& Q) { Call(Q); }, K);
 	On({ .5f, 0.f }, 60.f, 1.f, [this](const FPainter& Q) { WrongWay(Q); }, K);
-	On(LowRight, 0.f, Signs.Shown(ESign::Item), [this](const FPainter& Q) { Item(Q); }, K * .9f);
+	if (!bTouch) On(LowRight, 0.f, Signs.Shown(ESign::Item), [this](const FPainter& Q) { Item(Q); }, K * .9f);
 	Edges(P);
+	DriverNote(P, FeedTop, false);
 	Behind(P);
 	Count(P);
 }
 
 void SRaceScreens::Behind(const FPainter& P) const
 {
-	if (BehindFor < 0.f) return;
+	if (BehindFor < 0.f || Fingers::Used()) return;
 	const FKeyName K = FGameSettings::Get().Hint(EAct::Behind);
 	const TCHAR* const What = TEXT("Hold to look behind");
 	constexpr float Px = 34.f;
@@ -228,6 +299,22 @@ void SRaceScreens::Behind(const FPainter& P) const
 	Q.Key(K, A + FVector2f(28, 18));
 	Q.Text(What, A + FVector2f(46 + Kw, 16), EFont::Bold, Px);
 	P.Layer = Q.Layer;
+}
+
+void SRaceScreens::DriverNote(const FPainter& P, float Y, bool bTouch) const
+{
+	if (!Race || Race->GetDriver() != "Kevin" || Race->GetRacePick().IsNone() || !FRaceBonuses::bDrivers) return;
+	const float Age = Race->GetClock() + 3.f;
+	constexpr float Lasts = 4.f;
+	if (Age < 0.f || Age >= Lasts) return;
+	const FString Text = TEXT("Today: ") + FRaceBonuses::DriverText(Race->GetRacePick());
+	const float In = EaseOut(Age / .25f), Out = FMath::Clamp((Lasts - Age) / .25f, 0.f, 1.f), Slide = (1.f - In * Out) * 640.f;
+	const float Px = bTouch ? 30.f : 28.f, FaceSz = bTouch ? 54.f : 72.f, High = bTouch ? 66.f : 88.f;
+	const float TW = Measure(Text, Font(EFont::Bold, Px)).X, Most = 600.f, Fit = FMath::Min(1.f, (Most - FaceSz - 70.f) / FMath::Max(TW, 1.f)), Wide = FaceSz + 70.f + TW * Fit;
+	const FVector2f At = bTouch ? FVector2f((W - Wide) * .5f, Y - Slide * .6f) : FVector2f(W - 30.f - Wide + Slide, Y);
+	P.Plate(EPlate::Navy, At, { Wide, High });
+	P.Image(FChallenges::Icon("Kevin", true), At + FVector2f(22, (High - FaceSz) * .5f), { FaceSz, FaceSz });
+	P.Text(Text, At + FVector2f(FaceSz + 42, (High - Px * 1.25f) * .5f), EFont::Bold, Px * Fit, Cream);
 }
 
 void SRaceScreens::Call(const FPainter& P) const
@@ -274,7 +361,7 @@ SRaceScreens::FMapSign SRaceScreens::MapSign() const
 {
 	const float K = FMath::Clamp(MapSize, .5f, 1.f), Side = 36 * K + 10 * (1 - K);
 	FMapSign M;
-	M.Px = FMath::Max(32 * K, 26.f);
+	M.Px = Fingers::Drive() ? 40.f : FMath::Max(32 * K, 26.f); // a phone shows the whole sign smaller, and this has to stay readable
 	M.Face = FMath::Max(24 * K, 19.f);
 	M.Rival = FMath::Max(14 * K, 12.f);
 	M.Part = FMath::Max(K, .75f);
@@ -350,8 +437,8 @@ void SRaceScreens::TrackSign(const FPainter& P0) const
 	P.Layer += 2;
 	Head(P, *Me, C, M.Face, Ink, 4 * K);
 	const float Left = FMath::Max(FMath::Min(Race->LineFor(*Me), T.Length) - Me->Spot.S, 0.f);
-	P.Text(Left < 140.f ? FString::Printf(TEXT("%d m!"), FMath::CeilToInt(Left)) : FString::Printf(TEXT("%.1f km to go"), Left / 1000.f), { 26 * K, M.TextAt }, EFont::Black, M.Px, Left < 140.f ? Mustard : Cream);
-	if (T.Laps() > 1) P.Text(FString::Printf(TEXT("Lap %d of %d"), Lap, T.Laps()), { M.Size.X - 26 * K, M.TextAt }, EFont::Black, M.Px, Cream, EAlign::Right);
+	P.Text(Left < 140.f ? FString::Printf(TEXT("%d m!"), FMath::CeilToInt(Left)) : FString::Printf(TEXT("%.1f km"), Left / 1000.f) + (Fingers::Drive() && T.Laps() > 1 ? TEXT("") : TEXT(" to go")), { 26 * K, M.TextAt }, EFont::Black, M.Px, Left < 140.f ? Mustard : Cream);
+	if (T.Laps() > 1) P.Text(Fingers::Drive() ? FString::Printf(TEXT("Lap %d/%d"), Lap, T.Laps()) : FString::Printf(TEXT("Lap %d of %d"), Lap, T.Laps()), { M.Size.X - 26 * K, M.TextAt }, EFont::Black, M.Px, Cream, EAlign::Right);
 	P0.Layer = P.Layer;
 }
 
@@ -492,6 +579,7 @@ void SRaceScreens::Edges(const FPainter& P) const
 		List.StableSort([](const FRaceWarning& X, const FRaceWarning& Y) { return X.bRed && !Y.bRed; });
 		if (List.Num() > FCalmScreen::Arrows) List.SetNum(FCalmScreen::Arrows);
 	}
+	TArray<FBox2f> Told; // on a phone: where words stand already
 	for (const FRaceWarning& E : List)
 	{
 		const float Angle = FRotator::ClampAxis(E.Angle);
@@ -510,13 +598,41 @@ void SRaceScreens::Edges(const FPainter& P) const
 		// Straight behind it lies below the car, smaller, and to another place it glides.
 		float Size = Angle == 180.f ? .75f : 1.f, Turn = Angle;
 		{ const FVector2f Place = EdgeGlide.Move({ int32(E.Item), E.Source }, FVector2f(X, Y), Size, Turn, Now); X = Place.X; Y = Place.Y; }
+		// On a phone it's bigger, its words have 11 points, and it keeps off the round corners and every button.
+		const bool bTouch = Fingers::Drive();
+		const float By = K * Size * (bTouch ? 1.35f : 1.f), TagPx = bTouch ? FMath::Max(26.f, 30.f / FMath::Max(By, .2f)) : 26.f;
+		if (bTouch)
+		{
+			int32 Vx = 0, Vy = 0;
+			Owner->GetViewportSize(Vx, Vy);
+			const float Unit = H / FMath::Max(Vy, 1);
+			const FMargin Safe = Fingers::Safe();
+			const float Half = FMath::Max(96.f * By, E.Tag.IsEmpty() ? 0.f : Measure(E.Tag, Font(EFont::Black, TagPx)).X * By * .5f) + 8.f, Tall = 120.f * By;
+			X = FMath::Clamp(X, Safe.Left * Unit + Half, W - Safe.Right * Unit - Half);
+			Y = FMath::Min(Y, H - Safe.Bottom * Unit - Tall);
+			for (const FBox2f& Box : STouchControls::Covered())
+			{
+				const FBox2f There(Box.Min * Unit, Box.Max * Unit);
+				if (Y + Tall < There.Min.Y || Y - Tall > There.Max.Y || X + Half < There.Min.X || X - Half > There.Max.X) continue;
+				X = X > W * .5f ? There.Min.X - Half : There.Max.X + Half; // towards the middle, away from the thumb
+			}
+		}
 		const float Pulse = FGameSettings::Live.bCalm ? 1.f : E.bRed ? 1.f + .07f * FMath::Sin(Now * 14.0) : 1.f;
-		const FPainter Q = P.Group({ X, Y }, { 0, 0 }, K * Size);
+		const FPainter Q = P.Group({ X, Y }, { 0, 0 }, By);
 		const FVector2f C(0, 0);
 		Q.Piece(E.bRed ? TEXT("edge-hit") : TEXT("edge-warn"), C - FVector2f(89, 89) * Pulse, FVector2f(178, 178) * Pulse, FLinearColor::White, Turn);
 		if (E.Racer >= 0) Q.Image(Face(*Race, Race->GetRacers()[E.Racer]), C - FVector2f(37, 37), { 74, 74 });
 		else Q.Image(ItemPicture(E.Item), C - FVector2f(39, 41), { 78, 78 });
-		if (!E.Tag.IsEmpty()) Q.Text(E.Tag, C + FVector2f(0, Angle > 120 && Angle < 240 ? -116 : 66), EFont::Black, 26, Cream, EAlign::Center, 4);
+		bool bSays = !E.Tag.IsEmpty();
+		if (bSays && bTouch)
+		{
+			// Two right behind you would write over each other. One of them says it, and both show their faces.
+			const float Wide = Measure(E.Tag, Font(EFont::Black, TagPx)).X * By * .5f + 6.f, Mid = Y + (Angle > 120 && Angle < 240 ? -100.f : 80.f) * By;
+			const FBox2f Here(FVector2f(X - Wide, Mid - 20.f), FVector2f(X + Wide, Mid + 20.f));
+			bSays = !Told.ContainsByPredicate([&Here](const FBox2f& Other) { return Other.Intersect(Here); });
+			if (bSays) Told.Add(Here);
+		}
+		if (bSays) Q.Text(E.Tag, C + FVector2f(0, Angle > 120 && Angle < 240 ? -116 - (TagPx - 26.f) * 1.2f : 66), EFont::Black, TagPx, Cream, EAlign::Center, 4);
 		P.Layer = Q.Layer;
 	}
 }
@@ -556,7 +672,7 @@ void SRaceScreens::Pause(const FPainter& P) const
 	P.Rope(W * .5f - 150, 40); P.Rope(W * .5f + 140, 40);
 	P.Plate(EPlate::Navy, { W * .5f - 330, 40 }, { 660, 156 });
 	P.Text(TEXT("TIME OUT!"), { W * .5f, 58 }, EFont::Sign, 52, Mustard, EAlign::Center);
-	P.Text(Owner.IsValid() && Owner->LostPad() ? FString(TEXT("Gamepad lost. Reconnect or use the keyboard.")) : Race->GetRacers().Num() == 8 ? FString(TEXT("Seven surfers are revving politely")) : Race->GetRacers().Num() < 2 ? FString(TEXT("The bedsheet is waiting too")) : Race->GetRacers().Num() == 2 ? Race->GetRacers()[0].Row.Title + TEXT(" is checking their hair") : FString(TEXT("The surfers are revving politely")), { W * .5f, 134 }, EFont::Bold, 28, Cream, EAlign::Center);
+	P.Text(Owner.IsValid() && Owner->LostPad() ? FString(Fingers::Has() ? TEXT("Gamepad lost. Your fingers can drive too.") : TEXT("Gamepad lost. Reconnect or use the keyboard.")) : Race->GetRacers().Num() == 8 ? FString(TEXT("Seven surfers are revving politely")) : Race->GetRacers().Num() < 2 ? FString(TEXT("The bedsheet is waiting too")) : Race->GetRacers().Num() == 2 ? Race->GetRacers()[0].Row.Title + TEXT(" is checking their hair") : FString(TEXT("The surfers are revving politely")), { W * .5f, 134 }, EFont::Bold, 28, Cream, EAlign::Center);
 	SRaceScreens* Self = const_cast<SRaceScreens*>(this);
 	ARaceController* C = Owner.Get();
 	struct FButton { FName Id; const TCHAR* Text; EPlate Kind; TFunction<void()> Act; };
@@ -572,17 +688,26 @@ void SRaceScreens::Pause(const FPainter& P) const
 		Buttons = { { "Resume", TEXT("Cancel"), EPlate::Mustard, [Self] { Self->PausePage(EAsk::Nothing); } }, bLeave ? FButton{ "Leave", FRaceClub::IsOn() ? TEXT("Back to the club") : TEXT("Back to maps"), EPlate::Red, [C] { C->Leave(); } } : FButton{ "Leave", TEXT("Race again"), EPlate::Red, [C] { C->Again(); } } };
 	}
 	else Buttons = { { "Resume", TEXT("Keep racing"), EPlate::Mustard, [C] { C->Stop(false); } }, { "Settings", TEXT("Settings"), EPlate::Navy, [Self, C] { Self->Settings.Open(C); } }, { "Again", TEXT("Race again"), EPlate::Teal, [Self] { Self->PausePage(EAsk::Again); } }, { "Leave", TEXT("Leave race"), EPlate::Navy, [Self] { Self->PausePage(EAsk::Leave); } } };
-	float Y = bAsk ? 538.f : 280.f;
+	const bool bTouch = Fingers::Used();
+	float Y = bAsk ? 538.f : bTouch ? 230.f : 280.f;
 	for (const FButton& B : Buttons)
 	{
-		const FVector2f At(W * .5f - 260, Y), Size(520, 100);
+		const FVector2f At(W * .5f - 260, Y), Size(520, bTouch ? 112 : 100);
 		if (Spots.Is(B.Id)) P.FocusRing(At, Size);
 		P.Plate(B.Kind, At, Size);
 		P.Text(B.Text, At + FVector2f(260, 27), EFont::Sign, 38, B.Kind == EPlate::Mustard ? Ink : Cream, EAlign::Center);
 		Spots.Add({ B.Id, At, Size, B.Act });
 		Y += 128;
 	}
-	if (!bAsk) Controls(P, { W * .5f + 310, 240 }, .9f);
+	if (!bAsk && !bTouch) Controls(P, { W * .5f + 310, 240 }, .9f);
+	if (!bAsk && bTouch)
+	{
+		const FVector2f At(W - 214, 14), Size(200, 92);
+		if (Spots.Is("F1")) P.FocusRing(At, Size);
+		P.Plate(EPlate::Teal, At, Size);
+		P.Text(TEXT("F1 menu"), At + FVector2f(100, 24), EFont::Sign, 32, Cream, EAlign::Center);
+		Spots.Add({ "F1", At, Size, [C] { Fingers::OpenF1(C); } });
+	}
 }
 
 /** How to race, with the player's own keys. As big as art/screens/controls-sign.html, which used to be here as a picture and only knew the first ones. */
@@ -649,7 +774,7 @@ void SRaceScreens::Result(const FPainter& P) const
 	const TArray<int32>& Order = Race->GetFinal();
 	const int32 Place = FMath::Clamp(Order.Find(Me->Id) + 1, 1, 8);
 	const bool bWon = Place == 1 && Me->bFinished;
-	for (int32 i = 0; i < 12; ++i) P.Fill({ W * (.4f + .05f * i), 0 }, { W * .05f + 1, H }, Hex(0x0E1B28, .03f * i * FMath::Min(T * 3.f, 1.f)));
+	for (int32 i = 0; i < 12; ++i) P.Fill({ W * (.4f + .05f * i), -SheetRim.Top }, { W * .05f + 1 + (i == 11 ? SheetRim.Right : 0.f), H + SheetRim.Top + SheetRim.Bottom }, Hex(0x0E1B28, .03f * i * FMath::Min(T * 3.f, 1.f)));
 	float Y, An; Drop(T / .75f, Y, An);
 	const FVector2f Base(W - 70 - 860, 64);
 	const FPainter S = P.Group(Base + FVector2f(0, Y), { 860, 850 }, 1, An, { .5f, -.25f });
@@ -743,6 +868,7 @@ void SRaceScreens::Step(FVector2f D) { if (Settings.IsOpen()) { Settings.Step(D)
 
 void SRaceScreens::MouseMoved(FVector2f At)
 {
+	At = Sheet.Point(At);
 	MouseAt = At;
 	if (Settings.IsOpen()) { Settings.MouseMoved(At); return; }
 	const FName Was = Spots.Current;
@@ -760,4 +886,21 @@ bool SRaceScreens::Press(const FKey& K)
 	// The result: back to the menus, like after a round
 	if (Owner.IsValid() && !Owner->IsStopped() && IsModal() && (K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right)) { Owner->Leave(); return true; }
 	return false;
+}
+
+void SRaceScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
+{
+	if (!Owner.IsValid()) return;
+	if (Type == ETouchType::Began) { FingerFrom = Pixels; bFingerMoved = false; }
+	int32 X = 0, Y = 0; Owner->GetViewportSize(X, Y);
+	bFingerMoved |= FVector2f::Distance(Pixels, FingerFrom) > Y * .02f;
+	MouseMoved(Pixels * (1080.f / FMath::Max(Y, 1)));
+	if (Settings.IsOpen())
+	{
+		// Nothing scrolls there, so a press counts at once and sliders follow the finger.
+		if (Type == ETouchType::Began) SettingsInput(EKeys::LeftMouseButton, IE_Pressed); else if (Type == ETouchType::Ended) SettingsInput(EKeys::LeftMouseButton, IE_Released);
+		bFingerMoved = true; // the page behind it must not hear the rest of this finger
+		return;
+	}
+	if (Type == ETouchType::Ended && !bFingerMoved) { if (Spots.Hover(MouseAt)) Fingers::Tick(); if (!SettingsInput(EKeys::LeftMouseButton, IE_Pressed)) Click(); SettingsInput(EKeys::LeftMouseButton, IE_Released); }
 }

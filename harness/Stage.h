@@ -16,6 +16,5 @@ struct FStage
 	static bool Above(const std::string& File, double Metre);
 	static UWorld* World;
 	/** Set when the game asks to quit. */
-	static bool bQuit; static int32 QuitCode;
-	/** The level the game asked for when it ended. */ static inline FName Wanted;
+	/** The level the game asked for when it ended. */ static FName Wanted; static bool bQuit; static int32 QuitCode;
 };

@@ -159,6 +159,8 @@ public:
 	bool HasSetup() const { return bSetup; }
 	/** A defense opened from a report can use its own XP and loot, but cannot change the player's collection. */
 	bool FromMoment() const { return Setup.bFromMoment; }
+	/** The tower defense mode borrows a round's crowd, towers, tank and effects to show its own game. Set before it begins to play: then nothing here starts, counts or ticks by itself, and ATideCrew says who stands where. */
+	bool bStage = false;
 	/** Goes up with every new round. */
 	int32 Serial = 0;
 	FName MapName() const;
@@ -214,7 +216,7 @@ public:
 	static inline float StarXpFor = -1.f;
 	float StarXp() const { return StarXpFor >= 0.f ? StarXpFor : DifficultyInfo().StarXp; }
 	static inline float CarLastsFor = -1.f;
-	float CarLasts() const { return CarLastsFor >= 0.f ? CarLastsFor : DifficultyInfo().CarLasts; }
+	virtual float CarLasts() const { return CarLastsFor >= 0.f ? CarLastsFor : DifficultyInfo().CarLasts; }
 	/** How many may stand in 10 metres of a road before the next group goes somewhere else or waits on the ship. 0 is no limit. */
 	static inline float LandingTry = -1.f, LandNearTry = -1.f, RideInTry = -1.f, RideEarlyTry = -1.f, RideOffTry = -1.f, TankHitsTry = -1.f, ToughTry = -1.f;
 	static float Try(float F1, FName Name) { return F1 >= 0.f ? F1 : FGameData::Get().Rule(Name); }
@@ -293,6 +295,21 @@ public:
 	void Splash(const FVector& At, float Size);
 	/** XP that came in from so many stars. Less than a whole XP waits in the bank. */
 	void TakeStars(float Worth, int32 Count);
+	/** A star has reached the car. */
+	/** A mode can make a weapon hit somebody harder, and answer to every hit. An ordinary round does neither. */
+	/** So many cm around the car the effects of weapons stay calm. 0: they look the same everywhere. */
+	virtual float CalmAround() const { return 0.f; }
+	virtual float CalmLeast() const { return 1.f; }
+	/** Road Trip: how much of the picture one thing of the player's may fill. 0: no limit. */
+	virtual float MostOfView() const { return 0.f; }
+	/** Road Trip: the boss gets this share of the shots that could go at anybody, when he's in reach. */
+	virtual float BossFirst() const { return 0.f; }
+	/** Road Trip: how far a weapon that picks its target sees, in cm. Farther when a boss is in front of the car. */
+	virtual float ReachOf(FName Pattern, float Reach) const { return Reach; }
+	virtual float WeaponMore(const FSurfer& S, FName Weapon) const { return 1.f; }
+	virtual void WeaponHit(FSurfer& S, FName Weapon, float Damage) {}
+	virtual void WentDown(const FSurfer& S, const FDamageFrom& From) {}
+	virtual void HearStar() { Noise2D("XpPickup"); }
 	void DropXp(const FVector& At, float Worth) { Drops.Add({ At, Worth, 0.f, -1.f, At }); }
 	/** This many surfers land at one of the open places, like in a wave. */
 	void LandSurfers(int32 Count);
@@ -323,14 +340,18 @@ public:
 	// ---- called by surfers and towers
 	void SurferHurt(FSurfer& S, float Real, const FDamageFrom& From);
 	void SurferBeaten(FSurfer& S, const FDamageFrom& From);
+	/** The splash and the sound of it. */
+	void ShowBeaten(FSurfer& S, int32 Boxes);
 	/** bCrowd is for the surfers who stand at the tank and hit it: together they take no more in a second than TankLasts allows. */
 	void HurtTank(float Damage, const FVector& From, const FString& By = TEXT("Other"), bool bCrowd = false);
 	void HurtTower(int32 Index, float Damage);
 	/** One hit from an enemy. However hard it is, it never takes more than TowerHitMost of the tower's full health, so there's time to come and help. */
 	void SwingAtTower(int32 Index, float Damage);
 	void SwingAtCar(FSurfer& S);
+	/** Where somebody flies who was rammed and is still standing. V is the car's speed, Out points from the car to him. */
+	virtual FVector RamThrow(const FVector2f& V, const FVector2f& Out) const { return FVector(V.X * 0.75f + Out.X * 260.f, V.Y * 0.75f + Out.Y * 260.f, 380.f); }
 	/** Who is only for those who hit the car themselves, so the cactus hug can prick them. */
-	void HurtCar(float Damage, const FString& By = TEXT("Other"), const FSurfer* Who = nullptr);
+	virtual void HurtCar(float Damage, const FString& By = TEXT("Other"), const FSurfer* Who = nullptr);
 	void Roll(const FRollingWave& W) { Waters.Add(W); }
 	void Jet(const FVector& From, const FVector& To, bool bHot);
 	void IceBurst(const FVector& At, float RadiusMetres);
@@ -400,6 +421,10 @@ public:
 	const FRandomStream& Luck() const { return Dice; }
 	ERoundPhase GetPhase() const { return Phase; }
 	bool IsBuilding() const { return bBuilding; }
+	/** Whose music and background play, for a mode without a map of its own. None is this map's. */
+	virtual FName SoundPlace() const { return NAME_None; }
+	/** Which of that place's two songs: even numbers get the second one. */
+	virtual int32 SongTurn() const { return WaveNow; }
 	bool IsOver() const { return Phase == ERoundPhase::Won || Phase == ERoundPhase::Lost; }
 	int32 Wave() const { return WaveNow; }
 	int32 WaveCount() const { return UsualWaves; }
@@ -459,8 +484,30 @@ public:
 	bool bQuiet = false;
 
 private:
+	friend class ARoadTrip;
+	friend struct FTripFoes;
+	friend struct FTripMeta;
+	friend struct FTripJourney;
+	friend struct FTripJobs;
+	friend struct FTripStunts;
+	friend struct FTripSets;
+	friend struct FTripSpecial;
+	friend struct FTripMoney;
+	friend struct FTripSave;
+	friend struct FTripPages;
+	friend struct FTripLadders;
+	friend struct FTripDriverRanks;
+	friend struct FTripDares;
+	friend struct FTripDaily;
+	friend struct FTripDetours;
+	friend struct FTripLaps;
+	friend struct FTripSecrets;
+	friend struct FTripDeals;
+	friend struct FTripCurios;
+	friend struct FTripCurios2;
 	friend struct FBuildUndo;
 	friend class AEndless; // sells and moves towers
+	friend class ATideCrew; // the stage of the tower defense mode
 	friend class FRoundSave;
 	friend class FDustin; // sucks in all stars at once
 	/** The list of waves this round uses, however the switch in F1 stands now. */
@@ -530,7 +577,10 @@ private:
 	FName Difficulty = "Medium";
 	ERoundPhase Phase = ERoundPhase::Ready;
 	bool bBuilding = false, bWrecked = false, bMenu = false, bLooting = false;
+	bool bSurprisesPrepared = false;
 	uint32 BuildVisit = 0;
+	int32 PausedDrawFrames = 0, LastPausedSerial = -1;
+	bool bLastPausedBuilding = false;
 	float Waiting = 0;
 	void Hold(bool bWas);
 	int32 WaveNow = 0, WaveSize = 0, RoundSeed = 1, CarStage = 1;
@@ -555,5 +605,6 @@ private:
 	TArray<FJet> Jets;
 	struct FSnowRow { FVector At, Side; float Time, Seconds; float Yaw; };
 	TArray<FSnowRow> Snow;
+	TArray<struct FSurfer*> DriveScratch;
 	FRandomStream Dice;
 };

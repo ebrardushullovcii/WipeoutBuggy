@@ -1,0 +1,44 @@
+Name,Title,Land,From,To,Mix,Crowd,Rate,Events
+Locals,Local surfers,Any,0,0,Surfer 6|SmallSurfer 4,1,1,Row 7|Thief 15|Elite 30|Wall 44
+GoosePatrol,Goose patrol,Any,1,3,Surfer 7|SmallSurfer 3|CarHunter 1,1,1,Stampede 8|Packs 24|Comber 33|Stampede 45
+HoldingHands,Holding hands,Any,1,5,Surfer 8|SmallSurfer 3|SurferNoodles 1,1,1,Link 6|Elite 18|Link 30|Ring 45
+FreeRides,Hitchhikers,Any,2,8,Surfer 6|SmallSurfer 4|Hitchhiker 1|SurferNoodles 1,1,1,Row 8|Thief 20|Ring 34|Hitchers 44
+FruitDay,Fruit day,Any,3,12,Surfer 7|SmallSurfer 2|MelonDad .5|SurferNoodles 2,.9,.9,Dads 6|Elite 20|Link 34|Dads 45
+SchoolTrip,School trip,Any,4,19,SmallSurfer 12|WorriedMum .3|Surfer 1,1.7,2,Comber 12|Ring 25|Flood 40
+TireSale,Tire sale,Any,4,14,Surfer 7|SurferNoodles 2|TireRoller .5|RubberSurfer 1,.9,.9,Rollers 6|Elite 18|Rollers 28|Wall 44
+ThiefDay,Thieves' day out,Any,5,19,Surfer 7|SmallSurfer 5|Sneak 1,1,1,Thief 4|Boxes 15|Thief 24|Elite 34|Thief 45
+RushHour,Rush hour,Any,6,19,CarHunter 3|Surfer 5|SurferNoodles 2,1,1.2,Stampede 5|Stampede 17|Thief 26|Stampede 38|Stampede 48
+KiteFestival,Kite festival,Any,6,16,Surfer 6|KiteSurfer 1|SurferNoodles 3|SmallSurfer 2,.9,1,Kites 6|Elite 20|Link 32|Kites 44
+MovingDay,Cardboard boxes,Any,6,17,Surfer 6|Sneak 2|SurferNoodles 2|CrowdCarrier .15,1,1,Boxes 5|Comber 18|Boxes 28|Elite 38|Packs 47
+BullRun,Bull run,Any,8,19,Surfer 6|TowerBreaker .6|SurferNoodles 3|CarHunter 1,.9,1,Bulls 6|Ring 20|Elite 30|Bulls 42
+HumanMaze,Human maze,Any,8,19,Surfer 8|SurferNoodles 3|SmallSurfer 3,1,1,Wall 4|Link 14|Wall 24|Ring 34|Link 45
+EliteNight,Celebrity guests,Any,9,19,Surfer 7|SmallSurfer 4|SurferNoodles 2,.8,.9,Elite 4|Elite 15|Elite 26|Elite 37|Thief 47
+KitchenParty,Kitchen party,Any,10,19,SurferKitchen .7|SurferNoodles 4|Surfer 6|WorriedMum .3,.9,1,Link 6|Elite 18|Link 30|Ring 44
+FamilyDay,Family outing,Any,11,19,SmallSurfer 9|MelonDad .5|WorriedMum .5|Surfer 3,1.3,1.5,Dads 5|Flood 18|Elite 30|Dads 40
+HeavyTraffic,Heavy traffic,Any,12,19,Surfer 6|SurferNoodles 3|TireRoller .5|CrowdCarrier .2|TowerBreaker .4,.9,1,Rollers 5|Bulls 18|Elite 30|Rollers 40
+GooseStorm,Geese and kites,Any,13,19,CarHunter 2|KiteSurfer .7|Surfer 6|SmallSurfer 4,1,1.1,Stampede 5|Kites 17|Stampede 30|Comber 40|Stampede 48
+Everybody,Everybody at once,Any,16,19,Surfer 5|SurferNoodles 4|CarHunter 2|SurferKitchen .5|MelonDad .3|TireRoller .3|KiteSurfer .3|TowerBreaker .3,1.1,1.2,Stampede 5|Link 14|Elite 22|Rollers 30|Ring 38|Kites 47
+LowTide,Low tide,Coast,0,19,Surfer 7|SmallSurfer 4|CarHunter 1,1,1,BigWaves 8|Thief 22|Elite 32|Stampede 44
+SurfSchool,Surf school,Coast,1,19,SmallSurfer 10|WorriedMum .3|Surfer 4,1.4,1.5,Flood 5|BigWaves 18|Elite 32|BigWaves 42
+BeachGames,Beach games,Coast,3,19,Surfer 7|RubberSurfer 2|MelonDad .5|KiteSurfer .5,1,1,Dads 5|BigWaves 15|Link 27|Elite 36|BigWaves 44
+ShiftChange,Shift change,Dam,0,19,Surfer 8|SurferNoodles 1|RubberSurfer 1,1,1,OpenGates 8|Packs 22|Elite 32|OpenGates 42
+LeakyWall,A leak in the wall,Dam,2,19,Surfer 6|RubberSurfer 3|TireRoller .4,1,1,Rollers 5|OpenGates 14|Thief 28|OpenGates 38|Wall 50
+InnerTubes,Inner tubes,Dam,4,19,RubberSurfer 7|TireRoller .7|SmallSurfer 3,.9,1,Rollers 5|Elite 16|OpenGates 24|Rollers 36|OpenGates 44
+GoldRush,Gold rush,Redwater,0,19,Surfer 7|SmallSurfer 3|Beachcomber .5,1,1,Thief 5|Rockfall 14|Comber 26|Elite 34|Rockfall 44
+CattleDrive,Cattle drive,Redwater,2,19,CarHunter 3|Surfer 6|TowerBreaker .3,1,1,Stampede 5|Stampede 16|Rockfall 26|Bulls 38|Stampede 48
+HighNoon,High noon,Redwater,4,19,Surfer 7|MelonDad .5|TowerBreaker .5|SurferNoodles 2,.9,1,Ring 5|Rockfall 17|Elite 28|Bulls 36|Rockfall 45
+AllAboard,All aboard,Ship,0,19,Surfer 7|SmallSurfer 3|Hitchhiker 1,1,1,Broadside 8|Hitchers 20|Elite 32|Broadside 43
+Buffet,The buffet is open,Ship,2,19,Surfer 6|MelonDad .7|SmallSurfer 4,1.1,1.1,Dads 5|Broadside 16|Flood 28|Dads 38|Broadside 46
+Mutiny,Mutiny,Ship,4,19,Surfer 7|SurferNoodles 3|CrowdCarrier .2|Sneak 1,1,1,Broadside 5|Link 17|Boxes 27|Broadside 36|Elite 46
+HarvestFair,Harvest fair,Corn,0,19,Surfer 7|CarHunter 1|SmallSurfer 3,1,1,Popcorn 8|Stampede 20|Elite 31|Popcorn 42
+HaySeason,Hay season,Corn,2,19,Surfer 6|TireRoller .6|SurferNoodles 1,1,1,Rollers 5|Popcorn 15|Rollers 27|Elite 36|Popcorn 46
+LostInCorn,Lost in the corn,Corn,4,19,Surfer 7|Sneak 1|CarHunter 2,1,1,Boxes 5|Ring 16|Popcorn 27|Stampede 38|Popcorn 46
+CheckIn,Check-in is closing,Airport,0,19,Surfer 7|SmallSurfer 4|Sneak .5,1.1,1.1,Landing 8|Thief 22|Elite 32|Landing 43
+LostLuggage,Lost luggage,Airport,2,19,Surfer 6|Sneak 2|CrowdCarrier .2,1,1,Boxes 5|Landing 15|Boxes 28|Elite 37|Landing 46
+Overbooked,Overbooked,Airport,4,19,Surfer 7|WorriedMum .3|SmallSurfer 5|SurferNoodles 1,1.4,1.4,Packs 5|Landing 14|Flood 27|Packs 37|Landing 45
+SkiSchool,Ski school,Ski,0,19,SmallSurfer 7|Surfer 5|WorriedMum .2,1.2,1.2,Avalanche 9|Flood 24|Elite 34|Avalanche 44
+DownhillRace,Downhill race,Ski,2,19,CarHunter 2|Surfer 7|KiteSurfer .5,1,1,Stampede 5|Avalanche 15|Kites 28|Stampede 36|Avalanche 46
+ApresSki,After-ski party,Ski,4,19,Surfer 7|SurferKitchen .3|SurferNoodles 2|MelonDad .4,1,1,Link 5|Avalanche 16|Elite 29|Ring 37|Avalanche 47
+SmallSteps,One small step,Moon,0,19,SmallSurfer 7|Surfer 5,1.2,1.2,Meteors 8|Row 20|Elite 31|Meteors 42
+CheeseThieves,Cheese thieves,Moon,2,19,Surfer 7|Beachcomber .5|Sneak 1,1,1,Thief 5|Meteors 14|Comber 26|Thief 36|Meteors 44
+LostInSpace,Lost in space,Moon,4,19,Surfer 7|KiteSurfer 1|RubberSurfer 2,1,1,Kites 5|Meteors 16|Ring 28|Elite 37|Meteors 46

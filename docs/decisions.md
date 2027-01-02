@@ -6,7 +6,7 @@ What's decided about the game, and what's still open. Read this before you chang
 
 **When something new is decided,** add it here with its date, and replace the old line instead of keeping both. Keep the owner's decisions apart from the ones agents made.
 
-*Last updated: 31 December 2026, with the rule that what is in the game starts on and removing dead F1 switches. Before that, 30 December 2026, with later maps getting harder, sliding round towers and faster, longer races. Before that, 29 December 2026, with breaking waves, smaller weapon effects and edge arrows. Before that, 28 December 2026, with the next wave, path symbols, side-by-side upgrades, tower positions, sales and two goals. Before that, 27 December 2026, with how hard the game is, the island build view, the tutorial, and fixed prices and goals for towers. Before that: 26 December, 13:42 UTC, with what the five newer maps get, and about 04:30 UTC, with the two trucks and F1 in the friends' copy, 25 December, about 17:00 UTC, with what we're working toward, and 01:11 UTC, with five small rules from the bug hunt, and 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
+*Last updated: 31 December 2026, with the rule that what is in the game starts on and removing dead F1 switches. Before that, 30 December 2026, with other game modes, Road Trip, later maps getting harder, sliding round towers and faster, longer races. Before that, 29 December 2026, with breaking waves, smaller weapon effects and edge arrows. Before that, 28 December 2026, with the next wave, path symbols, side-by-side upgrades, tower positions, sales and two goals. Before that, 27 December 2026, with how hard the game is, the island build view, the tutorial, and fixed prices and goals for towers. Before that: 26 December, 13:42 UTC, with what the five newer maps get, and about 04:30 UTC, with the two trucks and F1 in the friends' copy, 25 December, about 17:00 UTC, with what we're working toward, and 01:11 UTC, with five small rules from the bug hunt, and 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
 
 ## Decided by the owner
 
@@ -16,6 +16,13 @@ What's decided about the game, and what's still open. Read this before you chang
 - **Removed right away:** old-way toggles and code (pre-version-13 chest spots, new car's old weak boost, borrowed music and old-song switches, old tower-square stones, Bumper car wall-bounce off rivals, missed-plane race payouts, gapped fire trail, old whale drop and old Tsunami Flos, old camera rise for bosses/crowds, pre-balancing numbers toggle, old edge arrows and big middle wave signs, old ground-cut jets and rear wheel dust, old hardcoded weapon cadences and overwritten octopus slaps, old downgrade-able tower stats and float round clock, old placeholder crown/ice pop/bare wave foot/coloured link wires, still-title switch), measured-unhelpful off experiments (`ShipThingsRest`, `TowerShadowRate`, `ViewTowerTwisters`, `SharedHeights`), and eleven decided-out off features (surfer walk trails while building, Norbert's arrow following the car, surfers turning towards the car with the zeroed rules in `data/rules.csv`, wall-free front wheels, Max Volume stacking boosts, Big Phony one-bag map cap, towers seeing hidden Cardboard Sneaks, Hitchhiker hiding the road, Tank Topps forever teammate, races counting against the first-hour reveal cap, and Ski valley sledding only on the six slopes). Saved `DrivingTune.json` entries for removed lines are ignored quietly.
 - **Switched on:** the edge arrow pointing to the runaway chest while it runs (`RunawayArrow`, verified by `-MenuTest=runaway` and harness surprise tests).
 - **Pending one PC measurement (`Game/Tools/measure_off_switches.py`):** the unmeasured speed/look experiments and the three shadow switches (`BoardingPlaneShadow`, `DropShadows`, `LightShadowContact` — kept on if they look better and cost under 0.3 ms, otherwise removed).
+
+### Other game modes · 30 December 2026, 22:15
+
+- **They are part of the same game,** like Arena or TFT in League of Legends: they play very differently and may look different, but with the same engine, assets and quality. No shortcuts and no simplified versions.
+- **Tower defense is seen from above in the real 3D world,** with the game's own towers, surfers, plants, water and light. The flat board he saw first was ugly.
+- **Both modes become full modes** (1 January 2027), with their own mechanics, maps and content like the main game, and no small versions in between. The new look of tower defense's first island is right, and he judges the whole mode once it is polished and balanced.
+- **A version for the browser is fine for trying things quickly.** In the end everything belongs in the game.
 
 ### Later maps get a bit harder · 30 December 2026
 
@@ -33,6 +40,19 @@ What's decided about the game, and what's still open. Read this before you chang
 - **Use the 15° setting in rounds.** When the car hits a tower, tree or wall nearly head-on, the steering chooses which way to slide. At a wider angle the car keeps going along it. In races the steering still chooses at every angle.
 - **The agents kept the existing F1 setting** on Driving. Saved angles still apply to rounds, and 90° restores the earlier handling.
 - In ten Easy rounds each, the Shopping cart on Moon Beach went from two wins to ten and the Stretch limo in Redwater from six to nine. With the earlier setting the simulated driver sometimes circled its own tower for minutes.
+
+### Road Trip, the survivor mode · 30 December 2026
+
+- **It is a mode of the same 3D game, like Arena or URF in League of Legends:** the same engine, car, models and quality, only another way to play. Where it differs from the rounds for no reason, the rounds are right. The browser version is only for quick tries.
+- **No base and no towers.** Only the car, on land that never ends and is different on every trip.
+- **You win after about 20 minutes.** It was 12 minutes at first, which he found too short.
+- **Endless after that, whenever the player wants it.** It keeps getting harder, so no car lasts forever.
+- **Between trips you can buy better cars and small upgrades,** like in Vampire Survivors. Cards, weapons and levels from a trip don't carry over.
+- **The agents chose** six bosses with the king last, one more lasting danger for every minute after the win, all prices, and the challenges that open cars, drivers and first weapons for free.
+- **Full modes, not small versions** (1 January): with their own mechanics, maps and content, like the main game.
+- **The agents chose** (1 January) the nine routes with their rules, two exits after every boss, the jobs, easy, medium, hard and wipeout, and that a trip you leave waits for you. On medium an average driver without anything from the shop should win about half of the trips.
+- **Much more to do and earn outside the trips** (2 January). It comes before other work on the mode. What somebody has already opened or bought stays theirs.
+- **The agents chose** (2 January) the small pool at the start, 157 more challenges, and a shop three times as big with things that change a trip and three things without an end.
 
 ### Faster and longer races · 30 December 2026
 

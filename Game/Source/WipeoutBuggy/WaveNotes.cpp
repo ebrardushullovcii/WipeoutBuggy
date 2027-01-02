@@ -4,6 +4,7 @@
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
+#include "Fingers.h"
 #include "FlyerFacts.h"
 #include "GameData.h"
 #include "GameSettings.h"
@@ -121,7 +122,7 @@ bool SRoundScreens::FillNote(ENote Kind, FNote& N) const
 bool SRoundScreens::PickNote(FNote& N) const
 {
 	const FWaveInfo* Info = Round->WaveInfo();
-	if (!Info || Round->IsOver() || (bHelp && HelpFade > 0.f)) return false; // the keys have the corner for themselves
+	if (!Info || Round->IsOver() || (bHelp && HelpFade > 0.f && !Fingers::Used())) return false; // the keys have the corner for themselves
 	if (Now < DemoUntil && FillNote(ENote(Demo), N)) { N.Left = float(DemoUntil - Now); return true; }
 	if (FFlyerFacts::bShowNow) { FFlyerFacts::bShowNow = false; FFlyerFacts::ShowUntil = Now + 8.; }
 	if (Now < FFlyerFacts::ShowUntil && FillNote(ENote::Flyers, N)) { N.Left = float(FFlyerFacts::ShowUntil - Now); return true; }
@@ -172,6 +173,11 @@ float SRoundScreens::Notes(const FPainter& P, float Top) const
 	NoteLow = 0.f;
 	FNote N;
 	if (!PickNote(N)) { NoteSeen = FString(); return 0.f; }
+	return PaintNote(P, Top, N);
+}
+
+float SRoundScreens::PaintNote(const FPainter& P, float Top, const FNote& N) const
+{
 	const FString Id = FString::FromInt(int32(N.Kind)) + N.Title;
 	if (Id != NoteSeen) { NoteSeen = Id; NoteAt = Now; }
 	// Small, but never too small to read: 14 real pixels for the words, on small screens too.
@@ -197,12 +203,13 @@ float SRoundScreens::Notes(const FPainter& P, float Top) const
 	const float TextX = bPicture ? 98.f : 24.f, Room = Wide - TextX - 24.f;
 	const float Words = N.Text.IsEmpty() ? 0.f : P.Faded(0.f).Wrapped(N.Text, { 0, 0 }, Room, EFont::Bold, WordPx, Cream, 1.1f);
 	const float Row = N.Coming.Num() ? 60.f : 0.f, High = FMath::Max(16.f + 42.f + Words + Row + (N.bStripes ? 24.f : 14.f), bPicture ? 92.f : 0.f);
+	const bool bAlone = Words <= 0.f && Row <= 0.f; // a title by itself stands in the middle
 	Q.Plate(N.Plate, At, { Wide, High });
 	const FVector2f Mid = At + FVector2f(54.f, FMath::Min(High * .5f, 58.f));
 	if (N.bKite) FFlyerFacts::Kite(Q, Mid - FVector2f(0, 4), 36.f);
 	else if (N.bStar) { Q.Circle(Mid, 30.f, Cream, 0); Q.Circle(Mid, 26.f, Hex(0xFF4FA8), 0); Q.Star(Mid, 19.f, Mustard); }
 	else if (bPicture) Q.Image(N.Icon, Mid - FVector2f(34, 34), { 68, 68 });
-	Q.Text(N.Title, At + FVector2f(TextX, 12), EFont::Sign, FMath::Min(33.f, 33.f * Room / FMath::Max(Measure(N.Title, Font(EFont::Sign, 33)).X, 1.f)), Mustard);
+	Q.Text(N.Title, At + FVector2f(TextX, bAlone ? High * .5f - 24.f : 12.f), EFont::Sign, FMath::Min(33.f, 33.f * Room / FMath::Max(Measure(N.Title, Font(EFont::Sign, 33)).X, 1.f)), Mustard);
 	if (Words > 0.f) Q.Wrapped(N.Text, At + FVector2f(TextX, 55), Room, EFont::Bold, WordPx, Cream, 1.1f);
 	if (Row > 0.f)
 	{

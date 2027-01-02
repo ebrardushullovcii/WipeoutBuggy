@@ -14,6 +14,7 @@ class UProfile;
 /**
  * Goes through the menus by itself with real key presses, takes a picture of every page and checks that it did what it should.
  * -MenuTest=tour     every page and question         -MenuTest=pad   the same way to a round, with a gamepad
+ * -MenuTest=trip     a whole Road Trip: from the title through every land, cards, a boss and the end, and back. See TripWalk.h
  * -MenuTest=hurry    from the title to driving with Enter only, and how long that takes
  * -MenuTest=save     plays, buys and changes settings   -MenuTest=load   a second start that has to find all of it   -MenuTest=damaged   the same after the file was broken
  * -MenuTest=drivers  every challenge, one after the other, and the entrances afterwards
@@ -49,6 +50,12 @@ class UProfile;
  * -MenuTest=mergefilm films the Tsunami's Big One or the Pinball's Jackpot with a big crowd: -Merge=Tsunami, -MergeBoss=SurfVan, with -MenuVideo and -FFmpeg
  * -MenuTest=carlook  each car from behind, full and lighter, from the player's camera and from 15 and 30 m. -LookCars=Buggy+StretchLimo
  * -MenuTest=riders   films the surfers who ride to the car: -RidePath=x:y/x:y in metres, -RideWave=20, -RideSeconds=30, -RideCheck for moving encounters with a level-one squirt gun, -RideBuild for the build return test with defaults, -RideSet=SurfSpeed:8 for other numbers, with -MenuVideo and -FFmpeg
+ * -MenuTest=tide     tower defense on its first island: build, upgrade, merge, pause and leave. tidefilm is a film of the mode: -MenuVideo, -FFmpeg, and -TideNotes for the sounds to mix in
+ * -MenuTest=tidewin  a whole game of tower defense with the mouse and keys, won at three times the speed, its stars and the next island. -TideLevel=0 to 2
+ * -MenuTest=tidepad  the same place with a gamepad: a tower, an upgrade, a wave and the way out. Start it on the Tide level
+ * -MenuTest=tideisles every island of tower defense in the middle of a wave, one picture each. -TideFrom=3 -TideTo=6 takes only some
+ * -MenuTest=tidetrip from the title into the level of tower defense, a tower with the mouse on the real island, and back to the title's level
+ * -MenuTest=tidelose the same lost with one tower, and a fresh start after it
  * -MenuTest=film -MenuVideo=file.mp4 -FFmpeg=...   films the way from the title to the first wave, and from a win back to the garage
  * -ProfileDir=folder is where it saves. Without it nothing is saved.   -MenuTag=name for the pictures
  */
@@ -75,6 +82,17 @@ private:
 	void FillBook();
 	/** The island map, quick purchases and goal confirmation. */
 	void FillIsland();
+	/** In MenuTide.cpp. */
+	void FillTide();
+	void FillTideGame(bool bWin);
+	void FillTideFilm();
+	bool FillTideMoments();
+	bool FillTideLegends();
+	/** In MenuTideShow.cpp. */
+	void FillTideShow();
+	void FillTideTrip();
+	void InTheLevel();
+	FVector2f Aimed(float X, float Y) const;
 	void FillScreenWalk();
 	void FillButtons();
 	void FillControlCheck();
@@ -91,6 +109,12 @@ private:
 	void FillDeparture();
 	/** In MenuGate.cpp. */
 	void FillGate();
+	/** In MenuAuto.cpp. */
+	void FillAuto();
+	void FillPicture();
+	void FillPhoneDrive();
+	void FillPhoneTexts();
+	void FillPhoneEdges();
 	/** In MenuViews.cpp. */
 	void FillViews();
 	/** In MenuThrows.cpp. */
@@ -120,6 +144,8 @@ private:
 	void FillShipCompany();
 	/** In MenuTune.cpp. */
 	void FillTune();
+	/** In TripWalk.cpp. */
+	void FillTrip();
 	/** In MenuMapPage.cpp. */
 	void FillMapPage();
 	void FillRunaway();

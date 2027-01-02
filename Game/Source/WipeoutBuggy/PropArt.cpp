@@ -1,4 +1,6 @@
 #include "PropArt.h"
+#include "LensRoom.h"
+#include "PhonePace.h"
 #include "GhostReplay.h"
 #include "WeaponShow.h"
 #include "Dom/JsonObject.h"
@@ -185,6 +187,10 @@ void FPropArt::Make(FName Name)
 	P->Pool.Mesh->BoundsScale = 3.f;
 	// Only the ring's waves move by a memo, so only they need to know where they were.
 	P->Foot.Mesh = FWaveFoot::Make(Owner, Name, M, !bLazyVelocity || Name == "FloWave");
+	P->Foot.bWildIgnore = true;
+	const FString PieceName = Name.ToString();
+	if (PieceName.Contains(TEXT("Beam")) || Name == "GrabbyWater" || Name == "FloWave" || Name == "BigFoam")
+		P->Pool.bWildIgnore = true;
 	P->CacheBounds(P->Pool.Mesh->GetStaticMesh());
 }
 
@@ -264,6 +270,15 @@ void FPropArt::End()
 			P->bActive = false;
 			ActivePieces.RemoveAtSwap(i, EAllowShrinking::No);
 		}
+	}
+}
+
+void FPropArt::GlideBetween(float Share)
+{
+	for (FPiece* P : ActivePieces)
+	{
+		P->Pool.GlideBetween(Share);
+		P->Foot.GlideBetween(Share);
 	}
 }
 
@@ -383,9 +398,11 @@ void FPropArt::Put(FName Name, const FTransform& At, FName Clip, float Time, FPr
 	}
 	// Everybody else only fades what comes and goes. Glass can stay see-through.
 	else if (!Veil && Fade < 1.f && FClearFight::Shrinks() && !IsGlass(*P)) FClearFight::Shrink(Fade, Shown);
+	if (Veil && ModelMesh)
+		if (const float Fits = FLensRoom::Fit(Name, bFastPath ? P->CachedBox : ModelMesh->GetBoundingBox(), Shown); Fits < 1.f) Shown.SetScale3D(Shown.GetScale3D() * Fits);
 	if (!P->bActive) { P->bActive = true; ActivePieces.Add(P); }
 	const float F = Frame(*P, Clip, Time);
-	const bool bKnown = Memo && Memo->Seen + 1 >= GFrameCounter;
+	const bool bKnown = Memo && Memo->Seen + FPhonePace::FrameGap() >= GFrameCounter;
 	const FTransform& WasTf = bKnown ? Memo->At : Shown;
 	if (bKnown
 		&& (!Shown.GetTranslation().Equals(WasTf.GetTranslation(), 0.1)

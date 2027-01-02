@@ -1,4 +1,8 @@
 #include "LootField.h"
+#include "PhoneHeat.h"
+#include "PhoneSleep.h"
+#include "PhoneUnseen.h"
+#include "ViewCull.h"
 #include "CalmScreen.h"
 #include "Endless.h"
 #include "MapActors.h"
@@ -232,6 +236,14 @@ void ALootField::KeepTime()
 
 void ALootField::Advance(float Dt)
 {
+	if (FPhoneSleep::SleepIdle() && Boxes.IsEmpty() && Plan.IsEmpty() && Incoming == 0)
+	{
+		if (Round && Round->Arms())
+		{
+			if (float* HurryLoop = Round->Arms()->Loops.Find("chest_hurry_loop"); HurryLoop && *HurryLoop != 0.f) *HurryLoop = 0.f;
+		}
+		return;
+	}
 	KeepTime();
 	const double T = Now();
 	if (Incoming > 0 && !bPicking)
@@ -285,7 +297,8 @@ void ALootField::Advance(float Dt)
 		if (!B.bLanded) continue;
 		// It keeps its eyes on you.
 		const FVector To = C - B.At;
-		B.Yaw += FMath::FindDeltaAngleDegrees(B.Yaw, float(To.Rotation().Yaw)) * FMath::Min(Dt * 4.f, 1.f);
+		if (!FPhoneSleep::SleepIdle() || To.SizeSquared2D() < 9000.0 * 9000.0)
+			B.Yaw += FMath::FindDeltaAngleDegrees(B.Yaw, float(To.Rotation().Yaw)) * FMath::Min(Dt * 4.f, 1.f);
 		if (&B == Closest)
 		{
 			if (Left < 10.f) Hurry = FMath::Clamp(1.4f - float(To.Size()) / 9000.f, 0.5f, 1.f);
@@ -348,9 +361,11 @@ int32 ALootField::MostWeapons() const
 	return Most;
 }
 
+static FAutoConsoleVariableRef CardsInAChest(TEXT("wb.ChestCards"), ALootField::Cards, TEXT("How many cards a chest offers. 0 is the rule LootChoices."));
+
 TArray<FOffer> ALootField::DrawSigns(bool bRareForSure, TConstArrayView<FName> NotThese, int32 Count)
 {
-	return Round->Arms()->Load.Roll(Dice, bOpenGold ? (OpenLuck >= 0.f ? OpenLuck : GoldLuck) : 0.f, bRareForSure, MostWeapons(), NotThese, Count);
+	return Round->Arms()->Load.Roll(Dice, bOpenGold ? (OpenLuck >= 0.f ? OpenLuck : GoldLuck) : 0.f, bRareForSure, MostWeapons(), NotThese, Count > 0 ? Count : Cards);
 }
 
 void ALootField::PreloadSigns()
@@ -476,7 +491,7 @@ void ALootField::Close()
 	ASurprises::PickDone(Round); // the chest that ran away gives more than one
 }
 
-void ALootField::Draw(FPropArt& Art, float Dt)
+void ALootField::StepPreload()
 {
 	if (PendingPreloads.Num() > 0 && Round && Round->Arms())
 	{
@@ -484,24 +499,36 @@ void ALootField::Draw(FPropArt& Art, float Dt)
 		PendingPreloads.RemoveAt(0);
 		Round->Arms()->Preload(NextPreload);
 	}
+}
+
+void ALootField::Draw(FPropArt& Art, float Dt)
+{
+	StepPreload();
+	if (FPhoneUnseen::IsWorldCovered(GetWorld())) return;
 	if (AEndless* E = AEndless::Of(Round)) E->Draw(Art, Dt);
 	KeepTime();
 	const double T = Now();
 	AFxField* Fx = Round->Fx();
+	const bool bOffCull = FPhoneUnseen::OffscreenSkip();
+	const FViewCull* View = bOffCull ? &FViewCull::Current(GetWorld()) : nullptr;
+	if (View && !View->bValid) View = nullptr;
 	// Keep the prize above the crowd. Leaders already have the chest on their back.
-	if (bShowCarriers) for (const FSurfer& S : Round->Crowd()->Surfers)
+	if (bShowCarriers && (!FPhoneSleep::SleepIdle() || Round->Crowd()->Alive() > 0)) for (const FSurfer& S : Round->Crowd()->Surfers)
 	{
 		if (!S.bChestCarrier || S.bDead || S.bOurs) continue;
 		const float Radius = S.Info->bBoss ? 670.f : 235.f;
+		if (View && !View->InFrustum(S.Pos + FVector(0.0, 0.0, 160.0), Radius + 160.f)) continue;
 		Fx->Disc(S.Pos + FVector(0, 0, 20), Radius, LootGold, .45f);
 		if (!S.Info->bBoss && S.Info->Name != "SurferLeader")
 		{
 			const FVector Above = S.Pos + FVector(0, 0, 310. + 20. * FMath::Sin(T * 4.));
-			Art.Put("LootBox", FTransform(FPropArt::Facing(S.Yaw), Above, FVector(1.25)), "Loot_Idle", float(T));
+			Art.Put("LootBox", FTransform(FPropArt::Facing(S.Yaw), Above, FVector(1.25 * FPhoneLook::Loot)), "Loot_Idle", float(T));
 		}
 	}
 	for (FChest& B : Boxes)
 	{
+		// Cull off-screen chests (including their tall light pillar) before RestOnSlope queries and FX submission.
+		if (View && !View->InFrustum(B.At + FVector(0.0, 0.0, 2600.0), 3800.f)) continue;
 		const float Age = float(T - B.Born), Left = float(B.Until - T), Gone = B.bLeaving ? float(T - B.Until) / LeaveSeconds : 0.f;
 		float Z = 0.f, Wide = 1.f, High = 1.f;
 		FName Clip = "Loot_Idle"; float Time = Age;
@@ -519,7 +546,7 @@ void ALootField::Draw(FPropArt& Art, float Dt)
 				Z = 45.f * H; High *= 0.9f + 0.18f * H; Time *= 2.5f;
 			}
 		}
-		const float Size = B.bGold ? 2.2f : 1.7f;
+		const float Size = (B.bGold ? 2.2f : 1.7f) * FPhoneLook::Loot;
 		FTransform Pose(FPropArt::Facing(B.Yaw), B.At, FVector(Wide, Wide, High) * Size);
 		if (B.bLanded && !B.bLeaving) Round->Arms()->RestOnSlope(Pose, B.At, 5.f);
 		Pose.AddToTranslation(FVector(0, 0, Z));

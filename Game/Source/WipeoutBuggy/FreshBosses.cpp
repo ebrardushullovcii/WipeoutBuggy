@@ -103,6 +103,7 @@ void FFreshBosses::Setup(ACrowd& InCrowd, ARoundGame& InRound)
 			RampComp->SetMobility(EComponentMobility::Movable);
 			RampComp->SetStaticMesh(RampCube);
 			RampComp->SetVisibility(false);
+			RampComp->SetGenerateOverlapEvents(false);
 			RampComp->SetCanEverAffectNavigation(false);
 			RampComp->SetCollisionObjectType(ECC_WorldDynamic);
 			RampComp->SetCollisionResponseToAllChannels(ECR_Ignore);
@@ -706,10 +707,11 @@ void FFreshBosses::DrawMark(const FSurfer& S, const FMind& M)
 
 void FFreshBosses::Draw()
 {
-	if (Minds.IsEmpty() && Puddles.IsEmpty() && Eggs.IsEmpty() && Litter.IsEmpty() && Hushed.IsEmpty() && Socks.IsEmpty() && Feathers.IsEmpty()) { if (bArt) { Art.Begin(); Art.End(); } return; }
+	if (Minds.IsEmpty() && Puddles.IsEmpty() && Eggs.IsEmpty() && Litter.IsEmpty() && Hushed.IsEmpty() && Socks.IsEmpty() && Feathers.IsEmpty() && Staged.IsEmpty()) { if (bArt) { Art.Begin(); Art.End(); } return; }
 	if (bArt) Art.Begin();
 	for (const TPair<int32, FMind>& P : Minds) if (const FSurfer* S = ById(P.Key); S && !S->bDead) DrawMark(*S, P.Value);
 	DrawFights();
+	for (const TPair<FName, TArray<FTransform>>& P : Staged) for (const FTransform& T : P.Value) Show(P.Key, T.GetLocation(), T.GetRotation(), float(T.GetScale3D().X), 85.f, FLinearColor::White);
 	if (bArt) Art.End();
 }
 

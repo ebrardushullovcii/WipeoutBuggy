@@ -41,7 +41,7 @@ struct FClearFight
 		if (Time < Until) return 0.f;
 		const bool bAgain = Time < Until + 1.;
 		Until = Time + Rest.Now();
-		if (Time < Told) Many = 0.f; // a new round
+		if (Time < Told) { Many = 0.f; Told = Time; } // a new round. With the old time the next line gave 0 times infinity, and nobody flashed less ever again
 		Many = Many * FMath::Exp(float(Told - Time) * 5.f) + 1.f;
 		Told = Time;
 		return (bAgain ? Again.Now() : 1.f) * FMath::Clamp(FMath::Max(Flashes.Now(), 1.f) / Many, 0.3f, 1.f);

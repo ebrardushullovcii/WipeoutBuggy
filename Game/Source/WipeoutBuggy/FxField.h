@@ -5,9 +5,32 @@
 #include "InstancePool.h"
 #include "FxField.generated.h"
 
+class ATowerActor;
 class UPuffField;
+struct FSurfer;
 
 enum class EFxLook : uint8 { Water, Snow, Ice, Heat };
+
+/** What a cannonball or snowball carried when fired. Stored inline in FFxShot so firing/landing allocates zero heap memory. */
+struct FTowerFlight
+{
+	int32 Target = 0, Road = 0;
+	float Along = 0.f, Damage = 0.f, Radius = 0.f, Push = 0.f;
+	float Wet = 0.f, Slide = 0.f, Burn = 0.f, BurnFor = 0.f, Strong = 1.f, WaveLength = 0.f;
+	float Slow = 0.f, SlowFor = 0.f, FreezeFor = 0.f, FrozenTaken = 1.f, ShatterShare = 0.f, ShatterRad = 0.f;
+	bool bGiant = false;
+
+	void Strike(ATowerActor& Tower, FSurfer& S, bool bMain, const FVector2f& Dir) const;
+	void ApplyFreezeStats(FSurfer& S, bool bWasFrozen, double FreezeNow) const;
+	void Follow(ATowerActor& Tower, bool bSnow, FVector& InOutTo) const;
+	void Land(ATowerActor& Tower, bool bSnow, const FVector& At) const;
+	/** Binds inline flight state on a new or restored shot without allocating TSharedPtr or TFunction lambdas. */
+	static void Bind(ATowerActor& Tower, struct FFxShot& Shot);
+
+private:
+	void LandWater(ATowerActor& Tower, const FVector& At) const;
+	void LandSnow(ATowerActor& Tower, const FVector& At) const;
+};
 
 /** Something thrown in an arc. It lands on a moving target when one is followed. */
 struct FFxShot
@@ -21,9 +44,10 @@ struct FFxShot
 	/** Whose it is and how much show it may make when it lands, see WeaponShow.h. Throw() fills them in. */
 	FName Of;
 	float Show = 1.f;
-	/** Callbacks of a cannon or freezer capture that tower. Leave other shots in flight. */
-	const class ATowerActor* FiredBy = nullptr;
-	TSharedPtr<struct FTowerFlight> TowerFlight;
+	/** Non-null for cannon/freezer shots; inline TowerFlight avoids heap allocs on every shot. */
+	ATowerActor* FiredBy = nullptr;
+	bool bHasTowerFlight = false;
+	FTowerFlight TowerFlight;
 };
 
 struct FFxWave
@@ -69,14 +93,17 @@ public:
 	/** A crooked beam that looks different for every seed. */
 	void Bolt(const FVector& From, const FVector& To, float Width, const FLinearColor& Color, int32 Seed);
 	/** A dark little storm cloud, for one moment. */
-	void Cloud(const FVector& At);
+	void Cloud(const FVector& At, float Big = 1.f);
 	void Tornado(const FVector& At, float Radius, float Height, float Spin);
 	void Beam(const FVector& From, const FVector& To, float Width, const FLinearColor& Color, float Glow);
 	/** A see-through column of light that softens at its rim and where it meets the ground. */
 	void LightBeam(const FVector& From, const FVector& To, float Width, const FLinearColor& Color, float Glow, float Solid = 0.45f);
 	void Star(const FVector& At, float Yaw, float Size, bool bLarge);
 	void Snowman(const FVector& At, float Yaw, float Size);
-	void Disc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha);
+	void Disc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha, const FQuat& Lies = FQuat::Identity);
+	/** An evenly colored strip that lies on the ground. Side is how the ground runs across it, from one edge to the other. */
+	void Band(const FVector& From, const FVector& To, const FVector& Side, float Width, const FLinearColor& Color, float Alpha);
+	bool ShowsBands() const { return Bands.HasShownInstances(); }
 	/** The boss has committed to a warning. Keep its size and timing even in a stack of hits. */
 	void WarningDisc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha);
 
@@ -89,12 +116,14 @@ private:
 	struct FRing { FVector At; float Radius, Time, Seconds; FLinearColor Color; bool bWeapon = false; };
 	struct FWarningDisc { FVector At; float Radius; FLinearColor Color; float Alpha; bool bCovered = false; };
 	TArray<FWarningDisc, TInlineAllocator<4>> Warnings;
-	void DrawDisc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha, bool bWeapon);
+	void DrawDisc(const FVector& At, float Radius, const FLinearColor& Color, float Alpha, bool bWeapon, const FQuat& Lies = FQuat::Identity, bool bWarns = false);
+	/** For the height of the ground. Found once. */
+	TWeakObjectPtr<class ACrowd> Ground;
 	TArray<FFxShot> Shots, ScratchLanded;
 	TArray<FRing> Rings;
 	UPROPERTY() TObjectPtr<UPuffField> Puffs;
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Meshes;
-	FInstancePool Balls, Twisters, WaveL, WaveR, Beams, LightBeams, StarsSmall, StarsLarge, Discs, Snowmen;
+	FInstancePool Balls, Twisters, WaveL, WaveR, Beams, LightBeams, StarsSmall, StarsLarge, Discs, Bands, Snowmen;
 	float Clock = 0.f;
 	/** How many splashes there were in about the last second, for FClearFight. */
 	float Recent = 0.f;

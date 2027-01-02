@@ -2,6 +2,9 @@
 
 #include "CoreMinimal.h"
 #include "HAL/PlatformTime.h"
+#if defined(WB_HARNESS)
+#include <chrono>
+#endif
 
 /**
  * Where the game's own time goes in a frame. The speed test adds it up, and the F1 menu can show it while you play.
@@ -25,7 +28,7 @@ struct FFrameCost
 	inline static uint64 At = 0;
 
 	/** Runs at the start of every frame via FCoreDelegates::OnBeginFrame, before any actor ticks. */
-	static void NextFrame() { At = GFrameCounter; if (Running != INDEX_NONE) Since = FPlatformTime::Seconds(); for (int32 i = 0; i < Num; ++i) { Last[i] = Ms[i]; Ms[i] = 0.0; } }
+	static void NextFrame() { At = GFrameCounter; if (Running != INDEX_NONE) Since = WallSeconds(); for (int32 i = 0; i < Num; ++i) { Last[i] = Ms[i]; Ms[i] = 0.0; } }
 
 	struct FScope
 	{
@@ -44,9 +47,17 @@ struct FFrameCost
 	};
 
 private:
+	static double WallSeconds()
+	{
+#if defined(WB_HARNESS)
+		return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+#else
+		return FPlatformTime::Seconds();
+#endif
+	}
 	static void Switch(int32 Part)
 	{
-		const double Now = FPlatformTime::Seconds();
+		const double Now = WallSeconds();
 		if (Running != INDEX_NONE) Ms[Running] += (Now - Since) * 1000.0;
 		Running = Part; Since = Now;
 	}

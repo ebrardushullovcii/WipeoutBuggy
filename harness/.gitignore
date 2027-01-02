@@ -2,3 +2,8 @@ build/
 runs/
 maps/
 __pycache__/
+
+# The page built from the game
+web/out/road-trip*.html
+web/out/trip.js
+web/out/trip.wasm

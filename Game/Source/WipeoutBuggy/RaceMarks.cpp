@@ -41,11 +41,13 @@ void FRaceMarks::Lay(AActor& Owner, const ARaceTrack& Track)
 	UMaterialInterface* Paint = Cast<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Art/Materials/M_Puff.M_Puff")).TryLoad());
 	if (!Plane || !Paint) return;
 	UInstancedStaticMeshComponent* Mesh = NewObject<UInstancedStaticMeshComponent>(&Owner);
+	Mesh->bDisableCollision = true;
 	Mesh->SetupAttachment(Owner.GetRootComponent());
 	Mesh->SetStaticMesh(Plane);
 	Mesh->SetMaterial(0, Paint);
 	Mesh->SetNumCustomDataFloats(5);
 	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Mesh->SetGenerateOverlapEvents(false);
 	Mesh->SetCanEverAffectNavigation(false);
 	Mesh->SetCastShadow(false);
 	Mesh->SetCullDistances(RaceMarkFacts::FadeFrom, RaceMarkFacts::FadeTo);

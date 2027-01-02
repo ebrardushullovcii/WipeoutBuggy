@@ -133,6 +133,8 @@ public:
 	// ---- For the F1 test menu
 	/** 0 little balls as before, 1 strips, 2 both on top of each other. */
 	static int32 Shown;
+	/** In cm, how far away one still shows, and how many times as big everything is. Only Tower Defense changes these, because its camera is hundreds of metres away. */
+	static inline float Reach = 14000.f, Bigger = 1.f;
 	/** 1 is how they were made. */
 	static float SizeOfAll, SpeedOfAll, GlowOfAll;
 	/** How many at once. After that, the ones closest to their end make room. */

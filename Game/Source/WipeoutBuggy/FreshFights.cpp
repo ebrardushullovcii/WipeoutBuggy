@@ -28,6 +28,7 @@ namespace
 
 float FFreshBosses::Takes(FSurfer& S, float Damage, const FDamageFrom& From)
 {
+	if (bOnlyLooks) return S.Info->bBoss ? FMath::Min(Damage, S.MaxHealth * .08f) : Damage; // and no single hit may end a boss's visit
 	if (!Knows(S)) return Damage;
 	FMind& M = Meet(S);
 	if (!M.bArrived) return Damage * 0.5f;
@@ -544,6 +545,7 @@ void FFreshBosses::PlaceRamp(bool bBig, const FVector& At, float Yaw, double Unt
 		R->SetMobility(EComponentMobility::Movable);
 		R->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
 		R->SetVisibility(false);
+		R->SetGenerateOverlapEvents(false);
 		R->SetCanEverAffectNavigation(false);
 		R->SetCollisionObjectType(ECC_WorldDynamic);
 		R->SetCollisionResponseToAllChannels(ECR_Ignore);

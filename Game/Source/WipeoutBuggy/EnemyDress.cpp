@@ -42,6 +42,7 @@ void FEnemyDress::Load(FGear& G, ACrowd& Crowd, const FString& Name, TArray<TObj
 		FCrowdClothes::Keep(C, Name, L);
 		if (bHadShadow) Crowd.TrackExtraShadow(C);
 		G.Pools[L].Mesh = C;
+		if (L >= 2) G.Pools[L].FarGroup = 1; // Kind 0 surfers only, held in lockstep with Kinds[0] far pools
 	}
 }
 
@@ -129,7 +130,8 @@ void FEnemyDress::Add(const FSurfer& S, int32 Lod, const FTransform& At, const F
 	if (!bGear || S.Kind) return;
 	const int32 Step = S.Info->Name == NoodlesName ? 1 : S.Info->Name == KitchenName ? (S.bWashed && bWashOff ? 0 : 2) : Outfits.IsEmpty() ? 0 : Outfits.FindRef(S.Id);
 	FGear* G = Step == 1 ? &Noodles : Step > 1 && Kitchen.IsValidIndex(S.Model) ? &Kitchen[S.Model] : nullptr;
-	if (!G) return;
+	// On a trip they come by the dozen, and a flag or a pole for everybody hides the road. One in five carries the flag for his group, and one in three the kitchen.
+	if (!G || (S.Id % (Step == 1 ? 5 : 3) && FCrowdClothes::Travels())) return;
 	int32 L = FMath::Clamp(Lod, 0, 3);
 	while (L > 0 && !G->Pools[L].Mesh) --L;
 	G->Pools[L].Add(At, Was, Numbers);

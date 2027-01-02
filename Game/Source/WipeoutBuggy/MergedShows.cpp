@@ -44,7 +44,10 @@ protected:
 		for (const float Side : { 1.f, -1.f })
 		{
 			float Z = T.GetActorLocation().Z + 200.f, Before = -1.f;
-			for (float Metres = Side > 0.f ? 0.f : -Tile; RoadAt + Metres > 0.f && RoadAt + Metres < Way.Length(); Metres += Side * Tile)
+			// The tower defense islands have tighter bends, so there a second stretch covers each gap, a little higher.
+			const float Step = R.bStage ? Tile * 0.5f : Tile;
+			int32 Nth = 0;
+			for (float Metres = Side > 0.f ? 0.f : -Tile; RoadAt + Metres > 0.f && RoadAt + Metres < Way.Length(); Metres += Side * Step)
 			{
 				const float Along = RoadAt + Metres;
 				const FVector2f Middle = Way.At(Along), Ahead = Way.At(Along + Tile * 0.5f), Behind = Way.At(Along - Tile * 0.5f);
@@ -52,6 +55,7 @@ protected:
 				Z = C->Ground(Middle, Z);
 				const FVector2f Heading = (Ahead - Behind).GetSafeNormal();
 				Tiles.Add({ FTransform(Facing(Heading) * FQuat(FVector::ForwardVector, FMath::Atan2(Up - Low, Tile * 100.f)), FVector(Middle.X, Middle.Y, (Up + Low) * 0.5f)), FMath::Abs(Metres) * 100.f / Fast, false });
+				if (R.bStage && ++Nth % 2 == 0) Tiles.Last().Where.AddToTranslation(FVector(0, 0, 5));
 				Before = Along;
 			}
 			if (Before < 0.f) continue;

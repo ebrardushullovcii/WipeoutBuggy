@@ -5,6 +5,7 @@
 #include "GameSettings.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/DelayedAutoRegister.h"
+#include "RoadTrip.h"
 #include "RaceController.h"
 #include "RaceScreens.h"
 #include "RoundController.h"
@@ -99,4 +100,4 @@ static FTunePageMaker DriveCameras(TEXT("Look around"), 21, [](FTunePage& P, UTu
 	Plain(P, TEXT("Crowd: road ahead that stays in the picture"), TEXT("s"), "CrowdCamRoad", C::RoadSeconds, 0.05, 0, 1.5, 2, 0.45);
 	Plain(P, TEXT("Crowd: stays with a group for at least"), TEXT("s"), "CrowdCamStays", C::Stays, 0.5, 0, 15, 1, 3);
 	Share(P, TEXT("Crowd: leaves it for one that's bigger by"), "CrowdCamBigger", C::Bigger, 10, 400, 60);
-}, [](UWorld* W) { const APlayerController* Who = W ? W->GetFirstPlayerController() : nullptr; return Cast<ARoundController>(Who) || Cast<ARaceController>(Who); });
+}, [](UWorld* W) { const APlayerController* Who = W ? W->GetFirstPlayerController() : nullptr; return Cast<ARoundController>(Who) || Cast<ARaceController>(Who) || Cast<ATripController>(Who); });

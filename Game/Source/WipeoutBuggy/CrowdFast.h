@@ -48,6 +48,7 @@ struct FCrowdFast
 		bool bFront = true;
 		bool bFixup = false;
 		bool bSpecialJob = false;
+		bool bHeldBlob = false;
 	};
 
 	/** Diagnostic counters: how many surfers entered StepCrowd vs fell back to serial Move() (and specifically height misses). */
