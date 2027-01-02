@@ -36,6 +36,12 @@ namespace TideTalentLocal
 			{ { TEXT("Guide_Umbrella"), TEXT("Still"), nullptr, 560 }, { TEXT("GoldCrown"), TEXT("GC_Kick"), nullptr, 360 } } } };
 }
 
+ATideCrew::FTalentThing ATideCrew::TalentThing(int32 Driver, int32 Tier, int32 Choice)
+{
+	const TideTalentLocal::FThing& T = TideTalentLocal::Things[Driver][Tier][Choice];
+	return { FName(T.Piece), T.Idle ? FName(T.Idle) : NAME_None, T.Busy ? FName(T.Busy) : NAME_None, T.Tall };
+}
+
 /** The first talent rides on the roof, the second hops along behind like a trailer, and the third floats above. */
 void ATideCrew::DrawTalents(const Tide::Structure& S, FTowerShown& Shown)
 {
@@ -49,6 +55,7 @@ void ATideCrew::DrawTalents(const Tide::Structure& S, FTowerShown& Shown)
 	{
 		const int Took = S.Talent[Tier];
 		if (Took < 0 || Took >= Tide::TalentChoices) continue;
+		if (Shown.Work[Tier].Age >= 0.f) continue; // it is busy somewhere else right now, see TideTalentWork.cpp
 		const FThing& Thing = Things[S.Star][Tier][Took];
 		const float Hop = FMath::Abs(FMath::Sin(T * (bMoves ? 9.f : 2.2f) + Tier * 1.3f));
 		FVector Where = Here; float Looks = Yaw, Tall = Thing.Tall * Big * (1.f + .25f * FMath::Sin(Hit * PI));

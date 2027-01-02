@@ -13,26 +13,26 @@ namespace TideAftermathLocal
 		const TCHAR *Piece, *Clip;
 		/** How long its longest side is, as a share of how tall they are, and where its middle is: 0 is the ground and 1 the middle of the head. */
 		float Long, At;
-		/** Wet and shiny, blue with cold, or smoking. */
-		bool bWet = false, bCold = false, bSmokes = false;
+		/** Blue with cold, or smoking. */
+		bool bCold = false, bSmokes = false;
 	};
 	/** In the order of Tide::Kind, then the drivers. */
 	const FLeft Left[Tide::Kinds + 1] = {
-		{ TEXT("Drops"), TEXT("Still"), 1.1f, .6f, true },
-		{ TEXT("IceBlock"), TEXT("Ice_Grow"), 1.f, .3f, false, true },     // ice up to the knees
+		{ TEXT("Drops"), TEXT("Still"), 1.1f, .6f },
+		{ TEXT("IceBlock"), TEXT("Ice_Grow"), 1.f, .3f, true },     // ice up to the knees
 		{ TEXT("DizzyWind"), TEXT("Wind_Blow"), 1.35f, .5f },               // a wind of their own
 		{ TEXT("Bolt_1"), TEXT("Bolt_Crackle"), .38f, .5f },
 		{ TEXT("Movie_Tub"), TEXT("Tub_Wait"), .7f, 1.15f },                // a tub of popcorn on the head
-		{ TEXT("Bubble"), TEXT("Bubble_Float"), .95f, .9f, true },          // the head in a bubble
+		{ TEXT("Bubble"), TEXT("Bubble_Float"), .95f, .9f },          // the head in a bubble
 		{ TEXT("Coconut_Halves"), TEXT("Still"), .9f, 1.1f },               // that was a coconut
-		{ TEXT("Flame_Orange"), TEXT("Flame_Dance"), .75f, 1.25f, false, false, true }, // hair on fire
-		{ TEXT("Slap_Star"), TEXT("Slap_Hit"), .7f, .95f },
+		{ TEXT("Flame_Orange"), TEXT("Flame_Dance"), .75f, 1.25f, false, true }, // hair on fire
+		{ nullptr, nullptr, .36f, .95f },                                    // a lifebuoy around the neck, which FTideMarks draws
 		{ TEXT("HotEar"), TEXT("HotEar_Idle"), .8f, .95f },                 // red-hot ears, one on each side
 		{ TEXT("Urchin_Small"), TEXT("Urchin_Sleep"), .7f, 1.25f },         // one came along
 		{ TEXT("Crab"), TEXT("Crab_Pinch"), .8f, 1.2f },                    // one that won't let go
 		{ TEXT("Shirt_Shrunk"), TEXT("Still"), .8f, .6f },
 		{ TEXT("Find_Sign"), TEXT("Point"), 1.1f, 1.3f },                     // took the sign along
-		{ TEXT("Coupon"), TEXT("Still"), 1.f, 1.4f },
+		{ TEXT("Teeth"), TEXT("Teeth_Chatter"), .85f, 1.15f },
 		{ TEXT("Slap_Star"), TEXT("Slap_Hit"), .7f, .95f } };
 	/** Once a surfer shows one of them it stays at least this long, or whoever three towers hit at once would flicker. */
 	constexpr float AtLeast = .8f;
@@ -40,7 +40,7 @@ namespace TideAftermathLocal
 
 void ATideCrew::NeedAftermath()
 {
-	for (const auto& L : TideAftermathLocal::Left) Plays.Props.Need(L.Piece);
+	for (const auto& L : TideAftermathLocal::Left) if (L.Piece) Plays.Props.Need(L.Piece);
 }
 
 void ATideCrew::Aftermath(FRiderShown& R, FSurfer& S, float Dt)
@@ -55,7 +55,6 @@ void ATideCrew::Aftermath(FRiderShown& R, FSurfer& S, float Dt)
 	if (!bAftermath) R.LeftShare = 0.f;
 	if (R.LeftShare <= 0.f || R.Left < 0) return;
 	const double Now = Round->Surfers->Now;
-	if (Left[R.Left].bWet) S.WetUntil = Now + .2;
 	if (Left[R.Left].bCold && Now >= S.SlowUntil) { S.SlowUntil = Now + .2; S.Slow = 0.f; }
 }
 
@@ -82,13 +81,14 @@ void ATideCrew::DrawAftermath(float Dt)
 		const FVector Up(0, 0, 1), Side = FRotator(0, S->Yaw + 90.f, 0).Vector();
 		const FLinearColor Color = FTideMarks::Glow(R->Left < Tide::Kinds ? FTideMarks::Towers[R->Left] : FLinearColor(1.f, .75f, .1f));
 		if (!U.Aloft()) Fx.Disc(S->Pos + Up * 16., Tall * .55f * In * Crowded, Color, .5f * Crowded);
-		const float Time = Now + (U.Id % 13) * .21f, Faces = R->Left == Tide::Fan || R->Left == Tide::Cannon ? Now * 260.f : R->Left == Tide::Zap || R->Left == Tide::Guard || R->Left == Tide::Kinds ? 180.f : S->Yaw;
+		const float Time = Now + (U.Id % 13) * .21f, Faces = R->Left == Tide::Fan || R->Left == Tide::Cannon ? Now * 260.f : R->Left == Tide::Zap || R->Left == Tide::Kinds ? 180.f : S->Yaw;
 		// Where the head is right now, even if they're lying on their back.
 		FTransform Hat;
 		const FVector Head = Round->Surfers->Hat(*S, Hat) ? S->Pos + FRotator(0, S->Yaw - 90.f, 0).RotateVector(Hat.GetLocation() * S->Size) : S->Pos + Up * (Tall * .8f);
 		const FVector Where = L.At > 1.f ? Head + Up * (Tall * .8f * (L.At - 1.f)) : FMath::Lerp(S->Pos, Head, double(L.At));
-		if (R->Left == Tide::Volume) for (const float Way : { -1.f, 1.f }) Plays.PutIn(L.Piece, Where + Side * (Way * Tall * .3f), S->Yaw + 90.f * Way, Tall * L.Long * Big, L.Clip, Time);
-		else Plays.PutIn(L.Piece, Where, Faces, Tall * L.Long * Big, L.Clip, R->Left == Tide::Guard || R->Left == Tide::Kinds ? .14f : bIce ? .4f : Time);
+		if (!L.Piece) Marks.Buoy(Where - Up * (Tall * L.Long * Big), Tall * L.Long * Big / 230.f, S->Yaw + Now * 120.f, -78.f);
+		else if (R->Left == Tide::Volume) for (const float Way : { -1.f, 1.f }) Plays.PutIn(L.Piece, Where + Side * (Way * Tall * .3f), S->Yaw + 90.f * Way, Tall * L.Long * Big, L.Clip, Time);
+		else Plays.PutIn(L.Piece, Where, Faces, Tall * L.Long * Big, L.Clip, R->Left == Tide::Kinds ? .14f : bIce ? .4f : Time);
 		if (L.bSmokes && Smokes < 12 && FMath::FloorToInt(Time * 5.f) != FMath::FloorToInt((Time - Dt) * 5.f))
 		{
 			++Smokes;
