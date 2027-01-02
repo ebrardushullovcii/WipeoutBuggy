@@ -119,10 +119,10 @@ void ATideLand::Clear()
 
 void ATideLand::Show(int32 Which)
 {
-	if (Which != Map) Rooms.Reset();
+	if (Which != Map || Which == Tide::Homemade) Rooms.Reset(); // a drawn island has new ground every time
 	Clear();
 	const double Start = FPlatformTime::Seconds();
-	Map = FMath::Clamp(Which, 0, Tide::Maps - 1);
+	Map = FMath::Clamp(Which, 0, Tide::Places - 1);
 	Dice.Initialize(8100 + Map);
 	if (!Events) { FActorSpawnParameters How; How.Owner = this; Events = GetWorld()->SpawnActor<ATideIslandShow>(How); }
 	Form.Lay(Map);
@@ -458,7 +458,7 @@ FLinearColor ATideLand::Paint(FVector2D World, const FSpot& S, float Up, float S
 		const float Layer = .5f + .5f * FMath::Sin((Up * .01f + .8f * N + .5f * M) * 1.35f);
 		FLinearColor Rock = Mix(Hex(L.RockA), Hex(L.RockB), Layer * .75f + .25f * Smooth(-.6f, .6f, Q));
 		Rock = Rock * (1.f + .1f * Grit); Rock.A = 1.f; // on a wall every point is a metre high, and more would look like combed hair
-		C = Mix(C, Rock, Smooth(.55f, .85f, Steep + .12f * N + .1f * Q) * (S.bOver ? 1.f : Smooth(Half + .2f, Half + 1.f, S.Road)));
+		C = Mix(C, Rock, Smooth(.68f, .95f, Steep + .12f * N + .1f * Q) * (S.bOver ? 1.f : Smooth(Half + .2f, Half + 1.f, S.Road)));
 	}
 	// What somebody mowed, raked or painted into it
 	if (Patterns > 0.f && S.In > -7.f) for (const FDrawn& D : L.Drawn) if (const float How = Pattern(D, (World - ToWorld(D.At)) * .01f); How > 0.f) { FLinearColor Dye = Hex(D.Dye) * (1.f + .22f * Grit + .14f * Tuft); Dye.A = C.A; C = Mix(C, Dye, FMath::Min(How * D.Strong * Patterns, 1.f)); }
@@ -817,9 +817,9 @@ void ATideLand::Furnish()
 	if (bWalls)
 	{
 		// Every steep place gets its turn, in no order one could see.
-		TArray<FVector2D> Steeps; for (float X = South + 1500.f; X < North - 1500.f; X += 75.f) for (float Y = West + 1500.f; Y < East - 1500.f; Y += 75.f) if (const FVector2D Here(X, Y); Slope(Here) >= .75f) Steeps.Add(Here);
+		TArray<FVector2D> Steeps; for (float X = South + 1500.f; X < North - 1500.f; X += 75.f) for (float Y = West + 1500.f; Y < East - 1500.f; Y += 75.f) if (const FVector2D Here(X, Y); Slope(Here) >= .9f) Steeps.Add(Here);
 		for (int32 I = Steeps.Num() - 1; I > 0; --I) Steeps.Swap(I, Dice.RandHelper(I + 1));
-		TArray<FVector4> Built;
+		TArray<FVector4> Built; TArray<float> Turned;
 		for (const FVector2D& Here : Steeps)
 		{
 			P = Here + FVector2D(Any(-30, 30), Any(-30, 30)); S = Look(P);
@@ -827,23 +827,31 @@ void ATideLand::Furnish()
 			const float Steep = Slope(P);
 			const auto At = [&](double X, double Y) { return double(Height(ToBoard(P + FVector2D(X, Y)))); };
 			const FVector2D Down = FVector2D(At(-120, 0) - At(120, 0), At(0, -120) - At(0, 120)).GetSafeNormal(); if (Down.IsNearlyZero()) continue;
-			const float Size = Any(1.f, FMath::Clamp(.8f + Steep * .5f, 1.15f, 2.f)) * FMath::Lerp(1.f, L.Chunk, .5f) * Walls, Z = Height(ToBoard(P));
+			// Small banks stay earth: a piece needs a wall behind it that is as high as itself.
+			const double Tall = At(-Down.X * 320., -Down.Y * 320.) - At(Down.X * 320., Down.Y * 320.); if (Tall < 300.) continue;
+			const float Size = Any(1.15f, FMath::Clamp(.7f + float(Tall) / 620.f, 1.2f, 2.1f)) * FMath::Lerp(1.f, L.Chunk, .5f) * Walls, Z = Height(ToBoard(P));
 			bool bFree = true;
 			for (const FVector4& Near : Built)
 			{
 				const FVector2D D = P - FVector2D(Near.X, Near.Y); if (D.SizeSquared() > 640000.) continue;
 				const double Both = .5 * (Size + Near.W);
-				if (FMath::Abs(D.X * -Down.Y + D.Y * Down.X) < 236. * Both && FMath::Abs(Z - Near.Z) < 108. * Both && FMath::Abs(D | Down) < 260. * Both) { bFree = false; break; }
+				if (FMath::Abs(D.X * -Down.Y + D.Y * Down.X) < 212. * Both && FMath::Abs(Z - Near.Z) < 112. * Both && FMath::Abs(D | Down) < 260. * Both) { bFree = false; break; }
 			}
 			if (!bFree) continue;
-			Built.Emplace(P.X, P.Y, Z, Size);
-			Put(FString::Printf(TEXT("Wall/%d"), Dice.RandHelper(StoneCuts)), P, FMath::RadiansToDegrees(FMath::Atan2(Down.Y, Down.X)) + Any(-9, 9), Size, 26.f * Size);
+			Built.Emplace(P.X, P.Y, Z, Size); Turned.Add(FMath::RadiansToDegrees(FMath::Atan2(Down.Y, Down.X)) + Any(-7, 7));
+		}
+		// One or two alone are no cliff.
+		for (int32 I = 0; I < Built.Num(); ++I)
+		{
+			const FVector4& One = Built[I]; int32 Near = -1;
+			for (const FVector4& Other : Built) if (FVector::DistSquared(FVector(One), FVector(Other)) < FMath::Square(560. * One.W)) ++Near;
+			if (Near > 2) Put(FString::Printf(TEXT("Wall/%d"), Dice.RandHelper(StoneCuts)), FVector2D(One.X, One.Y), Turned[I], float(One.W), 48.f * float(One.W));
 		}
 		if (const UStaticMesh* One = Model(TEXT("Wall/0"))) UE_LOG(LogTemp, Display, TEXT("Tide: %d pieces of cliff, %d triangles each, %d from far away"), Built.Num(), One->GetNumTriangles(0), One->GetNumLODs() > 1 ? One->GetNumTriangles(1) : 0);
 	}
 	// Rocks break out of the cliffs and the steep banks between the terraces.
 	if (Hilly())
-		for (int32 Try = 0, Done = 0; Try < 60000 && Done < (bWalls ? 260 : 1000) * L.Rubble; ++Try)
+		for (int32 Try = 0, Done = 0; Try < 60000 && Done < (bWalls ? 0 : 1000) * L.Rubble; ++Try)
 		{
 			P = Where(); S = Look(P);
 			if (S.In < -5.f || S.Road < 7.f) continue;

@@ -10,6 +10,7 @@
 #include "RoundGame.h"
 #include "SignKit.h"
 #include "TideBoard.h"
+#include "TideMakerShow.h"
 #include <filesystem>
 #include <fstream>
 #include <unistd.h>
@@ -84,6 +85,15 @@ int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::st
 	B.View = EView::Islands; B.Island = 0; B.bRules = true; Save("tide-rules"); B.bRules = false;
 	B.bPretend = true; B.Begin(0, 1); Save("tide-game"); B.Game.Coins = 90000; for (const auto& [K, At, N] : { std::tuple<int, Tide::Point, int>{ 0, { 700, 330 }, 812 }, { 1, { 520, 620 }, 377 }, { 3, { 940, 560 }, 291 } }) if (B.Game.Build(K, At)) B.Game.Towers.back().Kills = N; B.NewJobs = 5; B.ShellsBefore = B.ShellsEarned() - 4; B.Game.Wave = 20; B.Game.Popped = 1480; B.Game.State = Tide::Phase::Won; B.Ended = 0; Save("tide-won", 3.f);
 	B.Begin(0, 1); B.Game.Wave = 13; B.Game.Popped = 801; B.Game.Life = 0; B.Game.State = Tide::Phase::Lost; B.Ended = 0; Save("tide-lost", 3.f);
+	// Islands of their own: the workbench, the page with all of them, a friend's, and how a game there ends.
+	B.bSetup = true; B.bPretend = false; B.Island = 0; B.OpenMaker(*Menu); FTideMaker& T = *B.Maker;
+	for (int i = 0; i < 5; ++i) { T.Tab = FTideMaker::ETab(i); Save("own-bench-" + std::to_string(i)); }
+	for (const int i : { 1, 2, 3, 5, 6, 7 }) { T.Mine.Add(Tide::Pattern(i)); T.Mine.Last().bProven = i == 3; }
+	T.Mine[2].Knob[int(Tide::Dial::Lives)] = 0; T.Mine[2].bNonstop = T.Mine[2].bBoxes = true; T.Mine[2].By = "Somebody";
+	T.Back(*Menu); Menu->Spots.Focus("Mine2"); Sizes("own-islands");
+	Menu->Spots.Focus("Share"); Menu->Spots.Act(); Sizes("own-share"); Menu->Spots.Focus("Done"); Menu->Spots.Act();
+	Menu->Spots.Focus("PasteCode"); Menu->Spots.Act(); Save("own-friend");
+	for (const bool bWon : { true, false }) { B.Begin(Tide::Homemade, 0); B.Game.Wave = 13; B.Game.Popped = 801; B.Game.Life = bWon ? 7 : 0; B.Game.State = bWon ? Tide::Phase::Won : Tide::Phase::Lost; B.Ended = 0; Save(bWon ? "own-won" : "own-lost", 3.f); }
 	// After the last wave: three bargains, a fight with a row of curses, and what it was worth.
 	B.Begin(1, 1); B.bPretend = true; B.Game.Skip(B.Game.Last() + 1); B.Game.Wave = B.Game.Last(); B.Game.State = Tide::Phase::Won; B.Game.GoOn(); B.Ended = 0; Save("tide-bargains");
 	B.Game.Take(1); for (const auto& [C, Rank] : { std::pair<Tide::Curse, int>{ Tide::Curse::Union, 3 }, { Tide::Curse::Kites, 2 }, { Tide::Curse::Boxes, 1 }, { Tide::Curse::Rings, 2 } }) B.Game.Hex(C, Rank);
