@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-1304 effects in 4285 files and 238 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
+1309 effects in 4316 files and 238 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -2027,6 +2027,16 @@ The speeds and distances are proposals.
 | `trip_geese_loop` | Wild goose chase: eighteen wings just above the road. | 1 | yes | 2.4 s | -25 | 1 | - | - | On the flock |
 | `trip_house_loop` | Moving house: the chair ride at the fair. An organ that has been going round for a hundred years. | 1 | yes | 12.0 s | -26 | 1 | - | - | On the car while the furniture flies around it. A waltz in G, 12 s |
 | `trip_tv_laughs` | Couch potato: whatever is on TV, the audience loves it. | 5 | no | 1.9 s | -24.5 | 1 | 4000 ms | ±4% | Now and then, at most every 6 s |
+
+### Road Trip: moments
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `trip_level_open` **!** | A new level: three cards are dealt. Frrrt, and a small chord that wants to know which one. | 6 | no | 1.0 s | -20.5 | 1 | 200 ms | - | Every ten seconds in the first minutes, so it's short and never the same twice. A chest keeps loot_open |
+| `trip_card_take` **!** | You take a card: a swoosh, a slap, and two notes that say good choice. | 6 | no | 0.9 s | -20.5 | 1 | 200 ms | - | After trip_level_open. It answers in the same key |
+| `trip_goal` **!** | Something is open for the next trip. A padlock, and a few notes of pride. | 5 | no | 1.1 s | -18.5 | 1 | 1500 ms | - | Instead of unlock_new, which cheers for four seconds and would do that twice a minute |
+| `trip_chest_calls` **!** | A chest has appeared: it whistles after you. Every chest has a tune of its own. | 7 | no | 0.8 s | -20 | 1 | 1000 ms | - | Instead of chest_appear |
+| `trip_chest_opens` **!** | A chest at the roadside opens: the lid, a pop, and what was in there is glad to be out. | 7 | no | 1.2 s | -19 | 1 | 300 ms | - | Instead of loot_open, which shakes and squats for a second first. On a trip there are three chests a minute |
 
 ### Race
 

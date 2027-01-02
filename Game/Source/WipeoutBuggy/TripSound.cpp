@@ -35,7 +35,7 @@ namespace
 	{
 		static const TSet<FName> All = []
 		{
-			TSet<FName> S = { "car_hit", "car_wrecked", "car_critical", "chest_gone", "chest_appear", "leader_chest", "king_wave", "kite_captain_switch", "shark_rider_dive", "shark_rider_rise",
+			TSet<FName> S = { "car_hit", "car_wrecked", "car_critical", "chest_gone", "chest_appear", "trip_chest_calls", "leader_chest", "king_wave", "kite_captain_switch", "shark_rider_dive", "shark_rider_rise",
 				"thermidor_bell", "klaus_bonk", "van_ram_hit", "strike_sign", "klaus_lifts_boot", "bomber_launch", "klaus_door", "leader_command", "van_doors_open", "king_fanfare", "baggage_lid", "shark_rider_bite", "brenda_flap",
 				"gouda_swing", "thermidor_snip", "baggage_spins", "klaus_pendulum", "gouda_ring", "king_plug", "breaker_smash", "strike_lane", "decoy_punch", "drop_drops", "dragster_boost_start", "rubber_deflate", "van_breakdown" };
 			for (const FBossVoice& V : Voices) for (const TCHAR* Of : { V.Comes, V.Charges, V.Angry }) S.Add(Of);
@@ -58,9 +58,21 @@ namespace
 		double Was = 0., QuietUntil = 0., LandedAt = 0.;
 		float Busy = 0.f;
 		TMap<FName, float> Each;
+		/** How often each was heard lately. Half of it is forgotten after half a minute. */
+		struct FHeard { double At = 0.; float Often = 0.f; };
+		TMap<FName, FHeard> Heard;
 		FRandomStream Dice;
 	};
 	FMix Mixed;
+
+	/** What one has heard again and again steps back, and is as loud as ever after a while without it. Often is how many times are fine. */
+	float Worn(FName Name, double Now, float Often)
+	{
+		FMix::FHeard& H = Mixed.Heard.FindOrAdd(Name);
+		H.Often = H.Often * FMath::Exp(float(H.At - Now) / 43.f) + 1.f; H.At = Now;
+		const float More = H.Often - 1.f;
+		return 1.f - TripSound::Tired * More / (More + Often);
+	}
 
 	bool Mix(const ARoadTrip& Trip, USoundBoard& Board, FName Name, FName Group, const FVector* At, float& Volume)
 	{
@@ -77,8 +89,10 @@ namespace
 		{
 			if (Is.StartsWith(TEXT("music")) || Is.StartsWith(TEXT("ui_"))) return true;
 			// Cards for a new level come every few seconds in the first minutes. What a chest brings keeps its full sound.
-			if (Name == "loot_open" && Trip.IsLevelPick()) Volume *= TripSound::Level;
+			if (Name == "trip_level_open") Volume *= TripSound::Level;
 			else Volume *= TripSound::Clear;
+			// A warning is never worn out.
+			if (!Always().Contains(Name)) Volume *= Worn(Name, Now, 5.f);
 			M.QuietUntil = FMath::Max(M.QuietUntil, Now + .9);
 			if (Always().Contains(Name)) Board.Duck(.7f);
 			return true;
@@ -93,6 +107,7 @@ namespace
 		if (!bEnd && M.Dice.FRand() > Chance) return false;
 		Mine += 1.f; M.Busy += 1.f;
 		if (bEnd) Volume *= FMath::Pow(10.f, 1.5f * float(FMath::Clamp((Far - 1500.) / 10500., 0., 1.)));
+		if (Name != "xp_small") Volume *= Worn(Name, Now, bEnd ? 8.f : 15.f); // that one is a tune
 		Volume *= FMath::Lerp(1.f, .7f, FMath::Min(Full, 1.f)) * (Now < M.QuietUntil ? TripSound::Below : 1.f);
 		return true;
 	}
@@ -103,6 +118,15 @@ void TripSound::Setup(ARoadTrip& Trip)
 	USoundBoard* Board = Trip.GetSounds();
 	if (!Board) return;
 	Mixed = FMix();
+	Board->Instead = [Me = TWeakObjectPtr<ARoadTrip>(&Trip)](FName Event) -> FName
+	{
+		if (Event == "Win") return "TripWin";
+		if (Event == "Lose") return "TripLose";
+		if (Event == "ChestAppear") return "trip_chest_calls";
+		if (Event == "LootOpen") return Me.IsValid() && Me->IsLevelPick() ? "trip_level_open" : "trip_chest_opens";
+		if (Event == "LootChoose") return "trip_card_take";
+		return Event;
+	};
 	Board->Mix = [Me = TWeakObjectPtr<ARoadTrip>(&Trip), Board](FName Name, FName Group, const FVector* At, float& Volume) { return !Me.IsValid() || Mix(*Me, *Board, Name, Group, At, Volume); };
 }
 
@@ -126,7 +150,7 @@ void TripSound::Angry(ARoadTrip& Trip, const FSurfer& Boss)
 void TripSound::Warns(ARoadTrip& Trip, const FSurfer& Boss, FName Act, int32 Beat)
 {
 	// Later beats climb a little, so one hears how far he is.
-	const float Pitch = 1.f + .06f * FMath::Min(Beat, 6), Volume = Beat ? .8f : 1.f;
+	const float Pitch = 1.f + .06f * FMath::Min(Beat, 6), Volume = Beat ? FMath::Max(.85f - .05f * Beat, .55f) : 1.f;
 	if (Act == "Charge") { if (const FBossVoice* V = VoiceOf(Boss.Info->Name)) Near(Trip, V->Charges, Boss.Pos, 1.3f * Volume, Pitch); }
 	else Near(Trip, FName(*(TEXT("TripAct") + Act.ToString())), Boss.Pos, Volume, Pitch);
 }
@@ -160,6 +184,7 @@ const TArray<TripSound::FMoment>& TripSound::Moments()
 			{ TEXT("Road: exits open"), "TripExits" }, { TEXT("Road: the last exit"), "TripLastExit" }, { TEXT("Road: an exit taken"), "TripExitTaken" }, { TEXT("Road: a stop"), "TripStop" }, { TEXT("Road: mail order"), "TripMail" }, { TEXT("Road: a chest thief"), "TripThief" }, { TEXT("Road: challenge done"), "TripGoal" },
 			{ TEXT("Road: new weapons"), "TripSwap" }, { TEXT("Road: a step of a secret"), "TripSecretStep" }, { TEXT("Land: siren"), "TripSiren" }, { TEXT("Land: a plane"), "TripPlane" }, { TEXT("Land: popcorn"), "TripPopcorn" }, { TEXT("Land: the combine"), "TripCombine" },
 			{ TEXT("Deal: an offer"), "TripDealOffer" }, { TEXT("Deal: shady upgrade"), "TripDealCurse" }, { TEXT("Deal: pay with parts"), "TripDealBlood" }, { TEXT("Deal: a bet"), "TripDealBet" }, { TEXT("Deal: chop shop"), "TripDealSwap" }, { TEXT("Deal: double trouble"), "TripDealRush" }, { TEXT("Deal: won"), "TripDealWon" }, { TEXT("Deal: lost"), "TripDealLost" },
+			{ TEXT("Level: the cards"), "trip_level_open" }, { TEXT("Level: a card taken"), "trip_card_take" }, { TEXT("Chest: here I am"), "trip_chest_calls" }, { TEXT("Chest: it opens"), "trip_chest_opens" },
 			{ TEXT("Streak"), "TripStreak" }, { TEXT("Streak: a long one"), "TripStreakBig" }, { TEXT("Special: ready"), "TripSpecialReady" }, { TEXT("Special: the second one"), "TripSecond" } };
 		for (const TCHAR* Who : { TEXT("NanaNitro"), TEXT("BigTuna"), TEXT("DJCoconut"), TEXT("CaptainCrumbs"), TEXT("Pinchy"), TEXT("ProfessorPuddle"), TEXT("TinaTorque"), TEXT("LuckyLou"), TEXT("SirFloats"), TEXT("Kevin"), TEXT("Brrnard"), TEXT("ScaredyCrow"), TEXT("BellaForte"), TEXT("CaptainJetlag"), TEXT("AuntieGravity") })
 		{
@@ -207,7 +232,8 @@ namespace
 		P.Number(TEXT("Bosses, warnings, chests and jobs"), TEXT("%"), "TripClear", 5, 0, 200, 0, [] { return TripSound::Clear * 100.; }, [](double V) { TripSound::Clear = float(V) * .01f; }).Starts(125).EveryCar();
 		P.Number(TEXT("Crowd and weapons meanwhile"), TEXT("%"), "TripBelow", 5, 0, 100, 0, [] { return TripSound::Below * 100.; }, [](double V) { TripSound::Below = float(V) * .01f; }).Starts(45).EveryCar();
 		P.Number(TEXT("Sounds of crowd and weapons, at most"), TEXT("per second"), "TripMostSounds", 1, 2, 60, 0, [] { return TripSound::Most; }, [](double V) { TripSound::Most = float(V); }).Starts(20).EveryCar();
-		P.Number(TEXT("Cards of a new level open"), TEXT("%"), "TripLevelSound", 5, 0, 150, 0, [] { return TripSound::Level * 100.; }, [](double V) { TripSound::Level = float(V) * .01f; }).Starts(50).EveryCar();
+		P.Number(TEXT("Cards of a new level open"), TEXT("%"), "TripLevelCards", 5, 0, 150, 0, [] { return TripSound::Level * 100.; }, [](double V) { TripSound::Level = float(V) * .01f; }).Starts(100).EveryCar();
+		P.Number(TEXT("What was heard again and again gets quieter by"), TEXT("%"), "TripTired", 5, 0, 90, 0, [] { return TripSound::Tired * 100.; }, [](double V) { TripSound::Tired = float(V) * .01f; }).Starts(55).EveryCar();
 		P.Choice(TEXT("Hear a moment (Enter)"), "TripHear", [] { TArray<FString> Names; for (const TripSound::FMoment& One : TripSound::Moments()) Names.Add(One.Label); return Names; }, [] { return Which; }, [](int32 V) { Which = V; }).Starts(0)
 			.OnEnter([Me] { if (ARoadTrip* T = ARoadTrip::In(Me->World())) { if (TripSound::Moments().IsValidIndex(Which)) T->Noise2D(TripSound::Moments()[Which].Sound); } else Me->Say(TEXT("Start a Road Trip first")); });
 		P.Choice(TEXT("Hear a weapon of Road Trip (Enter)"), "TripHearWeapon", [] { TArray<FString> Names; for (const TripSound::FMoment& One : TripSound::Weapons()) Names.Add(One.Label); return Names; }, [] { return WhichWeapon; }, [](int32 V) { WhichWeapon = V; }).Starts(0)
