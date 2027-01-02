@@ -114,6 +114,7 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp $(bash har
 - **A game that waits** is one line in `FTideBoard::Keep`. Everything new goes into `KeepMore` and `ResumeMore` under a name of its own.
 - **Talents:** at levels 3, 6 and 9 the driver picks one of two (`TideTalents.cpp`, 54 in all). The cards come up when the wave is over and the prize is taken. Without a pick nothing of it runs. What was picked stands on the driver's card, and the book has a chapter for all drivers.
 - **Legends** are for the very end: Storm and endless games. A tower with six steps on one path takes in two more of its kind with five steps on the other, for about 3,900 XP, and both are gone. There is one for each kind of tower and only one of a kind in a game. Each does one great trick every five seconds by itself. `TideLegends.cpp` has them all, and `harness/tide/legends.cpp` weighs each against the three towers it was made from. They stand in a chapter of their own in the book. To see them: `-MenuTest=tideisles -TideLegends`.
+- **After the last wave** it goes on for as long as it holds. Right away, and again after every fifth wave, come three bargains: a prize each, and a curse with it. There are fifteen curses in three strengths (`TideCurses.cpp`), and taking one again makes it stronger. Each of them is aimed at one way to build, never only at health: raincoats hurt whoever lives off water, union rules whoever builds the same tower five times, beach rent whoever builds many small ones. The score counts waves, more on a harder level, and four points for every strength of a curse a wave was survived with. So it pays to take one that hurts. What was carried stands on the last page, and the best score of each island on its plate.
 - **Twenty-one kinds of surfers, ten bosses.** Hits are made of water, cold, wind, lightning, blows, spines or heat, and every surfer is weak or tough against some of it. Armour takes a fixed bite out of every hit, so it's bad news for many small ones. Flyers need a tower that reaches up. Against the plain Kite there are three good answers, so nobody has to buy the Giant fan: the fan blows him down, lightning strikes him, and the lighthouse burns holes in his kite. The one in the box has to be found first, and some put towers to sleep, which Max Volume prevents. Holding or pushing the same surfer again works less each time.
 - **Heroes** are the drivers, one per game and free. They get better after every wave, learn a trick at level 4 and one at 8, and can't be bought better. Kevin copies another one, a different one each time.
 - **Twelve special rules** for a whole game: less pay, all XP at the start, no breaks, bigger big ones, faster surfers, boxes, more bosses, six towers at most, only some towers (three kinds), and one life.
@@ -158,6 +159,19 @@ node play.js out/tide.html /tmp/game 3 1 7            # island 3, Medium, the se
 - **Pictures of an island's event:** the same with `-MenuTest=tideisles -TideEvents -TideFrom=3 -TideTo=3`.
 - **Pictures of an island:** start `/Game/Maps/Tide` with `-MenuTest=tideworld -MenuTag=name`, and `-TideIsland=5` for another one. It puts up twelve towers and starts wave 14.
 - **Tests in the real game:** `Test-Menus.ps1 -Tests tide,tidewin,tidelose` builds and merges, wins a whole game with mouse and keys, and loses one.
+
+## How long endless lasts
+
+Counted on 2 January 2027 with `bargains robots 200 <island> -1 <robot>`, 200 games each. The median of the last wave, and the median score.
+
+| | Easy | Medium | Hard | Storm |
+|---|---|---|---|---|
+| Sunscreen Bay, average robot | 73, 6,532 | 76, 6,460 | 79, 6,538 | 83, 6,444 |
+| Sunscreen Bay, careful robot | 79, 7,412 | 83, 7,592 | 92, 8,988 | 96, 9,220 |
+| Twin Piers, average robot | 76, 6,968 | 76, 6,460 | 79, 6,538 | 83, 6,444 |
+| Twin Piers, careful robot | 83, 8,016 | 85, 7,920 | 96, 9,768 | 99, 9,880 |
+
+Nine in ten games end by wave 108, and none went past 119. The score of the same robot is nearly the same on every level, so levels can be compared. `bargains curses` shows what each curse does to each kind of crew, and `bargains check` tests the rules.
 
 ## How many towers it takes
 
