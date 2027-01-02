@@ -112,7 +112,7 @@ struct FTodayGames
 		G.Mode = "Races"; G.Order = 40;
 		G.Picture = [] { return FString(TEXT("race-start")); };
 		G.Title = [] { const FName Course = Daily().Setup.Course; const FRaceTrackRow* T = FRaceData::Get().Tracks.FindByPredicate([Course](const FRaceTrackRow& R) { return R.Name == Course; }); return T ? T->Title : Daily().Setup.Course.ToString(); };
-		G.What = [] { const FRaceSetup S = Daily().Setup; return S.Rules().Title + TEXT(", in the ") + NameIn(TEXT("cars"), S.FixedCar).ToLower() + TEXT(". ") + S.Rules().Line; };
+		G.What = [] { const FRaceSetup S = Daily().Setup; return S.Rules().Title + (S.FixedCar.IsNone() ? FString() : TEXT(", in the ") + NameIn(TEXT("cars"), S.FixedCar).ToLower()) + TEXT(". ") + S.Rules().Line; };
 		G.Status = [] { const UProfile* P = SMenuScreens::ClubPlayer(); return P && FRaceClub::DroveToday(*P) ? FString::Printf(TEXT("Your best: place %d"), FRaceClub::Mark(*P, TEXT("daily.place"))) : FString(TEXT("Cross the finish line")); };
 		G.Done = [] { const UProfile* P = SMenuScreens::ClubPlayer(); return P && FRaceClub::DroveToday(*P); };
 		G.Go = [](SMenuScreens& M) { M.Open(EMenu::Races); if (M.ClubPage) M.ClubPage->Show(FRaceClubPage::Daily); };
