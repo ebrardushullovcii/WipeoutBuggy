@@ -82,6 +82,8 @@ public:
 	static inline float LegendMascot = 1.f;
 	/** Everybody flinches in the way of the tower that hits them, and bosses stagger. */
 	static inline bool bFlinch = true;
+	/** Bosses burst each time another quarter of their health is gone. */
+	static inline bool bBossActs = true;
 	/** How much the beaten fly off in the way of the tower that got them, 0 to 1 and more. */
 	static inline float WipeStyle = 1.f;
 	/** What a driver has learned rides along on, behind and above the car, this many times as big. */

@@ -1681,6 +1681,7 @@ void ATideCrew::Tuning(FTunePage& P)
 	P.Switch(TEXT("Stars and a pop for everybody beaten"), "TidePopsShow", [] { return bPopsShow; }, [](bool b) { bPopsShow = b; }).Starts(1);
 	P.Switch(TEXT("Light and rings for abilities, heroes and bosses"), "TideTricksShow", [] { return bTricksShow; }, [](bool b) { bTricksShow = b; }).Starts(1);
 	P.Switch(TEXT("Surfers flinch in the way of the tower that hits them, and bosses stagger"), "TideFlinch", [] { return bFlinch; }, [](bool b) { bFlinch = b; }).Starts(1);
+	P.Switch(TEXT("Bosses burst at every quarter of their health"), "TideBossActs", [] { return bBossActs; }, [](bool b) { bBossActs = b; }).Starts(1);
 	P.Number(TEXT("Beaten surfers go the way their tower sends them"), TEXT("%"), "TideWipeStyle", 10, 0, 200, 0, [] { return double(WipeStyle) * 100.; }, [](double V) { WipeStyle = float(V * .01); }).Starts(100);
 	P.Switch(TEXT("Beaten surfers fly off"), "TideWipeouts", [] { return bWipeouts; }, [](bool b) { bWipeouts = b; }).Starts(1);
 	P.Switch(TEXT("Towers shoot in 3D"), "TideShots", [] { return bTowerShots; }, [](bool b) { bTowerShots = b; }).Starts(1);
