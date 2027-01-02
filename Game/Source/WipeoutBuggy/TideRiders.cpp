@@ -188,7 +188,7 @@ namespace Tide
 		case Packing:
 		{
 			Structure* Best = nullptr;
-			for (auto& T : Towers) if (T.Star < 0 && !T.bPacked && (!Best || Distance(T.Pos,U.Mark) < Distance(Best->Pos,U.Mark))) Best = &T;
+			for (auto& T : Towers) if (T.Star < 0 && !T.bPacked && !T.Steady && (!Best || Distance(T.Pos,U.Mark) < Distance(Best->Pos,U.Mark))) Best = &T;
 			if (!Best || Distance(Best->Pos,U.Mark) > 30) break; // sold in the meantime
 			if (Best->Has(Decoy)) { EffectAt(Cue::Doze,U.Pos,Best->Pos,U.Type,.5f); break; }
 			Best->Asleep = 9; Best->bPacked = true;
@@ -429,7 +429,7 @@ namespace Tide
 			const Structure* Best = nullptr; float Top = Within;
 			for (const auto& T : Towers)
 			{
-				if (T.Star >= 0 || T.bPacked || T.Asleep > 0) continue;
+				if (T.Star >= 0 || T.bPacked || T.Asleep > 0 || T.Steady) continue;
 				if (bFront && Closest(U.Way,T.Pos) < U.Along) continue;
 				if (const float D = Distance(T.Pos,U.Pos); D < Top) { Top = D; Best = &T; }
 			}
@@ -456,7 +456,7 @@ namespace Tide
 			U.Trick = 8*Pause;
 			const Point At = R.At(Ahead(70));
 			bool bIn = false;
-			for (const auto& T : Towers) if (T.Star < 0 && !T.bPacked && T.Asleep <= 0 && Distance(T.Pos,At) < Stunts[Smash].Wide) { bIn = true; break; }
+			for (const auto& T : Towers) if (T.Star < 0 && !T.bPacked && T.Asleep <= 0 && !T.Steady && Distance(T.Pos,At) < Stunts[Smash].Wide) { bIn = true; break; }
 			if (bIn) Brace(U,Smash,At); else U.Trick = 1.5f;
 			break;
 		}

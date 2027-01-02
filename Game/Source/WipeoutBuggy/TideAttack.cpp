@@ -896,7 +896,7 @@ namespace Tide
 				}
 			}
 			if (T.Star >= 0) { Teach(T,40+5*Wave); if (T.Role == 2) Paid += int(float(4+T.Level)*Pay()); }
-			T.Special = T.Asleep = T.Hurry = T.Loud = 0; T.Caught = 0;
+			T.Special = T.Asleep = T.Hurry = T.Loud = 0; T.bPacked = false; T.Caught = 0;
 		}
 		if (bGift)
 		{
