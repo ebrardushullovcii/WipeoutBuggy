@@ -36,11 +36,6 @@ namespace Tide
 			if (T.bLegend) I *= LegendPace(W.Type);
 			return I / (T.Fast * (T.Hurry > 0 ? 2.f : 1.f));
 		}
-		inline float DistSq(Point A, Point B)
-		{
-			const float X = A.X - B.X, Y = A.Y - B.Y;
-			return X * X + Y * Y;
-		}
 		size_t CountNear(const std::vector<Unit>& All, Point C, float R)
 		{
 			size_t N = 0;

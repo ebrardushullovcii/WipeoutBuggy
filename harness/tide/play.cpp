@@ -47,6 +47,7 @@ namespace
 	{
 		int Must = -1, Side = -1, Never = -1, Star = -1; // One more of this tower, always along this path. None of that one. This hero.
 		int Pair = -1; bool bFuse = true, bGnome = false; // Both towers of this recipe side by side, merged or left as they are.
+		int Tier = -1, Gift = 0; // This talent at this level, always. -2 takes none at all.
 	};
 	/** Five players. 0 builds anywhere and upgrades anything. 1 looks for good places and sticks to a path. 2 also mixes its towers, finishes paths, merges and sets off abilities when it pays. 3 plays like 2, but only ever has four towers beside the first quarter of the road. 4 plays like a good human: reads upcoming waves, places on strong squares past the swim-ring zone, saves for big steps and merges, covers flyers/hidden/sleepers, and drives the car purposefully. */
 	struct Player
@@ -1209,7 +1210,7 @@ namespace
 			static const bool bNoTalents = std::getenv("TIDE_NO_TALENTS") != nullptr;
 			if (bNoTalents) return;
 			for (int Tier = Game.TalentWaiting(); Tier >= 0; Tier = Game.TalentWaiting())
-				if (!Game.PickTalent(Tier, ChooseTalent(Tier))) break;
+				if (Do.Tier == -2 || !Game.PickTalent(Tier, Do.Tier == Tier ? Do.Gift : ChooseTalent(Tier))) break;
 		}
 		void Act()
 		{
@@ -1449,7 +1450,7 @@ int main(int argc, char** argv)
 	}
 	if (Mode == "worth")
 	{
-		// worth SEEDS LEVEL HEALTH [PART]: what each tower, path, merge and hero is worth. The same games again and again, each time with one thing that must or may not be built.
+		// worth SEEDS LEVEL HEALTH [PART]: what each tower, path, merge, hero and talent is worth. The same games again and again, each time with one thing that must or may not be built.
 		// Health should bring the plain game close to half won: that's where a difference shows best.
 		const int Runs = argc > 2 ? std::atoi(argv[2]) : 68, Level = argc > 3 ? std::atoi(argv[3]) : 1;
 		const float Health = argc > 4 ? float(std::atof(argv[4])) : 1.f;
@@ -1464,6 +1465,11 @@ int main(int argc, char** argv)
 		if (Has("never")) for (int K = 0; K < Kinds; ++K) { D = {}; D.Never = K; All.emplace_back(std::string("never ") + Kits[K].Name, D); }
 		if (Has("pairs")) for (int K = 0; K < Merges; ++K) for (int P = 0; P < 2; ++P) { D = {}; D.Pair = K; D.bFuse = P == 0; All.emplace_back(std::string(P ? "apart " : "merged ") + Recipes[K].Name, D); }
 		if (Has("heroes")) for (int K = 0; K < Heroes; ++K) { D = {}; D.Star = K; All.emplace_back(std::string("hero ") + Cast[K].Name, D); }
+		if (Has("talents")) for (int K = 0; K < Heroes; ++K)
+		{
+			D = {}; D.Star = K; D.Tier = -2; All.emplace_back(std::string(Cast[K].Name) + ", no talents", D);
+			for (int I = 0; I < TalentTiers*TalentChoices; ++I) { D.Tier = I/TalentChoices; D.Gift = I%TalentChoices; All.emplace_back(std::string(Cast[K].Name) + " " + std::to_string(TalentLevels[D.Tier]) + " " + Talents[K][D.Tier][D.Gift].Name, D); }
+		}
 		if (Has("gnome")) { D = {}; D.bGnome = true; All.emplace_back("Gnorman", D); }
 		// Any words after that take only what has one of them in its name, next to the plain game.
 		std::vector<Try*> Use;
