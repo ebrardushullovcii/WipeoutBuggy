@@ -298,6 +298,7 @@ void ADriveTest::StartRun()
 	const TArray<TSharedPtr<FJsonValue>>* Things;
 	if (Run->TryGetArrayField(TEXT("props"), Things)) PlaceProps(*Things);
 	StandTime = 0.f; Stands = 0; StartHops = Car->TotalHops; GasAtTakeoff = 1.f;
+	Loose.Reset(); LooseClock = LooseStep = LooseFar = LooseWas = 0.f; LooseNear = 1e9f; LooseThrown = 0;
 	CamJumps = CamInside = 0; CamWorst = 0.f; CamNear = 1e9f; CamNearBy.Reset(); CamSpots.Reset(); LastCam = FVector::ZeroVector; CamRecoveries = Car->Recoveries;
 	WeaveSide = 1.f; WeaveClock = Num(Run, TEXT("weave"), 0) * 0.5f; WeaveWorst = WeaveSum = 0.f; SlowestWeave = 1000.f; Weaves = 0; bWeaveDone = bWeaveStraight = true; WeaveStraight = 0.f;
 	Leg = 1; DriftHold = 0.f; Clock = 0.f; NextShot = 0.4f; bAir = false; TrickClock = -1.f; bBoostNow = false;
@@ -626,6 +627,7 @@ void ADriveTest::Tick(float Dt)
 		CamJumps += bJump; CamInside += bInside;
 		if ((bJump || bInside) && CamSpots.Num() < 6) CamSpots.Add(FString::Printf(TEXT("camera %s at %.0f, %.0f after %.1f s (%.0f cm, %s)"), bJump ? TEXT("jumped") : TEXT("inside something"), At.X / 100, -At.Y / 100, Clock, Moved, *Car->CamBlock));
 	}
+	ThrowLoose(Dt);
 	LastCam = Cam; CamRecoveries = Car->Recoveries;
 	if (!Video.IsEmpty()) Film();
 	if (ShotEvery > 0.f && Clock >= NextShot)
@@ -637,8 +639,35 @@ void ADriveTest::Tick(float Dt)
 	if (bRunning && Clock > Limit) EndRun(TEXT("out of time"));
 }
 
+void ADriveTest::ThrowLoose(float Dt)
+{
+	static const bool bOn = FCString::Stristr(FCommandLine::Get(), TEXT("-DriveLoose")) != nullptr, bWalls = FCString::Stristr(FCommandLine::Get(), TEXT("-DriveLoose=Walls")) != nullptr;
+	if (!bOn || Clock < 1.f) return;
+	if (!Loose.Num())
+		for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It)
+			if (UStaticMeshComponent* M = It->GetStaticMeshComponent(); M && M->IsSimulatingPhysics())
+			{
+				if (bWalls) M->SetCollisionResponseToChannel(ECC_Camera, ECR_Block);
+				Loose.Add(M);
+			}
+	const FVector At = Car->GetActorLocation(), Cam = Car->CameraSpot() - At;
+	const float Away = float(Cam.Size());
+	if (LooseWas > 0.f && CamRecoveries == Car->Recoveries) LooseStep = FMath::Max(LooseStep, FMath::Abs(Away - LooseWas) / FMath::Max(Dt * 60.f, 0.5f));
+	LooseWas = Away; LooseNear = FMath::Min(LooseNear, Away); LooseFar = FMath::Max(LooseFar, Away);
+	if (!Loose.Num() || (LooseClock += Dt) < .5f) return;
+	LooseClock = 0.f;
+	if (UStaticMeshComponent* M = Loose[LooseThrown++ % Loose.Num()].Get())
+	{
+		M->SetWorldLocation(At + Cam * .5, false, nullptr, ETeleportType::TeleportPhysics);
+		M->WakeAllRigidBodies();
+		M->SetPhysicsLinearVelocity(Car->GetState().Velocity + FVector(0, 0, 250));
+	}
+}
+
 void ADriveTest::EndRun(const TCHAR* Why)
 {
+	if (LooseFar > 0.f) UE_LOG(LogTemp, Display, TEXT("DriveTest: loose things, %s: %d throws of %d loose things between it and the car, it was %.1f to %.1f m away, biggest step %.0f cm in a 60th"),
+		*Runs[Index]->GetStringField(TEXT("name")), LooseThrown, Loose.Num(), LooseNear / 100.f, LooseFar / 100.f, LooseStep);
 	TSharedPtr<FJsonObject> R = MakeShared<FJsonObject>();
 	R->SetStringField(TEXT("contact"), Car->Touched);
 	R->SetNumberField(TEXT("size"), R2(Car->GetSize()));
