@@ -178,6 +178,8 @@ private:
 	friend struct FTripDeals;
 	friend struct FTripCurios;
 	friend struct FTripCurios2;
+	friend struct FTripScrapbook;
+	friend struct FTripRecipes;
 	friend struct FTripDriverRanks;
 	/** Enemies and bosses, and what stays between trips. Whatever they need to remember goes into their own headers, not in here. */
 	FTripFoes Foes;

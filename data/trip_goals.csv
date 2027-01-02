@@ -282,3 +282,17 @@ DetourThirty,No map needed,Detours,Total,30,Feature,GoldenStart,DetourFifteen,Fa
 DetourSixty,Been everywhere twice,Detours,Total,60,Feature,OldHand,DetourThirty,False,False,Win 60 steps of detours
 DetourNinety,The very long way home,Detours,Total,90,Money,9000,DetourSixty,False,False,Win all ten steps on nine routes
 DetourTop,End of the detour,DetourTop,Trip,10,Money,2500,DetourFive,False,False,Win step 10 on any route
+Plates3,Screwed on,Plates,Total,3,Money,300,None,False,False,Collect 3 license plates
+Plates10,A wall full of tin,Plates,Total,10,Money,1000,Plates3,False,False,Collect 10 license plates
+Plates20,Known to the police,Plates,Total,20,Money,2000,Plates10,False,False,Collect 20 license plates
+Plates30,Every plate in the county,Plates,Total,30,Money,3500,Plates20,False,False,Collect 30 license plates
+Plates45,Plate collector,Plates,Total,45,Money,7000,Plates30,False,False,Collect all 45 license plates
+Letters3,You have mail,Letters,Total,3,Money,200,None,False,False,Answer 3 letters from drivers
+Letters12,Pen pal,Letters,Total,12,Money,700,Letters3,False,False,Answer 12 letters from drivers
+Letters30,The mailman knows you,Letters,Total,30,Money,1800,Letters12,False,False,Answer 30 letters from drivers
+Letters60,Everybody writes to you,Letters,Total,60,Money,5000,Letters30,False,False,Answer all 60 letters from drivers
+Recipes1,Something is cooking,Recipes,Total,1,Money,150,None,False,False,Find a recipe. Two things on the car do something new together
+Recipes6,Sous chef,Recipes,Total,6,Money,600,Recipes1,False,False,Find 6 recipes
+Recipes15,Chef,Recipes,Total,15,Money,1500,Recipes6,False,False,Find 15 recipes
+Recipes25,Three stars,Recipes,Total,25,Money,3000,Recipes15,False,False,Find 25 recipes
+Recipes36,The whole cookbook,Recipes,Total,36,Money,6000,Recipes25,False,False,Find all 36 recipes
