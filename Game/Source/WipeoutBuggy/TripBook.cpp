@@ -230,8 +230,9 @@ void FTripBook::Save() const
 
 void FTripBook::Forget()
 {
-	Totals.Reset(); Bests.Reset(); Done.Reset(); Tricks.Reset(); CarBest.Reset(); CarWins.Reset(); Bought.Reset(); Paid.Reset(); Home.Reset(); Unseen.Reset(); Notes.Reset(); bOldHand = false; Purse = 0.f; New.Reset(); Had.Reset(); NewRecords.Reset(); Added.Reset();
+	Totals.Reset(); Bests.Reset(); Done.Reset(); Tricks.Reset(); CarBest.Reset(); CarWins.Reset(); Bought.Reset(); Paid.Reset(); Home.Reset(); Unseen.Reset(); Notes.Reset(); bOldHand = false; Purse = 0.f; Won = 0.f; Running.Reset(); New.Reset(); Had.Reset(); NewRecords.Reset(); Added.Reset();
 	PickedCar = PickedDriver = PickedWeapon = PickedBadge = PickedRoute = PickedLevel = NAME_None;
+	Loan = FLoan();
 	Save();
 }
 
