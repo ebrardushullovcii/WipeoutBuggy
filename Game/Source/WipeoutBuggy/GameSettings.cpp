@@ -443,6 +443,7 @@ void FGameSettings::Start(UWorld* World)
 	if (!bStarted && FParse::Param(FCommandLine::Get(), TEXT("windowed"))) ReadWindow();
 	bStarted = true;
 	Apply(World);
+	FPhonePicture::Apply(); // this level has plants and things of its own, which never heard of the picture chosen in the last one
 }
 
 void FGameSettings::ApplyPicture(bool bScreen, bool bWindow)

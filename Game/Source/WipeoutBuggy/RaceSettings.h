@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Engine/EngineBaseTypes.h"
 #include "GameSettings.h"
+#include "FingerSettings.h"
 #include "SignKit.h"
 
 class ARaceController;
@@ -10,6 +11,7 @@ class ARaceController;
 /**
  * The settings page inside the race's pause menu. It looks and works like the one in MenuSettings.cpp, with the same rows, file and buttons,
  * but it belongs to SRaceScreens instead of the round's menus. Rows that change nothing in a race stay out.
+ * With fingers it is the very same page as in a round: FingerSettings.h, with every row.
  */
 class FRaceSettings
 {
@@ -20,10 +22,10 @@ public:
 	FRaceSettings& operator=(const FRaceSettings&) = delete;
 
 	bool IsOpen() const { return bOpen; }
-	void Open(ARaceController* InOwner);
+	void Open(ARaceController* InOwner, int32 To = 0);
 	void Close();
 	/** For the F1 menu: pauses the race and opens the page right away. */
-	static void OpenNow(ARaceController* C);
+	static void OpenNow(ARaceController* C, int32 To = 0);
 
 	/** Every key and mouse button while it's open. True when it was for this page. */
 	bool Input(const FKey& K, EInputEvent Event);
@@ -34,7 +36,16 @@ public:
 	void Tick(double Time);
 	void Paint(Sign::FPainter& P, float InW, float InH, float Dt);
 
+	/** The same for fingers, see FingerSettings.h. */
+	void PaintPhone(const Sign::FPainter& Screen, FVector2f Full, float ViewScale, FPhoneSheet& Sheet, float Dt);
+	void Finger(ETouchType::Type Type, FVector2f At, float Unit) { Phone.Finger(Type, At, Unit); }
+	void LetGo() { Phone.LetGo(); }
+	bool ShowsPicture() const { return bOpen && Phone.ShowsPicture(); }
+	/** Where something on it is. For tests. */
+	FVector2f MiddleOf(FName Id) const { return Spots.MiddleOf(Id); }
+
 private:
+	friend class FFingerSettingsTest;
 	struct FAsk
 	{
 		FString Title, Text, Yes, No;
@@ -55,6 +66,8 @@ private:
 	/** Only what this page shows. Hidden rows keep what the player picked in the menus. */
 	void Reset();
 	void TryPicture(const TMap<FName, int32>& New);
+	/** What only a race has to do after a setting changed. */
+	void Changed(FName Key);
 	void Change(const FSettingRow& Row, int32 Way);
 	void Put(const FSettingRow& Row, int32 To);
 	void Listen(EAct A, int32 Device);
@@ -84,6 +97,7 @@ private:
 	int32 ListenDevice = 0;
 	EButtonGroup ButtonGroup = EButtonGroup::Drive;
 	int32 Page = 0;
+	FFingerSettings Phone{ Spots, Page };
 	float W = 1920.f, H = 1080.f, Fit = 1.f;
 	double Now = 0.0, AskedAt = 0.0, ListenAt = 0.0, ShakeAt = -100.0;
 	FAsk Asked;

@@ -6,6 +6,7 @@
 #include "PhoneHeat.h"
 #include "Components/AudioComponent.h"
 #include "GameSettings.h"
+#include "FingerSettings.h"
 #include "Profile.h"
 #include "Settle.h"
 #include "SignKit.h"
@@ -65,7 +66,7 @@ public:
 	/** Full pictures: the world behind them isn't drawn at all. */
 	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || IsPrep() || ((Page == EMenu::Settings || Page == EMenu::Book) && From != EMenu::Pause && From != EMenu::None); }
 	/** The phone's picture page during a round: the round stands still beside it, and every change has to show there at once. */
-	bool ShowsPicture() const { return Page == EMenu::Settings && Tabs == 3 && !CoversWorld() && FPhoneHeat::On() && Fingers::Used(); }
+	bool ShowsPicture() const { return Page == EMenu::Settings && Thumb.ShowsPicture(); }
 	/** True while the loading/settle cover or arrival transition is still up. */
 	bool IsSettling() const { return Settle.IsUp() || bArriving; }
 	EMenu Current() const { return Page; }
@@ -74,7 +75,7 @@ public:
 	void Step(FVector2f Direction);
 	void MouseMoved(FVector2f ScreenPixels);
 	void Click();
-	void MouseUp() { bDragging = bFinger = bFingerMoved = false; FingerSlider = NAME_None; }
+	void MouseUp() { bDragging = bFinger = bFingerMoved = false; Thumb.LetGo(); }
 	/** A finger, in pixels of the viewport. A tap selects and presses in one go, and what is longer than the page moves along. */
 	void Finger(ETouchType::Type Type, FVector2f Pixels);
 
@@ -124,6 +125,7 @@ public:
 private:
 	friend class AMenuTest;
 	friend class ARaceTest;
+	friend class FFingerSettingsTest;
 	friend struct FUpgradeBook;
 	struct FAsk
 	{
@@ -148,11 +150,6 @@ private:
 	void PhoneTitle(Sign::FPainter& P);
 	void PhoneMap(Sign::FPainter& P);
 	void PhoneTowers(Sign::FPainter& P);
-	void PhoneSettings(Sign::FPainter& P);
-	/** The same for the picture: presets, the frames per second, and every single thing with all its steps side by side. From the pause it leaves room for the game beside it. */
-	void PhonePicturePage(Sign::FPainter& P);
-	/** Every setting as it was when the page was opened. */
-	TMap<FName, int32> SettingsWere;
 	void PhoneRide(Sign::FPainter& P);
 	FString StarsSay();
 	/** How many there are on the pages. For tests. */
@@ -174,10 +171,10 @@ private:
 	FMargin Around = FMargin(0.f);
 	bool bFinger = false, bFingerMoved = false;
 	/** What had the ring before the finger came down. Scrolling gives it back. */
-	FName FingerFocus, FingerSlider;
+	FName FingerFocus;
 	/** How far the cards of the map page are pushed to the left. */
 	float MapScroll = 0.f;
-	/** The same for the settings, upwards. */
+	/** The same for the book of upgrades, upwards. */
 	float RowScroll = 0.f;
 
 	// ---- pieces
@@ -401,6 +398,9 @@ private:
 	// settings
 	int32 Tabs = 0;
 	FName SettingsBy = "Settings";
+	/** The same pages for fingers, which a race shows as well. */
+	FFingerSettings Thumb{ Spots, Tabs };
+	bool HasThumb() const { return Page == EMenu::Settings && Fingers::Used(); }
 	bool bDragging = false, bListening = false;
 	int32 ListenDevice = 0;
 	EButtonGroup ButtonGroup = EButtonGroup::Drive;
@@ -410,7 +410,6 @@ private:
 	FVector2f MouseAt = FVector2f::ZeroVector;
 	struct FSlider { const FSettingRow* Row; FVector2f At, Size; };
 	TArray<FSlider> Sliders;
-	float SliderBottom = 1e9f;
 	struct FArrow { const FSettingRow* Row; int32 Way; FVector2f At, Size; };
 	TArray<FArrow> Arrows;
 

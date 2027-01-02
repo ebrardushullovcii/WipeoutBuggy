@@ -113,14 +113,14 @@ void AMenuTest::FillPicture()
 		const int32 Count = Key == "pace" ? 4 : FPhonePicture::Steps(Key), Row = Line++;
 		for (int32 Step = 0; Step < Count; ++Step)
 		{
-			Stops.Add({ FString::Printf(TEXT("%s_%d_there"), *Key.ToString(), Step), .15f, [this, Row] { Menu->RowScroll = FMath::Max(206.f + Row * 126.f - 200.f, 0.f); }, nullptr, false });
+			Stops.Add({ FString::Printf(TEXT("%s_%d_there"), *Key.ToString(), Step), .15f, [this, Row] { Menu->Thumb.Scroll = FMath::Max(206.f + Row * 126.f - 200.f, 0.f); }, nullptr, false });
 			Stops.Add({ FString::Printf(TEXT("%s_%d"), *Key.ToString(), Step), .35f, [Tap, Seg, Key, Step] { Tap(Seg(Key, Step)); },
 				[Key, Step] { UE_LOG(LogTemp, Display, TEXT("MENU: %s is %d, the picture has %d, %s"), *Key.ToString(), FGameSettings::Get().Num(Key), FPhonePicture::Get(Key), *FPhoneHeat::Why()); return FGameSettings::Get().Num(Key) == Step && (Key == "pace" || FPhonePicture::Get(Key) == Step); }, Key == "pace" && Step == 3 });
 		}
 	}
 	for (int32 Which = 0; Which < 3; ++Which)
 	{
-		Stops.Add({ FString::Printf(TEXT("preset_%d_there"), Which), .15f, [this] { Menu->RowScroll = 0.f; }, nullptr, false });
+		Stops.Add({ FString::Printf(TEXT("preset_%d_there"), Which), .15f, [this] { Menu->Thumb.Scroll = 0.f; }, nullptr, false });
 		Stops.Add({ FString::Printf(TEXT("preset_%d"), Which), 1.f, [Tap, Seg, Which] { Tap(Seg("heat", Which)); }, [Which]
 		{
 			bool bAll = FGameSettings::Get().Num("heat") == Which;
@@ -128,8 +128,8 @@ void AMenuTest::FillPicture()
 			return bAll;
 		} });
 	}
-	Stops.Add({ TEXT("down"), .4f, [this] { Menu->RowScroll = 9999.f; }, nullptr });
-	Stops.Add({ TEXT("undo"), .6f, [Tap] { Tap("Undo"); }, [this] { for (const TPair<FName, int32>& One : Menu->SettingsWere) if (FGameSettings::Get().Num(One.Key) != One.Value) return false; return true; } });
+	Stops.Add({ TEXT("down"), .4f, [this] { Menu->Thumb.Scroll = 9999.f; }, nullptr });
+	Stops.Add({ TEXT("undo"), .6f, [Tap] { Tap("Undo"); }, [this] { for (const TPair<FName, int32>& One : Menu->Thumb.Were) if (FGameSettings::Get().Num(One.Key) != One.Value) return false; return true; } });
 	Stops.Add({ TEXT("leave"), .8f, [Tap] { Tap("Leave"); }, [this] { return Menu->Current() == EMenu::Pause; }, false });
 }
 

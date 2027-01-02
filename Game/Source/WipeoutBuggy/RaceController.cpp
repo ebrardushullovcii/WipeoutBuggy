@@ -134,7 +134,7 @@ void ARaceController::ReleaseControls()
 	PageFinger = INDEX_NONE;
 	if (Touch) Touch->LetGo();
 	Looked = FVector2f::ZeroVector;
-	if (Panel) Panel->SettingsInput(EKeys::LeftMouseButton, IE_Released);
+	if (Panel) { Panel->SettingsInput(EKeys::LeftMouseButton, IE_Released); Panel->LetGo(); }
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
 	FlushPressedKeys();
 }
@@ -157,6 +157,7 @@ void ARaceController::EndPlay(const EEndPlayReason::Type Reason)
 	if (Fingers::Has()) FPhoneApp::SetSaveHook(nullptr);
 	if (WindowFocus.IsValid() && FSlateApplication::IsInitialized()) FSlateApplication::Get().OnApplicationActivationStateChanged().Remove(WindowFocus);
 	if (Pads.IsValid()) IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().Remove(Pads);
+	if (UGameViewportClient* V = GetWorld()->GetGameViewport(); V && FPhoneHeat::On()) V->bDisableWorldRendering = false;
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport(); V && Holder) V->RemoveViewportWidgetContent(Holder.ToSharedRef());
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport(); V && TouchHolder) V->RemoveViewportWidgetContent(TouchHolder.ToSharedRef());
 	TouchHolder.Reset(); Touch.Reset(); Holder.Reset(); Panel.Reset();
@@ -256,11 +257,12 @@ bool ARaceController::InputTouch(const FTouchId TouchId, const ETouchType::Type 
 	const int32 Index = TouchId.GetIndex();
 	const FVector2f Pixels(At);
 	bPadNow = false;
-	if (Fingers::Three(*this, Index, Type)) { Touch->LetGo(); PageFinger = INDEX_NONE; return true; }
+	if (Fingers::Three(*this, Index, Type)) { Touch->LetGo(); Panel->LetGo(); PageFinger = INDEX_NONE; return true; }
 	if (const UTunePanel* Tune = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Tune && Tune->IsOpen())
 	{
 		if (bStopped || Panel->IsModal() || Touch->IsArranging()) return true;
 	}
+	if (Touch->IsArranging()) { PageFinger = INDEX_NONE; Touch->ArrangeFinger(Index, Type, Pixels); return true; }
 	if (Touch->Finger(Index, Type, Pixels)) return true;
 	if (Type == ETouchType::Began && PageFinger == INDEX_NONE && Panel->IsModal()) PageFinger = Index;
 	if (PageFinger != Index) return true;
@@ -328,6 +330,7 @@ void ARaceController::PlayerTick(float Dt)
 		FPhoneApp::SetPlaying(false);
 	}
 	if (!Panel) return;
+	if (UGameViewportClient* V = GetWorld()->GetGameViewport(); V && FPhoneHeat::On()) V->bDisableWorldRendering = Panel->CoversRace(); // a phone draws nothing behind a full page, as in a round
 	const float Real = FMath::Min(FApp::GetDeltaTime(), 0.05f);
 	// The window only tells when it goes away. Somebody who looked at something else while the race loaded was gone before that, so the race waits for them too.
 	if (bWatchesWindow && !bStopped && FSlateApplication::IsInitialized() && !FSlateApplication::Get().IsActive()) PauseForWindow(TEXT("was away while loading"));
