@@ -82,6 +82,8 @@ private:
 	float KeepIn = 0, Since = 0, SaidFor = 0;
 	Tide::Match Walk;
 	int WalksOn = 0, NextWho = 0;
+	/** How long the end page had been there when it was last drawn, or less than 0 while it isn't there. */
+	float EndedBefore = -1;
 	int StartPage = 0, LooksPage = 0, LooksFor = -1;
 	float Rest = 0;
 	EPage CameFrom = EPage::Bench;
