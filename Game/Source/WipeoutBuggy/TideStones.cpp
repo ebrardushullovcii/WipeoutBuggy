@@ -98,14 +98,44 @@ namespace TideStonesLocal
 }
 using namespace TideStonesLocal;
 
-UStaticMesh* TideGround::CutStone(UObject* Owner, EStone Kind, int32 Which, uint32 Low, uint32 High, uint32 Cap)
+UStaticMesh* TideGround::CutStone(UObject* Owner, EStone Kind, int32 Which, uint32 Low, uint32 High, uint32 Cap, bool bWall)
 {
 	const auto Hex = [](uint32 C) { return FLinearColor(FColor((C >> 16) & 255, (C >> 8) & 255, C & 255)); };
 	FBuild B; B.Low = Hex(Low); B.High = Hex(High); B.Cap = Hex(Cap); B.bCap = Cap != 0; B.Dice.Initialize(7700 + 31 * int32(Kind) + Which);
 	FRandomStream& Dice = B.Dice; const auto Any = [&Dice](double A, double C) { return double(Dice.FRandRange(float(A), float(C))); };
 	const auto Around = [](double Degrees, double Up) { const double A = FMath::DegreesToRadians(Degrees); return FVector(FMath::Cos(A), FMath::Sin(A), Up).GetSafeNormal(); };
 	TArray<FCut> Cuts;
-	switch (Kind)
+	// A piece of cliff, three metres wide, that looks towards +X and leans back with the slope behind it
+	if (bWall)
+	{
+		if (Kind == EStone::Slab)
+			for (int32 I = 0; I < 3; ++I) for (int32 K = 0; K < 2; ++K)
+			{
+				const double Thick = Any(20, 27), Half = Any(74, 96), Front = Any(44, 78);
+				Cuts = { { FVector(Any(-.05, .08), Any(-.05, .05), 1).GetSafeNormal(), Thick, false }, { FVector::DownVector, Thick, false }, { FVector(-1, 0, 0), 90, false },
+					{ Around(Any(-14, 14), Any(-.1, .12)), Front, false }, { Around(Any(38, 62), 0), Half * .98, false }, { Around(Any(-62, -38), 0), Half * .98, false }, { FVector(0, 1, 0), Half, false }, { FVector(0, -1, 0), Half, false } };
+				B.Block(Cuts, 8, FVector(-26. * I, (K ? 76. : -76.) + Any(-10, 10) + (I % 2 ? 24. : -10.), -46. + I * 45. + Any(-4, 4)), FQuat::Identity, 90);
+			}
+		else if (Kind == EStone::Column)
+			for (int32 Row = 0; Row < 2; ++Row) for (int32 K = 0; K < 5 - Row; ++K)
+			{
+				const double Tall = (Row ? 62. : 8.) + Any(-34, 46), Wide = Any(33, 38);
+				Cuts = { { FVector(Any(-.16, .2), Any(-.16, .16), 1).GetSafeNormal(), Tall, false }, { FVector::DownVector, 90, false } };
+				for (int32 E = 0; E < 6; ++E) Cuts.Add({ Around(E * 60., 0), Wide, false });
+				B.Block(Cuts, 5, FVector(Row ? -58. : Any(-8, 8), (K - (Row ? 1.5 : 2.)) * 68., 0), FQuat::Identity, 120);
+			}
+		else
+			for (int32 K = 0; K < 5; ++K)
+			{
+				const bool bBack = K > 2; const double Big = bBack ? Any(.62, .85) : Any(.66, .98); const int32 Many = Kind == EStone::Ice ? 9 : 12;
+				Cuts.Reset();
+				for (int32 E = 0; E < Many; ++E) { const double Z = 1. - 2. * (E + .5) / Many; Cuts.Add({ (Around(E * 137.5 + Any(-24, 24), 0) * FMath::Sqrt(1. - Z * Z) + FVector(0, 0, Z * 1.1 + Any(-.15, .15))).GetSafeNormal(), Any(66, 88) * Big, false }); }
+				Cuts.Add({ FVector::UpVector, Any(46, 66) * Big, false }); Cuts.Add({ FVector::DownVector, 66 * Big, false });
+				for (int32 E = 0; E < 4; ++E) Cuts.Add({ Around(E * 90. + Any(-20, 20), Any(-.1, .2)), Any(64, 84) * Big, false });
+				B.Block(Cuts, 11, bBack ? FVector(-46, (K - 3.5) * 112. + Any(-14, 14), 58.) : FVector(Any(-10, 14), (K - 1.) * 104. + Any(-10, 10), -12.), FQuat::Identity, 80);
+			}
+	}
+	else switch (Kind)
 	{
 	case EStone::Slab:
 		// Layers that the wind has pushed a little to the side, each smaller than the one below
