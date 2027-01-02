@@ -447,9 +447,15 @@ def fmt_stat(vals):
     if not vals:
         return "-"
     s = sorted(vals)
+    n = len(s)
     med = statistics.median(s)
+    mean = statistics.mean(s)
     lo, hi = s[0], s[-1]
-    return f"{med:.1f}m ({lo:.1f}–{hi:.1f})"
+    if n >= 2:
+        se = statistics.stdev(s) / (n ** 0.5)
+        ci = 1.96 * se
+        return f"med {med:.1f}m | mean {mean:.1f}±{ci:.1f}m ({lo:.1f}–{hi:.1f})"
+    return f"med {med:.1f}m ({lo:.1f}–{hi:.1f})"
 
 
 def fmt_rate(k, n):
@@ -480,35 +486,48 @@ def cmd_report(args):
         n = len(runs)
         print(f"\n==================== {player.upper()} (n={n}) ====================")
         reached_all = sum(r["reached"] == 8 for r in runs)
+        mins_list = [r["minutes"] for r in runs]
+        stars_list = [r["stars"] for r in runs]
+        earned_list = [r["earned"] for r in runs]
+        stick_list = [r["stickers"] for r in runs]
         print(f"Reached all 8 maps: {fmt_rate(reached_all, n)} | "
-              f"Median total time: {statistics.median(r['minutes'] for r in runs):.1f} min | "
-              f"Median stars: {statistics.median(r['stars'] for r in runs):.1f} | "
-              f"Median earned: {statistics.median(r['earned'] for r in runs):.0f} pts | "
-              f"Median stickers: {statistics.median(r['stickers'] for r in runs):.1f}")
+              f"Total time: {fmt_stat(mins_list)} | "
+              f"Median stars: {statistics.median(stars_list):.1f} ({min(stars_list)}–{max(stars_list)}) | "
+              f"Median earned: {statistics.median(earned_list):.0f} pts ({min(earned_list)}–{max(earned_list)}) | "
+              f"Median stickers: {statistics.median(stick_list):.1f}")
         stuck = Counter(r["stuck_at"] for r in runs if r["stuck_at"])
         if stuck:
             print("Stuck at:", dict(stuck))
+
+        easy_rep_per_save = [sum(v - 1 for v in r["easy_tries"].values()) for r in runs]
+        race_rep_per_save = [sum(v - 1 for v in r["race_tries"].values()) for r in runs]
+        print(f"Total Easy map repeats/save: med={statistics.median(easy_rep_per_save):.1f}, mean={statistics.mean(easy_rep_per_save):.2f}, max={max(easy_rep_per_save)}, saves_with_repeat={fmt_rate(sum(x > 0 for x in easy_rep_per_save), n)}")
+        print(f"Total Race repeats/save:     med={statistics.median(race_rep_per_save):.1f}, mean={statistics.mean(race_rep_per_save):.2f}, max={max(race_rep_per_save)}, saves_with_repeat={fmt_rate(sum(x > 0 for x in race_rep_per_save), n)}")
+
         print("\nEasy map attempts (repeats = attempts - 1):")
         for m in journey.ORDER:
             vals = [r["easy_tries"][m] for r in runs if m in r["easy_tries"]]
             if vals:
                 reps = sum(v - 1 for v in vals)
-                print(f"  {m:10s}: med={statistics.median(vals):.1f}, mean={statistics.mean(vals):.2f}, max={max(vals)}, total_repeats={reps} (n={len(vals)})")
+                first_try = sum(v == 1 for v in vals)
+                print(f"  {m:10s}: 1st-try {fmt_rate(first_try, len(vals)):30s} med={statistics.median(vals):.1f}, mean={statistics.mean(vals):.2f}, max={max(vals)}, repeats={reps}")
         print("Race attempts:")
         for to in journey.ORDER[1:]:
             rn = journey.RACE_TO[to]
             vals = [r["race_tries"][rn] for r in runs if rn in r["race_tries"]]
             if vals:
                 reps = sum(v - 1 for v in vals)
-                print(f"  {rn:18s}->{to:8s}: med={statistics.median(vals):.1f}, mean={statistics.mean(vals):.2f}, max={max(vals)}, total_repeats={reps} (n={len(vals)})")
-        print("Medium map attempts (won / tried, median tries when won):")
+                first_try = sum(v == 1 for v in vals)
+                four_plus = sum(v >= 4 for v in vals)
+                print(f"  {rn:18s}->{to:8s}: 1st-try {fmt_rate(first_try, len(vals)):30s} med={statistics.median(vals):.1f}, mean={statistics.mean(vals):.2f}, max={max(vals)}, 4+tries={four_plus}, repeats={reps}")
+        print("Medium map attempts (won / tried):")
         for m in journey.ORDER:
             tried = [d for d in raws if m in (d.get("medium_tries") or {})]
             if tried:
                 won_vals = [d["medium_tries"][m] for d in tried if d["medium_tries"][m] is not None]
                 all_vals = [r["med_tries"][m] for r in runs if m in r["med_tries"]]
                 w_str = f"med_tries_if_won={statistics.median(won_vals):.1f}" if won_vals else "none won"
-                print(f"  {m:10s}: won {fmt_rate(len(won_vals), len(tried))}  {w_str}  mean_att={statistics.mean(all_vals):.2f}")
+                print(f"  {m:10s}: won {fmt_rate(len(won_vals), len(tried)):30s}  {w_str}  mean_att={statistics.mean(all_vals):.2f}")
 
         for label, keys in [
             ("Maps", [f"map:{m}" for m in tables["maps"]]),
@@ -532,26 +551,26 @@ def cmd_report(args):
         for rank in range(3):
             vals = [r["dry_all"][rank][0] for r in runs if len(r["dry_all"]) > rank]
             if vals:
-                print(f"  Rank #{rank+1} per save: median {statistics.median(vals):.1f}m ({min(vals):.1f}–{max(vals):.1f}m, n={len(vals)})")
+                print(f"  Rank #{rank+1} per save: {fmt_stat(vals)} (n={len(vals)})")
         flat_all = sorted([(dur, r["seed"], a, b) for r in runs for dur, a, b in r["dry_all"]], reverse=True)
-        for dur, sd, a, b in flat_all[:5]:
+        for dur, sd, a, b in flat_all[:8]:
             print(f"    {dur:5.1f}m  seed={sd}  {a} .. {b}")
 
         print("Longest dry stretches (no concrete unlock: map/tower/spot/driver/hat):")
         for rank in range(3):
             vals = [r["dry_unlock"][rank][0] for r in runs if len(r["dry_unlock"]) > rank]
             if vals:
-                print(f"  Rank #{rank+1} per save: median {statistics.median(vals):.1f}m ({min(vals):.1f}–{max(vals):.1f}m, n={len(vals)})")
+                print(f"  Rank #{rank+1} per save: {fmt_stat(vals)} (n={len(vals)})")
         flat_u = sorted([(dur, r["seed"], a, b) for r in runs for dur, a, b in r["dry_unlock"]], reverse=True)
-        for dur, sd, a, b in flat_u[:5]:
+        for dur, sd, a, b in flat_u[:8]:
             print(f"    {dur:5.1f}m  seed={sd}  {a} .. {b}")
 
         print("\nDriver challenge progress (median across saves, incl. locked):")
         for d in tables["drivers"]:
             cvals = [float((raw.get("final_challenges") or {}).get(d, 0.0)) for raw in raws]
             need = next((float(r["Amount"]) for r in tables["unlocks"] if r["Kind"] == "Driver" and r["Unlocks"] == d), 0.0)
-            if any(v > 0 for v in cvals):
-                print(f"  {d:20s}: med={statistics.median(cvals):6.1f} / {need:6.1f} (max={max(cvals):.1f})")
+            unlocked = sum(f"driver:{d}" in r["first_seen"] for r in runs)
+            print(f"  {d:20s}: unlocked {unlocked:2d}/{n:2d} | med={statistics.median(cvals):6.1f} / {need:6.1f} (max={max(cvals):.1f})")
 
         sec_counts = Counter()
         for raw in raws:
