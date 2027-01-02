@@ -293,11 +293,24 @@ FWaveInfo FGameData::EndlessWave(const TArray<FWaveInfo>& Usual, int32 Extra, FN
 	W = At != INDEX_NONE ? Usual[At] : Usual[FMath::Max(Usual.Num() - 1 - Extra % 2, 0)];
 	W.Number = Last.Number + Extra;
 	W.RoadsOpen = Last.RoadsOpen; W.StartingWeaponLevel = Last.StartingWeaponLevel; W.Chests = FMath::Max(W.Chests, Last.Chests);
-	W.HealthMultiplier = Last.HealthMultiplier * FMath::Pow(Rule("EndlessHealthGrowth"), Extra);
-	W.DamageMultiplier = Last.DamageMultiplier * FMath::Pow(Rule("EndlessDamageGrowth"), Extra);
+	constexpr double MostScale = 1e24;
+	const int32 PosExtra = FMath::Max(Extra, 1);
+	const double HealthScale = FMath::Min(double(Last.HealthMultiplier) * FMath::Pow(double(Rule("EndlessHealthGrowth")), double(PosExtra)), MostScale);
+	const double DamageScale = FMath::Min(double(Last.DamageMultiplier) * FMath::Pow(double(Rule("EndlessDamageGrowth")), double(PosExtra)), MostScale);
+	W.HealthMultiplier = FMath::IsFinite(HealthScale) ? float(HealthScale) : float(MostScale);
+	W.DamageMultiplier = FMath::IsFinite(DamageScale) ? float(DamageScale) : float(MostScale);
 	if (At != INDEX_NONE) W.Theme = Step.Text("What"); // otherwise it would announce somebody who isn't in it
+	const double CountScale = FMath::Pow(FMath::Max(double(Rule("EndlessCountGrowth")), 1.0), double(PosExtra));
 	bool bBossWave = false;
-	for (FWaveGroup& G : W.Groups) { if (Enemy(G.Enemy).bBoss) bBossWave = true; else G.Count = FMath::RoundToInt(G.Count * FMath::Pow(Rule("EndlessCountGrowth"), Extra)); }
+	for (FWaveGroup& G : W.Groups)
+	{
+		if (Enemy(G.Enemy).bBoss) bBossWave = true;
+		else
+		{
+			const double Raw = FMath::RoundToDouble(double(G.Count) * CountScale);
+			G.Count = int32(FMath::Clamp(FMath::IsFinite(Raw) ? Raw : 1000000.0, 1.0, 1000000.0));
+		}
+	}
 	if (const FDataRow* Place = Table("maps").Find(MapName); Place && bBossWave && Extra >= Rule("EndlessBothBossesFrom")) W.Groups.Add({ Place->Name("MidBoss"), 1, 1, 0, 20.f, 1.f });
 	return W;
 }
