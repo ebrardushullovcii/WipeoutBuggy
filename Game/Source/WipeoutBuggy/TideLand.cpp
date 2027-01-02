@@ -118,7 +118,7 @@ void ATideLand::Clear()
 	Ground = nullptr;
 	for (UInstancedStaticMeshComponent* C : Things) if (C) C->DestroyComponent();
 	for (const auto& S : Stones) if (S.Value) S.Value->DestroyComponent();
-	Stones.Reset(); Cuts.Reset(); Things.Reset(); Taken.Reset(); Waiting.Reset(); Soft.Reset(); Capes.Reset(); Dry.Reset(); Form = Tide::Shape(); Lows.Reset(); High.Reset(); Decks.Reset();
+	Stones.Reset(); Cuts.Reset(); Soon.Reset(); Things.Reset(); Taken.Reset(); Waiting.Reset(); Soft.Reset(); Capes.Reset(); Dry.Reset(); Form = Tide::Shape(); Lows.Reset(); High.Reset(); Decks.Reset();
 	if (Life) Life->Leave();
 	if (Sea) Sea->Destroy();
 	Sea = nullptr; Map = -1;
@@ -465,7 +465,7 @@ FLinearColor ATideLand::Paint(FVector2D World, const FSpot& S, float Up, float S
 		const float Layer = .5f + .5f * FMath::Sin((Up * .01f + .8f * N + .5f * M) * 1.35f);
 		FLinearColor Rock = Mix(Hex(L.RockA), Hex(L.RockB), Layer * .75f + .25f * Smooth(-.6f, .6f, Q));
 		Rock = Rock * (1.f + .1f * Grit); Rock.A = 1.f; // on a wall every point is a metre high, and more would look like combed hair
-		C = Mix(C, Rock, Smooth(.68f, .95f, Steep + .12f * N + .1f * Q) * (S.bOver ? 1.f : Smooth(Half + .2f, Half + 1.f, S.Road)));
+		C = Mix(C, Rock, Smooth(.86f, 1.12f, Steep + .12f * N + .1f * Q) * (S.bOver ? 1.f : Smooth(Half + .2f, Half + 1.f, S.Road)));
 	}
 	// What somebody mowed, raked or painted into it
 	if (Patterns > 0.f && S.In > -7.f) for (const FDrawn& D : L.Drawn) if (const float How = Pattern(D, (World - ToWorld(D.At)) * .01f); How > 0.f) { FLinearColor Dye = Hex(D.Dye) * (1.f + .22f * Grit + .14f * Tuft); Dye.A = C.A; C = Mix(C, Dye, FMath::Min(How * D.Strong * Patterns, 1.f)); }
@@ -567,7 +567,7 @@ void ATideLand::BuildGround()
 		Body->InvalidatePhysicsData();
 		Body->BodySetupGuid = FGuid::NewGuidFromHash(FBlake3::HashBuffer(High.GetData(), High.Num() * High.GetTypeSize()));
 #endif
-		Body->CreatePhysicsMeshes();
+		Harden(Made);
 	}
 
 	Ground = NewObject<UStaticMeshComponent>(this);
@@ -583,21 +583,48 @@ void ATideLand::BuildGround()
 	Ground->SetMaterial(0, Worn(Theme(Map).Ground));
 	if (Paved) Ground->SetMaterial(1, Worn(Paved));
 	Ground->SetCollisionProfileName("BlockAll");
+	Solid(*Ground);
 	Ground->SetCanEverAffectNavigation(false);
 	Ground->RegisterComponent();
 }
 
 // ---------------------------------------------------------------- what stands on it
 
+void ATideLand::Harden(UStaticMesh* Made)
+{
+	UBodySetup* Body = Made ? Made->GetBodySetup() : nullptr; if (!Body) return;
+	Soon.Add(Body);
+	Body->CreatePhysicsMeshesAsync(FOnAsyncPhysicsCookFinished::CreateWeakLambda(this, [this, Body](bool)
+	{
+		TArray<TWeakObjectPtr<UStaticMeshComponent>> Wear;
+		if (Soon.RemoveAndCopyValue(Body, Wear)) for (const auto& C : Wear) if (C.IsValid()) C->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	}));
+}
+
+void ATideLand::Firm()
+{
+	UBodySetup* Body = Ground && Ground->GetStaticMesh() ? Ground->GetStaticMesh()->GetBodySetup() : nullptr;
+	if (!Body || !Soon.Remove(Body)) return;
+	Body->AbortPhysicsMeshAsyncCreation();
+	Body->CreatePhysicsMeshes();
+	Ground->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+}
+
+void ATideLand::Solid(UStaticMeshComponent& C)
+{
+	if (auto* Wear = C.GetStaticMesh() ? Soon.Find(C.GetStaticMesh()->GetBodySetup()) : nullptr) { C.SetCollisionEnabled(ECollisionEnabled::NoCollision); Wear->Add(&C); }
+}
+
 UStaticMesh* ATideLand::Model(const FString& Name)
 {
 	const bool bFloe = Name.StartsWith(TEXT("Floe/")), bWall = Name.StartsWith(TEXT("Wall/")), bPlinth = Name.StartsWith(TEXT("Plinth/"));
 	if (!bFloe && !bWall && !bPlinth && !Name.StartsWith(TEXT("Stone/"))) return Cast<UStaticMesh>(Asset(Name));
 	if (const TObjectPtr<UStaticMesh>* Is = Cuts.Find(Name)) return *Is;
-	if (bFloe) return Cuts.Add(Name, CutStone(this, EStone::Floe, FCString::Atoi(*Name.RightChop(5)), 0x7fb8dc, 0xe2f2ff, 0xf6fbff));
+	const auto Cut = [&](UStaticMesh* Made) { Harden(Made); return Cuts.Add(Name, Made); };
+	if (bFloe) return Cut(CutStone(this, EStone::Floe, FCString::Atoi(*Name.RightChop(5)), 0x7fb8dc, 0xe2f2ff, 0xf6fbff));
 	const FTheme& L = Theme(Map);
-	if (bPlinth) return Cuts.Add(Name, CutStone(this, EStone::Plinth, FCString::Atoi(*Name.RightChop(7)), L.RockA, L.RockB, L.StoneTop));
-	return Cuts.Add(Name, CutStone(this, L.Stone, FCString::Atoi(*Name.RightChop(bWall ? 5 : 6)), L.RockA, L.RockB, L.StoneTop, bWall));
+	if (bPlinth) return Cut(CutStone(this, EStone::Plinth, FCString::Atoi(*Name.RightChop(7)), L.RockA, L.RockB, L.StoneTop));
+	return Cut(CutStone(this, L.Stone, FCString::Atoi(*Name.RightChop(bWall ? 5 : 6)), L.RockA, L.RockB, L.StoneTop, bWall));
 }
 
 bool ATideLand::Free(FVector2D World, float Gap)
@@ -1098,9 +1125,11 @@ void ATideLand::Finish()
 		C->SetStaticMesh(Mesh);
 		C->SetCollisionProfileName(bPlant ? "NoCollision" : "BlockAll");
 		if (Kind.Key.StartsWith(TEXT("Stone/")) || Kind.Key.StartsWith(TEXT("Floe/")) || Kind.Key.StartsWith(TEXT("Wall/")) || Name.StartsWith(TEXT("Tuff")) || Name.StartsWith(TEXT("Shingle")) || Name.StartsWith(TEXT("Red_")) || Name.StartsWith(TEXT("Snow_heap")) || Name.StartsWith(TEXT("Rubber")) || Name.StartsWith(TEXT("Regatta")) || Name.StartsWith(TEXT("Drum_buoy")) || Name.StartsWith(TEXT("Fishing")) || Kind.Key.Contains(TEXT("Maps/"))) C->SetCollisionObjectType(ECC_WorldDynamic); // the sea would paint a white plate around every rock
+		if (Name.StartsWith(TEXT("Corn_"))) C->SetForcedLodModel(1); // its last version is one yellow lump, which is what the camera above would see
 		C->SetCanEverAffectNavigation(false);
 		C->SetGenerateOverlapEvents(false);
 		C->SetCastShadow(!bCover);
+		if (!bLow || bPlant) Solid(*C);
 		C->RegisterComponent();
 		if (Kind.Key.StartsWith(TEXT("Props/"))) C->SetNumCustomDataFloats(4);
 		C->AddInstances(Kind.Value, false, true);

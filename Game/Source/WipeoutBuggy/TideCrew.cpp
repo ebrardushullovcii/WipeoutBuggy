@@ -75,6 +75,9 @@ ATideCrew::ATideCrew()
 
 void ATideCrew::ArtOf(TArray<FString>& Things)
 {
+	// First what the page shows and plays the moment a match begins. A single small file that comes then waits for everything else on its way.
+	for (const FString& Name : RoundPreload::NamesIn(TEXT("Screens"))) if (Name.EndsWith(TEXT("-0")) || Name.StartsWith(TEXT("tank-face-")) || Name.StartsWith(TEXT("enemy-")) || Name.StartsWith(TEXT("driver-"))) Things.Add(FString::Printf(TEXT("/Game/Art/Screens/%s.%s"), *Name, *Name));
+	for (const FString& Name : RoundPreload::NamesIn(TEXT("Sound"))) if (Name.StartsWith(TEXT("ui_"))) Things.Add(FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *Name, *Name));
 	for (const TCHAR* Kind : TideTowerNames) ATowerActor::ArtOf(Kind, Things);
 	// Joined towers come step by step, see AskNext.
 	Things.RemoveAll([](const FString& T) { return T.Contains(TEXT("/TowerSkins/")); });
@@ -465,7 +468,7 @@ void ATideCrew::SetHero(const Tide::Structure& S, FTowerShown& Shown, float Dt)
 	if (S.bDrives) Fx.Disc(At(S.Goto) + TideUp * 25., 210.f + 40.f * FMath::Sin(float(Clock) * 9.f), TideHeroColors[Who], .55f);
 }
 
-void ATideCrew::Veil(const FVector* From, float Dt)
+void ATideCrew::Veil(const FVector* From, float Dt, double Slim)
 {
 	FVector To = FVector::ZeroVector; float Yaw = 0, Speed = 0;
 	const bool bLooks = From && Car(To, Yaw, Speed);
@@ -480,7 +483,7 @@ void ATideCrew::Veil(const FVector* From, float Dt)
 			const Tide::Structure* const Last = Who ? Who + Match->Towers.size() : nullptr;
 			while (Who != Last && Who->Id != Pair.Key) ++Who;
 			const bool bBig = Who != Last && (Who->Merge >= 0 || Who->bLegend || FMath::Max(Who->A, Who->B) > 4);
-			const double Wide = bBig ? 1000. : 700.;
+			const double Wide = (bBig ? 1000. : 700.) * Slim;
 			const FVector Foot(FVector2D(T->GetActorLocation()), 0), A(FVector2D(*From), 0), B(FVector2D(To), 0);
 			if (FVector::Dist(Foot, A) < Wide * 1.35) Want = .03f;
 			else if (FMath::PointDistToSegment(Foot, A, FMath::Lerp(B, A, .12)) < Wide) Want = .25f;
@@ -943,6 +946,7 @@ void ATideCrew::ShowCues(float Dt)
 		case Tide::Cue::Leak: Rumble = FMath::Max(Rumble, .35f); break;
 		case Tide::Cue::Parcel: Laters.Add({ .95f, [this, Where = At(E.To)] { Round->Effects->Burst(Where + TideUp * 60., 26, 1.4f, FLinearColor(.95f, .8f, .5f), FLinearColor::White); Rumble = FMath::Max(Rumble, .3f); } }); break;
 		case Tide::Cue::Opened:
+			if (E.Type < 0 && Match->Race.bTowed) break; // a race gate bursts by itself, and a pillar of light would hide the real car behind it
 			Beacons.Add({ At(E.To), 0.f, 1.f, 500.f, FLinearColor(1.f, .8f, .3f) });
 			Fx.Confetti(At(E.To) + TideUp * 500., 34);
 			AFxStrips::Play(this, FStrip("Spark_Burst", At(E.To) + TideUp * 300., 1.8f, "Gold"));

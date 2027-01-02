@@ -171,6 +171,7 @@ void FPaceTest::Start(UWorld* InWorld, const FString& InName, int32 Pictures)
 	using namespace PaceTestLocal;
 	if (IsRunning()) return;
 	World = InWorld; Name = InName; Want = FMath::Max(Pictures, 5); Skip = Rest; Looks = 0;
+	ClocksWere.Reset(); for (const auto& C : Clocks) ClocksWere.Add(*C.Value);
 	Loads = FSpeedCount::BlockingLoads;
 	Seen.Reset(Want); Counts = {}; Owners.Reset();
 	bBlind = FParse::Param(FCommandLine::Get(), TEXT("PaceBlind")) && World->GetGameViewport();

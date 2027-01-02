@@ -12,6 +12,7 @@
 #include "TideBoard.h"
 #include "TideCrew.h"
 #include "TideIslands.h"
+#include "TideLand.h"
 #include "TideWorld.h"
 #include "TowerActor.h"
 #include "TuneMenu.h"
@@ -67,6 +68,7 @@ static FTunePageMaker TideRacePage(TEXT("Tower Defense: races"), 74, [](FTunePag
 	P.Switch(TEXT("At the wheel: driving past a dazed tower wakes it"), "TideHonks", [] { return FTideBoard::Settings.bHonks; }, [](bool b) { FTideBoard::Settings.bHonks = b; }).Starts(1);
 	P.Action(TEXT("Put three towers to sleep now"), [] { if (FTideBoard* B = FTideBoard::Live; B && !B->bSetup) { int32 N = 3; for (Tide::Structure& T : B->Game.Towers) if (T.Star < 0 && T.Asleep <= 0 && N-- > 0) T.Asleep = 30; } });
 	P.Action(TEXT("Put a ring on the road now"), [] { if (FTideBoard* B = FTideBoard::Live; B && !B->bSetup && B->Game.State == Tide::Phase::Running) { B->Game.Hoop.Left = 0; B->Game.Hoop.Wait = 0; } });
+	P.Number(TEXT("How fast a gate is gone once the car is through"), TEXT("s"), "TideGatePop", .05, 0, 3, 2, [] { return double(ATideRace::PopSeconds); }, [](double V) { ATideRace::PopSeconds = float(V); }).Starts(.2);
 	P.Switch(TEXT("A light stands over the next gate"), "TideGateLight", [] { return ATideRace::bColumn; }, [](bool b) { ATideRace::bColumn = b; }).Starts(1);
 });
 
@@ -97,7 +99,7 @@ void ATideRace::BeginPlay()
 
 void ATideRace::EndPlay(const EEndPlayReason::Type Reason)
 {
-	FTideBoard::RealCar = nullptr; ATideCrew::bHeroAway = false;
+	FTideBoard::RealCar = nullptr; ATideCrew::bHeroAway = FTideBoard::bAtCar = false;
 	Super::EndPlay(Reason);
 }
 
@@ -118,6 +120,7 @@ void ATideRace::Arrive(FTideBoard& B)
 	const Tide::Structure& T = B.Game.Towers[H];
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	for (TActorIterator<ATideLand> Land(GetWorld()); Land; ++Land) Land->Firm();
 	if (!Buggy)
 	{
 		Buggy = GetWorld()->SpawnActor<ABuggyPawn>(Ground(T.Pos, 150), Way(T.Heading).Rotation(), Params);
@@ -139,6 +142,7 @@ void ATideRace::Arrive(FTideBoard& B)
 	if (ATideWorld* W = ATideWorld::Get(GetWorld())) W->Sweep(B.Game.Race.Track.Line);
 	Fence(&B);
 	Buggy->AddBoost(1.f);
+	Popped = 0;
 	Buggy->PlaceAt(Ground(T.Pos, 60), Way(T.Heading));
 	After = 0.f;
 	ATideCrew::bHeroAway = true;
@@ -256,6 +260,7 @@ void ATideRace::See(ACameraActor& Eye, float Dt)
 {
 	const bool bWant = Buggy && After < Lingers;
 	Near = FMath::FInterpConstantTo(Near, bWant ? 1.f : 0.f, Dt, 1.f / FMath::Max(FlySeconds, .1f));
+	FTideBoard::bAtCar = Near > .02f;
 	if (Near <= 0.f) return;
 	if (Buggy) { Lens = Buggy->CameraPlace(); LensFov = Buggy->CameraFov(); Focus = Buggy->GetActorLocation(); }
 	// Nearer by the same share in every moment, so neither end of the way is a jolt. In between it looks at the car.
@@ -302,11 +307,22 @@ void ATideRace::Gates(const FTideBoard& B)
 		{
 			const Tide::Gate& G = C->Gates[N];
 			if (bToll && G.Way < 0) continue;
+			// Whoever is through a gate sees it burst and sink, before the camera behind the car gets there.
+			float Gone = 0.f;
+			if (Buggy && !bToll && (!bRace || N < R.Next))
+			{
+				const bool bFinish = N + 1 == int32(C->Gates.size());
+				const float Since = bRace ? R.Clock - (N < int32(R.Splits.size()) ? R.Splits[N] : 0.f) : bFinish ? After : PopSeconds;
+				Gone = FMath::Clamp(Since / FMath::Max(PopSeconds, .01f), 0.f, 1.f);
+				if (N > 0 && N > Popped && Hands && Hands->Glitter() && (bRace || bFinish) && PopSeconds > 0.f) { Popped = N; Hands->Glitter()->Confetti(Ground(G.At, ArchHigh * 70.), 28); }
+			}
+			else if (!Buggy && Near > 0.f && !bToll && !bRace) Gone = 1.f; // and on the way up none of them comes back
+			if (Gone >= 1.f) continue;
 			const bool bNext = bRace && N == R.Next, bDone = bRace && N < R.Next, bLast = N + 1 == int32(C->Gates.size());
 			// An arch full of air, like the ones at real races: up one side, across and down again. It breathes, and the next one most.
 			const int32 One = bToll ? Teal : bNext ? Glowing : bDone ? Green : bLast ? Black : Mustard, Two = bDone ? Green : White;
 			const FVector A = Ground(G.Post(0)), Z = Ground(G.Post(1)), Across = (Z - A) * .5, Mid = (A + Z) * .5;
-			const double Air = 1. + (bNext ? .07 : .02) * FMath::Sin(Clock * (bNext ? 6.f : 2.f) + N), Wide = Thick * 100. * Air * (bRace ? 1. : 1.7), High = ArchHigh * 100.;
+			const double Air = 1. + (bNext ? .07 : .02) * FMath::Sin(Clock * (bNext ? 6.f : 2.f) + N), Wide = Thick * 100. * Air * (bRace || Buggy ? 1. : 1.7) * (1. + .6 * Gone - 1.3 * Gone * Gone), High = ArchHigh * 100. * (1. - Gone * Gone);
 			constexpr int32 Bits = 26;
 			FVector Was;
 			for (int32 I = 0; I <= Bits; ++I)
@@ -372,7 +388,7 @@ void ATideRace::Test(FTideBoard& B, float Dt)
 	// The world is drawn only for the last moments before a picture, or a race takes a computer without a graphics card an hour.
 	if (UGameViewportClient* View = GetWorld()->GetGameViewport(); View && Every > 0.f)
 	{
-		View->bDisableWorldRendering = Stage == 2 ? Try.NextShot - Try.Time > .2f : Stage == 0 || Try.Time < 2.6f;
+		View->bDisableWorldRendering = Stage == 4 ? Try.Time < 2.6f : Stage == 2 ? Try.NextShot - Try.Time > .2f : Stage == 0 || Try.Time < 2.6f;
 #if WITH_EDITOR
 		if (!View->bDisableWorldRendering && GShaderCompilingManager) GShaderCompilingManager->FinishAllCompilation(); // no checkers in the picture
 #endif
@@ -412,8 +428,16 @@ void ATideRace::Test(FTideBoard& B, float Dt)
 			return;
 		}
 		if (Try.Time < (Every > 0.f ? 3.f : 1.f)) return;
-		if (Every > 0.f) Shoot(TEXT("before"));
-		B.Game.Kindle(true);
+		if (Every > 0.f)
+		{
+			// The island, the sign that offers a race, and the three courses to choose from.
+			static int32 Shown = 0;
+			if (Shown == 0) { Shoot(TEXT("before")); B.Game.Kindle(true); Shown = 1; Try.Time = 2.4f; return; }
+			if (Shown == 1) { Shoot(TEXT("sign")); B.bCourses = true; B.CoursesFor = 0; Shown = 2; Try.Time = 1.8f; return; }
+			if (Shown == 2) { Shoot(TEXT("cards")); Shown = 3; Try.Time = 2.8f; return; }
+			B.bCourses = false; Shown = 0;
+		}
+		else B.Game.Kindle(true);
 		Stage = 2; Try.Time = Try.NextShot = 0.f;
 		B.StartRace(Try.Course);
 		return;
@@ -442,8 +466,15 @@ void ATideRace::Test(FTideBoard& B, float Dt)
 		if (R.Driving() || Busy()) return;
 		UE_LOG(LogTemp, Display, TEXT("Tide race: %s, %s: %.2f s, gold %.2f, x%.2f, %d gates, %.0f m, %s"), UTF8_TO_TCHAR(Tide::Islands[Try.Island].Name), UTF8_TO_TCHAR(R.Track.Name), R.Took, R.Par[0], R.Took / (R.Par[0] / Tide::Derby::Pars[0]), int32(R.Track.Gates.size()), R.Track.Length * .12f, R.Last == Tide::Medal::None ? TEXT("NO MEDAL") : R.Last == Tide::Medal::Gold ? TEXT("gold") : R.Last == Tide::Medal::Silver ? TEXT("silver") : TEXT("bronze"));
 		Try.Time = 0.f; Stage = 1;
+		// -TideRing: a wave begins, and a ring for the driver lights up in it.
+		if (FParse::Param(FCommandLine::Get(), TEXT("TideRing")) && B.Game.Send()) { B.Game.Hoop.Wait = 0.f; Stage = 4; return; }
 		if (FParse::Param(FCommandLine::Get(), TEXT("TideOne"))) { FPlatformMisc::RequestExit(false); Stage = 3; return; }
 		if (++Try.Course >= Tide::CoursesEach) { Try.Course = 0; Stage = 0; if (++Try.Island > Try.Last) { FPlatformMisc::RequestExit(false); Stage = 3; } }
+		return;
+	case 4:
+		if (Try.Time < 3.f) return;
+		if (Try.Wait++ == 0) Shoot(TEXT("ring"));
+		else if (Try.Wait > 20) { FPlatformMisc::RequestExit(false); Stage = 3; }
 		return;
 	}
 }

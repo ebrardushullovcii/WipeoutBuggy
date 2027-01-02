@@ -272,30 +272,31 @@ namespace
 
 		// --- 2: Captain Crumbs ---
 		{
-			// 2-0 Gull courier: opens crates at double reach
+			// 2-0 Gull courier: opens crates a little beyond his reach
 			auto Run = [&](bool bPick) {
 				Match G = MakeHeroMatch(2, 3, { 500.f, 400.f });
 				if (bPick) Want(G.PickTalent(0, 0), "Crumbs 0-0 pick");
 				G.State = Phase::Running; G.Wave = 8; G.Sent = G.Total();
-				G.Parcels.push_back({ { 680.f, 400.f }, Treat::Coins, 2.f, 30.f }); // 180px away (> 74px, < Reach*1.8)
+				G.Parcels.push_back({ { 680.f, 400.f }, Treat::Coins, 2.f, 30.f }); // 180px away (> 74px, < Reach*1.3)
 				G.Advance(0.05);
 				return G.Book.Crates;
 			};
 			Want(Run(true) == 1 && Run(false) == 0, "Crumbs L3-0 Gull courier opens distant crate");
 		}
 		{
-			// 2-1 Breadcrumb trail: rammed surfer weakens & gets +1 XP purse
-			auto Run = [&](bool bPick) {
+			// 2-1 Breadcrumb trail: rammed surfer weakens, and every second one gets +1 XP purse
+			auto Run = [&](bool bPick, unsigned Id = 2) {
 				Match G = MakeHeroMatch(2, 3, MidRoad(MakeHeroMatch(2, 3), 260.f));
 				if (bPick) Want(G.PickTalent(0, 1), "Crumbs 0-1 pick");
 				G.State = Phase::Running; G.Wave = 8; G.Sent = G.Total();
-				G.Pack.push_back(MakeUnit(G, Surfer, 350.f, 1000.f));
+				G.Pack.push_back(MakeUnit(G, Surfer, 350.f, 1000.f)); G.Pack.back().Id = Id;
 				G.Go(MidRoad(G, 450.f));
 				for (int I = 0; I < 25; ++I) G.Advance(1.0 / 30.0);
 				return std::pair<float, int>{ G.Pack[0].Weak, G.Pack[0].Purse };
 			};
-			const auto A = Run(false), B = Run(true);
+			const auto A = Run(false), B = Run(true), C = Run(true, 3);
 			Want(B.first > A.first + 1.f && B.second > A.second, "Crumbs L3-1 Breadcrumb trail weakens and marks +1 XP");
+			Want(C.first > A.first + 1.f && C.second == A.second, "Crumbs L3-1 only every second one pays");
 		}
 		{
 			// 2-2 Swoop and steal: pecks pop swim rings and chip armour

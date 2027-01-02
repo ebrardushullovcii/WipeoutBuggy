@@ -30,12 +30,14 @@ public:
 	void See(ACameraActor& Eye, float Dt);
 	/** Something real drives right now, or the camera is still on its way back. */
 	bool Busy() const { return Near > 0.f || Buggy != nullptr; }
+	/** Where the camera behind the real car is, once it is down there. */
+	bool Sees(FVector& From) const { From = Lens.GetLocation(); return Near > .7f && Buggy; }
 	ABuggyPawn* Car() const { return Buggy; }
 	/** Of the match's crew, whose effects light up the gates. */
 	TWeakObjectPtr<ATideCrew> Crew;
 
 	// For F1
-	static inline float FlySeconds = 1.5f, Lingers = 1.8f, ArchHigh = 7.5f, Thick = .62f;
+	static inline float FlySeconds = 1.5f, Lingers = 1.8f, ArchHigh = 7.5f, Thick = .62f, PopSeconds = .2f;
 	static inline bool bRealCar = true, bColumn = true, bFenders = true;
 
 private:
@@ -61,4 +63,6 @@ private:
 	enum { Mustard, Glowing, White, Teal, Green, Black, Colors };
 	FInstancePool Balls[Colors], Tubes[Colors];
 	bool bPools = false;
+	/** The last gate that has burst. */
+	int32 Popped = 0;
 };

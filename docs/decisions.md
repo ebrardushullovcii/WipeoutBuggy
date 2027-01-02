@@ -421,6 +421,13 @@ The owner wants both for Steam and the App Store. How they work is the agents' c
 
 - **The Race club's content and numbers** (2 January 2027): five cups, seven duels, the race of the day, seven sets of rules for your own race, three classes, medals, stamps and ranks. Opening a map pays 250 points (`NewMap`), which is what the race on the way there used to bring. Courses open with their map. The gate on a map still offers the course behind it. See [race-club.md](race-club.md).
 
+### How Tower Defense plays · 2 January 2027
+
+- **How hard it is:** counted with a robot that plays like an average player, over all islands, it wins about 79 of 100 games on Medium, 49 on Hard and 9 on Storm. Real players will differ, so these numbers only keep the levels apart.
+- **After every third wave a race is offered, never forced.** Nothing in the fight waits for it, and a win on any level is possible without one.
+- **Islands that players draw themselves are played and shared as a code.** They have their own list and give no stars, so nobody can collect stars on an island made to be easy.
+- **Bosses get furious at half their health,** and each of the 14 merged towers has one big attack of its own.
+
 ### Edge arrows · 29 December 2026
 
 - An arrow helps you turn the camera. Once any part of the target's body is in the frame, the arrow goes away, even at long range or behind a hill. Turning away would make it harder to find. A chest keeps its tag where there's room. A distant boss without a carrier badge gets a small face above his head. See [the driving signs](calm-screen.md#edge-arrows).
