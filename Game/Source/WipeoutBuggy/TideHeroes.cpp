@@ -14,7 +14,7 @@ namespace Tide
 			{ "Snack time", "Everyone beaten in the next 10 seconds pays 2 XP more", 65 }, { "Seagull swarm", "Gulls hit everyone and bring flyers down", 60 } },
 		{ "Professor Puddle", "driver-professor-puddle", "Blows bubbles that soak a whole group.", 240, 205, 1.1f, 12, Water, true,
 			{ "Bubble trouble", "Puts the strongest ten in bubbles", 40 }, { "Pop quiz", "Waves roll up every path and wash off all armour", 45 } },
-		{ "Pinchy", "driver-pinchy", "Pinches one at a time. Every sixth pinch hurts five times as much.", 280, 210, .5f, 29, Spine, true,
+		{ "Pinchy", "driver-pinchy", "Pinches one at a time. Every sixth pinch hurts five times as much.", 280, 210, .5f, 25, Spine, true,
 			{ "Big pinch", "One terrible pinch for the strongest", 25 }, { "Snip snap", "Twenty pinches all over the island", 50 } },
 		{ "Brrnard", "driver-brrnard", "His breath slows everyone in front of him.", 240, 205, 1, 26, Cold, true,
 			{ "Cold snap", "Freezes everyone in reach", 35 }, { "Snowed in", "Snowmen on every path", 55 } },
