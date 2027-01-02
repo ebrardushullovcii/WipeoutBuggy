@@ -9,6 +9,7 @@ class UStaticMeshComponent;
 /**
  * Looks after what the car can knock over: buckets, buoys, barrels, cones. Some of them stand a bit in the ground, so at the start of a round all of them used to jump out of it
  * and roll about for a good ten seconds, and the physics had dozens of things to do instead of one car. Now they lie still until something hits them, and whatever got hit rolls out after a while.
+ * The camera looks past all of them, standing or flying.
  * It also says whether a picture waits for the physics, which has its own thread.
  */
 UCLASS()

@@ -54,6 +54,8 @@ void ULooseThings::OnWorldBeginPlay(UWorld& World)
 		if (UStaticMeshComponent* M = It->GetStaticMeshComponent(); M && M->IsSimulatingPhysics())
 		{
 			FThing& T = Things.AddDefaulted_GetRef();
+			// A cone that flies along with the car is no wall. The camera took it for one and jumped up to the car until it was gone.
+			M->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 			T.Mesh = M; T.Linear = M->GetLinearDamping(); T.Angular = M->GetAngularDamping();
 			if (bRest) Settle(T, *M);
 		}
