@@ -699,14 +699,13 @@ void FTideBoard::Panel(SMenuScreens& M, FPainter& P, float X)
 		const FVector2f Pos(Left+21+J%2*195,125+J/2*196), Size(181,182);
 		const FName Id(*FString::Printf(TEXT("TideKit%d"),Type));
 		const bool Allowed = Game.Allows(Type) && Open(Type), Can = Allowed && !Game.Crowded() && Game.Afford(Game.Cost(Type));
-		if (M.On(Id)) P.FocusRing(Pos,Size);
+		if (M.On(Id) || (Type == Fresh && FreshFor > 0)) P.FocusRing(Pos,Size);
 		P.Plate(Tool==Type ? EPlate::Mustard : Can ? EPlate::Cream : EPlate::Off,Pos,Size);
 		P.Standing(Art(Type),Pos+FVector2f(23,8),{135,101},Allowed ? FLinearColor::White : FLinearColor(.2f,.22f,.27f));
 		const FLinearColor C = Can ? Ink : Cream;
 		Fitted(P,UTF8_TO_TCHAR(K.Name),Pos+FVector2f(90,111),156,EFont::Sign,21,C);
 		if (Allowed) for (int Side = 0; Side < 2; ++Side) TowerSigns::Draw(P,Tide::Guides[Type].Sign[Side],Pos+FVector2f(Side ? 161 : 21,24),14);
 		if (M.On(Id)) Hovered = Type;
-		else if (Type == Fresh && FreshFor > 0) P.FocusRing(Pos,Size);
 		P.Text(Allowed ? FString::Printf(TEXT("%d XP"),Game.Cost(Type)) : FString(Open(Type) ? TEXT("Day off") : TEXT("Later")),Pos+FVector2f(90,138),EFont::Black,25,C,EAlign::Center);
 		M.Add(Id,Pos,Size,[this,&M,Type] { Pick(Type); Grabbed = M.MouseAt; },true);
 	}

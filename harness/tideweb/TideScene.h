@@ -3,6 +3,7 @@
 // It has the same camera as the game (TideLens.h), so a place on the board is where it is there.
 #include "TideBoard.h"
 #include "TideLens.h"
+#include "TideShape.h"
 #include "TunePanel.h"
 #include <emscripten.h>
 #include <string>
@@ -22,10 +23,65 @@ struct FTideScene : FTideEye
 	float Wide = 1920;
 	static inline bool bReal = true;
 
-	virtual FVector2f Spot(Tide::Point At, float Up = 0) const override { const auto S = Lens.Project(At, Up); return FVector2f(float(S.X) + Wide * .5f, float(S.Y) + 540); }
-	virtual Tide::Point Under(FVector2f At) const override { return Lens.Under(At.X - Wide * .5f, At.Y - 540); }
+	/** How high the island is, in cm, as in TideLand.cpp but without its small bumps: one value for every few units of the board. */
+	struct FHills
+	{
+		static constexpr int Cell = 8, Wide = 241, Deep = 136;
+		int Map = -1;
+		Tide::Shape Form;
+		std::vector<float> High;
+		static float Smooth(float A, float B, float X) { X = std::clamp((X - A) / (B - A), 0.f, 1.f); return X * X * (3 - 2 * X); }
+		float Work(Tide::Point P) const
+		{
+			constexpr float M = Tide::Shape::Metre, Half = 4.3f, Cut = .89f;
+			float Road = 1e6f, Along = 0, Pool = 1e6f, In = Tide::Inland(Map, P) * M; int Way = 0;
+			for (size_t W = 0; W < Form.Roads.size(); ++W)
+			{
+				const Tide::Trail& R = Form.Roads[W];
+				for (size_t I = 1; I < R.Nodes.size(); ++I)
+				{
+					const Tide::Point A = R.Nodes[I - 1], D = R.Nodes[I] - A, E = P - A;
+					const float L = std::max(D.X * D.X + D.Y * D.Y, .01f), T = std::clamp((D.X * E.X + D.Y * E.Y) / L, 0.f, 1.f), Far = std::hypot(E.X - D.X * T, E.Y - D.Y * T) * M;
+					if (Far < Road) { Road = Far; Way = int(W); Along = (R.Lengths[I - 1] + std::sqrt(L) * T) * M; }
+				}
+				In = std::max(In, 13 - Tide::Distance(P, R.Nodes.back()) * M);
+			}
+			for (const Tide::Pool& W : Tide::Islands[Map].Pools) Pool = std::min(Pool, (Tide::Distance(P, W.At) - W.Radius) * M);
+			const bool bOver = Road < 30 && Form.BridgeAt(Way, Along);
+			if (bOver && Road < Half + 1) return (Form.ClimbAt(Way, Along) - Cut + .05f) * 100;
+			float Up = In > -6 ? Form.Land(P) * Smooth(-4.2f, -.4f, In) : 0;
+			if (Pool < 4) Up = Up * Smooth(-.4f, 2.6f, Pool) - 1.5f * Smooth(1.1f, -1.1f, Pool);
+			if (Road < Half + 5 && !bOver) Up = FMath::Lerp(Form.Way(P), Up, Smooth(Half + 1.2f, Half + 5, Road)) - Cut * Smooth(Half + 1.5f, Half - .2f, Road);
+			return Up * 100;
+		}
+		float At(Tide::Point P)
+		{
+			const int Is = FTideBoard::Live ? FTideBoard::Live->Game.Map : 0;
+			if (Is != Map)
+			{
+				Map = Is; Form = {}; Form.Lay(Map); High.resize(Wide * Deep);
+				for (int Y = 0; Y < Deep; ++Y) for (int X = 0; X < Wide; ++X) High[Y * Wide + X] = Work({ float(X * Cell), float(Y * Cell) });
+			}
+			const float X = std::clamp(P.X / Cell, 0.f, Wide - 1.01f), Y = std::clamp(P.Y / Cell, 0.f, Deep - 1.01f); const int I = int(X), J = int(Y); const float* H = &High[J * Wide + I];
+			return FMath::Lerp(FMath::Lerp(H[0], H[1], X - I), FMath::Lerp(H[Wide], H[Wide + 1], X - I), Y - J);
+		}
+	};
+	mutable FHills Hills;
+
+	virtual FVector2f Spot(Tide::Point At, float Up = 0) const override { const auto S = Lens.Project(At, Up + Hills.At(At)); return FVector2f(float(S.X) + Wide * .5f, float(S.Y) + 540); }
+	virtual Tide::Point Under(FVector2f At) const override
+	{
+		// Down from above the highest hill until the ground is there, then halves of that step.
+		const double X = At.X - Wide * .5f, Y = At.Y - 540; double Above = 4000, Below = -400;
+		const auto In = [&](double Z) { return Hills.At(Lens.Under(X, Y, Z)) >= Z; };
+		for (double Z = Above; Z > -400; Z -= 200) { if (In(Z)) { Below = Z; break; } Above = Z; }
+		for (int I = 0; I < 8; ++I) { const double Z = (Above + Below) * .5; (In(Z) ? Below : Above) = Z; }
+		return Lens.Under(X, Y, Below);
+	}
+	/** A place on a level sheet this high, so that circles stay round beside a cliff. */
+	FVector2f Flat(Tide::Point At, float Up) const { const auto S = Lens.Project(At, Up); return FVector2f(float(S.X) + Wide * .5f, float(S.Y) + 540); }
 	/** How big things are there. */
-	float Big(Tide::Point At) const { return float(Lens.Scale(Lens.Project(At).Deep) / Middle); }
+	float Big(Tide::Point At) const { return float(Lens.Scale(Lens.Project(At, Hills.At(At)).Deep) / Middle); }
 
 	struct FPic { bool bHas = false; float At[4] = {}; };
 	const FPic& Pic(const std::string& Name) const
@@ -49,7 +105,7 @@ struct FTideScene : FTideEye
 	TArray<FVector2f> Round(Tide::Point C, float R, float From = 0, float Until = 2 * PI, float Up = 0) const
 	{
 		TArray<FVector2f> Rim;
-		for (int I = 0; I <= 40; ++I) { const float A = From + (Until - From) * I / 40; Rim.Add(Spot({ C.X + FMath::Cos(A) * R, C.Y + FMath::Sin(A) * R }, Up)); }
+		for (int I = 0; I <= 40; ++I) { const float A = From + (Until - From) * I / 40; Rim.Add(Flat({ C.X + FMath::Cos(A) * R, C.Y + FMath::Sin(A) * R }, Hills.At(C) + Up)); }
 		return Rim;
 	}
 	void Disc(const Sign::FPainter& P, Tide::Point C, float R, const FLinearColor& Color, float Alpha) const

@@ -24,10 +24,11 @@ namespace Tide
 			const double Deep = DN * C - DU * S, High = DN * S + DU * C;
 			return { DE / Deep / V * 540, -High / Deep / V * 540, Deep };
 		}
-		Point Under(double X, double Y) const
+		/** What lies there, on a flat board this many cm up. */
+		Point Under(double X, double Y, double Up = 0) const
 		{
 			const double A = Pitch * Pi / 180, S = std::sin(A), C = std::cos(A), R = X / 540 * V, H = -Y / 540 * V;
-			const double WN = C + H * S, WU = -S + H * C, T = -U / WU;
+			const double WN = C + H * S, WU = -S + H * C, T = (Up - U) / WU;
 			return { float((E + R * T) / Cm + 740.), float(540. - (N + WN * T) / Cm) };
 		}
 		/** The menus' units for one cm at this distance. */
