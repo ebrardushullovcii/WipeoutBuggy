@@ -141,6 +141,8 @@ namespace
 			[] { return BossAhead; }, [](double V) { BossAhead = float(V); }).Starts(27).EveryCar();
 		P.Number(TEXT("New people per second at most"), TEXT(""), "TripMostNew", 5, 5, 400, 0,
 			[] { return MostNew; }, [](double V) { MostNew = float(V); }).Starts(90).EveryCar();
+		P.Number(TEXT("So many times as many come when the beach is empty"), TEXT("x"), "TripRefill", .25, 1, 6, 2,
+			[] { return Refill; }, [](double V) { Refill = float(V); }).Starts(2.5).EveryCar();
 		P.Switch(TEXT("Every minute has a theme"), "TripThemes", [] { return bThemes; }, [](bool b) { bThemes = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Minutes that belong to the land you're in"), TEXT("%"), "TripLandMinutes", 5, 0, 100, 0,
 			[] { return LandMinutes * 100.f; }, [](double V) { LandMinutes = float(V) * .01f; }).Starts(70).EveryCar();
