@@ -175,7 +175,7 @@ Each car has its own starting weapon, handling, favorite ground, tower bonus and
 |---|---|---|---|
 | Buggy | All-rounder | Squirt gun | **Crowd surfing:** puts its roof surfboard under the wheels and rides over everyone's heads |
 | Motorcycle | Very fast and weak | Fire trail | **Wheelie:** weapons fire 50% faster while you balance. Hold it too long and you fall on your back |
-| Monster truck | Slow and tough | Meteor landing | **Belly flop:** leaps onto the crowd, leaves a crater and bounces on, up to three times, as long as it lands on people |
+| Monster truck | Slow and tough | Meteor landing | **Belly flop:** leaps onto the crowd, leaves a crater and bounces on, up to three times, as long as it lands on people. From a real jump it lands harder and wider, and bounces higher and once more |
 | Tow truck | Heavy, drags crowds | Harpoon chain | **Hammer throw:** spins on the spot with everyone on its chain, then lets go |
 | Ice cream truck | Music attracts surfers | Loud speakers | **Dropped scoop:** surfers fight over a giant scoop until it bursts |
 

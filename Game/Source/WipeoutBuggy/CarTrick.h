@@ -55,6 +55,8 @@ public:
 	/** How high the belly flop hops from the ground, in m. 0: it needs a jump first. And how often it comes down at most, below 0 TrickSlams from the table. */
 	static inline float HopHigh = 4.f, SlamsAtMost = -1.f;
 	static float SlamsInTable();
+	/** What a real jump before the belly flop adds: with all of it the first landing hits twice as hard and 40% wider, it bounces twice as high, and once more. 0 is off. */
+	static inline float JumpAdds = 1.f;
 	void MakeReady() { Rest = 0.f; }
 	/** On to the next part of a wheelie, a hammer throw or a dropped scoop. */
 	void HurryUp();
@@ -98,4 +100,6 @@ private:
 	float Rising = 0.f;
 	/** And how many people are under it, as it comes down. Counted before the landing, because a meteor landing beats them first. */
 	int32 Slams = 0, Below = 0;
+	/** How high the jump was that it started from, from 0 at 1.5 m to 1 at 6 m above the ground. */
+	float Big = 0.f;
 };
