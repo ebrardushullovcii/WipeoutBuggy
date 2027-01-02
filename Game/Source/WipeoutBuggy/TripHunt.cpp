@@ -7,6 +7,7 @@
 #include "TripLaps.h"
 #include "TripSettings.h"
 #include "TripVacation.h"
+#include "TripSquads.h"
 #include "TripTables.h"
 #include "TripTest.h"
 
@@ -123,7 +124,8 @@ void FTripFoes::ReadTables()
 
 float FTripFoes::PaceOf(const FSurfer& S, double Clock) const
 {
-	return Clock < DrumUntil && FVector2f::DistSquared(S.Flat(), Drum) < 1500.f * 1500.f ? 1.45f : 1.f;
+	const float EliteDrum = Clock < DrumUntil && FVector2f::DistSquared(S.Flat(), Drum) < 1500.f * 1500.f ? 1.45f : 1.f;
+	return FMath::Max(EliteDrum, TripSquads::PaceOf(S, Clock));
 }
 
 int32 FTripFoes::Most(FName Who, int32 Minute)
@@ -177,7 +179,9 @@ void FTripFoes::SetTheme(ARoadTrip& Trip, int32 Index)
 
 TConstArrayView<FName> FTripFoes::Events()
 {
-	static const FName All[] = { "Row", "Wall", "Packs", "Stampede", "Link", "Ring", "Rollers", "Bulls", "Dads", "Kites", "Hitchers", "Boxes", "Castles", "Balloons", "Lullaby", "Twins", "Comber", "Flood", "Elite", "Thief", "BigWaves", "OpenGates", "Rockfall", "Broadside", "Popcorn", "Landing", "Avalanche", "Meteors" };
+	static const FName All[] = { "Row", "Wall", "Packs", "Stampede", "Link", "Ring", "Rollers", "Bulls", "Dads", "Kites", "Hitchers", "Boxes", "Castles", "Balloons", "Lullaby", "Twins", "Comber", "Flood", "Elite", "Thief", "BigWaves", "OpenGates", "Rockfall", "Broadside", "Popcorn", "Landing", "Avalanche", "Meteors",
+		"ShieldWall", "DrumLine", "MapDivers", "TugOfWar", "HelmetBus", "BowlingAlley", "BullRing", "AnchorTrap", "BoxAmbush", "PinballPack", "PincerFlock", "BeachBully" };
+
 	return All;
 }
 
@@ -259,6 +263,7 @@ bool FTripFoes::Event(ARoadTrip& Trip, FName What)
 		}
 		Trip.Say(TEXT("Surrounded!   /   Find the gap"));
 	}
+	else if (TripSquads::IsSquad(What)) { TripSquads::Send(Trip, What); return true; }
 	else return StartShow(Trip, What);
 	return true;
 }

@@ -3,12 +3,13 @@
 #include "RoadTrip.h"
 #include "TripFoes.h"
 #include "TripSettings.h"
+#include "TripSquads.h"
 #include "TunePanel.h"
 
 namespace
 {
 	using namespace TripSettings;
-	int32 Chosen[4] = {};
+	int32 Chosen[5] = {};
 	bool OnTrip(UWorld* World) { return ARoadTrip::In(World) != nullptr; }
 	bool ShowTrip(UWorld* World) { return FGameModes::InMenu("RoadTrip") || OnTrip(World); }
 
@@ -141,5 +142,14 @@ namespace
 		P.Switch(TEXT("The crowd dresses for the land"), "TripLandClothes", [] { return bLandClothes; }, [Trip](bool b) { bLandClothes = b; if (ARoadTrip* T = Trip()) T->Dress(); }).Starts(1).EveryCar();
 		P.Switch(TEXT("Enemies do their own tricks"), "TripJobs", [] { return bJobs; }, [](bool b) { bJobs = b; }).Starts(1).EveryCar();
 		P.Switch(TEXT("Elites come"), "TripElites", [] { return bElites; }, [](bool b) { bElites = b; }).Starts(1).EveryCar();
+		Send(TEXT("Send a mixed squad (Enter)"), 4, []
+		{
+			TArray<FString> Out;
+			for (const FTripSquadInfo& Sq : TripSquads::All()) Out.Add(Sq.Title);
+			return Out;
+		}, [](ARoadTrip& T, int32 I) { if (TripSquads::All().IsValidIndex(I)) TripSquads::Send(T, TripSquads::All()[I].Name); });
+		P.Switch(TEXT("Mixed squads come"), "TripSquads", [] { return bSquads; }, [](bool b) { bSquads = b; }).Starts(1).EveryCar();
+		P.Number(TEXT("How tough mixed squads are"), TEXT("x"), "TripSquadPower", .1, .3, 3, 1,
+			[] { return SquadPower; }, [](double V) { SquadPower = float(V); }).Starts(1).EveryCar();
 	}, ShowTrip);
 }

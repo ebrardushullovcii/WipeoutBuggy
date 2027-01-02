@@ -131,3 +131,4 @@ FTripExtra& TheTripPacking();   // TripPacking.cpp: which of the open cards a tr
 FTripExtra& TheTripOwnRoute();  // TripOwnRoute.cpp: what a finished own route counts for
 FTripExtra& TheTripTrims();     // TripTrims.cpp: things on the car that only look good
 FTripExtra& TheTripBossPhotos(); // TripBossPhotos.cpp: three photos of every boss
+FTripExtra& TheTripSquads();  // TripSquads.cpp: twelve mixed enemy squads with driving answers
