@@ -28,7 +28,7 @@ const FName TripScrapbook::PlateLevel[PlateLevels] = { "Medium", "Hard", "Wipeou
 
 namespace
 {
-	const TCHAR* const LevelWords[PlateLevels] = { TEXT("medium"), TEXT("hard"), TEXT("wipeout") };
+	const TCHAR* const LevelWords[PlateLevels] = { TEXT("medium"), TEXT("hard"), TEXT("storm") };
 	const FLinearColor Frames[PlateLevels] = { FLinearColor(.95f, .6f, .06f), FLinearColor(.9f, .12f, .08f), FLinearColor(.32f, .08f, .75f) };
 	constexpr int32 PerDriver = 4;
 	struct FGift { FString Title; FName Kind; };

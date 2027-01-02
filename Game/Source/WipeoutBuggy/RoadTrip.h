@@ -192,6 +192,7 @@ private:
 	friend struct FTripTrims;
 	friend struct FTripBossPhotos;
 	friend struct FTripRecipes;
+	friend struct FTripPacking;
 	friend struct FTripOwnRoute;
 	friend struct FTripMapDesk;
 	friend struct FTripDriverRanks;

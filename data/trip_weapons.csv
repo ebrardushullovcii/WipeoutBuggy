@@ -6,11 +6,11 @@ CoconutMortar,1,2.5,False,0,0
 RubberDuckArmy,1,1.4,False,0,0
 BoomerangSurfboard,1,6,True,0,0
 FireTrail,1,12,True,0.4,0
-MeteorLanding,1,6,True,0,0
+MeteorLanding,1.6,6,True,0,0
 GhostCars,2.5,12,False,0,0
 RoofTower,1,0.85,False,0,0
 LoudSpeakers,1,6,True,0,0
-TornadoDrift,1,14,True,0,0
+TornadoDrift,3,14,True,0,0
 HarpoonChain,1,0.7,True,0.8,2
 SawWheels,1,10,True,0.6,0
 FrostExhaust,1,10,False,1.2,0
@@ -23,7 +23,7 @@ CrabCrew,1,0.45,True,0,0
 DiscoBall,1,5.5,True,0,0
 SunscreenSlick,1,12,False,0,0
 BubbleBlower,1,0.9,False,0,0
-WhaleDrop,1,12,False,0,0
+WhaleDrop,3,12,False,0,0
 InflatableFlamingo,1,8,False,0,0
 PopcornCannon,1,0.35,False,0,0
 SquirtGun,1,1.8,False,0,0
