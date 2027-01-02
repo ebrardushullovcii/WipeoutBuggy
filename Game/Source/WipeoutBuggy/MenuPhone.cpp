@@ -141,8 +141,10 @@ void SMenuScreens::PhoneTitle(FPainter& P)
 	Button(P, "F1", EPlate::Teal, { W - 214, H - 250 }, { 200, 84 }, TEXT("F1 menu"), 30, [this] { Fingers::OpenF1(Owner.Get()); }, nullptr, true);
 	Button(P, "Trophies", EPlate::Teal, { W - 214, H - 350 }, { 200, 84 }, TEXT("Achievements"), 24, [this] { OpenTrophies(); }, nullptr, true);
 	const bool bGift = PassportGifts::Waiting() > 0;
-	Button(P, "Passport", bGift ? EPlate::Mustard : EPlate::Teal, { W - 428, H - 350 }, { 200, 84 }, bGift ? TEXT("Pick a gift!") : TEXT("Passport"), 27, [this] { OpenPassport(); }, nullptr, true);
-	Button(P, "Today", ::Passport::DidToday() ? EPlate::Navy : EPlate::Teal, { W - 428, H - 250 }, { 200, 84 }, TEXT("Today"), 30, [this] { OpenToday(); }, nullptr, true);
+	// Less wide screens have no room for a second column beside the ways to play, so there they go on top of the first.
+	const FVector2f Beside = W - 428.f > 1100.f ? FVector2f(W - 428, H - 350) : FVector2f(W - 214, H - 550);
+	Button(P, "Passport", bGift ? EPlate::Mustard : EPlate::Teal, Beside, { 200, 84 }, bGift ? TEXT("Pick a gift!") : TEXT("Passport"), 27, [this] { OpenPassport(); }, nullptr, true);
+	Button(P, "Today", ::Passport::DidToday() ? EPlate::Navy : EPlate::Teal, Beside + FVector2f(0, 100), { 200, 84 }, TEXT("Today"), 30, [this] { OpenToday(); }, nullptr, true);
 	Button(P, "Credits", EPlate::Navy, { W - 214, H - 150 }, { 200, 84 }, TEXT("Credits"), 28, [this] { bCredits = true; Spots.ForgetButtons(); Spots.Focus("CloseCredits"); Sound(TEXT("ui_click"), 3); }, nullptr, true);
 }
 

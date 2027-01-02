@@ -68,7 +68,7 @@ FPassportCount Passport::Count()
 void Passport::Play(FName Mode, double Progress, float Seconds)
 {
 	// Something else began, or the same once more: what was waiting belonged to the old one and never came to anything.
-	if (Mode != Before) { Before = Mode; Last = Progress; Waiting = 0.f; return; }
+	if (Mode != Before || Progress < Last) { Before = Mode; Last = Progress; Waiting = 0.f; return; }
 	Waiting = FMath::Min(Waiting + Seconds, Number("MostPause") * 60.f);
 	if (Progress == Last) return;
 	Last = Progress;
@@ -114,18 +114,18 @@ static FTunePageMaker PassportTune(TEXT("Passport"), 51, [](FTunePage& P, UTuneP
 {
 	UTunePanel* Me = &Panel;
 	P.Group = ETuneGroup::Rounds;
-	P.Action(TEXT("Stamps"), [] {}, [] { const FPassportCount C = Passport::Count(); return FString::Printf(TEXT("%d: %d for playing, %d for achievements, %d for games of the day"), C.Stamps(), C.Play, C.Trophies, C.Days); });
-	P.Action(TEXT("Full pages"), [] {}, [] { const FPassportCount C = Passport::Count(); return FString::Printf(TEXT("%d, and %d of %d on the next"), C.Pages(), C.OnPage(), C.PerPage); });
+	P.Action(TEXT("Stamps"), [] {}, [] { const FPassportCount C = Passport::Count(); return FString::Printf(TEXT("%d: %d for playing, %d for achievements, %d for games of the day"), C.Stamps(), C.Play, C.Trophies, C.Days); }).Looks();
+	P.Action(TEXT("Full pages"), [] {}, [] { const FPassportCount C = Passport::Count(); return FString::Printf(TEXT("%d, and %d of %d on the next"), C.Pages(), C.OnPage(), C.PerPage); }).Looks();
 	P.Action(TEXT("Counting right now"), [] {}, []
 	{
 		if (Passport::Running().IsNone()) return FString(TEXT("nothing, no game is running"));
 		return FTrophies::Get().IsSpoiled() ? FString(TEXT("nothing, F1 has changed this game's rules")) : Passport::Running().ToString();
-	});
+	}).Looks();
 	P.Action(TEXT("Played so far"), [] {}, []
 	{
 		const auto Min = [](const TCHAR* Mode) { return FMath::FloorToInt32(FTrophies::Get().Counted(FName(*(FString(TEXT("PlaySeconds_")) + Mode))) / 60.); };
 		return FString::Printf(TEXT("Wipeout %d, Survival %d, Tower Defense %d, Races %d min"), Min(TEXT("Wipeout")), Min(TEXT("Survival")), Min(TEXT("TowerDefense")), Min(TEXT("Races")));
-	});
+	}).Looks();
 	P.Action(TEXT("Add an hour of play"), [Me] { Passport::PretendPlay(60.f); Me->Say(TEXT("Six stamps more. \"Forget all achievements\" takes them back")); }).Careful();
 	P.Action(TEXT("Finish a game of the day"), [Me] { Passport::PretendDay(); Me->Say(TEXT("Two stamps more")); }).Careful();
 });

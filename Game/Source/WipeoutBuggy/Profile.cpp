@@ -200,9 +200,11 @@ double UProfile::CostOf(const FJsonObject& Root)
 			if (R.Int("Level") <= Whole(Look(*Is, *R.Text("Car")), *R.Text("Part"), MostLevels)) Sum += R.Int("Cost");
 	const TArray<TSharedPtr<FJsonValue>>* Cars = nullptr;
 	FString S;
+	TSet<FName> Free;
+	if (Root.TryGetArrayField(TEXT("crossed"), Cars)) for (const TSharedPtr<FJsonValue>& V : *Cars) if (V && V->TryGetString(S) && S.Len() < NAME_SIZE) Free.Add(FName(*S));
 	if (Root.TryGetObjectField(TEXT("unlocked"), Is) && *Is && (*Is)->TryGetArrayField(TEXT("cars"), Cars))
 		for (const TSharedPtr<FJsonValue>& V : *Cars)
-			if (V && V->TryGetString(S) && S.Len() < NAME_SIZE && !FGameData::Get().Table("secret_cars").Find(FName(*S))) Sum += FMath::Max(PriceOf(FName(*S)), 0);
+			if (V && V->TryGetString(S) && S.Len() < NAME_SIZE && !Free.Contains(FName(*S)) && !FGameData::Get().Table("secret_cars").Find(FName(*S))) Sum += FMath::Max(PriceOf(FName(*S)), 0);
 	return Sum;
 }
 
@@ -553,6 +555,20 @@ void UProfile::Unlock(FName Kind, FName Name)
 	Owned.Add(Name);
 	if (Kind == KCar) CompleteShoppingCart(Owned);
 	Save(true);
+}
+
+void UProfile::UnlockFree(FName Kind, FName Name)
+{
+	if (Owns(Kind, Name)) return;
+	if (Kind == KCar)
+	{
+		TArray<TSharedPtr<FJsonValue>> All;
+		const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
+		if (Raw->TryGetArrayField(TEXT("crossed"), List)) All = *List;
+		All.Add(MakeShared<FJsonValueString>(FSpelled::Of(Name)));
+		Raw->SetArrayField(TEXT("crossed"), All);
+	}
+	Unlock(Kind, Name);
 }
 
 void UProfile::WelcomeDriver(FName Driver)

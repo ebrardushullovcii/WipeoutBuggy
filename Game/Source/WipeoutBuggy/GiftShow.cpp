@@ -10,6 +10,7 @@
 #include "Misc/App.h"
 #include "PassportGifts.h"
 #include "RaceDirector.h"
+#include "RoadTrip.h"
 #include "RoundGame.h"
 #include "Surprises.h"
 
@@ -71,6 +72,7 @@ bool AGiftShow::HasWon()
 		const FRacer* Me = It->GetPlayer();
 		return Me && !It->IsTest() && It->GetPhase() == ERacePhase::Done && Me->bFinished && Me->Place == 1;
 	}
+	if (TActorIterator<ARoundGame> It(GetWorld()); It) if (const ARoadTrip* Trip = Cast<ARoadTrip>(*It)) return Trip->HasWon();
 	if (TActorIterator<ARoundGame> It(GetWorld()); It) return It->HasSetup() && !It->bQuiet && !It->FromMoment() && It->GetPhase() == ERoundPhase::Won;
 	return false;
 }
@@ -88,12 +90,16 @@ void AGiftShow::Tick(float)
 			if (const FKey K = Set.KeyOf(EAct::Horn, D); K.IsValid() && PC->WasInputKeyJustPressed(K)) { Honk(GetWorld()); break; }
 
 	const bool bNow = Car && HasWon();
-	if (bNow && !bWon) Celebrate();
+	// A trip that goes on after its win was celebrated back then.
+	if (bNow && !bWon && bLooked) Celebrate();
+	bLooked |= Car != nullptr;
 	if (Car && !bNow && bWon) Age = -1.f; // the next game begins
 	bWon = bNow;
 
 	const FPassportGift* Up = Car ? PassportGifts::Worn(EGift::Roof) : nullptr;
-	if (!Up && Age < 0.f && Worn.IsNone()) return;
+	// After a show the last figures are still to be taken away, and the last sparks still have to fall.
+	Rest = Up || Age >= 0.f ? 4.f : Rest - Dt;
+	if (Rest <= 0.f) return;
 	if (!bSet) { bSet = true; Plays.Setup(this); }
 	Plays.Begin();
 	Worn = Up ? Up->Name : NAME_None;

@@ -7,7 +7,7 @@ namespace Sign { class FPainter; }
 
 /**
  * Barefoot: one switch for all four modes. Everything that was bought stays at home, and a win leaves a footprint on that map, route, island or cup.
- * Somebody who wins with nothing bought leaves one without the switch too, because it's the same thing. On Easy and on Beach Day there are none.
+ * Somebody who wins with nothing bought leaves one without the switch too, because it's the same thing. Only Survival needs the switch: there the steps and trophies make everybody stronger by themselves. On Easy and on Beach Day there are none.
  * Cars, drivers and towers can still be chosen: a car comes as it left the shop.
  * Footprints lie with the achievements, so the cloud brings them along, and a round with changed F1 rules leaves none.
  */

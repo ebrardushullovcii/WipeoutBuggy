@@ -287,6 +287,10 @@ int TestModes(const std::string& InRepo, const std::string& InMaps, const std::s
 		Say(!RoundOfWeek::Done() && RoundOfWeek::BestWave() == 12, "a lost one keeps how far it got");
 		FRoundResult Won; Won.bWon = true; Won.Cleared = 30; RoundOfWeek::Ended(*R, Won); RoundOfWeek::Ended(*R, Won);
 		Say(RoundOfWeek::Done() && RoundOfWeek::Won() == 1 && Passport::DidToday(), "a won one counts once, and for today");
+		const int32 Last = RoundOfWeek::Week() - 1; const FMenuPick Q = RoundOfWeek::Pick(Last);
+		S.Map = Q.Map; S.Difficulty = Q.Difficulty; S.Car = Q.Car; S.Driver = Q.Driver; S.Towers = Q.Towers; R->UseSetup(S);
+		Say(RoundOfWeek::WeekOf(*R) == Last, "last week's still counts when it's finished after midnight");
+		RoundOfWeek::Ended(*R, Won); Say(RoundOfWeek::Won() == 1, "but not once this week's is won");
 	}
 	if (Runs("round"))
 	{

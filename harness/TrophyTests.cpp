@@ -258,6 +258,8 @@ namespace
 		Expect(Cars.Num() > 10, "and many cars, got " + std::to_string(Cars.Num()));
 	}
 
+	TSharedRef<FJsonObject> Json(const char* Text);
+
 	/** What was bought once is there in the other modes, and footprints are counted once. */
 	void NobodyPaysTwice()
 	{
@@ -278,6 +280,8 @@ namespace
 			FTrophies::Get().Look();
 			Expect(Barefoot::Count() == 2 && Barefoot::Count("Wipeout") == 1 && Barefoot::Has("Races", "Coast"), "one footprint for each place, got " + std::to_string(Barefoot::Count()));
 			Expect(FTrophies::Get().Has("Barefoot"), "and the achievement for the first one");
+			FTrophies::Get().TakeIn(*Json(R"({"bests":{"Foot_Wipeout_Dunes":1,"Footprints":1}})"));
+			Expect(Barefoot::Count() == 3 && FTrophies::Get().BestOf("Footprints") == 3., "two other places from another computer add up, got " + std::to_string(Barefoot::Count()) + " and " + std::to_string(FTrophies::Get().BestOf("Footprints")));
 			Barefoot::TakeBack();
 			Expect(Barefoot::Count() == 0, "F1 washes them away");
 		});
@@ -717,9 +721,31 @@ namespace
 		Same(*E, "Money", 100, "the other one"); Same(*E, "Bought/Skill.X", -1, "the other one"); Same(*E, "Bought/Gift.Y", 1, "the other one");
 	}
 
+	/** A car from Survival costs nothing in the garage. It must not come out as points when two computers meet. */
+	void CrossedOfTwo()
+	{
+		const char* Free = R"({"version":1,"points":100,"unlocked":{"cars":["MonsterTruck"]},"crossed":["MonsterTruck"]})";
+		const char* Bought = R"({"version":1,"points":100,"unlocked":{"cars":["MonsterTruck"]}})";
+		const char* None = R"({"version":1,"points":100})";
+		const double Price = UProfile::CostOf(*Json(Bought));
+		Expect(Price > 0. && UProfile::CostOf(*Json(Free)) == 0., "a car from Survival costs nothing, a bought one " + std::to_string(Price));
+		const auto Meet = [&](const char* One, const char* Two, const char* What)
+		{
+			const auto A = Json(One), B = Json(Two);
+			FCloudSaves::Stamp(*A, TEXT("a")); FCloudSaves::Stamp(*B, TEXT("b"));
+			FCloudSaves::Merge(*A, *B, TEXT("a")); FCloudSaves::Merge(*B, *A, TEXT("b"));
+			Same(*A, "points", 200, What); Same(*B, "points", 200, What);
+			FCloudSaves::Stamp(*A, TEXT("a")); FCloudSaves::Stamp(*B, TEXT("b"));
+			Expect(!FCloudSaves::Merge(*A, *B, TEXT("a")) && !FCloudSaves::Merge(*B, *A, TEXT("b")), std::string(What) + ": nothing more the second time");
+			Same(*A, "points", 200, What); Same(*B, "points", 200, What);
+		};
+		Meet(Free, Free, "both have it from Survival"); Meet(Free, None, "one has it from Survival"); Meet(None, Free, "the other has it from Survival");
+		Meet(Free, Bought, "one has bought it"); Meet(Bought, Free, "the other has bought it");
+	}
+
 	void RaceClubOfTwo()
 	{
-		const char* A = R"({"version":1,"points":10,"raceClub":{"marks":{"count.races":5,"count.wins":2,"count.trophies":1,"cup.Sun.Easy":1,"rank":2,"daily.day":100,"daily.place":1,"daily.time":80,"daily.won":100},"trials":{"SaltRush":93.5,"Sluice":70},"cup":{"name":"Mine"}}})";
+		const char* A = R"({"version":1,"points":10,"raceClub":{"marks":{"count.races":5,"count.wins":2,"count.trophies":1,"cup.Sun.Easy":1,"rank":2,"daily.day":100,"daily.place":1,"daily.time":80,"daily.won":100,"shoes":1},"trials":{"SaltRush":93.5,"Sluice":70},"cup":{"name":"Mine"}}})";
 		const char* B = R"({"version":1,"points":20,"raceClub":{"marks":{"count.races":3,"count.trophies":2,"cup.Sun.Easy":3,"cup.Rain.Hard":1,"duel.Norbert":1,"rank":1,"daily.day":101,"daily.place":4,"daily.time":99},"trials":{"SaltRush":91.25,"Dunes":0}}})";
 		for (int i = 0; i < 2; ++i)
 		{
@@ -732,6 +758,7 @@ namespace
 					Same(*Mine, (std::string("raceClub/marks/") + Name).c_str(), Want, "Race club");
 				Same(*Mine, "raceClub/trials/SaltRush", 91.25, "Race club"); Same(*Mine, "raceClub/trials/Sluice", 70, "Race club"); Same(*Mine, "points", 30, "Race club");
 				Expect(Mine->GetObjectField(TEXT("raceClub"))->HasField(TEXT("cup")) == !i, "a running cup stays where it is");
+				Expect(Mine->GetObjectField(TEXT("raceClub"))->GetObjectField(TEXT("marks"))->HasField(TEXT("shoes")) == !i, "and so does whether it was driven with upgrades");
 			}
 		}
 	}
@@ -862,7 +889,7 @@ int TestTrophies(const std::string& InRepo, const std::string& Only)
 	const std::vector<FCase> Cases = {
 		{ "the_list", TheList }, { "counts_from_before", CountsFromBefore }, { "the_passport", ThePassport }, { "the_gifts", TheGifts }, { "the_week", TheWeek }, { "nobody_pays_twice", NobodyPaysTwice }, { "handed_over_later", HandedOverLater }, { "f1_doesnt_count", F1DoesntCount }, { "no_cloud_no_trace", NoCloudNoTrace },
 		{ "two_computers", TwoComputers }, { "any_order", [] { for (int i = 1; i <= 6; ++i) AnyOrder(i); } }, { "old_and_broken", OldAndBroken }, { "old_save_meets_cloud", OldSaveMeetsCloud }, { "no_network", NoNetwork }, { "at_the_same_time", AtTheSameTime }, { "starting_fresh", StartingFresh }, { "copied_folder", CopiedFolder },
-		{ "small_files_too", SmallFilesToo }, { "another_mode", AnotherMode }, { "tide_of_two", TideOfTwo }, { "whose_rounds", WhoseRounds }, { "modes_keep", ModesKeep }, { "book_of_two", BookOfTwo }, { "race_club_of_two", RaceClubOfTwo }, { "modes_count", ModesCount }, { "modes_cloud", ModesCloud }, { "save_versions", SaveVersions }, { "on_steam", OnSteam } };
+		{ "small_files_too", SmallFilesToo }, { "another_mode", AnotherMode }, { "tide_of_two", TideOfTwo }, { "whose_rounds", WhoseRounds }, { "modes_keep", ModesKeep }, { "book_of_two", BookOfTwo }, { "race_club_of_two", RaceClubOfTwo }, { "crossed_of_two", CrossedOfTwo }, { "modes_count", ModesCount }, { "modes_cloud", ModesCloud }, { "save_versions", SaveVersions }, { "on_steam", OnSteam } };
 	int Failed = 0, Ran = 0;
 	for (const FCase& C : Cases)
 	{

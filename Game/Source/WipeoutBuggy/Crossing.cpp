@@ -1,5 +1,7 @@
 #include "Crossing.h"
+#include "Challenges.h"
 #include "GameData.h"
+#include "LootScreen.h"
 #include "Profile.h"
 #include "TripBook.h"
 #include "TripLadders.h"
@@ -36,10 +38,10 @@ bool Crossing::Settle(UProfile& Me)
 	const auto Give = [&](FName Kind, FName Name, const TCHAR* Table)
 	{
 		if (Me.Owns(Kind, Name) || !UProfile::InGame(Kind, Name)) return;
-		Me.Unlock(Kind, Name);
+		Me.UnlockFree(Kind, Name);
 		bAny = true;
 		const FDataRow* R = FGameData::Get().Table(Table).Find(Name);
-		UTrophyDesk::Tell(TEXT("From Survival to your garage"), R ? R->Text("DisplayName") : Name.ToString(), R ? R->Text("Icon") : FString());
+		UTrophyDesk::Tell(TEXT("From Survival to your garage"), R ? R->Text("DisplayName") : Name.ToString(), Kind == "Driver" ? FChallenges::Icon(Name) : Name == "Buggy" ? FString(TEXT("buggy")) : TEXT("car-") + FLootScreen::Icon(Name));
 	};
 	// What was driven, not what F1 pretends.
 	const auto AtTop = [](FName Who) { const int32 Most = TripLadders::Most(Who); return Most > 0 && TripLadders::Miles(Who) >= TripLadders::Needs(Who, Most); };

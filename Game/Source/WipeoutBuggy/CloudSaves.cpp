@@ -134,7 +134,8 @@ namespace
 		const double Day = NumIn(*Into, TEXT("daily.day")), DayThere = Num(From, TEXT("daily.day"));
 		if (DayThere > Day) { Into->SetNumberField(TEXT("daily.day"), DayThere); for (const TCHAR* N : Of) Into->SetNumberField(N, Num(From, N)); bAny = true; }
 		else if (DayThere == Day) for (const TCHAR* N : Of) Lower(*Into, From, N);
-		for (const FString& N : Keys(From)) if (!N.StartsWith(TEXT("count.")) && N != Of[0] && N != Of[1]) bAny |= Most(*Into, From, N);
+		// Whether somebody drove the cup with upgrades belongs to the cup, and that one stays here.
+		for (const FString& N : Keys(From)) if (!N.StartsWith(TEXT("count.")) && N != Of[0] && N != Of[1] && N != TEXT("shoes")) bAny |= Most(*Into, From, N);
 		return bAny;
 	}
 	struct FMode { TFunction<TSharedPtr<FJsonObject>()> Write; TFunction<void(const FJsonObject&)> Read; };
@@ -210,9 +211,29 @@ bool FCloudSaves::Merge(FJsonObject& Mine, const FJsonObject& Theirs, const FStr
 	// What somebody has
 	const TSharedRef<FJsonObject> Owned = Open(Mine, TEXT("unlocked"));
 	const FObj HasThere = At(Theirs, TEXT("unlocked"));
-	for (const FString& Kind : Keys(HasThere)) Did(Both(*Owned, HasThere, Kind));
 	const FObj There = CopyOf(Theirs);
+	// Cars that came along from another mode cost nothing. Where one of the two did pay for it, that's what counts, or the points would come back.
+	TSet<FString> Paid;
+	const auto Pays = [&Paid](const FObj& Cars, const FObj& Whole)
+	{
+		const TArray<FString> Free = Words(Whole, TEXT("crossed"));
+		for (const FString& N : Words(Cars, TEXT("cars"))) if (!Free.Contains(N)) Paid.Add(N);
+	};
+	Pays(Owned, CopyOf(Mine)); Pays(HasThere, There);
+	for (const FString& Kind : Keys(HasThere)) Did(Both(*Owned, HasThere, Kind));
 	for (const TCHAR* N : { TEXT("racesWon"), TEXT("stickers") }) Did(Both(Mine, There, N));
+	{
+		const TArray<FString> Was = Words(CopyOf(Mine), TEXT("crossed"));
+		TArray<FString> Free = Was;
+		for (const FString& N : Words(There, TEXT("crossed"))) Free.AddUnique(N);
+		Free.RemoveAll([&Paid](const FString& N) { return Paid.Contains(N); });
+		if (Free != Was)
+		{
+			TArray<TSharedPtr<FJsonValue>> All;
+			for (const FString& N : Free) All.Add(MakeShared<FJsonValueString>(N));
+			Mine.SetArrayField(TEXT("crossed"), All); Did(true);
+		}
+	}
 	if (const FObj Cars = At(Theirs, TEXT("garage")))
 		for (const FString& Car : Keys(Cars)) if (const FObj Levels = At(*Cars, Car))
 			for (const FString& Part : Keys(Levels)) Did(Most(*Open(*Open(Mine, TEXT("garage")), Car), Levels, Part));

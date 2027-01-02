@@ -131,7 +131,7 @@ struct FTodayGames
 		G.What = [] { const FRaceSetup S = Daily().Setup; return S.Rules().Title + (S.FixedCar.IsNone() ? FString() : TEXT(", in the ") + NameIn(TEXT("cars"), S.FixedCar).ToLower()) + TEXT(". ") + S.Rules().Line; };
 		G.Status = [] { const UProfile* P = SMenuScreens::ClubPlayer(); return P && FRaceClub::DroveToday(*P) ? FString::Printf(TEXT("Your best: place %d"), FRaceClub::Mark(*P, TEXT("daily.place"))) : FString(TEXT("Cross the finish line")); };
 		G.Done = [] { const UProfile* P = SMenuScreens::ClubPlayer(); return P && FRaceClub::DroveToday(*P); };
-		G.Go = [](SMenuScreens& M) { M.Open(EMenu::Races); if (M.ClubPage) M.ClubPage->Show(FRaceClubPage::Daily); };
+		G.Go = [](SMenuScreens& M) { if (!M.ClubPage) M.ClubPage = MakeShared<FRaceClubPage>(M); M.ClubPage->Tab = FRaceClubPage::Daily; M.Open(EMenu::Races); }; // the club may have somebody to introduce first
 		return G;
 	}
 	static FRaceStart Daily() { return FRaceClub::DailyRace(FRaceClub::Today() + FRaceClub::DayOff); }

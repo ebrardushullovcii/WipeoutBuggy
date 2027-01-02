@@ -283,6 +283,8 @@ void FTrophies::TakeIn(const FJsonObject& Theirs)
 			Each(Part(*All_, *Device), [&](FName N, double V) { More(Counts.FindOrAdd(Device), N, V); });
 		}
 	Each(Part(Theirs, TEXT("bests")), [&](FName N, double V) { More(Bests, N, V); });
+	// Two computers can have left footprints in different places.
+	if (const int32 Feet = BestsLike(TEXT("Foot_"))) More(Bests, "Footprints", double(Feet));
 	const auto Better = [&](TMap<FName, int32>& Into, FName N, double V)
 	{
 		const FBoard* B = Board(N);
