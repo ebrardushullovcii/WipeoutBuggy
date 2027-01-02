@@ -187,6 +187,7 @@ namespace Tide
 		if (U.Linked || U.Is(Stays)) return;
 		if (U.Type == Thermidor && U.Soft <= 0 && (U.Tilt += Far) > 130)
 		{
+			if (U.Plan) Break(U);
 			U.Tilt = 0; U.Soft = 3; U.Held = 3;
 			EffectAt(Cue::Horn,U.Pos,U.Pos,U.Type,.5f);
 		}
