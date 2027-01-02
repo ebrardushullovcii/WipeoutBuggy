@@ -709,7 +709,15 @@ void FTideBoard::Merge()
 	if (!Game.Valid(Selected)) return;
 	for (int I = 0; I < int(Game.Towers.size()); ++I) if (Game.RecipeFor(Selected,I) >= 0)
 	{
-		bMerge = true; Tell(TEXT("Together they become something new")); return;
+		bMerge = true; Tell(TEXT("Together they become something new"));
+		Sign::PictureStart(TideArt::ArtOf(Game.Towers[Selected]));
+		for (const int J : Partners())
+		{
+			Tide::Structure Both = Game.Towers[Selected];
+			Both.Merge = Game.RecipeFor(Selected,J);
+			Sign::PictureStart(TideArt::ArtOf(Game.Towers[J])); Sign::PictureStart(TideArt::ArtOf(Both));
+		}
+		return;
 	}
 	Refuse(FString::Printf(TEXT("Both towers need %d upgrades and to stand close together"),Tide::MergeNeeds));
 }
