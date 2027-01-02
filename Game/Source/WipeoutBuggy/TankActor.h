@@ -38,9 +38,9 @@ private:
 	int32 Doors[4] = { INDEX_NONE, INDEX_NONE, INDEX_NONE, INDEX_NONE }, Brushes[2] = { INDEX_NONE, INDEX_NONE };
 	TArray<int32> Eyes, Arms;
 	bool bWorking = false, bVisualsInit = false, bWasBusy = false, bWasBlinking = false, bTankCulled = false;
-	float Level = 1.f, Face = 0.f, Clock = 0.f, Wobble = 0.f, Busy = 0.f, NextBlink = 3.f;
+	float Level = 1.f, Face = 0.f, Wobble = 0.f, Busy = 0.f, NextBlink = 3.f;
 	float LastColScaleZ = -1.f, LastDial = 1e9f;
 	FGarageDoors Gates;
 	float LastDoor[2] = { -1.f, -1.f };
-	double SeenHit = -100;
+	double Clock = 0.0, SeenHit = -100;
 };

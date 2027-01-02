@@ -297,7 +297,7 @@ bool SMenuScreens::Press(const FKey& Raw, bool bRepeat)
 	case EMenu::Pause:
 		if (bBack || K == EKeys::Gamepad_Special_Right) { Resume(); return true; }
 		// Enter, Space and A choose here, whatever else the player gave them to do.
-		if (!FGameSettings::IsPageKey(K) && FGameSettings::Get().Uses(EAct::Build, K) && !Round->IsPicking()) { Open(EMenu::None); Round->SetBuilding(true); return true; }
+		if (!FGameSettings::IsPageKey(K) && FGameSettings::Get().Uses(EAct::Build, Raw) && !Round->IsPicking()) { Open(EMenu::None); Round->SetBuilding(true); return true; }
 		break;
 	case EMenu::Meet:
 		if (bBack) { Spots.Focus("Later"); if (Spots.Is("Later")) Spots.Act(); return true; }

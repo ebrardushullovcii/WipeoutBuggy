@@ -112,7 +112,7 @@ void FLittleDustins::Advance(ARoundGame& Game, float Dt)
 void FLittleDustins::Draw(ARoundGame& Game, FPropArt& Art)
 {
 	AFxField* Fx = Game.Fx();
-	const float Clock = Game.Crowd()->Clock(), Big = 2.1f * FMath::Max(Of(TEXT("LittleSize")), .1f);
+	const float StarYaw = float(FMath::Fmod(Game.Crowd()->Clock() * 160.0, 360.0)), Big = 2.1f * FMath::Max(Of(TEXT("LittleSize")), .1f);
 	const bool bArt = Art.Has("Dustin");
 	for (FOne& O : All)
 	{
@@ -121,7 +121,7 @@ void FLittleDustins::Draw(ARoundGame& Game, FPropArt& Art)
 		if (Size <= .02f) continue;
 		const FTransform At(FPropArt::Facing(O.Yaw), O.At + FVector(0, 0, 2000.f * (1.f - A * A)), FVector(Size));
 		if (bArt) Art.Put("Dustin", At, O.Gone >= 0.f ? FName("Dustin_Suck_Loop") : FName("Dustin_Idle"), O.Age * (O.Left < 10.f ? 2.f : 1.f), &O.Memo, 1.f, 0.f);
-		else Fx->Star(At.GetLocation() + FVector(0, 0, 90), Clock * 160.f, 2.f * Size, true);
+		else Fx->Star(At.GetLocation() + FVector(0, 0, 90), StarYaw, 2.f * Size, true);
 		if (O.Gone >= 0.f || A < 1.f) continue;
 		// A short pink light, much lower than the big one's, that burns down with its time.
 		const double Eye = Game.Car() ? FVector::Dist2D(O.At, Game.Car()->GetActorLocation()) : 0.;

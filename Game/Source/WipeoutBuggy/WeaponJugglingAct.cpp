@@ -68,7 +68,7 @@ public:
 		if (PaperAt > Now()) PaperAt = -100; // from a round that is over
 		bPaperNow = false;
 		if (!IsOn() || !Car()) { DropAll(); return; }
-		JuggleT += Dt * (Up.Num() ? Tuned(Tempo) : 0.3f); // without anybody he only sways a little
+		JuggleT = FMath::Fmod(JuggleT + Dt * (Up.Num() ? Tuned(Tempo) : 0.3f), Round3); // without anybody he only sways a little
 		if (Up.Num()) Hum("juggle_loop", CarAt());
 		if (Now() >= NextSee)
 		{

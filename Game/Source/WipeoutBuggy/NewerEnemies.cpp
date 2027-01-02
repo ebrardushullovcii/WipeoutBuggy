@@ -79,6 +79,7 @@ void FNewerEnemies::Advance(float Dt)
 	if (Now < NextLook) return;
 	NextLook = Now + 0.25;
 	Dress.Tidy(Now);
+	for (auto It = Robbed.CreateIterator(); It; ++It) if (!Crowd->Find(*It)) It.RemoveCurrent();
 	// Reuse the leader check. Never keep a surfer pointer beyond this pass.
 	USoundBoard* Board = Round->GetSounds();
 	const bool bListen = Board && USoundBoard::bDetails && !FSpeedLab::bNoSounds && Round->Car() && Round->GetPhase() == ERoundPhase::Fighting;
@@ -143,7 +144,9 @@ float FNewerEnemies::Health(FName Enemy, float Given) const
 	if (!E || E->bGrows || !Round) return Given;
 	// Only the difficulty, the map and endless mode make these tougher. You see who is tough by what they wear.
 	const int32 Extra = Round->IsEndless() ? FMath::Max(Round->Wave() - Round->WaveCount(), 0) : 0;
-	return Round->DifficultyInfo().EnemyHealth * Round->MapTougher() * FMath::Pow(Round->Rule(EndlessHealthGrowthName), (float)Extra);
+	constexpr double MostScale = 1e24;
+	const double Scale = double(Round->DifficultyInfo().EnemyHealth) * double(Round->MapTougher()) * FMath::Pow(double(Round->Rule(EndlessHealthGrowthName)), double(Extra));
+	return FMath::IsFinite(Scale) ? float(FMath::Min(Scale, MostScale)) : float(MostScale);
 }
 
 int32 FNewerEnemies::Chests(FSurfer& S, float Roll, float Share) const

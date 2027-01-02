@@ -683,7 +683,7 @@ bool AEndless::Step(FShow& A, float Dt)
 		A.Next -= Dt;
 		if (A.T >= A.Life || (A.Done.Num() >= 6 && A.Next <= 0.f)) return false;
 		const FVector Cloud = Ground + FVector(0, 0, 420.f);
-		if (A.Step-- <= 0) { A.Step = 2; Fx->Puff(Cloud + FVector(Dice.FRandRange(-90.f, 90.f), Dice.FRandRange(-90.f, 90.f), Dice.FRandRange(-25.f, 35.f)), Dice.FRandRange(75.f, 120.f), FLinearColor(0.1f, 0.12f, 0.2f), 0.4f, 0.9f, 0.f); }
+		if (const int32 PuffTick = FMath::FloorToInt(A.T / 0.05f) + 1; PuffTick > A.Step) { A.Step = PuffTick; Fx->Puff(Cloud + FVector(Dice.FRandRange(-90.f, 90.f), Dice.FRandRange(-90.f, 90.f), Dice.FRandRange(-25.f, 35.f)), Dice.FRandRange(75.f, 120.f), FLinearColor(0.1f, 0.12f, 0.2f), 0.4f, 0.9f, 0.f); }
 		if (A.Next > 0.f) return true;
 		for (FSurfer* O : Beside(Ground, I.Radius * 1.3f, A.Who))
 		{
@@ -756,6 +756,8 @@ bool AEndless::Step(FShow& A, float Dt)
 void AEndless::Draw(FPropArt& Art, float Dt)
 {
 	if (!Round) return;
+	if (Crowns.Num() > Round->AllTowers().Num())
+		for (auto It = Crowns.CreateIterator(); It; ++It) if (!It.Key().IsValid()) It.RemoveCurrent();
 	for (const ATowerActor* T : Round->AllTowers())
 	{
 		if (!T || T->IsVisualHidden() || T->bTowed || T->IsMergedTower()) continue;
@@ -865,9 +867,9 @@ bool AEndless::DrawRealCrown(const ATowerActor& T, FPropArt& Art, float Dt)
 	const bool bLands = C.T < CrownLands;
 	if (!bLands && (!Place || Place->bHovers))
 	{
-		const float H = float(Now()) + T.GetActorLocation().X * 0.01f;
-		At.AddToTranslation(FVector(0, 0, (Place ? 25.f : 60.f) + 18.f * FMath::Sin(H * 1.7f)) * Size);
-		At.SetRotation(At.GetRotation() * FQuat(FVector::ForwardVector, 0.05f * FMath::Sin(H * 1.1f)));
+		const double H = Now() + T.GetActorLocation().X * 0.01;
+		At.AddToTranslation(FVector(0, 0, (Place ? 25.f : 60.f) + 18.f * float(FMath::Sin(H * 1.7))) * Size);
+		At.SetRotation(At.GetRotation() * FQuat(FVector::ForwardVector, 0.05f * float(FMath::Sin(H * 1.1))));
 	}
 	if (bLands && !C.bHit && C.T >= CrownHits)
 	{

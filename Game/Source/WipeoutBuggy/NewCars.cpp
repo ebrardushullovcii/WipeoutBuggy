@@ -11,6 +11,7 @@
 #include "FxField.h"
 #include "GameData.h"
 #include "HomeCars.h"
+#include "MergedTowers.h"
 #include "NewCarLooks.h"
 #include "PropArt.h"
 #include "RaceRival.h"
@@ -21,7 +22,7 @@
 
 namespace NewCars
 {
-	const FName Buggy("Buggy"), Moto("Motorcycle"), Monster("MonsterTruck"), Mower("Lawnmower"), Bumper("BumperCar"), Swan("SwanBoat"), Dragster("Dragster"), Limo("StretchLimo");
+	const FName Buggy("Buggy"), Cart("ShoppingCart"), Moto("Motorcycle"), Monster("MonsterTruck"), Mower("Lawnmower"), Bumper("BumperCar"), Swan("SwanBoat"), Dragster("Dragster"), Limo("StretchLimo");
 	const FLinearColor Rubber(.02f, .02f, .022f), Gold(1.f, .6f, .08f), Rope(.62f, .02f, .05f), Straw(.86f, .6f, .16f), Clippings(.16f, .5f, .08f);
 
 	/** Numbers somebody changed in the F1 menu, by car and column. */
@@ -176,7 +177,7 @@ void FNewCars::Advance(ARoundGame& Round, float Dt)
 		if (M.Drifted > .01f) { Car->AddBoost(M.Drifted); M.Drifted = 0.f; }
 	}
 	// ---- the good neighbor. Towers ask at every hit, so the numbers are only looked up here
-	const bool bNeighbor = Name == NewCars::Buggy;
+	const bool bNeighbor = Name == NewCars::Buggy || Name == NewCars::Cart;
 	M.NeighborReach = bNeighbor ? Num(Name, "TowerBonusRadius") : 0.f;
 	M.NeighborMore = bNeighbor ? Num(Name, "TowerBonusValue") : 0.f;
 	// ---- the bodyguard, the same way
@@ -217,7 +218,7 @@ void FNewCars::Advance(ARoundGame& Round, float Dt)
 		// ---- bouncy castle: touch a tower, and whoever comes to hit it flies back
 		for (ATowerActor* T : Round.AllTowers())
 		{
-			if (T->IsKnockedOut()) continue;
+			if (T->IsKnockedOut() || MergedTowers::Whole(Round, *T)) continue;
 			if (NewCars::Away(*T, At) < Reach + Car->Model().Box.X * .01f)
 			{
 				double& Until = M.Bouncy.FindOrAdd(T);
@@ -271,7 +272,7 @@ void FNewCars::Advance(ARoundGame& Round, float Dt)
 	{
 		// ---- the closest tower is a very important tower
 		ATowerActor* Best = nullptr;
-		for (ATowerActor* T : Round.AllTowers()) if (!T->IsKnockedOut() && NewCars::Away(*T, At) < Reach && (!Best || NewCars::Away(*T, At) < NewCars::Away(*Best, At))) Best = T;
+		for (ATowerActor* T : Round.AllTowers()) if (!T->IsKnockedOut() && !MergedTowers::Whole(Round, *T) && NewCars::Away(*T, At) < Reach && (!Best || NewCars::Away(*T, At) < NewCars::Away(*Best, At))) Best = T;
 		if (Best && M.Vip.Get() != Best) Round.Noise("VipRope", Best->GetActorLocation());
 		M.Vip = Best;
 
@@ -324,7 +325,9 @@ float FNewCars::Worth(const ARoundGame& Round, const FDamageFrom& From)
 {
 	if (From.IsCar() || NewCars::CarOf(Round) != NewCars::Limo) return 1.f;
 	const ATowerActor* Vip = NewCars::Memory().Vip.Get();
-	return Vip && Vip == Round.Tower(From.Tower) ? 1.f + Num(NewCars::Limo, "TowerBonusValue") : 1.f;
+	const ATowerActor* Killer = Round.Tower(From.Tower);
+	if (Killer) if (const ATowerActor* Whole = MergedTowers::Whole(Round, *Killer)) Killer = Whole;
+	return Vip && Vip == Killer ? 1.f + Num(NewCars::Limo, "TowerBonusValue") : 1.f;
 }
 
 float FNewCars::BarSpeed(const ARoundGame& Round, const ATowerActor& Tower)
