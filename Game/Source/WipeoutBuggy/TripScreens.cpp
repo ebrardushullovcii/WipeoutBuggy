@@ -189,7 +189,7 @@ bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 	else if ((Key == EKeys::F || Key == EKeys::Gamepad_FaceButton_Left) && (Page == Goals || TilesOf(Page)))
 	{
 		const int32 Many = Page == Goals ? int32(UE_ARRAY_COUNT(TripGarage::GoalFilters)) : TilesOf(Page)->Filters().Num();
-		if (Many > 1) { Filter = (Filter + 1) % Many; Selected = 0; Trip.Noise2D("Click"); }
+		if (Many > 1) { Filter = (Filter + 1) % Many; Selected = 0; FirstRow = 0; Trip.Noise2D("Click"); }
 	}
 	else if (Key == EKeys::MouseScrollUp || Key == EKeys::MouseScrollDown)
 	{
