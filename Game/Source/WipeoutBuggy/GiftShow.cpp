@@ -182,11 +182,12 @@ void AGiftShow::DrawShow(float Dt)
 	if (G->Piece == "Confetti") { if (bBeat) for (int32 i = 0; i < 3; ++i) Fx->Confetti(Around(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(100.f, 520.f), FMath::FRandRange(320.f, 620.f)), bCalm ? 8 : 26); }
 	else if (G->Piece == "Fireworks")
 	{
-		if (bBeat)
+		// Low and in front of the car: the sparks fly up by themselves, and higher up they leave the picture.
+		if (bBeat) for (int32 i = 0; i < 2; ++i)
 		{
-			const FVector At = Around(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(300.f, 900.f), FMath::FRandRange(600.f, 1100.f));
-			Fx->Burst(At, bCalm ? 12 : 34, 2.4f, Any(), Any(), 2.f, 320.f);
-			Fx->Ring(At - FVector(0, 0, 500.f * K), 260.f * K, Any(), .5f);
+			const FVector At = Around(Facing + FMath::FRandRange(-75.f, 75.f), FMath::FRandRange(450.f, 1100.f), FMath::FRandRange(150.f, 420.f));
+			Fx->Burst(At, bCalm ? 10 : 30, 1.5f, Any(), Any(), 2.f, 320.f);
+			if (i == 0) Fx->Ring(At, 200.f * K, Any(), .5f);
 		}
 	}
 	else if (G->Piece == "Fountains")
