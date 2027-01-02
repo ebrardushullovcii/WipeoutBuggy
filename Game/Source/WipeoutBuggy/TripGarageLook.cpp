@@ -1,4 +1,4 @@
-// How every page of the garage looks: the land of the chosen route behind it, three parts with their pages on top, cards to choose from at the left,
+// How every page of the garage looks: the land of the chosen route behind it, four parts with their pages on top, cards to choose from at the left,
 // the one that is looked at on a plate at the right, and one big sign for driving off. It is the same order as on the islands of Tower Defense and the maps of the main game.
 #include "TripGarageLook.h"
 #include "Challenges.h"
@@ -103,20 +103,20 @@ float FTripPages::Landed(ARoadTrip& Trip, int32 Of, int32 Order)
 	return FMath::Clamp(FGameSettings::Live.bCalm && T > 0.f ? 1.f : T, 0.f, 1.f);
 }
 
-/** Three parts, and below them the pages of the open one: each says what is picked there or how far one is. A red number says how much is new. */
+/** Four parts, and below them the pages of the open one: each says what is picked there or how far one is. A red number says how much is new. */
 void FTripPages::PaintTabs(const FPainter& P, ARoadTrip& Trip, float W)
 {
-	static const TCHAR* const Parts[] = { TEXT("Drive"), TEXT("Grow"), TEXT("Collect") };
+	static const TCHAR* const Parts[] = { TEXT("Drive"), TEXT("Specials"), TEXT("Grow"), TEXT("Collect") };
 	static FTabSays Says[Count];
 	static double AskedAt = -100.;
 	static int32 AskedFor = -1;
-	static float PartNew[3];
+	static float PartNew[4];
 	const FTripBook& Book = FTripBook::Get();
 	const int32 Part = TripGarage::Pages[Page].Part;
 	if (const int32 For = Page * 1000 + Filter; FMath::Abs(Now - AskedAt) > .25 || For != AskedFor)
 	{
 		AskedAt = Now; AskedFor = For;
-		PartNew[0] = PartNew[1] = PartNew[2] = 0;
+		for (float& New : PartNew) New = 0;
 		for (int32 k = 0; k < Count; ++k)
 		{
 			FTabSays& S = Says[k] = FTabSays();
@@ -145,19 +145,20 @@ void FTripPages::PaintTabs(const FPainter& P, ARoadTrip& Trip, float W)
 	}
 
 	const float Mid = W * .5f;
-	TArray<int32, TInlineAllocator<3>> There;
-	for (int32 i = 0; i < 3; ++i) if (FirstIn(i) != Count) There.Add(i);
+	const float PartWide = FMath::Min((W - 580.f) / 4.f, 275.f); // between Back and the money, close enough to Back for the arrow keys
+	TArray<int32, TInlineAllocator<4>> There;
+	for (int32 i = 0; i < 4; ++i) if (FirstIn(i) != Count) There.Add(i);
 	// On the first day there is only one part, so its name would say nothing.
 	if (There.Num() < 2) { P.Text(TripGarage::Pages[Page].About, { Mid, 24.f }, EFont::Sign, 46, Mustard, EAlign::Center, 6); There.Reset(); }
 	for (int32 n = 0; n < There.Num(); ++n)
 	{
 		const int32 i = There[n];
 		const FName Id(*FString::Printf(TEXT("Part%d"), i));
-		const FVector2f At(Mid + (n - There.Num() * .5f) * 250.f + 6.f, 22.f), Size(238, 70);
+		const FVector2f At(Mid + (n - There.Num() * .5f) * PartWide + 6.f, 22.f), Size(PartWide - 12.f, 70);
 		const FPainter Q = P.Group(At, Size, Spots.Is(Id) && i != Part ? 1.04f : 1.f);
 		if (Spots.Is(Id)) Q.FocusRing({ 0, 0 }, Size);
 		Q.Plate(i == Part ? EPlate::Mustard : EPlate::Navy, { 0, 0 }, Size);
-		MenuKit::Fitted(Q, Parts[i], { Size.X * .5f, 13 }, Size.X - 60.f, EFont::Sign, 34, i == Part ? Ink : Cream, EAlign::Center);
+		MenuKit::Fitted(Q, Parts[i], { Size.X * .5f, 13 }, Size.X - 44.f, EFont::Sign, 34, i == Part ? Ink : Cream, EAlign::Center);
 		MenuKit::News(Q, { Size.X - 12.f, 12.f }, int32(PartNew[i]), Now, FGameSettings::Live.bCalm);
 		P.Layer = Q.Layer;
 		Spots.Add({ Id, At, Size, [this, i] { if (TripGarage::Pages[Page].Part != i) TurnTo(Exists(LastIn[i]) ? LastIn[i] : FirstIn(i)); }, true });

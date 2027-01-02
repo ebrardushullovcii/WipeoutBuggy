@@ -85,7 +85,7 @@ private:
 	/** It has to be opened by a challenge first. */
 	static bool IsLocked(EPage Of, FTripGoal& How, FString& What);
 	// What every page of the garage has: TripGarageLook.cpp.
-	/** The land behind it, the way back, the three parts with their pages, and the gas money. */
+	/** The land behind it, the way back, the four parts with their pages, and the gas money. */
 	void PaintFrame(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
 	void PaintTabs(const Sign::FPainter& P, ARoadTrip& Trip, float W);
 	/** The big sign in the lower right corner: off on the road. */
@@ -138,7 +138,7 @@ private:
 	int32 Selected = 0;
 	/** Which tiles or challenges show, and the page that was open last in each part of the garage. */
 	int32 Filter = 0;
-	EPage LastIn[3] = { Routes, Shop, Goals };
+	EPage LastIn[4] = { Routes, Dares, Shop, Goals };
 	/** When a new tab began to come down, or 0 as long as it waits for somebody to look. */
 	TMap<int32, double> Landing;
 	/** How far down it is, from 0 to 1. Order is its place among those that come at once. */
