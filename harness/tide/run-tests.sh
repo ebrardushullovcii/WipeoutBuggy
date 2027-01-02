@@ -78,7 +78,7 @@ done
 
 CXX_BOARD="${CXX_BOARD:-clang++}"
 BOARD_FLAGS="-std=c++20 -fms-extensions -O2 -ffp-contract=off -fno-exceptions -fno-math-errno -DWITH_EDITOR=0 -DUE_TEST_WINDOWS=0 -DUE_BUILD_SHIPPING=0 -DWB_HARNESS=1 -w -isystem $H/engine -isystem $B/board/inc -I$B/board/src"
-BOARD_TIDE=("${PURE_SRCS[@]/#/Tide}" TideBoard TideBook TideCard TideClub TideCurseShow TideIslesPage TideMakerShow TidePages TidePaint MenuKit TideSchool TideShelf TideSound TideWeekShow TideWheel TowerSignsDraw)
+BOARD_TIDE=("${PURE_SRCS[@]/#/Tide}" TideBoard TideBook TideCard TideClub TideCurseShow TideIslesPage TideMakerShow TidePages TidePaint TideRaceShow MenuKit TideSchool TideShelf TideSound TideWeekShow TideWheel TowerSignsDraw)
 
 # A changed header changes everything that was built with it, the test itself as well.
 HEAD_NEW="$(ls -t "$S"/Tide*.h "$S/SignKit.h" "$S/MenuKit.h" | head -1)"

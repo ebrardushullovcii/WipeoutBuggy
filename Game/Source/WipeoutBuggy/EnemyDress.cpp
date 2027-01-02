@@ -1,5 +1,7 @@
 // Water wings, noodles, pots and grates on top of the surfers, and the movements that the crowd's own list doesn't know.
 #include "EnemyDress.h"
+#include "KeptJson.h"
+#include "RoundPreload.h"
 #include "Crowd.h"
 #include "CrowdClothes.h"
 #include "Dom/JsonObject.h"
@@ -29,7 +31,7 @@ void FEnemyDress::Load(FGear& G, ACrowd& Crowd, const FString& Name, TArray<TObj
 	{
 		const FString AssetName = FString::Printf(TEXT("%s_%d"), *Dressed, L);
 		const FString Pkg = TEXT("/Game/Art/Crowd/") + AssetName;
-		if (!FPackageName::DoesPackageExist(Pkg)) continue;
+		if (!RoundPreload::IsIn(TEXT("Crowd"), AssetName)) continue;
 		UStaticMesh* M = Cast<UStaticMesh>(FSoftObjectPath(Pkg + TEXT(".") + AssetName).TryLoad());
 		if (!M) continue;
 		// The same settings as the surfers', or the gear would be hidden at other moments than its owner.
@@ -50,10 +52,9 @@ void FEnemyDress::Setup(ACrowd& Crowd, TArray<TObjectPtr<UInstancedStaticMeshCom
 {
 	Moves.Reset(); Kitchen.Reset(); Noodles = FGear();
 	Load(Noodles, Crowd, TEXT("Gear1"), Keep);
-	FString Text;
-	TSharedPtr<FJsonObject> Root;
+	const TSharedPtr<FJsonObject> Root = FKeptJson::Read(TEXT("crowd.json"));
 	const TSharedPtr<FJsonObject>* All = nullptr;
-	if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/crowd.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root || !Root->TryGetObjectField(TEXT("kinds"), All)) return;
+	if (!Root || !Root->TryGetObjectField(TEXT("kinds"), All)) return;
 	for (const auto& Pair : (*All)->Values)
 	{
 		const FString Called(Pair.Key);
