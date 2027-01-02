@@ -20,8 +20,6 @@ namespace Phone
 	bool LowPower();
 	/** iOS Accessibility > Motion > Reduce Motion. False off-iPhone unless simulated in F1. */
 	bool ReduceMotion();
-	/** True while F1 or a test explicitly overrides ReduceMotion() (0 or 1). */
-	bool IsPretendingReduceMotion();
 	/** For F1 and tests: -1 asks the phone, 0 pretends off, 1 pretends on. */
 	void SetPretendReduceMotion(int32 Mode);
 

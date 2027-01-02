@@ -77,8 +77,6 @@ public:
 	/** Hints that come only once on this computer. They stay in the same file. */
 	bool WasTold(const TCHAR* Hint) const;
 	void Tell(const TCHAR* Hint, bool bWas = true);
-	/** True on the very first start, before Settings.json existed or the player changed Calm. */
-	bool IsFirstStart() const { return bFirstStart; }
 	/** The last try to write the file failed. */
 	bool bUnsaved = false;
 	/** The page goes back to how the game came. */
@@ -160,7 +158,7 @@ private:
 
 	TArray<FSettingPage> All;
 	TMap<FName, int32> Values, Preview;
-	bool bStarted = false, bFirstStart = false;
+	bool bStarted = false;
 	FKey Keys[(int32)EAct::Count][Devices];
 	void LoadButtons();
 	FString Shown[(int32)EAct::Count][2];

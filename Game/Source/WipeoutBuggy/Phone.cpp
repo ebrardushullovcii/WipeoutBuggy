@@ -1,9 +1,7 @@
 #include "Phone.h"
 #include "Fingers.h"
-#include "GameSettings.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformTime.h"
-#include "MenuScreens.h"
 #include "Misc/CommandLine.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/Parse.h"
@@ -78,8 +76,6 @@ namespace Phone
 		return false;
 #endif
 	}
-
-	bool IsPretendingReduceMotion() { return PretendReduceMotion.load() >= 0; }
 
 	void SetPretendReduceMotion(int32 Mode) { PretendReduceMotion.store(FMath::Clamp(Mode, -1, 1)); }
 
@@ -244,8 +240,6 @@ namespace Phone
 		P.Action(TEXT("Reduce Motion"), [] {}, [] { return FString(ReduceMotion() ? TEXT("On") : TEXT("Off")); }).OnlyShown();
 		P.Number(TEXT("Pretend it's this warm (-1 asks the phone, 0 cool to 3 critical)"), TEXT(""), "PhoneHeat", 1, -1, 3, 0, [] { return double(int32(Pretend)); }, [](double V) { Pretend = int32(V); }).Starts(-1).EveryCar();
 		P.Number(TEXT("Pretend Reduce Motion (-1 asks the phone, 0 off, 1 on)"), TEXT(""), "PhoneReduceMotion", 1, -1, 1, 0, [] { return double(int32(PretendReduceMotion)); }, [](double V) { SetPretendReduceMotion(int32(V)); }).Starts(-1).EveryCar();
-		P.Action(TEXT("Ask about flashing lights again, on the title"), [] { SMenuScreens::bFlashesAnyway = true; FGameSettings::Get().Tell(SMenuScreens::FlashHint, false); },
-			[] { return FString(FGameSettings::Get().WasTold(SMenuScreens::FlashHint) ? TEXT("Answered") : TEXT("Asks on the title")); }).Looks();
 		P.Action(TEXT("Try 120, 60, 40 and 30 pictures a second"), [] { const int32 Now = Pace(); const int32 Top = MostFrames() >= 120 ? 120 : 60; Pace(Now > 60 ? 60 : Now > 40 ? 40 : Now > 30 ? 30 : Top); }, [] { const int32 Now = Pace(); return Now ? FString::Printf(TEXT("%d now"), Now) : FString(TEXT("Only on the phone")); });
 		static const TCHAR* const Taps[] = { TEXT("light"), TEXT("medium"), TEXT("heavy"), TEXT("soft"), TEXT("hard"), TEXT("tick"), TEXT("good news"), TEXT("careful"), TEXT("bad news") };
 		for (int32 i = 0; i < int32(UE_ARRAY_COUNT(Taps)); ++i)

@@ -6359,7 +6359,6 @@ namespace
 		SMenuScreens* Menu = PC ? PC->Menu() : nullptr;
 		if (!PC || !Menu) { Expect(false, "opened title menu for Reduce Motion test"); return; }
 		FGameSettings& S = FGameSettings::Get();
-		Expect(S.IsFirstStart(), "fresh install must report IsFirstStart()");
 		Expect(S.Num("calm") == 1 && FGameSettings::Live.bCalm, "first start with iOS Reduce Motion must preset Calm mode");
 		SMenuScreens::bFlashesAnyway = true;
 		Menu->Page = EMenu::Title;
@@ -6377,7 +6376,6 @@ namespace
 		const int32 Want = bOverrideToFull ? 0 : 1;
 		Expect(!Menu->bAsking && S.WasTold(SMenuScreens::FlashHint), "answering flashing lights must mark FlashHint told");
 		Expect(S.Num("calm") == Want && FGameSettings::Live.bCalm == (Want != 0), "answering Reduce Motion prompt must save player's choice");
-		Expect(!S.IsFirstStart(), "saving Calm choice clears IsFirstStart()");
 		// Verify Settings.json on disk persisted both calm and toldFlashes.
 		const std::string Json = ReadRaw(Dir + "/Settings.json");
 		Expect(Json.find("\"toldFlashes\": true") != std::string::npos || Json.find("\"toldFlashes\":true") != std::string::npos, "toldFlashes saved to Settings.json");
@@ -6386,11 +6384,11 @@ namespace
 		(void)Repo;
 	}
 
-	/** Existing player settings must never be overridden by iOS Reduce Motion, even if calm was 0 and FlashHint hadn't been answered yet. */
-	static void TestReduceMotionRespectsExistingSave(const std::string& Repo)
+	/** A file is there already, so Reduce Motion changes nothing. Going back from the question keeps Calm as it was: off, or on after a first start that was closed before the answer. */
+	static void CheckReduceMotionExistingSave(int32 Calm)
 	{
-		const std::string Dir = TempDir("rm_existing");
-		WriteRaw(Dir + "/Settings.json", R"({"version":1,"values":{"calm":0}})");
+		const std::string Dir = TempDir(Calm ? "rm_existing_calm" : "rm_existing_full");
+		WriteRaw(Dir + "/Settings.json", Calm ? R"({"version":1,"values":{"calm":1}})" : R"({"version":1,"values":{"calm":0}})");
 		FHarnessFiles::Saved = Dir + "/saved/";
 		fs::create_directories(FHarnessFiles::Saved);
 		Phone::SetPretendReduceMotion(1);
@@ -6399,11 +6397,7 @@ namespace
 		SMenuScreens* Menu = PC ? PC->Menu() : nullptr;
 		if (!PC || !Menu) { Expect(false, "opened title menu for existing save test"); return; }
 		FGameSettings& S = FGameSettings::Get();
-		Expect(!S.IsFirstStart(), "existing Settings.json must not report IsFirstStart()");
-		Expect(S.Num("calm") == 0 && !FGameSettings::Live.bCalm, "iOS Reduce Motion must never override an existing player's calm=0 setting");
-		// Without F1 preview override, WarnOfFlashes on an existing save must not flip Calm on or claim it did.
-		SMenuScreens::bFlashesAnyway = false;
-		Phone::SetPretendReduceMotion(0);
+		Expect(S.Num("calm") == Calm && FGameSettings::Live.bCalm == (Calm != 0), "Reduce Motion must leave an existing player's Calm alone");
 		SMenuScreens::bFlashesAnyway = true;
 		Menu->Page = EMenu::Title;
 		Menu->bPainted = true;
@@ -6412,10 +6406,13 @@ namespace
 		Menu->Now = 10.0;
 		Menu->PageAt = 8.0;
 		Menu->WarnOfFlashes();
-		Expect(Menu->bAsking && Menu->Asked.No == TEXT("Show everything") && Menu->Asked.Yes == TEXT("Play it calm"), "without Reduce Motion, standard flashing lights buttons stay unchanged");
+		Expect(Menu->bAsking && Menu->Asked.No == (Calm ? TEXT("Keep it calm") : TEXT("Show everything")), "the way back must be what is set already");
+		Expect(S.Num("calm") == Calm, "the question alone must not change Calm");
+		Menu->Answer(false);
+		Expect(S.Num("calm") == Calm && S.WasTold(SMenuScreens::FlashHint), "going back must keep Calm as it was");
 		Phone::SetPretendReduceMotion(-1);
-		(void)Repo;
 	}
+
 }
 
 int TestSaves(const std::string& Repo, const std::string& Maps, const std::string& OnlyCase)
@@ -6674,7 +6671,8 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "phone_good_app", false, TestPhoneGoodApp },
 		{ "phone_reduce_motion_first_start_keep", true, [](const std::string& R) { CheckReduceMotionFirstStart(R, false); } },
 		{ "phone_reduce_motion_first_start_override", true, [](const std::string& R) { CheckReduceMotionFirstStart(R, true); } },
-		{ "phone_reduce_motion_respects_existing_save", true, TestReduceMotionRespectsExistingSave },
+		{ "phone_reduce_motion_respects_existing_save", true, [](const std::string&) { CheckReduceMotionExistingSave(0); } },
+		{ "phone_reduce_motion_closed_before_answer", true, [](const std::string&) { CheckReduceMotionExistingSave(1); } },
 	};
 
 	int32 Passed = 0, Failed = 0, Skipped = 0, Elsewhere = 0;
