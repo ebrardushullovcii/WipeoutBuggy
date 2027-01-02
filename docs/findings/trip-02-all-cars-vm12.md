@@ -12,10 +12,12 @@
 
 | Car | Level | Driver | Shop | Won | Win % | Wrecked | Avg s | Avg lvl | Avg bosses | Elapsed | File |
 |---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|
+| `Dragster` | Medium | `player` | no | 106 / 200 | 53.0% | 95 | 1041 | 33.5 | 4.73 | 73.7m | `harness/counts/trip/car-Dragster-Medium.txt.gz` |
 <!-- CELLS_END -->
 
 ## Health by Minute (per completed cell)
 
+- **`Dragster` Medium (player):** `[99, 97, 94, 90, 90, 81, 79, 88, 78, 71, 87, 84, 80, 80, 83, 82, 75, 88, 86, 84, 83, 83]`
 <!-- HEALTH_END -->
 
 ## Proposal for `Health`, `Rank`, and `Price` (old → new)
