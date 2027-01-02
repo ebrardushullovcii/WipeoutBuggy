@@ -4,6 +4,7 @@
 #include "FxField.h"
 #include "LootField.h"
 #include "RoadTrip.h"
+#include "TripLadders.h"
 #include "TripSettings.h"
 #include "TripTables.h"
 
@@ -46,6 +47,8 @@ bool FTripSpecial::Press(ARoadTrip& Trip, FTripMeta& Meta)
 	if (!IsReady()) return false;
 	++Used;
 	Charge = 0.f; bTold = false; Every = 0.f; Drops.Reset();
+	Does = FName();
+	if (TripDriverRanks::Second(Trip, *this)) return true;
 	Does = Who;
 	if (Who == "Kevin")
 	{
@@ -141,6 +144,7 @@ bool FTripSpecial::Press(ARoadTrip& Trip, FTripMeta& Meta)
 			if (!S->bDead && !S->Info->bBoss) { Crowd.KnockDown(*S, FVector(0., 0., 1500. + 300. * Trip.Dice.FRand())); S->StopUntil = FMath::Max(S->StopUntil, Now + Lasts); }
 		Fx.Ring(At, 2800.f, Violet, .9f);
 	}
+	TripDriverRanks::Better(Trip, *this);
 	return true;
 }
 
@@ -155,7 +159,7 @@ void FTripSpecial::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 	const FVector2f C(At.X, At.Y);
 	if (Left <= 0.f)
 	{
-		Charge = FMath::Min(1.f, Charge + (Dt + FMath::Min(Rams, 6) * .12f) * TripSettings::SpecialRate / Needs);
+		Charge = FMath::Min(1.f, Charge + (Dt + FMath::Min(Rams, 6) * .12f) * TripSettings::SpecialRate * (1.f + Meta.Sum("SpecialCharge")) / Needs);
 		if (Charge >= 1.f && !bTold) { bTold = true; Trip.Noise2D("RepairDone"); }
 		if (Charge >= 1.f && (TripSettings::bSpecialAuto || Meta.Decide) && Trip.Surfers->Alive() > 30) Press(Trip, Meta);
 	}

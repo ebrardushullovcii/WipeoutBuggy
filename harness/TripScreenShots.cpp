@@ -14,6 +14,7 @@
 #include "RoundScreens.h"
 #include "SignKit.h"
 #include "TripBook.h"
+#include "TripLadders.h"
 #include "TripSettings.h"
 #include "TripTips.h"
 #include <filesystem>
@@ -69,6 +70,7 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out)
 	{ const TGuardValue<FString> Name(T->StopName, FString("Big duck")); const TGuardValue<float> Far(T->StopMetres, 252.f), Turn(T->StopTurn, -140.f); FCalmScreen::ShowAll(1000.f); Save(*Screen, "small-arrow", "drive", { 1000, 1080 }); T->StopTurn = -100.f; Save(*Screen, "small-arrow2", "drive", { 1000, 1000 }); T->StopTurn = -165.f; Save(*Screen, "small-arrow3", "drive", { 1920, 1080 }); T->StopTurn = 180.f; FTripTips::ShowNext(); Save(*Screen, "tip-arrow"); { const TGuardValue<int32> Row(T->Chain, 4); const TGuardValue<float> Left(T->ChainLeft, 3.f); T->StopTurn = -110.f; Save(*Screen, "row-arrow"); } FCalmScreen::ShowAll(-1.f); }
 	DriveTo(400.f, [&] { return T->Crowd()->Boss() != nullptr && T->NoticeLeft > 2.f; }); Save(*Screen, "drive-boss");
 	DriveTo(620.f, [&] { return T->News.RoundSeconds > 560.f && T->Hurts.Num() > 0 && T->Chain > 1; }); Save(*Screen, "drive-late");
+	{ const TGuardValue<int32> Limo(TripLadders::TryRule, TripLadders::Cars().IndexOfByKey(FName("StretchLimo")) + 1); DriveTo(T->News.RoundSeconds + 1.f, nullptr); for (FTripCarRules::FRule& R : TheTripCarRules().On) if (R.bBig) R.N = 6; Save(*Screen, "drive-rule"); FCalmScreen::ShowAll(1000.f); Save(*Screen, "drive-rule-all"); FCalmScreen::ShowAll(-1.f); }
 	{ const TGuardValue<int32> None(T->BossId, 0); T->Moment.SignLeft = 0.f; T->Merged = "DanceFloor"; T->MergeLands(); T->Moment.SignLeft = 1.4f; Save(*Screen, "merge-sign"); T->Moment.SignLeft = 0.f; T->Moment.Wave = -1.f; }
 	FCalmScreen::ShowAll(1000.f); Save(*Screen, "drive-all"); FCalmScreen::ShowAll(-1.f);
 	T->bPauseTrip = true; Save(*Screen, "pause"); T->Press(EKeys::Down); T->Press(EKeys::Down); T->Press(EKeys::Down); T->Press(EKeys::Enter); Save(*Screen, "pause-settings"); T->Pages.Settings.Close();
@@ -82,7 +84,8 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out)
 	T->SaveTrip(); T->bAtFinish = true; Save(*Screen, "end-won"); T->bAtFinish = false;
 	{ const auto Was = T->Phase; T->Phase = ERoundPhase::Lost; Save(*Screen, "end-wreck", "wipeout"); T->Phase = Was; }
 	TripSettings::bChallenges = true; const char* Names[] = { "routes", "cars", "drivers", "weapons", "badges", "dares", "daily", "shop", "ranks", "home", "goals", "album", "secrets", "records" }; T->Pages.bOpen = true;
-	for (int i = 0; i < FTripPages::Count; ++i) { if (!FTripPages::Exists(FTripPages::EPage(i))) continue; T->Pages.TurnTo(FTripPages::EPage(i)); T->Pages.Selected = i == 1 ? 8 : 3; Save(*Screen, Names[i]); }
+	TripLadders::SetRank("Buggy", 7); TripLadders::SetRank("NanaNitro", 7); TripLadders::SetRank("BigTuna", 3); TripLadders::SetRank("Lawnmower", 10);
+	for (int i = 0; i < FTripPages::Count; ++i) { if (!FTripPages::Exists(FTripPages::EPage(i))) continue; T->Pages.TurnTo(FTripPages::EPage(i)); T->Pages.Selected = i == 1 ? 8 : i == FTripPages::Ranks ? 0 : 3; Save(*Screen, Names[i]); if (i == FTripPages::Ranks) { T->Pages.Filter = 1; T->Pages.Selected = 1; Save(*Screen, "ranks-drivers"); } }
 	// The same moments of a normal round, to hold against the trip's.
 	if (!FStage::LoadMap(Repo + "/harness/maps", TEXT("Coast"))) return 0;
 	W = FStage::Open(TEXT("-RoundTest=mixed -Waves=Normal -Difficulty=Medium -Seed=1"), 1); ARoundGame* G = nullptr; for (TActorIterator<ARoundGame> It(W); It; ++It) G = *It;

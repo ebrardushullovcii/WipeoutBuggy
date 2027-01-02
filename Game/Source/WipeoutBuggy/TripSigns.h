@@ -30,10 +30,14 @@ namespace TripSigns
 	inline float Fit(const FString& S, EFont Face, float Px, float Width) { return FMath::Min(Px, Px * Width / FMath::Max(1.f, Measure(S, Font(Face, Px)).X)); }
 
 	/** Wrapped text that gets smaller before it runs out of its box. */
+	/** As big as it fits, and a new line in the text starts a paragraph. */
 	inline void Block(const FPainter& P, const FString& S, FVector2f At, FVector2f Box, EFont Face, float Px, const FLinearColor& Color, EAlign Align)
 	{
-		while (Px > 15.f && LineCount(S, Box.X, Font(Face, Px)) * Px * 1.2f > Box.Y) Px -= 1.f;
-		P.Wrapped(S, At, Box.X, Face, Px, Color, 1.2f, Align);
+		TArray<FString> Parts;
+		S.ParseIntoArray(Parts, TEXT("\n"));
+		const auto High = [&](float Size) { float H = 0.f; for (const FString& Part : Parts) H += LineCount(Part, Box.X, Font(Face, Size)) * Size * 1.2f; return H + FMath::Max(Parts.Num() - 1, 0) * Size * .45f; };
+		while (Px > 15.f && High(Px) > Box.Y) Px -= 1.f;
+		for (const FString& Part : Parts) At.Y += P.Wrapped(Part, At, Box.X, Face, Px, Color, 1.2f, Align) + Px * .45f;
 	}
 
 	inline FString Watch(float Seconds)
