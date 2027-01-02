@@ -14,6 +14,8 @@
 #include "RoundScreens.h"
 #include "SignKit.h"
 #include "TripBook.h"
+#include "TripDares.h"
+#include "TripExtras.h"
 #include "TripLadders.h"
 #include "TripSettings.h"
 #include "TripTips.h"
@@ -82,11 +84,17 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out)
 		Book.Forget(); Book.Begin(); T->Pages.Shown.Reset(); Did.Reset(); Did.Add("Beat@SharkRider", 1.f); Did.Add("Beat@Sneak", 1e6f); Did.Add("With@SquirtGun", 1e6f); Did.Add("Kills@Coast", 1e6f); while (Book.Look(Did, Met)) {} Save(*Screen, "new-kinds");
 		T->bAtFinish = false; Book.Read(Kept); Book.Begin(); T->Pages.Shown.Reset();
 	}
+	{
+		// A dare on the road, left for a moment, won and lost.
+		const auto Dare = [&](const char* Which, bool bMet) { FJsonObject O; O.SetStringField(TEXT("dare"), Which); O.SetNumberField(TEXT("dareFuel"), 7.); O.SetBoolField(TEXT("dareMet"), bMet); TheTripDares().Resume(*T, O); };
+		Dare("OnFumes", false); DriveTo(T->News.RoundSeconds + .3f, nullptr); T->bAtFinish = false; Dare("OnFumes", false); Save(*Screen, "dare-drive"); T->bPauseTrip = true; Save(*Screen, "dare-pause"); T->bPauseTrip = false;
+		T->bAtFinish = true; Dare("LostAndFound", true); T->Pages.EndReveal(); Save(*Screen, "dare-won"); Dare("LostAndFound", false); Save(*Screen, "dare-late"); T->bAtFinish = false; TripDares::Want(NAME_None); TheTripDares().Leave(); FJsonObject None; TheTripDares().Resume(*T, None);
+	}
 	T->SaveTrip(); T->bAtFinish = true; Save(*Screen, "end-won"); T->bAtFinish = false;
 	{ const auto Was = T->Phase; T->Phase = ERoundPhase::Lost; Save(*Screen, "end-wreck", "wipeout"); T->Phase = Was; }
 	TripSettings::bChallenges = true; const char* Names[] = { "routes", "cars", "drivers", "weapons", "badges", "dares", "daily", "shop", "ranks", "home", "goals", "album", "secrets", "records" }; T->Pages.bOpen = true;
 	TripLadders::SetRank("Buggy", 7); TripLadders::SetRank("NanaNitro", 7); TripLadders::SetRank("BigTuna", 3); TripLadders::SetRank("Lawnmower", 10);
-	for (int i = 0; i < FTripPages::Count; ++i) { if (!FTripPages::Exists(FTripPages::EPage(i))) continue; T->Pages.TurnTo(FTripPages::EPage(i)); T->Pages.Selected = i == 1 ? 8 : i == FTripPages::Ranks ? 0 : 3; Save(*Screen, Names[i]); if (i == FTripPages::Ranks) { T->Pages.Filter = 1; T->Pages.Selected = 1; Save(*Screen, "ranks-drivers"); } }
+	for (int i = 0; i < FTripPages::Count; ++i) { if (!FTripPages::Exists(FTripPages::EPage(i))) continue; T->Pages.TurnTo(FTripPages::EPage(i)); T->Pages.Selected = i == 1 ? 8 : i == FTripPages::Ranks ? 0 : 3; Save(*Screen, Names[i]); if (i == FTripPages::Dares) for (int f = 1; f < 3; ++f) { T->Pages.Filter = f; T->Pages.Selected = 2; Save(*Screen, f == 1 ? "dares-luggage" : "dares-trophies"); } if (i == FTripPages::Ranks) { T->Pages.Filter = 1; T->Pages.Selected = 1; Save(*Screen, "ranks-drivers"); } }
 	// A laptop's 16:10 and an old 4:3 screen: nothing may stick out on the sides. And an ultrawide one.
 	for (const auto& [Called, Sheet] : { std::pair<const char*, FVector2D>{ "laptop", FVector2D(1728, 1080) }, { "square", FVector2D(1440, 1080) }, { "wide", FVector2D(2560, 1080) } })
 		for (const int i : { int(FTripPages::Routes), int(FTripPages::Cars), int(FTripPages::Album), int(FTripPages::Goals) }) { T->Pages.TurnTo(FTripPages::EPage(i)); Save(*Screen, (std::string(Called) + "-" + Names[i]).c_str(), "drive", Sheet); }

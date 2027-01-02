@@ -1,13 +1,13 @@
-Name,DisplayName,Pay,Stats,Rules,What
-TourBus,A tour bus behind you,0.2,Crowd .35,None,A third more people on the road
-Vitamins,Vitamin surfers,0.25,FoeHealth .4,None,Everybody takes 40% more to beat
-Elbows,Elbows out,0.25,FoeHits .4,None,Everybody hits 40% harder
-NoSpares,No spare parts,0.4,Repairs -1,None,Nothing repairs the car
-GymBoss,Bosses go to the gym,0.25,BossHealth .5,None,Bosses take half as much again to beat
-InPairs,Bosses in pairs,0.45,None,Pairs,Every boss brings a friend
-ThinMetal,Thin metal,0.3,MaxHealth -.4,None,The car has 40% less health
-SlowLearner,Slow learner,0.25,XpGain -.25,None,A quarter less XP
-FirstCome,First come first served,0.1,None,NoRolls,No card can be rolled again or thrown out
-LeadShoes,Lead shoes,0.2,TopSpeed -.15,None,The car is 15% slower
-HurryUp,Hurry up,0.3,None,Fast 28,Below 28 km/h the car falls apart
-MixedBags,Mixed-up luggage,0.25,None,Swap 120,Every 2 minutes all weapons turn into other ones
+Name,DisplayName,Pay,Stats,Rules,Icon,What
+TourBus,A tour bus behind you,0.2,Crowd .35,None,enemy-carrier,A third more people on the road
+Vitamins,Vitamin surfers,0.25,FoeHealth .4,None,popsicle,Everybody takes 40% more to beat
+Elbows,Elbows out,0.25,FoeHits .4,None,enemy-tough,Everybody hits 40% harder
+NoSpares,No spare parts,0.4,Repairs -1,None,part-engine,Nothing repairs the car
+GymBoss,Bosses go to the gym,0.25,BossHealth .5,None,enemy-boss,Bosses take half as much again to beat
+InPairs,Bosses in pairs,0.45,None,Pairs,enemy-twins,Every boss brings a friend
+ThinMetal,Thin metal,0.3,MaxHealth -.4,None,shop-bumper,The car has 40% less health
+SlowLearner,Slow learner,0.25,XpGain -.25,None,shop-guidebook,A quarter less XP
+FirstCome,First come first served,0.1,None,NoRolls,shop-spare-cards,No card can be rolled again or thrown out
+LeadShoes,Lead shoes,0.2,TopSpeed -.15,None,flip-flop-launcher,The car is 15% slower
+HurryUp,Hurry up,0.3,None,Fast 28,speed-ticket,Below 28 km/h the car falls apart
+MixedBags,Mixed-up luggage,0.25,None,Swap 120,enemy-boss-excess-baggage,Every 2 minutes all weapons turn into other ones

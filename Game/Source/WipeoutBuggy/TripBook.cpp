@@ -67,7 +67,6 @@ namespace
 				Infos.Add(G);
 			}
 		});
-		for (FTripGoalInfo& G : Infos) G.Says = SaysOf(G.Kind, G.Opens);
 		// Every dare has a trophy.
 		TripTables::Read(TEXT("trip_dares.csv"), [](const FDataRow& R)
 		{
@@ -77,6 +76,7 @@ namespace
 			if (R.Int("Needs") > 0) G.After = FName(*FString::Printf(TEXT("Dares%d"), R.Int("Needs")));
 			Infos.Add(G);
 		});
+		for (FTripGoalInfo& G : Infos) G.Says = SaysOf(G.Kind, G.Opens);
 		bInfos = Infos.Num() > 0;
 		return Infos;
 	}

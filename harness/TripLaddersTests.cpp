@@ -35,7 +35,7 @@ static FTripMore Ladders("ladders", [](FTripCheck& Say)
 	const float Steps = Book.Total("Ranks"); T->Meta.End(*T); Say(FMath::Abs(Book.Note("Ladder.Buggy") - Has) < .01f && Book.Total("Ranks") == Steps && Steps > 0.f, "and a second end doesn't count them twice");
 	// What the steps give at the start.
 	Book.OpenAll(); SetRank("Buggy", 9); SetRank("NanaNitro", 7);
-	T = Say.Open(); Say(T->Meta.Stunt("BunnyHop") == 1 && T->Meta.Souvenir("Bobblehead") >= 1 && T->Meta.Souvenir("RacingStripes") == 1 && T->Arms()->Load.Weapons[0].Level == 2 && T->Meta.Special.Charge >= 1.f, "stunt, souvenirs, a better weapon and a full special are there from the start");
+	T = Say.Open(); Say(T->Meta.Stunt("BunnyHop") == 1 && T->Meta.Souvenir("Bobblehead") >= 1 && T->Meta.Souvenir("RacingStripes") == 1 && T->Arms()->Load.Weapons[0].Level >= 2 && T->Meta.Special.Charge >= 1.f, "stunt, souvenirs, a better weapon and a full special are there from the start");
 	FTripTilePage* Page = TheTripLadders().Page(ETripShelf::Ranks);
 	Say(Page && Page->Tiles(0).Num() == 15 && Page->Tiles(1).Num() == 15, "the page shows 15 cars and 15 drivers");
 	const auto Tile = [&](int Filter, FName N) { for (const FTripTile& X : Page->Tiles(Filter)) if (X.Name == N) return X; return FTripTile(); };

@@ -54,6 +54,7 @@ namespace
 		FName Name, Route, Level, Car, Driver, Count, Prize;
 		FString Title, What, Trophy, PrizeWhat;
 		int32 Needs = 0;
+		FString Icon;
 		float Amount = 1.f, Limit = 0.f, Value = 0.f;
 		TArray<FTripRule> Rules, Stats;
 		FName Key() const { return FName(*(TEXT("Dare@") + Name.ToString())); }
@@ -68,7 +69,7 @@ namespace
 			FDare D;
 			D.Name = FName(*R.Cells[0]); D.Title = R.Text("DisplayName"); D.What = R.Text("What"); D.Needs = R.Int("Needs");
 			D.Route = R.Name("Route"); D.Level = R.Name("Level"); D.Car = R.Name("Car"); D.Driver = R.Name("Driver");
-			D.Count = R.Name("Count"); D.Amount = FMath::Max(R.Num("Amount"), .01f); D.Limit = R.Num("Limit") * 60.f;
+			D.Icon = R.Text("Icon"); D.Count = R.Name("Count"); D.Amount = FMath::Max(R.Num("Amount"), .01f); D.Limit = R.Num("Limit") * 60.f;
 			D.Trophy = R.Text("Trophy"); D.Prize = R.Name("Prize"); D.Value = R.Num("Value"); D.PrizeWhat = R.Text("PrizeWhat");
 			D.Rules = RulesIn(R.Text("Rules")); D.Stats = RulesIn(R.Text("Stats"));
 			Out.Add(D);
@@ -77,14 +78,14 @@ namespace
 	}
 	const FDare* Find(FName Name) { return Name.IsNone() ? nullptr : Dares().FindByPredicate([Name](const FDare& D) { return D.Name == Name; }); }
 
-	struct FBag { FName Name; FString Title, What; float Pay = 0.f; TArray<FTripRule> Rules, Stats; FName Key() const { return FName(*(TEXT("Luggage.") + Name.ToString())); } };
+	struct FBag { FName Name; FString Title, What, Icon; float Pay = 0.f; TArray<FTripRule> Rules, Stats; FName Key() const { return FName(*(TEXT("Luggage.") + Name.ToString())); } };
 	const TArray<FBag>& Bags()
 	{
 		static TArray<FBag> Out;
 		if (Out.Num()) return Out;
 		TripTables::Read(TEXT("trip_luggage.csv"), [](const FDataRow& R)
 		{
-			Out.Add({ FName(*R.Cells[0]), R.Text("DisplayName"), R.Text("What"), R.Num("Pay"), RulesIn(R.Text("Rules")), RulesIn(R.Text("Stats")) });
+			Out.Add({ FName(*R.Cells[0]), R.Text("DisplayName"), R.Text("What"), R.Text("Icon"), R.Num("Pay"), RulesIn(R.Text("Rules")), RulesIn(R.Text("Stats")) });
 		});
 		return Out;
 	}
@@ -328,7 +329,7 @@ struct FTripDares : FTripExtra
 				FTripGoal How; const bool bShut = Book.HowToOpen("Feature", "Luggage", How);
 				for (const FBag& B : Bags())
 				{
-					FTripTile T; T.Name = B.Name; T.Title = B.Title; T.What = B.What + TEXT(". Pays ") + Percent(B.Pay) + TEXT(" more"); T.Note = TEXT("+") + Percent(B.Pay); T.Color = Hex(0x8A5A2B); T.bPicked = !bShut && IsPacked(B);
+					FTripTile T; T.Name = B.Name; T.Title = B.Title; T.Icon = B.Icon; T.What = B.What + TEXT(". Pays ") + Percent(B.Pay) + TEXT(" more"); T.Note = TEXT("+") + Percent(B.Pay); T.Color = Hex(0x8A5A2B); T.bPicked = !bShut && IsPacked(B);
 					if (bShut) { T.bOpen = false; T.How = How.What; T.Now = How.Now; T.Need = How.Need; }
 					Out.Add(T);
 				}
@@ -340,7 +341,7 @@ struct FTripDares : FTripExtra
 				FTripTile T; T.Name = D.Name; const bool bDone = IsMet(D);
 				if (Filter == 2)
 				{
-					T.Title = D.Trophy; T.What = D.PrizeWhat + TEXT(". From the dare ") + D.Title; T.Color = ColorOf(D.Prize); T.bHidden = !bDone;
+					T.Title = D.Trophy; T.Icon = D.Icon; T.What = D.PrizeWhat + TEXT(". From the dare ") + D.Title; T.Color = ColorOf(D.Prize); T.bHidden = !bDone;
 					if (!bDone) T.What = TEXT("A dare brings it home: ") + D.Title;
 					Out.Add(T); continue;
 				}
@@ -404,7 +405,10 @@ void TripDares::Want(FName Dare)
 
 void TripDares::SameAgain() { Want(Only().Mine); }
 
+float TripDares::Packed() { return Only().Pay; }
 float TripDares::ExtraPay() { float More = 0.f; if (FTripBook::Get().IsOpen("Feature", "Luggage")) for (const FBag& B : Bags()) if (IsPacked(B)) More += B.Pay; return More; }
+
+FString TripDares::Icon(FName Dare) { const FDare* D = Find(Dare); return D ? D->Icon : FString(); }
 
 bool TripDares::Trophy(FName Dare, FString& Title, FString& What)
 {

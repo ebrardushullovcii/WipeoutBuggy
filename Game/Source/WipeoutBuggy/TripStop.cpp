@@ -198,7 +198,10 @@ void FTripPages::Pause(const FPainter& P, ARoadTrip& R, float W, float H)
 		return L;
 	};
 	P.Text(TEXT("Your stunts"), At + FVector2f(46, Top), EFont::Sign, 34, Mustard);
+	TripDares::FOver Dare;
+	const bool bDare = TripDares::Is(Dare);
 	P.Text(TEXT("This trip"), At + FVector2f(66 + Wide, Top), EFont::Sign, 34, Mustard);
+	if (TripDares::Packed() > 0.f) P.Text(FString::Printf(TEXT("Luggage pays %d%% more"), FMath::RoundToInt(TripDares::Packed() * 100.f)), At + FVector2f(66 + Wide * 2.f, Top + 8), EFont::Bold, 25, Cream, EAlign::Right);
 	for (int32 i = 0; i < Meta.StuntPlaces(); ++i)
 	{
 		if (!Meta.Stunted.IsValidIndex(i))
@@ -213,7 +216,8 @@ void FTripPages::Pause(const FPainter& P, ARoadTrip& R, float W, float H)
 	const FSurfer* Boss = R.Crowd()->Find(R.BossId);
 	const float Wait = R.bWonTrip ? R.LastBoss + 70.f - R.News.RoundSeconds : R.BossTime(R.BossCount) - R.News.RoundSeconds;
 	const FString BossIcon = Boss ? FString(SRoundScreens::EnemyIcon(Boss->Info->Name)) : FString(TEXT("enemy-boss"));
-	Row(1, 0, [&](FVector2f Mid) { P.Image(BossIcon, Mid - FVector2f(39, 39), { 78, 78 }); }, Boss ? Boss->Info->DisplayName + TEXT(" is here") : FString::Printf(TEXT("Next boss in %s"), *Watch(Wait)),
+	if (bDare) Row(1, 0, [&](FVector2f Mid) { P.Star(Mid, 36.f, Mustard); }, Dare.Title, Dare.Line);
+	else Row(1, 0, [&](FVector2f Mid) { P.Image(BossIcon, Mid - FVector2f(39, 39), { 78, 78 }); }, Boss ? Boss->Info->DisplayName + TEXT(" is here") : FString::Printf(TEXT("Next boss in %s"), *Watch(Wait)),
 		R.bWonTrip ? FString(TEXT("The trip is won. From here on it only gets harder.")) : FString::Printf(TEXT("%s down so far. Six of them and 20 minutes win the trip."), *Few(R.BossCount - (Boss ? 1 : 0), TEXT("boss"), TEXT("bosses"))));
 	int32 Next = 1;
 	if (FTripGoal Goal; Book.Closest(Goal))
@@ -294,7 +298,8 @@ void FTripPages::Won(const FPainter& P, ARoadTrip& R, float W, float H)
 		L.Y += Dotted(Q, L, 496, TEXT("Your time"), Watch(R.News.RoundSeconds));
 		L.Y += Dotted(Q, L, 496, TEXT("Level"), FString::FromInt(R.Rank));
 		L.Y += Dotted(Q, L, 496, TEXT("Lands on a postcard"), FString::FromInt(FMath::CountBits(uint32(R.SeenZones))));
-		Q.Text(TEXT("Gas money"), L + FVector2f(0, 22), EFont::Sign, 30);
+		Q.Text(TEXT("Gas money"), L + FVector2f(0, TripDares::Packed() > 0.f ? 8 : 22), EFont::Sign, 30);
+		if (TripDares::Packed() > 0.f) Q.Text(FString::Printf(TEXT("%d%% more for luggage"), FMath::RoundToInt(TripDares::Packed() * 100.f)), L + FVector2f(0, 46), EFont::Bold, 23, Mustard);
 		Q.Text(TEXT("+") + Number(FMath::RoundToInt(R.Meta.MoneyNow() * FMath::Clamp((T - .7f) / .9f, 0.f, 1.f))), L + FVector2f(436, 8), EFont::Black, 54, Mustard, EAlign::Right);
 		Q.Piece(TEXT("garage-bolt"), L + FVector2f(446, 16), { 50, 50 });
 		const FPainter F = P.Faded(A);
@@ -385,6 +390,7 @@ void FTripPages::Wrecked(const FPainter& P, ARoadTrip& R, float W, float H)
 	L += Dotted(S, { 50, L }, 760, TEXT("Bosses sent home"), FString::FromInt(R.BossCount));
 	L += Dotted(S, { 50, L }, 760, TEXT("Level"), FString::FromInt(R.Rank));
 	S.Text(TEXT("You keep"), { 50, L + 18 }, EFont::Sign, 30);
+	if (TripDares::Packed() > 0.f) S.Text(FString::Printf(TEXT("%d%% more for luggage"), FMath::RoundToInt(TripDares::Packed() * 100.f)), { 210, L + 24 }, EFont::Bold, 25, Mustard);
 	S.Text(TEXT("+") + Number(FMath::RoundToInt(R.Meta.MoneyNow() * FMath::Clamp((T - .7f) / .7f, 0.f, 1.f))), { 750, L + 4 }, EFont::Black, 54, Mustard, EAlign::Right); S.Piece(TEXT("garage-bolt"), { 760, L + 12 }, { 50, 50 });
 	L += 84;
 	// What the money is good for, or what was nearly done, so the next trip starts in your head right here.

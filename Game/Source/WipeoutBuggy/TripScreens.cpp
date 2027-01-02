@@ -192,6 +192,7 @@ bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 	else if (Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right)
 	{
 		bOpen = false;
+		if (!Trip.IsOver() && !Trip.bAtFinish) TripDares::SameAgain(); // the dare on the road goes on
 		// Back to the page it came from. In front of a new trip there is none, so that's the title.
 		if (Trip.News.RoundSeconds > 0.f)
 		{

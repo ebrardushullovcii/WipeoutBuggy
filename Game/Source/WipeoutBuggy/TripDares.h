@@ -16,6 +16,9 @@ namespace TripDares
 	void SameAgain();
 	/** What is packed on top: so much more pay, 0.85 for 85%. */
 	float ExtraPay();
+	/** The same for the trip on the road, which keeps what it was packed with. */
+	float Packed();
 	/** What the trophy of a dare is called and what it's good for. */
+	FString Icon(FName Dare);
 	bool Trophy(FName Dare, FString& Title, FString& What);
 }

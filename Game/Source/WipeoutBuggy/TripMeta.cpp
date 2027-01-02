@@ -6,6 +6,7 @@
 #include "LootField.h"
 #include "RoadTrip.h"
 #include "TripBook.h"
+#include "TripDares.h"
 #include "TripExtras.h"
 #include "TripGround.h"
 #include "TripSettings.h"
@@ -97,7 +98,8 @@ void FTripMeta::Leave()
 void FTripMeta::End(ARoadTrip& Trip)
 {
 	const FName Route = Trip.Journey.Route.Name, Level = Trip.Journey.Level.Name;
-	Best(FName(*FString::Printf(TEXT("Bosses@%s@%s"), *Route.ToString(), *Level.ToString())), float(Trip.BossCount));
+	// A dare brings its own rules, so it opens no routes.
+	if (TripDares::FOver Dare; !TripDares::Is(Dare)) Best(FName(*FString::Printf(TEXT("Bosses@%s@%s"), *Route.ToString(), *Level.ToString())), float(Trip.BossCount));
 	if (Trip.bWonTrip)
 	{
 		Counted.FindOrAdd("Wins") = 1.f;
