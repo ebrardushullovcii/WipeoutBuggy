@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-1362 effects in 4445 files and 253 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
+1365 effects in 4460 files and 253 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -2122,6 +2122,9 @@ The speeds and distances are proposals.
 | `trip_goal` **!** | Something is open for the next trip. A padlock, and a few notes of pride. | 5 | no | 1.1 s | -18.5 | 1 | 1500 ms | - | Instead of unlock_new, which cheers for four seconds and would do that twice a minute |
 | `trip_chest_calls` **!** | A chest has appeared: it whistles after you. Every chest has a tune of its own. | 7 | no | 0.8 s | -20 | 1 | 1000 ms | - | Instead of chest_appear |
 | `trip_chest_opens` **!** | A chest at the roadside opens: the lid, a pop, and what was in there is glad to be out. | 7 | no | 1.2 s | -19 | 1 | 300 ms | - | Instead of loot_open, which shakes and squats for a second first. On a trip there are three chests a minute |
+| `trip_minute` **!** | Somebody else comes to the road: the car radio hops to the next station, and eight different jingles know who it is. | 8 | no | 1.3 s | -17.5 | 1 | 5000 ms | - | Instead of wave_start, whenever the crowd changes: about once a minute |
+| `trip_card_rare` **!** | There is something good among the cards: paper, a small gasp, and a chord that looks twice. | 4 | no | 1.4 s | -18 | 1 | 1500 ms | - | Instead of LootRare when the cards open |
+| `trip_card_gold` **!** | Gold among the cards. The horn on the roof plays it before anybody can read it. | 3 | no | 1.6 s | -16.5 | 1 | 2000 ms | - | Instead of LootEpic when the cards open |
 
 ### Race
 

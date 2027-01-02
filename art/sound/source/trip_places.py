@@ -306,3 +306,45 @@ def _(r, i):
     f = (1, 1.17, .86, 1.3, .94, 1.08, .8)[i]; x = np.zeros(secs(.75)); at, g = 0.0, .13
     for k in range(5 + i % 3): add(x, modes(np.array([520, 1210, 2050]) * f * r.uniform(.95, 1.05), [.035, .02, .012], [1, .5, .25], .1, .0006), at, .9 * .78 ** k); at += g; g *= .84
     add(x, _thunk(r, .15, 1.8 * f), 0, .5); return x
+
+
+# ---------------------------------------------------------------- what came once a minute and always sounded the same
+
+def tootle(n, d, v=1.0):
+    """A small horn on the roof."""
+    t = tline(d); f = float(hz(n)) * (1 - .03 * np.exp(-t / .02)); ph = TAU * np.cumsum(f * (1 + .005 * np.sin(TAU * 6 * t))) / SR
+    return v * lp(sum(np.sin(k * ph) / k ** 1.05 for k in range(1, 9)), 2500, 1) * env([(0, 0), (.012, 1), (d * .75, .75), (d, 0)], d)
+
+
+@fx("trip_minute", "Road Trip: moments", "Somebody else comes to the road: the car radio hops to the next station, and eight different jingles know who it is.", 8, -17.5, 1, 5000, 0, prio="high", real=((.9, 2.4), (200, 2800), (0, 1.7), (.03, 2.1), "a radio station with one listener"), note="Instead of wave_start, whenever the crowd changes: about once a minute")
+def _(r, i):
+    x = np.zeros(secs(2.3)); d = .22; t = tline(d)
+    add(x, bp(white(r, secs(d)), 500, 2600, 1) * env([(0, 0), (.03, 1), (.18, .7), (d, 0)], d), .01, .5); add(x, np.sin(TAU * np.cumsum(500 + 900 * np.abs(np.sin(TAU * 3.1 * t + i))) / SR) * env([(0, 0), (.04, 1), (d, 0)], d), .01, .18)
+    call = (((67, .12), (71, .12), (74, .12), (79, .4)), ((79, .12), (76, .12), (79, .12), (74, .4)), ((64, .24), (71, .12), (74, .12), (76, .4)), ((74, .12), (74, .12), (78, .24), (81, .4)),
+            ((71, .12), (69, .12), (67, .12), (64, .12), (67, .4)), ((72, .24), (76, .24), (79, .4)), ((67, .12), (69, .12), (71, .12), (72, .12), (74, .4)), ((76, .18), (72, .18), (69, .12), (74, .4)))[i]
+    at = .25
+    for k, (m, l) in enumerate(call):
+        y = (tootle(m, l, .7), marimba(m, .5) * 1.1, tootle(m, l, .5), vibes(m, .9) * 1.0)[i % 4]; add(x, y, at)
+        if i % 4 == 2: add(x, marimba(m + 12, .3), at, .5)
+        add(x, tootle(m - 12, l, .3), at); add(x, _thunk(r, .18, 1.3), at, .45); at += l
+    add(x, _thunk(r, .4, .8), at - .4, .9)
+    if i % 2: add(x, lp(people(r, .5, 4, lambda q: q.uniform(0, .06), .85, 1.3), 3000), at - .35, .5)
+    else: add(x, bp(white(r, secs(.5)), 1500, 3600, 1) * np.exp(-tline(.5) / .14), at - .4, .35)
+    return x
+
+
+@fx("trip_card_rare", "Road Trip: moments", "There is something good among the cards: paper, a small gasp, and a chord that looks twice.", 4, -18, 1, 1500, 0, prio="high", real=((.7, 2.0), (300, 2900), (0, 1.1), (.03, 1.7), "the good biscuits are at the bottom"), note="Instead of LootRare when the cards open")
+def _(r, i):
+    x = np.zeros(secs(1.9)); ns = ((67, 74, 78, 83), (64, 71, 76, 79), (69, 76, 79, 84), (67, 71, 76, 81))[i]; add(x, bp(white(r, secs(.14)), 700, 2600, 1) * np.exp(-tline(.14) / .04), .01, .6)
+    for k, m in enumerate(ns): add(x, vibes(m, 1.2), .08 + .07 * k, .6); add(x, marimba(m, .5), .08 + .07 * k, .5); add(x, bell(r, float(hz(m + 12)), .25, .4), .09 + .07 * k)
+    add(x, voice(r, "oa", [(0, 240 + 20 * i), (.25, 380 + 20 * i)], .25, 1.05, .35), .42, .6); add(x, coins(r, 5, .3, 1700, 3200), .5, .25)
+    return x
+
+
+@fx("trip_card_gold", "Road Trip: moments", "Gold among the cards. The horn on the roof plays it before anybody can read it.", 3, -16.5, 1, 2000, 0, prio="high", real=((1.0, 2.8), (250, 2900), (0, 1.6), (.03, 2.4), "a winning ticket in an old coat"), note="Instead of LootEpic when the cards open")
+def _(r, i):
+    x = np.zeros(secs(2.7)); add(x, _thunk(r, .45, .7), .01, 1); add(x, whoosh(r, .35, 400, 2200, .8), .01, .7)
+    for k, m in enumerate(((67, 71, 74, 79), (64, 71, 76, 79), (67, 74, 76, 83))[i]): l = .11 if k < 3 else .7; add(x, tootle(m, l, .7), .3 + .125 * k); add(x, tootle(m - 12, l, .4), .3 + .125 * k); add(x, marimba(m, .5), .3 + .125 * k, .8)
+    for k in range(10): add(x, bell(r, 1180 * (1, 1.26, 1.5)[k % 3], .35, .2), .72 + .07 * k)
+    add(x, coins(r, 14, .8, 1500, 3200), .8, .6); add(x, lp(people(r, .9, 6, lambda q: q.uniform(0, .15), .85, 1.3), 3200), .8, .5)
+    return x
