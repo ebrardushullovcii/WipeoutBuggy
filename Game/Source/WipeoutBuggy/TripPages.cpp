@@ -7,7 +7,7 @@
 namespace
 {
 	using namespace TripSettings;
-	bool ShowTrip(UWorld* World) { return FGameModes::bShowUnfinished || ARoadTrip::In(World) != nullptr; }
+	bool ShowTrip(UWorld* World) { return FGameModes::InMenu("RoadTrip") || ARoadTrip::In(World) != nullptr; }
 	bool OnTrip(UWorld* World) { return ARoadTrip::In(World) != nullptr; }
 
 	FTunePageMaker TripPage(TEXT("Road Trip"), 44, [](FTunePage& P, UTunePanel& Panel)
@@ -58,6 +58,7 @@ namespace
 		P.Number(TEXT("Prize interval"), TEXT("s"), "TripPrize", 2, 6, 120, 0,
 			[] { return PrizeTime; }, [](double V) { PrizeTime = float(V); }).Starts(48).EveryCar();
 		P.Switch(TEXT("Chest thieves run away"), "TripChase", [] { return bChases; }, [](bool b) { bChases = b; }).Starts(1).EveryCar();
+		P.Switch(TEXT("Every land plays its own music"), "TripLandMusic", [] { return bLandMusic; }, [](bool b) { bLandMusic = b; }).Starts(1).EveryCar();
 		P.Switch(TEXT("Zone tricks and grip"), "TripPowers", [] { return bPowers; }, [](bool b) { bPowers = b; }).Starts(1).EveryCar();
 		const auto Try = [&](const TCHAR* Name, void (ARoadTrip::*Act)())
 		{

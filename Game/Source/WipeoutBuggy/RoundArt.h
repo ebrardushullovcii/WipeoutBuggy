@@ -18,6 +18,8 @@ public:
 	static void Start(ARoundGame& Round);
 	/** Everyone who can walk around on this map, all at once instead of one after the other. Waits for them. */
 	static void FetchCrowd(FName Map);
+	/** Starts loading this map's crowd meshes asynchronously in the background without waiting. */
+	static void PrewarmCrowd(FName Map);
 	/** Every round plays from the same sounds. The First ones come right away, the others a few per picture, in this order, and stay in memory from one map to the next. */
 	static void Sounds(TArray<FSoftObjectPath>&& Files, int32 First);
 	/** How many things and pools are still to come. */

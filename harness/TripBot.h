@@ -5,6 +5,16 @@
 #include "LootField.h"
 #include "RoadTrip.h"
 
+/** Whether the game's own camera has this place in a wide picture, no further than that many metres from the car. */
+inline bool InPicture(ARoadTrip& Trip, const FVector& Place, double Metres = 65.)
+{
+	if (FVector::Dist2D(Place, Trip.Car()->GetActorLocation()) > Metres * 100.) return false;
+	const APlayerCameraManager* Eye = Trip.GetWorld()->GetFirstPlayerController()->PlayerCameraManager;
+	const FVector To = Eye->GetCameraRotation().UnrotateVector(Place + FVector(0, 0, 150) - Eye->GetCameraLocation());
+	const double Wide = FMath::Tan(FMath::DegreesToRadians(Trip.Car()->CameraFov() * .5));
+	return To.X > 50. && FMath::Abs(To.Y) < To.X * Wide && FMath::Abs(To.Z) < To.X * Wide * 9. / 16.;
+}
+
 struct FTripBot
 {
 	/** still: hands off. straight: full gas and nothing else. shy: keeps away from everybody. ram: only crowds count. player: stars, chests and crowds, and away from what's big. He sees half of what's marked on the ground. good: the same, but sees all of it, boosts through what boosting breaks, and picks upgrades that go together. new: a first evening, sees nothing coming. */
@@ -41,24 +51,45 @@ struct FTripBot
 				for (const float M : { 7.f, 14.f, 23.f })
 				{
 					const FVector2f Q = P + F * (M * 100.f); const float Near = 10.f / (M + 3.f); int32 Small = 0, Big = 0;
-					Trip.Crowd()->Near(Q, 420.f, [&](const FSurfer& X) { (X.Info->bBoss || X.MaxHealth > 150.f ? Big : Small)++; });
+					Trip.Crowd()->Near(Q, 420.f, [&](const FSurfer& X) { if (!(X.Info->bBoss && Trip.Enemies().OpenBoss())) (X.Info->bBoss || X.MaxHealth > 150.f ? Big : Small)++; });
 					// A few are prey. A wall of them stops the car.
 					if (Who == "shy") Worth -= Near * (Small + 6 * Big); else Worth += Near * ((Who == "ram" ? .6f : .3f) * FMath::Min(Small, 5) - .35f * FMath::Max(Small - 7, 0) - 3.f * Big);
 				}
-				if (Who == "good" || Who == "player") for (const FTripDanger& D : Trip.Enemies().Dangers)
+				if (Who == "good" || (Who == "player" || Who == "worker")) for (const FTripDanger& D : Trip.Enemies().Dangers)
 				{
 					// Whether he notices this one stays the same for as long as it's there.
-					if (Who == "player" && (int32(D.Born * 97.) + D.Owner) % 2) continue;
+					if ((Who == "player" || Who == "worker") && (int32(D.Born * 97.) + D.Owner) % 2) continue;
 					for (const float M : { 0.f, 6.f, 12.f, 20.f, 30.f }) if (D.Reaches(P + F * (M * 100.f), Trip.Crowd()->Clock() + M / FMath::Max(Pace, 6.f) - .25, .5f, 180.f)) Worth -= 9.f;
 				}
 				if (Who != "ram") for (const FXpDrop& D : Trip.Stars()) { const FVector2f To = FVector2f(D.At.X, D.At.Y) - P; const float L = To.Size(); if (L < 3000.f && L > 100.f) Worth += .5f * FMath::Max(0.f, FVector2f::DotProduct(To / L, F) - .93f) * 14.f * 800.f / (L + 500.f); }
-				if (Who == "player") for (const FChest& B : Trip.Loot()->Chests()) { const FVector2f To = FVector2f(B.At.X, B.At.Y) - P; const float L = To.Size(); if (L < 9000.f && L > 100.f) Worth += 3.f * FMath::Max(0.f, FVector2f::DotProduct(To / L, F) - .8f) * 5.f; }
+				if ((Who == "player" || Who == "worker")) for (const FChest& B : Trip.Loot()->Chests()) { const FVector2f To = FVector2f(B.At.X, B.At.Y) - P; const float L = To.Size(); if (L < 9000.f && L > 100.f) Worth += 3.f * FMath::Max(0.f, FVector2f::DotProduct(To / L, F) - .8f) * 5.f; }
 				// In bad shape he goes where the car gets fixed, and stays there.
-				if ((Who == "good" || Who == "player") && Trip.bNeedsFix && !Trip.StopName.IsEmpty() && Trip.StopMetres < 350.f) Worth += 2.5f * FMath::Cos(k * .22f - FMath::DegreesToRadians(Trip.StopTurn));
+				if ((Who == "good" || (Who == "player" || Who == "worker")) && Trip.bNeedsFix && !Trip.StopName.IsEmpty() && Trip.StopMetres < 350.f) Worth += 2.5f * FMath::Cos(k * .22f - FMath::DegreesToRadians(Trip.StopTurn));
+				// Work on the road.
+				if (const FTripJobs& Jobs = Trip.Jobs; Jobs.Places.Num() && (Who == "good" || (Who == "player" || Who == "worker")))
+				{
+					const FVector2f To = FVector2f(Jobs.Places[0].X, Jobs.Places[0].Y) - P;
+					Worth += (Who == "worker" ? 14.f : Jobs.IsRunning() ? 3.f : 2.f) * FVector2f::DotProduct(To.GetSafeNormal(), F);
+				}
+				// An open boss is an invitation. A beginner sees it half of the time.
+				if (const FTripBoss* B = Who == "good" || (Who == "player" || Who == "worker") || Who == "ram" || (Who == "new" && Trip.BossId % 2) ? Trip.Enemies().OpenBoss() : nullptr) { if (const FSurfer* X = Trip.Crowd()->Find(B->Id)) { const FVector2f To = X->Flat() - P; if (To.Size() < 6000.f) Worth += 24.f * FVector2f::DotProduct(To.GetSafeNormal(), F); } }
+				else if (const FSurfer* X = Who != "shy" && Who != "straight" ? Trip.Crowd()->Find(Trip.BossId) : nullptr) { const FVector2f To = X->Flat() - P; const float L = To.Size() * .01f, Toward = FVector2f::DotProduct(To.GetSafeNormal(), F); Worth += L > 16.f ? 4.f * Toward : -5.f * FMath::Abs(Toward - .45f); }
+				// The way on. In bad shape he takes the side with the repair.
+				if (const TArray<FTripExit>& Out = Trip.Journey.Exits; Out.Num() && Who != "ram" && Who != "shy")
+				{
+					const FTripExit& X = Out[Out.Last().Perk == ETripPerk::Repair ? Out.Num() - 1 : 0]; const FVector2f To = FVector2f(X.At.X, X.At.Y) - P;
+					Worth += 4.f * FVector2f::DotProduct(To.GetSafeNormal(), F);
+				}
 				if (Worth > Best) { Best = Worth; Steer = k * .25f; }
 			}
 		}
 		In.Steer = FMath::Clamp(Steer, -1.f, 1.f);
+		// One who wants every job: lifts off when the marker is at the side, and drifts when that's the job.
+		if (const FTripJobInfo* J = Who == "worker" && Trip.Jobs.IsRunning() ? Trip.Jobs.Info() : nullptr)
+		{
+			if (J->Kind == ETripTask::Drift) { In.bDrift = Pace > 8.f; In.Steer = Steer < 0.f ? -1.f : 1.f; return; }
+			if (Trip.Jobs.Places.Num() && FMath::Abs(Steer) > .6f && Pace > 9.f) { In.Throttle = 0.f; return; }
+		}
 		if (Who == "good" && S.Boost > .1f)
 		{
 			// Save some, and use it for what only a boost breaks.

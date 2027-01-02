@@ -4,7 +4,7 @@ Stages (environment variable WB_STAGES, comma separated): materials, paint, thin
 WB_MAP is the map to build, Coast if it isn't set. What differs from map_settings.json for a map is in Tools/maps/<name>.json.
 Imported assets are never edited by hand: change this script or the settings and run it again.
 """
-import hashlib, json, math, os, re, shutil, sys, traceback
+import csv, hashlib, json, math, os, re, shutil, sys, traceback
 import unreal as ue
 
 ROOT = ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir())
@@ -455,10 +455,22 @@ def import_meshes(folder, dest, names=None):
     return done
 
 
+def trip_models():
+    """The models a Road Trip stands in its lands. Players come close to all of their signs, so the version that's drawn without Nanite keeps every letter."""
+    found = set()
+    for table in ('exits', 'scenery', 'places'):
+        for row in csv.DictReader(open(os.path.join(ROOT, '..', 'data', f'trip_{table}.csv'), encoding='utf-8-sig')):
+            found |= {'/Game/Art/' + p for p in (row.get('Part') or row.get('Models') or '').split('+') if '/' in p}
+    return found
+
+
+TRIP_MODELS = trip_models()
+
+
 def nanite(mesh, on, keep_shape):
     s = SM.get_nanite_settings(mesh)
     s.set_editor_property('enabled', on)
-    if keep_shape:
+    if keep_shape or on and mesh.get_path_name().split('.')[0] in TRIP_MODELS:
         s.set_editor_property('fallback_target', ue.NaniteFallbackTarget.PERCENT_TRIANGLES)
         s.set_editor_property('fallback_percent_triangles', 1.0)
     SM.set_nanite_settings(mesh, s, True)

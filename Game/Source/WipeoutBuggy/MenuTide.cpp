@@ -120,7 +120,7 @@ void FTideBoard::Band()
 
 void SMenuScreens::MouseUp()
 {
-	bDragging = false;
+	bDragging = bFinger = bFingerMoved = false; FingerSlider = NAME_None;
 	if (Page == EMenu::Defense && Defense && !bAsking) Defense->LetGo(*this);
 }
 

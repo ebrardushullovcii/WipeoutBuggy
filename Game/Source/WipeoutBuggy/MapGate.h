@@ -64,5 +64,5 @@ private:
 	/** The middle of the gate. */
 	FVector Middle = FVector::ZeroVector;
 	/** How many more seconds the race is on offer, and how much of the sign is there. */
-	float Left = 0.f, SignIn = 0.f;
+	float Left = 0.f, SignIn = 0.f, SleepAccum = 0.f;
 };

@@ -83,6 +83,8 @@ Salt Rush averaged 168.66 → 169.81 seconds and 21 → 23 wins out of 32. Pipe 
 
 `harness/build/play surround .` puts 70 people around a car without weapons at six moments of a trip. It prints how long the car lasts standing still, how close they come, and what boosting out costs. Settings go at the end, such as `Keep=0`.
 
+`harness/build/play bosses . player 1` lets every boss of Road Trip fight a car of the strength it usually has by then, and prints how long it took, how much he was in the picture, how often he was rammed and what it cost. Settings go at the end, such as `BossOpen=6`.
+
 `harness/build/play foes .` sends every event, elite, theme and boss of Road Trip once at a car that can't break, and drives seven minutes into the endless part. Run it after a change to the enemies.
 
 `harness/build/play feel . <maps folder>` drives the same way in a few rounds and in every land of Road Trip and compares speed, time in the air, hops and how much the car goes up and down. Run it after a change to the land or the car.

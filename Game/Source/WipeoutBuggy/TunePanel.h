@@ -3,7 +3,9 @@
 #include "CoreMinimal.h"
 #include "Containers/Ticker.h"
 #include "Subsystems/GameInstanceSubsystem.h"
+#include "Engine/EngineBaseTypes.h"
 #include "TuneMenu.h"
+#include "TuneView.h"
 #include "TunePanel.generated.h"
 
 class ABuggyPawn;
@@ -46,6 +48,10 @@ public:
 	bool MouseUp(const FKey& Button);
 	bool MouseMove(const FVector2D& At);
 	bool Wheel(const FVector2D& At, float Clicks);
+	/** A finger, in places on the screen. True when it was for the menu. */
+	bool Finger(ETouchType::Type Type, int32 Index, const FVector2D& At);
+	/** The same for -FingerPlay, in shares of the picture. */
+	void PretendFinger(ETouchType::Type Type, int32 Index, const FVector2D& Share, bool& bTaken);
 	bool IsOpen() const { return bOpen; }
 	/** The mouse is on the menu, or still holds something of it. */
 	bool HasMouse() const;
@@ -127,6 +133,10 @@ private:
 	void ResetLine(int32 Line);
 	void Tell(const FTuneLine& L) { if (!Pages.IsValidIndex(Page)) return; Use(Page); if (OnUsed) OnUsed(Pages[Page].Name, L.Name, ChangesRules(Pages[Page], L)); }
 	void SlideTo(const FVector2D& At);
+	void RollOn(float Dt);
+	/** The finger on the menu: where it began and was, on what, and what it turned out to do. */
+	struct FHand { int32 Index = INDEX_NONE; FVector2f From = FVector2f::ZeroVector, Was = FVector2f::ZeroVector; FTuneSpot Spot; double Since = 0., WasAt = 0.; bool bMoved = false, bSlides = false; float Value = 0.f; };
+	FHand Hand;
 	/** Remembers what the player changed on this car, and fills in all numbers for the picked car, stage and setup. */
 	void KeepSetup();
 	void UseNumbers();
@@ -166,6 +176,7 @@ private:
 	TSharedPtr<class FTuneKeys> Keys;
 	TArray<TFunction<void(float)>> Frames;
 	FTSTicker::FDelegateHandle Ticker;
-	double Last = 0, NoteUntil = 0;
+	FDelegateHandle Deactivates;
+	double Last = 0, NoteUntil = 0, NextIdleTick = 0;
 	FString NoteText;
 };
