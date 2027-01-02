@@ -454,8 +454,8 @@ void FTripFilm::Whole(ARoadTrip& Trip, float Dt)
 	// Up to five times a trip: six pictures in three seconds when he comes between the camera and the car.
 	if (Boss && !bOver && !bCards && Row <= 0 && Rows < 5 && Trips > NextRow)
 	{
-		FVector Eye;
-		FRotator Aim;
+		FVector Eye = FVector::ZeroVector;
+		FRotator Aim = FRotator::ZeroRotator;
 		if (const APlayerController* PC = Trip.GetWorld()->GetFirstPlayerController()) PC->GetPlayerViewPoint(Eye, Aim);
 		const FVector To = Trip.Car()->GetActorLocation() - Eye, Him = Boss->Pos - Eye;
 		const double Along = (Him | To) / FMath::Max(To.SizeSquared(), 1.), Beside = FVector2D(Him - To * Along).Size();
