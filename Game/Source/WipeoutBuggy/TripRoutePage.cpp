@@ -114,7 +114,7 @@ void FTripPages::PaintRoutes(const FPainter& P, ARoadTrip& Trip, float W, float 
 			RoutePhoto(Q, Infos[i], { 14, 14 }, { TileW - 28.f, Photo }, All[i].bOpen ? FLinearColor::White : FLinearColor(.16f, .2f, .27f), 1.04f + .07f * Up);
 		}
 		const FString Title = i == Any ? FString(TEXT("Surprise me")) : All[i].Title;
-		MenuKit::Fitted(Q, Title, { TileW * .5f, High - 50.f }, TileW - 46.f, EFont::Sign, 26, Ink, EAlign::Center);
+		MenuKit::Fitted(Q, Title, { TileW * .5f, High - 46.f }, TileW - 16.f, EFont::ExtraBold, 26, Ink, EAlign::Center);
 		if (i < Any)
 		{
 			const FTripChoice& C = All[i];
@@ -123,7 +123,8 @@ void FTripPages::PaintRoutes(const FPainter& P, ARoadTrip& Trip, float W, float 
 			else if (Book.IsNew("Route", C.Name)) Q.Circle({ TileW - 26.f, 26 }, 12.f, Red, 3.f, Cream);
 			// A star for every level it was finished on.
 			int32 X = 0;
-			for (int32 L = 0; L < Levels.Num(); ++L) if (Book.Finished(C.Name, Levels[L].Name)) { if (!X) Q.Fill({ 20, Photo - 30.f }, { 38.f * Levels.Num() + 6.f, 38 }, Ink.CopyWithNewOpacity(.7f), 12); Q.Star({ 42.f + 38.f * X++, Photo - 11.f }, 16.f, LevelColor(L)); }
+			const float StarStep = FMath::Min(38.f, (TileW - 46.f) / FMath::Max(Levels.Num(), 1));
+			for (int32 L = 0; L < Levels.Num(); ++L) if (Book.Finished(C.Name, Levels[L].Name)) { if (!X) Q.Fill({ 20, Photo - 30.f }, { StarStep * Levels.Num() + 6.f, 38 }, Ink.CopyWithNewOpacity(.7f), 12); Q.Star({ 23.f + StarStep * (.5f + X++), Photo - 11.f }, StarStep * .42f, LevelColor(L)); }
 		}
 		P.Layer = Q.Layer;
 		Tile(i, Spot, Size);
