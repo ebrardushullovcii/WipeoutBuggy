@@ -884,7 +884,7 @@ void ATideLand::Furnish()
 		{
 			const FVector4& One = Built[I]; int32 Near = -1;
 			for (const FVector4& Other : Built) if (FVector::DistSquared(FVector(One), FVector(Other)) < FMath::Square(560. * One.W)) ++Near;
-			if (Near > 2) Put(FString::Printf(TEXT("Wall/%d"), Dice.RandHelper(StoneCuts)), FVector2D(One.X, One.Y), Turned[I], float(One.W), 48.f * float(One.W));
+			if (Near > 2) Put(FString::Printf(TEXT("Wall/%d"), Dice.RandHelper(StoneCuts)), FVector2D(One.X, One.Y), Turned[I], float(One.W), (L.Stone == EStone::Column ? 8.f : 48.f) * float(One.W));
 		}
 		if (const UStaticMesh* One = Model(TEXT("Wall/0"))) UE_LOG(LogTemp, Display, TEXT("Tide: %d pieces of cliff, %d triangles each, %d from far away"), Built.Num(), One->GetNumTriangles(0), One->GetNumLODs() > 1 ? One->GetNumTriangles(1) : 0);
 	}

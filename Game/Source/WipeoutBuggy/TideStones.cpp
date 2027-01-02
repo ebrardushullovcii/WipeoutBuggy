@@ -263,12 +263,13 @@ UStaticMesh* TideGround::CutStone(UObject* Owner, EStone Kind, int32 Which, uint
 				B.Block(Cuts, 10, FVector(-34. * I, (K ? 84. : -84.) + Any(-10, 10) + (I % 2 ? 30. : -14.), -48. + I * 62. + Any(-4, 4)), FQuat::Identity, 120);
 			}
 		else if (Kind == EStone::Column)
-			for (int32 Row = 0; Row < 2; ++Row) for (int32 K = 0; K < 5 - Row; ++K)
+			// Four rows like the pipes of an organ, each higher than the one in front of it
+			for (int32 Row = 0; Row < 4; ++Row) for (int32 K = 0; K < 5 - Row % 2; ++K)
 			{
-				const double Tall = (Row ? 118. : 52.) + Any(-34, 46), Wide = Any(33, 38);
-				Cuts = { { FVector(Any(-.16, .2), Any(-.16, .16), 1).GetSafeNormal(), Tall, false }, { FVector::DownVector, 200, false } };
+				const double Tall = 30. + Row * 62. + Any(-30, 40), Wide = Any(38, 42);
+				Cuts = { { FVector(Any(-.16, .2), Any(-.16, .16), 1).GetSafeNormal(), Tall, false }, { FVector::DownVector, Row ? 60. : 220., false } };
 				for (int32 E = 0; E < 6; ++E) Cuts.Add({ Around(E * 60., 0), Wide, false });
-				B.Block(Cuts, 5, FVector(Row ? -58. : Any(-8, 8), (K - (Row ? 1.5 : 2.)) * 68., 0), FQuat::Identity, 120);
+				B.Block(Cuts, 5, FVector(-62. * Row + Any(-8, 8), (K - (Row % 2 ? 1.5 : 2.)) * 76., 0), FQuat::Identity, 190);
 			}
 		else
 			// Three big ones in front, two behind and above them, and three at the foot that go down into the ground
