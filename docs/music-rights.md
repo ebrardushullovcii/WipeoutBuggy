@@ -54,7 +54,7 @@ The owner asked that Astra, an AI agent that can hear, judges the songs. It hear
 | The ski valley, first and second | 8 and 8.5 | 7 and 8 |
 
 - **Redwater's first, the ship's two, the airport's first and the moon's second** had already won or been equal in the first round. After that they were only compared with their own earlier versions.
-- **The menus' song** lost the third round, 6 to 8. Its opening and its middle were written again after that. The new version hasn't been heard yet.
+- **The menus' song** lost the third round, 6 to 8, and the fourth, 7 to 8.5. Its middle and the place where it starts over were changed after that, and that version hasn't been heard yet.
 - Different listeners judged, so compare the numbers in a row, not between rows. Nobody has heard the songs in the game for many minutes.
 
 ## Before the game is sold
