@@ -110,9 +110,13 @@ bool FLandScenery::PlaceOn(FIntPoint K, float More, int32& Set, FVector2D& Middl
 			return false;
 		}
 	}
-	if (Sets.IsEmpty() || Land->Chance(K.X, K.Y, 31) * 100.f >= PlaceShare * FMath::Min(More, 1.5f)) return false;
+	if (Sets.IsEmpty() || PlaceShare <= 0.f) return false;
+	// One tile in sixteen of the bed belongs to the sheep, so that whoever wants to count them never has far to go.
+	const bool bBed = Land->AllZones()[Land->MixAt(FVector2D(K.X + .5, K.Y + .5) * Tile).Main].Name == "Nap", bSheep = bBed && (K.X & 3) == 1 && (K.Y & 3) == 2;
+	if (!bSheep && Land->Chance(K.X, K.Y, 31) * 100.f >= PlaceShare * FMath::Min(More, 1.5f)) return false;
 	// A few tries, because half of the land is a slope, a pool or already taken by a hump.
-	for (int32 Again = 0; Again < 6; ++Again)
+	const int32 Tries = bBed ? 14 : 6;
+	for (int32 Again = 0; Again < Tries; ++Again)
 	{
 		const uint32 Salt = 40u + uint32(Again) * 5u;
 		FVector2D P((K.X + .27 + .46 * Land->Chance(K.X, K.Y, Salt)) * Tile, (K.Y + .27 + .46 * Land->Chance(K.X, K.Y, Salt + 1)) * Tile);
@@ -121,6 +125,7 @@ bool FLandScenery::PlaceOn(FIntPoint K, float More, int32& Set, FVector2D& Middl
 		for (const FLandPlace& S : Sets) if (S.Zone == Zone && S.Where != FLandModel::EWhere::Plaza) Sum += S.Share;
 		float Roll = Land->Chance(K.X, K.Y, Salt + 2) * Sum;
 		int32 Pick = INDEX_NONE;
+		if (bSheep) Pick = Sets.IndexOfByPredicate([&](const FLandPlace& S) { return S.Zone == Zone && S.Name == "SheepPen"; });
 		for (int32 i = 0; i < Sets.Num() && Pick == INDEX_NONE; ++i) if (Sets[i].Zone == Zone && Sets[i].Where != FLandModel::EWhere::Plaza && (Roll -= Sets[i].Share) < 0.f) Pick = i;
 		if (Pick == INDEX_NONE) continue;
 		const FLandPlace& S = Sets[Pick];
@@ -148,6 +153,17 @@ bool FLandScenery::PlaceOn(FIntPoint K, float More, int32& Set, FVector2D& Middl
 			Low = FMath::Min(Low, There); High = FMath::Max(High, There);
 		}
 		if (High - Low > 330.f) continue;
+		// What lies on the bed is large. A slope is fine, but nothing of it may drown behind a fold of the blanket.
+		if (Land->AllZones()[Zone].Name == "Nap")
+		{
+			float Fold = 0.f;
+			for (int32 i = 0; i < 8; ++i)
+			{
+				const FVector2D Out = FVector2D(FMath::Cos(i * UE_PI / 8.), FMath::Sin(i * UE_PI / 8.)) * (i % 2 ? 1900. : 1000.);
+				Fold = FMath::Max(Fold, FMath::Abs(.5f * (Land->Height(P + Out) + Land->Height(P - Out)) - H));
+			}
+			if (Fold > 110.f) continue;
+		}
 		Set = Pick; Middle = P; Yaw = Turn;
 		return true;
 	}

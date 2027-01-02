@@ -201,6 +201,12 @@ namespace
 				In.Throttle = float(Car.GetState().Velocity.Size2D()) < 1500.f ? 1.f : .5f;
 				In.Steer = FMath::Clamp(Err / 22.f, -1.f, 1.f);
 				StepOne(Say, T, Dt); Total += Dt;
+				if (std::getenv("SECRET") && int(W) != int(W - Dt)) std::printf("      %s %.0f s: %.1f m out, %.1f m/s, up %.2f, %d wheels, %.1f m above the ground, turn %.0f, last toy %s\n", TCHAR_TO_UTF8(*ZoneName.ToString()), W, DistM, Car.GetState().Velocity.Size() * .01, Car.GetActorUpVector().Z, Car.GetState().GroundedWheels, (At.Z - T->Land->Height(FVector2D(At))) * .01, Err, TCHAR_TO_UTF8(*T->Toys.Last.ToString()));
+				if (std::getenv("SECRET") && int(W) != int(W - Dt) && Car.GetState().Velocity.Size() < 250.) for (int X = -2; X <= 2; ++X) for (int Y = -2; Y <= 2; ++Y)
+				{
+					TArray<FLandThing> Near; T->Ground->Scenery().OnTile(FIntPoint(FMath::FloorToInt32(At.X / FLandScenery::Tile) + X, FMath::FloorToInt32(At.Y / FLandScenery::Tile) + Y), 1.f, Near);
+					for (const FLandThing& N : Near) { const FLandModel& M = T->Ground->Scenery().Models()[N.Model]; const double D = FVector::Dist2D(N.At, At) * .01; if (D < M.Solid + 7.) std::printf("          %.1f m: %s %s solid %.1f\n", D, TCHAR_TO_UTF8(*M.Name.ToString()), M.Pieces.Num() ? TCHAR_TO_UTF8(*M.Pieces[0]) : "", M.Solid); }
+				}
 			}
 		}
 		else if (ZoneName == "City")

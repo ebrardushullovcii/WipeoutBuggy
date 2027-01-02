@@ -28,6 +28,8 @@ namespace
 			[] { return TripSettings::Roads * 100.; }, [](double V) { TripSettings::Roads = float(V) / 100.f; }).Starts(100).EveryCar();
 		P.Number(TEXT("Lamps along the park's paths"), TEXT("x"), "TripLamps", .1, 0, 4, 1,
 			[] { return TripSettings::Lamps; }, [](double V) { TripSettings::Lamps = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("Somebody yawns in The Big Nap every"), TEXT("s"), "TripYawn", 1, 0, 60, 0,
+			[] { return TripSettings::Yawn; }, [](double V) { TripSettings::Yawn = float(V); }).Starts(9).EveryCar();
 		P.Switch(TEXT("Houses and rocks are solid"), "TripSolid",
 			[] { return bSolid; }, [Again](bool b) { bSolid = b; Again(); }).Starts(1).EveryCar();
 		P.Number(TEXT("Boost for each tree or sign you flatten"), TEXT("%"), "TripKnock", 1, 0, 50, 0,

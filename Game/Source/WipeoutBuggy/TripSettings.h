@@ -105,6 +105,8 @@ namespace TripSettings
 	inline float Roads = 1.f;
 	/** How bright the little lamps along the paths of the amusement park are. */
 	inline float Lamps = 1.f;
+	/** Seconds between two yawns in The Big Nap. 0 keeps everybody awake. */
+	inline float Yawn = 9.f;
 	/** Every land shows its map's big moments: seconds between two of them, and how hard they hit the crowd and the car. 0 seconds is never. */
 	inline float ShowEvery = 55.f, ShowCrowd = 1.f, ShowCar = 1.f;
 	inline bool bSolid = true, bSights = true;

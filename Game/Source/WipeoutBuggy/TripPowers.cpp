@@ -177,12 +177,12 @@ void ARoadTrip::ChangeLand(float Dt)
 			Weapons->FireNow(); TraitTime = .2f;
 		}
 		// Yawning is catching. In bed everybody around the car stops for a moment now and then.
-		else if (Zone.Name == "Nap" && TraitTime <= 0.f)
+		else if (Zone.Name == "Nap" && TripSettings::Yawn > 0.f && TraitTime <= 0.f)
 		{
 			const FVector2f Here = Ahead(0.f);
 			int32 Tired = 0;
 			for (FSurfer* S : Surfers->Gather(Here, 1900.f)) if (!S->bDead && !S->Info->bBoss) { S->StopUntil = FMath::Max(S->StopUntil, Surfers->Clock() + 1.7); S->StopClip = ESurferClip::Idle; ++Tired; }
-			TraitTime = Tired ? 9.f : 1.f;
+			TraitTime = Tired ? TripSettings::Yawn : 1.f;
 			if (Tired) Effects->Ring(FVector(Here.X, Here.Y, FloorAt(Here) + 50.f), 1900.f, FLinearColor(.75f, .68f, 1.f), .7f);
 		}
 	}
