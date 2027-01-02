@@ -281,7 +281,7 @@ struct FTripScrapbook : FTripExtra
 		Screw(Trip);
 	}
 
-	virtual void Leave() override { Unscrew(); Who = FName(); }
+	virtual void Leave() override { Unscrew(); Road = nullptr; Who = FName(); Look = 0.f; Sent = 0; bAnswered = bTold = bFresh = false; }
 
 	virtual void Keep(FJsonObject& Out) const override
 	{
