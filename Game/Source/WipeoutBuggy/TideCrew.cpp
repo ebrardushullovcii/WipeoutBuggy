@@ -158,7 +158,7 @@ void ATideCrew::Clear()
 		Round->Waters.Reset(); Round->Tornadoes.Reset(); Round->Jets.Reset(); Round->Snow.Reset(); Round->Drops.Reset();
 		Round = nullptr;
 	}
-	Towers.Reset(); FreeSites.Reset(); Riders.Reset(); Eggs.Reset(); Castles.Reset(); Tosses.Reset(); Beacons.Reset(); Laters.Reset(); Tracers.Reset(); Memos.Reset(); States.Reset(); Rumble = 0.f; Down = 0.f; Flood = -1.f; bEnded = false;
+	Towers.Reset(); FreeSites.Reset(); Riders.Reset(); PackNear.Reset(); Eggs.Reset(); Castles.Reset(); Tosses.Reset(); Beacons.Reset(); Laters.Reset(); Tracers.Reset(); Memos.Reset(); States.Reset(); Rumble = 0.f; Down = 0.f; Flood = -1.f; bEnded = false;
 	Match = nullptr; Clock = 0; Heard = -1; Turn = 0;
 	if (bTook) { bTook = false; FSpeedSwitches::CrowdNear = WasNear; FSpeedSwitches::MergedNear = WasMerged; FViewCull::FxMaxDistM = WasFar; FTowerArt::bThrottleFar = bWasThrottled; FTowerArt::bCullSmall = bWasCulled; FTowerSkin::bEnabled = bWasSkins; AFxStrips::Reach = WasReach; AFxStrips::Bigger = UPuffField::Bigger = 1.f; FViewCull::MaxGlobalPuffs = WasPuffs; FGlare::StageSpot = 1.f; }
 }
@@ -487,15 +487,9 @@ void ATideCrew::SetRiders(float Dt)
 	ACrowd& Crowd = *Round->Surfers;
 	++Turn;
 	const double Now = Crowd.Now;
-	// How many walk close to each of them, on foot and in the air apart.
-	TMap<unsigned, int32> Near;
-	for (const Tide::Unit& U : Match->Pack)
+	for (int32 PackIdx = 0; PackIdx < int32(Match->Pack.size()); ++PackIdx)
 	{
-		int32& N = Near.Add(U.Id, 0);
-		for (const Tide::Unit& O : Match->Pack) N += O.Way == U.Way && O.Aloft() == U.Aloft() && FMath::Abs(O.Along - U.Along) < 36.f;
-	}
-	for (const Tide::Unit& U : Match->Pack)
-	{
+		const Tide::Unit& U = Match->Pack[PackIdx];
 		const FName Name(TideRiderNames[U.Type]);
 		if (Name.IsNone()) continue;
 		FRiderShown& R = Riders.FindOrAdd(U.Id);
@@ -513,7 +507,8 @@ void ATideCrew::SetRiders(float Dt)
 		if (!Its) continue;
 		FSurfer& S = *Its;
 		// Those who are big already grow less, and so does everybody in a crowd. Otherwise a thick wave is one heap.
-		const float Fit = U.Boss() ? 1.f : (U.Is(Tide::Flies) ? KiteSize : U.Is(Tide::Large) ? .62f : 1.f) * FMath::Lerp(1.f, CrowdSize, FMath::Clamp((Near.FindRef(U.Id) - 1) / 5.f, 0.f, 1.f));
+		const int32 NearCount = PackIdx < PackNear.Num() ? PackNear[PackIdx] : 1;
+		const float Fit = U.Boss() ? 1.f : (U.Is(Tide::Flies) ? KiteSize : U.Is(Tide::Large) ? .62f : 1.f) * FMath::Lerp(1.f, CrowdSize, FMath::Clamp((NearCount - 1) / 5.f, 0.f, 1.f));
 		R.Fit = R.bNew ? Fit : FMath::FInterpTo(R.Fit, Fit, Dt, 2.5f);
 		// The match took some of his health: he flashes and jumps a little, a lot if it was a lot.
 		R.Rested = FMath::Max(R.Rested - Dt, 0.f);
@@ -1058,6 +1053,21 @@ void ATideCrew::Show(float Dt)
 	FGlare::StageSpot = FMath::Lerp(1.f, .5f, Down);
 	Round->TankHealth = Round->TankMax * FMath::Clamp(float(Life) / FMath::Max(Match->Full, 1), 0.f, 1.f);
 	Round->WaterTank->SetLook(Round->TankLook());
+	// How many walk close to each of them, on foot and in the air apart. The pack does not change across substeps.
+	const int32 PackCount = int32(Match->Pack.size());
+	PackNear.Reset();
+	PackNear.SetNumUninitialized(PackCount);
+	for (int32 i = 0; i < PackCount; ++i)
+	{
+		const Tide::Unit& U = Match->Pack[i];
+		int32 N = 0;
+		for (int32 j = 0; j < PackCount; ++j)
+		{
+			const Tide::Unit& O = Match->Pack[j];
+			N += O.Way == U.Way && O.Aloft() == U.Aloft() && FMath::Abs(O.Along - U.Along) < 36.f;
+		}
+		PackNear[i] = N;
+	}
 	// At three times the speed one picture is a long time for something that flies.
 	const int32 Steps = FMath::Clamp(FMath::CeilToInt(Dt * 60.f - .01f), 1, 12);
 	for (int32 i = 0; i < Steps; ++i)

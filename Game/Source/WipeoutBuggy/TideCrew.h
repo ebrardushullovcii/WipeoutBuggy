@@ -169,6 +169,7 @@ private:
 	TMap<unsigned, FTowerShown> Towers;
 	TArray<int32> FreeSites;
 	TMap<unsigned, FRiderShown> Riders;
+	TArray<int32> PackNear;
 	UPROPERTY() TObjectPtr<AActor> Ghostly;
 	FTowerSite GhostSite;
 	int32 GhostTool = -1;
