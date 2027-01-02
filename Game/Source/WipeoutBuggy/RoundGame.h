@@ -157,6 +157,7 @@ public:
 	/** Counts from the next Restart() on. */
 	void UseSetup(const FRoundSetup& S) { Setup = S; bSetup = bNewSetup = true; Difficulty = S.Difficulty; }
 	bool HasSetup() const { return bSetup; }
+	const FRoundSetup& GetSetup() const { return Setup; }
 	/** A defense opened from a report can use its own XP and loot, but cannot change the player's collection. */
 	bool FromMoment() const { return Setup.bFromMoment; }
 	/** The tower defense mode borrows a round's crowd, towers, tank and effects to show its own game. Set before it begins to play: then nothing here starts, counts or ticks by itself, and ATideCrew says who stands where. */

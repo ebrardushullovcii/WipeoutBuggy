@@ -1,7 +1,9 @@
 // The pages before a round: map, driver and car, towers, and the garage. See MenuScreens.h.
 #include "MenuScreens.h"
 #include "RaceNet.h"
+#include "Barefoot.h"
 #include "GameModes.h"
+#include "RoundOfWeek.h"
 #include "PhoneApp.h"
 #include "PhoneQuickStart.h"
 #include "Algo/Find.h"
@@ -220,7 +222,13 @@ void SMenuScreens::Shell(FPainter& P)
 		const bool bTowers = bTouch && Page == EMenu::Map && Me().CanUse("Map", Maps[ShownMap].Name);
 		if (bTowers) Button(P, "MyTowers", EPlate::Navy, { W - 588, 14 }, { 274, 90 }, TEXT("Towers"), 30, [this] { PickMap(Maps[ShownMap].Name); Keep(); Sound(TEXT("ui_click"), 3); Open(EMenu::Towers); }, nullptr, true);
 		if (bTouch && Page == EMenu::Map) Fitted(P, Where, { 310, 24 }, W - 920, EFont::Sign, 50, Mustard, EAlign::Left, 6);
+		else if (bTouch && Page == EMenu::Towers) Fitted(P, Where, { 310, 24 }, W - 920, EFont::Sign, 50, Mustard, EAlign::Left, 6);
+		else if (Page == EMenu::Map && W < 1700.f) Fitted(P, Where, { W * .5f + 160.f, 24 }, W - 970, EFont::Sign, 52, Mustard, EAlign::Center, 6);
 		else Fitted(P, Where, { W * .5f, 24 }, W - 690, EFont::Sign, 52, Mustard, EAlign::Center, 6);
+		// Before the start, wherever there is room on that page.
+		const FName Here = Page == EMenu::Map ? FName(Maps[ShownMap].Name) : Pick.Map;
+		if (Page == EMenu::Hard) Barefoot::Button(*this, P, { W - 330, bTouch ? 14.f : 30.f }, { 300, bTouch ? 90.f : 66.f }, "Wipeout", Here);
+		else if (bTouch ? Page == EMenu::Towers : Page == EMenu::Map) Barefoot::Button(*this, P, { bTouch ? W - 588 : 322.f, bTouch ? 14.f : 30.f }, { bTouch ? 274.f : 300.f, bTouch ? 90.f : 66.f }, "Wipeout", Here);
 		if (Page != EMenu::Hard) Button(P, "Garage", EPlate::Navy, { W - 300, bTouch ? 14.f : 30.f }, { 270, bTouch ? 90.f : 66.f }, TEXT("Garage"), 30, [this] { GarageDoor(); }, nullptr, true);
 		return;
 	}
@@ -327,15 +335,15 @@ void SMenuScreens::Wash(const FPainter& P, float T, FName To) const
 void SMenuScreens::BeginDefense()
 {
 	FRaceResume::Get().Clear();
-	const bool bTutorial = FFirstHour::bTutorialNext;
-	// The tutorial never changes what the player has picked for the maps.
-	if (!bTutorial)
+	const bool bTutorial = FFirstHour::bTutorialNext, bWeek = !bTutorial && RoundOfWeek::bNext;
+	// The tutorial and the week's round never change what the player has picked for the maps.
+	if (!bTutorial && !bWeek)
 	{
 		// Play again keeps the round's selection, subject to the current unlocks and F1 spot limit.
 		Me().Choose(Pick, true);
 		Pick.Towers = Me().Loadout().Towers;
 	}
-	const FMenuPick Go = bTutorial ? FTutorial::Pick() : Pick;
+	const FMenuPick Go = bTutorial ? FTutorial::Pick() : bWeek ? RoundOfWeek::Pick() : Pick;
 	const bool bSameMap = !(Go.Map != ADriveMap::NameOf(Round->GetWorld()) && ADriveMap::Exists(Go.Map));
 	FPhoneQuickStart::NotePlayPressed(Go.Map, bSameMap);
 	if (!bSameMap)
@@ -344,10 +352,10 @@ void SMenuScreens::BeginDefense()
 		if (LeaveTo.IsNone()) { LeaveTo = Go.Map; LeftAt = Now; Sound(TEXT("ui_click"), 3); }
 		return;
 	}
-	FFirstHour::bTutorialNext = false;
+	FFirstHour::bTutorialNext = RoundOfWeek::bNext = false;
 	FRoundSetup S;
 	S.Map = Go.Map; S.Difficulty = Go.Difficulty; S.Car = Go.Car; S.Driver = Go.Driver; S.Towers = Go.Towers;
-	S.Levels = Me().Levels(Go.Car);
+	if (!bWeek && (!Barefoot::bOn || bTutorial)) S.Levels = Me().Levels(Go.Car);
 	if (bTutorial) { Me().AnswerOffer(); Pick = Me().Loadout(); }
 	Open(EMenu::None);
 	bPaidOut = false;

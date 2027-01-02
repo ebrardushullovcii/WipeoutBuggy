@@ -149,6 +149,8 @@ struct FTideBoard
 	bool Resume();
 	/** What the button says: the island, the wave. Empty without one. */
 	FString Waiting() const;
+	/** What the game of the day is, as long as it isn't won and somebody has played here before. */
+	FString DayWaits() const;
 	/** Sets off a tower's ability. Below zero: the next one that is ready. */
 	void Unleash(SMenuScreens& M, int Index = -1, int Slot = 0);
 	/** Heroes are tools too, after the towers. Another one opens with every island that was won. */
@@ -319,6 +321,8 @@ struct FTideBoard
 	uint32 Glued = 0, Crowned = 0;
 	/** Gnorman was found on his island, and may be placed once in every game. */
 	bool bGnorman = false;
+	/** This game is played with nothing from the workshop and no souvenirs, see Barefoot.h. */
+	bool bBare = false;
 	void Meet(SMenuScreens& M);
 	/** Lets him hide, if this is his island and nobody found him yet. */
 	void Hide();
@@ -331,6 +335,8 @@ struct FTideBoard
 	static inline int Pockets = 0;
 	/** F1: how many days from now the game of the day is. */
 	static inline int Ahead = 0;
+	/** From the title's page for today: the next one opens with its game of the day. */
+	static inline bool bOpensDay = false;
 	/** The day this game belongs to, or -1 for any other game. */
 	int Day = -1;
 	/** The island and level that were picked before the game of the day, or -1. */
@@ -344,8 +350,6 @@ struct FTideBoard
 	bool Beaten(int Which) const { return LastDay >= Which; }
 	void StartDay(SMenuScreens& M);
 	void WinDay();
-	/** The days won in a row, if today can still carry them on. */
-	int InRow() const { return LastDay >= Today() - 1 ? Streak : 0; }
 	void ShowShelf(SMenuScreens& M, Sign::FPainter& P, float X);
 	void ShowDay(SMenuScreens& M, Sign::FPainter& P, float X);
 	void Warn(SMenuScreens& M, Sign::FPainter& P, float X);

@@ -1,0 +1,10 @@
+Name,Value,Unit,What
+MinutesForStamp,10,minutes,So much play in any mode brings a stamp. Only time up to the last wave or boss or finish counts
+MostPause,3,minutes,Time without any progress counts up to here. Whoever leaves the game standing gets nothing more
+StampsForPage,10,stamps,A full page brings a gift
+TodayStamps,2,stamps,The first game of the day or the week that is finished on a day. In any mode and only once a day
+TierSmall,1,stamps,An achievement worth up to 5 points
+TierPlain,2,stamps,An achievement worth up to 10 points
+TierBig,3,stamps,An achievement worth up to 20 points
+TierHuge,4,stamps,An achievement worth more
+Gifts,48,gifts,So many pages bring something. Later ones are golden pages
