@@ -15,7 +15,7 @@ namespace TideJourneyLocal
 	using FStage = Tide::Journey::Stage;
 	static MenuKit::FSpring Lift[Tide::Stops*Tide::Lanes];
 	/** What the page on the right talks about. */
-	static int Column = 0, Lane = 0;
+	static int Column = 0, Lane = 0, Turn = -1; // what the page is about, and for how far along the way it was opened
 	FString Said(const char* Words) { return UTF8_TO_TCHAR(Words); }
 	FName Spot(int C, int L) { return FName(*FString::Printf(TEXT("Stop%d_%d"),C,L)); }
 
@@ -231,6 +231,12 @@ void FTideBoard::ShowJourney(SMenuScreens& M, FPainter& P, float X)
 	if (Tour.Over()) { TourResult(M,P); return; }
 	const int At = int(Tour.Path.size()); // the column that comes next
 	const bool bMap = Tour.Now == FStage::Map;
+	// A step further, and it is about the next island.
+	if (Turn != At)
+	{
+		Turn = At;
+		if (bMap && At < Tide::Stops) { Column = At; for (int L = Tide::Lanes-1; L >= 0; --L) if (Tour.Open() >> L & 1) Lane = L; M.Spots.Focus(Spot(Column,Lane)); }
+	}
 	// With keys the page talks about whatever they are on.
 	if (!M.bPointing) for (int C = 0; C < Tide::Stops; ++C) for (int L = 0; L < Tide::Lanes; ++L) if (M.On(Spot(C,L))) { Column = C; Lane = L; }
 	if (!bMap) { Column = At-1; Lane = Tour.Path.back(); }
@@ -454,7 +460,7 @@ void FTideBoard::TourVisit(SMenuScreens& M, FPainter& P, FVector2f At, FVector2f
 		P.Plate(Tour.bWell ? EPlate::Teal : EPlate::Red,A,{Size.X,Size.Y-294});
 		MenuKit::Fitted(P,Tour.bWell ? TEXT("That went well") : TEXT("Oh dear"),A+FVector2f(Size.X*.5f,44),Size.X-100,EFont::Sign,54,Tour.bWell ? Mustard : Cream,EAlign::Center);
 		P.Wrapped(Said(Tour.bWell ? R->Well : R->Oops),A+FVector2f(70,128),Size.X-140,EFont::Bold,36,Cream,1.15f,EAlign::Center);
-		Came(P,Tour,A+FVector2f(70,Size.Y-294-150),Size.X-140);
+		Came(P,Tour,A+FVector2f(70,148+42.f*float(LineCount(Said(Tour.bWell ? R->Well : R->Oops),Size.X-140,Font(EFont::Bold,36)))),Size.X-140);
 		return;
 	}
 	for (int I = 0; I < 2; ++I)
@@ -523,7 +529,7 @@ void FTideBoard::TourStart(SMenuScreens& M, FPainter& P)
 	const TPair<const TCHAR*,const TCHAR*> Tips[] = {
 		{ TEXT("secret-map"), TEXT("Choose your way on the map. The king waits at the end.") },
 		{ TEXT("tower-cannon-0"), TEXT("Towers stay behind. You build new ones on every island.") },
-		{ TEXT("tank-face-calm"), TEXT("Lives, prizes, dollars and your driver's level come along.") },
+		{ TEXT("cool-box"), TEXT("Lives, prizes, dollars and your driver's level come along.") },
 		{ TEXT("tank-face-crying"), TEXT("When the tank is empty, the journey is over.") } };
 	for (const auto& T : Tips)
 	{
@@ -538,7 +544,7 @@ void FTideBoard::TourStart(SMenuScreens& M, FPainter& P)
 	const Tide::Harder& H = Tide::Hards[TourStep];
 	MenuKit::Fitted(P,FString::Printf(TEXT("%d. %s"),TourStep+1,UTF8_TO_TCHAR(H.Name)),{Box.X+280,Y+20},330,EFont::Sign,33,Mustard,EAlign::Center);
 	P.Wrapped(Said(H.Line),{In.X+20,Y+78},452,EFont::Bold,27,Cream,1.1f,EAlign::Center);
-	MenuKit::Fitted(P,TourStep > 1 ? FString::Printf(TEXT("And everything from the %d before"),TourStep-1) : Top >= Tide::HardSteps ? FString() : FString(TEXT("Win it to open a harder one")),{Box.X+280,Y+164},452,EFont::ExtraBold,24,Cream,EAlign::Center);
+	MenuKit::Fitted(P,TourStep > 1 ? (TourStep == 2 ? FString(TEXT("And the rule before it")) : FString::Printf(TEXT("And the %d rules before it"),TourStep-1)) : Top >= Tide::HardSteps ? FString() : FString(TEXT("Win it to open a harder one")),{Box.X+280,Y+164},452,EFont::ExtraBold,24,Cream,EAlign::Center);
 	for (int Way = -1; Way <= 1; Way += 2)
 	{
 		const bool bCan = Way < 0 ? TourStep > 0 : TourStep < Top;
@@ -585,22 +591,32 @@ void FTideBoard::TourResult(SMenuScreens& M, FPainter& P)
 		P.Text(Numbers[I].Value,{C,A.Y+106},EFont::ExtraBold,29,Cream,EAlign::Center);
 	}
 	P.Fill({A.X+40,A.Y+162},{Large.X-80,4},Hex(0x0E1B28,.6f));
-	P.Standing(Said(Tide::Cast[Tour.Driver].Art),{A.X+36,A.Y+184},{150,Large.Y-214});
-	P.Text(FString::Printf(TEXT("%s, level %d"),UTF8_TO_TCHAR(Tide::Cast[Tour.Driver].Name),Tour.Level),{A.X+210,A.Y+188},EFont::Sign,32,Mustard);
+	// Who drove, as big as there's room for, and everything that was won on the way.
+	const float Head = FMath::Min(Large.Y-196,300.f);
+	P.Standing(Said(Tide::Cast[Tour.Driver].Art),{A.X+36,A.Y+178+(Large.Y-196-Head)*.5f},{Head,Head});
+	const float From = A.X+Head+70, Until = A.X+Large.X-30;
+	P.Text(FString::Printf(TEXT("%s, level %d"),UTF8_TO_TCHAR(Tide::Cast[Tour.Driver].Name),Tour.Level),{From,A.Y+188},EFont::Sign,36,Mustard);
 	int N = 0;
-	const int Row = FMath::Max(int((Large.X-250)/76),1);
-	for (int I = 0; I < Tide::Prizes; ++I) if (Tour.Taken >> I & 1) { Badge(P,{A.X+244+float(N%Row)*76,A.Y+276+float(N/Row)*76},33,Said(Tide::Rewards[I].Art),Teal); ++N; }
-	if (!N) P.Text(TEXT("Not one prize. That's hard."),{A.X+210,A.Y+250},EFont::Bold,28,Cream);
+	for (int I = 0; I < Tide::Prizes; ++I) N += Tour.Taken >> I & 1;
+	const float Px = N > 15 ? 22.f : 27.f;
+	FVector2f Peg(From,A.Y+248);
+	for (int I = 0; I < Tide::Prizes; ++I) if (Tour.Taken >> I & 1)
+	{
+		const float Long = MenuKit::TagWidth(Said(Tide::Rewards[I].Name),true,Px);
+		if (Peg.X > From && Peg.X+Long > Until) Peg = { From, Peg.Y+Px*2.3f };
+		MenuKit::Tag(P,Peg,Said(Tide::Rewards[I].Name),EPlate::Teal,Said(Tide::Rewards[I].Art),false,Px);
+		Peg.X += Long+16;
+	}
+	if (!N) P.Text(TEXT("Not one prize. That's hard."),{From,A.Y+250},EFont::Bold,28,Cream);
 
 	const FVector2f Box(M.W-590,Y);
-	P.Plate(EPlate::Rivets,Box,{560,M.H-Y-246});
+	P.Plate(EPlate::Rivets,Box,{560,M.H-Y-150});
 	const bool bNew = bWon && !bTourHelped && Tour.Step < Tide::HardSteps;
 	const int Next = bWon ? FMath::Min(Tour.Step+1,Tide::HardSteps) : Tour.Step;
 	MenuKit::Fitted(P,bNew ? TEXT("A harder journey opens") : bWon ? TEXT("The king waves goodbye") : TEXT("So close to the king?"),{Box.X+280,Box.Y+28},492,EFont::Sign,36,Mustard,EAlign::Center);
 	P.Wrapped(bNew ? FString::Printf(TEXT("%s. %s"),UTF8_TO_TCHAR(Tide::Hards[Next].Name),UTF8_TO_TCHAR(Tide::Hards[Next].Line)) : bWon ? FString(bTourHelped ? TEXT("With a little help from F1, so it doesn't count.") : TEXT("There's nothing harder than this. Well done.")) : TourAdvice(),{Box.X+34,Box.Y+92},492,EFont::Bold,29,Cream,1.14f,EAlign::Center);
 	const FKeyName Key = FGameSettings::Get().Hint(EAct::Accept);
 	M.Button(P,"TourAgain",EPlate::Mustard,{M.W-590,M.H-134},{560,104},TEXT("Another journey"),42,[this,&M,Next,bNew,bWon] { bOnTour = false; if (!bWon || bNew) TourStep = Next; Write(); M.PageAt = M.Now; M.Sound(TEXT("ui_click"),3); M.Spots.Focus("SetOut"); },&Key,false);
-	M.Button(P,"TourHome",EPlate::Cream,{M.W-590,M.H-226},{560,76},TEXT("Back to the islands"),30,[this,&M] { bOnTour = false; if (Tour.Now == FStage::Won) TourStep = FMath::Min(ToursWon,Tide::HardSteps); Write(); Back(M); },nullptr,true);
 }
 
 /** One thing to do better next time. */

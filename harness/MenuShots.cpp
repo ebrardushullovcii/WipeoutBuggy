@@ -28,7 +28,7 @@ int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::st
 			FSlateTape::Pictures[Front + F.path().stem().string()] = { fs::absolute(F.path()).string(), H[18] * 256 + H[19], H[22] * 256 + H[23] };
 		}
 	};
-	for (const char* D : { "screens/img/props", "screens/img/icons", "screens/unreal", "screens/unreal/icons", "screens/unreal/towers" }) Look(Art + D, "");
+	for (const char* D : { "screens/img/props", "screens/img/icons", "screens/unreal", "screens/unreal/icons", "screens/unreal/towers", "tank-hats/icons" }) Look(Art + D, "");
 	Look(Art + "screens/img/drivers", "driver-"); Look(Art + "screens/cars", "car-");
 	// Photos: the list beside this run says which file each one is and how big, since a jpg doesn't say it so easily.
 	{ std::ifstream In(Out + "/photos.txt"); std::string Name, File; int W, H; while (In >> Name >> File >> W >> H) FSlateTape::Pictures[Name] = { File, W, H }; }

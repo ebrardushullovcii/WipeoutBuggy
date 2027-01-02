@@ -20,7 +20,7 @@ namespace
 		int Squares = 0;
 		bool bLast = false, bMerge = false;
 		std::vector<std::pair<Curse, int>> Hexes = {};
-		int Roof() const { return bMerge ? 4 : Shift >= 9 || Waves.size() > 2 ? 3 : 2; }
+		int Roof() const { return bMerge ? 4 : Pads > 3 ? 2 : Shift >= 9 || Waves.size() > 2 ? 3 : 2; }
 		int Start() const { return bMerge ? Purse : Pads <= 3 ? Pads*(Roof() > 2 ? 310 : 230) : Pads*(Roof() > 2 ? 250 : 190); }
 	};
 	const std::vector<Spec> Specs = {
@@ -61,11 +61,11 @@ namespace
 		{ "Fin", "A shark rider. Water does nothing to her.", "What should you never have in a bath?", 2, K({ Cannon, Zap, Ramp }), 620, 3, K({ Zap }), { { { Shark, 1, 1 } } }, 9 },
 		{ "Big board", "The board giant hides behind his board.", "Wood burns.", 0, K({ Light, Ramp, Cannon }), 680, 3, K({ Light }), { { { Giant, 1, 1 } } }, 9 },
 		{ "Butter side down", "Lord Thermidor, in full armour.", "Cook him.", 4, K({ Light, Ice, Crab, Zap }), 760, 3, K({ Light }), { { { Thermidor, 1, 1 } } }, 9 },
-		{ "Goose chase", "Big Brenda lays eggs wherever she walks.", "Save something for the eggs.", 0, K({ Zap, Crab, Light, Cannon }), 760, 4, 0, { { { Brenda, 1, 1 } } }, 9 },
-		{ "Lost luggage", "Excess Baggage packs up one of your towers.", "Two good ones are safer than a single great one.", 1, K({ Urchin, Crab, Zap }), 760, 4, 0, { { { Baggage, 1, 1 } } }, 9 },
-		{ "Cuckoo", "Klaus, and everybody who runs when he strikes.", "Metal and springs. What runs through both?", 2, K({ Zap, Ramp, Urchin, Ice }), 800, 4, K({ Zap }), { { { Klaus, 1, 1 }, { Surfer, 8, 1.5f, 4 } } }, 9 },
+		{ "Goose chase", "Big Brenda lays eggs wherever she walks.", "Save something for the eggs.", 0, K({ Zap, Crab, Light, Cannon }), 760, 3, 0, { { { Brenda, 1, 1 } } }, 9 },
+		{ "Lost luggage", "Excess Baggage packs up one of your towers.", "Two good ones are safer than a single great one.", 1, K({ Urchin, Crab, Zap }), 760, 3, 0, { { { Baggage, 1, 1 } } }, 9 },
+		{ "Cuckoo", "Klaus, and everybody who runs when he strikes.", "Metal and springs. What runs through both?", 2, K({ Zap, Ramp, Urchin }), 800, 3, K({ Zap }), { { { Klaus, 1, 1 }, { Surfer, 8, 1.5f, 4 } } }, 9 },
 		// Under a curse.
-		{ "Everybody different", "Union rules: the second of a kind works half as fast.", "One of each.", 0, K({ Cannon, Zap, Ramp, Ice }), 640, 4, 0, { { { Surfer, 18, .8f }, { Heavy, 2, 3, 6 } } }, 4, 0, false, false, { { Curse::Union, 3 } } },
+		{ "Everybody different", "Union rules: the second of a kind works half as fast.", "No two of a kind.", 0, K({ Cannon, Zap, Ramp, Ice }), 640, 3, 0, { { { Surfer, 18, .8f }, { Heavy, 2, 3, 6 } } }, 4, 0, false, false, { { Curse::Union, 3 } } },
 		{ "Pea soup", "Sea fog. Nobody sees a third of what they should.", "Closer to the road.", 1, K({ Cannon, Ramp, Light }), 480, 4, 0, { { { Surfer, 14, .9f } } }, 4, 0, false, false, { { Curse::Fog, 3 } } },
 		{ "Raincoats", "They read the weather forecast: water does very little.", "Use the towers that don't need it.", 0, K({ Cannon, Ice, Crab, Ramp }), 560, 3, 0, { { { Surfer, 14, .9f } } }, 4, 0, false, false, { { Curse::Raincoats, 3 } } },
 		{ "Good glue", "Swim rings that hold for two thirds of the road.", "Wait for them near the end.", 2, K({ Ramp, Zap, Cannon }), 460, 4, 0, { { { Surfer, 12, 1 } } }, 4, 0, false, false, { { Curse::Rings, 3 } } },
@@ -73,13 +73,13 @@ namespace
 		// Several waves, and one crew for all of them.
 		{ "Sink and air", "First pans, then kites. One crew for both.", "Something has to work against both.", 0, K({ Zap, Light, Fan, Ramp }), 680, 3, 0, { { { Pans, 4, 3 } }, { { Kite, 7, 1.5f } } } },
 		{ "Rubber and rope", "Rubber rings first, then a chain.", "What one tower can't hurt, the other one can.", 1, K({ Zap, Urchin, Ramp, Ice }), 620, 3, K({ Zap, Urchin }), { { { Rubber, 9, 1.1f } }, { { Chain, 9, .8f } } } },
-		{ "No lightning", "Two boxes of pots and pans, and a crowd behind them.", "Heat for the metal, and something wide for the crowd.", 2, K({ Cannon, Light, Ramp, Urchin }), 760, 4, K({ Light }), { { { Pans, 4, 3 } }, { { Surfer, 16, .8f } } } },
-		{ "Moving house", "Boxes, then breakers, then nippers.", "See, smash, soak.", 0, K({ Light, Ramp, Cannon, Crab }), 900, 4, K({ Light }), { { { Sneak, 7, 1.5f } }, { { Heavy, 4, 2.4f } }, { { Kid, 16, .5f } } } },
-		{ "Air and sea", "Kites above, surfers below.", "Wind works on both.", 4, K({ Fan, Cannon, Ramp, Urchin }), 620, 4, K({ Fan }), { { { Kite, 6, 1.8f }, { Surfer, 10, 1, 1 } }, { { Kite, 8, 1.3f } } } },
-		{ "Loud and louder", "Loudmouths make everybody run.", "Get the loud ones early.", 0, K({ Ramp, Zap, Cannon, Ice }), 620, 4, 0, { { { Leader, 2, 5 }, { Surfer, 14, .9f, 1 } }, { { Leader, 3, 3 }, { Kid, 10, .7f, 1 } } } },
-		{ "Low water", "The sea picks a dry road, three times.", "Nobody knows which road is next. Stand where they meet.", 6, K({ Cannon, Zap, Ramp, Light }), 760, 4, 0, { { { Surfer, 9, 1 } }, { { Surfer, 11, .9f } }, { { Surfer, 13, .8f } } } },
+		{ "No lightning", "Two boxes of pots and pans, and a crowd behind them.", "Heat for the metal, and something wide for the crowd.", 2, K({ Cannon, Light, Ramp }), 760, 4, K({ Light }), { { { Pans, 4, 3 } }, { { Surfer, 16, .8f } } } },
+		{ "Moving house", "Boxes, then breakers, then nippers.", "See, smash, soak.", 0, K({ Light, Ramp, Cannon }), 900, 4, K({ Light }), { { { Sneak, 7, 1.5f } }, { { Heavy, 4, 2.4f } }, { { Kid, 16, .5f } } } },
+		{ "Air and sea", "Kites above, surfers below.", "Wind works on both.", 4, K({ Fan, Cannon, Ramp }), 620, 4, K({ Fan }), { { { Kite, 6, 1.8f }, { Surfer, 10, 1, 1 } }, { { Kite, 8, 1.3f } } } },
+		{ "Loud and louder", "Loudmouths make everybody run.", "Get the loud ones early.", 0, K({ Ramp, Zap, Cannon }), 620, 4, 0, { { { Leader, 2, 5 }, { Surfer, 14, .9f, 1 } }, { { Leader, 3, 3 }, { Kid, 10, .7f, 1 } } } },
+		{ "Low water", "The sea picks a dry road, three times.", "Nobody knows which road is next. Stand where they meet.", 6, K({ Cannon, Zap, Ramp }), 760, 4, 0, { { { Surfer, 9, 1 } }, { { Surfer, 11, .9f } }, { { Surfer, 13, .8f } } } },
 		{ "Short cut", "Some of them know a shorter way.", "Guard the short one. The long one has time.", 10, K({ Cannon, Ramp, Zap }), 680, 4, 0, { { { Surfer, 14, 1 } }, { { Heavy, 5, 2.2f } } } },
-		{ "Four winds", "Four roads, four places, one tank.", "All roads end at the same tank.", 11, K({ Cannon, Zap, Light, Ramp }), 860, 4, 0, { { { Surfer, 16, .9f } }, { { Kid, 16, .6f } } } },
+		{ "Four winds", "Four roads, four places, one tank.", "All roads end at the same tank.", 11, K({ Cannon, Zap, Ramp }), 860, 4, 0, { { { Surfer, 16, .9f } }, { { Kid, 16, .6f } } } },
 		// Two towers in one.
 		{ "Slush fund", "Twenty surfers, and enough XP for one great idea.", "Water and ice, in one machine.", 0, K({ Cannon, Ice }), 1000, 2, K({ Cannon, Ice }), { { { Surfer, 20, .6f }, { Heavy, 4, 2.5f, 3 } } }, 8, 0, false, true },
 		{ "Spin to win", "Sixteen chain surfers and some pans. Two towers can be one.", "Water and lightning belong together. Really together.", 1, K({ Cannon, Zap }), 1000, 2, K({ Cannon, Zap }), { { { Chain, 16, .7f }, { Pans, 3, 4, 3 } } }, 8, 0, false, true },
@@ -89,8 +89,8 @@ namespace
 		{ "Bad hair day", "Twelve kites and ten surfers, all with wild hair.", "Wind and lightning. Hold on to your hat.", 1, K({ Fan, Zap, Ramp }), 1180, 3, K({ Fan, Zap }), { { { Kite, 12, 1.1f }, { Surfer, 10, 1, 2 } } }, 8, 0, false, true },
 		{ "Pep talk", "Fourteen noodles and a very good coach.", "One praises, one kicks. Put them together.", 0, K({ Volume, Ramp, Urchin }), 1200, 3, K({ Volume }), { { { Noodles, 14, 1.1f } } }, 8, 0, false, true },
 		// The end.
-		{ "Old enemies", "The giant and the van, one after the other.", "Strong against one. Strong enough for two.", 3, K({ Light, Crab, Zap, Ramp }), 1100, 4, 0, { { { Van, 1, 1 } }, { { Giant, 1, 1 } } }, 9 },
-		{ "Cheese board", "Planet Gouda eats whoever walks beside her.", "Many quick hits for the ring. Then heat.", 4, K({ Light, Zap, Urchin, Cannon }), 1100, 4, 0, { { { Gouda, 1, 1 }, { Surfer, 10, 1.2f, 2 } } }, 9 },
-		{ "Your Majesty", "The Surfer king, five places, all your XP.", "Everything you have learned so far.", Throne, K({ Cannon, Zap, Crab, Light, Volume }), 1500, 5, 0, { { { Surfer, 16, .7f } }, { { King, 1, 1 } } }, 12 }
+		{ "Old enemies", "The giant and the van, one after the other.", "Strong against one. Strong enough for two.", 3, K({ Light, Crab, Zap, Ramp }), 1100, 3, 0, { { { Van, 1, 1 } }, { { Giant, 1, 1 } } }, 9 },
+		{ "Cheese board", "Planet Gouda eats whoever walks beside her.", "Many quick hits for the ring. Then heat.", 4, K({ Light, Zap, Urchin, Cannon }), 1100, 3, 0, { { { Gouda, 1, 1 }, { Surfer, 10, 1.2f, 2 } } }, 9 },
+		{ "Your Majesty", "The Surfer king, four places, all your XP.", "Everything you have learned so far.", Throne, K({ Zap, Crab, Light }), 1500, 4, 0, { { { Surfer, 16, .7f } }, { { King, 1, 1 } } }, 12 }
 	};
 }

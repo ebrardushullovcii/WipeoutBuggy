@@ -883,7 +883,7 @@ namespace
 			B.Game.Life = 0; B.Game.State = Tide::Phase::Lost; B.EndStop(M); B.Ended = 3;
 			Want(B.Tour.Now == FStage::Lost && B.Lost.IsEmpty(), "journey: a lost island is the end of it");
 			Tap(B, M, P, "TourOn"); B.Update(M, .05f);
-			Want(Tap(B, M, P, "TourHome") && !B.bOnTour && B.View == FTideBoard::EView::Islands && B.ToursWon == 1, "journey: and back to the islands");
+			B.Back(M); Want(!B.bOnTour && B.View == FTideBoard::EView::Islands && B.ToursWon == 1, "journey: and back to the islands");
 			Want(B.Resume() && !B.bTouring && B.Game.Wave == 4 && B.Driver == 1, "journey: where the usual game still waits");
 		}
 		// Every event, and both answers on a page.

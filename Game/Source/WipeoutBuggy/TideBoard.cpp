@@ -800,6 +800,7 @@ void FTideBoard::Launch(SMenuScreens& M)
 void FTideBoard::Back(SMenuScreens& M)
 {
 	if (bRules) { bRules = false; M.PageAt = M.Now; M.Spots.Focus("Rules"); return; }
+	if (bSetup && View == EView::Journey && bOnTour && Tour.Over()) { bOnTour = false; if (Tour.Now == Tide::Journey::Stage::Won) TourStep = FMath::Min(ToursWon,Tide::HardSteps); Write(); }
 	if (bSetup && View != EView::Islands) { M.Spots.Focus(View == EView::Puzzles ? "Puzzles" : View == EView::Journey ? "Journey" : View == EView::Today ? "Today" : View == EView::Workshop ? "Workshop" : View == EView::Book ? "Book" : "Souvenirs"); View = EView::Islands; M.PageAt = M.Now; return; }
 	if (bSetup) { if (Home && M.Owner.IsValid() && Home(M.Owner->GetWorld())) return; M.Open(EMenu::Modes); M.Spots.Focus("TowerDefense"); return; }
 	if (bMerge) { bMerge = false; return; }
