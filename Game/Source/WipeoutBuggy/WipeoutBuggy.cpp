@@ -14,6 +14,7 @@
 #endif
 #include "HAL/PlatformTime.h"
 #include "LoadBook.h"
+#include "PhoneQuickStart.h"
 #include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/DateTime.h"
@@ -24,6 +25,10 @@
 #include "OldCard.h"
 #include "PlayLog.h"
 #include "Problems.h"
+#if PLATFORM_IOS
+#include "RHIGlobals.h"
+#endif
+#include "SafeFile.h"
 #include "SoundFile.h"
 #include "SpeedSwitches.h"
 
@@ -39,9 +44,9 @@ namespace ShippingSupport
 			const TCHAR* Line = FCommandLine::Get();
 			FString Given;
 			if (FParse::Value(Line, TEXT("UserDir="), Given) && !Given.IsEmpty()) return;
-			if (UPlayLog::ForFriends())
+			if (UPlayLog::ForOthers())
 			{
-				const FString Root = FPaths::Combine(FPlatformProcess::UserSettingsDir(), TEXT("WipeoutBuggyFriends"));
+				const FString Root = FPaths::Combine(FPlatformProcess::UserSettingsDir(), FSafeFile::ProfileName());
 				FCommandLine::Append(*FString::Printf(TEXT(" -UserDir=\"%s\""), *Root));
 			}
 			else if (!FParse::Param(Line, TEXT("NotInstalled")) && !FParse::Param(Line, TEXT("SaveToUserDir")))
@@ -167,10 +172,15 @@ class FWipeoutBuggyModule : public FDefaultGameModuleImpl
 public:
 	virtual void StartupModule() override
 	{
+#if PLATFORM_IOS
+		// Unreal takes 8192 for every iPhone, but all that can run this game draw 16384. The finale keeps its movements in a picture 9565 high.
+		GMaxTextureDimensions = FMath::Max<int32>(GMaxTextureDimensions, 16384);
+#endif
 		FSoundFile::Begin();
 		FOldCard::Check();
 		FFirstStart::Look();
 		FFrameBlackBox::RegisterDelegates();
+		FPhoneQuickStart::Begin();
 		FLoadBook::Begin();
 		FGameFirst::Begin();
 		BeginFrame = FCoreDelegates::OnBeginFrame.AddLambda([]
@@ -184,7 +194,7 @@ public:
 		// -CrashAfter=20 stops the game the hard way after that many seconds, also in Shipping. The only way to see what a crash leaves behind for a friend's problem report.
 		// Never by accident: it needs a test's own -ProfileDir= as well, and the copy that make_zip.py packs for friends doesn't do it at all.
 		FString TestFolder;
-		if (float After = 0.f; FParse::Value(FCommandLine::Get(), TEXT("CrashAfter="), After) && After > 0.f && FParse::Value(FCommandLine::Get(), TEXT("ProfileDir="), TestFolder) && !UPlayLog::ForFriends())
+		if (float After = 0.f; FParse::Value(FCommandLine::Get(), TEXT("CrashAfter="), After) && After > 0.f && FParse::Value(FCommandLine::Get(), TEXT("ProfileDir="), TestFolder) && !UPlayLog::ForOthers())
 			CrashTest = FCoreDelegates::OnBeginFrame.AddLambda([After, Began = FPlatformTime::Seconds()]
 			{
 				if (FPlatformTime::Seconds() - Began < After) return;
@@ -212,6 +222,7 @@ public:
 		if (CrashTest.IsValid()) FCoreDelegates::OnBeginFrame.Remove(CrashTest);
 		FGameFirst::End();
 		FLoadBook::End();
+		FPhoneQuickStart::End();
 		FFrameBlackBox::UnregisterDelegates();
 	}
 };

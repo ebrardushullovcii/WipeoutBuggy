@@ -8,13 +8,14 @@
   With -NoSwap the new build waits in PackagedNew and the desktop version stays as it is.
   -Swap only puts that waiting build behind the shortcut, after you have tried it.
   Every new version has to drive and play by itself first. If that fails, the desktop version stays, and you read why. -Anyway takes it all the same.
+  -PackTo <folder> uses that folder in place of PackagedNew, with -NoSwap or -Check. Windows asks about its firewall for every new place a game starts from, and that window holds the keyboard.
   -Check repeats only that check on the waiting build. -NoSpeed leaves out the speed comparison, which takes about five minutes.
   -CrashReporter packs Unreal's crash tool too. Not tried yet, so it's off by default.
   On a shared PC, packaging can be split into a step that only compiles and one that never does: -GameOnly, then -Package -SkipCompile.
   -FailFast asks Unreal to stop compiling after an error. Leave it off to see errors across files.
   -SingleFile <path.cpp> checks one source file on the first target before the usual full build.
 #>
-param([switch]$Package, [switch]$DesktopShipping, [switch]$Shipping, [switch]$Iterative, [switch]$FullCook, [switch]$NoSwap, [switch]$Swap, [switch]$GameOnly, [switch]$SkipCompile, [switch]$Check, [switch]$Anyway, [switch]$NoSpeed, [switch]$CrashReporter, [int]$Jobs = 3, [string]$Engine = $env:UE_ROOT, [switch]$FailFast, [string]$SingleFile)
+param([switch]$Package, [switch]$DesktopShipping, [switch]$Shipping, [switch]$Iterative, [switch]$FullCook, [switch]$NoSwap, [switch]$Swap, [switch]$GameOnly, [switch]$SkipCompile, [switch]$Check, [switch]$Anyway, [switch]$NoSpeed, [switch]$CrashReporter, [int]$Jobs = 3, [string]$Engine = $env:UE_ROOT, [switch]$FailFast, [string]$SingleFile, [string]$PackTo)
 $ErrorActionPreference = 'Stop'
 if ($Iterative -and ($FullCook -or $Shipping -or -not $Package)) {
   throw 'Use -Iterative with -Package for Development only. Leave out -FullCook and -Shipping.'
@@ -25,6 +26,11 @@ $Engine = Find-Engine $Engine
 $out = Join-Path $Game 'Packaged'
 $new = Join-Path $Game 'PackagedNew'
 $dev = Join-Path $Game 'PackagedDev'
+if ($PackTo) {
+  if ($DesktopShipping -or $Swap -or -not ($NoSwap -or $Check)) { throw 'Use -PackTo with -Package -NoSwap or with -Check. Only PackagedNew can go onto the desktop.' }
+  if ((Split-Path $PackTo -Leaf) -notlike 'Packaged*') { throw '-PackTo needs a folder whose name starts with Packaged, because what is in it gets replaced.' }
+  $new = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($PackTo)
+}
 if ($DesktopShipping) {
   if (-not $Package -or $GameOnly -or $SkipCompile -or $Iterative -or $SingleFile -or $Check -or $Swap) {
     throw 'Use -Package -DesktopShipping for two full builds, with optional -NoSwap or -NoSpeed.'
@@ -139,6 +145,7 @@ if ($Package -or $Swap) {
   }
   $waiting = Read-Json (Join-Path $new 'version.json')
   if ($waiting.for_friends -or (Test-Path -LiteralPath "$new\Windows\WipeoutBuggy\Binaries\Win64\WipeoutBuggy.friends")) { throw 'A friends copy cannot replace the desktop.' }
+  if ($waiting.for_store -or (Test-Path -LiteralPath "$new\Windows\WipeoutBuggy\Binaries\Win64\WipeoutBuggy.store")) { throw 'A store copy cannot replace the desktop.' }
   if ($waiting.desktop_shipping) {
     $proof = Read-Json (Join-Path $new 'check.json')
     if (!$proof.passed -or !$proof.desktop_verified -or $proof.version -ne $waiting.version) { throw 'This Shipping build needs its matching desktop check.' }

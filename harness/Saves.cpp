@@ -43,6 +43,7 @@
 #include "Moments.h"
 #include "MovingWater.h"
 #include "Nonstop.h"
+#include "PhoneApp.h"
 #include "Profile.h"
 #include "PipeDreamShows.h"
 #include "RaceCartWheel.h"
@@ -1796,6 +1797,34 @@ namespace
 		for (FTunePage& Page : Q->Pages) for (FTuneLine& L : Page.Lines) if (const double* W = Want.Find(L.Key); W && L.Get && FMath::Abs(L.Get() - *W) > L.Tiny + 1e-6 * FMath::Abs(*W))
 			if (++Wrong <= 12) Bad += " " + ToUtf8(*L.Key.ToString()) + " (" + std::to_string(L.Get()) + " instead of " + std::to_string(*W) + ")";
 		Expect(Wrong == 0, std::to_string(Wrong) + " lines came back changed:" + Bad);
+	}
+
+	/** Playground jump records are saved as OnlyShown lines and must survive restart without being clamped to 0. */
+	static void TestTunePanelJumpRecordsSurviveRestart(const std::string& Repo)
+	{
+		const std::string File = TempDir("tp_records") + "/DrivingTune.json";
+		const auto Find = [](UTunePanel* Panel, FName Key) -> FTuneLine*
+		{
+			for (FTunePage& Page : Panel->Pages) for (FTuneLine& L : Page.Lines) if (L.Key == Key) return &L;
+			return nullptr;
+		};
+		UTunePanel* P = NewTunePanel(Repo, File);
+		FTuneLine* Len = Find(P, "RecordLength");
+		FTuneLine* Air = Find(P, "RecordAir");
+		Expect(Len && Len->Set && Len->Get && Air && Air->Set && Air->Get, "Playground record lines exist");
+		if (!Len || !Air) return;
+		Len->Set(64.5);
+		Air->Set(3.2);
+		P->Save();
+		Len->Set(0.0);
+		Air->Set(0.0);
+		P->Deinitialize();
+		UTunePanel* Q = NewTunePanel(Repo, File);
+		FTuneLine* Len2 = Find(Q, "RecordLength");
+		FTuneLine* Air2 = Find(Q, "RecordAir");
+		Expect(Len2 && FMath::IsNearlyEqual(Len2->Get(), 64.5, 0.1), "RecordLength survived restart");
+		Expect(Air2 && FMath::IsNearlyEqual(Air2->Get(), 3.2, 0.1), "RecordAir survived restart");
+		Q->Deinitialize();
 	}
 
 	/**
@@ -4031,6 +4060,23 @@ namespace
 		auto* Next = NewProfile(Repo, Dir);
 		Expect(Next->RaceTime(Other) == 64.f, "the other route keeps its own time");
 		Expect(Next->Points() == 302 && Next->HasWonRace(Race) && Next->Owns("Map", To) && ARaceDirector::BestOn(Record) == 98.f, "the race retries without going back to the menus");
+
+		// Practice from a report never touches the race that waits under Continue.
+		const FName Waits = Race == FName("SaltRush") ? FName("PipeDream") : FName("SaltRush");
+		FRaceResume::Get().Reset();
+		FRaceResume::Get().Keep(Waits);
+		PC->bWatchesWindow = true; PC->bRecordedRaceResume = false;
+		D->bFromMoment = true; D->Phase = ERacePhase::Race;
+		W->Step(.05f);
+		Expect(FRaceResume::Get().Pending() == Waits, "practice doesn't take the place of a waiting race");
+		D->Phase = ERacePhase::Done;
+		W->Step(.05f);
+		PC->PhoneSaves(); PC->ForgetResume();
+		Expect(FRaceResume::Get().Pending() == Waits, "the end of practice doesn't forget a waiting race");
+		D->bFromMoment = false; D->Phase = ERacePhase::Count; D->Clock = -5.f;
+		W->Step(.05f);
+		Expect(FRaceResume::Get().Pending() == Race, "a real race waits under Continue from its start");
+		FRaceResume::Get().Clear();
 	}
 
 
@@ -6249,6 +6295,56 @@ namespace
 #include "ContinueMinute.inl"
 #include "CheckpointWork.inl"
 #include "ExchangeRound.inl"
+
+	static void TestPhoneGoodApp(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("phone_good_app");
+		UProfile* P = NewProfile(Repo, Dir);
+		Expect(P != nullptr, "profile missing");
+
+		// 1. FRaceResume persists to Race.json, survives reload (Jetsam kill), clears cleanly, and respects StartFresh.
+		FRaceResume::Get().Reset();
+		Expect(FRaceResume::Get().Pending().IsNone(), "fresh profile should have no pending race");
+		FRaceResume::Get().Keep(FName("SaltRush"));
+		Expect(FRaceResume::Get().Pending() == FName("SaltRush"), "kept race missing in memory");
+		FRaceResume::Get().Reset();
+		Expect(FRaceResume::Get().Pending() == FName("SaltRush"), "kept race did not survive reload from Race.json");
+		FRaceResume::Get().Clear();
+		FRaceResume::Get().Reset();
+		Expect(FRaceResume::Get().Pending().IsNone(), "cleared race resurrected from backup");
+		FRaceResume::Get().Keep(FName("SaltRush"));
+		P->StartFresh();
+		FRaceResume::Get().Reset();
+		Expect(FRaceResume::Get().Pending().IsNone(), "StartFresh did not clear pending race");
+
+		// 2. Other-app music ducks game music cleanly to 0 while leaving effects untouched.
+		FPhoneApp::bPretendOtherMusic = false;
+		Expect(FPhoneApp::MusicScale() == 1.f, "music scale should be 1 normally");
+		FPhoneApp::bPretendOtherMusic = true;
+		Expect(FPhoneApp::MusicScale() == 0.f && FPhoneApp::IsOtherMusicPlaying(), "other-app music should mute game music");
+		FPhoneApp::bPretendOtherMusic = false;
+		Expect(FPhoneApp::MusicScale() == 1.f, "music scale should return to 1");
+
+		// 3. Low-memory warning proactively invokes save hook and increments warning counter.
+		bool bSaved = false;
+		const int32 WarnBefore = FPhoneApp::MemoryWarningCount();
+		FPhoneApp::SetSaveHook([&bSaved] { bSaved = true; });
+		FPhoneApp::HandleMemoryWarning(nullptr);
+		FPhoneApp::SetSaveHook(nullptr);
+		Expect(bSaved && FPhoneApp::MemoryWarningCount() == WarnBefore + 1, "memory warning did not save and record warning");
+
+		// 4. Orientation flip epoch advances and PS5 pretend toggle switches pad state & PlayStation style.
+		const int32 OrientBefore = FPhoneApp::OrientationEpoch();
+		FPhoneApp::NoteOrientationChanged();
+		Expect(FPhoneApp::OrientationEpoch() == OrientBefore + 1, "orientation epoch did not advance");
+		FPhoneApp::PretendPad = 1;
+		FPhoneApp::SyncPadStyle();
+		Expect(FPhoneApp::HasPad() && FGameSettings::ActiveStyle == EPadStyle::PlayStation, "PS5 pretend did not set pad & PlayStation style");
+		Expect(!FGameSettings::HiddenOnPhone("vib"), "Vibration row shows on phone when a controller is connected");
+		FPhoneApp::PretendPad = 0;
+		Expect(!FPhoneApp::HasPad() && FGameSettings::HiddenOnPhone("vib"), "pad disconnect pretend clears HasPad and hides Vibration row");
+		FPhoneApp::PretendPad = -1;
+	}
 }
 
 int TestSaves(const std::string& Repo, const std::string& Maps, const std::string& OnlyCase)
@@ -6396,6 +6492,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "healthy_large_round_loads_whole", true, TestHealthyLargeRoundLoadsWhole },
 		{ "tunepanel_reset_is_exact", false, TestTunePanelResetIsExact },
 		{ "tunepanel_every_line_comes_back", false, TestTunePanelEveryLineComesBack },
+		{ "tunepanel_jump_records_survive_restart", false, TestTunePanelJumpRecordsSurviveRestart },
 		{ "tunepanel_game_first_on_two_pages", false, TestTunePanelGameFirstOnTwoPages },
 		{ "tunepanel_groups_keep_everything", false, TestTunePanelGroupsKeepEverything },
 		{ "robot_round_plays_without_cheats", true, TestRobotRoundPlaysWithoutCheats },
@@ -6503,6 +6600,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "random_building_more", true, [](const std::string&) { const char *Many = std::getenv("HARNESS_BUILDING_SEEDS"), *From = std::getenv("HARNESS_BUILDING_FROM"); const int32 First = From ? std::atoi(From) : 100; for (int32 i = 0; Many && i < std::atoi(Many) && Failures.empty(); ++i) for (const char* Map : { "Coast", "Redwater", "Dam", "Airport", "Corn", "Moon", "Ship", "Ski" }) if (Failures.empty() && fs::exists(MapsFolder + "/" + Map + ".bin")) PlayRandomBuilding(Map, First + i); } },
 		{ "continue_towers_multiwave_exact_match", true, TestContinueTowersMultiWaveExactMatch },
 		{ "start_fresh_clears_pending_times_and_waiting_round", true, TestStartFreshClearsPendingTimesAndWaitingRound },
+		{ "phone_good_app", false, TestPhoneGoodApp },
 	};
 
 	int32 Passed = 0, Failed = 0, Skipped = 0, Elsewhere = 0;

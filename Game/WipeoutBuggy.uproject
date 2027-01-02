@@ -2,7 +2,7 @@
 	"FileVersion": 3,
 	"EngineAssociation": "5.9",
 	"Category": "",
-	"Description": "Megabonk in a buggy, with towers you build around the map.",
+	"Description": "Drive a ridiculous buggy through crowds of surfers and build towers to save your water tank.",
 	"Modules": [
 		{
 			"Name": "WipeoutBuggy",
@@ -11,6 +11,10 @@
 		}
 	],
 	"Plugins": [
+		{
+			"Name": "WildPicture",
+			"Enabled": true
+		},
 		{
 			"Name": "EnhancedInput",
 			"Enabled": true
@@ -21,7 +25,10 @@
 		},
 		{
 			"Name": "XInputDevice",
-			"Enabled": true
+			"Enabled": true,
+			"SupportedTargetPlatforms": [
+				"Win64"
+			]
 		},
 		{
 			"Name": "PythonScriptPlugin",
@@ -117,6 +124,11 @@
 		{
 			"Name": "DerivedDataBuildController",
 			"Enabled": true,
+			"SupportedTargetPlatforms": [
+				"Win64",
+				"Mac",
+				"Linux"
+			],
 			"TargetDenyList": [
 				"Game"
 			]
@@ -180,6 +192,12 @@
 		{
 			"Name": "Interchange",
 			"Enabled": true,
+			"SupportedTargetPlatforms": [
+				"Win64",
+				"Linux",
+				"Mac",
+				"Android"
+			],
 			"TargetDenyList": [
 				"Game"
 			]
@@ -194,6 +212,11 @@
 		{
 			"Name": "InterchangeEditor",
 			"Enabled": true,
+			"SupportedTargetPlatforms": [
+				"Win64",
+				"Linux",
+				"Mac"
+			],
 			"TargetDenyList": [
 				"Game"
 			]

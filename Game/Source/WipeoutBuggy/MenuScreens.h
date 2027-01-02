@@ -2,13 +2,19 @@
 
 #include "CoreMinimal.h"
 #include "Challenges.h"
+#include "Fingers.h"
+#include "PhoneHeat.h"
+#include "WorldOff.h"
 #include "Components/AudioComponent.h"
 #include "GameSettings.h"
+#include "FingerSettings.h"
 #include "Profile.h"
 #include "Settle.h"
 #include "SignKit.h"
 #include "TitleCar.h"
 #include "UObject/StrongObjectPtr.h"
+#include "Input/Events.h"
+#include "InputCoreTypes.h"
 #include "Widgets/SLeafWidget.h"
 
 class ARoundController;
@@ -60,13 +66,21 @@ public:
 	bool IsOpen() const { return Page != EMenu::None; }
 	/** Full pictures: the world behind them isn't drawn at all. */
 	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || IsPrep() || ((Page == EMenu::Settings || Page == EMenu::Book) && From != EMenu::Pause && From != EMenu::None); }
+	/** The phone's picture page during a round: the round stands still beside it, and every change has to show there at once. */
+	bool ShowsPicture() const { return Page == EMenu::Settings && Thumb.ShowsPicture(); }
+	/** True while the loading/settle cover or arrival transition is still up. */
+	bool IsSettling() const { return Settle.IsUp() || bArriving; }
+	/** True when the most recent completed round was a win. */
+	bool WonLast() const { return Last.bWon; }
 	EMenu Current() const { return Page; }
 
 	bool Press(const FKey& Key, bool bRepeat = false);
 	void Step(FVector2f Direction);
 	void MouseMoved(FVector2f ScreenPixels);
 	void Click();
-	void MouseUp() { bDragging = false; }
+	void MouseUp() { bDragging = bFinger = bFingerMoved = false; Thumb.LetGo(); }
+	/** A finger, in pixels of the viewport. A tap selects and presses in one go, and what is longer than the page moves along. */
+	void Finger(ETouchType::Type Type, FVector2f Pixels);
 
 	void Open(EMenu To);
 	/** Esc or the Menu button while driving or building, a lost gamepad, or another window in front. */
@@ -99,16 +113,26 @@ public:
 	void TakeRace();
 	/** The key for it. It is one that does nothing else while driving. */
 	static FKey RaceKey(bool bPad);
-	/** The saved round, see MenuContinue.cpp. */
+	/** The saved round or interrupted race, see MenuContinue.cpp. */
+	bool HasContinue() const;
 	void Continue();
+	/** A call, another app, or the phone goes to sleep: pauses immediately and saves before iOS can suspend/kill. */
+	void PhoneLeaves(bool bGone);
+	/** An iOS memory warning while still in the foreground: flushes saves without pausing gameplay or dropping touches. */
+	void PhoneSaves();
 	void SaveAndLeave(FName ToRace = NAME_None);
 	bool CanWait() const;
 	/** Everything that can be merged, leveled, built or bought. Which of its pages, or -1 for the usual one. */
 	void OpenBook(int32 Part = -1);
+	/** The question about flashing lights was answered on this computer. */
+	static constexpr const TCHAR* FlashHint = TEXT("Flashes");
+	/** F1 and its own test: it comes even where a robot plays. */
+	static inline bool bFlashesAnyway = false;
 
 private:
 	friend class AMenuTest;
 	friend class ARaceTest;
+	friend class FFingerSettingsTest;
 	friend struct FUpgradeBook;
 	struct FAsk
 	{
@@ -124,6 +148,45 @@ private:
 		/** Neither button is a no: Esc and B put the question away and decide nothing. */
 		bool bEscCloses = false;
 	};
+
+	// ---- the phone, in MenuPhone.cpp. Each page is painted on a smaller sheet there, so everything on it is bigger.
+	void PhoneSheet(float High, float Least);
+	/** For a page, or for what lies over it. */
+	void PhoneSheetFor(bool bTop);
+	Sign::FPainter PhonePainter(const Sign::FPainter& Whole) const;
+	void PhoneTitle(Sign::FPainter& P);
+	void PhoneMap(Sign::FPainter& P);
+	void PhoneTowers(Sign::FPainter& P);
+	void PhoneRide(Sign::FPainter& P);
+	FString StarsSay();
+	/** How many there are on the pages. For tests. */
+	static int32 DriverCount();
+	static int32 CarCount();
+	static int32 MapCount();
+	void PhoneCarries(Sign::FPainter& P, FVector2f At, float Wide, FName Star = NAME_None);
+	void PhoneGarage(Sign::FPainter& P);
+	/** The end of a round: what happened on the left, and on the right big buttons for what comes next. */
+	void PhoneResult(Sign::FPainter& P);
+	/** Tells FWorldOff whether the current menu or chest overlay covers the 3D world. */
+	void CoverWorld();
+	/** True while something on the open menu page is animating or a finger is touching it. */
+	bool Moves() const;
+	/** A list goes on past the edge: a button with an arrow that says so, and moves it. Way: 0 right, 1 down, 2 left, 3 up. Strip: from where and how wide it has a dark strip for itself, so it never lies on something to tap. */
+	void PhoneMore(Sign::FPainter& P, FName Id, FVector2f At, FVector2f Size, int32 Way, float& Scroll, float By, FVector2f Strip = FVector2f::ZeroVector);
+	FDelegateHandle Deactivates, Leaves;
+	/** While this is set, planks stand in a grid of two columns, wherever the page wanted them. */
+	struct FGrid { FVector2f At; float Wide, High, Big; int32 Cell = 0; };
+	TOptional<FGrid> Grid;
+	FVector2f Whole = FVector2f(1920, 1080), FingerAt = FVector2f::ZeroVector, FingerWas = FVector2f::ZeroVector;
+	/** Around the page, in units of the whole screen. */
+	FMargin Around = FMargin(0.f);
+	bool bFinger = false, bFingerMoved = false;
+	/** What had the ring before the finger came down. Scrolling gives it back. */
+	FName FingerFocus;
+	/** How far the cards of the map page are pushed to the left. */
+	float MapScroll = 0.f;
+	/** The same for the book of upgrades, upwards. */
+	float RowScroll = 0.f;
 
 	// ---- pieces
 	void Add(FName Id, FVector2f At, FVector2f Size, TFunction<void()> Act, bool bNoDuck = false, float Perch = .5f);
@@ -159,6 +222,8 @@ private:
 	void Play();
 	void DriveOff();
 	void OfferTutorial();
+	/** Once on every computer, before anything else on the title: the game flashes, and there is a calmer way to play it. */
+	void WarnOfFlashes();
 	const TCHAR* TitleVehicle() const;
 	void DriverBadge(Sign::FPainter& P);
 	bool IsNew() const;
@@ -346,6 +411,9 @@ private:
 	// settings
 	int32 Tabs = 0;
 	FName SettingsBy = "Settings";
+	/** The same pages for fingers, which a race shows as well. */
+	FFingerSettings Thumb{ Spots, Tabs };
+	bool HasThumb() const { return Page == EMenu::Settings && Fingers::Used(); }
 	bool bDragging = false, bListening = false;
 	int32 ListenDevice = 0;
 	EButtonGroup ButtonGroup = EButtonGroup::Drive;

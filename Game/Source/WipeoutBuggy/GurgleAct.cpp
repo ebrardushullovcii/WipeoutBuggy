@@ -48,30 +48,34 @@ public:
 
 	virtual void Think(float Dt, TArray<FSurfer*>& InRange) override
 	{
-		TArray<FSurfer*> Ground = InRange.FilterByPredicate([this](const FSurfer* S) { return !S->bDead && !C->InAir(*S); });
-		const bool bNow = FGurgle::bNow && Ground.Num();
+		static const FName K_Interval("Interval"), K_MaelstromEvery("MaelstromEvery"), K_GulpEvery("GulpEvery"), K_RoyalEvery("RoyalEvery");
+		static const FName K_Big("big"), K_Gulp("gulp"), K_Royal("royal"), K_Hmpf("hmpf");
+		GroundScratch.Reset();
+		for (FSurfer* S : InRange) if (!S->bDead && !C->InAir(*S)) GroundScratch.Add(S);
+		const bool bNow = FGurgle::bNow && GroundScratch.Num();
 		if (bNow) { FGurgle::bNow = false; T.Cooldown = 0.f; }
-		bAim = Ground.Num() > 0;
-		if (const FSurfer* S = bAim ? T.First(Ground) : nullptr) AimAt = S->Pos;
+		bAim = GroundScratch.Num() > 0;
+		if (const FSurfer* S = bAim ? T.First(GroundScratch) : nullptr) AimAt = S->Pos;
 
 		// ---- a flush: the whirlpools open a moment after he pulls the chain
-		if (T.Cooldown <= 0.f && Ground.Num())
+		if (T.Cooldown <= 0.f && GroundScratch.Num())
 		{
-			T.Cooldown = T.Stat("Interval", 5.f);
+			T.Cooldown = T.Stat(K_Interval, 5.f);
 			OpenIn = Opens;
 			Do("Flush", 1);
 			R.Noise("GurgleFlush", Head());
 		}
 		if (OpenIn > 0.f && (OpenIn -= Dt) <= 0.f) OpenPools();
-		if (T.Stat("MaelstromEvery") > 0.f && Ground.Num() > 6 && (T.Every("big", T.Stat("MaelstromEvery") / T.Rate) || bNow)) OpenMaelstrom();
+		if (T.Stat(K_MaelstromEvery) > 0.f && GroundScratch.Num() > 6 && (T.Every(K_Big, T.Stat(K_MaelstromEvery) / T.Rate) || bNow)) OpenMaelstrom();
 
 		// ---- the ones he takes personally
-		if (T.Stat("GulpEvery") > 0.f && Prey == INDEX_NONE)
+		if (T.Stat(K_GulpEvery) > 0.f && Prey == INDEX_NONE)
 		{
-			TArray<FSurfer*> Food = InRange.FilterByPredicate([](const FSurfer* S) { return !S->bDead && !S->Info->bBoss; });
-			if (Food.Num() && (T.Every("gulp", T.Stat("GulpEvery") / T.Rate) || bNow)) if (FSurfer* S = T.Strongest(Food)) StartGulp(*S);
+			FoodScratch.Reset();
+			for (FSurfer* S : InRange) if (!S->bDead && !S->Info->bBoss) FoodScratch.Add(S);
+			if (FoodScratch.Num() && (T.Every(K_Gulp, T.Stat(K_GulpEvery) / T.Rate) || bNow)) if (FSurfer* S = T.Strongest(FoodScratch)) StartGulp(*S);
 		}
-		if (T.Stat("RoyalEvery") > 0.f && !bRoyal)
+		if (T.Stat(K_RoyalEvery) > 0.f && !bRoyal)
 		{
 			// RoyalFlushRest in the rules table: a boss who went down the drain is safe from every whirlpool for that long.
 			// Without it one Royal Flush keeps him from the tank for good, because it sends him further back than he walks until the next one.
@@ -79,8 +83,13 @@ public:
 			const auto Rested = [RightNow](const FSurfer* S) { return !S->Info->bBoss || RightNow >= S->FlushRest; };
 			FSurfer* Guest = nullptr;
 			for (FSurfer* S : InRange) if (!S->bDead && S->Info->bBoss && Rested(S)) Guest = S;
-			if (!Guest) Guest = T.Strongest(InRange.FilterByPredicate(Rested));
-			if (Guest && (T.Every("royal", T.Stat("RoyalEvery") / T.Rate) || bNow))
+			if (!Guest)
+			{
+				RestedScratch.Reset();
+				for (FSurfer* S : InRange) if (Rested(S)) RestedScratch.Add(S);
+				Guest = T.Strongest(RestedScratch);
+			}
+			if (Guest && (T.Every(K_Royal, T.Stat(K_RoyalEvery) / T.Rate) || bNow))
 			{
 				bRoyal = true; bGone = false; RoyalTime = 0.f; RoyalId = Guest->Id;
 				Do("RoyalFlush", 3);
@@ -93,7 +102,7 @@ public:
 		RunDrains(Dt);
 
 		// Nobody hits an antique without consequences.
-		if (T.Health < WasHealth - 0.01f && T.Every("hmpf", 6.f)) { Do("Offended", 0); R.Noise("GurgleOffended", Head()); }
+		if (T.Health < WasHealth - 0.01f && T.Every(K_Hmpf, 6.f)) { Do("Offended", 0); R.Noise("GurgleOffended", Head()); }
 		WasHealth = T.Health;
 	}
 
@@ -166,8 +175,8 @@ private:
 
 	FSurfer* Find(int32 Id) const { return C->Find(Id); }
 	FVector Head() const { return T.GetActorLocation() + FVector(0, 0, 900); }
-	/** From tier 3 of the spin cycle on there are two of them. */
-	FVector Mouth() const { return A >= 3 ? Spot(bRight ? "C3_Tongue_R" : "C3_Tongue_L") : B >= 3 ? Spot("P3_Grid") : Spot("GU_Tongue"); }
+	/** From tier 3 of the spin cycle on there are two of them. Uses static rest pose so prey S->Pos never depends on visual animation throttling. */
+	FVector Mouth() const { return A >= 3 ? RestSpot(bRight ? "C3_Tongue_R" : "C3_Tongue_L") : B >= 3 ? RestSpot("P3_Grid") : RestSpot("GU_Tongue"); }
 
 	/** Starts a move of his whole body, unless he is busy with something grander. */
 	void Do(FName Move, int32 Rank)
@@ -271,7 +280,16 @@ private:
 		for (int32 w = 0; w < Whirls.Num(); ++w)
 		{
 			FWhirl& W = Whirls[w];
-			if (!W.bOn || W.bCloses) continue;
+			if (!W.bOn) continue;
+			if (W.bCloses)
+			{
+				if (Now >= W.Until + 1.2)
+				{
+					for (int32 i = 0; i < 3; ++i) if (UStaticMeshComponent* M = W.Parts[i]) M->SetVisibility(false);
+					W.bOn = false;
+				}
+				continue;
+			}
 			if (Now >= W.Until) { Close(W); continue; }
 			if (W.bLooks) continue;
 			W.bStirred = Stir > 0.f && Car && Car->GetState().bDrifting && FVector::Dist2D(Car->GetActorLocation(), W.At) < Reach;
@@ -540,6 +558,7 @@ private:
 	TArray<FWhirl> Whirls;
 	TArray<FDrain> Drains;
 	TArray<FGeyser> Geysers;
+	TArray<FSurfer*> GroundScratch, FoodScratch, RestedScratch;
 	/** What his body does now, what it did just before, and what comes after. */
 	FName Body, Was;
 	TArray<FName> Next;

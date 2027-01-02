@@ -349,7 +349,13 @@ void FMergedAct::Settle()
 			if (!Name.Contains(TEXT("_Col_"))) continue;
 			if (!bRamp) { Tower->SetSolid(FName(*Name), false); continue; }
 			const FTransform To(Tower->GetActorRotation(), Tower->GetActorLocation(), FVector(Merge.Ramp));
-			if (!M->GetComponentTransform().Equals(To, 0.01)) M->SetWorldTransform(To, false, nullptr, ETeleportType::TeleportPhysics);
+			if (!M->GetComponentTransform().Equals(To, 0.01))
+			{
+				const bool bWasStatic = M->Mobility == EComponentMobility::Static;
+				if (bWasStatic) M->SetMobility(EComponentMobility::Movable);
+				M->SetWorldTransform(To, false, nullptr, ETeleportType::TeleportPhysics);
+				if (bWasStatic) M->SetMobility(EComponentMobility::Static);
+			}
 			// The model has the plain ramp, whatever she had before. Coaches' heads never stop the car.
 			if (Name == TEXT("KK_Col_Ramp")) Tower->SetSolid("KK_Col_Ramp", true);
 			else if (Name == TEXT("S1_Col_Ramp") || (Merge.Ramp > 1.f && Name == TEXT("KK_Col_Body"))) Tower->SetSolid(FName(*Name), false);
@@ -375,7 +381,13 @@ void FMergedAct::End()
 		if (!Tower || Tower->IsActorBeingDestroyed()) continue;
 		Tower->SetActorTransform(Home[i], false, nullptr, ETeleportType::TeleportPhysics);
 		TInlineComponentArray<UStaticMeshComponent*> Meshes(Tower);
-		for (UStaticMeshComponent* M : Meshes) if (M->GetStaticMesh() && M->GetStaticMesh()->GetName().Contains(TEXT("_Col_"))) M->SetWorldTransform(FTransform(Home[i].GetRotation(), Home[i].GetLocation()), false, nullptr, ETeleportType::TeleportPhysics);
+		for (UStaticMeshComponent* M : Meshes) if (M->GetStaticMesh() && M->GetStaticMesh()->GetName().Contains(TEXT("_Col_")))
+		{
+			const bool bWasStatic = M->Mobility == EComponentMobility::Static;
+			if (bWasStatic) M->SetMobility(EComponentMobility::Movable);
+			M->SetWorldTransform(FTransform(Home[i].GetRotation(), Home[i].GetLocation()), false, nullptr, ETeleportType::TeleportPhysics);
+			if (bWasStatic) M->SetMobility(EComponentMobility::Static);
+		}
 		const FIntPoint Look = AEndless::LookOf(&R, *Tower); // there are no shapes for two long paths
 		Tower->ShowTiers(Look.X, Look.Y);
 	}
@@ -468,9 +480,9 @@ bool FMergedAct::Way(FVector& Start, FVector& Heading) const
 
 // ---------------------------------------------------------------- the attack
 
-TArray<FSurfer*> FMergedAct::Targets()
+const TArray<FSurfer*>& FMergedAct::FillTargets()
 {
-	TArray<FSurfer*> Out;
+	TargetScratch.Reset();
 	if (Merge.bWholeRoad)
 	{
 		if (AttackAt < 0.f)
@@ -479,22 +491,29 @@ TArray<FSurfer*> FMergedAct::Targets()
 			Road = T.BusiestRoad(RoadWithin);
 			RoadAt = R.Map().Roads[Road].Closest(Flat());
 		}
-		if (T.Site->Near[Road].X > RoadWithin) return Out;
+		if (T.Site->Near[Road].X > RoadWithin) return TargetScratch;
 		// Everybody on that road, and whoever walks past close by without one.
-		for (FSurfer& S : C->Surfers) if (ACrowd::IsFoe(S) && (C->IsOffRoad(S) ? FVector2f::Distance(S.Flat(), Flat()) < CloseBy * 100.f : S.Road == Road)) Out.Add(&S);
+		for (FSurfer& S : C->Surfers) if (ACrowd::IsFoe(S) && (C->IsOffRoad(S) ? FVector2f::Distance(S.Flat(), Flat()) < CloseBy * 100.f : S.Road == Road)) TargetScratch.Add(&S);
 	}
-	else if (Merge.bOnlyWet) { for (FSurfer& S : C->Surfers) if (ACrowd::IsFoe(S) && C->Clock() < S.WetUntil) Out.Add(&S); }
-	else Out = C->Gather(Flat(), Merge.Radius * T.Reach);
+	else if (Merge.bOnlyWet) { for (FSurfer& S : C->Surfers) if (ACrowd::IsFoe(S) && C->Clock() < S.WetUntil) TargetScratch.Add(&S); }
+	else C->Gather(Flat(), Merge.Radius * T.Reach, TargetScratch);
 	// Whoever is hidden or rides on the car
-	Out.RemoveAll([this](const FSurfer* S) { return C->Special.Hides(*S); });
-	return Out;
+	int32 Write = 0;
+	for (FSurfer* S : TargetScratch) if (!C->Special.Hides(*S)) TargetScratch[Write++] = S;
+	TargetScratch.SetNum(Write, EAllowShrinking::No);
+	return TargetScratch;
+}
+
+TArray<FSurfer*> FMergedAct::Targets()
+{
+	return FillTargets();
 }
 
 void FMergedAct::Attack()
 {
 	if (T.IsKnockedOut()) return;
 	DropRiders();
-	const TArray<FSurfer*> Them = Targets();
+	const TArray<FSurfer*>& Them = FillTargets();
 	++Attacks;
 	AttackAt = 0.f; bFlushed = false; bAimFree = true;
 	T.Cooldown = Merge.Every * FMerged::Pause / 100.f;
@@ -531,7 +550,7 @@ void FMergedAct::Think(float Dt, TArray<FSurfer*>& InRange)
 		{
 			bFlushed = true;
 			if (Attraction) { C->StopAttracting(Attraction); Attraction = 0; }
-			Blow(Targets());
+			Blow(FillTargets());
 		}
 		Step(Before, AttackAt, Dt);
 		MoveRides(AttackAt, Dt);
@@ -540,7 +559,7 @@ void FMergedAct::Think(float Dt, TArray<FSurfer*>& InRange)
 	else if (T.Cooldown <= 0.f)
 	{
 		// A boss is worth it even when it comes alone.
-		const TArray<FSurfer*> Them = Targets();
+		const TArray<FSurfer*>& Them = FillTargets();
 		if (Them.Num() >= FMerged::Least || Them.ContainsByPredicate([](const FSurfer* S) { return S->Info->bBoss; })) Attack();
 		else T.Cooldown = 0.25f; // look again soon
 	}
@@ -751,10 +770,12 @@ void FMergedAct::Enchant(const TArray<FSurfer*>& Them, const FVector& By, float 
 	for (FSurfer* S : Them)
 	{
 		// Whoever is busy with one of its own two towers turns around.
-		const FAttraction* Busy = C->Attraction(S->Lure);
+		const int32 OldLure = S->Lure;
+		const bool bWasThere = S->bLureThere;
+		const FAttraction* Busy = C->Attraction(OldLure);
 		const ATowerActor* With = Busy ? R.Tower(Busy->Tower) : nullptr;
 		if (With && HasPart(*With)) { S->Lure = 0; S->bLureThere = false; }
-		C->Lure(*S, Attraction);
+		if (!C->Lure(*S, Attraction) && With && HasPart(*With)) { S->Lure = OldLure; S->bLureThere = bWasThere; }
 	}
 }
 

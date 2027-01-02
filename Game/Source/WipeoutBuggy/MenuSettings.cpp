@@ -1,7 +1,10 @@
 // The settings screen, for the title and the pause menu. See MenuScreens.h, and GameSettings.h for the rows.
 #include "MenuScreens.h"
+#include "PhoneHeat.h"
+#include "Fingers.h"
 #include "SettingsDiagram.h"
 #include "ControlsPage.h"
+#include "LegacyPad.h"
 #include "Engine/Engine.h"
 #include "GameFramework/GameUserSettings.h"
 #include "RoundController.h"
@@ -22,7 +25,7 @@ namespace
 	}
 }
 
-const TCHAR* SMenuScreens::PageName() const { return Names[Tabs]; }
+const TCHAR* SMenuScreens::PageName() const { return Tabs == 2 && Fingers::Used() ? TEXT("Touch") : Names[Tabs]; }
 
 const FSettingRow* SMenuScreens::RowHere() const
 {
@@ -37,13 +40,16 @@ void SMenuScreens::OpenSettings(int32 Tab, FName By)
 	const EMenu Was = Page;
 	Open(EMenu::Settings);
 	From = Was;
-	Tabs = Tab; SettingsBy = By;
-	Spots.Focus(NAME_None);
+	SettingsBy = By;
+	Thumb.Host = { [this] { return Owner.IsValid() ? Owner->GetWorld() : nullptr; }, [this] { return Owner.IsValid() ? Owner->Thumbs() : nullptr; }, [this] { LeaveSettings(); }, [this](const TCHAR* Name, int32 Versions) { Sound(Name, Versions); },
+		[this] { return Page == EMenu::Settings && !CoversWorld(); }, [this](FPainter& P) { if (From == EMenu::Title) Backdrop(P, TEXT("title"), true, .45f); return From == EMenu::Title; }, nullptr };
+	Thumb.Open(Tab);
 }
 
 void SMenuScreens::TurnSettings(int32 Tab)
 {
 	Tabs = Tab;
+	Thumb.Rewind();
 	bDragging = false;
 	Sliders.Reset(); Arrows.Reset();
 	Spots.ForgetButtons();
@@ -244,7 +250,7 @@ void SMenuScreens::Preview(FPainter& P, const FSettingRow* Row)
 	const FName Key = Row ? Row->Key : NAME_None;
 	const FString Title = Tabs == 2 ? FString(FGameSettings::NameOf((EAct)Act)) : Row ? FString(Row->Label) : FString();
 	const FString What = Tabs == 2 ? FString(TEXT("Pick a button, then press the new one. Choose + to add a shortcut.")) : Row ? FString(Row->What) : FString();
-	const FString Note = Tabs == 2 ? ControlsPage::Note((EAct)Act,Device) : Key == "dead" ? TEXT("Let go of the left stick to test it.") : TEXT("");
+	const FString Note = Tabs == 2 ? ControlsPage::Note((EAct)Act,Device) : Key == "dead" ? TEXT("Let go of the left stick to test it.") : Key == "vib" && LegacyPad::NeedsCableForRumble() ? TEXT("Rumble works with the cable.") : TEXT("");
 	// There is room for two lines. With more the sign gets longer, so its frame never runs through them.
 	const float More = FMath::Max(LineCount(What, 684, Font(EFont::Bold, 31)) - 2, 0) * 31.f * 1.24f;
 	P.Plate(EPlate::Navy, At, { 744, (Note.IsEmpty() ? 612.f : 742.f) + More });
@@ -360,9 +366,11 @@ void SMenuScreens::Settings(FPainter& P)
 	{
 		const FSettingPage& Rows = S.Pages()[Tabs > 2 ? Tabs - 1 : Tabs];
 		if (!Here || !Rows.Rows.ContainsByPredicate([&](const FSettingRow& R) { return &R == Here; })) Here = &Rows.Rows[0];
-		for (int32 i = 0; i < Rows.Rows.Num(); ++i)
+		for (int32 k = 0, i = -1; k < Rows.Rows.Num(); ++k)
 		{
-			const FSettingRow& R = Rows.Rows[i];
+			const FSettingRow& R = Rows.Rows[k];
+			if (FGameSettings::IsPhonePicture(R.Key)) continue; // with a gamepad on a phone: the presets are here, the single things on the page for fingers
+			++i;
 			const FName Id = RowId(R.Key);
 			const FVector2f A = L + FVector2f(28, 32 + i * 78), Row(964, 72);
 			const bool bOn = On(Id);

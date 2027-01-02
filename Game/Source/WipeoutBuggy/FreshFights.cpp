@@ -295,7 +295,7 @@ bool FFreshBosses::Lobster(FSurfer& S, FMind& M, float Dt)
 	{
 		Settle(S, Dt);
 		if (Frame(M, 12.f) || Frame(M, 24.f) || Frame(M, 36.f)) Round->Noise("ThermidorBell", S.Pos);
-		if (Frame(M, 45.f)) { WaitersDue = FMath::RoundToInt(N(TEXT("Waiters"), 6.f)); WaitersTo = S.Id; }
+		if (Frame(M, 45.f)) WaitersDue.Add({ S.Id, FMath::RoundToInt(N(TEXT("Waiters"), 6.f)) });
 		if (M.Time >= 59.f * Art30) Over(S, M);
 		return true;
 	}
@@ -311,42 +311,49 @@ bool FFreshBosses::Lobster(FSurfer& S, FMind& M, float Dt)
 
 void FFreshBosses::RunWaiters()
 {
-	if (Round->IsOver()) { WaitersDue = 0; return; }
-	if (WaitersDue <= 0) return;
-	const FSurfer* Him = ById(WaitersTo);
-	const int32 Count = WaitersDue, Lord = WaitersTo;
-	WaitersDue = 0;
-	if (!Him || Him->bDead) return;
-	// Adding surfers moves the list, so everything about him is taken down first.
-	const FVector2f At = Him->Flat();
-	const float Z = Him->Pos.Z, Along = Him->Along, Health = HealthForOthers(*Him), Hits = Him->Hits, Heals = Num(EFreshBoss::Lobster, TEXT("WaiterHeals"), .01f);
-	const int32 Road = Him->Road;
-	Crowd->StopAttracting(WaitersCall);
-	FAttraction A;
-	A.Kind = "Waiter"; A.At = FVector(At.X, At.Y, Z); A.bPulls = false; A.Holds = 99; A.Ring = 4.5f; A.Speed = 1.5f; A.Stay = .2f; A.Rest = 0.f; A.Walk = 20.f; A.Seconds = 21.f;
-	A.Where = [this, Lord] { const FSurfer* H = ById(Lord); return H ? H->Pos : FVector::ZeroVector; };
-	A.Arrives = [this, Lord, Heals](FSurfer& W)
+	if (Round->IsOver()) { WaitersDue.Reset(); return; }
+	if (WaitersDue.IsEmpty()) return;
+	const TArray<FWaiterOrder> Orders = MoveTemp(WaitersDue);
+	WaitersDue.Reset();
+	for (const FWaiterOrder& Order : Orders)
 	{
-		if (FSurfer* H = ById(Lord); H && !H->bDead)
+		if (Order.Count <= 0) continue;
+		const FSurfer* Him = ById(Order.BossId);
+		const int32 Count = Order.Count, Lord = Order.BossId;
+		if (!Him || Him->bDead) continue;
+		// Adding surfers moves the list, so everything about him is taken down first.
+		const FVector2f At = Him->Flat();
+		const float Z = Him->Pos.Z, Along = Him->Along, Health = HealthForOthers(*Him), Hits = Him->Hits, Heals = Num(EFreshBoss::Lobster, TEXT("WaiterHeals"), .01f);
+		const int32 Road = Him->Road;
+		for (int32 i = WaiterCalls.Num() - 1; i >= 0; --i)
+			if (WaiterCalls[i].BossId == Lord) { Crowd->StopAttracting(WaiterCalls[i].Call); WaiterCalls.RemoveAtSwap(i); }
+		FAttraction A;
+		A.Kind = "Waiter"; A.At = FVector(At.X, At.Y, Z); A.bPulls = false; A.Holds = 99; A.Ring = 4.5f; A.Speed = 1.5f; A.Stay = .2f; A.Rest = 0.f; A.Walk = 20.f; A.Seconds = 21.f;
+		A.Where = [this, Lord] { const FSurfer* H = ById(Lord); return H ? H->Pos : FVector::ZeroVector; };
+		A.Arrives = [this, Lord, Heals](FSurfer& W)
 		{
-			// Never back over the two thirds or the third he is already below.
-			const FMind* Mind = Find(*H);
-			const float Most = H->MaxHealth * (Mind && Mind->Stage == 2 ? .33f : .66f);
-			if (H->Health < Most) H->Health = FMath::Min(H->Health + H->MaxHealth * Heals, Most);
-			Round->Fx()->Ring(H->Pos + FVector(0, 0, 60), 600.f, FLinearColor(.2f, 1.f, .4f), .5f);
-			Round->Noise("ThermidorBell", H->Pos, .5f, 1.4f);
+			if (FSurfer* H = ById(Lord); H && !H->bDead)
+			{
+				// Never back over the two thirds or the third he is already below.
+				const FMind* Mind = Find(*H);
+				const float Most = H->MaxHealth * (Mind && Mind->Stage == 2 ? .33f : .66f);
+				if (H->Health < Most) H->Health = FMath::Min(H->Health + H->MaxHealth * Heals, Most);
+				Round->Fx()->Ring(H->Pos + FVector(0, 0, 60), 600.f, FLinearColor(.2f, 1.f, .4f), .5f);
+				Round->Noise("ThermidorBell", H->Pos, .5f, 1.4f);
+			}
+			Crowd->Leave(W, .3f);
+		};
+		const int32 Call = Crowd->Attract(MoveTemp(A));
+		WaiterCalls.Add({ Lord, Call });
+		for (int32 i = 0; i < Count; ++i)
+		{
+			const float Turn = (i + .5f) / Count * 2.f * PI;
+			FVector2f P = At + FVector2f(FMath::Cos(Turn), FMath::Sin(Turn)) * 2600.f;
+			if (!Crowd->Grid.CanWalk(P)) P = At + (P - At) * .5f;
+			FSurfer& W = Crowd->Spawn("Surfer", Road, Along, 0.f, Health, Hits);
+			W.Pos = W.Was = FVector(P.X, P.Y, Crowd->Ground(P, Z + 300.f));
+			Crowd->Lure(W, Call);
 		}
-		Crowd->Leave(W, .3f);
-	};
-	WaitersCall = Crowd->Attract(MoveTemp(A));
-	for (int32 i = 0; i < Count; ++i)
-	{
-		const float Turn = (i + .5f) / Count * 2.f * PI;
-		FVector2f P = At + FVector2f(FMath::Cos(Turn), FMath::Sin(Turn)) * 2600.f;
-		if (!Crowd->Grid.CanWalk(P)) P = At + (P - At) * .5f;
-		FSurfer& W = Crowd->Spawn("Surfer", Road, Along, 0.f, Health, Hits);
-		W.Pos = W.Was = FVector(P.X, P.Y, Crowd->Ground(P, Z + 300.f));
-		Crowd->Lure(W, WaitersCall);
 	}
 }
 
@@ -544,6 +551,7 @@ void FFreshBosses::PlaceRamp(bool bBig, const FVector& At, float Yaw, double Unt
 		R->SetMobility(EComponentMobility::Movable);
 		R->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
 		R->SetVisibility(false);
+		R->SetGenerateOverlapEvents(false);
 		R->SetCanEverAffectNavigation(false);
 		R->SetCollisionObjectType(ECC_WorldDynamic);
 		R->SetCollisionResponseToAllChannels(ECR_Ignore);
@@ -1119,12 +1127,12 @@ void FFreshBosses::DrawFights()
 			static const FVector Places[5] = { { 90, 60, 60 }, { 110, -50, 45 }, { -70, 40, 95 }, { -100, -60, 60 }, { 10, 0, 110 } };
 			const FVector At = K.bStuck ? C->OnDrawn(Places[On % 5] * (1.f + On / 5 * .25f)) : K.At;
 			On += K.bStuck;
-			Show("Baggage_Sock", At, FQuat(FRotator((float)T * (K.bStuck ? 0.f : 500.f), On * 77.f, 0)), 1.f, 30.f, On % 2 ? Pink : FLinearColor(.05f, .6f, .55f));
+			Show("Baggage_Sock", At, FQuat(FRotator(K.bStuck ? 0.f : float(FMath::Fmod(T * 500.0, 360.0)), On * 77.f, 0)), 1.f, 30.f, On % 2 ? Pink : FLinearColor(.05f, .6f, .55f));
 		}
 	}
-	if (WaitersCall)
+	if (WaiterCalls.Num())
 		for (const FSurfer& W : Crowd->Surfers)
-			if (!W.bDead && W.Lure == WaitersCall)
+			if (!W.bDead && W.Lure && WaiterCalls.ContainsByPredicate([Lure = W.Lure](const FWaiterCall& C) { return C.Call == Lure; }))
 			{
 				Show("Thermidor_Tray", W.Pos + FVector(0, 0, 205), FPropArt::Facing(W.Yaw), 1.f, 45.f, FLinearColor(.75f, .8f, .85f), true);
 				if (bArt && Art.Has("Thermidor_BowTie")) Art.Put("Thermidor_BowTie", FTransform(FPropArt::Facing(W.Yaw), W.Pos + FVector(Forward(W).X * 8.f, Forward(W).Y * 8.f, 125.f)));
@@ -1154,7 +1162,7 @@ void FFreshBosses::DrawFights()
 				Fx->LightBeam(Base, Base + FVector(0, 0, 3500), 300.f, FLinearColor(.65f, 1.f, .78f), 1.4f, 0.28f * BeamFade);
 				for (int32 k = 0; k < 3; ++k)
 				{
-					const float Rise = FMath::Frac((float)T * 0.85f + k / 3.f);
+					const float Rise = float(FMath::Frac(T * 0.85 + k / 3.0));
 					Fx->Disc(Base + FVector(0, 0, 40.f + Rise * 1100.f), 320.f - 90.f * Rise, AlienGreen, 0.4f * (1.f - Rise) * BeamFade);
 				}
 			}
@@ -1179,8 +1187,9 @@ void FFreshBosses::DrawFights()
 		}
 		if (M.Who == EFreshBoss::Mouse && !S->bDead)
 		{
+			const float RingSpin = float(FMath::Fmod(T * 0.7, 2.0 * PI));
 			for (int32 i = 0; i < M.Ring.Num(); ++i)
-				if (M.Ring[i]) Show(RingPieces[i % UE_ARRAY_COUNT(RingPieces)], RingAt(*S, M, i), FQuat(FVector(.3f, .5f, .8f).GetSafeNormal(), (float)T * .7f + i * 1.7f), 1.f, 130.f, i % 3 ? Cheese : FLinearColor(.1f, .55f, .8f));
+				if (M.Ring[i]) Show(RingPieces[i % UE_ARRAY_COUNT(RingPieces)], RingAt(*S, M, i), FQuat(FVector(.3f, .5f, .8f).GetSafeNormal(), RingSpin + i * 1.7f), 1.f, 130.f, i % 3 ? Cheese : FLinearColor(.1f, .55f, .8f));
 			// Crumbs fill the circle, so it's a ring from far away. They fall out where a piece is gone.
 			const int32 First = InFirst(M), Crumbs = FMath::RoundToInt(Num(M.Who, TEXT("RingCrumbs"), 17.f));
 			if (bArt && Art.Has("Gouda_Ring_Crumbs")) for (int32 Of = 0; Of < (First < M.Ring.Num() ? 2 : 1); ++Of)

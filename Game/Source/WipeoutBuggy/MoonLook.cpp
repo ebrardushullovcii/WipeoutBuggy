@@ -74,7 +74,7 @@ namespace MoonLook
 		if (!Lamp.IsValid() || Lamp->GetWorld() != W)
 		{
 			Lamp.Reset();
-			for (TActorIterator<ASkyLight> It(W); It; ++It) { Lamp = It->GetLightComponent(); break; }
+			if (TActorIterator<ASkyLight> It(W); It) Lamp = It->GetLightComponent();
 			if (!Lamp.IsValid()) return;
 			LampWas = Lamp->Intensity; TintWas = Lamp->GetLightColor();
 		}

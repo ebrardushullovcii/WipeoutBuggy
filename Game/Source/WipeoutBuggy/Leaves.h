@@ -23,10 +23,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Leaves") TObjectPtr<UPuffField> Petals;
 
 private:
-	struct FSpot { FVector At; float Reach = 100.f; uint8 Leaves = 4; bool bPetals = false, bTree = false; float Rest = 0.f; };
+	struct FSpot { FVector At; float Reach = 100.f; uint8 Leaves = 4; bool bPetals = false, bTree = false; double Rest = 0.0; };
 	static constexpr float Cell = 500.f;
 	TMap<FIntPoint, TArray<FSpot>> Spots;
 	TMap<TWeakObjectPtr<const AActor>, FVector> LastSpeed;
 	TArray<TWeakObjectPtr<APawn>> CachedPawns;
-	float PawnRefreshAt = -10.f;
+	double PawnRefreshAt = -10.0;
+	float SleepAccum = 0.f;
 };

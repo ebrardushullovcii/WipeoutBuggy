@@ -1,6 +1,10 @@
 #include "RaceSettings.h"
+#include "Fingers.h"
+#include "PhoneHeat.h"
+#include "WorldOff.h"
 #include "SettingsDiagram.h"
 #include "ControlsPage.h"
+#include "LegacyPad.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
@@ -20,7 +24,7 @@ namespace
 	/** Rows that change nothing in a race. When the race learns one of them, take it out here and it shows up. */
 	bool InRace(FName Key)
 	{
-		for (const FName Idle : { FName("danger"), FName("speed"), FName("vib"), FName("nonstop"), FName("goalwallet") }) if (Key == Idle) return false;
+		for (const FName Idle : { FName("danger"), FName("speed"), FName("nonstop"), FName("goalwallet") }) if (Key == Idle) return false;
 		return true;
 	}
 	// Races treat "Watch the surfers" as "Behind the car". Show the actual view
@@ -61,27 +65,31 @@ void FRaceSettings::Say(const TCHAR* Name, int32 Versions) const
 		if (Owner.IsValid()) UGameplayStatics::PlaySound2D(Owner.Get(), S, FGameSettings::Live.Effects);
 }
 
-void FRaceSettings::Open(ARaceController* InOwner)
+void FRaceSettings::Open(ARaceController* InOwner, int32 To)
 {
 	FGameSettings::Get().ReadWindow();
 	Owner = InOwner;
 	bOpen = true;
 	bAsking = bListening = bDragging = false;
-	Turn(0);
+	Phone.Host = { [this] { return World(); }, [this] { return Owner.IsValid() ? Owner->Thumbs() : nullptr; }, [this] { Close(); }, [this](const TCHAR* Name, int32 Versions) { Say(Name, Versions); },
+		[this] { return bOpen; }, nullptr, [this](FName Key) { Changed(Key); }, true };
+	Phone.Open(To);
+	Turn(To);
 }
 
 void FRaceSettings::Close()
 {
 	if (bAsking) Answer(false);
+	Phone.Uncover(); Phone.LetGo();
 	bOpen = bListening = bDragging = false;
 	Say(TEXT("ui_back"), 2);
 }
 
-void FRaceSettings::OpenNow(ARaceController* C)
+void FRaceSettings::OpenNow(ARaceController* C, int32 To)
 {
 	if (!C || !One || One->bOpen) return;
 	C->Stop(true);
-	if (C->IsStopped()) One->Open(C);
+	if (C->IsStopped()) One->Open(C, To);
 }
 
 const FSettingRow* FRaceSettings::RowHere() const
@@ -93,7 +101,7 @@ const FSettingRow* FRaceSettings::RowHere() const
 TArray<const FSettingRow*> FRaceSettings::Shown() const
 {
 	TArray<const FSettingRow*> List;
-	if (Page != ButtonPage) for (const FSettingRow& R : FGameSettings::Get().Pages()[Page > ButtonPage ? Page - 1 : Page].Rows) if (InRace(R.Key)) List.Add(&R);
+	if (Page != ButtonPage) for (const FSettingRow& R : FGameSettings::Get().Pages()[Page > ButtonPage ? Page - 1 : Page].Rows) if (InRace(R.Key) && !FGameSettings::IsPhonePicture(R.Key)) List.Add(&R);
 	return List;
 }
 
@@ -119,6 +127,7 @@ void FRaceSettings::Press(const FKey& Raw, bool bRepeat)
 	if (K == EKeys::LeftMouseButton) { Click(); return; }
 	const bool bBack = K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right || K == EKeys::RightMouseButton, bGo = K == EKeys::Enter || K == EKeys::SpaceBar || K == EKeys::Gamepad_FaceButton_Bottom;
 	if (bAsking) { if (bBack) Answer(false); else if (bGo) Spots.Act(); return; }
+	if (Fingers::Used() && Phone.IsCovered()) { if (bBack) Phone.Uncover(true); else if (bGo) Spots.Act(); return; }
 	if (K == EKeys::Q || K == EKeys::Gamepad_LeftShoulder) Turn(Page + PageCount - 1);
 	else if (K == EKeys::E || K == EKeys::Gamepad_RightShoulder) Turn(Page + 1);
 	else if (bBack || K == EKeys::Gamepad_Special_Right) Close();
@@ -257,9 +266,14 @@ void FRaceSettings::Put(const FSettingRow& Row, int32 To)
 		return;
 	}
 	S.Set(Row.Key, To, World());
-	// The race's loops only hear about a new volume when the race runs, and now it stands still.
-	if (ARaceDirector* Race = Owner.IsValid() ? Owner->GetRace() : nullptr) if (Race->GetSound() && (Row.Key == "music" || Row.Key == "sfx")) Race->GetSound()->FollowRace(0.f);
+	Changed(Row.Key);
 	Say(TEXT("ui_hop"), 6);
+}
+
+void FRaceSettings::Changed(FName Key)
+{
+	// The race's loops only hear about a new volume when the race runs, and now it stands still.
+	if (ARaceDirector* Race = Owner.IsValid() ? Owner->GetRace() : nullptr) if (Race->GetSound() && (Key == "music" || Key == "sfx")) Race->GetSound()->FollowRace(0.f);
 }
 
 void FRaceSettings::TryPicture(const TMap<FName, int32>& New)
@@ -379,6 +393,7 @@ void FRaceSettings::Paint(FPainter& Whole, float InW, float InH, float Dt)
 	const FKeyName KeyReset = FGameSettings::Get().Hint(EAct::ResetPage);
 	if (!bOpen) return;
 	// Match the title menu on 16:10 laptops. Otherwise the preview covers the right-hand arrows.
+	Phone.Uncover();
 	Fit = FMath::Clamp(InW / 1920.f, .01f, 1.f);
 	W = InW / Fit; H = InH / Fit;
 	FPainter P = Whole.Group({ 0, 0 }, { W, H }, Fit, 0.f, { 0, 0 });
@@ -421,9 +436,19 @@ void FRaceSettings::Paint(FPainter& Whole, float InW, float InH, float Dt)
 	Whole.Layer = P.Layer;
 }
 
+void FRaceSettings::PaintPhone(const FPainter& Screen, FVector2f Full, float ViewScale, FPhoneSheet& Sheet, float Dt)
+{
+	// What a gamepad has left open. With a finger this is another page.
+	if (bAsking) Answer(false);
+	bListening = bDragging = false;
+	Arrows.Reset(); Sliders.Reset();
+	Phone.Paint(Screen, Full, ViewScale, Sheet, Now, Dt);
+}
+
 void FRaceSettings::Rows(FPainter& P, const FSettingRow*& Here)
 {
 	const TArray<const FSettingRow*> List = Shown();
+	if (List.IsEmpty()) return;
 	if (!Here || !List.Contains(Here)) Here = List[0];
 	for (int32 i = 0; i < List.Num(); ++i)
 	{
@@ -483,7 +508,7 @@ void FRaceSettings::Preview(FPainter& P, const FSettingRow* Row) const
 	const FName Key = Row ? Row->Key : NAME_None;
 	const FString Title = bButtons ? FString(FGameSettings::NameOf((EAct)Act)) : Row ? FString(Row->Label) : FString();
 	const FString What = bButtons ? FString(TEXT("Pick a button, then press the new one. Choose + to add a shortcut.")) : Key == "cam" ? FString(TEXT("Choose behind the car or free look. Turn the view with the mouse or camera stick.")) : Row ? FString(Row->What) : FString();
-	const FString Note = bButtons ? ControlsPage::Note((EAct)Act,Device) : Key == "dead" ? TEXT("Let go of the left stick to test it.") : TEXT("");
+	const FString Note = bButtons ? ControlsPage::Note((EAct)Act,Device) : Key == "dead" ? TEXT("Let go of the left stick to test it.") : Key == "vib" && LegacyPad::NeedsCableForRumble() ? TEXT("Rumble works with the cable.") : TEXT("");
 	// There is room for two lines. With more the sign gets longer, so its frame never runs through them.
 	const float More = FMath::Max(LineCount(What, 684, Font(EFont::Bold, 31)) - 2, 0) * 31.f * 1.24f;
 	P.Plate(EPlate::Navy, At, { 744, (Note.IsEmpty() ? 612.f : 742.f) + More });
@@ -546,8 +571,9 @@ void FRaceSettings::Preview(FPainter& P, const FSettingRow* Row) const
 		}
 		else
 		{
+			const float V = Key == "vib" && !FGameSettings::Live.bCalm ? S.Num("vib") * .07f : 0.f;
 			const FString Lit = SettingsDiagram::Driving(Key);
-			Pad(P, Box + FVector2f(92, 20), 500, Lit.IsEmpty() ? nullptr : *Lit);
+			Pad(P, Box + FVector2f(92 + V * FMath::Sin(Now * 70.0), 20 + V * .5f * FMath::Cos(Now * 63.0)), 500, Lit.IsEmpty() ? nullptr : *Lit);
 		}
 	}
 	else

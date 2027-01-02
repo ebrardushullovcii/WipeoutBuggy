@@ -824,7 +824,9 @@ private:
 		{
 			G.bOff = true;
 			G.From = G.bHeli ? HeliAt - FVector(0, 0, 150) : Spot(A >= 6 ? FName("P6_Flipper_L") : A >= 3 ? FName("P3_Flipper_L") : FName("LP_Ring"));
-			G.Long = FMath::Clamp(FVector::Dist(G.From, G.To) / 3600.f, 0.45f, 1.1f);
+			// Compute gameplay flight duration from a fixed tower origin (like Kicker/Topps/Cannon) so animation throttling never changes hit timing.
+			const FVector FlightOrigin = G.bHeli ? HeliAt - FVector(0, 0, 150) : T.GetActorLocation() + FVector(0, 0, 1100.f);
+			G.Long = FMath::Clamp(FVector::Dist(FlightOrigin, G.To) / 3600.f, 0.45f, 1.1f);
 			G.Mesh = Spare.Num() ? Spare.Pop() : Copy("LP_Ring");
 			R.Noise("WhistlerRing", G.From);
 		}

@@ -7,6 +7,7 @@
 #include "Misc/PackageName.h"
 #include "RoundGame.h"
 #include "SmallSurprises.h"
+#include "PhoneCpu.h"
 #include "SmallProgress.h"
 #include "Surprises.h"
 
@@ -392,9 +393,16 @@ private:
 		if (!Shape) return;
 		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(Host);
 		C->SetStaticMesh(Shape);
-		C->SetupAttachment(Host->GetRootComponent());
+		if (FPhoneCpu::Physics())
+		{
+			C->SetMobility(EComponentMobility::Static);
+			C->SetUsingAbsoluteLocation(true); C->SetUsingAbsoluteRotation(true); C->SetUsingAbsoluteScale(true);
+		}
+		else C->SetupAttachment(Host->GetRootComponent());
 		C->SetWorldLocationAndRotation(Nest, Lean);
 		C->SetCollisionProfileName("BlockAll");
+		C->SetGenerateOverlapEvents(false);
+		C->SetCanEverAffectNavigation(false);
 		C->SetHiddenInGame(true);
 		C->RegisterComponent();
 		Solid = C;

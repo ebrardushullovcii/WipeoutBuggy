@@ -1,5 +1,7 @@
 // The lake that falls, the wave that grows, and the king's last wave. The endings are in FinaleEnd.cpp.
 #include "DamFinale.h"
+#include "PhonePace.h"
+#include "PhoneSleep.h"
 #include "FrameCost.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "BuggyPawn.h"
@@ -56,6 +58,8 @@ ADamFinale::ADamFinale()
 	Wave->SetupAttachment(RootComponent);
 	Wave->SetMobility(EComponentMobility::Movable);
 	Wave->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Wave->SetGenerateOverlapEvents(false);
+	Wave->SetCanEverAffectNavigation(false);
 	Wave->SetCastShadow(false);
 	Seat = CreateDefaultSubobject<USceneComponent>("Seat");
 	Seat->SetupAttachment(RootComponent);
@@ -142,9 +146,10 @@ void ADamFinale::Speed(float Share)
 	const bool bWant = Share < 1.f;
 	if (bWant == bSlow) return;
 	bSlow = bWant;
-	// Not what it is right now: aiming may have slowed it down for a moment.
-	if (bSlow) UsualSpeed = FGameSettings::Live.Speed * UTunePanel::TimeScale;
-	UGameplayStatics::SetGlobalTimeDilation(this, bSlow ? UsualSpeed * Share : UsualSpeed);
+	// Not what it is right now: aiming may have slowed it down for a moment, and settings may have changed during slow-mo.
+	const float Base = FGameSettings::Live.Speed * UTunePanel::TimeScale;
+	if (bSlow) UsualSpeed = Base;
+	UGameplayStatics::SetGlobalTimeDilation(this, bSlow ? Base * Share : Base);
 }
 
 // ---------------------------------------------------------------- which wave it is
@@ -212,10 +217,15 @@ void ADamFinale::Tick(float Dt)
 	const FFinalePlan& Plan = FFinalePlan::Get();
 	if (!Plan.IsReady()) return;
 	if (bShotDone) ForgetShot();
+	// Leaving to Title, Garage, or Results pauses the world: finish cleanly before the pause hold can trap Round->bQuiet.
+	if ((Now != EFinaleAct::None || bLoneCard) && Menu() && Menu()->IsOpen() && Menu()->Current() != EMenu::Pause) Finish(false);
 	// The normal pause menu no longer opens once the fight is over. Hold both the
 	// real-time clock and the input here while a report or another window is in front.
 	if (Now != EFinaleAct::None && (GetWorld()->IsPaused() || Player()->WindowAway() || (Menu() && Menu()->Current() == EMenu::Pause))) return;
-	const float Step = GetWorld()->IsPaused() ? 0.f : FMath::Min(Dt, 0.05f), Real = FMath::Min(FApp::GetDeltaTime(), .1);
+	if (FPhoneSleep::IsWorldCovered(GetWorld()) && Now == EFinaleAct::None && !bLoneCard && BurstT < 0.f && WhirlT < 0.f) return;
+	if (FPhonePace::SkipBetweenWorld() && Now == EFinaleAct::None && !bLoneCard) return;
+	const float RawStep = FPhonePace::IsPacing() ? FPhonePace::StepDt() : Dt;
+	const float Step = GetWorld()->IsPaused() ? 0.f : FMath::Min(RawStep, 0.05f), Real = FMath::Min(FApp::GetDeltaTime(), .1);
 	if (!Wish.bOn && Now != EFinaleAct::None) Finish(false);
 
 	Art.Begin();

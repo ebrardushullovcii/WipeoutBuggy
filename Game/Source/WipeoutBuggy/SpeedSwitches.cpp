@@ -1771,12 +1771,14 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		if (FOnePaint::IsOn(What)) AddOpt(Key, Title, { { TEXT("One paint"), 1.f }, { TEXT("As before"), 0.f } }, Put);
 		else AddOwn(Key, TEXT("One paint"), Title, { { TEXT("As before"), 0.f }, { TEXT("One paint"), 1.f } }, Put, true);
 	};
+	AddPaint("OnePeople", TEXT("Race spectators: one paint, lighter far away"), FOnePaint::People);
+#if !PLATFORM_IOS
 	AddPaint("OneCar", TEXT("OPT: Buggy with one paint instead of 29, lighter far away"), FOnePaint::Car);
 	AddPaint("OnePlants", TEXT("Plants on every map: Nanite, no drawing orders"), FOnePaint::Plants);
 	AddPaint("OneTank", TEXT("OPT: Water tank with Nanite, no drawing orders"), FOnePaint::Tank);
 	AddPaint("OneGround", TEXT("Coast ground, rocks, houses: lighter paint"), FOnePaint::Ground);
-	AddPaint("OnePeople", TEXT("Race spectators: one paint, lighter far away"), FOnePaint::People);
 	AddPaint("OneRivals", TEXT("Rivals' cars: Nanite, no drawing orders"), FOnePaint::Rivals);
+#endif
 
 	// ================================================================ 10. BIG GROUPS TOGETHER
 	AddOff("GroupSurfers", TEXT("Groups"), TEXT("GROUP: all surfers (think+walk+draw+anim+shadow)"), [](bool bOff)

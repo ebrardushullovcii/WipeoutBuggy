@@ -14,6 +14,6 @@ namespace RoundClock
 	{
 		const double KeptClock = Crowd.Clock();
 		Crowd.Clear();
-		Crowd.PassTime(float(KeptClock));
+		Crowd.PassTime(KeptClock);
 	}
 }

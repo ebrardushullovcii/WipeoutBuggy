@@ -1,5 +1,8 @@
 // What the storm tide and The Drop share. The guide is docs/water-shows.md.
 #include "WaterShow.h"
+#include "Kismet/GameplayStatics.h"
+#include "PhoneCpu.h"
+#include "PhonePace.h"
 #include "BuggyPawn.h"
 #include "Components/StaticMeshComponent.h"
 #include "Crowd.h"
@@ -100,6 +103,7 @@ void AWaterShow::Tick(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AWaterShow_Tick);
 	const FFrameCost::FScope Cost(FFrameCost::MapExtras);
 	Super::Tick(Dt);
+	if (FPhonePace::SkipBetweenWorld()) return;
 	if (!Find()) return;
 	Now = Crowd().Clock();
 	if (!bPrepared) { bPrepared = true; Prepare(); }
@@ -198,6 +202,18 @@ void AWaterShow::Place(UStaticMeshComponent* Piece, const FTransform& At, bool b
 {
 	if (!Piece) return;
 	const bool bWas = Piece->GetCollisionEnabled() != ECollisionEnabled::NoCollision;
+	if (bThere && FPhoneCpu::Physics())
+	{
+		// Only blocks ECC_Vehicle: keep off Chaos's broadphase while the car is far away.
+		if (const APawn* PlayerCar = UGameplayStatics::GetPlayerPawn(GetWorld(), 0))
+		{
+			const FBoxSphereBounds WorldBounds = Piece->GetStaticMesh()
+				? Piece->GetStaticMesh()->GetBounds().TransformBy(At)
+				: FBoxSphereBounds(At.GetLocation(), FVector::ZeroVector, Piece->Bounds.SphereRadius);
+			const double MaxD = (bWas ? 5500.0 : 4500.0) + WorldBounds.SphereRadius;
+			if (FVector::DistSquared(PlayerCar->GetActorLocation(), WorldBounds.Origin) > MaxD * MaxD) bThere = false;
+		}
+	}
 	if (!bThere && !bWas) return;
 	if (bThere) Piece->SetWorldTransform(At, false, nullptr, bWas ? ETeleportType::None : ETeleportType::TeleportPhysics);
 	if (bThere != bWas) Piece->SetCollisionEnabled(bThere ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);

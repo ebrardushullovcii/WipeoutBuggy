@@ -97,7 +97,7 @@ void SEndlessScreen::Open(bool bOn)
 	if (bOn == bOpen || (bOn && (!E || !E->CanSwap()))) return;
 	Spots.ForgetButtons();
 	bOpen = bOn;
-	bMoving = bSure = false; Lean = FVector2f::ZeroVector; Chosen = nullptr;
+	bMoving = bSure = bStickFree = false; StepWait = 0.f; Lean = FVector2f::ZeroVector; Chosen = nullptr;
 	if (!Owner.IsValid() || !Owner->GetRound()) return;
 	ARoundGame* G = Owner->GetRound();
 	if (bOn)
@@ -160,12 +160,13 @@ bool SEndlessScreen::Press(const FKey& Raw, bool bRepeat)
 
 bool SEndlessScreen::Click(const FVector2D& Screen, const FKey& Which)
 {
+	if (!bOpen && Fingers::Used() && Which == EKeys::LeftMouseButton && Now - SignSeen < .2 && SignBox.ExpandBy(20.f).IsInside(FVector2f(SignGeo.AbsoluteToLocal(Screen)))) { Open(true); return true; }
 	if (!bOpen && FGameSettings::Get().Uses(EAct::SwapKit,Which)) return Press(Which,false);
 	if (!Listens()) return false;
 	if (Which != EKeys::LeftMouseButton && Which != EKeys::RightMouseButton) return Press(Which, false);
 	Point(Screen);
 	if (Which == EKeys::RightMouseButton) Back();
-	else if (Which == EKeys::LeftMouseButton && Spots.Hover(FVector2f(GetTickSpaceGeometry().AbsoluteToLocal(Screen)))) Spots.Act();
+	else if (Which == EKeys::LeftMouseButton && Spots.Hover(Sheet.Point(FVector2f(GetTickSpaceGeometry().AbsoluteToLocal(Screen))))) Spots.Act();
 	return true;
 }
 
@@ -173,13 +174,14 @@ void SEndlessScreen::Point(const FVector2D& Screen)
 {
 	if (!Listens()) return;
 	bPad = false;
-	Spots.Hover(FVector2f(GetTickSpaceGeometry().AbsoluteToLocal(Screen)));
+	Spots.Hover(Sheet.Point(FVector2f(GetTickSpaceGeometry().AbsoluteToLocal(Screen))));
 }
 
 bool SEndlessScreen::Stick(const FKey& K, float Value)
 {
 	if (!Listens()) return false;
-	if (K == EKeys::Gamepad_LeftX) Lean.X = Value; else if (K == EKeys::Gamepad_LeftY) Lean.Y = -Value;
+	if (K != EKeys::Gamepad_LeftX && K != EKeys::Gamepad_LeftY) return false;
+	if (K == EKeys::Gamepad_LeftX) Lean.X = Value; else Lean.Y = -Value;
 	if (FMath::Abs(Value) > .5f) bPad = true;
 	return true;
 }
@@ -199,8 +201,9 @@ void SEndlessScreen::Tick(const FGeometry& Geo, const double Time, const float I
 		// The pause menu lets the world go when it closes, but this one is still open.
 		if (!Round->GetWorld()->IsPaused()) UGameplayStatics::SetGamePaused(Round, true);
 		// The stick steps from choice to choice, faster while it is held.
-		if (Lean.Size() < .45f) StepWait = 0.f;
-		else
+		// What the stick still holds from driving must not walk the duck: it steps once it was let go.
+		if (Lean.Size() < .45f) { StepWait = 0.f; bStickFree = true; }
+		else if (bStickFree)
 		{
 			if (StepWait <= 0.f)
 			{
@@ -226,6 +229,20 @@ int32 SEndlessScreen::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSl
 	const AEndless* E = Mine();
 	if (!E || !Round || !Round->Car() || Round->bQuiet || (Owner->Menu() && Owner->Menu()->IsOpen())) return Layer;
 	FPainter P(Out, Geo, Layer, bPad);
+	Sheet = FPhoneSheet();
+	if (bOpen && Fingers::Used())
+	{
+		const FVector2f Full(W, H);
+		Sheet = FPhoneSheet(Full, Owner->ViewScale(), 1080.f, 1920.f);
+		FPainter Q = Sheet.Painter(P);
+		Me->W = Sheet.Size.X; Me->H = Sheet.Size.Y;
+		Me->Spots.Begin();
+		Me->PaintSwap(Q);
+		Me->Spots.End();
+		Me->W = Full.X; Me->H = Full.Y;
+		FPhoneSheet::Done();
+		return Q.Layer + 1;
+	}
 	if (bOpen)
 	{
 		Me->Spots.Begin();
@@ -239,14 +256,14 @@ int32 SEndlessScreen::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSl
 	const float Full = W, FullH = H, K = Owner->Menu() ? FMath::Min(FGameSettings::Live.Hud, FMath::Max(1.f, W * .5f / 779.f)) : 1.f;
 	Me->W = Full / K; Me->H = FullH / K;
 	const FPainter Q = P.Group({ 0, 0 }, { W, H }, K, 0.f, { 0, 0 });
-	if (E->CanSwap() && Round->GetPhase() == ERoundPhase::Ready)
+	if (E->CanSwap() && !Fingers::Used() && Round->GetPhase() == ERoundPhase::Ready)
 	{
 		// As small as the sign it hangs beside
 		const FPainter Small = Q.Group({ 0, 0 }, { W, H }, FCalmScreen::IsOn() ? FCalmScreen::Size : 1.f, 0.f, { .5f, 0.f });
 		Me->PaintButton(Small);
 		Q.Layer = Small.Layer;
 	}
-	if (!FSpeedLab::bNoNumbers) Me->PaintShout(Q);
+	if (!FSpeedLab::bNoNumbers && !Fingers::Used()) Me->PaintShout(Q);
 	Me->W = Full; Me->H = FullH;
 	return Q.Layer + 1;
 }
@@ -260,8 +277,9 @@ void SEndlessScreen::PaintButton(const FPainter& P)
 	const bool bRoom = W * .5f + 300.f + Wide < W - 400.f;
 	const FVector2f At = bRoom ? FVector2f(W * .5f + 300.f, 172.f) : FVector2f(W * .5f - Wide * .5f, 172.f + 304.f); // under it on a narrow screen
 	P.Plate(EPlate::Teal, At, { Wide, 118 });
+	SignGeo = P.Geo; SignBox = FBox2f(At, At + FVector2f(Wide, 118)); SignSeen = Now;
 	P.Key(K, At + FVector2f(Wide * .5f - KW * .5f, 16));
-	Fitted(P, TEXT("Swap things"), At + FVector2f(Wide * .5f, 68), Wide - 32.f, EFont::ExtraBold, 30, Cream, EAlign::Center);
+	Fitted(P, TEXT("Swap things"), At + FVector2f(Wide * .5f, Fingers::Used() ? 40.f : 68.f), Wide - 32.f, EFont::ExtraBold, 30, Cream, EAlign::Center);
 }
 
 void SEndlessScreen::PaintShout(const FPainter& P)

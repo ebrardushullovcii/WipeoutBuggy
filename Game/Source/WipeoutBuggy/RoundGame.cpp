@@ -1,4 +1,11 @@
 #include "RoundGame.h"
+#include "Fingers.h"
+#include "FirstLook.h"
+#include "PhoneHeat.h"
+#include "PhonePace.h"
+#include "PhoneQuickStart.h"
+#include "PhoneSleep.h"
+#include "PhoneUnseen.h"
 #include "BreakingWaves.h"
 #include "BossMoves.h"
 #include "TowerSquares.h"
@@ -104,6 +111,7 @@ FTowerArt& ARoundGame::TowerVisuals()
 
 void ARoundGame::BeginPlay()
 {
+	const double PrepBegan = FPlatformTime::Seconds();
 	Super::BeginPlay();
 	FString Given;
 	if (FParse::Value(FCommandLine::Get(), TEXT("Difficulty="), Given)) Difficulty = FName(*Given);
@@ -161,9 +169,17 @@ void ARoundGame::BeginPlay()
 	GetWorld()->SpawnActor<AEndless>()->Setup(this);
 	{ const FLoadBook::FStep Its(TEXT("surprises")); GetWorld()->SpawnActor<ASurprises>()->Setup(this); }
 	{ const FLoadBook::FStep Its(TEXT("everything ahead")); RoundPreload::Warmup(*this); }
+	// No gameplay code listens to Unreal overlap events or queries GetOverlappingActors; turn them off on baked map primitives too.
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+		It->ForEachComponent<UPrimitiveComponent>(false, [](UPrimitiveComponent* Prim) { if (Prim && Prim->GetGenerateOverlapEvents()) Prim->SetGenerateOverlapEvents(false); });
 	{ const FLoadBook::FStep Its(TEXT("start of the round")); Restart(); }
 	// Otherwise they ask for their models in the first picture.
-	if (ASurprises* Extra = ASurprises::Of(this); Extra && Weapons && FRoundArt::IsOpening(GetWorld())) Extra->Prepare(Weapons->Art());
+	const bool bDeferPrep = FPhoneQuickStart::DeferTitle() && Mood >= 2;
+	if (!bDeferPrep)
+	{
+		if (ASurprises* Extra = ASurprises::Of(this); Extra && Weapons && FRoundArt::IsOpening(GetWorld())) { Extra->Prepare(Weapons->Art()); bSurprisesPrepared = true; }
+	}
+	FPhoneQuickStart::NoteRoundPrepDone((FPlatformTime::Seconds() - PrepBegan) * 1000.0);
 }
 
 void ARoundGame::TakeCar()
@@ -196,6 +212,13 @@ void ARoundGame::TakeCar()
 
 void ARoundGame::Restart(bool bKeepSeed)
 {
+	const bool bMeasureRestart = Mood < 2 && Serial > 0;
+	if (bMeasureRestart) FPhoneQuickStart::NoteRestartBegin();
+	if (Mood < 2 && Surfers) Surfers->EnsureArtReady();
+	if (Mood < 2 && !bSurprisesPrepared)
+	{
+		if (ASurprises* Extra = ASurprises::Of(this); Extra && Weapons) { Extra->Prepare(Weapons->Art()); bSurprisesPrepared = true; }
+	}
 	if (Sounds) Sounds->EndRunAudio();
 	// First, because merged towers still look at their tables when they go.
 	for (ATowerActor* T : Towers) if (T) T->Destroy();
@@ -251,7 +274,7 @@ void ARoundGame::Restart(bool bKeepSeed)
 	TankSpare = 0.f; TankSpareAt = 0.; CarSpare = 0.f; CarSpareAt = 0.;
 	MaxHealth = Health = CarInfo.Health;
 	Phase = ERoundPhase::Ready;
-	WaveNow = 0; WaveSize = 0; bWrecked = bInGarage = false;
+	WaveNow = 0; WaveSize = 0; bWrecked = bInGarage = bCrowned = false;
 	RiderCredit = 0.f;
 	MainRoads.Reset(); bHaunted = false;
 	Nonstop.Wait(true);
@@ -261,6 +284,8 @@ void ARoundGame::Restart(bool bKeepSeed)
 	if (Buggy) { Buggy->SoundScale = 0.4f; Buggy->SetWrecked(false); Buggy->ResetState(true); Buggy->BackToStart(); }
 	if (Mood < 2) { Noise2D("RoundStart"); News.Began = GetWorld()->GetRealTimeSeconds(); }
 	FRoundArt::Start(*this);
+	if (Mood < 2 && Buggy && FPhoneQuickStart::FastFirstLook()) FFirstLook::Wear(*Buggy, 12.f);
+	if (bMeasureRestart) FPhoneQuickStart::NoteRestartEnd();
 }
 
 void ARoundGame::ResetTrick()
@@ -347,7 +372,7 @@ int32 ARoundGame::MainRoad(int32 OfWave) const
 	const bool bSoon = OfWave <= WaveNow + 1;
 	const int32* Before = MainRoads.Find(OfWave - 1);
 	const int32 Last = Before ? *Before : OfWave > From && !bSoon ? MainRoad(OfWave - 1) : INDEX_NONE;
-	FRandomStream Luck(RoundSeed + 77 + OfWave * 131);
+	FRandomStream Luck(int32(uint32(RoundSeed) + 77u + uint32(OfWave) * 131u));
 	int32 Is = Last == INDEX_NONE || Last >= Open ? Luck.RandRange(0, Open - 1) : (Last + Luck.RandRange(1, Open - 1)) % Open;
 	if (bSoon) MainRoads.Add(OfWave, Is);
 	return Is;
@@ -413,7 +438,8 @@ float ARoundGame::CrowdTimes(int32 OfWave)
 int32 ARoundGame::HowMany(const FWaveGroup& G, int32 OfWave) const
 {
 	const FEnemyInfo& Who = FGameData::Get().Enemy(G.Enemy);
-	return FMath::Max(FMath::RoundToInt(G.Count * DifficultyInfo().EnemyCount * (Who.bBoss ? 1.f : MoreSurfers) * (Who.bCrowd ? CrowdTimes(OfWave) : 1.f)), 1);
+	const double Raw = FMath::RoundToDouble(double(G.Count) * double(DifficultyInfo().EnemyCount) * (Who.bBoss ? 1.0 : double(MoreSurfers)) * (Who.bCrowd ? double(CrowdTimes(OfWave)) : 1.0));
+	return int32(FMath::Clamp(FMath::IsFinite(Raw) ? Raw : 1000000.0, 1.0, 1000000.0));
 }
 
 namespace
@@ -455,9 +481,11 @@ int32 ARoundGame::PreviewArrivals(const FWaveInfo& W, TFunctionRef<void(FName, i
 	{
 		const int32 Shift = PreviewDice.RandRange(0, FMath::Max(W.RoadsOpen - 1, 0));
 		int32 Others = Shift;
-		for (int32 N = 0, Left = HowMany(G, W.Number); Left > 0; ++N)
+		const int32 Total = HowMany(G, W.Number);
+		const int32 StepSize = FMath::Max(Plan.Size(G), FMath::DivideAndRoundUp(Total, 256));
+		for (int32 N = 0, Left = Total; Left > 0; ++N)
 		{
-			const int32 Size = FMath::Min(Plan.Size(G), Left);
+			const int32 Size = FMath::Min(StepSize, Left);
 			int32 Road = FLandingPlan::Landing(G, Main, W.RoadsOpen, N, Shift, Others);
 			if (Reroute && Road == Shut && !FGameData::Get().Enemy(G.Enemy).bBoss) Road = To;
 			Send(G.Enemy, Size, Road);
@@ -492,7 +520,7 @@ void ARoundGame::StartWave()
 	{
 		const int32 Count = HowMany(G, WaveNow);
 		const bool bSpread = Plan.Spread(G);
-		const int32 LandingSize = Plan.Size(G);
+		const int32 LandingSize = FMath::Max(Plan.Size(G), FMath::DivideAndRoundUp(Count, 256));
 		const int32 Groups = FMath::Max(FMath::DivideAndRoundUp(Count, LandingSize), 1);
 		const int32 Shift = Dice.RandRange(0, FMath::Max(W.RoadsOpen - 1, 0));
 		int32 Left = Count, Others = Shift;
@@ -506,7 +534,7 @@ void ARoundGame::StartWave()
 			Queue.Add({ Now + G.StartSecond + Offset + Delay, G.Enemy, K, Road, Delay });
 			Queue.Last().bRidesIn = Plan.Boards(g, bSpread, G.Enemy);
 		}
-		WaveSize += Count;
+		WaveSize = int32(FMath::Min<int64>(int64(WaveSize) + Count, MAX_int32));
 	}
 	// Kraken's bouncer closes the emptiest landing place, and everybody goes to the best defended one.
 	if (int32 Shut, To; FBouncer::Pick(*this, W.RoadsOpen, Shut, To))
@@ -530,7 +558,8 @@ void ARoundGame::StartWave()
 			{
 				FGroup* Best = nullptr;
 				float MostHealth = -1.f;
-				for (int32 i = Queue.Num() * h / Hunts; i < Queue.Num() * (h + 1) / Hunts; ++i)
+				const int32 From = int32(int64(Queue.Num()) * h / Hunts), To = int32(int64(Queue.Num()) * (h + 1) / Hunts);
+				for (int32 i = From; i < To; ++i)
 				{
 					FGroup& G = Queue[i];
 					const FEnemyInfo& Info = FGameData::Get().Enemy(G.Enemy);
@@ -559,12 +588,6 @@ void ARoundGame::Tick(float Dt)
 	const FFrameCost::FScope Cost(FFrameCost::Rest);
 	if (!Buggy) Buggy = Cast<ABuggyPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
 	if (Buggy && TickPrereqBuggy.Get() != Buggy) { AddTickPrerequisiteActor(Buggy); TickPrereqBuggy = Buggy; }
-	if (Buggy)
-	{
-		const FVector2f Here(Buggy->GetActorLocation().X, Buggy->GetActorLocation().Y);
-		Haunt = bHaunted ? FMath::Lerp(Haunt, Here, 1.f - FMath::Exp(-Dt / 30.f)) : Here;
-		bHaunted = true;
-	}
 	if (bSetup) if (const UTunePanel* Panel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Panel && Panel->Version != SeenTuning)
 	{
 		const FName Had = CarInfo.StartingWeapon; // weapons stay for the rest of the round
@@ -575,30 +598,111 @@ void ARoundGame::Tick(float Dt)
 	if (Waiting > 0.f && !bSettling)
 	{
 		Waiting -= FMath::Min(FApp::GetDeltaTime(), 0.05);
-		if (Waiting <= 0.f) { Waiting = 0.f; UGameplayStatics::SetGamePaused(this, bBuilding || bMenu || bLooting); }
+		if (Waiting <= 0.f) { Waiting = 0.f; UGameplayStatics::SetGamePaused(this, bBuilding || bMenu || bLooting); if (FPhoneHeat::bBetween120) FPhoneHeat::SyncBetween(); }
 	}
 	const bool bPaused = GetWorld()->IsPaused() || bFreezeVisuals;
-	const float SafeDt = FMath::Min(Dt, 0.05f);
+	const bool bPaceBetween = !bPaused && !bSettling && FPhonePace::IsBetween();
+	const bool bReprojected = FPhonePace::IsReprojected();
+	const float RawSafeDt = FMath::Min(Dt, 0.05f);
+	const float SafeDt = (!bPaused && !bSettling && FPhonePace::IsPacing()) ? FPhonePace::StepDt() : RawSafeDt;
+	if (Buggy && !bPaused && !bSettling && !bPaceBetween)
+	{
+		const FVector2f Here(Buggy->GetActorLocation().X, Buggy->GetActorLocation().Y);
+		Haunt = bHaunted ? FMath::Lerp(Haunt, Here, 1.f - FMath::Exp(-SafeDt / 30.f)) : Here;
+		bHaunted = true;
+	}
+	const bool bMenuSleep = FPhoneSleep::MenuSleep();
+	const bool bWorldCovered = (bMenuSleep && (Mood >= 2 || FPhoneSleep::IsWorldCovered(GetWorld())))
+		|| (FPhoneUnseen::IsWorldCovered(GetWorld()) && (bPaused || IsOver() || Mood >= 2));
 	// A slow frame can take multiple steps. Never carry work into it or across a menu.
 	const bool bInFight = !bPaused && !bSettling && !bBuilding && !bLooting && !bMenu && Phase == ERoundPhase::Fighting;
-	Surfers->Workers.BeginFrame(bInFight, SafeDt, FApp::GetDeltaTime());
 	const bool bPrepare = FCrowdFast::bPrepareSpacing && FCrowdFast::bEnabled && FFightBeat::PerSecond == 60.f && bInFight
-		&& SafeDt > 0.f && SafeDt < 1.f / 65.f && FApp::GetDeltaTime() < 1.0 / 65.0
+		&& RawSafeDt > 0.f && RawSafeDt < 1.f / 65.f && FApp::GetDeltaTime() < 1.0 / 65.0
 		&& !FSpeedLab::bNoSurferWalk && !FSpeedLab::bNoSurferThink;
 	if (!bPrepare) Surfers->ForgetStep();
+	if (bPaceBetween)
+	{
+		// 120 Hz in-between frame: rules, crowd, towers, weapons, loot, effects and sound decisions stay on the exact 60 Hz beat.
+		// If PrepareCrowd spacing is explicitly enabled, kick off the next step's spacing job here while skipping the fight tick.
+		if (bPrepare)
+		{
+			Surfers->Workers.BeginFrame(bInFight, RawSafeDt, FApp::GetDeltaTime());
+			Surfers->PrepareStep();
+		}
+		// On native drawn frames (not reprojected by WildPicture), smoothly advance active moving instance pools between 60 Hz steps.
+		if (!bWorldCovered && FPhonePace::SmoothBetween())
+		{
+			const float Share = FPhonePace::Alpha();
+			if (!FSpeedLab::bNoSurferDraw && Surfers) { const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Surfers->GlideBetween(Share); }
+			if (!FSpeedLab::bNoWeaponsDraw && Weapons) { const FFrameCost::FScope Its(FFrameCost::DrawWeapons); Weapons->GlideBetween(Share); }
+		}
+		return;
+	}
+	Surfers->Workers.BeginFrame(bInFight, RawSafeDt, FApp::GetDeltaTime());
 	const uint32 BeforeFight = Beat.StepCount();
 	if (!bPaused && !bSettling)
 	{
 		// Clamp to MaxPhysicsDeltaTime (0.05 s) so fight simulation stays in lockstep with car physics on hitches/pauses,
 		// and cut frames above 34 ms into <= 1/60 s substeps so waves, towers and weapons never take giant leaps.
 		const int32 Steps = SafeDt > 0.034f ? FMath::CeilToInt(SafeDt / (1.f / 60.f)) : 1;
-		for (int32 i = 0; i < Steps && !bLooting; ++i) Fight(SafeDt / Steps);
+		const float SafeReal = FPhonePace::IsPacing() ? FMath::Min(FPhonePace::StepRealDt(), 0.05f) : FMath::Min(float(FApp::GetDeltaTime()), 0.05f);
+		for (int32 i = 0; i < Steps && !bLooting; ++i) Fight(SafeDt / Steps, SafeReal / Steps);
 	}
 	if (bPrepare && Beat.IsGliding() && Beat.StepCount() == BeforeFight
 		&& Phase == ERoundPhase::Fighting && !bBuilding && !bLooting && !bMenu)
 		Surfers->PrepareStep();
-	{ const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Beat.Show(*Surfers); }
-	if (!FSpeedLab::bNoTowerParts)
+	if (bWorldCovered || bReprojected)
+	{
+		if (bWorldCovered)
+		{
+			PausedDrawFrames = 0;
+			if (bLooting && Chests) Chests->StepPreload();
+		}
+		if (Sounds && !FSpeedLab::bNoSounds)
+		{
+			const FFrameCost::FScope Its(FFrameCost::Sounds);
+			Sounds->Follow(bFreezeVisuals ? 0.f : (bPaused ? FMath::Min(float(FApp::GetDeltaTime()), 0.05f) : SafeDt));
+		}
+		return;
+	}
+	const bool bQuietPause = bMenuSleep && bPaused && !bFreezeVisuals;
+	static TWeakObjectPtr<ARoundGame> LastPausedCamRound;
+	static FVector LastPausedCamEye = FVector::ZeroVector, LastPausedCamFwd = FVector::ForwardVector;
+	static double LastPausedCamFov = 0.0;
+	bool bBuildCamMoved = false;
+	if (bQuietPause && bBuilding)
+	{
+		const FViewCull& BuildCull = FViewCull::Current(GetWorld());
+		if (BuildCull.bHasCamera)
+		{
+			bBuildCamMoved = LastPausedCamRound.Get() != this || BuildCull.bCameraCut
+				|| FVector::DistSquared(BuildCull.Eye, LastPausedCamEye) > 1.0
+				|| (BuildCull.Forward | LastPausedCamFwd) < 0.99999
+				|| FMath::Abs(BuildCull.CamFov - LastPausedCamFov) > 0.01;
+			if (bBuildCamMoved)
+			{
+				LastPausedCamRound = this;
+				LastPausedCamEye = BuildCull.Eye;
+				LastPausedCamFwd = BuildCull.Forward;
+				LastPausedCamFov = BuildCull.CamFov;
+			}
+		}
+	}
+	else if (LastPausedCamRound.Get() == this) LastPausedCamRound.Reset();
+	const UTunePanel* TunePanel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
+	const bool bTuneOpen = TunePanel && TunePanel->IsOpen();
+	if (!bQuietPause || bTuneOpen || bBuilding != bLastPausedBuilding || Serial != LastPausedSerial || bBuildCamMoved)
+	{
+		PausedDrawFrames = 0;
+		bLastPausedBuilding = bBuilding;
+		LastPausedSerial = Serial;
+	}
+	// In Build mode, keep crowd/weapons refreshing while the sky camera rises/pans/zooms and for 3 settle frames
+	// (covering 3-frame staggered far-surfer updates), then sleep once the camera is still.
+	const bool bSkipFrozenWorld = bQuietPause && PausedDrawFrames >= (bBuilding ? 3 : 1);
+	if (bQuietPause) ++PausedDrawFrames;
+	if (!bSkipFrozenWorld) { const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Beat.Show(*Surfers); }
+	if (!FSpeedLab::bNoTowerParts && (!bSkipFrozenWorld || bBuilding))
 	{
 		const FFrameCost::FScope Its(FFrameCost::TowerParts);
 		const float AnimDt = bFreezeVisuals ? 0.f : (bPaused ? FMath::Min(float(FApp::GetDeltaTime()), 0.05f) : SafeDt);
@@ -609,7 +713,7 @@ void ARoundGame::Tick(float Dt)
 		const int64 MidTick = FMath::FloorToInt64(TowerClock / 0.05 + 1e-6);
 		const int64 FarTick = FMath::FloorToInt64(TowerClock / 0.10 + 1e-6);
 		FTowerView View;
-		View.Frame = GFrameCounter;
+		View.Frame = FPhonePace::IsPacing() ? FPhonePace::FullFrameCount() : GFrameCounter;
 		View.bMidTick = (MidTick != LastTowerMidTick);
 		View.bFarTick = (FarTick != LastTowerFarTick);
 		LastTowerMidTick = MidTick;
@@ -648,14 +752,17 @@ void ARoundGame::Tick(float Dt)
 			FGlare::FlushSharedShorts(*this);
 		}
 		if (TowerArt) TowerArt->EndFrame();
-		if (WaterTank) WaterTank->Animate(bFreezeVisuals ? 0.f : SafeDt, *this, &View);
+		if (WaterTank && !bSkipFrozenWorld) WaterTank->Animate(bFreezeVisuals ? 0.f : SafeDt, *this, &View);
 	}
 	const float DrawDt = bFreezeVisuals ? 0.f : SafeDt;
 	if (Sounds && !FSpeedLab::bNoSounds) { const FFrameCost::FScope Its(FFrameCost::Sounds); Sounds->Follow(bFreezeVisuals ? 0.f : (bPaused ? FMath::Min(float(FApp::GetDeltaTime()), 0.05f) : SafeDt)); }
-	if (!FSpeedLab::bNoSurferDraw) { const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Surfers->Draw(DrawDt); }
-	if (!FSpeedLab::bNoWeaponsDraw) { const FFrameCost::FScope Its(FFrameCost::DrawWeapons); DrawWater(); Weapons->Draw(DrawDt); Thrower->Draw(DrawDt); }
-	if (!FSpeedLab::bNoShots) { TRACE_CPUPROFILER_EVENT_SCOPE(WB_Effects_Draw); const FFrameCost::FScope Its(FFrameCost::Effects); Effects->Draw(); }
-	{ const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Beat.Hide(*Surfers); }
+	if (!bSkipFrozenWorld)
+	{
+		if (!FSpeedLab::bNoSurferDraw) { const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Surfers->Draw(DrawDt); }
+		if (!FSpeedLab::bNoWeaponsDraw) { const FFrameCost::FScope Its(FFrameCost::DrawWeapons); DrawWater(); Weapons->Draw(DrawDt); Thrower->Draw(DrawDt); }
+	}
+	if (!FSpeedLab::bNoShots && (!bSkipFrozenWorld || bBuilding)) { TRACE_CPUPROFILER_EVENT_SCOPE(WB_Effects_Draw); const FFrameCost::FScope Its(FFrameCost::Effects); Effects->Draw(); }
+	if (!bSkipFrozenWorld) { const FFrameCost::FScope Its(FFrameCost::DrawCrowd); Beat.Hide(*Surfers); }
 }
 
 void ARoundGame::ReleaseEscort()
@@ -666,7 +773,7 @@ void ARoundGame::ReleaseEscort()
 	Queue.Sort([](const FGroup& A, const FGroup& B) { return A.At < B.At; });
 }
 
-void ARoundGame::Fight(float Dt)
+void ARoundGame::Fight(float Dt, float RealDt)
 {
 	if (FNonstop::Num("SurfOn") <= 0.f) { RiderCredit = 0.f; ReleaseEscort(); }
 	const bool bRunning = !IsOver();
@@ -681,7 +788,7 @@ void ARoundGame::Fight(float Dt)
 	if (float(News.ExactSeconds) != News.RoundSeconds) News.ExactSeconds = News.RoundSeconds;
 	News.RoundSeconds = float(News.ExactSeconds += bRunning ? Dt : 0.f);
 	Surfers->PassTime(Dt);
-	const float Think = Beat.Take(Dt); // 0 in most pictures when they come fast
+	const float Think = Beat.Take(Dt, RealDt); // 0 in most pictures when they come fast
 	if (Think > 0.f)
 	{
 		if (Phase == ERoundPhase::Fighting)
@@ -724,7 +831,7 @@ void ARoundGame::Fight(float Dt)
 				const bool bBoarding = Who.bCrowd && G.bRidesIn;
 				int32 Extra = bBoarding && ACrowd::bBreakingWaves ? Surfers->ExtraRiders(G.Road, G.Enemy, G.Count) : 0;
 				if (Extra && Full.IsValidIndex(G.Road)) Extra = FMath::Min(Extra, FMath::Max(0, FMath::FloorToInt(Room) - Full[G.Road] - G.Count));
-				WaveSize += Extra;
+				WaveSize = int32(FMath::Min<int64>(int64(WaveSize) + Extra, MAX_int32));
 				for (int32 i = 0; i < G.Count + Extra; ++i)
 				{
 					FSurfer& S = Surfers->Spawn(G.Enemy, G.Road, Dice.FRand() * (Who.bCrowd && Room > 0.f ? FMath::Max(Rule("LandingDeep"), 6.f) : 6.f), Dice.FRandRange(-500.f, 500.f), Surfers->Newer.Health(G.Enemy, W.HealthMultiplier * (bBoss ? DifficultyInfo().BossHealth * TougherBosses : DifficultyInfo().EnemyHealth * TougherSurfers)) * OneOf(Who) * (Who.bCrowd ? FloodTough(WaveNow) : 1.f), W.DamageMultiplier * DifficultyInfo().EnemyDamage * OneOf(Who));
@@ -740,10 +847,10 @@ void ARoundGame::Fight(float Dt)
 		Surfers->Advance(Think);
 	}
 	News.Peak = FMath::Max(News.Peak, Surfers->Alive());
-	if (bRunning) TowersBuy(Dt);
+	if (!IsOver()) TowersBuy(Dt);
 	if (Think > 0.f)
 	{
-		if (bRunning && !FSpeedLab::bNoTowerAim)
+		if (!IsOver() && !FSpeedLab::bNoTowerAim)
 		{
 			TRACE_CPUPROFILER_EVENT_SCOPE(WB_Towers_Think);
 			const FFrameCost::FScope Its(FFrameCost::Towers);
@@ -751,29 +858,29 @@ void ARoundGame::Fight(float Dt)
 		}
 		Beat.End(*Surfers);
 	}
-	if (bRunning)
+	if (!IsOver())
 	{
 		if (Buggy)
 		{
 			const FFrameCost::FScope Its(FFrameCost::Car);
 			if (!FSpeedLab::bNoWorldPhysics) DriveIntoSurfers(Dt);
-			Garage(Dt); ParkAtTowers(Dt); TowersHelpCar(Dt);
+			if (!IsOver()) { Garage(Dt); ParkAtTowers(Dt); TowersHelpCar(Dt); }
 		}
-		if (!FSpeedLab::bNoTowerAim) { FMax::Advance(*this, Dt); FShore::Advance(*this, Dt); }
+		if (!IsOver() && !FSpeedLab::bNoTowerAim) { FMax::Advance(*this, Dt); FShore::Advance(*this, Dt); }
 	}
 	if (!FSpeedLab::bNoWeaponsThink)
 	{
 		{ const FFrameCost::FScope Its(FFrameCost::Weapons); Weapons->Advance(Dt); }
-		if (bRunning) FHandbags::Advance(*this, Dt);
+		if (!IsOver()) FHandbags::Advance(*this, Dt);
 		Trick.Advance(*this, Dt);
-		if (bRunning && !IsOver()) FNewCars::Advance(*this, Dt);
+		if (!IsOver()) FNewCars::Advance(*this, Dt);
 		Thrower->Advance(Dt);
 	}
 	// The Dance floor's Drop: everything fires at once and reloads from there.
-	if (FTheDrop::Take() && bRunning) { for (ATowerActor* T : Towers) if (!T->IsKnockedOut()) T->FireNow(); Weapons->FireNow(); }
+	if (FTheDrop::Take() && !IsOver()) { for (ATowerActor* T : Towers) if (!T->IsKnockedOut()) T->FireNow(); Weapons->FireNow(); }
 	{
 		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Chests);
-		if (bRunning && !IsOver()) Chests->Advance(Dt);
+		if (!IsOver()) Chests->Advance(Dt);
 	}
 	{
 		TRACE_CPUPROFILER_EVENT_SCOPE(WB_Finds_And_Surprises);
@@ -798,7 +905,7 @@ void ARoundGame::Fight(float Dt)
 	}
 	if (AEndless* E = AEndless::Of(this)) E->Advance(Dt);
 	if (!FSpeedLab::bNoShots) { const FFrameCost::FScope Its(FFrameCost::Shots); TRACE_CPUPROFILER_EVENT_SCOPE(WB_Round_EffectsAdvance); Effects->Advance(Dt); }
-	if (bRunning) CheckEnd();
+	if (!IsOver()) CheckEnd();
 }
 
 void ARoundGame::CheckEnd()
@@ -825,6 +932,7 @@ void ARoundGame::CheckEnd()
 	{
 		Phase = ERoundPhase::Won;
 		News.Ended = Surfers->Clock();
+		if (Chests && Chests->IsPicking()) Chests->Close();
 		// A player can leave on this very frame. Pay every earned hat now.
 		if (ASurprises* Odd = ASurprises::Of(this)) Odd->FinishHats();
 		FreeCar();
@@ -847,25 +955,26 @@ FWaveStory ARoundGame::Tell(const TMap<FString, float>& Tank, const TMap<FName, 
 {
 	FWaveStory S;
 	S.Wave = WaveNow;
-	float Most = 0.f, Sum = 0.f;
+	double Most = 0.0, Sum = 0.0;
 	for (const TPair<FString, float>& T : News.TankBy)
 	{
-		const float D = T.Value - Tank.FindRef(T.Key);
-		if (!FGameData::Get().Table("enemies").Find(FName(*T.Key))) continue; // from the F1 menu or a test
-		S.Lost += D;
+		const double D = double(T.Value) - double(Tank.FindRef(T.Key));
+		if (!FMath::IsFinite(D) || !FGameData::Get().Table("enemies").Find(FName(*T.Key))) continue; // from the F1 menu or a test
+		S.Lost += float(D);
 		if (D > Most) { Most = D; S.Worst = FName(*T.Key); }
 	}
 	// A scratch isn't worth a warning.
 	if (S.Lost < TankMax * .01f) S.Worst = NAME_None;
-	S.WorstShare = Most / FMath::Max(S.Lost, .01f);
-	Most = 0.f;
+	S.WorstShare = float(Most / FMath::Max(double(S.Lost), 0.01));
+	Most = 0.0;
 	for (const TPair<FName, float>& T : News.DoneBy)
 	{
-		const float D = T.Value - Done.FindRef(T.Key);
+		const double D = double(T.Value) - double(Done.FindRef(T.Key));
+		if (!FMath::IsFinite(D)) continue;
 		Sum += D;
 		if (D > Most) { Most = D; S.Best = T.Key; }
 	}
-	S.BestShare = Most / FMath::Max(Sum, .01f);
+	S.BestShare = float(Most / FMath::Max(Sum, 0.01));
 	S.bTower = FGameData::Get().Tower(S.Best) != nullptr;
 	return S;
 }
@@ -894,6 +1003,7 @@ void ARoundGame::Lose(bool bCar)
 {
 	if (IsOver()) return;
 	Phase = ERoundPhase::Lost;
+	if (Chests && Chests->IsPicking()) Chests->Close();
 	if (ASurprises* Odd = ASurprises::Of(this)) Odd->FinishHats();
 	bWrecked = bCar;
 	News.Ended = Surfers->Clock();
@@ -1046,7 +1156,12 @@ void ARoundGame::SurferHurt(FSurfer& S, float Real, const FDamageFrom& From)
 	else if (!bThrown)
 	{
 		const ATowerActor* By = Tower(From.Tower);
-		News.TowerBy.FindOrAdd(By ? By->Info->Name.ToString() : FString(TEXT("Other"))) += Real;
+		static TMap<FName, FString> TowerNameCache;
+		static const FName N_Other("Other");
+		const FName KeyName = By ? By->Info->Name : N_Other;
+		FString& KeyStr = TowerNameCache.FindOrAdd(KeyName);
+		if (KeyStr.IsEmpty()) KeyStr = KeyName.ToString();
+		News.TowerBy.FindOrAdd(KeyStr) += Real;
 		if (From.Tower != INDEX_NONE) News.DamageByTowerIndex.FindOrAdd(From.Tower) += Real;
 	}
 	static const TMap<FName, FName> Ouch = { { "SmallSurfer", "SmallHit" }, { "TowerBreaker", "BreakerHit" }, { "CarHunter", "GooseHit" }, { "KiteSurfer", "KiteHit" }, { "CrowdCarrier", "CarrierHit" } };
@@ -1110,8 +1225,9 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 		// The gulls fetch a star at the victim's position themselves. Keep that handoff
 		// and the rider's automatic pickup intact. Only a stranded loose star may move.
 		const bool bBird = From.IsCar() && (From.Weapon == "SeagullSwarm" || From.Weapon == "CrabBombers");
-		const FVector Star = bBird && !bFollow && FVector::DistSquared(Down, S.Pos) > 1.
-			? FXpDrop::BirdLanding(Surfers->Grid, Down, (CarInfo.PickupRadius + Weapons->Power().PickupRadius) * 100.f) : Down;
+		const float StarReach = (CarInfo.PickupRadius + Weapons->Power().PickupRadius) * 100.f;
+		const FVector Star = bBird && !bFollow && FVector::DistSquared(Down, S.Pos) > 1. ? FXpDrop::BirdLanding(Surfers->Grid, Down, StarReach)
+			: !bBird && !bFollow ? Chests->StarLanding(Down, StarReach) : Down;
 		Drops.Add({ Star, S.Info->DropXp * StarXp() * FMath::Max(Chance, 1.f), 0.f, bFollow ? 0.f : -1.f, Star });
 	}
 	// A mark guarantees a drop, whoever landed the last hit. A leader or boss never pays twice.
@@ -1251,7 +1367,10 @@ void ARoundGame::SwingAtCar(FSurfer& S)
 	const bool bAir = Buggy->GetState().GroundedWheels == 0 && Buggy->GetState().AirTime > 0.15f;
 	if (bAir || GapToCar(S.Pos) > S.Info->AttackRange * 100.f + 60.f || FMath::Abs(D.Z) > 260.f) return;
 	const bool bShrugs = FGameData::Get().Table("cars").Get(Buggy->Model().Name).Flag("CrowdCrusher") && Buggy->GetState().Velocity.Size2D() >= ACrowd::FastFrom * 100.f;
-	HurtCar(S.Info->CarDamage * Surfers->Force(S) * ACrowd::CarHitPower * (bShrugs ? ACrowd::CrusherHits : 1.f), S.Info->Name.ToString(), &S);
+	static TMap<FName, FString> EnemyNameCache;
+	FString& EnemyStr = EnemyNameCache.FindOrAdd(S.Info->Name);
+	if (EnemyStr.IsEmpty()) EnemyStr = S.Info->Name.ToString();
+	HurtCar(S.Info->CarDamage * Surfers->Force(S) * ACrowd::CarHitPower * (bShrugs ? ACrowd::CrusherHits : 1.f), EnemyStr, &S);
 }
 
 FVector2f ARoundGame::SourceOf(const FDamageFrom& From) const
@@ -1289,7 +1408,8 @@ void ARoundGame::DriveIntoSurfers(float Dt)
 		const int32 Idx = Surfers->BossIndices()[b];
 		if (Surfers->Surfers.IsValidIndex(Idx)) Surfers->BossMeetsCar(Surfers->Surfers[Idx]);
 	}
-	for (FSurfer* S : Surfers->Gather(C, FMath::Max(Box.Size() + 110.f, 340.f * Buggy->GetSize()) + Spray))
+	Surfers->Gather(C, FMath::Max(Box.Size() + 110.f, 340.f * Buggy->GetSize()) + Spray, DriveScratch);
+	for (FSurfer* S : DriveScratch)
 	{
 		if (S->Info->bBoss || Surfers->Newer.InRing(*S)) continue;
 		const FVector L = Inv.InverseTransformPosition(S->Pos);
@@ -1319,7 +1439,10 @@ void ARoundGame::DriveIntoSurfers(float Dt)
 			else
 			{
 				Buggy->Bump(Slow, CarInfo.RamMinSpeed);
-				HurtCar(S->Info->RamHurtsCar * CarInfo.RamDamageTaken * S->Part * (S->bRodeToCar ? FNonstop::Num("SurfHitShare") : 1.f), S->Info->Name.ToString() + TEXT(" rammed"));
+				static TMap<FName, FString> RamNameCache;
+				FString& RamStr = RamNameCache.FindOrAdd(S->Info->Name);
+				if (RamStr.IsEmpty()) RamStr = S->Info->Name.ToString() + TEXT(" rammed");
+				HurtCar(S->Info->RamHurtsCar * CarInfo.RamDamageTaken * S->Part * (S->bRodeToCar ? FNonstop::Num("SurfHitShare") : 1.f), RamStr);
 			}
 			if (!S->bDead) { Surfers->Anger(*S); Surfers->KnockDown(*S, FVector(V.X * 0.75f + Out.X * 260.f, V.Y * 0.75f + Out.Y * 260.f, 380.f)); }
 			{ const FWeaponShow::FScope Fall(NAME_None, FWeaponShow::Falls); Effects->Foam(S->Pos + FVector(0, 0, 80), 0.6f); }
@@ -1391,6 +1514,7 @@ void ARoundGame::ParkAtTowers(float Dt)
 
 void ARoundGame::CarLanded(const FBuggyLanding& L, float Earned)
 {
+	if (IsOver()) { LaunchedBy = INDEX_NONE; return; }
 	Earned += FNewCars::Landed(*this, L, Earned);
 	Weapons->CarLanded(L.AirTime);
 	Trick.Landed(*this, L);
@@ -1597,7 +1721,7 @@ void ARoundGame::DrawWater()
 		for (const FTornado& T : Tornadoes)
 		{
 			const float Fade = FMath::Clamp(float(T.Until - Now) * 2.f, 0.f, 1.f);
-			FWeaponStage::Funnel(*Effects, FVector(T.At.X, T.At.Y, Surfers->GroundHere(T.At)), T.Radius * (0.35f + 0.65f * Fade), 1500.f * Fade, float(Now) * 7.f);
+			FWeaponStage::Funnel(*Effects, FVector(T.At.X, T.At.Y, Surfers->GroundHere(T.At)), T.Radius * (0.35f + 0.65f * Fade), 1500.f * Fade, float(FMath::Fmod(Now * 7.0, 10.0 * PI)));
 		}
 	}
 	for (const FRollingWave& W : Waters)
@@ -1629,12 +1753,13 @@ void ARoundGame::DrawWater()
 			Effects->Snowman(P, S.Yaw + 180.f, Pop * (1.f + 0.12f * (i % 2)));
 		}
 	}
-	const float Clock = Surfers->Clock(), Lies = Rule("XpDropSeconds");
+	const double StarNow = Surfers->Clock();
+	const float StarPhase = float(FMath::Fmod(StarNow * 3.0, 2.0 * PI)), StarYaw = float(FMath::Fmod(StarNow * 150.0, 360.0)), Lies = Rule("XpDropSeconds");
 	for (const FXpDrop& D : Drops)
 	{
 		const float Left = Lies - D.Age;
 		if (Left < 4.f && FMath::Fmod(Left, 0.5f) < 0.2f && D.Fly < 0.f) continue;
-		Effects->Star(D.At + FVector(0, 0, 70.f + 14.f * FMath::Sin(Clock * 3.f + D.FlyFrom.X)), Clock * 150.f + D.FlyFrom.Y, D.Fly >= 0.f ? 1.6f - D.Fly * 2.f : 1.6f, false);
+		Effects->Star(D.At + FVector(0, 0, 70.f + 14.f * FMath::Sin(StarPhase + D.FlyFrom.X)), StarYaw + D.FlyFrom.Y, D.Fly >= 0.f ? FMath::Max(1.6f * (1.f - D.Fly), 0.05f) : 1.6f, false);
 	}
 }
 
@@ -1787,6 +1912,7 @@ void ARoundGame::Hold(bool bWas)
 	// Coming back into a fight, the world waits for 3, 2, 1, so you can see the crowd before it moves.
 	Waiting = !bStop && bWas && bCountDown && Phase == ERoundPhase::Fighting && Surfers && Surfers->Alive() ? 1.8f : 0.f;
 	UGameplayStatics::SetGamePaused(this, bStop || Waiting > 0.f);
+	if (FPhoneHeat::bBetween120) FPhoneHeat::SyncBetween();
 }
 
 void ARoundGame::Freeze(bool bOn)
@@ -1797,6 +1923,7 @@ void ARoundGame::Freeze(bool bOn)
 	// Just a breath after a chest, not the whole 3, 2, 1: there are many of them.
 	Waiting = !bStop && bCountDown && Phase == ERoundPhase::Fighting && Surfers->Alive() ? 0.55f : 0.f;
 	UGameplayStatics::SetGamePaused(this, bStop || Waiting > 0.f);
+	if (FPhoneHeat::bBetween120) FPhoneHeat::SyncBetween();
 }
 
 ATowerActor* ARoundGame::TowerAt(int32 SiteIndex) const
@@ -1922,7 +2049,7 @@ void ARoundGame::TowersBuy(float Dt)
 	const int32 Path = Best->GoalPath();
 	if (!(bUseFree ? FreeUpgrade(*Best, Path) : PayUpgrade(*Best, Path, true)) || Best->Goals[Path]) return;
 	News.Trick = Surfers->Clock(); News.TrickText = Best->Info->Upgrades[Path][Best->Tier[Path] - 1].DisplayName;
-	News.TrickWorth = FString::Printf(TEXT("%s reached its goal"), *Best->Info->DisplayName);
+	News.TrickWorth = Best->Info->DisplayName + (Fingers::Has() ? TEXT(" finished its auto-upgrade") : TEXT(" reached its goal"));
 }
 
 bool ARoundGame::FreeUpgrade(ATowerActor& T, int32 Path)
@@ -1939,7 +2066,11 @@ bool ARoundGame::FreeUpgrade(ATowerActor& T, int32 Path)
 	return true;
 }
 
-int32 ARoundGame::RepairPrice(const ATowerActor& T) const { return FMath::RoundToInt(T.Info->BuildXp * Rule("RepairCostShare")); }
+int32 ARoundGame::RepairPrice(const ATowerActor& T) const
+{
+	const ATowerActor* Whole = MergedTowers::Whole(*this, T);
+	return FMath::RoundToInt((Whole ? Whole : &T)->Info->BuildXp * Rule("RepairCostShare"));
+}
 
 bool ARoundGame::PayRepair(ATowerActor& T)
 {

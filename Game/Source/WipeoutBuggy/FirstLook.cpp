@@ -1,4 +1,5 @@
 #include "FirstLook.h"
+#include "PhoneQuickStart.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/MeshComponent.h"
 #include "ContentStreaming.h"
@@ -83,11 +84,12 @@ void FFirstLook::Wear(const UStaticMesh& Model, float Seconds)
 
 double FFirstLook::Behind(const FString& Where)
 {
-	if (!bOn || MostSeconds <= 0.f || !FApp::CanEverRender() || !IStreamingManager::Get().IsStreamingEnabled()) return 0.0;
+	const float Cap = FPhoneQuickStart::FastFirstLook() ? FMath::Min(MostSeconds, FPhoneQuickStart::FirstLookMostSec) : MostSeconds;
+	if (!bOn || Cap <= 0.f || !FApp::CanEverRender() || !IStreamingManager::Get().IsStreamingEnabled()) return 0.0;
 	const double Began = FPlatformTime::Seconds();
-	LastLeft = IStreamingManager::Get().StreamAllResources(MostSeconds);
+	LastLeft = IStreamingManager::Get().StreamAllResources(Cap);
 	const double Took = FPlatformTime::Seconds() - Began;
 	LastMs = float(Took * 1000.0);
-	UE_LOG(LogTemp, Display, TEXT("First look: behind the loading screen of %s the pictures took %.0f ms to get their size, %d were still on their way"), *Where, LastMs, LastLeft);
+	UE_LOG(LogTemp, Display, TEXT("First look: behind the loading screen of %s the pictures took %.0f ms to get their size (cap %.2f s), %d were still on their way"), *Where, LastMs, Cap, LastLeft);
 	return Took;
 }

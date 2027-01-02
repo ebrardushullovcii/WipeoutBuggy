@@ -11,9 +11,12 @@
 // Each test runs in a forked child process after loading Coast once.
 #include "Stage.h"
 #include "Arsenal.h"
+#include "Birds.h"
 #include "BossMoves.h"
 #include "AttackMarks.h"
 #include "CornCritics.h"
+#include "CornField.h"
+#include "InstancePool.h"
 #include "MapTables.h"
 #include <array>
 #include "BuggyPawn.h"
@@ -28,8 +31,10 @@
 #include "BuggySim.h"
 #include "CalmScreen.h"
 #include "Engine/GameInstance.h"
+#include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Kismet/GameplayStatics.h"
 #include "Finds.h"
 #include "FirstHour.h"
 #include "FlyerFacts.h"
@@ -47,16 +52,31 @@
 #include "Misc/CommandLine.h"
 #include "Problems.h"
 #include "OneGame.h"
+#include "PhoneHeat.h"
+#include "PhonePicture.h"
 #include "Profile.h"
+#include "PuffField.h"
 #include "Problems.h"
+#include "Sea.h"
+#include "DrainFlood.h"
+#include "DriveCamera.h"
+#include "EngineSound.h"
 #include "FadingAir.h"
+#include "HomeCars.h"
+#include "NewCarLooks.h"
+#include "PipeDreamShows.h"
+#include "PuffField.h"
 #include "RaceBelts.h"
 #include "RaceController.h"
 #include "RaceDirector.h"
 #include "RaceGameMode.h"
 #include "RaceLean.h"
 #include "RaceRival.h"
+#include "RaceRunUp.h"
+#include "RaceScreens.h"
+#include "RaceSound.h"
 #include "RaceTrack.h"
+#include "Trucks.h"
 #include "PropArt.h"
 #include "MenuScreens.h"
 #include "RoundController.h"
@@ -75,6 +95,7 @@
 #include "MaxAct.h"
 #include "NewCars.h"
 #include "PathLines.h"
+#include "TowerShadows.h"
 #include "TowerSquares.h"
 #include "TowerActor.h"
 #include "TowerSale.h"
@@ -88,6 +109,12 @@
 #include "ViewCull.h"
 #include "WeaponMapShow.h"
 #include "WeaponMerge.h"
+#include "DamFinale.h"
+#include "Items.h"
+#include "PuffField.h"
+#include "RoundClock.h"
+#include "Surprises.h"
+#include "TunePanel.h"
 #include "WhistlerAct.h"
 #include <set>
 #include <array>
@@ -294,6 +321,20 @@ namespace
 				Lost += Room.Drawn == 0;
 				for (int i = 0; i < Room.Placed.Num(); ++i) for (int j = 0; j < i; ++j) OnArrow += Hit(Room.Placed[i], Room.Placed[j], 6.5f); // each box has a gap of up to 6 around it
 			}
+		// Words wider than their arrow, like "Hitting tower" on a phone, with and without round corners: no letter leaves the screen.
+		int Words = 0, Cut = 0;
+		for (const float Hud : { 1.f, 1.2f }) for (const float K : { .65f, 1.f }) for (const float Half : { 120.f, 165.f }) for (const float Corner : { 0.f, 90.f }) for (const bool bMoves : { false, true }) for (int A = 0; A < 360; A += 5)
+		{
+			SignRoom::FArrows Room;
+			Room.Wide = 2346.f / Hud; Room.High = 1080.f / Hud; Room.bFew = true; Room.K = K; Room.SafeLeft = Corner; Room.SafeRight = Corner * .8f;
+			// Something in its place, so it has to look for another one
+			if (bMoves) { const FVector2f W = Room.Want(float(A)); Room.Placed.Add(FBox2f(W - FVector2f(60.f, 60.f), W + FVector2f(60.f, 60.f))); }
+			FVector2f At;
+			if (!Room.Put(float(A), Half * K, 92.f * K, 110.f * K, At, true)) continue;
+			++Words; Cut += At.X - Half * K < Room.SafeLeft || At.X + Half * K > Room.Wide - Room.SafeRight;
+		}
+		std::printf("    words: %d at the edges, %d cut off\n", Words, Cut);
+		Expect(Words > 1000 && !Cut, "no word is cut off at the left or right edge");
 		std::printf("    arrows: %d tried, %d left out, %d on another, %d on a sign, %d on the things to throw, %d off the screen\n", Tried, Left, OnArrow, OnSign, OnItems, Out);
 		Expect(!OnArrow, "no arrow or tag lies on another one");
 		Expect(!OnSign, "none lies on the signs at the top middle");
@@ -6088,6 +6129,353 @@ namespace
 		Expect(Round->Health <= 0.f, "brigade_wrecked: FireBrigade healed wrecked car after round ended");
 	}
 
+	static void TestRaceAutoGasRunUpAndEngine()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 901, "race_autogas");
+		if (!Round || !Car) return;
+		const bool bWasAutoGas = FGameSettings::Live.bAutoGas;
+		FGameSettings::Live.bAutoGas = true;
+		Car->bAutoDrive = false;
+		Car->bHold = Car->bHeld = Car->bWrecked = Car->bWaits = false;
+		Car->Wanted = FBuggyInput();
+		Car->StillHeld = FBuggyInput();
+		Car->ReadInput(1.f / 60.f);
+		Car->MakeNoise(1.f / 60.f);
+		Expect(Car->Sound && Car->Sound->Load.load() > 0.5f, "AutoGas must drive engine Load above 0.5, got " + std::to_string(Car->Sound ? Car->Sound->Load.load() : -1.f));
+
+		ARaceTrack* Track = World->SpawnActorDeferred<ARaceTrack>(ARaceTrack::StaticClass(), FTransform::Identity);
+		Track->TrackName = "SaltRush"; Track->First = 0.f; Track->Step = 2.f; Track->Length = 400.f;
+		Track->Lips.Add(200.f); Track->Gaps.Add(24.f);
+		for (int32 i = 0; i <= 200; ++i)
+		{
+			Track->Points.Add(FVector(200.f * i, 0.f, 4000.f));
+			Track->Half.Add(9.f); Track->Shoulder.Add(10.f); Track->Bank.Add(0.f);
+		}
+		Track->FinishSpawning(FTransform::Identity);
+
+		ARaceDirector* D = World->SpawnActorDeferred<ARaceDirector>(ARaceDirector::StaticClass(), FTransform::Identity);
+		D->Track = Track;
+		D->Phase = ERacePhase::Race;
+		D->PlayerId = 0;
+		D->Racers.SetNum(1);
+		FRacer& Me = D->Racers[0];
+		Me.Id = 0; Me.bPlayer = true; Me.Car = Car;
+		Me.Spot.S = 180.f; Me.Spot.Cut = -1;
+		Me.Vel = FVector(800.0, 0.0, 0.0);
+		Car->State.GroundedWheels = 4;
+		Car->State.bSpinning = false;
+		Car->Hull->SetPhysicsLinearVelocity(FVector(800.0, 0.0, 0.0));
+		FRaceRunUp::Push(*D, 1.f / 60.f);
+		const double AfterX = Car->Hull->Rigid ? Car->Hull->Rigid->V.X : Car->Hull->GetPhysicsLinearVelocity().X;
+		FGameSettings::Live.bAutoGas = bWasAutoGas;
+		Expect(AfterX > 805.0, "AutoGas must still receive RaceRunUp jump push, got Vx=" + std::to_string(AfterX));
+	}
+
+	static void TestRaceModalEatsKeysAndBlocksRestart()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 902, "race_modal_keys");
+		if (!Round || !Car) return;
+		ARaceController* PC = World->SpawnActor<ARaceController>();
+		World->Player_ = PC;
+		World->GameViewport_ = NewObject<UGameViewportClient>(World);
+		PC->Possess(Car);
+
+		ARaceTrack* Track = World->SpawnActorDeferred<ARaceTrack>(ARaceTrack::StaticClass(), FTransform::Identity);
+		Track->TrackName = "SaltRush"; Track->First = 0.f; Track->Step = 2.f; Track->Length = 400.f;
+		for (int32 i = 0; i <= 200; ++i)
+		{
+			Track->Points.Add(FVector(200.f * i, 0.f, 4000.f));
+			Track->Half.Add(9.f); Track->Shoulder.Add(10.f); Track->Bank.Add(0.f);
+		}
+		for (int32 i = 0; i < 8; ++i) Track->Grid.Add(FTransform(FQuat::Identity, FVector(1000.f * i, 0.f, 4000.f)));
+		Track->FinishSpawning(FTransform::Identity);
+
+		ARaceGameMode* GM = World->SpawnActor<ARaceGameMode>();
+		World->Mode_ = GM;
+		ARaceDirector* D = World->SpawnActorDeferred<ARaceDirector>(ARaceDirector::StaticClass(), FTransform::Identity);
+		GM->Director = D;
+		D->Track = Track;
+		D->PlayerId = 0;
+		D->Racers.SetNum(1);
+		D->Racers[0].Id = 0; D->Racers[0].bPlayer = true; D->Racers[0].Car = Car;
+		D->Racers[0].Row.Grid = 8;
+		D->Phase = ERacePhase::Done;
+		D->Clock = 100.f;
+		D->DoneAge = 1.0f;
+		D->Runs = 1;
+		PC->Panel->Owner = PC;
+		PC->Panel->Race = D;
+		PC->Panel->Me = &D->Racers[0];
+
+		const auto PressKey = [PC](FKey K) { PC->InputKey(FInputKeyEventArgs::CreateSimulated(K, IE_Pressed, 1.f)); };
+
+		// 1. During the 2.3 s result lockout, BackSpace (RaceAgain) must not restart over the result screen, and C must not switch camera.
+		const int32 CamBefore = FGameSettings::Get().Num("cam");
+		PressKey(EKeys::BackSpace);
+		D->PlayerKeys(1.f / 60.f);
+		Expect(D->Phase == ERacePhase::Done && D->Runs == 1, "BackSpace during result lockout restarted the race");
+		PressKey(EKeys::C);
+		Expect(FGameSettings::Get().Num("cam") == CamBefore, "Camera key changed camera setting after race finished");
+
+		// 2. Once result screen is modal (> 2.3 s), unhandled keys like BackSpace / R must be consumed and not leak to PlayerInput or PlayerKeys.
+		D->Phase = ERacePhase::Done;
+		D->DoneAge = 3.0f;
+		const int32 RunsBeforeModal = D->Runs;
+		PC->Fresh_.Reset(); PC->Down_.Reset();
+		Expect(PC->Panel->IsModal(), "Result screen should be modal at DoneAge=3.0s");
+		PressKey(EKeys::BackSpace);
+		Expect(!PC->WasInputKeyJustPressed(EKeys::BackSpace), "Modal result screen leaked BackSpace to Super::InputKey");
+		D->PlayerKeys(1.f / 60.f);
+		Expect(D->Phase == ERacePhase::Done && D->Runs == RunsBeforeModal, "BackSpace on modal result screen restarted the race");
+
+		// 3. While paused (modal pause menu), unhandled driving keys must not leak to Super::InputKey.
+		D->Phase = ERacePhase::Race;
+		PC->Stop(true);
+		PC->Fresh_.Reset(); PC->Down_.Reset();
+		Expect(PC->Panel->IsModal(), "Pause menu should be modal");
+		PressKey(EKeys::R);
+		PressKey(EKeys::E);
+		Expect(!PC->WasInputKeyJustPressed(EKeys::R) && !PC->WasInputKeyJustPressed(EKeys::E), "Modal pause screen leaked driving keys to Super::InputKey");
+	}
+
+	static void TestRaceFinalMusicHighFps()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 903, "race_final_fps");
+		if (!Round || !Car) return;
+		ARaceTrack* Track = World->SpawnActorDeferred<ARaceTrack>(ARaceTrack::StaticClass(), FTransform::Identity);
+		Track->TrackName = "SaltRush"; Track->First = 0.f; Track->Step = 2.f; Track->Length = 2500.f;
+		for (int32 i = 0; i <= 10; ++i)
+		{
+			Track->Points.Add(FVector(25000.f * i, 0.f, 4000.f));
+			Track->Half.Add(9.f); Track->Shoulder.Add(10.f); Track->Bank.Add(0.f);
+		}
+		Track->FinishSpawning(FTransform::Identity);
+
+		ARaceDirector* D = World->SpawnActorDeferred<ARaceDirector>(ARaceDirector::StaticClass(), FTransform::Identity);
+		D->Track = Track;
+		D->PlayerId = 0;
+		D->Racers.SetNum(1);
+		D->Racers[0].Id = 0; D->Racers[0].bPlayer = true; D->Racers[0].Car = Car;
+		D->Racers[0].Spot.S = 2300.f; // 200 m from finish (inside final 300 m)
+		D->Phase = ERacePhase::Race;
+
+		const auto RunAtFps = [&](int32 Fps, int32 WarmupSeconds)
+		{
+			URaceSound* Sound = NewObject<URaceSound>(D);
+			Sound->Begin(D);
+			if (Sound->All.IsEmpty()) Sound->All.Add("race_final");
+			Sound->Rewind();
+			// Advance the 60 Hz race clock the exact same way ARaceDirector::StepRace does from -3.7 s.
+			D->Clock = -3.7f;
+			for (int32 i = 0; i < (WarmupSeconds + 4) * 60; ++i) D->Clock += 1.f / 60.f;
+			// Prime LastClock before entering the final 300 m, then cross into it and step 5 seconds (3+ bars) at target FPS.
+			const float Dt = 1.f / float(Fps);
+			float BeatLeft = 0.f;
+			D->Racers[0].Spot.S = 2000.f;
+			Sound->FollowRace(Dt);
+			D->Racers[0].Spot.S = 2300.f;
+			for (int32 f = 0; f < Fps * 5; ++f)
+			{
+				BeatLeft += Dt;
+				while (BeatLeft >= (1.f / 60.f) - 1e-5f)
+				{
+					BeatLeft = FMath::Max(BeatLeft - (1.f / 60.f), 0.f);
+					D->Clock += 1.f / 60.f;
+				}
+				Sound->FollowRace(Dt);
+			}
+			Expect(Sound->Final >= 0.f, "race_final failed to trigger at " + std::to_string(Fps) + " FPS after " + std::to_string(WarmupSeconds) + " s (Clock=" + std::to_string(D->Clock) + ")");
+		};
+		RunAtFps(240, 120);
+		RunAtFps(144, 120);
+		RunAtFps(120, 124);
+	}
+
+	static void TestPipeDreamShowsSurviveHitch()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 904, "pipedream_hitch");
+		if (!Round || !Car) return;
+		ARaceTrack* Track = World->SpawnActorDeferred<ARaceTrack>(ARaceTrack::StaticClass(), FTransform::Identity);
+		Track->TrackName = "PipeDream"; Track->First = 0.f; Track->Step = 2.f; Track->Length = 2400.f;
+		for (int32 i = 0; i <= 10; ++i)
+		{
+			Track->Points.Add(FVector(24000.f * i, 0.f, 4000.f));
+			Track->Half.Add(9.f); Track->Shoulder.Add(10.f); Track->Bank.Add(0.f);
+		}
+		Track->FinishSpawning(FTransform::Identity);
+		ARaceGameMode* GM = World->SpawnActor<ARaceGameMode>();
+		World->Mode_ = GM;
+		ARaceDirector* D = World->SpawnActorDeferred<ARaceDirector>(ARaceDirector::StaticClass(), FTransform::Identity);
+		GM->Director = D;
+		D->Track = Track;
+		D->Phase = ERacePhase::Race;
+		D->Runs = 1;
+		D->Clock = 40.f;
+		D->PlayerId = 0;
+		D->Racers.SetNum(1);
+		D->Racers[0].Id = 0; D->Racers[0].bPlayer = true; D->Racers[0].Car = Car;
+		D->Racers[0].Spot.S = 2000.f;
+
+		APipeDreamShows* Show = World->SpawnActor<APipeDreamShows>();
+		Show->Race = D; Show->Track = Track;
+		Show->Clock = Show->Was = 40.f;
+		// Establish one normal frame first so RunWas matches D->Runs.
+		D->Clock += 1.f / 60.f;
+		Show->Tick(1.f / 60.f);
+		Show->TubAt = 30.f; Show->SneakAt = 25.f; Show->TornAt = 35.f; Show->bPlayerTore = true;
+
+		// Single 0.7 s frame hitch: ARaceDirector clamps its clock step to 0.05 s, while Tick receives 0.7 s.
+		D->Clock += 0.05f;
+		Show->Tick(0.7f);
+		Expect(Show->TubAt == 30.f && Show->SneakAt == 25.f && Show->TornAt == 35.f && Show->bPlayerTore,
+			"PipeDreamShows falsely reset mid-race after a 0.7 s frame hitch");
+
+		// A genuine race restart must still reset all shows.
+		++D->Runs;
+		D->Clock = -3.7f;
+		Show->Tick(1.f / 60.f);
+		Expect(Show->TubAt <= APipeDreamShows::Never && Show->TornAt <= APipeDreamShows::Never && !Show->bPlayerTore,
+			"PipeDreamShows failed to reset after a real race restart");
+	}
+
+	static void TestDrainFloodClampsHitchDt()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 905, "drain_hitch");
+		if (!Round || !Car) return;
+		ARaceTrack* Track = World->SpawnActorDeferred<ARaceTrack>(ARaceTrack::StaticClass(), FTransform::Identity);
+		Track->TrackName = "DownTheDrain"; Track->First = 0.f; Track->Step = 2.f; Track->Length = 400.f;
+		for (int32 i = 0; i <= 200; ++i)
+		{
+			Track->Points.Add(FVector(200.f * i, 0.f, 4000.f));
+			Track->Half.Add(9.f); Track->Shoulder.Add(10.f); Track->Bank.Add(0.f);
+		}
+		AStaticMeshActor* ArchActor = World->SpawnActor<AStaticMeshActor>(FVector(10000.f, 0.f, 4000.f), FRotator::ZeroRotator);
+		Track->Spans.Add(ArchActor);
+		Track->FinishSpawning(FTransform::Identity);
+
+		ARaceDirector* D = World->SpawnActorDeferred<ARaceDirector>(ARaceDirector::StaticClass(), FTransform::Identity);
+		D->Track = Track;
+		D->Phase = ERacePhase::Race;
+		D->Clock = 10.f;
+		D->PlayerId = 0;
+		D->Sound = NewObject<URaceSound>(D);
+		D->Puffs = NewObject<UPuffField>(D);
+		D->Racers.SetNum(1);
+		D->Racers[0].Id = 0; D->Racers[0].bPlayer = true; D->Racers[0].Car = Car;
+		Car->SetActorLocation(FVector(10000.f, 0.f, 4000.f));
+		D->Racers[0].Pos = FVector(10000.f, 0.f, 4000.f);
+		D->Racers[0].Spot.S = 100.f;
+		D->Racers[0].Spot.Dir = FVector::ForwardVector;
+
+		FDrainFlood::Clear();
+		FDrainFlood::Tick(*D, 0.01f); // moor ArchActor at S=100 m
+		FDrainFlood::bLoose = true;
+		const double Before = FDrainFlood::At;
+		D->Tick(1.0f);
+		const double Moved = FDrainFlood::At - Before;
+		FDrainFlood::Clear();
+		Expect(Moved < 3.0, "DownTheDrain floating finish arch jumped " + std::to_string(Moved) + " m on a 1.0 s frame hitch");
+	}
+
+	static void TestRivalUsesMapWaterLevel()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 906, "rival_water");
+		if (!Round || !Car) return;
+		ADriveMap* Map = nullptr;
+		for (TActorIterator<ADriveMap> It(World); It; ++It) { Map = *It; break; }
+		Expect(Map != nullptr, "Coast has ADriveMap");
+		if (!Map) return;
+
+		const FRaceData& Data = FRaceData::Get();
+		const FRaceRivalRow& Row = Data.Rivals[0];
+		const FRaceType& Type = Data.Types.FindChecked(Row.Type);
+
+		Map->WaterLevel = -5000.f;
+		ARaceRival* DryRival = World->SpawnActor<ARaceRival>();
+		DryRival->Setup(Row, Type);
+		Expect(FMath::IsNearlyEqual(DryRival->Sim.WaterLevel, -5000.f, 0.1f),
+			"Dry-track rival hardcoded Sim.WaterLevel=" + std::to_string(DryRival->Sim.WaterLevel) + " instead of -5000");
+
+		Map->WaterLevel = 350.f;
+		ARaceRival* HighRival = World->SpawnActor<ARaceRival>();
+		HighRival->Setup(Row, Type);
+		Expect(FMath::IsNearlyEqual(HighRival->Sim.WaterLevel, 350.f, 0.1f),
+			"High-water rival ignored Map->WaterLevel=350, got " + std::to_string(HighRival->Sim.WaterLevel));
+	}
+
+	static void TestFreeLookClampsPitchBeforeGlide()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 907, "freelook_pitch");
+		if (!Round || !Car) return;
+		const int32 WasCam = FGameSettings::Live.Camera;
+		const double WasDelta = FApp::Delta_;
+		FGameSettings::Live.Camera = (int32)EDriveCamera::Look;
+		FApp::Delta_ = 1.0 / 60.0;
+
+		FDriveCamera::FUsual Usual;
+		const float Usually = FMath::RadiansToDegrees(FMath::Atan2(Usual.Height - 70.f, FMath::Max(Usual.Distance, 1.f)));
+		const float MinUp = FMath::Min(4.f - Usually, 0.f), MaxUp = FMath::Max(70.f - Usually, 0.f);
+		float WorstLow = 0.f, WorstHigh = 0.f;
+		Car->View.Move(*Car, Usual, true, 1.f / 60.f, [](float) { return 1.f; });
+
+		for (int32 i = 0; i < 90; ++i)
+		{
+			Car->View.Stick = FVector2f(0.f, 1.f);
+			Car->View.Mouse = i == 45 ? FVector2f(0.f, 500.f) : FVector2f::ZeroVector;
+			Car->View.Move(*Car, Usual, false, 1.f / 60.f, [](float) { return 1.f; });
+			WorstLow = FMath::Min(WorstLow, Car->View.Tilted());
+		}
+		for (int32 i = 0; i < 120; ++i)
+		{
+			Car->View.Stick = FVector2f(0.f, -1.f);
+			Car->View.Mouse = i == 60 ? FVector2f(0.f, -500.f) : FVector2f::ZeroVector;
+			Car->View.Move(*Car, Usual, false, 1.f / 60.f, [](float) { return 1.f; });
+			WorstHigh = FMath::Max(WorstHigh, Car->View.Tilted());
+		}
+		FGameSettings::Live.Camera = WasCam;
+		FApp::Delta_ = WasDelta;
+		Expect(WorstLow >= MinUp - 0.01f, "Free look dipped below MinUp (" + std::to_string(WorstLow) + " < " + std::to_string(MinUp) + ")");
+		Expect(WorstHigh <= MaxUp + 0.01f, "Free look rose above MaxUp (" + std::to_string(WorstHigh) + " > " + std::to_string(MaxUp) + ")");
+	}
+
+	static void TestCarLooksResetHomeAndTruckMoves()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 908, "car_moves_reset");
+		if (!Round || !Car) return;
+		FHomeMoves::Get().Act = 1.f;
+		FTruckMoves::Get().Hammer = 0.5f;
+		FTruckMoves::Get().Scoop = 0.15f;
+		Car->DriveThis("LostLuggage");
+		Expect(FHomeMoves::Get().Act == 0.f && FTruckMoves::Get().Hammer < 0.f && FTruckMoves::Get().Scoop >= 99.f,
+			"Switching to a race/car left stale round trick state in FHomeMoves or FTruckMoves");
+	}
+
+	static void TestBuggyResetStateClearsNowhereAndBoostKick()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 909, "buggy_reset_state");
+		if (!Round || !Car) return;
+		const FVector At = Car->GetActorLocation();
+		Car->GotNowhere.Reset();
+		for (int32 i = 0; i < 22; ++i) Car->GotNowhere.Tick(At, 0.1f, true, 10.f);
+		Car->BoostKick = 1.f;
+		Car->KickLeft = 0.4f;
+		Car->BoostRest = 0.f;
+		Car->ResetState();
+		const bool bImmediateNowhere = Car->GotNowhere.Tick(At, 0.4f, true, 10.f);
+		Expect(!bImmediateNowhere, "ResetState did not clear GotNowhere timer");
+		Expect(Car->BoostKick == 0.f && Car->KickLeft == 0.f && Car->BoostRest >= 3.f,
+			"ResetState left stale BoostKick/KickLeft/BoostRest values");
+	}
+
 	static void TestMenuSpotStep()
 	{
 		struct FBox { const char* Id; float X, Y, W, H; };
@@ -6336,6 +6724,687 @@ namespace
 		}
 	}
 
+	static void CheckBirdsMode(bool bPhone)
+	{
+		const char* Tag = bPhone ? "birds_phone" : "birds_pc";
+		const std::string Dir = FreshDir(Tag);
+		FHarnessFiles::Saved = Dir + "/saved/";
+		const FString Switches = FString::Printf(TEXT("%s-RoundTest=idle -Waves=Normal -Difficulty=Medium -Seed=73 -ProfileDir=%s"),
+			bPhone ? TEXT("-PhoneHeat ") : TEXT(""), UTF8_TO_TCHAR(Dir.c_str()));
+		UWorld* World = FStage::Open(Switches, 73);
+		ARoundGame* Round = FindRound(World);
+		Expect(Round != nullptr && Round->Car() != nullptr, std::string(Tag) + ": RoundGame/Car missing");
+		if (!Round || !Round->Car()) return;
+		Expect(FPhoneHeat::On() == bPhone, std::string(Tag) + ": FPhoneHeat::On() mismatch");
+
+		// 0-perch map (like Ship): both ISMCs stay empty & hidden, and phone drops shadows.
+		ABirds* EmptyBirds = World->SpawnActor<ABirds>();
+		Expect(EmptyBirds && EmptyBirds->Flying && EmptyBirds->Sitting, std::string(Tag) + ": EmptyBirds missing components");
+		if (EmptyBirds && EmptyBirds->Flying && EmptyBirds->Sitting)
+		{
+			Expect(EmptyBirds->Flying->GetInstanceCount() == 0 && !EmptyBirds->Flying->IsVisible(), std::string(Tag) + ": 0-perch Flying must be empty and hidden");
+			Expect(EmptyBirds->Sitting->GetInstanceCount() == 0 && !EmptyBirds->Sitting->IsVisible(), std::string(Tag) + ": 0-perch Sitting must be empty and hidden");
+			Expect((EmptyBirds->Flying->CastShadow != 0) == !bPhone, std::string(Tag) + ": 0-perch Flying CastShadow wrong");
+			Expect((EmptyBirds->Sitting->CastShadow != 0) == !bPhone, std::string(Tag) + ": 0-perch Sitting CastShadow wrong");
+		}
+
+		StepWorld(World, 0.1f);
+		const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(World, 0);
+		const FVector Eye = Cam ? Cam->GetCameraLocation() : Round->Car()->GetActorLocation();
+		const FVector Fwd = Cam ? Cam->GetCameraRotation().Vector() : Round->Car()->GetActorForwardVector();
+		const FVector Right = FVector::CrossProduct(FVector::UpVector, Fwd).GetSafeNormal();
+
+		// Spawn perches in front of and behind the camera so some gulls are visible and some culled.
+		AArtInstances* PerchHost = World->SpawnActor<AArtInstances>();
+		UStaticMesh* DrumMesh = NewObject<UStaticMesh>(PerchHost, FName("Drum_test"));
+		DrumMesh->Box_ = FBox(FVector(-40, -40, 0), FVector(40, 40, 80));
+		UInstancedStaticMeshComponent* PerchIsm = NewObject<UInstancedStaticMeshComponent>(PerchHost);
+		PerchIsm->SetStaticMesh(DrumMesh);
+		PerchIsm->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		PerchIsm->SetupAttachment(PerchHost->GetRootComponent());
+		PerchIsm->RegisterComponent();
+		for (int32 i = 0; i < 60; ++i)
+		{
+			const FVector At = Eye + Fwd * (1600.0 + (i % 6) * 140.0) + Right * ((i % 10 - 4.5) * 130.0);
+			PerchIsm->AddInstance(FTransform(At), true);
+		}
+		for (int32 i = 0; i < 30; ++i)
+		{
+			const FVector At = Eye - Fwd * (5000.0 + (i % 5) * 200.0) + Right * ((i % 6 - 2.5) * 200.0);
+			PerchIsm->AddInstance(FTransform(At), true);
+		}
+
+		ABirds* Birds = World->SpawnActor<ABirds>();
+		Expect(Birds && Birds->Flying && Birds->Sitting, std::string(Tag) + ": Birds missing components");
+		if (!Birds || !Birds->Flying || !Birds->Sitting) return;
+		Expect((Birds->Flying->CastShadow != 0) == !bPhone, std::string(Tag) + ": Flying CastShadow wrong");
+		Expect((Birds->Sitting->CastShadow != 0) == !bPhone, std::string(Tag) + ": Sitting CastShadow wrong");
+		Expect(Birds->Flying->GetInstanceCount() == 0 && !Birds->Flying->IsVisible(), std::string(Tag) + ": Flying must start empty and hidden");
+		Expect(Birds->Sitting->GetInstanceCount() == 0 && !Birds->Sitting->IsVisible(), std::string(Tag) + ": Sitting must start empty and hidden");
+
+		StepWorld(World, 0.35f);
+		const auto CheckPoolSlots = [&](const UInstancedStaticMeshComponent* C, const char* Group, int32& OutLive)
+		{
+			OutLive = 0;
+			const int32 N = C->GetInstanceCount();
+			for (int32 i = 0; i < N; ++i)
+			{
+				FTransform T;
+				Expect(C->GetInstanceTransform(i, T, true), std::string(Tag) + ": missing transform in " + Group);
+				const double Sc = T.GetScale3D().GetAbsMax();
+				if (Sc == 0.0)
+				{
+					Expect(T.GetLocation().Z < -50000.0, std::string(Tag) + ": zero-scale slot must be parked under map in " + Group);
+				}
+				else
+				{
+					Expect(T.GetLocation().Z > -50000.0 && Sc > 0.01, std::string(Tag) + ": non-zero parked/tiny gull found in " + Group);
+					++OutLive;
+				}
+			}
+			if (OutLive > 0) Expect(C->IsVisible(), std::string(Tag) + ": populated " + Group + " must be visible");
+		};
+		int32 LiveFly = 0, LiveSit = 0;
+		CheckPoolSlots(Birds->Flying, "Flying", LiveFly);
+		CheckPoolSlots(Birds->Sitting, "Sitting", LiveSit);
+		Expect(LiveFly + LiveSit > 0, std::string(Tag) + ": expected visible gulls after ticking");
+		Expect(LiveFly + LiveSit <= Birds->Count, std::string(Tag) + ": total live gulls must never exceed Count");
+		Expect(Birds->Flying->GetInstanceCount() <= Birds->Count && Birds->Sitting->GetInstanceCount() <= Birds->Count,
+			std::string(Tag) + ": pool capacity must never exceed Count");
+
+		// Scaring every gull zeros Sitting slots immediately without resizing, then hides and shrinks to 0 after quiet seconds.
+		const int32 SitCapBeforeScare = Birds->Sitting->GetInstanceCount();
+		Birds->Scare(FVector::ZeroVector, 1e7f);
+		StepWorld(World, 0.2f);
+		int32 LiveSitAfterScare = 0, LiveFlyAfterScare = 0;
+		CheckPoolSlots(Birds->Sitting, "Sitting-after-scare", LiveSitAfterScare);
+		CheckPoolSlots(Birds->Flying, "Flying-after-scare", LiveFlyAfterScare);
+		Expect(LiveSitAfterScare == 0, std::string(Tag) + ": Sitting must have 0 live gulls immediately after Scare");
+		Expect(Birds->Sitting->GetInstanceCount() == SitCapBeforeScare, std::string(Tag) + ": Sitting must not resize immediately when emptied");
+
+		// Keep scaring every 0.05 s through two 5 s windows (first window saw pre-scare Peak > 0, second window has Peak == 0).
+		for (int32 k = 0; k < 210; ++k) { Birds->Scare(FVector::ZeroVector, 1e7f); StepWorld(World, 0.05f); }
+		Expect(!Birds->Sitting->IsVisible(), std::string(Tag) + ": Sitting must hide after idle window");
+		Expect(Birds->Sitting->GetInstanceCount() == 0, std::string(Tag) + ": Sitting must shrink to 0 after quiet window");
+
+		// Zeroing gull count clears and hides both groups immediately.
+		Birds->SetCount(0);
+		Expect(Birds->Flying->GetInstanceCount() == 0 && !Birds->Flying->IsVisible(), std::string(Tag) + ": Flying must be empty and hidden after SetCount(0)");
+		Expect(Birds->Sitting->GetInstanceCount() == 0 && !Birds->Sitting->IsVisible(), std::string(Tag) + ": Sitting must be empty and hidden after SetCount(0)");
+	}
+
+	static void TestBirdsPcShadowsAndNoParked() { CheckBirdsMode(false); }
+	static void TestBirdsPhoneNoShadowAndNoParked() { CheckBirdsMode(true); }
+
+	static void TestPhoneShadowsSurviveChanges()
+	{
+		const std::string Dir = FreshDir("phone_shadows");
+		FHarnessFiles::Saved = Dir + "/saved/";
+		const FString Switches = FString::Printf(TEXT("-PhoneHeat -RoundTest=idle -Waves=Normal -Difficulty=Medium -Seed=79 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str()));
+		UWorld* World = FStage::Open(Switches, 79);
+		Expect(World != nullptr && FPhoneHeat::On(), "phone_shadows: expected -PhoneHeat active");
+		FPhoneHeat::ApplyTowerShadowDefaultOnce();
+		Expect(FTowerShadows::Version == 3, "phone_shadows: TowerShadowVersion must default to 3 on phones");
+		Expect(!ACrowd::bShadowStandIns, "phone_shadows: surfer ShadowStandIns must stay OFF");
+
+		// Survive preset changes (Cool/Balanced/Best), pic_shadows (0/1/2), and map reload.
+		for (const FPhoneHeat::EWant Want : { FPhoneHeat::EWant::Cool, FPhoneHeat::EWant::Balanced, FPhoneHeat::EWant::Best })
+		{
+			FPhoneHeat::Choose(Want, true);
+			Expect(FTowerShadows::Version == 3 && !ACrowd::bShadowStandIns, "phone_shadows: tower shadow default must survive preset change");
+		}
+		for (int32 S = 0; S < 3; ++S)
+		{
+			FPhonePicture::Set("pic_shadows", S);
+			Expect(FTowerShadows::Version == 3 && !ACrowd::bShadowStandIns, "phone_shadows: tower shadow default must survive pic_shadows change");
+		}
+		UWorld* World2 = FStage::Open(Switches, 80);
+		Expect(World2 != nullptr && FTowerShadows::Version == 3 && !ACrowd::bShadowStandIns, "phone_shadows: tower shadow default must survive map reload");
+	}
+
+	static void TestBirdsFastTurnAndLateDraws()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 75, "birds_fast_turn");
+		if (!Round || !Car) return;
+
+		// Spread 90 perches in a full ring around the car so turning 360 deg sweeps gulls in and out constantly.
+		const FVector Center = Car->GetActorLocation();
+		AArtInstances* PerchHost = World->SpawnActor<AArtInstances>();
+		UStaticMesh* DrumMesh = NewObject<UStaticMesh>(PerchHost, FName("Drum_ring"));
+		DrumMesh->Box_ = FBox(FVector(-40, -40, 0), FVector(40, 40, 80));
+		UInstancedStaticMeshComponent* PerchIsm = NewObject<UInstancedStaticMeshComponent>(PerchHost);
+		PerchIsm->SetStaticMesh(DrumMesh);
+		PerchIsm->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		PerchIsm->SetupAttachment(PerchHost->GetRootComponent());
+		PerchIsm->RegisterComponent();
+		for (int32 i = 0; i < 90; ++i)
+		{
+			const double Ang = (double(i) / 90.0) * 2.0 * PI;
+			const double Rad = 1800.0 + (i % 5) * 450.0;
+			PerchIsm->AddInstance(FTransform(Center + FVector(FMath::Cos(Ang) * Rad, FMath::Sin(Ang) * Rad, 120.0)), true);
+		}
+		ABirds* Birds = World->SpawnActor<ABirds>();
+		Expect(Birds && Birds->Flying && Birds->Sitting, "birds_fast_turn: Birds missing");
+		if (!Birds || !Birds->Flying || !Birds->Sitting) return;
+
+		// Spin camera at 120 deg/s for 10 seconds and compare visible-count changes vs actual ISMC resizes.
+		auto CountLive = [](const UInstancedStaticMeshComponent* C)
+		{
+			int32 Live = 0;
+			for (int32 i = 0, N = C->GetInstanceCount(); i < N; ++i)
+			{
+				FTransform T;
+				if (C->GetInstanceTransform(i, T, true) && T.GetScale3D().GetAbsMax() > 0.01 && T.GetLocation().Z > -50000.0) ++Live;
+			}
+			return Live;
+		};
+		int32 PrevFlyCap = Birds->Flying->GetInstanceCount();
+		int32 PrevSitCap = Birds->Sitting->GetInstanceCount();
+		int32 PrevFlyLive = -1, PrevSitLive = -1;
+		int32 VisChanges = 0, ResizesTotal = 0, ResizesAfterWarm = 0;
+		const float Dt = 1.f / 60.f;
+		ARoundController* RC = World->GetFirstPlayerController<ARoundController>();
+		for (int32 s = 0; s < 600; ++s)
+		{
+			const float YawDeg = FMath::Fmod(float(s) * Dt * 120.f, 360.f);
+			const FTransform CamTf(FRotator(-8.f, YawDeg, 0.f), Center + FVector(0, 0, 400.0));
+			if (RC) RC->Watch = CamTf;
+			if (UCameraComponent* CamComp = Car->FindComponentByClass<UCameraComponent>()) CamComp->SetWorldTransform(CamTf);
+			World->Step(Dt);
+			const int32 FlyCap = Birds->Flying->GetInstanceCount();
+			const int32 SitCap = Birds->Sitting->GetInstanceCount();
+			const int32 FlyLive = CountLive(Birds->Flying);
+			const int32 SitLive = CountLive(Birds->Sitting);
+			if (PrevFlyLive >= 0 && FlyLive != PrevFlyLive) ++VisChanges;
+			if (PrevSitLive >= 0 && SitLive != PrevSitLive) ++VisChanges;
+			PrevFlyLive = FlyLive; PrevSitLive = SitLive;
+			if (FlyCap != PrevFlyCap) { ++ResizesTotal; if (s >= 180) ++ResizesAfterWarm; PrevFlyCap = FlyCap; }
+			if (SitCap != PrevSitCap) { ++ResizesTotal; if (s >= 180) ++ResizesAfterWarm; PrevSitCap = SitCap; }
+		}
+		std::printf("  [birds_fast_turn] 10s @ 120deg/s: vis_changes=%d (%.2f/s) vs pool_resizes=%d (%.2f/s), steady_7s_resizes=%d (%.2f/s), final_cap=%d+%d\n",
+			VisChanges, VisChanges / 10.0, ResizesTotal, ResizesTotal / 10.0, ResizesAfterWarm, ResizesAfterWarm / 7.0, PrevFlyCap, PrevSitCap);
+		Expect(VisChanges > 20, "birds_fast_turn: expected fast turn to sweep gulls in and out of view");
+		Expect(ResizesTotal <= 10, "birds_fast_turn: total resizes over 10s fast turn must stay <= 1/s");
+		Expect(ResizesAfterWarm <= 2, "birds_fast_turn: steady fast-turn resizes over 7s must stay near zero");
+
+		// Audit every visible ISMC in the world: zero non-zero-scale parked instances anywhere.
+		int32 VisIsmcs = 0, EmptyOrParkedVis = 0, NonZeroParkedInsts = 0;
+		for (TActorIterator<AActor> It(World); It; ++It)
+		{
+			TInlineComponentArray<UInstancedStaticMeshComponent*> All(*It);
+			for (const UInstancedStaticMeshComponent* C : All)
+			{
+				if (!C->IsRegistered() || !C->IsVisible()) continue;
+				++VisIsmcs;
+				const int32 N = C->GetInstanceCount();
+				int32 Live = 0;
+				for (int32 i = 0; i < N; ++i)
+				{
+					FTransform T;
+					if (!C->GetInstanceTransform(i, T, true)) continue;
+					const double Sc = T.GetScale3D().GetAbsMax();
+					if (T.GetLocation().Z < -50000.0 || Sc < 0.001)
+					{
+						if (Sc > 0.0) ++NonZeroParkedInsts;
+					}
+					else ++Live;
+				}
+				if (Live == 0) ++EmptyOrParkedVis;
+			}
+		}
+		std::printf("  [birds_fast_turn] vis_ismcs=%d empty_or_parked_vis=%d nonzero_parked_insts=%d\n",
+			VisIsmcs, EmptyOrParkedVis, NonZeroParkedInsts);
+		Expect(NonZeroParkedInsts == 0, "birds_fast_turn: all parked ISMC slots must use scale 0 (GPUScene hidden)");
+	}
+
+	static void TestEmptyPoolsAndCornStartHidden()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 74, "empty_pools_hidden");
+		if (!Round || !Car) return;
+
+		// FInstancePool::Make() hides never-used pools right away so sparse active lists never leave parked meshes visible.
+		UStaticMesh* Sphere = Cast<UStaticMesh>(FSoftObjectPath(TEXT("/Engine/BasicShapes/Sphere.Sphere")).TryLoad());
+		Expect(Sphere != nullptr, "empty_pools: Sphere basic shape missing");
+		if (Sphere)
+		{
+			FInstancePool Pool;
+			Pool.Mesh = FInstancePool::Make(Round, Sphere, 0, true, false, 16);
+			Expect(Pool.Mesh != nullptr, "empty_pools: Make returned null");
+			if (Pool.Mesh)
+			{
+				Expect(!Pool.Mesh->IsVisible(), "empty_pools: newly made FInstancePool must start hidden");
+				Expect(Pool.IsDormant(), "empty_pools: newly made FInstancePool must start dormant");
+				Pool.Begin();
+				Pool.Add(FTransform(FVector(100, 200, 300)));
+				Pool.End();
+				Expect(Pool.Mesh->IsVisible(), "empty_pools: populated FInstancePool must become visible");
+				Expect(!Pool.IsDormant(), "empty_pools: populated FInstancePool must not be dormant");
+				StepWorld(World, 4.5f);
+				Pool.Begin();
+				Pool.End();
+				Expect(!Pool.Mesh->IsVisible(), "empty_pools: idle empty FInstancePool must hide again");
+				Expect(Pool.IsDormant(), "empty_pools: idle empty FInstancePool must return to dormant");
+			}
+
+			// UPuffField::Prewarm() also hides empty puff fields immediately.
+			UPuffField* Field = NewObject<UPuffField>(Round);
+			Field->SetupAttachment(Round->GetRootComponent());
+			Field->SetStaticMesh(Sphere);
+			Field->RegisterComponent();
+			Field->Prewarm();
+			Expect(!Field->IsVisible(), "empty_pools: prewarmed empty UPuffField must start hidden");
+		}
+
+		// Sea's prewarmed Drops and Mist start hidden while no splash has happened.
+		if (ASea* Sea = ASea::Get(World))
+		{
+			TInlineComponentArray<UPuffField*> SeaFields(Sea);
+			Expect(SeaFields.Num() == 2, "empty_pools: expected Sea Drops and Mist puff fields");
+			for (const UPuffField* F : SeaFields) Expect(F && !F->IsVisible(), "empty_pools: idle Sea puff field must be hidden");
+		}
+
+		// FCornField never shows a 0-instance block component.
+		FCornField Corn;
+		Corn.Cols = 4; Corn.Rows = 4; Corn.X0 = 0.f; Corn.Y0 = 0.f;
+		Corn.Stands.Init(1, 16);
+		Corn.Lanes.Lay(4, 4, 0.f, 0.f);
+		const TArray<UInstancedStaticMeshComponent*> CornComps = Corn.Plant(*Round, [](const FVector2f&) { return 100.f; });
+		Expect(!CornComps.IsEmpty(), "empty_pools: CornField::Plant produced no components");
+		if (!CornComps.IsEmpty())
+		{
+			Expect(!CornComps[0]->IsVisible(), "empty_pools: CornField block must start hidden before Show");
+			Corn.Show(FVector::ZeroVector);
+			Expect(CornComps[0]->IsVisible() && CornComps[0]->GetInstanceCount() == 16, "empty_pools: populated CornField block must be visible");
+			CornComps[0]->ClearInstances();
+			Corn.Show(FVector::ZeroVector);
+			Expect(!CornComps[0]->IsVisible(), "empty_pools: 0-instance CornField block must stay hidden");
+		}
+	}
+
+	/** Deep endless waves must not overflow multipliers/counts into Inf/NaN/negative or flood Queue, and NaN/Inf damage must never make surfers immortal. */
+	static void TestEndlessDeepWaveOverflowAndNaN()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 701, "endless_deep_wave");
+		if (!Round || !Car) return;
+		const FGameData& D = FGameData::Get();
+		const TArray<FWaveInfo> Usual = D.Waves("Normal", "Coast");
+		const FWaveInfo Deep = D.EndlessWave(Usual, 600, "Coast");
+		Expect(FMath::IsFinite(Deep.HealthMultiplier) && Deep.HealthMultiplier > 0.f, "EndlessWave(600) HealthMultiplier must stay finite and positive");
+		Expect(FMath::IsFinite(Deep.DamageMultiplier) && Deep.DamageMultiplier > 0.f, "EndlessWave(600) DamageMultiplier must stay finite and positive");
+		for (const FWaveGroup& G : Deep.Groups)
+		{
+			Expect(G.Count >= 1 && G.Count <= 1000000, "EndlessWave(600) group Count must stay positive and capped");
+		}
+		// FNewerEnemies::Health also computes pow(EndlessHealthGrowth, Extra).
+		Round->bEndless = true;
+		Round->WaveNow = Round->WaveCount() + 600;
+		const float LeaderHp = Round->Crowd()->Newer.Health("SurferLeader", 1.f);
+		Expect(FMath::IsFinite(LeaderHp) && LeaderHp > 0.f, "FNewerEnemies::Health must stay finite in deep endless");
+
+		// Crowd::Spawn with Inf HealthScale and Hurt with NaN/Inf must keep surfer health finite.
+		FSurfer& S = Round->Crowd()->Spawn("Surfer", 0, 10.f, 0.f, std::numeric_limits<float>::infinity(), std::numeric_limits<float>::infinity());
+		Expect(FMath::IsFinite(S.Health) && FMath::IsFinite(S.MaxHealth) && S.Health > 0.f, "Crowd::Spawn must clamp non-finite health");
+		Expect(FMath::IsFinite(S.Hits), "Crowd::Spawn must clamp non-finite Hits");
+		const float BeforeHp = S.Health;
+		Round->Crowd()->Hurt(S, std::numeric_limits<float>::quiet_NaN(), FDamageFrom{});
+		Expect(FMath::IsFinite(S.Health) && S.Health == BeforeHp, "Crowd::Hurt(NaN) must not corrupt surfer health");
+		Round->Crowd()->Hurt(S, std::numeric_limits<float>::infinity(), FDamageFrom{});
+		Expect(FMath::IsFinite(S.Health) && S.Health == BeforeHp, "Crowd::Hurt(Inf) must not corrupt surfer health");
+
+		// Huge group count in StartWave must not create hundreds of thousands of FGroup entries or overflow WaveSize.
+		Round->Restart();
+		Round->bEndless = true;
+		FWaveInfo Huge = Usual.Last();
+		Huge.Number = Usual.Num() + 1;
+		Huge.Groups.Reset();
+		Huge.Groups.Add({ "Surfer", 500000, 1, 1, 0.f, 10.f });
+		Round->Waves.Reset();
+		Round->Waves.Add(Huge);
+		Round->WaveNow = 0;
+		Round->StartWave();
+		Expect(Round->Queue.Num() > 0 && Round->Queue.Num() <= 512, "StartWave must cap FGroup entries for huge endless waves");
+		Expect(Round->WaveSize >= 500000, "StartWave WaveSize must stay positive without overflow");
+		(void)World;
+	}
+
+	/** FFightBeat must track real wall-clock frame rate, not time-dilated Dt: 60 fps slow-mo stays unglided (every frame), and 120 fps fast-forward stays gliding (60 Hz). */
+	static void TestFightBeatSlowMoAt60Hz()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 702, "fight_beat_slowmo");
+		if (!Round || !Car) return;
+		Round->StartWave();
+		Round->Beat.Reset();
+		const double SavedDelta = FApp::Delta_;
+
+		// 60 fps real display, 0.25x aiming slow-mo -> Dt = 1/240s, RealDt = 1/60s.
+		FApp::Delta_ = 1.0 / 60.0;
+		const uint32 Before60 = Round->Beat.StepCount();
+		for (int32 i = 0; i < 30; ++i) Round->Tick((1.f / 60.f) * 0.25f);
+		const uint32 Steps60 = Round->Beat.StepCount() - Before60;
+		Expect(!Round->Beat.IsGliding(), "60 fps during 0.25x slow-mo must not trip FightBeat gliding");
+		Expect(Steps60 == 30, "60 fps during 0.25x slow-mo must step every frame, not skip 3 of 4 frames");
+
+		// 120 fps real display, 2.0x game speed -> Dt = 1/60s, RealDt = 1/120s.
+		Round->Beat.Reset();
+		FApp::Delta_ = 1.0 / 120.0;
+		for (int32 i = 0; i < 20; ++i) Round->Tick((1.f / 120.f) * 2.f); // warm up EMA
+		const uint32 Before120 = Round->Beat.StepCount();
+		for (int32 i = 0; i < 30; ++i) Round->Tick((1.f / 120.f) * 2.f);
+		const uint32 Steps120 = Round->Beat.StepCount() - Before120;
+		Expect(Round->Beat.IsGliding(), "120 fps at 2x speed must still glide at 60 Hz");
+		Expect(Steps120 <= 18, "120 fps at 2x speed must step ~15 times in 30 frames, not 30 times");
+
+		FApp::Delta_ = SavedDelta;
+		(void)World;
+	}
+
+	/** Closing a loot picker after round end must never let RunawayChest re-open pick #2, and winning on the same frame a chest opens must leave loot closed and unpaused. */
+	static void TestSameFrameWinAndRunawayChestCleanup()
+	{
+		// Part A: RunawayChest with Owed > 0 must not re-open when Close() runs after round is over.
+		{
+			ARoundGame* Round = nullptr;
+			ABuggyPawn* Car = nullptr;
+			UWorld* World = OpenCleanCoast(Round, Car, 703, "runaway_after_end");
+			if (!Round || !Car) return;
+			ASurprises* Surp = ASurprises::Of(Round);
+			Expect(Surp != nullptr, "ASurprises missing");
+			if (!Surp) return;
+			Round->StartWave();
+			Round->Loot()->Decide = nullptr;
+			Surp->Chest.State = FRunawayChest::EState::Lies;
+			Surp->Chest.Owed = 2;
+			Surp->Chest.OpenNext(*Round);
+			Expect(Round->Loot()->IsPicking() && Surp->Chest.Owed == 1, "RunawayChest pick #1 should be open with 1 owed");
+			Round->Lose(false);
+			Round->Loot()->Close();
+			Expect(!Round->Loot()->IsPicking(), "Loot picker must stay closed after round ends even when RunawayChest owed another pick");
+			Expect(Surp->Chest.Owed == 0, "RunawayChest must clear Owed picks once round is over");
+			Expect(!World->IsPaused(), "World must not be re-paused by RunawayChest after round ends");
+		}
+		// Part B: Same-frame chest touch + last surfer dead (Win) must close the chest picker cleanly.
+		{
+			ARoundGame* Round = nullptr;
+			ABuggyPawn* Car = nullptr;
+			UWorld* World = OpenCleanCoast(Round, Car, 704, "same_frame_win_chest");
+			if (!Round || !Car) return;
+			Round->Waves.SetNum(1);
+			Round->WaveNow = 0;
+			Round->StartWave();
+			Round->Queue.Reset();
+			Round->Crowd()->Clear();
+			Round->Loot()->Decide = nullptr;
+			// Place a landed chest directly on the car so Chests->Advance() opens it in the same Fight() tick that CheckEnd() wins.
+			Round->Loot()->Drop(Car->GetActorLocation(), false);
+			Expect(Round->Loot()->Boxes.Num() == 1, "Chest should have spawned");
+			if (Round->Loot()->Boxes.Num() == 1)
+			{
+				Round->Loot()->Boxes[0].bLanded = true;
+				Round->Loot()->Boxes[0].Born = Round->Crowd()->Clock() - 2.0;
+				Round->Loot()->Boxes[0].At = Car->GetActorLocation();
+				Round->Loot()->Boxes[0].Floor = Car->GetActorLocation().Z;
+			}
+			Round->Fight(1.f / 60.f);
+			Expect(Round->GetPhase() == ERoundPhase::Won, "Round should win when queue and crowd are empty");
+			Expect(!Round->Loot()->IsPicking() && !Round->bLooting, "Same-frame Win + chest touch must not leave loot picker or bLooting stuck open");
+			Expect(!World->IsPaused(), "Same-frame Win + chest touch must not leave world paused");
+		}
+	}
+
+	/** If tank dies inside Surfers->Advance during Fight(), stale bRunning must not let Garage() grab/repair the car on that same dead frame. */
+	static void TestStaleRunningAfterMidFightLoss()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 705, "stale_running_loss");
+		if (!Round || !Car) return;
+		Round->StartWave();
+		Round->Queue.Reset();
+		// Put damaged car directly inside the tank garage.
+		const FVector2f TankAt = Round->Map().Tank;
+		const double TankZ = Round->Tank() ? Round->Tank()->GetActorLocation().Z : double(Round->Crowd()->Ground(TankAt, 0.f));
+		Car->SetActorLocation(FVector(TankAt.X, TankAt.Y, TankZ + 20.0));
+		Car->ResetState(false);
+		Round->Health = Round->MaxHealth * 0.4f;
+		Round->RepairReady = -1.0;
+		Round->TankHealth = 1.f;
+		// Spawn a surfer already swinging at the tank, one frame before impact.
+		FSurfer& S = Round->Crowd()->Spawn("Surfer", 0, Round->Map().Roads[0].Length() - 1.f, 0.f, 1.f, 10.f);
+		S.Pos = FVector(TankAt.X, TankAt.Y + 400.f, TankZ);
+		Round->Crowd()->SetMood(S, ESurferMood::HitTank);
+		S.bSwinging = true;
+		S.bSwingAtCar = false;
+		const float Lands = FMath::Min(Round->Crowd()->Kind(S).Lands, S.Info->AttackSeconds * 0.6f);
+		S.SwingTime = Lands - 0.005f;
+		Round->Beat.Reset();
+		Round->Fight(1.f / 60.f);
+		Expect(Round->GetPhase() == ERoundPhase::Lost, "Tank-killing blow inside Surfers->Advance must lose the round");
+		Expect(!Round->bInGarage && Car->IsFree(), "Stale bRunning after mid-Fight Lose() must not let Garage() hold the car");
+		(void)World;
+	}
+
+	/** Restart resets bCrowned; CarLanded after IsOver() is ignored; Haunt does not drift while paused. */
+	static void TestRoundRestartCarLandedAndPausedHaunt()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 706, "restart_land_haunt");
+		if (!Round || !Car) return;
+		Round->bCrowned = true;
+		Round->Restart();
+		Expect(!Round->bCrowned, "ARoundGame::Restart must reset bCrowned");
+
+		// CarLanded after round is over must not increment Landings or keep LaunchedBy.
+		Round->Lose(false);
+		Round->LaunchedBy = 0;
+		const int32 LandingsBefore = Round->News.Landings;
+		FBuggyLanding Landing;
+		Landing.AirTime = 1.5f;
+		Round->CarLanded(Landing, 10.f);
+		Expect(Round->News.Landings == LandingsBefore && Round->LaunchedBy == INDEX_NONE, "CarLanded after IsOver() must not mutate News or trigger launch blast");
+
+		// Tick while paused must not drift Haunt toward a moved car.
+		Round->Restart();
+		Round->Tick(1.f / 60.f);
+		const FVector2f HauntBefore = Round->Haunt;
+		UGameplayStatics::SetGamePaused(World, true);
+		Car->SetActorLocation(Car->GetActorLocation() + FVector(15000.0, 15000.0, 0.0));
+		Round->Tick(1.f);
+		Expect(FVector2f::Distance(Round->Haunt, HauntBefore) < 0.01f, "Haunt must not drift while the world is paused");
+		UGameplayStatics::SetGamePaused(World, false);
+	}
+
+	/** Opening a non-Pause menu while paused during ADamFinale must call Finish(false) instead of trapping Round->bQuiet forever, and AimItem cancel must not wipe finale slow-mo. */
+	static void TestDamFinaleExitsOnMenuWhilePaused()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 707, "dam_finale_menu_pause");
+		if (!Round || !Car) return;
+		ARoundController* PC = Cast<ARoundController>(World->GetFirstPlayerController());
+		Expect(PC != nullptr, "RoundController missing");
+		if (!PC) return;
+		PC->Menus = MakeShared<SMenuScreens>();
+		PC->Menus->Construct(SMenuScreens::FArguments(), PC);
+		SMenuScreens* Menus = PC->Menu();
+		ADamFinale* Finale = World->SpawnActor<ADamFinale>();
+		Expect(Finale != nullptr && Menus != nullptr, "ADamFinale or SMenuScreens missing");
+		if (!Finale || !Menus) return;
+		Finale->FindAll();
+		Finale->Serial = Round->Serial;
+		Finale->Begin(EFinaleAct::Win);
+		Round->bQuiet = true;
+		Expect(Finale->Now == EFinaleAct::Win, "Finale should be active in Win");
+
+		// Pause menu keeps finale paused without cancelling it.
+		Menus->Open(EMenu::Pause);
+		UGameplayStatics::SetGamePaused(World, true);
+		Finale->Tick(1.f / 60.f);
+		Expect(Finale->Now == EFinaleAct::Win, "Pause menu should hold DamFinale paused, not cancel it");
+
+		// Leaving to Title/Garage while paused must exit the finale cleanly and clear bQuiet.
+		Menus->Open(EMenu::Title);
+		UGameplayStatics::SetGamePaused(World, true);
+		Finale->Tick(1.f / 60.f);
+		Expect(Finale->Now == EFinaleAct::None && !Round->bQuiet, "Opening Title while paused must finish DamFinale and clear Round->bQuiet");
+		UGameplayStatics::SetGamePaused(World, false);
+
+		// Speed(1.f) must restore live FGameSettings::Live.Speed * TimeScale, not stale UsualSpeed.
+		const float SavedLive = FGameSettings::Live.Speed;
+		FGameSettings::Live.Speed = 1.f;
+		Finale->Begin(EFinaleAct::Win);
+		FGameSettings::Live.Speed = 1.5f;
+		Finale->Speed(1.f);
+		Expect(FMath::Abs(UGameplayStatics::GetGlobalTimeDilation(World) - 1.5f * UTunePanel::TimeScale) < 0.01f, "ADamFinale::Speed(1.f) must restore current Live.Speed");
+		Finale->Finish(false);
+		FGameSettings::Live.Speed = SavedLive;
+	}
+
+	/** Long-session double clocks (RoundClock::SendHome, ATankActor::Clock), positive XP star scale near pickup, and dead boss/leader map pruning. */
+	static void TestLongSessionClocksAndCleanup()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 708, "long_session_clocks");
+		if (!Round || !Car) return;
+		// 1. RoundClock::SendHome must preserve double clock precision past 2^23 seconds.
+		Round->Crowd()->Now = 10000000.25;
+		RoundClock::SendHome(*Round->Crowd());
+		Expect(FMath::Abs(Round->Crowd()->Clock() - 10000000.25) < 0.01, "RoundClock::SendHome must not truncate double clock through float");
+
+		// 2. ATankActor::Clock must stay double precision and reset in Reset().
+		ATankActor* Tank = Round->Tank();
+		Expect(Tank != nullptr, "WaterTank missing");
+		if (Tank)
+		{
+			Tank->Clock = 10000000.0;
+			Tank->Clock += 0.016f;
+			Expect(Tank->Clock > 10000000.005, "ATankActor::Clock must keep double precision in long sessions");
+			Tank->Reset();
+			Expect(Tank->Clock == 0.0, "ATankActor::Reset must reset Clock");
+		}
+
+		// 3. XP star scale must stay positive when D.Fly is near 1.0 (before fix: 1.6 - 0.95*2 = -0.3).
+		Round->Drops.Reset();
+		FXpDrop Drop;
+		Drop.At = Car->GetActorLocation() + FVector(0, 0, 100);
+		Drop.Xp = 5.f;
+		Drop.Fly = 0.95f;
+		Round->Drops.Add(Drop);
+		if (!Round->Fx()->StarsSmall.Mesh) Round->Fx()->StarsSmall.Mesh = NewObject<UInstancedStaticMeshComponent>(Round->Fx());
+		Round->Fx()->StarsSmall.Begin();
+		const bool bSavedCull = FViewCull::bFxCull;
+		FViewCull::bFxCull = false;
+		Round->DrawWater();
+		FViewCull::bFxCull = bSavedCull;
+		Expect(Round->Fx()->StarsSmall.Now.Num() > 0, "DrawWater should emit XP star");
+		if (Round->Fx()->StarsSmall.Now.Num() > 0)
+		{
+			const FVector Scale = Round->Fx()->StarsSmall.Now[0].GetScale3D();
+			Expect(Scale.X > 0.f && Scale.Y > 0.f && Scale.Z > 0.f, "Flying XP star scale must stay positive near pickup");
+		}
+
+		// 4. Dead boss removed from Surfers must also be pruned from ACrowd::Pieces.
+		Round->Crowd()->Clear();
+		FSurfer& Boss = Round->Crowd()->Spawn("SharkRider", 0, 10.f, 0.f, 1.f, 1.f);
+		const int32 BossId = Boss.Id;
+		Round->Crowd()->Pieces.FindOrAdd(BossId);
+		Expect(Round->Crowd()->Pieces.Contains(BossId), "Boss entry should exist in Pieces");
+		Round->Crowd()->Hurt(Boss, Boss.MaxHealth * 10.f, FDamageFrom{});
+		Round->Crowd()->PassTime(30.0);
+		Round->Crowd()->Advance(0.05f);
+		Expect(!Round->Crowd()->Pieces.Contains(BossId), "Removed dead boss must be pruned from ACrowd::Pieces");
+
+		// 5. FNewerEnemies::Robbed must prune dead surfer IDs on its periodic sweep.
+		Round->Crowd()->Newer.Robbed.Add(999999);
+		Round->Crowd()->Newer.NextLook = 0.0;
+		Round->Crowd()->Newer.Advance(0.05f);
+		Expect(!Round->Crowd()->Newer.Robbed.Contains(999999), "FNewerEnemies::Robbed must prune dead surfer IDs");
+		(void)World;
+	}
+
+	/** Two Lord Thermidors ringing their bell on the same step or sequentially must both spawn waiters without cancelling each other's waiter lure. */
+	static void TestTwoThermidorsKeepBothWaiterCalls()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 709, "two_thermidors");
+		if (!Round || !Car) return;
+		Round->StartWave();
+		Round->Queue.Reset();
+		Round->Crowd()->Clear();
+		FSurfer& A = Round->Crowd()->Spawn("LordThermidor", 0, 15.f, 0.f, 1.f, 1.f);
+		const int32 IdA = A.Id;
+		FSurfer& B = Round->Crowd()->Spawn("LordThermidor", 0, 35.f, 0.f, 1.f, 1.f);
+		const int32 IdB = B.Id;
+		FFreshBosses& Fresh = Round->Crowd()->Fresh;
+		FFreshBosses::FMind& MA = Fresh.Meet(*Round->Crowd()->Find(IdA, true));
+		FFreshBosses::FMind& MB = Fresh.Meet(*Round->Crowd()->Find(IdB, true));
+		MA.bArrived = MB.bArrived = true;
+		MA.Stage = MB.Stage = 1;
+		// Put both into Ring right before frame 45 (44 / 30 = 1.4666s).
+		Fresh.Do(*Round->Crowd()->Find(IdA, true), MA, "Ring");
+		Fresh.Do(*Round->Crowd()->Find(IdB, true), MB, "Ring");
+		MA.Was = MB.Was = 43.f / 30.f;
+		MA.Time = MB.Time = 43.5f / 30.f;
+		Round->Crowd()->Advance(0.05f);
+		Round->Crowd()->Advance(0.05f);
+		int32 LuredWaiters = 0;
+		TSet<int32> DistinctLures;
+		for (const FSurfer& S : Round->Crowd()->Surfers)
+		{
+			if (!S.bDead && !S.Info->bBoss && S.Lure != 0) { ++LuredWaiters; DistinctLures.Add(S.Lure); }
+		}
+		Expect(LuredWaiters >= 10 && DistinctLures.Num() == 2, "Two Lord Thermidors ringing together must both spawn waiters with independent lures");
+		(void)World;
+	}
+
+	/** Thundercloud reaction puff emission must be time-based, not frame-count-based (same rate at 60 fps and 240 fps). */
+	static void TestThundercloudPuffCadenceFpsIndependent()
+	{
+		const auto RunAtFps = [](int32 Fps, const char* Tag) -> int32
+		{
+			ARoundGame* Round = nullptr;
+			ABuggyPawn* Car = nullptr;
+			UWorld* World = OpenCleanCoast(Round, Car, 710, Tag);
+			if (!Round || !Car) return -1;
+			AEndless* End = AEndless::Of(Round);
+			if (!End || !Round->Fx() || !Round->Fx()->Puffs) return -1;
+			Round->StartWave();
+			Round->Queue.Reset();
+			Round->Crowd()->Clear();
+			Round->Fx()->Puffs->Puffs.Reset();
+			AEndless::FShow Show;
+			Show.Kind = EReaction::Thundercloud;
+			Show.At = Car->GetActorLocation();
+			Show.Life = 2.f;
+			Show.Next = 10.f; // no lightning strikes, only cloud puffs
+			End->Shows.Add(Show);
+			const float Dt = 1.f / float(Fps);
+			int32 Added = 0;
+			for (int32 i = 0; i < Fps; ++i)
+			{
+				Round->Fx()->Puffs->Puffs.Reset();
+				End->Advance(Dt);
+				Added += Round->Fx()->Puffs->Puffs.Num();
+			}
+			(void)World;
+			return Added;
+		};
+		const int32 Puffs60 = RunAtFps(60, "thunder_60");
+		const int32 Puffs240 = RunAtFps(240, "thunder_240");
+		Expect(Puffs60 > 0 && Puffs240 > 0 && Puffs240 <= Puffs60 + 5,
+			"Thundercloud puff count over 1s at 240 fps must match 60 fps (got " + std::to_string(Puffs60) + " vs " + std::to_string(Puffs240) + ")");
+	}
+
 	struct FCase { const char* Name; std::function<void()> Fn; };
 
 #if defined(__clang__)
@@ -6502,6 +7571,29 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "forget_tower_fixes_iced_by", TestForgetTowerFixesIcedBy },
 		{ "fire_brigade_does_not_heal_wrecked_car", TestFireBrigadeDoesNotHealWreckedCar },
 		{ "menu_spot_step", TestMenuSpotStep },
+		{ "birds_pc_shadows_and_no_parked", TestBirdsPcShadowsAndNoParked },
+		{ "birds_phone_no_shadow_and_no_parked", TestBirdsPhoneNoShadowAndNoParked },
+		{ "birds_fast_turn_and_late_draws", TestBirdsFastTurnAndLateDraws },
+		{ "phone_shadows_survive_changes", TestPhoneShadowsSurviveChanges },
+		{ "empty_pools_and_corn_start_hidden", TestEmptyPoolsAndCornStartHidden },
+		{ "endless_deep_wave_overflow_and_nan", TestEndlessDeepWaveOverflowAndNaN },
+		{ "fight_beat_slowmo_at_60hz", TestFightBeatSlowMoAt60Hz },
+		{ "same_frame_win_and_runaway_chest_cleanup", TestSameFrameWinAndRunawayChestCleanup },
+		{ "stale_running_after_mid_fight_loss", TestStaleRunningAfterMidFightLoss },
+		{ "round_restart_carlanded_and_paused_haunt", TestRoundRestartCarLandedAndPausedHaunt },
+		{ "dam_finale_exits_on_menu_while_paused", TestDamFinaleExitsOnMenuWhilePaused },
+		{ "long_session_clocks_and_cleanup", TestLongSessionClocksAndCleanup },
+		{ "two_thermidors_keep_both_waiter_calls", TestTwoThermidorsKeepBothWaiterCalls },
+		{ "thundercloud_puff_cadence_fps_independent", TestThundercloudPuffCadenceFpsIndependent },
+		{ "race_autogas_runup_and_engine", TestRaceAutoGasRunUpAndEngine },
+		{ "race_modal_eats_keys_and_blocks_restart", TestRaceModalEatsKeysAndBlocksRestart },
+		{ "race_final_music_high_fps", TestRaceFinalMusicHighFps },
+		{ "pipedream_shows_survive_hitch", TestPipeDreamShowsSurviveHitch },
+		{ "drain_flood_clamps_hitch_dt", TestDrainFloodClampsHitchDt },
+		{ "rival_uses_map_water_level", TestRivalUsesMapWaterLevel },
+		{ "free_look_clamps_pitch_before_glide", TestFreeLookClampsPitchBeforeGlide },
+		{ "car_looks_reset_home_and_truck_moves", TestCarLooksResetHomeAndTruckMoves },
+		{ "buggy_reset_state_clears_nowhere_and_boost_kick", TestBuggyResetStateClearsNowhereAndBoostKick },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.
 

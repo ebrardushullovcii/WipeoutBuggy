@@ -468,7 +468,7 @@ private:
 	struct FGroup { double At; FName Enemy; int32 Count; int32 Road; float EscortDelay = 0.f; int32 TurnedFrom = INDEX_NONE; bool bChest = false, bRidesIn = false, bLooked = false; };
 	/** Finds a landing with room for this group, and says no when there is none right now. */
 	bool LandingFor(FGroup& G, const TArray<int32>& Full, float Room);
-	void Fight(float Dt);
+	void Fight(float Dt, float RealDt = 0.f);
 	void ReleaseEscort();
 	void DriveIntoSurfers(float Dt);
 	void MoveWaters(float Dt);
@@ -530,7 +530,10 @@ private:
 	FName Difficulty = "Medium";
 	ERoundPhase Phase = ERoundPhase::Ready;
 	bool bBuilding = false, bWrecked = false, bMenu = false, bLooting = false;
+	bool bSurprisesPrepared = false;
 	uint32 BuildVisit = 0;
+	int32 PausedDrawFrames = 0, LastPausedSerial = -1;
+	bool bLastPausedBuilding = false;
 	float Waiting = 0;
 	void Hold(bool bWas);
 	int32 WaveNow = 0, WaveSize = 0, RoundSeed = 1, CarStage = 1;
@@ -555,5 +558,6 @@ private:
 	TArray<FJet> Jets;
 	struct FSnowRow { FVector At, Side; float Time, Seconds; float Yaw; };
 	TArray<FSnowRow> Snow;
+	TArray<struct FSurfer*> DriveScratch;
 	FRandomStream Dice;
 };
