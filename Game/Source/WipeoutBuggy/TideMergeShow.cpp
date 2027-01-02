@@ -22,14 +22,29 @@ void ATideCrew::MergeTrick(const Tide::Effect& E)
 	const FTowerShown* Shown = nullptr;
 	for (const Tide::Structure& S : Match->Towers) if (S.Merge == E.Type && Tide::Distance(S.Pos, E.From) < 1.f) Shown = Towers.Find(S.Id);
 	const ATowerActor* T = Shown ? Shown->Actor.Get() : nullptr;
-	const FVector Foot = At(E.From), Where = At(E.To);
+	const FVector Foot = At(E.From), Middle = At(E.To);
 	const FVector Head(Foot.X, Foot.Y, T ? FMath::Clamp(T->VisibleTopZ(), Foot.Z + 900., Foot.Z + 3200.) : Foot.Z + 2000.);
-	const float Wide = FMath::Min(E.Size, 260.f) * Unit, Holds = FMath::Clamp(Tide::Recipes[E.Type].Hold, .9f, 2.6f);
+	float Wide = FMath::Min(E.Size, 260.f) * Unit;
+	const float Holds = FMath::Clamp(Tide::Recipes[E.Type].Hold, .9f, 2.6f);
 	const FLinearColor C = FTideMarks::Glow(FTideMarks::Merged[E.Type]);
 	// Whoever it gets, the closest first, and not more than one can take in.
 	TArray<FVector> Them;
-	for (const Tide::Unit& U : Match->Pack) if (!U.Away() && Tide::Distance(U.Pos, E.To) <= E.Size) Them.Add(At(U.Pos));
-	Them.Sort([&Where](const FVector& A, const FVector& B) { return FVector::DistSquared2D(A, Where) < FVector::DistSquared2D(B, Where); });
+	const float Reach = E.Size + Tide::Recipes[E.Type].Push * 1.2f; // some have been knocked back by now
+	for (const Tide::Unit& U : Match->Pack) if (!U.Away() && Tide::Distance(U.Pos, E.To) <= Reach) Them.Add(At(U.Pos));
+	Them.Sort([&Middle](const FVector& A, const FVector& B) { return FVector::DistSquared2D(A, Middle) < FVector::DistSquared2D(B, Middle); });
+	// Most of them reach all around the tower. What comes down in one piece then lands where the crowd is thickest, on the road and not on the tower itself.
+	FVector Where = Middle;
+	if (FVector::Dist2D(Foot, Middle) < 600. && Them.Num())
+	{
+		int32 Most = 0;
+		for (const FVector& A : Them) if (FVector::Dist2D(A, Foot) > 1300.)
+		{
+			int32 Near = 0; FVector Sum(0);
+			for (const FVector& B : Them) if (FVector::DistSquared2D(A, B) < FMath::Square(1000.) && FVector::Dist2D(B, Foot) > 1300.) { ++Near; Sum += B; }
+			if (Near > Most) { Most = Near; Where = Sum / Near; }
+		}
+		Wide = FMath::Min(Wide, 1300.f);
+	}
 	if (Them.Num() > 14) Them.SetNum(14);
 
 	const auto Drop = [&](const TCHAR* Piece, const TCHAR* Clip, const FVector& On, float Tall, float Stay, float Wait = 0.f) { FTidePlay P; P.Piece = Piece; if (Clip) P.Clip = Clip; P.Tall = Tall; P.From = On + FVector(300., 0., 3400.); P.To = On; P.Flight = .3f; P.Stay = Stay; P.Wait = Wait; P.Yaw = South; return P; };
@@ -48,9 +63,10 @@ void ATideCrew::MergeTrick(const Tide::Effect& E)
 		}
 		break;
 	case 1: // Car Wash: three brushes roll over them, and foam stays behind
-		for (int32 k = -1; k <= 1; ++k)
+		for (int32 k = -1; k <= 1; ++k) // out of the hall to both sides and to the front
 		{
-			FTidePlay P; P.Piece = "Sweeper"; P.Clip = "Roll"; P.Tall = 1000.f; P.From = Where + FVector(k * 620., -1900., 0.); P.To = Where + FVector(k * 620., 1900., 0.); P.Flight = .9f; P.Wait = .07f * (k + 1); P.Trail = "Foam_Pop"; P.TrailSize = .7f; Plays.Add(MoveTemp(P));
+			const FVector Out = Around(South + k * 78.f);
+			FTidePlay P; P.Piece = "Sweeper"; P.Clip = "Roll"; P.Tall = 720.f; P.From = Foot + Out * 500.; P.To = Foot + Out * 2300.; P.Flight = .8f; P.Trail = "Foam_Pop"; P.TrailSize = .8f; Plays.Add(MoveTemp(P));
 		}
 		for (const FVector& V : Them) { Plays.Add(Lies(TEXT("SurferFoam"), TEXT("Idle"), V, 460.f, 1.2f, .35f + .02f * i)); AFxStrips::Play(this, FStrip("Bubble", V + Up * 300., 2.2f).Later(.4f + .03f * i++)); }
 		break;
@@ -64,23 +80,26 @@ void ATideCrew::MergeTrick(const Tide::Effect& E)
 		for (const FVector& V : Them) AFxStrips::Play(this, FStrip("Water_Splash", V, 1.6f).Later(.32f + .02f * i++));
 		break;
 	}
-	case 4: // Snow Globe: it comes down over the whole group
-	{
-		FTidePlay P = Drop(TEXT("SurferGlobe"), TEXT("Idle"), Where, FMath::Min(Wide * 1.5f, 2000.f), Holds); P.Lands = Lands(TEXT("Shock_Ring"), 1.2f, nullptr, .6f); Plays.Add(MoveTemp(P));
-		for (; i < 10; ++i) AFxStrips::Play(this, FStrip("Slush_Bits", Where + Around(i * 36.f) * Wide * .5 + Up * (200. + 150. * (i % 4)), 2.2f, "Snow").Later(.35f + .12f * i));
-		FTidePlay F = Lies(TEXT("FrostCloud"), TEXT("Frost_Blast"), Where, Wide * 1.5f, .8f, Holds + .2f); Plays.Add(MoveTemp(F));
+	case 4: // Snow Globe: everyone gets a globe of their own, and it snows inside
+		for (const FVector& V : Them)
+		{
+			const float Wait = .03f * i++;
+			FTidePlay P = Throw(TEXT("SurferGlobe"), TEXT("Idle"), V, 620.f, 1100.f, Wait); P.Stay = Holds; P.Yaw = South; P.Lands = Lands(TEXT("Slush_Bits"), 1.6f, TEXT("Snow"), .2f); Plays.Add(MoveTemp(P));
+			AFxStrips::Play(this, FStrip("Slush_Bits", V + Up * 500., 1.5f, "Snow").Later(Wait + .36f + Holds));
+		}
+		Plays.Add(Lies(TEXT("FrostCloud"), TEXT("Frost_Blast"), Where, Wide * 1.4f, .8f, .3f));
 		break;
-	}
 	case 5: // Frankenfridge: his snowmen wake up with a shock and jump down to the road
 		for (const TCHAR* Man : { TEXT("Snowman_1"), TEXT("Snowman_2"), TEXT("Snowman_3") })
 		{
-			const FVector On = Them.Num() ? Them[i % Them.Num()] : Where + Around(i * 120.f) * 400.;
+			const FVector On = Where + Around(i * 120.f) * 420.;
 			FTidePlay P = Throw(Man, TEXT("Jump"), On, 820.f, 1300.f, .08f * i); P.Flight = .5f; P.Then = "Hug"; P.Stay = 1.4f; P.Yaw = South; P.Lands = Lands(TEXT("Slush_Splat"), 1.6f, TEXT("Snow"), .25f); Plays.Add(MoveTemp(P));
 			Plays.Add(FTideRay{ Head + Up * 900., Head - Up * 300., FLinearColor(.5f, .3f, 1.f), .06f * i++, .3f, 80.f, true });
 		}
 		break;
-	case 6: // Free Samples: an ice cream cone to lick
+	case 6: // Free Samples: a huge cone for the crowd, and a small one for everybody else
 	{
+		for (const FVector& V : Them) if (FVector::Dist2D(V, Where) > 800. && i < 9) { FTidePlay S = Throw(TEXT("SampleCone"), TEXT("Idle"), V + FVector(-180., 0., 0.), 620.f, 1000.f, .05f * i++); S.Stay = Holds; S.Yaw = South; S.Lands = Lands(TEXT("Slush_Splat"), 1.1f, TEXT("Ice")); Plays.Add(MoveTemp(S)); }
 		FTidePlay P = Drop(TEXT("SampleCone"), TEXT("Idle"), Where, 1500.f, Holds); P.Lands = Lands(TEXT("Slush_Splat"), 2.6f, TEXT("Ice"), .5f); Plays.Add(MoveTemp(P));
 		break;
 	}
@@ -128,8 +147,8 @@ void ATideCrew::MergeTrick(const Tide::Effect& E)
 	}
 	case 13: // Good Coach, Bad Coach: arrows on the road, and a whistle for the whole street
 	{
-		Plays.Add(Lies(TEXT("CoachArrows"), TEXT("RoadOrders"), Where, 1900.f, 1.9f));
-		for (int32 k = 0; k < 3; ++k) Laters.Add({ k * .16f, [this, Head, C] { Round->Effects->Ring(Head - Up * 500., 900.f, C, .45f); } });
+		Plays.Add(Lies(TEXT("CoachArrows"), TEXT("RoadOrders"), Where, 2500.f, 1.9f));
+		for (int32 k = 0; k < 3; ++k) Laters.Add({ k * .16f, [this, Head, C] { Round->Effects->Ring(Head - Up * 500., 1900.f, C, .55f); } });
 		for (const FVector& V : Them) AFxStrips::Play(this, FStrip("Shock_Ring", V + Up * 30., .3f).Tinted(i % 2 ? FLinearColor(1.f, .2f, .1f) : FLinearColor(.2f, 1.f, .3f)).Later(.04f * i++));
 		break;
 	}

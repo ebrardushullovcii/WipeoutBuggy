@@ -202,7 +202,7 @@ namespace MenuTideShowLocal
 			G.Support();
 			D->Settings.Invincible = true; D->Selected = D->Tool = D->Card = -1; D->Met = ~0u; D->Entering = 0;
 		}); };
-		const auto Now = [Board] { if (FTideBoard* D = Board()) for (Tide::Structure& T : D->Game.Towers) T.Special = .02f; };
+		const auto Now = [Board] { if (FTideBoard* D = Board()) { for (Tide::Structure& T : D->Game.Towers) T.Special = .02f; for (Tide::Unit& U : D->Game.Pack) U.Wet = 8; } }; // the eel only takes wet ones
 		const auto Trick = [&](const FString& Name, TFunction<void()> Put)
 		{
 			Add(TEXT("put"), .5f, MoveTemp(Put), Yes, false);

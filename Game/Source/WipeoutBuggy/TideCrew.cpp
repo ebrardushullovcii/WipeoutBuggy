@@ -1309,7 +1309,21 @@ void ATideCrew::DrawStates(float Dt)
 		}
 		if (!bStatesShow || U.Under > 0.f) continue;
 		const FVector Head = S->Pos + TideUp * (Tall * .98), Middle = S->Pos + TideUp * (Tall * .42);
-		if (R->bFurious && U.Boss()) Signs.Put("Fury", FTransform(FPropArt::Facing(S->Yaw), Head, FVector(Big * 1.3f)), "Fury_Steam", FMath::Fmod(Now, 1.03f), nullptr);
+		if (R->bFurious && U.Boss())
+		{
+			// Angry for the rest of the way: a red glow that beats under it, steam over its head, and smoke and sparks out of both sides.
+			const FLinearColor Angry(1.f, .1f, .015f);
+			const float Beat = FMath::Square(FMath::Abs(FMath::Sin(Now * 4.f)));
+			Signs.Put("Fury", FTransform(FPropArt::Facing(S->Yaw), Head + FVector(-120., 0., 60.), FVector(Big * 2.f)), "Fury_Steam", FMath::Fmod(Now, 1.03f), nullptr);
+			Fx.Disc(S->Pos + TideUp * 22., 150.f * Big * (1.f + .12f * Beat), Angry, .35f + .35f * Beat);
+			if (FMath::FloorToInt(Now * 5.f) != FMath::FloorToInt((Now - Dt) * 5.f))
+			{
+				const float Side = FMath::FloorToInt(Now * 5.f) % 2 ? 1.f : -1.f;
+				const FVector Ear = Head + FRotator(0, S->Yaw + 90.f * Side, 0).Vector() * (60.f * Big);
+				AFxStrips::Play(this, FStrip("Smoke_Puff", Ear, .34f * Big, "DarkSmoke").Moving(FVector(0., Side * 120., 420.)));
+				AFxStrips::Play(this, FStrip("Embers", Ear, .4f * Big).Tinted(Angry));
+			}
+		}
 		if (U.Floats) Marks.Ring(Middle, 46.f * Big, S->Yaw);
 		if (U.Armour > 0.f && !U.Boss()) Marks.Plate(S->Pos + TideUp * (Tall * .5), S->Yaw, Big * .8f);
 		if (U.Held > 0.f && U.Iced > 0) Signs.Put("IceBlock", FTransform(FPropArt::Facing(S->Yaw), S->Pos, FVector(Big * (U.Boss() ? .8f : 1.f))), "Ice_Grow", .4f, &States[Nth++]);

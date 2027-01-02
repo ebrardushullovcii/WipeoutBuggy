@@ -124,9 +124,9 @@ void FTideMarks::End()
 
 void FTideMarks::Count(int32 Many, float Dt)
 {
-	const float Full = FMath::Clamp((Many - 8) / 10.f, 0.f, 1.f) * Thins, Want = 1.f - .2f * Full;
+	const float Full = FMath::Clamp((Many - 7) / 9.f, 0.f, 1.f) * Thins, Want = 1.f - .22f * Full;
 	Roomy = FMath::Abs(Roomy - Want) < .004f ? Want : FMath::FInterpTo(Roomy, Want, Dt, 3.f);
-	Flags = FMath::FInterpTo(Flags, FMath::Max(1.f - .6f * Full, 0.f), Dt, 3.f);
+	Flags = FMath::FInterpTo(Flags, FMath::Max(1.f - .8f * Full, 0.f), Dt, 6.f);
 }
 
 void FTideMarks::Stage(const Tide::Structure& S, const FVector& Foot, double Top, float Size, float Clock, float Pop)
