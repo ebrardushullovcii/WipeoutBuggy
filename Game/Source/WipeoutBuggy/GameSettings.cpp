@@ -1,5 +1,6 @@
 #include "GameSettings.h"
 #include "Phone.h"
+#include "PhoneApp.h"
 #include "PhoneHeat.h"
 #if __has_include("PhonePicture.h")
 #include "PhonePicture.h"
@@ -585,6 +586,7 @@ FString FGameSettings::Label(const FKey& K)
 void FGameSettings::Labels() { for (int32 a = 0; a < (int32)EAct::Count; ++a) for (int32 p = 0; p < 2; ++p) Shown[a][p] = Label(Keys[a][p]); }
 bool FGameSettings::HiddenOnPhone(FName Row)
 {
+	if (Row == "vib" && FPhoneApp::HasPad()) return false;
 	static const TSet<FName> No = { "signs", "hud", "mode", "res", "sync", "bgs", "dead", "vib", "Boost", "gas", "camspeed", "camstick", "sym", "qual", "rend", "fps" };
 	return No.Contains(Row) || Row == "autonew" || Row == "autoseen" || Row.ToString().StartsWith(TEXT("tplace"));
 }
