@@ -334,7 +334,7 @@ struct FTripLadders : FTripExtra
 		TheTripCarRules().Stats(Trip, Put);
 		if (!TripSettings::bChallenges) return;
 		if (Feature(TEXT("Fleet"))) { int32 Full = 0; for (const FName N : TripLadders::Cars()) Full += Earned(N) >= TripLadders::CarSteps; Put("Damage", .01f * Full); }
-		if (Feature(TEXT("Carpool"))) Put("SpecialCharge", .1f);
+		if (Feature(TEXT("Carpool"))) Put("SpecialRate", .1f);
 	}
 	virtual void Keep(FJsonObject& Out) const override
 	{

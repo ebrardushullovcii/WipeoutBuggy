@@ -150,105 +150,105 @@ FlyingSaucer8,FlyingSaucer,8,Souvenir,Sunroof,1,,Starts with a sunroof. 20% more
 FlyingSaucer9,FlyingSaucer,9,Start,Gun,1,,The first weapon starts one level higher
 FlyingSaucer10,FlyingSaucer,10,Rule,None,0,Beam me up,Every flip takes the biggest surfers around along. Weapons get up to 36% stronger with them
 NanaNitro1,NanaNitro,1,Number,Ram,0.06,,Ramming hits 6% harder
-NanaNitro2,NanaNitro,2,Number,SpecialCharge,0.1,,Your special is ready 10% sooner
+NanaNitro2,NanaNitro,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
 NanaNitro3,NanaNitro,3,Souvenir,RacingStripes,1,,Starts with racing stripes. The car is 3% faster
 NanaNitro4,NanaNitro,4,Number,TopSpeed,0.02,,The car is 2% faster
 NanaNitro5,NanaNitro,5,Better,None,0,,Full throttle lasts 3 seconds longer
 NanaNitro6,NanaNitro,6,Start,Charge,1,,The special is ready from the start
 NanaNitro7,NanaNitro,7,Second,None,5,Everybody in tow,A second special to choose: everybody around gets dragged along for 5 seconds and then thrown ahead
 BigTuna1,BigTuna,1,Number,Area,0.03,,Weapons cover 3% more ground
-BigTuna2,BigTuna,2,Number,SpecialCharge,0.1,,Your special is ready 10% sooner
+BigTuna2,BigTuna,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
 BigTuna3,BigTuna,3,Souvenir,SpareTire,1,,Starts with a spare tire. 12% more health
 BigTuna4,BigTuna,4,Number,Damage,0.03,,Weapons hit 3% harder
 BigTuna5,BigTuna,5,Better,None,0,,The cannonball splashes twice
 BigTuna6,BigTuna,6,Start,Charge,1,,The special is ready from the start
 BigTuna7,BigTuna,7,Second,None,1,High tide,A second special to choose: three giant waves roll out ahead
 DJCoconut1,DJCoconut,1,Number,FireRate,0.03,,Weapons fire 3% faster
-DJCoconut2,DJCoconut,2,Number,SpecialCharge,0.1,,Your special is ready 10% sooner
+DJCoconut2,DJCoconut,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
 DJCoconut3,DJCoconut,3,Souvenir,Bobblehead,1,,Starts with a bobblehead. Weapons hit 8% harder
 DJCoconut4,DJCoconut,4,Number,Area,0.03,,Weapons cover 3% more ground
 DJCoconut5,DJCoconut,5,Better,None,0,,The last beat throws everybody out
 DJCoconut6,DJCoconut,6,Start,Charge,1,,The special is ready from the start
 DJCoconut7,DJCoconut,7,Second,None,5.1,Bass test,"A second special to choose: six beats, each one bigger than the one before"
 CaptainCrumbs1,CaptainCrumbs,1,Number,PickupRadius,1,,Picks up XP from 1 m farther away
-CaptainCrumbs2,CaptainCrumbs,2,Number,SpecialCharge,0.1,,Your special is ready 10% sooner
+CaptainCrumbs2,CaptainCrumbs,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
 CaptainCrumbs3,CaptainCrumbs,3,Souvenir,AirFreshener,1,,Starts with an air freshener. 8% more XP
 CaptainCrumbs4,CaptainCrumbs,4,Number,XpGain,0.04,,4% more XP
 CaptainCrumbs5,CaptainCrumbs,5,Better,None,0,,Snack time repairs 15% of the car
 CaptainCrumbs6,CaptainCrumbs,6,Start,Stars,0.8,,The first level comes almost at once
 CaptainCrumbs7,CaptainCrumbs,7,Second,None,1,Spicy crumbs,A second special to choose: every star on the ground goes off like a firecracker. You still get to eat them
 Pinchy1,Pinchy,1,Number,CritChance,0.02,,2% more chance to hit much harder
-Pinchy2,Pinchy,2,Number,SpecialCharge,0.1,,Your special is ready 10% sooner
+Pinchy2,Pinchy,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
 Pinchy3,Pinchy,3,Souvenir,LuckyPenny,1,,Starts with a lucky penny. Better cards and fuller chests
 Pinchy4,Pinchy,4,Number,Damage,0.03,,Weapons hit 3% harder
 Pinchy5,Pinchy,5,Better,None,0,,Pinch of luck lasts 3 seconds longer
 Pinchy6,Pinchy,6,Start,Charge,1,,The special is ready from the start
 Pinchy7,Pinchy,7,Second,None,1,All in,A second special to choose: costs some of your health and nearly everybody within 42 m goes down
 ProfessorPuddle1,ProfessorPuddle,1,Number,Duration,0.05,,Trails and tornadoes last 5% longer
-ProfessorPuddle2,ProfessorPuddle,2,Number,SpecialCharge,0.1,,Your special is ready 10% sooner
+ProfessorPuddle2,ProfessorPuddle,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
 ProfessorPuddle3,ProfessorPuddle,3,Souvenir,RoofRack,1,,Starts with a roof rack. Weapons cover 5% more ground
 ProfessorPuddle4,ProfessorPuddle,4,Number,Area,0.03,,Weapons cover 3% more ground
 ProfessorPuddle5,ProfessorPuddle,5,Better,None,0,,When the puddle dries up it hurts everybody in it
 ProfessorPuddle6,ProfessorPuddle,6,Start,Charge,1,,The special is ready from the start
 ProfessorPuddle7,ProfessorPuddle,7,Second,None,3.2,Pull the plug,A second special to choose: a giant whirl ahead pulls everybody in and bursts
 TinaTorque1,TinaTorque,1,Number,MaxHealth,0.04,,4% more health
-TinaTorque2,TinaTorque,2,Number,SpecialCharge,0.1,,Your special is ready 10% sooner
+TinaTorque2,TinaTorque,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
 TinaTorque3,TinaTorque,3,Souvenir,SpareTire,1,,Starts with a spare tire. 12% more health
 TinaTorque4,TinaTorque,4,Number,DamageTaken,-0.03,,The car takes 3% less damage
 TinaTorque5,TinaTorque,5,Better,None,0,,The pit stop repairs 15% more and fills the tank
 TinaTorque6,TinaTorque,6,Start,Money,50,,Starts with 50 gas money in the glove box
 TinaTorque7,TinaTorque,7,Second,None,9,Flying wrenches,A second special to choose: four wrenches circle the car for 9 seconds
 LuckyLou1,LuckyLou,1,Number,Luck,0.05,,5% more luck with cards and chests
-LuckyLou2,LuckyLou,2,Number,SpecialCharge,0.1,,Your special is ready 10% sooner
+LuckyLou2,LuckyLou,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
 LuckyLou3,LuckyLou,3,Souvenir,FuzzyDice,1,,Starts with fuzzy dice. 4% more chance to hit much harder
 LuckyLou4,LuckyLou,4,Number,Money,0.1,,10% more gas money
 LuckyLou5,LuckyLou,5,Better,None,0,,The wheel always pays some money on top
 LuckyLou6,LuckyLou,6,Start,Money,80,,Starts with 80 gas money in the glove box
 LuckyLou7,LuckyLou,7,Second,None,1,Heads or tails,"A second special to choose: heads it rains money. Tails somebody big comes for you, and they have a chest"
 SirFloats1,SirFloats,1,Number,DamageTaken,-0.03,,The car takes 3% less damage
-SirFloats2,SirFloats,2,Number,SpecialCharge,0.1,,Your special is ready 10% sooner
+SirFloats2,SirFloats,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
 SirFloats3,SirFloats,3,Souvenir,SpareTire,1,,Starts with a spare tire. 12% more health
 SirFloats4,SirFloats,4,Number,MaxHealth,0.04,,4% more health
 SirFloats5,SirFloats,5,Better,None,0,,The bubble bursts and throws everybody away
 SirFloats6,SirFloats,6,Start,Charge,1,,The special is ready from the start
 SirFloats7,SirFloats,7,Second,None,4,Tea time,"A second special to choose: everybody bows for 4 seconds. The car gets its tea and is repaired, more for every guest"
 Kevin1,Kevin,1,Number,Damage,0.03,,Weapons hit 3% harder
-Kevin2,Kevin,2,Number,SpecialCharge,0.1,,Your special is ready 10% sooner
+Kevin2,Kevin,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
 Kevin3,Kevin,3,Souvenir,FishingMagnet,1,,Starts with a fishing magnet. Picks up XP from 3 m farther away
 Kevin4,Kevin,4,Number,Luck,0.05,,5% more luck with cards and chests
 Kevin5,Kevin,5,Better,None,0,,The next one is ready much sooner
 Kevin6,Kevin,6,Start,Stars,0.8,,The first level comes almost at once
 Kevin7,Kevin,7,Second,None,5,Push every button,"A second special to choose: all weapons fire at once, again and again, for 5 seconds"
 Brrnard1,Brrnard,1,Number,HitSlow,0.03,,Hits slow surfers 3% more
-Brrnard2,Brrnard,2,Number,SpecialCharge,0.1,,Your special is ready 10% sooner
+Brrnard2,Brrnard,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
 Brrnard3,Brrnard,3,Souvenir,CoolBox,1,,Starts with a cool box. Trails and tornadoes last 12% longer
 Brrnard4,Brrnard,4,Number,Duration,0.05,,Trails and tornadoes last 5% longer
 Brrnard5,Brrnard,5,Better,None,0,,The ice cracks in the end and takes everybody along
 Brrnard6,Brrnard,6,Start,Charge,1,,The special is ready from the start
 Brrnard7,Brrnard,7,Second,None,1,Snowball fight,A second special to choose: a snowball rolls down the road and grows and grows
 ScaredyCrow1,ScaredyCrow,1,Number,TopSpeed,0.02,,The car is 2% faster
-ScaredyCrow2,ScaredyCrow,2,Number,SpecialCharge,0.1,,Your special is ready 10% sooner
+ScaredyCrow2,ScaredyCrow,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
 ScaredyCrow3,ScaredyCrow,3,Souvenir,BumperSticker,1,,Starts with a bumper sticker. The car takes 4% less damage
 ScaredyCrow4,ScaredyCrow,4,Number,DamageTaken,-0.03,,The car takes 3% less damage
 ScaredyCrow5,ScaredyCrow,5,Better,None,0,,You get a fright too: a full tank and a small repair
 ScaredyCrow6,ScaredyCrow,6,Start,Charge,1,,The special is ready from the start
 ScaredyCrow7,ScaredyCrow,7,Second,None,5,Look over there,"A second special to choose: puts up a snowman. Everybody has to go and look, and then it goes off"
 BellaForte1,BellaForte,1,Number,Stunts,0.06,,Stunts hit 6% harder
-BellaForte2,BellaForte,2,Number,SpecialCharge,0.1,,Your special is ready 10% sooner
+BellaForte2,BellaForte,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
 BellaForte3,BellaForte,3,Souvenir,CupHolder,1,,Starts with a cup holder. Weapons fire 6% faster
 BellaForte4,BellaForte,4,Number,CritChance,0.02,,2% more chance to hit much harder
 BellaForte5,BellaForte,5,Better,None,0,,She sings backwards too
 BellaForte6,BellaForte,6,Start,Charge,1,,The special is ready from the start
 BellaForte7,BellaForte,7,Second,None,10,Duet,A second special to choose: for 10 seconds every ram sings along and throws everybody around
 CaptainJetlag1,CaptainJetlag,1,Number,BoostSeconds,0.3,,More boost in the tank
-CaptainJetlag2,CaptainJetlag,2,Number,SpecialCharge,0.1,,Your special is ready 10% sooner
+CaptainJetlag2,CaptainJetlag,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
 CaptainJetlag3,CaptainJetlag,3,Souvenir,JerryCan,1,,Starts with a jerry can. More boost and it fills faster
 CaptainJetlag4,CaptainJetlag,4,Number,FireRate,0.03,,Weapons fire 3% faster
 CaptainJetlag5,CaptainJetlag,5,Better,None,0,,A second plane drops bombs in a ring around you
 CaptainJetlag6,CaptainJetlag,6,Start,Charge,1,,The special is ready from the start
 CaptainJetlag7,CaptainJetlag,7,Second,None,7,Time zones,A second special to choose: for 7 seconds everybody else lives in yesterday and hardly moves
 AuntieGravity1,AuntieGravity,1,Number,AirDamage,0.08,,8% more damage in the air and right after landing
-AuntieGravity2,AuntieGravity,2,Number,SpecialCharge,0.1,,Your special is ready 10% sooner
+AuntieGravity2,AuntieGravity,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
 AuntieGravity3,AuntieGravity,3,Souvenir,AirFreshener,1,,Starts with an air freshener. 8% more XP
 AuntieGravity4,AuntieGravity,4,Number,Area,0.03,,Weapons cover 3% more ground
 AuntieGravity5,AuntieGravity,5,Better,None,0,,They come down twice

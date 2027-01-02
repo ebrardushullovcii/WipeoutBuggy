@@ -69,6 +69,8 @@ $(OUT)/own/Trip%Tests.o: Trip%Tests.cpp TripMore.h $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/TripRouteTests.o: TripRouteTests.cpp TripBot.h $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
+$(OUT)/own/TripEarnTests.o: TripEarnTests.cpp $(OUT)/game.pch
+	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/TripScreenShots.o: TripScreenShots.cpp TripBot.h $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/Saves.o: Saves.cpp $(OUT)/game.pch

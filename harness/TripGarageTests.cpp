@@ -2,7 +2,10 @@
 #include "TripMore.h"
 #include "TripAlbum.h"
 #include <algorithm>
+#include <chrono>
 #include <unistd.h>
+
+TSharedRef<SWidget> TripScreen(ATripHud* Hud);
 
 int TestTripMore(const std::string& Repo, const std::string& Only)
 {
@@ -29,7 +32,7 @@ static FTripMore Garage("garage", [](FTripCheck& Say)
 	// What a challenge opens.
 	Book.Begin(); Say(!Book.IsOpen("Card", "SnowGlobe") && !Book.IsOpen("Feature", "Home"), "a new player has to earn cards and parts of the garage");
 	Say(Book.HowToOpen("Card", "SnowGlobe", Goal) && !Goal.What.IsEmpty(), "and is told how");
-	Did.Add("Sights", 10.f); while (Book.Look(Did, Goal)) {} Say(Book.IsOpen("Card", "SnowGlobe") && Book.IsNew("Card", "SnowGlobe"), "meeting it opens the card, and it is marked as new");
+	Did.Add("Sights", 1000.f); while (Book.Look(Did, Goal)) {} Say(Book.IsOpen("Card", "SnowGlobe") && Book.IsNew("Card", "SnowGlobe"), "meeting it opens the card, and it is marked as new"); // plenty, whatever the table asks for
 	Book.Seen("Card", "SnowGlobe"); Say(!Book.IsNew("Card", "SnowGlobe"), "until somebody looks at it");
 	const FString Text = Book.Text(); Book.Forget(); Say(!Book.IsOpen("Card", "SnowGlobe"), "a new book is empty"); Book.Read(Text); Say(Book.IsOpen("Card", "SnowGlobe"), "and the old one still has it");
 	// Somebody who played before most cards had to be found.
@@ -41,6 +44,23 @@ static FTripMore Garage("garage", [](FTripCheck& Say)
 	// The board at the end.
 	Book.Forget(); T = Say.Open(7); T->bAtFinish = true; Say.Drive(T, .1f); Say(!T->Pages.HasReveal(*T), "a trip that opened nothing has no board for it"); Say(Book.MeetNext() && T->Pages.HasReveal(*T), "one that opened something shows it first");
 	T->Pages.PageAt = T->Pages.Now - 2.; T->Press(EKeys::Enter); Say(!T->Pages.HasReveal(*T) && T->bAtFinish, "one press goes on to the numbers and not past them"); T->bAtFinish = false;
+	// Every page is drawn in every frame, also with a full book.
+	{
+		Book.Forget(); Book.OpenAll(); T = Say.Open(7); ATripHud* Hud = Say.World->SpawnActor<ATripHud>(); Hud->SetOwner(Say.World->GetFirstPlayerController()); const TSharedRef<SWidget> Screen = TripScreen(Hud); const FGeometry Geo = FGeometry::MakeRoot({ 1440, 1080 }, FSlateLayoutTransform(1.f)); T->Pages.bOpen = true;
+		float Slowest = 0.f; int Page = 0; bool bKeys = true;
+		for (int i = 0; i < FTripPages::Count; ++i)
+		{
+			if (!FTripPages::Exists(FTripPages::EPage(i))) continue; T->Pages.TurnTo(FTripPages::EPage(i));
+			const auto Paint = [&] { FSlateWindowElementList List; Screen->Tick(Geo, FApp::Now_ += 1. / 60., 1.f / 60.f); Screen->OnPaint(FPaintArgs(), Geo, FSlateRect(0, 0, 1440, 1080), List, 0, FWidgetStyle(), true); };
+			Paint(); const auto From = std::chrono::steady_clock::now(); for (int k = 0; k < 10; ++k) Paint(); const float Ms = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - From).count() / 10.f; if (Ms > Slowest) { Slowest = Ms; Page = i; }
+			// The arrows reach every line and never leave the list.
+			const int Many = T->Pages.Many(); if (i != FTripPages::Routes) for (int k = 0; k < Many + 3; ++k) { T->Pages.Press(*T, EKeys::Right); bKeys &= !Many || (T->Pages.Selected >= 0 && T->Pages.Selected < Many); }
+		}
+		Say(Slowest < 4.f, "no page takes long to draw: " + std::to_string(Slowest) + " ms at most, page " + std::to_string(Page)); Say(bKeys, "the arrows stay in every list"); Say(T->Pages.Smaller < .8f, "on a square screen the pages get smaller");
+		// The mouse still hits what it points at.
+		T->Pages.TurnTo(FTripPages::Cars); { FSlateWindowElementList List; Screen->OnPaint(FPaintArgs(), Geo, FSlateRect(0, 0, 1440, 1080), List, 0, FWidgetStyle(), true); }
+		T->Pages.MouseMoved(*T, T->Pages.Spots.MiddleOf("Tile7") * T->Pages.Smaller); Say(T->Pages.Selected == 7, "and the mouse still hits what it points at"); T->Pages.bOpen = false;
+	}
 	// The album fills by itself.
 	Book.Forget(); int32 Found = 0, Whole = 0, Before = 0; TripAlbum::Count(Before, Whole); T = Say.Open(5); Say.Drive(T, 60.f); T->Meta.End(*T); TripAlbum::Count(Found, Whole); Say(Found > Before + 3 && Whole > 150, "a minute on the road fills the album: " + std::to_string(Found) + " of " + std::to_string(Whole));
 	// Nothing stays from one trip to the next.

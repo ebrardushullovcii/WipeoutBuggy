@@ -4,6 +4,8 @@
 #include "TripBot.h"
 #include "TripBook.h"
 #include "EndlessLand.h"
+#include "TripDares.h"
+#include "TripTables.h"
 #include "TripLadders.h"
 #include "TripSettings.h"
 #include <cstdio>
@@ -36,8 +38,24 @@ namespace
 		if (std::getenv("TRIP_ROUTE")) for (const TCHAR* L : { TEXT("Coast"), TEXT("Moon"), TEXT("Redwater"), TEXT("Dam"), TEXT("Ship"), TEXT("Corn"), TEXT("Airport"), TEXT("Ski") }) FTripBook::Get().Totals.FindOrAdd(FName(*(FString(TEXT("Land@")) + L))) += 1.f; // any route, also the locked ones
 		if (std::getenv("TRIP_CAR")) TripSettings::bChallenges = false; // every car is open
 		for (const auto& [Kind, Env] : { std::pair{ "Level", "TRIP_LEVEL" }, { "Route", "TRIP_ROUTE" }, { "Car", "TRIP_CAR" } }) if (const char* Is = std::getenv(Env)) if (!FTripBook::Get().Pick(FName(Kind), FName(Is))) { std::printf("No %s called %s\n", Kind, Is); return 1; }
+		const char* Dare = std::getenv("TRIP_DARE"); if (Dare) TripDares::Want(FName(Dare));
 		UWorld* W = FStage::Open(FString::Printf(TEXT("-TripSeed=%d%s"), Seed, *FString(Switches.c_str())), Seed); ARoadTrip* T = ARoadTrip::In(W); if (!T) return 1;
 		FTripBot Bot; Bot.Who = FName(FString(Who.c_str())); Bot.Dice.Initialize(Seed);
+		if (Dare)
+		{
+			TripDares::FOver Is;
+			while (TripDares::Is(Is) && !Is.bMet && !Is.bLate && !T->IsOver() && W->RealTimeSeconds < 1500.)
+			{
+				Bot.Drive(*T, 1.f / 60.f);
+				// A driver who turns circles or drifts now and then, for the dares that ask for it: TRIP_STYLE=circle or drift.
+				static const std::string Style = std::getenv("TRIP_STYLE") ? std::getenv("TRIP_STYLE") : ""; FBuggyInput& In = T->Car()->AutoInput; const double Clock = W->RealTimeSeconds;
+				if (Style == "circle" && std::fmod(Clock, 9.) < 5.) { In.Steer = 1.f; In.bBoost = false; In.Throttle = T->Car()->GetState().Velocity.Size2D() > 1600.f ? .3f : 1.f; }
+				if (Style == "drift" && std::fmod(Clock, 2.4) < 1.3) { In.bDrift = true; if (FMath::Abs(In.Steer) < .5f) In.Steer = In.Steer < 0.f ? -.8f : .8f; }
+			 W->Step(1.f / 60.f); }
+			FName Count; float Need = 1.f; TripTables::Read(TEXT("trip_dares.csv"), [&](const FDataRow& R) { if (R.Cells[0] == Dare) { Count = R.Name("Count"); Need = R.Num("Amount"); } });
+			std::printf("{\"dare\":\"%s\",\"met\":%d,\"late\":%d,\"wrecked\":%d,\"seconds\":%.0f,\"has\":%.2f}\n", Dare, Is.bMet, Is.bLate, T->IsOver(), T->News.RoundSeconds, T->Meta.Counts().FindRef(Count) / Need);
+			std::fflush(stdout); return 0;
+		}
 		double BossTime = 0, BossSeen = 0, Metres = 0, Fast = 0, Quiet = 0, Close = 0, Air = 0, Worst = 0; FVector Last = T->Car()->GetActorLocation(); int Minute = 0, First = 0, Frames = 0, Rank = 1, Early = 0; float FirstAt = -1, Lost = 0, Was = T->Health, BossAt = 0; int32 BossId = 0; std::string Minutes, Bosses; std::map<int, std::string> Fights; std::map<std::string, float> Hurt; std::vector<TMap<FString, float>> Past;
 		// Where the trip goes: one letter for every ten seconds, and how long the longest stay in one piece of land was.
 		std::string Lands; FIntPoint Patch(99999, 99999); double Stay = 0, Longest = 0;

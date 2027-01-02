@@ -159,7 +159,7 @@ void FTripSpecial::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 	const FVector2f C(At.X, At.Y);
 	if (Left <= 0.f)
 	{
-		Charge = FMath::Min(1.f, Charge + (Dt + FMath::Min(Rams, 6) * .12f) * TripSettings::SpecialRate * (1.f + Meta.Sum("SpecialCharge")) / Needs);
+		Charge = FMath::Min(1.f, Charge + (Dt + FMath::Min(Rams, 6) * .12f) * TripSettings::SpecialRate * (1.f + Meta.Sum("SpecialRate")) / Needs);
 		if (Charge >= 1.f && !bTold) { bTold = true; Trip.Noise2D("RepairDone"); }
 		if (Charge >= 1.f && (TripSettings::bSpecialAuto || Meta.Decide) && Trip.Surfers->Alive() > 30) Press(Trip, Meta);
 	}

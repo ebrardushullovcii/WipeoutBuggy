@@ -11,6 +11,7 @@
 #include "TripSave.h"
 #include "RoundScreens.h"
 #include "TripBook.h"
+#include "TripDares.h"
 #include "TripSettings.h"
 #include "TripSigns.h"
 
@@ -47,7 +48,7 @@ void FTripPages::GoOn(ARoadTrip& Trip)
 		UGameplayStatics::SetGamePaused(&Trip, false);
 }
 
-void FTripPages::Again(ARoadTrip& Trip) { Trip.bGivesUp = true; Trip.bStopping = ARoadTrip::StartTrip(Trip.GetWorld()); }
+void FTripPages::Again(ARoadTrip& Trip) { if (FTripBook::Get().Loan.Dare.IsNone()) TripDares::SameAgain(); Trip.bGivesUp = true; Trip.bStopping = ARoadTrip::StartTrip(Trip.GetWorld()); }
 
 void FTripPages::Leave(ARoadTrip& Trip)
 {
@@ -58,7 +59,7 @@ void FTripPages::Leave(ARoadTrip& Trip)
 
 void FTripPages::MouseMoved(ARoadTrip& Trip, FVector2f At)
 {
-	Mouse = At;
+	Mouse = At /= FMath::Max(Smaller, .1f);
 	if (Settings.IsOpen()) { Settings.MouseMoved(At); return; }
 	const FName Last = Spots.Current;
 	if (!Spots.Hover(At) || Last == Spots.Current) return;
@@ -90,7 +91,7 @@ bool FTripPages::PressStop(ARoadTrip& Trip, const FKey& Key)
 	if (!Way.IsZero()) { const FName Last = Spots.Current; Spots.Step(Way); if (Last != Spots.Current) Say(&Trip, TEXT("ui_hop"), 6); return true; }
 	const bool bBack = Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right || Key == EKeys::RightMouseButton, bGo = Key == EKeys::Enter || Key == EKeys::SpaceBar || Key == EKeys::Gamepad_FaceButton_Bottom;
 	if (Asked.Yes) { if (bBack) { Asked = FAsk(); Spots.Focus(Before); Say(&Trip, TEXT("ui_back"), 2); } else if (bGo) Spots.Act(); return true; }
-	if (bGo) { if (Spots.Get()) Spots.Act(); else if (Trip.IsOver()) Again(Trip); else GoOn(Trip); return true; }
+	if (bGo) { if (Spots.Get()) Spots.Act(); else if (TripDares::FOver Dare; Trip.IsOver() || (!Trip.bPauseTrip && TripDares::Is(Dare))) Again(Trip); else GoOn(Trip); return true; }
 	if (Trip.bPauseTrip) { if (bBack || Key == EKeys::Gamepad_Special_Right) { Say(&Trip, TEXT("ui_back"), 2); GoOn(Trip); return true; } }
 	else if (bBack) { Leave(Trip); return true; }
 	// As after a round, 1, 2 and 3 are the buttons that are there, from left to right.
@@ -197,8 +198,11 @@ void FTripPages::Pause(const FPainter& P, ARoadTrip& R, float W, float H)
 		return L;
 	};
 	P.Text(TEXT("Your stunts"), At + FVector2f(46, Top), EFont::Sign, 34, Mustard);
+	TripDares::FOver Dare;
+	const bool bDare = TripDares::Is(Dare);
 	P.Text(TEXT("This trip"), At + FVector2f(66 + Wide, Top), EFont::Sign, 34, Mustard);
-	for (int32 i = 0; i < FTripMeta::StuntPlaces; ++i)
+	if (TripDares::Packed() > 0.f) P.Text(FString::Printf(TEXT("Luggage pays %d%% more"), FMath::RoundToInt(TripDares::Packed() * 100.f)), At + FVector2f(66 + Wide * 2.f, Top + 8), EFont::Bold, 25, Cream, EAlign::Right);
+	for (int32 i = 0; i < Meta.StuntPlaces(); ++i)
 	{
 		if (!Meta.Stunted.IsValidIndex(i))
 		{
@@ -212,7 +216,8 @@ void FTripPages::Pause(const FPainter& P, ARoadTrip& R, float W, float H)
 	const FSurfer* Boss = R.Crowd()->Find(R.BossId);
 	const float Wait = R.bWonTrip ? R.LastBoss + 70.f - R.News.RoundSeconds : R.BossTime(R.BossCount) - R.News.RoundSeconds;
 	const FString BossIcon = Boss ? FString(SRoundScreens::EnemyIcon(Boss->Info->Name)) : FString(TEXT("enemy-boss"));
-	Row(1, 0, [&](FVector2f Mid) { P.Image(BossIcon, Mid - FVector2f(39, 39), { 78, 78 }); }, Boss ? Boss->Info->DisplayName + TEXT(" is here") : FString::Printf(TEXT("Next boss in %s"), *Watch(Wait)),
+	if (bDare) Row(1, 0, [&](FVector2f Mid) { P.Star(Mid, 36.f, Mustard); }, Dare.Title, Dare.Line);
+	else Row(1, 0, [&](FVector2f Mid) { P.Image(BossIcon, Mid - FVector2f(39, 39), { 78, 78 }); }, Boss ? Boss->Info->DisplayName + TEXT(" is here") : FString::Printf(TEXT("Next boss in %s"), *Watch(Wait)),
 		R.bWonTrip ? FString(TEXT("The trip is won. From here on it only gets harder.")) : FString::Printf(TEXT("%s down so far. Six of them and 20 minutes win the trip."), *Few(R.BossCount - (Boss ? 1 : 0), TEXT("boss"), TEXT("bosses"))));
 	int32 Next = 1;
 	if (FTripGoal Goal; Book.Closest(Goal))
@@ -276,8 +281,11 @@ void FTripPages::Won(const FPainter& P, ARoadTrip& R, float W, float H)
 	float Y, An; Drop(T / .75f, Y, An);
 	const FPainter S = P.Group({ W * .5f - 488, -14 + Y }, { 976, 206 }, 1, An, { .5f, -1.1f });
 	S.Rope(120, 0); S.Rope(838, 0); S.Plate(EPlate::Rivets, { 0, 0 }, { 976, 206 });
-	S.Text(TEXT("WHAT A ROAD TRIP!"), { 488, 28 }, EFont::Sign, Fit(TEXT("WHAT A ROAD TRIP!"), EFont::Sign, 92, 880.f), Mustard, EAlign::Center);
-	const FString Line = FString::Printf(TEXT("You made it. %s went home soaking wet"), *Few(R.BossCount, TEXT("boss"), TEXT("bosses")));
+	TripDares::FOver Dare;
+	const bool bDare = TripDares::Is(Dare);
+	const FString Head = !bDare ? FString(TEXT("WHAT A ROAD TRIP!")) : Dare.bMet ? FString(TEXT("DARE WON!")) : FString(TEXT("TIME IS UP!"));
+	S.Text(Head, { 488, 28 }, EFont::Sign, Fit(Head, EFont::Sign, 92, 880.f), Mustard, EAlign::Center);
+	const FString Line = bDare ? Dare.Title + TEXT(". ") + (Dare.bMet ? Dare.Line : FString(TEXT("So close. Or maybe not"))) : FString::Printf(TEXT("You made it. %s went home soaking wet"), *Few(R.BossCount, TEXT("boss"), TEXT("bosses")));
 	S.Text(Line, { 488, 138 }, EFont::Bold, Fit(Line, EFont::Bold, 34, 880.f), Cream, EAlign::Center);
 	P.Layer = S.Layer;
 
@@ -290,7 +298,8 @@ void FTripPages::Won(const FPainter& P, ARoadTrip& R, float W, float H)
 		L.Y += Dotted(Q, L, 496, TEXT("Your time"), Watch(R.News.RoundSeconds));
 		L.Y += Dotted(Q, L, 496, TEXT("Level"), FString::FromInt(R.Rank));
 		L.Y += Dotted(Q, L, 496, TEXT("Lands on a postcard"), FString::FromInt(FMath::CountBits(uint32(R.SeenZones))));
-		Q.Text(TEXT("Gas money"), L + FVector2f(0, 22), EFont::Sign, 30);
+		Q.Text(TEXT("Gas money"), L + FVector2f(0, TripDares::Packed() > 0.f ? 8 : 22), EFont::Sign, 30);
+		if (TripDares::Packed() > 0.f) Q.Text(FString::Printf(TEXT("%d%% more for luggage"), FMath::RoundToInt(TripDares::Packed() * 100.f)), L + FVector2f(0, 46), EFont::Bold, 23, Mustard);
 		Q.Text(TEXT("+") + Number(FMath::RoundToInt(R.Meta.MoneyNow() * FMath::Clamp((T - .7f) / .9f, 0.f, 1.f))), L + FVector2f(436, 8), EFont::Black, 54, Mustard, EAlign::Right);
 		Q.Piece(TEXT("garage-bolt"), L + FVector2f(446, 16), { 50, 50 });
 		const FPainter F = P.Faded(A);
@@ -311,12 +320,13 @@ void FTripPages::Won(const FPainter& P, ARoadTrip& R, float W, float H)
 	if (T > 1.1f)
 	{
 		const FKeyName KeyAgain = FGameSettings::Get().Hint(EAct::Result3);
-		Button(P, Spots, "Third", EPlate::Cream, { W - 556, 560 }, { 516, 92 }, TEXT("Start a new trip"), 32, [this, Trip] { Again(*Trip); }, &KeyAgain);
+		Button(P, Spots, "Third", EPlate::Cream, { W - 556, 560 }, { 516, 92 }, bDare ? TEXT("Once more") : TEXT("Start a new trip"), 32, [this, Trip] { Again(*Trip); }, &KeyAgain);
 	}
 	struct FCard { EPlate Kind; const TCHAR* Shot; FString Title, What, Go; FKeyName K; TFunction<void()> Act; };
-	const FCard Cards[2] = {
+	FCard Cards[2] = {
 		{ EPlate::Red, TEXT("drive-open"), TEXT("Drive on forever"), TEXT("Your win is safe. You keep everything on the car, and it gets harder until somebody stops you."), TEXT("Keep going"), FGameSettings::Get().Hint(EAct::Accept), [this, Trip] { GoOn(*Trip); } },
 		{ EPlate::Teal, TEXT("buggy-side"), TEXT("Pack for the next one"), FString::Printf(TEXT("%s gas money to spend on cars and upgrades."), *Number(Book.Money() + 0)), TEXT("To the garage"), FGameSettings::Get().Hint(EAct::Result2), [this, Trip] { Open(*Trip, Shop); } } };
+	if (bDare) { Cards[0].Title = TEXT("More dares"); Cards[0].What = TEXT("Every one has a trophy for the shelf, and each makes all your trips a little easier."); Cards[0].Go = TEXT("I dare"); Cards[0].Act = [this, Trip] { Open(*Trip, Dares); }; }
 	const float Cw = (W - 80 - 32) * .5f;
 	for (int32 i = 0; i < 2; ++i)
 	{
@@ -380,6 +390,7 @@ void FTripPages::Wrecked(const FPainter& P, ARoadTrip& R, float W, float H)
 	L += Dotted(S, { 50, L }, 760, TEXT("Bosses sent home"), FString::FromInt(R.BossCount));
 	L += Dotted(S, { 50, L }, 760, TEXT("Level"), FString::FromInt(R.Rank));
 	S.Text(TEXT("You keep"), { 50, L + 18 }, EFont::Sign, 30);
+	if (TripDares::Packed() > 0.f) S.Text(FString::Printf(TEXT("%d%% more for luggage"), FMath::RoundToInt(TripDares::Packed() * 100.f)), { 210, L + 24 }, EFont::Bold, 25, Mustard);
 	S.Text(TEXT("+") + Number(FMath::RoundToInt(R.Meta.MoneyNow() * FMath::Clamp((T - .7f) / .7f, 0.f, 1.f))), { 750, L + 4 }, EFont::Black, 54, Mustard, EAlign::Right); S.Piece(TEXT("garage-bolt"), { 760, L + 12 }, { 50, 50 });
 	L += 84;
 	// What the money is good for, or what was nearly done, so the next trip starts in your head right here.
@@ -391,7 +402,7 @@ void FTripPages::Wrecked(const FPainter& P, ARoadTrip& R, float W, float H)
 	const bool bGoal = !Can && Book.Closest(Goal);
 	if (Can)
 	{
-		const FString Icon = Can->Kind == "Car" ? TEXT("car-") + FLootScreen::Icon(FName(*Can->Key.ToString().RightChop(4))) : TEXT("shop-") + FLootScreen::Icon(Can->Kind == "Tuning" ? FName("Tuning") : Can->Key);
+		const FString& Icon = Can->Icon;
 		if (HasPicture(Icon)) S.Standing(Icon, { 62, L + 14 }, { 96, 88 }); else S.Piece(TEXT("garage-bolt"), { 72, L + 20 }, { 76, 76 });
 	}
 	else S.Star({ 110, L + 58 }, 38, Mustard);

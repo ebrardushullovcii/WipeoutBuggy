@@ -12,7 +12,7 @@
 namespace
 {
 	using namespace TripSettings;
-	int32 Picks[4] = {}, PickSet = 0;
+	int32 Picks[4] = {}, PickSet = 0, PickGoal = 0, PickWare = 0;
 	bool OnTrip(UWorld* World) { return ARoadTrip::In(World) != nullptr; }
 	bool ShowTrip(UWorld* World) { return FGameModes::InMenu("RoadTrip") || OnTrip(World); }
 
@@ -128,6 +128,13 @@ namespace
 			return FString::Printf(TEXT("%d of %d"), N, All.Num());
 		}).Live();
 		P.Action(TEXT("Meet the next challenge now. The end of the trip shows what it opens"), [] { FTripBook::Get().MeetNext(); }, [] { const TArray<FTripGoal> Next = FTripBook::Get().Next(1); return Next.Num() ? Next[0].Title : FString(TEXT("All done")); }).Live();
+		P.Choice(TEXT("Meet this one, the closest first (Enter)"), NAME_None, []
+		{
+			TArray<FString> Out;
+			for (const FTripGoal& G : FTripBook::Get().Goals()) if (!G.bDone) Out.Add(G.Title + TEXT(" / ") + G.Opens);
+			return Out;
+		}, [] { return PickGoal; }, [](int32 I) { PickGoal = I; })
+			.OnEnter([] { TArray<FTripGoal> All = FTripBook::Get().Goals(); All.RemoveAll([](const FTripGoal& G) { return G.bDone; }); if (All.IsValidIndex(PickGoal)) FTripBook::Get().Meet(All[PickGoal].Name); });
 		P.Action(TEXT("All cards that stay at home come along again"), [] { FTripBook::Get().AllAlong(); }, [] { return FString::Printf(TEXT("%d at home"), FTripBook::Get().AtHome()); }).Live();
 		P.Switch(TEXT("What was bought in the shop counts, from the next trip on"), "TripShop", [] { return bShop; }, [](bool b) { bShop = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Shop prices"), TEXT("x"), "TripPrices", .1, .1, 10, 1,
@@ -136,6 +143,13 @@ namespace
 			[] { return MoneyRate; }, [](double V) { MoneyRate = float(V); }).Starts(1).EveryCar();
 		P.Action(TEXT("A ring of coins around the car"), [Trip] { if (ARoadTrip* T = Trip()) T->Upgrades().Money.Burst(*T, T->Car()->GetActorLocation(), 24, 12.f); }).When(OnTrip);
 		P.Action(TEXT("1000 gas money for the shop"), [] { FTripBook::Get().Pay(1000); }, [] { return FString::Printf(TEXT("You have %d"), FTripBook::Get().Money()); }).Live();
+		P.Choice(TEXT("One more of this from the shop, for nothing (Enter)"), NAME_None, []
+		{
+			TArray<FString> Out;
+			for (const FTripWare& W : FTripBook::Get().Shop()) if (W.Kind != "Car") Out.Add(W.Title + (W.IsEndless() ? FString::Printf(TEXT(" (%d)"), W.Level) : FString::Printf(TEXT(" (%d of %d)"), W.Level, W.Most)));
+			return Out;
+		}, [] { return PickWare; }, [](int32 I) { PickWare = I; })
+			.OnEnter([] { TArray<FTripWare> All = FTripBook::Get().Shop(); All.RemoveAll([](const FTripWare& W) { return W.Kind == "Car"; }); if (All.IsValidIndex(PickWare) && !All[PickWare].IsFull()) FTripBook::Get().Gift(All[PickWare].Key); });
 		P.Action(TEXT("Buy every upgrade for nothing"), [] { FTripBook::Get().BuyAll(); });
 		P.Action(TEXT("Give all upgrades back"), [Me] { Me->Say(FString::Printf(TEXT("%d gas money back"), FTripBook::Get().Refund())); });
 		P.Action(TEXT("Forget all challenges, records and what was bought (Enter twice)"), [Me]

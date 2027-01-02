@@ -27,13 +27,14 @@
 #include "TripFilm.h"
 #include "TripSave.h"
 #include "TripTables.h"
+#include "TripDares.h"
 #include "TripTest.h"
 #include "TripWalk.h"
 #include "TunePanel.h"
 
 namespace
 {
-	FGameModes::FStarter RegisterTrip("RoadTrip", [](UWorld* World) { return FTripPages::bFirst = ARoadTrip::StartTrip(World); });
+	FGameModes::FStarter RegisterTrip("RoadTrip", [](UWorld* World) { TripDares::Want(NAME_None); return FTripPages::bFirst = ARoadTrip::StartTrip(World); });
 }
 
 ARoadTrip* ARoadTrip::In(UWorld* World)
@@ -90,7 +91,7 @@ void ARoadTrip::BeginPlay()
 	}
 	if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport()) Viewport->bDisableWorldRendering = false;
 	AddTickPrerequisiteActor(Buggy);
-	FGameData::Reload();
+	FGameData::Reload(); TripTables::Forget();
 	RoundSeed = TripSettings::Seed ? TripSettings::Seed : FMath::Rand();
 	FParse::Value(FCommandLine::Get(), TEXT("TripSeed="), RoundSeed);
 	Dice.Initialize(RoundSeed);
