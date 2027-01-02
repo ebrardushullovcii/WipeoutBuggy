@@ -518,7 +518,8 @@ void FRunawayChest::PutAhead(ARoundGame& Game)
 	if (!Game.Car() || Game.IsOver() || State == EState::Lies) return;
 	const FVector At = Ahead(Game, 30.f);
 	Game.Loot()->Drop(At, false);
-	Mark(At, true);
+	// It can land beside that, where a car gets to easily.
+	if (Game.Loot()->Chests().Num()) Mark(Game.Loot()->Chests().Last().At, true);
 }
 
 void FRunawayChest::WakeNow(ARoundGame& Game)
