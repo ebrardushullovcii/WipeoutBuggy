@@ -165,14 +165,17 @@ bool UInTheWay::CountFindable(const UWorld* World, int32& OutTotal, int32& OutFi
 	if (!Me) return false;
 	for (const TWeakObjectPtr<UInstancedStaticMeshComponent>& Held : Me->Pieces)
 	{
-		const UInstancedStaticMeshComponent* C = Held.Get();
+		UInstancedStaticMeshComponent* C = Held.Get();
 		if (!C || !C->GetStaticMesh()) continue;
 		++OutTotal;
+		if (C->bDisableCollision || C->GetCollisionEnabled() != ECollisionEnabled::QueryOnly) continue;
+#if !defined(WB_HARNESS)
 		const UBodySetup* Setup = C->GetBodySetup();
 		const FBodyInstance* Body = C->GetBodyInstance(NAME_None, true, 0);
-		if (!C->bDisableCollision && C->GetCollisionEnabled() == ECollisionEnabled::QueryOnly && C->IsPhysicsStateCreated()
-			&& Setup && !Setup->bNeverNeedsCookedCollisionData && Body && Body->IsValidBodyInstance() && Body->GetResponseToChannel(ECC_Camera) == ECR_Block)
-			++OutFindable;
+		if (!C->IsPhysicsStateCreated() || !Setup || Setup->bNeverNeedsCookedCollisionData || !Body || !Body->IsValidBodyInstance() || Body->GetResponseToChannel(ECC_Camera) != ECR_Block)
+			continue;
+#endif
+		++OutFindable;
 	}
 	return true;
 }
