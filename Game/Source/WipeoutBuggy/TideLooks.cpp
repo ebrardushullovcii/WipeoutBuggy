@@ -179,7 +179,7 @@ namespace TideGround
 			{ { RED("The_Drip") }, { 1345, 330 }, 200, .5f, 30, 5 }, { { RED("Red_rock_balanced_1") }, { 545, 375 }, 0, .9f, 40, 4 }, { { RED("Red_rock_balanced_0") }, { 830, 395 }, 40, .8f, 40, 4 }, { { RED("Bathtub") }, { 1010, 690 }, 30, 1.7f, 5, 4 }, { { RED("Mining_house_1_tall") }, { 488, 789 }, 122, .5f, 4, 8 } };
 		T.Gates = { { { RED("Water_mine_portal") }, 0, .235f, .62f, 150 } };
 		T.Hamlet = { { { RED("Mining_house_1") }, .46f, -672, 4.5f, 0 }, { { RED("Rain_barrels") }, 2.2f, 5, 3, 0 }, { { RED("Mining_house_2") }, .46f, -672, 4.5f, 0 } }; T.Drawn = { { EDraw::Sun, { 560, 610 }, 26, 0xc06a3c, .7f }, { EDraw::Spiral, { 1140, 690 }, 15, 0xc06a3c, .7f } }; T.Rubble = .5f; T.Chunk = 1.15f; T.Movers = { { RED("Fishing_boat_Hope"), 1, 3.2f, 1.3f, 180 }, { RED("Regatta_boat_1"), 2, 2.4f, 1.6f, 180 } }; T.Scenes = { Camp(), Bath(), DeckChairs(), Concert(), Towel(), Bed(TEXT("Maps/Redwater/Plants/Barrel_01_LOD0"), 2.2f, 6, 1.1f, { { { RED("Red_rock_balanced_2") }, 0, 0, .5f } }, 2) }; T.Stone = EStone::Slab; 
-		return T; }
+		T.Ship = { { { RED("Sand_ferry"), RED("Sand_ferry_trim") }, 0, 0, 1.8f, 0 } }; return T; }
 	FTheme FlipFlop()
 	{
 		FTheme T = Coast(); T.Mood = PinkMorning;
@@ -210,7 +210,7 @@ namespace TideGround
 		T.Gates = { { { SKI("Race_start_gate"), SKI("Race_start_lamps") }, 0, .70f, .7f, 60 } };
 		T.Finds.Add({ { SKI("Slope_flag_001") }, 1.4f, 14, 1.4f, EWhere::Rim }); T.Groves = 34;
 		T.Hamlet = { { { SKI("Chalet_1"), SKI("Chalet_1_windows") }, .44f, 10, 4.5f, 160 }, { { SKI("Chalet_0"), SKI("Chalet_0_windows") }, .44f, 10, 4.5f, 200 } }; T.Drawn = { { EDraw::Ring, { 494, 600 }, 17, 0x3f74c8, .8f }, { EDraw::Target, { 494, 600 }, 10, 0xd6404a, .75f }, { EDraw::Ring, { 974, 275 }, 17, 0x3f74c8, .8f }, { EDraw::Target, { 974, 275 }, 10, 0xd6404a, .75f } }; T.Movers = { { RED("Fishing_boat_Hope"), 1, 3.2f, 1.3f, 180 } }; T.Scenes = { SnowFight(), Sledges(), SnowBar(), Woods(), DeckChairs() }; T.Stone = EStone::Boulder; T.StoneTop = 0xf2f6fc; 
-		return T; }
+		T.Ship = { { { TEXT("Floe/0") }, 0, 4, 21.f, 0, 110 }, { { TEXT("Floe/1") }, 14, -24, 8.f, 0, 20 }, { { TEXT("Floe/2") }, -17, -20, 6.f, 0, 40 }, { { SKI("Frozen_bar") }, -8, -2, 1.3f, 90, -300 }, { { SKI("Snowballs") }, 8, -6, 1.3f, 0, -300 }, { { SKI("Skis_in_the_snow") }, 9, 4, 1.4f, 0, -300 } }; return T; }
 	FTheme Sandcastle()
 	{
 		FTheme T = Lagoon(); T.Mood = Milk;
@@ -236,7 +236,7 @@ namespace TideGround
 		T.Gates = { { { CORN("Gate_County_Fair") }, 1, .1f, .55f, 60 }, { { CORN("Gate_County_Fair") }, 0, .12f, .55f, 60 } };
 		T.Finds = { { { DAM("Drum_lost_fridge") }, 1.4f, 2, 3, EWhere::Sand, true }, { { DAM("Drum_lost_duck") }, 1.6f, 3, 3, EWhere::Water }, { { DAM("Drum_sign_slow_down") }, .75f, 3, 4, EWhere::Rim, true, 0, 90 }, { { DAM("Drum_sign_dam_ahead") }, .75f, 2, 4, EWhere::Rim, true, 0, 90 }, { { DAM("Drum_lost_cone") }, 1.6f, 10, 1.6f, EWhere::Rim }, { { RED("Rowing_boat_#") }, 1.5f, 5, 4, EWhere::Sand }, { { DAM("Drum_lost_umbrella") }, 1.4f, 3, 3, EWhere::Sand } };
 		T.Hamlet = { { { CORN("Farm_2"), CORN("Farm_2_windows") }, .42f, 10, 4.5f, 10 }, { { TEXT("Map/Town_house_0") }, .5f, -604, 4.5f, 0 }, { { DAM("Gift_Shop") }, .55f, 10, 4, 170 } }; T.Drawn = { { EDraw::Stripes, { 1270, 700 }, 16, 0xe9dcae, .55f } }; T.Movers = { { RED("Regatta_boat_1"), 2, 2.4f, 1.6f, 180 }, { RED("Regatta_boat_3"), 2, 2, 1.6f, 180 }, { RED("Fishing_boat_Hope"), 1, 3.2f, 1.3f, 180 }, { SHIP("Duck_boat"), 2, 1.8f, 1.5f, 0 } }; T.Scenes = { RoadWorks(), Bikes(), Kitchen(), Towel(), LivingRoom(), Bed(TEXT("Maps/Dam/Plants/Fern_01_LOD0"), 2.4f, 9, 1.8f, { { { DAM("Drum_lost_duck") }, 0, 0, 1.5f, 220 } }, 2) }; T.Stone = EStone::Slab; T.StoneTop = 0xd99a48; 
-		return T;
+		T.Ship = { { { RED("Express_ferry"), RED("Express_ferry_trim") }, 0, 0, 1.8f, 0 } }; return T;
 	}
 	FTheme ShortCut()
 	{
@@ -249,14 +249,14 @@ namespace TideGround
 		T.Marks = { { { MOON("Swan_rocket") }, { 1260, 560 }, 0, .7f, 20, 8 }, { { MOON("Cheese_peak_1") }, { 620, 60 }, 0, .36f, 200, 12 }, { { MOON("Cheese_peak_3") }, { 1120, 130 }, 40, .3f, 200, 10, EWhere::Water }, { { MOON("Cheese_grater") }, { 830, 140 }, 180, .34f, 300, 7 }, { { MOON("Cheese_knife") }, { 420, 250 }, 30, .3f, 500, 4 }, { { MOON("Milk_carton") }, { 1480, 420 }, 200, .36f, 300, 10, EWhere::Water }, { { MOON("Popcorn_bucket") }, { 960, 840 }, 180, .42f, 20, 6 }, { { MOON("Ski_jumper") }, { 165, 385 }, 200, .8f, 10, 4 }, { { MOON("Deck_chair_parasol") }, { 780, 500 }, 180, 1.4f, 5, 4 }, { { MOON("Cheese_peak_2") }, { 120, 960 }, 0, .3f, 250, 10, EWhere::Water }, { { MOON("Parking_meter_stake") }, { 1230, 800 }, 180, 1.8f, 10, 2 }, { { MOON("Moon_car") }, { 1004, 271 }, 42, 1.1f, 4, 6 }, { { MOON("Moon_car") }, { 796, 689 }, 166, 1.1f, 4, 6 } };
 		T.Finds = { { { MOON("Cheese_crumbs_2_shingle") }, 2.6f, 12, 4, EWhere::Meadow }, { { MOON("Popcorn_2_shingle") }, 3.6f, 22, 4, EWhere::Sand }, { { MOON("Popcorn_1_shingle") }, 2.8f, 9, 6, EWhere::Meadow }, { { MOON("Mouse_with_a_shovel_star") }, 2.f, 5, 2.4f, EWhere::Meadow }, { { MOON("Beach_towel_and_parasol") }, 1.2f, 6, 4, EWhere::Sand }, { { MOON("Stiff_flag") }, 1.2f, 4, 3, EWhere::Rim, true } };
 		T.Movers = { { MOON("Swan_rocket"), 1, 12, .5f, 90, 55, { 740, 560 }, { 860, 720 }, .5f } }; T.Flocks = 0; T.Scenes = { Cheese(), Landed(), MoonBeach() }; 
-		return T;
+		T.Ship = { { { TEXT("Maps/Moon/Meshes/Swan_rocket") }, 0, 0, 1.2f, 0 } }; return T;
 	}
 	FTheme FourWinds() { FTheme T = Canyon(); T.Starts = .25f; T.Mood = Storm; T.RockA = 0x6c2c30; T.RockB = 0xf0b07c; T.Homes = { { { TEXT("Map/Wind_pump") }, 1.3f, 10, 5, 20 }, { { RED("Mining_house_0") }, .72f, -672, 7, 0 }, { { TEXT("Map/Wind_pump") }, 1.3f, 10, 5, 60 }, { { RED("Mining_house_2") }, .72f, -672, 7, 0 }, { { TEXT("Map/Wind_pump") }, 1.3f, 10, 5, -20 } };
 		T.Marks = { { { TEXT("Map/Wind_pump") }, { 180, 180 }, 30, 1.2f, 10, 5 }, { { TEXT("Map/Wind_pump") }, { 1300, 660 }, -30, 1.1f, 10, 5 }, { { TEXT("Map/Wind_pump") }, { 600, 860 }, 10, 1.f, 10, 5 }, { { RED("Red_butte_1") }, { 1560, 60 }, 0, .5f, 300, 22, EWhere::Water }, { { RED("Red_butte_0") }, { -120, 560 }, 90, .36f, 250, 20, EWhere::Water }, { { RED("Red_butte_2") }, { 760, -70 }, 40, .24f, 250, 20, EWhere::Water }, { { RED("Red_rock_balanced_2") }, { 875, 360 }, 0, 1.f, 30, 4 } };
 		T.Gates = { { { RED("Water_mine_portal") }, 1, .4f, .6f, 150 } };
 		T.Finds.Add({ { AIR("Windsock_float") }, .8f, 8, 4, EWhere::Rim });
 		T.Hamlet = { { { RED("Mining_house_1") }, .46f, -672, 4.5f, 0 }, { { RED("Rain_barrels") }, 2.2f, 5, 3, 0 } }; T.Drawn = { { EDraw::Compass, { 363, 885 }, 17, 0xf8d79c, .7f }, { EDraw::Compass, { 1286, 455 }, 15, 0xf8d79c, .7f }, { EDraw::Compass, { 857, 300 }, 15, 0xf8d79c, .7f } }; T.Rubble = .7f; T.Chunk = 1.2f; T.LawnA = 0xd8916c; T.LawnB = 0xf0c09a; T.Shade = 0xc47e62; T.Movers = { { RED("Fishing_boat_Hope"), 1, 3.2f, 1.3f, 180 }, { RED("Regatta_boat_1"), 3, 3.4f, 1.6f, 180 } }; T.Scenes = { Camp(), Bath(), Towel(), Chest(), Bikes(), Bed(TEXT("Maps/Redwater/Plants/Marigold_01_LOD0"), 2.4f, 10, .8f, { { { RED("Red_rock_balanced_0") }, 0, 0, .55f } }, 2) }; T.Stone = EStone::Column; 
-		return T; }
+		T.Ship = { { { RED("Sand_ferry"), RED("Sand_ferry_trim") }, 0, 0, 1.8f, 0 } }; return T; }
 
 	FTheme KingsStage()
 	{
@@ -300,23 +300,39 @@ namespace TideGround
 
 	const FTheme& Theme(int32 Map)
 	{
+		// What the driver sees on the horizon. Summer clouds are white, evening ones long and pink, winter ones grey.
+		const auto Far = [](FTheme T, TArray<FFar> Beyond) { T.Beyond = MoveTemp(Beyond); return T; };
 		// The sea of each island: how high its waves are, how clear it is, and how brightly it shines back.
 		const auto Sea = [](FTheme T, float Waves, float Clear, float Glow) { T.Waves = Waves; T.Clear = Clear; T.Glow = Glow; return T; };
 		static const FTheme All[] = {
-			Sea(SunscreenBay(), 1.5f, 1.3f, 1.7f),
-			Sea(RubberRing(), 1.2f, 1.8f, 2.8f),
-			Sea(LazyRiver(), 1.1f, 1.2f, 1.3f),
-			Sea(CactusCrossing(), 1.5f, 1.f, 0.8f),
-			Sea(FlipFlop(), 1.3f, 1.5f, 2.1f),
-			Sea(TwinPiers(), 2.4f, 0.8f, 0.7f),
-			Sea(LowTide(), 1.f, 1.4f, 1.1f),
-			Sea(SlipperySlope(), 0.8f, 1.6f, 2.4f),
-			Sea(Sandcastle(), 1.1f, 2.2f, 3.4f),
-			Sea(RushHour(), 1.8f, 0.8f, 0.9f),
-			Sea(ShortCut(), 0.8f, 1.f, 0.45f),
-			Sea(FourWinds(), 2.8f, 0.7f, 0.7f),
-			Sea(Roundabout(), 1.4f, 1.3f, 1.5f),
-			Sea(KingsStage(), 1.3f, 1.f, 0.6f),
+			Far(Sea(SunscreenBay(), 1.5f, 1.3f, 1.7f), {
+				{ { TEXT("Maps/Ship/Meshes/Cloud_0") }, 5, 330, 1500, 150 }, { { TEXT("Maps/Ship/Meshes/Cloud_1") }, 5, 420, 1500, 230 }, { { TEXT("Maps/Ship/Meshes/Cloud_2") }, 5, 300, 1500, 330 }, { { TEXT("Stone/#") }, 5, 110, 800 } }),
+			Far(Sea(RubberRing(), 1.2f, 1.8f, 2.8f), {
+				{ { TEXT("Maps/Ship/Meshes/Cloud_0") }, 5, 330, 1500, 150 }, { { TEXT("Maps/Ship/Meshes/Cloud_1") }, 5, 420, 1500, 230 }, { { TEXT("Maps/Ship/Meshes/Cloud_2") }, 5, 300, 1500, 330 }, { { TEXT("Stone/#") }, 3, 80, 800 }, { { RED("Rubber_duck") }, 3, 70, 900 } }),
+			Far(Sea(LazyRiver(), 1.1f, 1.2f, 1.3f), {
+				{ { TEXT("Maps/Ship/Meshes/Cloud_0") }, 5, 330, 1500, 150 }, { { TEXT("Maps/Ship/Meshes/Cloud_1") }, 5, 420, 1500, 230 }, { { TEXT("Maps/Ship/Meshes/Cloud_2") }, 5, 300, 1500, 330 }, { { TEXT("Stone/#") }, 6, 150, 900 } }),
+			Far(Sea(CactusCrossing(), 1.5f, 1.f, 0.8f), {
+				{ { RED("Evening_cloud_0") }, 4, 420, 1500, 120 }, { { RED("Evening_cloud_1") }, 4, 520, 1500, 190 }, { { RED("Evening_cloud_2") }, 4, 420, 1500, 290 }, { { RED("Red_butte_0") }, 3, 120, 900 }, { { RED("Red_butte_1") }, 3, 130, 1100 }, { { RED("Rock_arch_42") }, 2, 140, 750 } }),
+			Far(Sea(FlipFlop(), 1.3f, 1.5f, 2.1f), {
+				{ { TEXT("Maps/Ship/Meshes/Cloud_0") }, 5, 330, 1500, 150 }, { { TEXT("Maps/Ship/Meshes/Cloud_1") }, 5, 420, 1500, 230 }, { { TEXT("Maps/Ship/Meshes/Cloud_2") }, 5, 300, 1500, 330 }, { { TEXT("Stone/#") }, 4, 110, 800 } }),
+			Far(Sea(TwinPiers(), 2.4f, 0.8f, 0.7f), {
+				{ { SKI("Winter_cloud_0") }, 6, 420, 1500, 170 }, { { SKI("Winter_cloud_1") }, 6, 520, 1500, 260 }, { { TEXT("Stone/#") }, 8, 90, 700 } }),
+			Far(Sea(LowTide(), 1.f, 1.4f, 1.1f), {
+				{ { RED("Evening_cloud_0") }, 4, 420, 1500, 120 }, { { RED("Evening_cloud_1") }, 4, 520, 1500, 190 }, { { RED("Evening_cloud_2") }, 4, 420, 1500, 290 }, { { TEXT("Stone/#") }, 5, 120, 800 } }),
+			Far(Sea(SlipperySlope(), 0.8f, 1.6f, 2.4f), {
+				{ { SKI("Winter_cloud_0") }, 6, 420, 1500, 170 }, { { SKI("Winter_cloud_1") }, 6, 520, 1500, 260 }, { { SKI("Mountains_2") }, 3, 900, 1700 } }),
+			Far(Sea(Sandcastle(), 1.1f, 2.2f, 3.4f), {
+				{ { TEXT("Maps/Ship/Meshes/Cloud_0") }, 5, 330, 1500, 150 }, { { TEXT("Maps/Ship/Meshes/Cloud_1") }, 5, 420, 1500, 230 }, { { TEXT("Maps/Ship/Meshes/Cloud_2") }, 5, 300, 1500, 330 }, { { TEXT("Stone/#") }, 3, 90, 800 }, { { RED("Sandcastle") }, 3, 90, 800 } }),
+			Far(Sea(RushHour(), 1.8f, 0.8f, 0.9f), {
+				{ { TEXT("Maps/Ship/Meshes/Cloud_0") }, 5, 330, 1500, 150 }, { { TEXT("Maps/Ship/Meshes/Cloud_1") }, 5, 420, 1500, 230 }, { { TEXT("Maps/Ship/Meshes/Cloud_2") }, 5, 300, 1500, 330 }, { { TEXT("Stone/#") }, 7, 130, 900 } }),
+			Far(Sea(ShortCut(), 0.8f, 1.f, 0.45f), {
+				{ { TEXT("Maps/Moon/Meshes/Cheese_peak_1") }, 3, 140, 900 }, { { TEXT("Maps/Moon/Meshes/Cheese_peak_2") }, 3, 180, 1000 }, { { TEXT("Maps/Moon/Meshes/Cheese_peak_3") }, 3, 110, 800 }, { { TEXT("Maps/Moon/Meshes/Earth") }, 1, 330, 1700, 260 }, { { TEXT("Maps/Moon/Meshes/Stars") }, 1, 4200, 1, -900 } }),
+			Far(Sea(FourWinds(), 2.8f, 0.7f, 0.7f), {
+				{ { RED("Evening_cloud_0") }, 4, 420, 1500, 120 }, { { RED("Evening_cloud_1") }, 4, 520, 1500, 190 }, { { RED("Evening_cloud_2") }, 4, 420, 1500, 290 }, { { RED("Red_butte_0") }, 4, 140, 850 }, { { RED("Rock_arch_46") }, 3, 150, 800 } }),
+			Far(Sea(Roundabout(), 1.4f, 1.3f, 1.5f), {
+				{ { TEXT("Maps/Ship/Meshes/Cloud_0") }, 5, 330, 1500, 150 }, { { TEXT("Maps/Ship/Meshes/Cloud_1") }, 5, 420, 1500, 230 }, { { TEXT("Maps/Ship/Meshes/Cloud_2") }, 5, 300, 1500, 330 }, { { TEXT("Stone/#") }, 6, 120, 800 } }),
+			Far(Sea(KingsStage(), 1.3f, 1.f, 0.6f), {
+				{ { RED("Evening_cloud_0") }, 4, 420, 1500, 120 }, { { RED("Evening_cloud_1") }, 4, 520, 1500, 190 }, { { RED("Evening_cloud_2") }, 4, 420, 1500, 290 }, { { TEXT("Stone/#") }, 8, 120, 800 } }),
 		};
 		static_assert(UE_ARRAY_COUNT(All) == Tide::Maps);
 		return All[FMath::Clamp(Map, 0, Tide::Maps - 1)];

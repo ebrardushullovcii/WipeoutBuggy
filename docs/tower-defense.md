@@ -21,6 +21,8 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp $(bash har
 - `Drawn` are big patterns in the grass or snow, such as a target or a crown. They have a fixed place, so an island that gets another shape has to clear them.
 - `Hamlet` are the small houses around the big ones behind the island.
 - `Movers` go around the island. Without a `Reach` they're boats that keep off the shore by themselves. `Flocks` is how many groups of gulls fly along the shore. `TideLife.cpp` moves them.
+- `Beyond` are clouds and far islands, which mostly the driver sees. `Ship` is what the surfers arrive on, if it isn't the landing ship from the Coast.
+- `Waves`, `Clear` and `Glow` make the sea of each island its own.
 
 `-MenuTest=tideisles -TideTour` takes six pictures of every island: an early wave, a late one and a boss, each from the usual camera and from close up. `-TideFrom=3 -TideTo=5` takes only those islands. It needs about five minutes per island in the cloud, so start two at once.
 

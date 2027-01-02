@@ -143,7 +143,7 @@ void ATideLand::Enliven()
 {
 	if (!Life) { FActorSpawnParameters How; How.Owner = this; Life = GetWorld()->SpawnActor<ATideLife>(How); }
 	// A boat needs deep enough water, and nothing big in its way.
-	if (Life) Life->Settle(*this, [this](FVector2D B) { const FVector2D P = ToWorld(B); if (FMath::Abs(P.X) > North - 300.f || FMath::Abs(P.Y) > East - 300.f) return true; return Tide::Inland(Map, { float(B.X), float(B.Y) }) < -150.f && Height(B) < Level - 70.f && Free(P, 4.5f); });
+	if (Life) Life->Settle(*this, [this](FVector2D B) { const FVector2D P = ToWorld(B); if (FMath::Abs(P.X) > North - 300.f || FMath::Abs(P.Y) > East - 300.f) return true; return Tide::Inland(Map, { float(B.X), float(B.Y) }) < -150.f && Height(B) < Level - 70.f && Free(P, 4.5f); }, [this](const FString& Name) { return Model(Name); });
 }
 
 float ATideLand::Height(FVector2D Board) const
@@ -574,8 +574,10 @@ void ATideLand::BuildGround()
 
 UStaticMesh* ATideLand::Model(const FString& Name)
 {
-	if (!Name.StartsWith(TEXT("Stone/"))) return Cast<UStaticMesh>(Asset(Name));
+	const bool bFloe = Name.StartsWith(TEXT("Floe/"));
+	if (!bFloe && !Name.StartsWith(TEXT("Stone/"))) return Cast<UStaticMesh>(Asset(Name));
 	if (const TObjectPtr<UStaticMesh>* Is = Cuts.Find(Name)) return *Is;
+	if (bFloe) return Cuts.Add(Name, CutStone(this, EStone::Floe, FCString::Atoi(*Name.RightChop(5)), 0x7fb8dc, 0xe2f2ff, 0xf6fbff));
 	const FTheme& L = Theme(Map);
 	return Cuts.Add(Name, CutStone(this, L.Stone, FCString::Atoi(*Name.RightChop(6)), L.RockA, L.RockB, L.StoneTop));
 }
@@ -734,7 +736,14 @@ void ATideLand::Furnish()
 		// The surfers come off a landing ship, as on the Coast. Its bow lies on the beach where each road starts.
 		const Tide::Point A = Road.Nodes.front(), B = Road.At(30.f); const FVector2D Bow = ToWorld({ A.X, A.Y }), In = (ToWorld({ B.X, B.Y }) - Bow).GetSafeNormal(), C = Bow - In * 2650.f;
 		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(In.Y, In.X)) + 90.f;
-		for (const TCHAR* Part : { TEXT("Map/Reef_runner_landing_ship"), TEXT("Map/Reef_runner_sail_and_pennants") }) Put(Part, C, Yaw, 1.f, 0.f, false, Level);
+		if (L.Ship.IsEmpty()) for (const TCHAR* Part : { TEXT("Map/Reef_runner_landing_ship"), TEXT("Map/Reef_runner_sail_and_pennants") }) Put(Part, C, Yaw, 1.f, 0.f, false, Level);
+		// An island's own ferry: Back is towards the land, and Sink is what lies under the water.
+		for (const FPiece& Piece : L.Ship)
+		{
+			const UStaticMesh* First = Model(Piece.Parts[0]); if (!First) continue;
+			const FVector Middle = First->GetBoundingBox().GetCenter() * Piece.Size; const FVector2D Off(FRotator(0, Yaw + Piece.Yaw, 0).RotateVector(FVector(Middle.X, Middle.Y, 0))), Right(-In.Y, In.X);
+			for (const TCHAR* Part : Piece.Parts) Put(Part, C + In * Piece.Back * 100.f + Right * Piece.Right * 100.f - Off, Yaw + Piece.Yaw, Piece.Size, 0.f, false, Level - Piece.Sink);
+		}
 		Take(C, 23.f);
 		// Small stones along both sides of the road
 		for (float Along = 100.f; Along < Road.Length - 60.f; Along += Any(3.f, 9.f))
@@ -1012,7 +1021,7 @@ void ATideLand::Finish()
 		C->SetupAttachment(RootComponent);
 		C->SetStaticMesh(Mesh);
 		C->SetCollisionProfileName(bPlant ? "NoCollision" : "BlockAll");
-		if (Kind.Key.StartsWith(TEXT("Stone/")) || Name.StartsWith(TEXT("Tuff")) || Name.StartsWith(TEXT("Shingle")) || Name.StartsWith(TEXT("Red_")) || Name.StartsWith(TEXT("Snow_heap")) || Name.StartsWith(TEXT("Rubber")) || Name.StartsWith(TEXT("Regatta")) || Name.StartsWith(TEXT("Drum_buoy")) || Name.StartsWith(TEXT("Fishing")) || Kind.Key.Contains(TEXT("Maps/"))) C->SetCollisionObjectType(ECC_WorldDynamic); // the sea would paint a white plate around every rock
+		if (Kind.Key.StartsWith(TEXT("Stone/")) || Kind.Key.StartsWith(TEXT("Floe/")) || Name.StartsWith(TEXT("Tuff")) || Name.StartsWith(TEXT("Shingle")) || Name.StartsWith(TEXT("Red_")) || Name.StartsWith(TEXT("Snow_heap")) || Name.StartsWith(TEXT("Rubber")) || Name.StartsWith(TEXT("Regatta")) || Name.StartsWith(TEXT("Drum_buoy")) || Name.StartsWith(TEXT("Fishing")) || Kind.Key.Contains(TEXT("Maps/"))) C->SetCollisionObjectType(ECC_WorldDynamic); // the sea would paint a white plate around every rock
 		C->SetCanEverAffectNavigation(false);
 		C->SetGenerateOverlapEvents(false);
 		C->SetCastShadow(!bCover);

@@ -8,7 +8,7 @@ class UStaticMesh;
 namespace TideGround
 {
 	/** Model: the rocks the theme names, as on the big maps. The others are cut here: round boulders, layered slabs, six-sided columns, crystals, and sharp blocks of ice. */
-	enum class EStone : uint8 { Model, Boulder, Slab, Column, Crystal, Ice };
+	enum class EStone : uint8 { Model, Boulder, Slab, Column, Crystal, Ice, Floe };
 	/** How many different ones there are of each kind. */
 	constexpr int32 StoneCuts = 8;
 	/** One of them, about a metre from its middle to its side. Low and High are its colours, and Cap lies on everything flat if it isn't 0. */

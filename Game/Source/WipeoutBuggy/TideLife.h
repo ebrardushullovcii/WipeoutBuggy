@@ -7,6 +7,7 @@
 
 class ATideLand;
 class UInstancedStaticMeshComponent;
+class UStaticMesh;
 
 UCLASS()
 class ATideLife : public AActor
@@ -17,11 +18,11 @@ public:
 	ATideLife();
 	virtual void Tick(float Dt) override;
 	/** Everybody of this island, from the table in TideLooks.cpp. Room asks whether a boat fits at a place on the board. */
-	void Settle(const ATideLand& Land, TFunctionRef<bool(FVector2D)> Room);
+	void Settle(const ATideLand& Land, TFunctionRef<bool(FVector2D)> Room, TFunctionRef<UStaticMesh*(const FString&)> Model);
 	void Leave();
 
 	/** For the F1 test menu, 1 is how it was made. */
-	static inline float Boats = 1.f, Gulls = 1.f, Pace = 1.f;
+	static inline float Boats = 1.f, Gulls = 1.f, Pace = 1.f, Horizon = 1.f;
 	static void Again();
 
 private:
@@ -33,6 +34,10 @@ private:
 	FVector2D Lap(const FOne& O, float Angle) const;
 	void Move(float Dt);
 
+	/** Clouds and far islands, which turn very slowly around everything (clouds) or stay where they are. */
+	void Horizons(int32 Map, TFunctionRef<UStaticMesh*(const FString&)> Model);
+	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Sky;
+	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Coast;
 	TArray<FOne> All;
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Kinds;
 	TMap<FString, int32> Known;

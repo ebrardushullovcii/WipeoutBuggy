@@ -136,6 +136,16 @@ UStaticMesh* TideGround::CutStone(UObject* Owner, EStone Kind, int32 Which, uint
 			B.Block(Cuts, 3, I ? Around(Turn, 0) * 38. : FVector::ZeroVector, FQuat(Around(Turn + 90., 0), FMath::DegreesToRadians(I ? Any(22, 42) : Any(0, 8))), 140);
 		}
 		break;
+	case EStone::Floe:
+		// A wide flat plate with a thinner one on it, which lies low in the water
+		for (int32 I = 0; I < 2; ++I)
+		{
+			const double Thick = I ? 5. : 9., Wide = I ? 74. : 100., Start = Any(0, 360); const int32 Sides = 9 + Dice.RandHelper(3);
+			Cuts = { { FVector::UpVector, Thick, false }, { FVector::DownVector, Thick, false } };
+			for (int32 K = 0; K < Sides; ++K) Cuts.Add({ Around(Start + 360. * (K + Any(-.25, .25)) / Sides, Any(-.1, .25)), Wide * Any(.8, 1.), false });
+			B.Block(Cuts, 2, FVector(I * Any(-14, 14), I * Any(-14, 14), I * 13.), FQuat::Identity, 24);
+		}
+		break;
 	case EStone::Ice:
 	case EStone::Boulder:
 	default:
@@ -173,6 +183,7 @@ UStaticMesh* TideGround::CutStone(UObject* Owner, EStone Kind, int32 Which, uint
 	if (!Made->GetBodySetup()) Made->CreateBodySetup();
 	if (UBodySetup* Body = Made->GetBodySetup())
 	{
+		Body->InvalidatePhysicsData(); Body->BodySetupGuid = FGuid::NewGuid(); // or Unreal takes another stone's shape from its cache
 		Body->AggGeom.EmptyElements();
 		for (const TArray<FVector>& Hull : B.Hulls) { FKConvexElem E; E.VertexData = Hull; E.UpdateElemBox(); Body->AggGeom.ConvexElems.Add(E); }
 		Body->CollisionTraceFlag = CTF_UseSimpleAsComplex; Body->InvalidatePhysicsData(); Body->CreatePhysicsMeshes();

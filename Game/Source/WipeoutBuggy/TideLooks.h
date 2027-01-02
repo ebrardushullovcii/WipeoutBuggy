@@ -30,6 +30,8 @@ namespace TideGround
 	struct FDrawn { EDraw What; FVector2D At; float Wide; uint32 Dye; float Strong = .7f, Turn = 0.f; };
 	/** Something that goes around: boats (Reach 0) keep off the shore by themselves, everything else flies an oval of Reach board units around Middle. High is in metres above the water, Speed in metres a second, Turn is how its nose has to be turned to go first. */
 	struct FMover { const TCHAR* Mesh; int32 Many; float Speed, Size = 1.f, Turn = 0.f, High = 0.f; FVector2D Middle = FVector2D::ZeroVector, Reach = FVector2D::ZeroVector; float Bob = .12f; };
+	/** Something on the horizon, which mostly the driver sees: its bottom is High metres above the water, it's Wide metres wide and Away metres from the middle of the island. Stone/# is a whole little island of the theme's own rocks. */
+	struct FFar { TArray<const TCHAR*> Parts; int32 Many; float Wide, Away = 750.f, High = 0.f, Yaw = 0.f; };
 	struct FPlanks { uint32 Wood = 0xa86a3c, Pale = 0xd09a5c, Posts = 0x6e4028; };
 	struct FTheme
 	{
@@ -68,6 +70,10 @@ namespace TideGround
 		/** More houses, smaller and bigger ones, that stand around those in Homes. */
 		TArray<FHome> Hamlet;
 		TArray<FMover> Movers;
+		/** Clouds and far islands. */
+		TArray<FFar> Beyond;
+		/** What the surfers arrive on, Size times as big. Nothing stands for the Coast's landing ship. */
+		TArray<FPiece> Ship;
 		/** Groups of gulls over the land. */
 		int32 Flocks = 2;
 		/** The sea: how high its waves are, how clear it is, and what grows on its floor in dark patches. */

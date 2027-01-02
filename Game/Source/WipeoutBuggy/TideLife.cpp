@@ -22,6 +22,7 @@ ATideLife::ATideLife()
 void ATideLife::Leave()
 {
 	for (UInstancedStaticMeshComponent* C : Kinds) if (C) C->DestroyComponent();
+	for (auto* Some : { &Sky, &Coast }) { for (UInstancedStaticMeshComponent* C : *Some) if (C) C->DestroyComponent(); Some->Reset(); }
 	Kinds.Reset(); Known.Reset(); All.Reset(); Lane.Reset();
 }
 
@@ -39,9 +40,43 @@ UInstancedStaticMeshComponent* ATideLife::Kind(const FString& Path, int32 Floats
 }
 
 /** Boats keep their distance: in every direction the first place from which the water stays free, and then no sharp corners. */
-void ATideLife::Settle(const ATideLand& Land, TFunctionRef<bool(FVector2D)> Room)
+void ATideLife::Horizons(int32 Map, TFunctionRef<UStaticMesh*(const FString&)> Model)
 {
-	Leave();
+	FRandomStream Dice(6400 + Map); const auto Any = [&Dice](float A, float B) { return Dice.FRandRange(A, B); };
+	TMap<UStaticMesh*, TArray<FTransform>> Clouds, Lands;
+	float Turn = Any(0.f, 360.f);
+	for (const FFar& F : Theme(Map).Beyond)
+	{
+		const bool bStone = FString(F.Parts[0]).StartsWith(TEXT("Stone/"));
+		for (int32 I = 0, Many = FMath::RoundToInt(F.Many * Horizon); I < Many; ++I)
+		{
+			// All around, each in a stretch of its own
+			const float At = Turn + 360.f * (I + Any(-.3f, .3f)) / Many, Away = F.Away * Any(.85f, 1.25f) * 100.f, Big = Any(.75f, 1.3f);
+			const FVector Here(FMath::Cos(FMath::DegreesToRadians(At)) * Away, FMath::Sin(FMath::DegreesToRadians(At)) * Away, ATideLand::Level + F.High * Big * 100.f);
+			for (int32 K = 0, Lumps = bStone ? 4 : F.Parts.Num(); K < Lumps; ++K)
+			{
+				UStaticMesh* Mesh = Model(bStone ? FString::Printf(TEXT("Stone/%d"), Dice.RandHelper(StoneCuts)) : FString(F.Parts[K])); if (!Mesh) continue;
+				const UStaticMesh* First = bStone ? Mesh : Model(F.Parts[0]); const FBox Box = (First ? First : Mesh)->GetBoundingBox();
+				const float Share = bStone ? 1.f / (1.f + .55f * K) : 1.f, Size = F.Wide * 100.f * Big * Share / FMath::Max(float(FMath::Max(Box.GetSize().X, Box.GetSize().Y)), 1.f);
+				const FRotator Way(0, bStone ? Any(0, 360) : F.High > 20.f ? At + 90.f + F.Yaw : At + F.Yaw, 0); const FVector Foot(Box.GetCenter().X, Box.GetCenter().Y, Box.Min.Z);
+				const FVector Aside = K && bStone ? FRotator(0, Any(0, 360), 0).Vector() * F.Wide * 62.f * Big : FVector::ZeroVector;
+				(F.High > 20.f ? Clouds : Lands).FindOrAdd(Mesh).Emplace(Way, Here + Aside - Way.RotateVector(Foot * Size) - FVector(0, 0, F.High > 20.f ? 0. : Box.GetSize().Z * Size * (bStone ? .38 : .06)), FVector(Size));
+			}
+		}
+		Turn += 77.f;
+	}
+	for (const auto* Some : { &Clouds, &Lands }) for (const auto& Each : *Some)
+	{
+		auto* C = NewObject<UInstancedStaticMeshComponent>(this);
+		C->SetupAttachment(RootComponent); C->SetStaticMesh(Each.Key); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->SetCanEverAffectNavigation(false); C->SetCastShadow(false);
+		C->bReceivesDecals = false; C->bAffectDistanceFieldLighting = false; C->bAffectDynamicIndirectLighting = false; C->RegisterComponent(); C->AddInstances(Each.Value, false, true);
+		(Some == &Clouds ? Sky : Coast).Add(C);
+	}
+}
+
+void ATideLife::Settle(const ATideLand& Land, TFunctionRef<bool(FVector2D)> Room, TFunctionRef<UStaticMesh*(const FString&)> Model)
+{
+	Leave(); Horizons(Land.Which(), Model);
 	const FTheme& L = Theme(Land.Which()); FRandomStream Dice(5200 + Land.Which());
 	TArray<float> Near; Near.Init(0.f, Ways);
 	for (int32 I = 0; I < Ways; ++I)
@@ -129,6 +164,7 @@ void ATideLife::Tick(float Dt)
 {
 	Super::Tick(Dt);
 	const FTideBoard* B = FTideBoard::Live;
+	for (UInstancedStaticMeshComponent* C : Sky) if (C) C->SetRelativeRotation(FRotator(0, GetWorld()->GetTimeSeconds() * .12 * Pace, 0));
 	if (All.IsEmpty() || (B && B->bPaused && !B->bSetup)) return;
 	Move(FMath::Min(Dt, .1f) * Pace);
 }
@@ -143,5 +179,6 @@ static FTunePageMaker TideLifePage(TEXT("Tower Defense: life around the islands"
 	P.Group = ETuneGroup::Rounds;
 	P.Number(TEXT("Boats, planes and whatever else goes around an island"), TEXT("%"), "TideBoats", 50, 0, 300, 0, [] { return ATideLife::Boats * 100.; }, [](double V) { const float New = float(V * .01); if (New != ATideLife::Boats) { ATideLife::Boats = New; ATideLife::Again(); } }).Starts(100);
 	P.Number(TEXT("Gulls along the shore"), TEXT("%"), "TideGulls", 20, 0, 300, 0, [] { return ATideLife::Gulls * 100.; }, [](double V) { const float New = float(V * .01); if (New != ATideLife::Gulls) { ATideLife::Gulls = New; ATideLife::Again(); } }).Starts(100);
+	P.Number(TEXT("Clouds and far islands on the horizon"), TEXT("%"), "TideHorizon", 25, 0, 300, 0, [] { return ATideLife::Horizon * 100.; }, [](double V) { const float New = float(V * .01); if (New != ATideLife::Horizon) { ATideLife::Horizon = New; ATideLife::Again(); } }).Starts(100);
 	P.Number(TEXT("How fast they all go"), TEXT("%"), "TideLifePace", 10, 0, 300, 0, [] { return ATideLife::Pace * 100.; }, [](double V) { ATideLife::Pace = float(V * .01); }).Starts(100);
 });
