@@ -233,6 +233,7 @@ namespace TripPersonLocal
 		bool bHasHurtFrom = false;
 		bool bBossInView = false;
 		bool bOpenBossInView = false;
+		bool bBossKneeling = false;
 		FVector2f BossPos = FVector2f::ZeroVector;
 		int32 OpenBossId = 0;
 		bool bHasChest = false;
@@ -286,8 +287,9 @@ struct FTripPerson::FImpl
 	float SpecialReadyFor = 0.f;
 	float SpecialNextCheck = 0.f;
 	bool bWasSpecialReady = false;
-	int32 LastOpenBossSeen = 0;
+	bool bWasOpenInView = false;
 	bool bNoticedOpenBoss = false;
+	float KneelRecheck = 0.f;
 	int32 LastExitCount = 0;
 	bool bNoticedExit = false;
 	int32 LastRerollDealt = -1;
@@ -544,6 +546,7 @@ void FTripPerson::Drive(ARoadTrip& Trip, float Dt)
 			if (const FSurfer* BX = Trip.Crowd()->Find(Open->Id); BX && !BX->bUnder && SeePlace(Trip, BX->Pos, P.SightMetres, P.EdgeMargin))
 			{
 				Snap.bOpenBossInView = true;
+				Snap.bBossKneeling = Open->bKneels;
 				Snap.bBossInView = true;
 				Snap.BossPos = BX->Flat();
 				Snap.OpenBossId = Open->Id;
@@ -722,6 +725,7 @@ void FTripPerson::Drive(ARoadTrip& Trip, float Dt)
 	// ---- 6. Single-thing-at-a-time attention spotlight ----
 	Impl->FocusLeft -= Dt;
 	Impl->SwitchPause = FMath::Max(0.f, Impl->SwitchPause - Dt);
+	if (!Eye.bOpenBossInView) Impl->bWasOpenInView = false;
 
 	if (UrgentDanger)
 	{
@@ -753,16 +757,30 @@ void FTripPerson::Drive(ARoadTrip& Trip, float Dt)
 
 		if (Eye.bOpenBossInView)
 		{
-			if (Eye.OpenBossId != Impl->LastOpenBossSeen)
+			if (!Impl->bWasOpenInView)
 			{
-				Impl->LastOpenBossSeen = Eye.OpenBossId;
-				Impl->bNoticedOpenBoss = Dice.FRand() < P.OpenBossNotice;
+				Impl->bWasOpenInView = true;
+				Impl->bNoticedOpenBoss = Dice.FRand() < (Eye.bBossKneeling ? FMath::Max(P.OpenBossNotice, 0.55f) : P.OpenBossNotice);
+				Impl->KneelRecheck = 5.5f;
+			}
+			else if (Eye.bBossKneeling && !Impl->bNoticedOpenBoss)
+			{
+				Impl->KneelRecheck -= FMath::Max(P.DwellMin, 1.f);
+				if (Impl->KneelRecheck <= 0.f)
+				{
+					Impl->bNoticedOpenBoss = Dice.FRand() < FMath::Max(P.OpenBossNotice, 0.55f);
+					Impl->KneelRecheck = 5.5f;
+				}
 			}
 			if (Impl->bNoticedOpenBoss)
 			{
 				NextFocus = EFocus::OpenBoss;
 				NextPt = Eye.BossPos;
 			}
+		}
+		else
+		{
+			Impl->bWasOpenInView = false;
 		}
 
 		if (NextFocus == EFocus::Cruise && Eye.bHasRepair && Eye.HealthShare < P.RepairHealth)
