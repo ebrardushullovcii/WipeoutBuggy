@@ -51,6 +51,7 @@ namespace TideLandTestLocal
 		{ TEXT("north"), { 430, 200 }, -28, 0, 62, 45 },
 		{ TEXT("start"), { 80, 350 }, -30, -30, 85, 45 },
 		{ TEXT("away"), { 740, 500 }, -9, 0, 130, 75 }, // what the driver sees on the horizon
+		{ TEXT("giant"), { 1535, 650 }, -20, 20, 95, 50 }, // the big thing in the water that only this island has
 		{ TEXT("top"), { 740, 545 }, -89.9f, 0, 330, 30 },
 		{ TEXT("bare"), { 900, 545 }, -52, 0, 400, 30 }, // no plants and three times the finds, set while it runs like the F1 menu does
 	};

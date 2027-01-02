@@ -132,7 +132,7 @@ namespace TideGround
 		FTheme T = Lagoon(); T.Mood = Fairday;
 		T.LawnA = 0x6cb84c; T.LawnB = 0xc4e274; T.Shade = 0x34986c; T.TrailA = 0xd88c84; T.TrailB = 0xf4c0ac; T.MudA = 0x96564e; T.MudB = 0xc07c6c; T.RockA = 0x86706a; T.RockB = 0xf0ccb0;
 		T.Homes = { { { TEXT("Map/Town_house_0") }, .8f, -604, 7, 0 }, { { DAM("Gift_Shop") }, .6f, 10, 7, 180 }, { { TEXT("Map/Town_house_1") }, .8f, -604, 7, 0 }, { { CORN("Popcorn_kettle") }, .8f, 10, 5, 0 }, { { TEXT("Map/Town_house_2") }, .8f, -604, 7, 0 } };
-		T.Marks = { { { TEXT("Props/Popcorn_Cart") }, { 660, 290 }, 180, 4.f, 5, 5 }, { { TEXT("Props/Arcade") }, { 1360, 220 }, 200, 3.f, 10, 6 }, { { TEXT("Props/HandbagBig") }, { 120, 420 }, 160, 3.f, 5, 6 }, { { TEXT("Props/Arcade") }, { 130, 850 }, 150, 3.f, 10, 6 }, { { DAM("Gift_Shop") }, { 1350, 700 }, 130, .7f, 10, 5 }, { { RED("Express_ferry") }, { 1540, 480 }, 165, .9f, 150, 12, EWhere::Water }, { { RED("Sand_ferry") }, { -60, 620 }, 20, .8f, 60, 12, EWhere::Water } };
+		T.Marks = { { { TEXT("Props/Popcorn_Cart") }, { 660, 290 }, 180, 4.f, 5, 5 }, { { TEXT("Props/Arcade") }, { 1360, 220 }, 200, 3.f, 10, 6 }, { { TEXT("Props/HandbagBig") }, { 120, 420 }, 160, 3.f, 5, 6 }, { { TEXT("Props/Arcade") }, { 130, 850 }, 150, 3.f, 10, 6 }, { { DAM("Gift_Shop") }, { 1350, 700 }, 130, .7f, 10, 5 }, { { AIR("Trolley_float") }, { 1550, 800 }, 215, 13.f, 60, 16, EWhere::Water }, { { AIR("Giant_suitcase_1_float") }, { 960, 1085 }, 20, .42f, 60, 6, EWhere::Water }, { { RED("Express_ferry") }, { 1540, 480 }, 165, .9f, 150, 12, EWhere::Water }, { { RED("Sand_ferry") }, { -60, 620 }, 20, .8f, 60, 12, EWhere::Water } };
 		T.Finds = { { { SHIP("Drum_Parasol_a") }, 1.1f, 8, 3.4f, EWhere::Meadow }, { { SHIP("Drum_Parasol_c") }, 1.1f, 8, 3.4f, EWhere::Meadow }, { { AIR("Trolley_float") }, 1.8f, 14, 2.6f, EWhere::Rim }, { { AIR("Bags_#_float") }, 1.3f, 12, 2.4f, EWhere::Sand }, { { SHIP("Flower_box") }, 1.f, 8, 2.4f, EWhere::Rim, true }, { { SHIP("Drum_Buffet") }, 1.f, 4, 4, EWhere::Meadow, true }, { { RED("Drum_buoy_#") }, 1.3f, 5, 4, EWhere::Water } };
 		return T;
 	}
@@ -186,6 +186,7 @@ namespace TideGround
 			// Columns like organ pipes, with a green cap on each
 			T.Stone = EStone::Column; T.StoneTop = 0x7fa860; T.Chunk = 1.15f; Sea(2.3f, 1.3f, 1.2f); Boats(3, 2, 1); Horizon(T, ESky::Winter, 9, 90); T.Flocks = 4; break;
 		case Tide::Far::GoldMile:
+			T.Marks.Add({ { TEXT("Props/GoldCrown") }, { 1535, 530 }, 190, 6.5f, 60, 12, EWhere::Water });
 			T.Stone = EStone::Slab; T.StoneTop = 0xa8c860; Sea(1.1f, 1.3f, 1.6f); Boats(0, 2, 1); Horizon(T, ESky::Evening, 5, 120);
 			T.Drawn = { { EDraw::Checks, { 860, 690 }, 26, 0xf2c860, .55f }, { EDraw::Sun, { 610, 385 }, 20, 0xf6c04a, .6f } };
 			T.Hamlet = { { { TEXT("Map/Town_house_2") }, .5f, -604, 4.5f, 0 }, { { TEXT("Map/Town_house_1") }, .5f, -604, 4.5f, 0 }, { { TEXT("Map/Town_house_0") }, .5f, -604, 4.5f, 0 } };
@@ -197,11 +198,13 @@ namespace TideGround
 			T.Scenes = { Ready("RoadWorks"), Ready("Kitchen"), Ready("LivingRoom"), Ready("Concert") };
 			T.Ship = { { { RED("Sand_ferry"), RED("Sand_ferry_trim") }, 0, 0, 1.8f, 0 } }; break;
 		case Tide::Far::Lookout:
+			T.Marks.Add({ { TEXT("Giant/1") }, { 1535, 340 }, 112, 11.5f, 120, 12, EWhere::Water });
 			T.Stone = EStone::Slab; T.StoneTop = 0xb0bc54; Sea(1.4f, 1.3f, 1.4f); Boats(1, 2, 0); Horizon(T, ESky::Evening, 6, 150, { { { SKI("Mountains_2") }, 2, 700, 1800 } });
 			T.Drawn = { { EDraw::Compass, { 720, 690 }, 20, 0xf6ecc8, .7f } };
 			T.Hamlet = { { { CORN("Farm_1"), CORN("Farm_1_windows") }, .42f, 10, 4.5f, 20 }, { { TEXT("Map/Town_house_2") }, .5f, -604, 4.5f, 0 }, { { CORN("Farm_0"), CORN("Farm_0_windows") }, .42f, 10, 4.5f, -20 } };
 			T.Scenes = { Ready("DeckChairs"), Ready("Bales"), Ready("Feast"), Ready("FlowerBoat"), Ready("Cows") }; break;
 		case Tide::Far::Spring:
+			T.Marks.Add({ { TEXT("Giant/2") }, { 1535, 640 }, 90, 8.5f, 200, 14, EWhere::Water });
 			// Tidy everywhere but on the six heaps, or nobody would know what there is to clear.
 			T.Stone = EStone::Boulder; T.StoneTop = 0x8cc060; Sea(1.3f, 1.5f, 1.9f); Boats(2, 1, 1); Horizon(T, ESky::Summer, 5, 110);
 			T.Drawn = { { EDraw::Checks, { 1130, 640 }, 20, 0xfff2e0, .5f, 20 }, { EDraw::Heart, { 480, 520 }, 15, 0xf08aa0, .6f } };
