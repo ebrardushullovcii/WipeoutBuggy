@@ -13,6 +13,7 @@
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/SkyLightComponent.h"
+#include "Dom/JsonObject.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/ExponentialHeightFog.h"
 #include "Engine/PostProcessVolume.h"
@@ -21,12 +22,18 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Hash/Blake3.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
 #include "MeshDescription.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "PhysicsEngine/BodySetup.h"
+#include "PlainMesh.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 #include "StaticMeshAttributes.h"
 #include "StaticMeshResources.h"
 #include "TimerManager.h"
@@ -264,7 +271,7 @@ static UStaticMesh* Block(UObject* Owner_, uint32 Dye)
 void ATideLand::BuildBridges()
 {
 	if (!Hilly()) return;
-	const float Cut = Deep + .55f * FMath::Min(Hills, 1.f);
+	const float Cut = Deep + .3f * FMath::Min(Hills, 1.f);
 	TArray<FTransform> Wood, Pale, Dark;
 	const auto Beam = [](TArray<FTransform>& To, FVector A, FVector B, float Wide, float Thick)
 	{
@@ -369,7 +376,7 @@ float ATideLand::Slope(FVector2D World) const
 
 float ATideLand::Rise(FVector2D World, const FSpot& S) const
 {
-	const float Cut = Deep + (Hilly() ? .55f * FMath::Min(Hills, 1.f) : 0.f); // between hills the road is cut into the ground
+	const float Cut = Deep + (Hilly() ? .3f * FMath::Min(Hills, 1.f) : 0.f); // between hills the road is cut into the ground
 	const FWaves V(World, Map);
 	// The shore winds in and out, but never inside the land the board knows.
 	// Rocks in the open sea have next to no beach, and deep water in between.
@@ -397,10 +404,10 @@ float ATideLand::Rise(FVector2D World, const FSpot& S) const
 	if (S.Along > 16.f && !Hilly()) Z = FMath::Max(Z, -.16f - .24f * FMath::Max(S.Road - Half - 1.2f, 0.f) + .04f * V.N - 2.2f * Smooth(34.f, 16.f, S.Along) * Smooth(1.f, -3.f, S.In));
 	// Turf bulges a little where the road was cut into it.
 	Z += .13f * Smooth(Half + .5f, Half + 1.4f, S.Road) * Smooth(Half + 3.2f, Half + 1.4f, S.Road) * Smooth(-1.f, 2.f, S.In);
-	// The road is pressed into the meadow, with a soft bank on both sides.
+	// The road is pressed into the meadow, with a soft bank on both sides. Any steeper, and a real car that leaves the road takes off.
 	const float Bed = FMath::Min(Z, FMath::Max(-Cut + .02f * V.N, Water - .3f));
 	const float Bridge = FMath::Max(Smooth(16.f, 34.f, S.Along), Smooth(-3.f, 1.f, S.In));
-	const float Way = S.bOver && Hilly() ? 0.f : Smooth(Half + 1.5f, Half - .2f, S.Road + .22f * V.N + .1f * V.Q);
+	const float Way = S.bOver && Hilly() ? 0.f : Smooth(Half + (Hilly() ? 2.9f : 1.5f), Half - .2f, S.Road + .22f * V.N + .1f * V.Q);
 	return (FMath::Lerp(Z, FMath::Lerp(Bed, -Cut + .02f * V.N, Bridge), Way) + S.Lift) * 100.f;
 }
 
@@ -489,7 +496,7 @@ void ATideLand::BuildGround()
 	TArray<FSpot> Spots; Spots.SetNumUninitialized(W * H);
 	const auto At = [](int32 I, int32 J) { return FVector2D(Rows[J], Cols[I]); };
 	Decks.Init(-1.e6f, W * H);
-	const float Cut = Deep + (Hilly() ? .55f * FMath::Min(Hills, 1.f) : 0.f);
+	const float Cut = Deep + (Hilly() ? .3f * FMath::Min(Hills, 1.f) : 0.f);
 	ParallelFor(H, [&](int32 J)
 	{
 		for (int32 I = 0; I < W; ++I)
@@ -511,37 +518,34 @@ void ATideLand::BuildGround()
 		}
 	});
 
-	FMeshDescription Mesh;
-	FStaticMeshAttributes Looks(Mesh);
-	Looks.Register();
-	Looks.GetVertexInstanceUVs().SetNumChannels(2);
-	const FPolygonGroupID Group = Mesh.CreatePolygonGroup();
-	Looks.GetPolygonGroupMaterialSlotNames()[Group] = "Ground";
-	const TCHAR* Paved = Theme(Map).Road; FPolygonGroupID Way = Group;
-	if (Paved) { Way = Mesh.CreatePolygonGroup(); Looks.GetPolygonGroupMaterialSlotNames()[Way] = "Road"; }
-	Mesh.ReserveNewVertices(W * H); Mesh.ReserveNewVertexInstances(W * H); Mesh.ReserveNewTriangles(W * H * 2); Mesh.ReserveNewEdges(W * H * 3);
-	auto Places = Looks.GetVertexPositions(); auto Normals = Looks.GetVertexInstanceNormals(); auto Tangents = Looks.GetVertexInstanceTangents();
-	auto Signs = Looks.GetVertexInstanceBinormalSigns(); auto Colours = Looks.GetVertexInstanceColors(); auto Uvs = Looks.GetVertexInstanceUVs();
-	TArray<FVertexInstanceID> Corners; Corners.Reserve(W * H);
-	for (int32 J = 0; J < H; ++J)
+	const TCHAR* Paved = Theme(Map).Road;
+	FPlainMesh Mesh;
+	Mesh.UvSets = 2; Mesh.bExactUvs = true; // half the bits are too few for metres along a road
+	Mesh.Corners.SetNum(W * H);
+	ParallelFor(H, [&](int32 J)
+	{
 		for (int32 I = 0; I < W; ++I)
 		{
 			const int32 K = J * W + I; const FVector2D P = At(I, J);
-			const FVertexID V = Mesh.CreateVertex();
-			Places[V] = FVector3f(P.X, P.Y, High[K]);
-			const FVertexInstanceID C = Corners.Add_GetRef(Mesh.CreateVertexInstance(V));
-			Normals[C] = Up[K]; Tangents[C] = FVector3f(1, 0, 0); Signs[C] = 1.f; Colours[C] = Dye[K]; // The snow draws its piste from these: metres from its middle, with the edge at 6.85, and metres along. The second layer is for round jumps and lips, there are none.
-			Uvs.Set(C, 0, FVector2f(FMath::Min(Spots[K].Road * 6.85f / Half, 400.f) * (Spots[K].Side < 0.f ? -1.f : 1.f), 1.f - FMath::Min(Spots[K].Along, 900.f))); Uvs.Set(C, 1, FVector2f(900.f, -899.f));
+			FStaticMeshBuildVertex& C = Mesh.Corners[K];
+			C.Position = FVector3f(P.X, P.Y, High[K]);
+			C.TangentX = FVector3f(1, 0, 0); C.TangentZ = Up[K]; C.TangentY = FVector3f::CrossProduct(Up[K], C.TangentX).GetSafeNormal();
+			C.Color = FLinearColor(Dye[K]).ToFColor(true);
+			// The snow draws its piste from these: metres from its middle, with the edge at 6.85, and metres along. The second layer is for round jumps and lips, there are none.
+			C.UVs[0] = FVector2f(FMath::Min(Spots[K].Road * 6.85f / Half, 400.f) * (Spots[K].Side < 0.f ? -1.f : 1.f), 1.f - FMath::Min(Spots[K].Along, 900.f)); C.UVs[1] = FVector2f(900.f, -899.f);
 		}
+	});
+	Mesh.Triangles.SetNum(Paved ? 2 : 1);
+	Mesh.Triangles[0].Reserve(W * H * 6);
 	for (int32 J = 0; J + 1 < H; ++J)
 		for (int32 I = 0; I + 1 < W; ++I)
 		{
-			const int32 A = J * W + I, B = A + 1, C = A + W, D = C + 1;
-			const auto On = [&](int32 K) { return Spots[K].Road < Half + .25f && Spots[K].In > -3.f && !Spots[K].bOver; };
-			const FPolygonGroupID G = Paved && On(A) && On(B) && On(C) && On(D) ? Way : Group;
+			const uint32 A = J * W + I, B = A + 1, C = A + W, D = C + 1;
+			const auto On = [&](uint32 K) { return Spots[K].Road < Half + .25f && Spots[K].In > -3.f && !Spots[K].bOver; };
+			TArray<uint32>& T = Mesh.Triangles[Paved && On(A) && On(B) && On(C) && On(D) ? 1 : 0];
 			// Split along the flatter way, so banks and shores don't look like teeth.
-			if (FMath::Abs(High[A] - High[D]) < FMath::Abs(High[B] - High[C])) { Mesh.CreateTriangle(G, { Corners[A], Corners[B], Corners[D] }); Mesh.CreateTriangle(G, { Corners[A], Corners[D], Corners[C] }); }
-			else { Mesh.CreateTriangle(G, { Corners[A], Corners[B], Corners[C] }); Mesh.CreateTriangle(G, { Corners[B], Corners[D], Corners[C] }); }
+			if (FMath::Abs(High[A] - High[D]) < FMath::Abs(High[B] - High[C])) T.Append({ A, B, D, A, D, C });
+			else T.Append({ A, B, C, B, D, C });
 		}
 
 	UStaticMesh* Made = NewObject<UStaticMesh>(this, NAME_None, RF_Transient);
@@ -553,12 +557,18 @@ void ATideLand::BuildGround()
 	if (Paved) Made->GetStaticMaterials().Add(FStaticMaterial(nullptr, "Road"));
 #endif
 	Made->bAllowCPUAccess = true; // the ground is also what the sea feels and gulls sit on
-	UStaticMesh::FBuildMeshDescriptionsParams How;
-	How.bFastBuild = true; How.bCommitMeshDescription = false; How.bMarkPackageDirty = false; How.bAllowCpuAccess = true;
-	How.PerLODOverrides.AddDefaulted_GetRef().bUseFullPrecisionUVs = true; // half the bits are too few for metres along a road
-	if (!Made->BuildFromMeshDescriptions({ &Mesh }, How) || !Made->GetRenderData()) return;
+	if (!FPlainMesh::Make(*Made, { &Mesh })) return;
 	for (FStaticMaterial& Worn : Made->GetStaticMaterials()) if (!Worn.UVChannelData.bInitialized) Worn.UVChannelData = FMeshUVChannelInfo(1.f);
-	if (UBodySetup* Body = Made->GetBodySetup()) { Body->CollisionTraceFlag = CTF_UseComplexAsSimple; Body->CreatePhysicsMeshes(); }
+	if (UBodySetup* Body = Made->GetBodySetup())
+	{
+		Body->CollisionTraceFlag = CTF_UseComplexAsSimple;
+#if WITH_EDITOR
+		// Unreal names a ground without simple shapes the same as any other, and the editor's cache would hand every island the first one's hills. So its heights are its name.
+		Body->InvalidatePhysicsData();
+		Body->BodySetupGuid = FGuid::NewGuidFromHash(FBlake3::HashBuffer(High.GetData(), High.Num() * High.GetTypeSize()));
+#endif
+		Body->CreatePhysicsMeshes();
+	}
 
 	Ground = NewObject<UStaticMeshComponent>(this);
 	Ground->SetupAttachment(RootComponent);
@@ -581,11 +591,12 @@ void ATideLand::BuildGround()
 
 UStaticMesh* ATideLand::Model(const FString& Name)
 {
-	const bool bFloe = Name.StartsWith(TEXT("Floe/")), bWall = Name.StartsWith(TEXT("Wall/"));
-	if (!bFloe && !bWall && !Name.StartsWith(TEXT("Stone/"))) return Cast<UStaticMesh>(Asset(Name));
+	const bool bFloe = Name.StartsWith(TEXT("Floe/")), bWall = Name.StartsWith(TEXT("Wall/")), bPlinth = Name.StartsWith(TEXT("Plinth/"));
+	if (!bFloe && !bWall && !bPlinth && !Name.StartsWith(TEXT("Stone/"))) return Cast<UStaticMesh>(Asset(Name));
 	if (const TObjectPtr<UStaticMesh>* Is = Cuts.Find(Name)) return *Is;
 	if (bFloe) return Cuts.Add(Name, CutStone(this, EStone::Floe, FCString::Atoi(*Name.RightChop(5)), 0x7fb8dc, 0xe2f2ff, 0xf6fbff));
 	const FTheme& L = Theme(Map);
+	if (bPlinth) return Cuts.Add(Name, CutStone(this, EStone::Plinth, FCString::Atoi(*Name.RightChop(7)), L.RockA, L.RockB, L.StoneTop));
 	return Cuts.Add(Name, CutStone(this, L.Stone, FCString::Atoi(*Name.RightChop(bWall ? 5 : 6)), L.RockA, L.RockB, L.StoneTop, bWall));
 }
 
@@ -1052,6 +1063,27 @@ void ATideLand::Grow()
 	}
 }
 
+void ATideLand::Pose(UInstancedStaticMeshComponent& C, int32 Index, const FString& Name, bool bLast)
+{
+	static const TMap<FString, float> Rests = []
+	{
+		TMap<FString, float> All;
+		for (const TCHAR* File : { TEXT("props.json"), TEXT("items.json"), TEXT("finale.json") })
+		{
+			FString Text; TSharedPtr<FJsonObject> Root; const TSharedPtr<FJsonObject>* Pieces = nullptr;
+			if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data") / File)) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root || !Root->TryGetObjectField(TEXT("pieces"), Pieces)) continue;
+			for (const auto& P : (*Pieces)->Values)
+			{
+				const TSharedPtr<FJsonObject>& J = P.Value->AsObject(); const TArray<TSharedPtr<FJsonValue>>* Clip = nullptr;
+				if (J->GetObjectField(TEXT("clips"))->TryGetArrayField(J->GetStringField(TEXT("first")), Clip) && Clip->Num()) All.Add(FPaths::GetExtension(J->GetStringField(TEXT("mesh"))), float((*Clip)[0]->AsNumber()));
+			}
+		}
+		return All;
+	}();
+	const float Row = Rests.FindRef(Name);
+	C.SetCustomDataValue(Index, 0, Row, false); C.SetCustomDataValue(Index, 1, Row, false); C.SetCustomDataValue(Index, 2, 1.f, bLast); // how solid it is
+}
+
 void ATideLand::Finish()
 {
 	for (auto& Kind : Waiting)
@@ -1060,7 +1092,7 @@ void ATideLand::Finish()
 		UStaticMesh* Mesh = Model(Kind.Key);
 		if (!Mesh) { UE_LOG(LogTemp, Warning, TEXT("Tide: no mesh %s"), *Kind.Key); continue; }
 		const bool bPlant = Kind.Key.Contains(TEXT("Plants/")), bCover = Name.StartsWith(TEXT("Dune")) || Name.StartsWith(TEXT("Oats")) || Name.StartsWith(TEXT("Goldgrass")), bLow = bCover || Soft.Contains(Kind.Key) || Name.StartsWith(TEXT("Poppy")) || Name.StartsWith(TEXT("Marigold")) || Name.StartsWith(TEXT("Youngfir"));
-		UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this, Mesh->GetNumLODs() > 1 ? UHierarchicalInstancedStaticMeshComponent::StaticClass() : UInstancedStaticMeshComponent::StaticClass());
+		UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this, Mesh->GetNumLODs() > 1 && !Kind.Key.StartsWith(TEXT("Props/")) ? UHierarchicalInstancedStaticMeshComponent::StaticClass() : UInstancedStaticMeshComponent::StaticClass());
 		if (bPlant) C->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Rigid; // they sway, their shadows stay
 		C->SetupAttachment(RootComponent);
 		C->SetStaticMesh(Mesh);
@@ -1070,9 +1102,10 @@ void ATideLand::Finish()
 		C->SetGenerateOverlapEvents(false);
 		C->SetCastShadow(!bCover);
 		C->RegisterComponent();
+		if (Kind.Key.StartsWith(TEXT("Props/"))) C->SetNumCustomDataFloats(4);
 		C->AddInstances(Kind.Value, false, true);
 		// The weapons' models bend on the graphics card and want to know which frame they show and that they aren't see-through.
-		if (Kind.Key.StartsWith(TEXT("Props/"))) { C->SetNumCustomDataFloats(4); for (int32 i = 0; i < Kind.Value.Num(); ++i) C->SetCustomDataValue(i, 2, 1.f, i == Kind.Value.Num() - 1); }
+		if (Kind.Key.StartsWith(TEXT("Props/"))) { for (int32 i = 0; i < Kind.Value.Num(); ++i) Pose(*C, i, Name, i == Kind.Value.Num() - 1); }
 		Things.Add(C);
 		if (bLow)
 		{
@@ -1085,12 +1118,12 @@ void ATideLand::Finish()
 	Waiting.Reset();
 }
 
-void ATideLand::MakeRoom(FVector2D Board, float Radius, bool bRoom)
+void ATideLand::MakeRoom(FVector2D Board, float Radius, bool bRoom, bool bStone)
 {
 	const FVector2D P = ToWorld(Board);
 	if (bRoom) Rooms.Add(Board, Radius); else Rooms.Remove(Board);
 	if (TObjectPtr<UStaticMeshComponent> Old; Stones.RemoveAndCopyValue(Board, Old) && Old) Old->DestroyComponent();
-	if (bRoom && Hilly())
+	if (bRoom && bStone && Hilly())
 	{
 		const float Top = Stand(Board); float Low = Top;
 		for (int32 I = 0; I < 12; ++I) Low = FMath::Min(Low, Height(Board + FVector2D(36, 0).GetRotated(I * 30.f)));
@@ -1098,10 +1131,11 @@ void ATideLand::MakeRoom(FVector2D Board, float Radius, bool bRoom)
 		{
 			UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
 			C->SetupAttachment(RootComponent);
-			C->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder")));
-			if (const UStaticMesh* Rock = Cast<UStaticMesh>(Asset(TEXT("Map/Tuff_00")))) C->SetMaterial(0, Rock->GetMaterial(0));
+			// In the stone of this island: columns where its cliffs are columns, big stones everywhere else
+			const EStone Kind = Theme(Map).Stone; const int32 Some = FMath::Abs(FMath::RoundToInt32(Board.X * 7 + Board.Y * 3)) % (PlinthCuts / 2);
+			C->SetStaticMesh(Model(FString::Printf(TEXT("Plinth/%d"), Some * 2 + (Kind == EStone::Column || Kind == EStone::Crystal ? 1 : 0))));
 			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			C->SetRelativeTransform(FTransform(FQuat::Identity, FVector(P, (Top + Low - 60.f) * .5f), FVector(8.6f, 8.6f, (Top - Low + 60.f) * .01f)));
+			C->SetRelativeTransform(FTransform(FQuat::Identity, FVector(P, Top), FVector(1.f, 1.f, FMath::Max(1.f, (Top - Low + 60.f) / 1380.f))));
 			C->RegisterComponent();
 			Stones.Add(Board, C);
 		}

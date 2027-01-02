@@ -100,4 +100,29 @@ void AMenuTest::FillTidePace()
 			if (auto* D = Board()) { UE_LOG(LogTemp, Display, TEXT("PACE: wave %d, %.1f s, %d people, %d towers"), D->Game.Wave, D->Game.WaveAge, int(D->Game.Pack.size()), int(D->Game.Towers.size())); D->bPaused = true; }
 		}, Yes, bShots }
 	};
+	// The first pictures of a match, counted from pressing "Defend the tank".
+	if (FParse::Param(FCommandLine::Get(), TEXT("PaceStart")))
+	{
+		Stops.SetNum(1);
+		Stops.Append({
+			{ TEXT("looked around"), 1200.f, [this, Calm] { *Calm = 0; FPaceTest::bBlind = false; FPaceTest::Hide(GetWorld(), false); Menu->Spots.Focus("StartTide"); }, Ready, false, true },
+			{ TEXT("rest"), 4.f, [] {}, Yes, false },
+			{ TEXT("start"), 1200.f, [this, Called, Pictures]
+			{
+				FPaceTest::Start(GetWorld(), Called, Pictures);
+				Point("StartTide"); Press(EKeys::Enter);
+			}, [] { return !FPaceTest::IsRunning(); }, false, true },
+			{ TEXT("started"), .2f, [] {}, [Board] { return Board() && !Board()->bSetup; }, bShots }
+		});
+	}
+	// Every island on its own, without a fight.
+	if (FParse::Param(FCommandLine::Get(), TEXT("PaceIslands")))
+	{
+		Stops.SetNum(1);
+		for (int32 i = 0; i < Tide::Maps; ++i)
+		{
+			Stops.Add({ TEXT("island"), .3f, [this, Board, i] { Menu->Spots.Focus("StartTide"); if (auto* D = Board()) D->Island = i; }, Yes, false });
+			Stops.Add({ TEXT("look"), .02f, [this, i] { FPaceTest::Look(GetWorld(), FString::Printf(TEXT("island %d"), i)); }, Yes, false });
+		}
+	}
 }

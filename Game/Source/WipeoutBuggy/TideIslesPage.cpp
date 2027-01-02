@@ -213,26 +213,31 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 		{ TEXT("Today"), TEXT("Events"), EventLine(), FString(), EView::Today, "EventDay", !Beaten(Today()) },
 		{ TEXT("Journey"), TEXT("The journey"), TourLine(), TEXT("secret-map"), EView::Journey, bOnTour ? FName(Tour.Over() ? "TourAgain" : "TourGo") : FName("SetOut"), bOnTour && !Tour.Over() },
 		{ TEXT("Puzzles"), TEXT("Puzzles"), Solved_, TEXT("dominoes"), EView::Puzzles, FName(*FString::Printf(TEXT("Puzzle%d"),Puzzling)), false },
-		{ TEXT("Workshop"), TEXT("Workshop"), FString::Printf(TEXT("%d shells to spend"),ShellsLeft()), FString(), EView::Workshop, "Bench0", bCan },
+		{ TEXT("Workshop"), TEXT("Workshop"), FString::Printf(TEXT("%d shell%s to spend"),ShellsLeft(),ShellsLeft() == 1 ? TEXT("") : TEXT("s")), FString(), EView::Workshop, "Bench0", bCan },
 		{ TEXT("Souvenirs"), TEXT("Souvenirs"), FString::Printf(TEXT("%d of %d found"),FMath::CountBits64(uint64(Tide::Earned(AllStars()))),Tide::Souvenirs), UTF8_TO_TCHAR(Tide::Shelf[0].Art), EView::Souvenirs, "Back", false },
 		{ TEXT("Book"), TEXT("The book"), TEXT("Surfers, towers, legends"), TEXT("enemy-surfer"), EView::Book, "Page0", false },
 		{ TEXT("Maker"), TEXT("Your islands"), TEXT("Draw one, or paste one"), FString(), EView::Maker, "Maker", false },
 	};
-	for (int I = 0; I < int(UE_ARRAY_COUNT(Places)); ++I)
+	// As many as fit between the title and the islands, and a little closer together when there are many.
+	int Row = 0;
+	const int Rows = int(UE_ARRAY_COUNT(Places))-(Tide::Puzzles.empty() ? 1 : 0);
+	const float Pitch = FMath::Min(103.f,(M.H-436)/float(Rows)), Less = (103-Pitch)*.5f;
+	for (const FPlace& Of : Places)
 	{
-		const FPlace& Of = Places[I];
+		if (Of.To == EView::Puzzles && Tide::Puzzles.empty()) continue;
+		const int I = Row++;
 		const FName Id(Of.Id);
-		const FVector2f At(34,126+I*103), Size(344,88);
+		const FVector2f At(34,126+float(I)*Pitch), Size(344,Pitch-15);
 		const bool bOn = M.On(Id);
 		const FPainter Q = P.Group(At-FVector2f(0,620*(1-Come(.03f*(4-I),.4f))),Size,bOn ? 1.04f : 1.f,I%2 ? .7f : -.8f);
 		MenuKit::Ropes(Q,50,294,I ? -30.f : -34.f,6);
 		if (bOn) Q.FocusRing({0,0},Size);
 		Q.Plate(EPlate::Navy,{0,0},Size);
-		if (Of.To == EView::Today) Q.Standing(TideArt::RiderArt(Tide::GiantOn(ThisWeek()).Boss),{6,-22},{92,104}); // this week's giant looks over the plank
-		else if (Of.To == EView::Maker) { Q.Circle({52,45},31,WaterLight,4,Ink); Q.Circle({52,45},22,Hex(0xF2D08A)); Q.Circle({52,45},15,Green); }
-		else if (Of.Art.IsEmpty()) TideClubLocal::Shell(Q,{52,45},24); else Q.Standing(Of.Art,{20,13},{64,62});
-		MenuKit::Fitted(Q,Of.Title,{100,11},222,EFont::Sign,29,Mustard);
-		MenuKit::Fitted(Q,Of.Under,{100,51},222,EFont::ExtraBold,23,Cream);
+		if (Of.To == EView::Today) Q.Standing(TideArt::RiderArt(Tide::GiantOn(ThisWeek()).Boss),{6,-22-Less},{92,104}); // this week's giant looks over the plank
+		else if (Of.To == EView::Maker) { Q.Circle({52,45-Less},31,WaterLight,4,Ink); Q.Circle({52,45-Less},22,Hex(0xF2D08A)); Q.Circle({52,45-Less},15,Green); }
+		else if (Of.Art.IsEmpty()) TideClubLocal::Shell(Q,{52,45-Less},24); else Q.Standing(Of.Art,{20,13-Less},{64,62});
+		MenuKit::Fitted(Q,Of.Title,{100,11-Less},222,EFont::Sign,29,Mustard);
+		MenuKit::Fitted(Q,Of.Under,{100,51-Less*1.3f},222,EFont::ExtraBold,23,Cream);
 		if (Of.bCalls) { Q.Circle({Size.X-8,8},15+1.5f*FMath::Sin(float(FMath::Fmod(M.Now,100.))*4),Red,3,Cream); Q.Text(TEXT("!"),{Size.X-8,-9},EFont::Black,26,Cream,EAlign::Center); }
 		P.Layer = Q.Layer;
 		M.Add(Id,At,Size,[this,&M,To = Of.To,Sits = Of.First] { if (To == EView::Maker) { M.PageAt = M.Now; OpenMaker(M); return; } View = To; M.PageAt = M.Now; M.Sound(TEXT("ui_click"),3); M.Spots.Focus(Sits); },true);

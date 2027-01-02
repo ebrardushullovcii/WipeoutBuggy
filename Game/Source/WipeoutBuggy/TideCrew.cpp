@@ -195,6 +195,8 @@ void ATideCrew::EndPlay(const EEndPlayReason::Type Reason)
 
 ATowerActor* ATideCrew::TowerOf(unsigned Id) const { const FTowerShown* T = Towers.Find(Id); return T ? T->Actor.Get() : nullptr; }
 
+FLinearColor ATideCrew::HeroColorOf(int32 Who) { return TideHeroColors[FMath::Clamp(Who, 0, Tide::Heroes - 1)]; }
+
 FSurfer* ATideCrew::SurferOf(FRiderShown& R) const { return Round->Surfers->Find(R.Id); }
 
 // ---------------------------------------------------------------- towers
@@ -369,6 +371,10 @@ void ATideCrew::SetTowers()
 }
 
 /** A driver of the game in their buggy. It turns to whoever they hit and jumps when they do. */
+AFxField* ATideCrew::Glitter() const { return Round ? Round->Effects.Get() : nullptr; }
+FName ATideCrew::CarOf(int32 Star) { return TideHeroCars[FMath::Clamp(Star, 0, Tide::Heroes - 1)]; }
+FName ATideCrew::DriverOf(int32 Star) { return TideHeroNames[FMath::Clamp(Star, 0, Tide::Heroes - 1)]; }
+
 void ATideCrew::SetHero(const Tide::Structure& S, FTowerShown& Shown, float Dt)
 {
 	FVector Where = At(S.Pos);
@@ -381,6 +387,8 @@ void ATideCrew::SetHero(const Tide::Structure& S, FTowerShown& Shown, float Dt)
 	}
 	AActor* Car = Shown.Car.Get();
 	if (!Car) return;
+	if (Car->IsHidden() != bHeroAway) Car->SetActorHiddenInGame(bHeroAway);
+	if (bHeroAway) { if (ABuggyPawn* Still = static_cast<ABuggyPawn*>(Car)) FShownCar::Roll(*Still, 0.f, 0.f, 0.f, 0.f, 0.f, Dt); Shown.Name = NAME_None; Shown.Pace = 0.f; return; }
 	if (S.Kick > Shown.Kick + .001f) Shown.Jump = 1.f;
 	Shown.Kick = S.Kick;
 	Shown.Jump = FMath::Max(Shown.Jump - Dt * 3.2f, 0.f);
@@ -928,6 +936,10 @@ void ATideCrew::ShowCues(float Dt)
 			AFxStrips::Play(this, FStrip("Spark_Burst", At(E.To) + TideUp * 300., 1.6f, "Red"));
 			if (E.Type == Tide::Hunter) Rumble = FMath::Max(Rumble, .5f);
 			break;
+		case Tide::Cue::Cheered:
+			Beacons.Add({ At(E.To), 0.f, 1.f, 500.f, FLinearColor(.05f, .8f, .8f) });
+			Fx.Confetti(At(E.To) + TideUp * 500., 20 + 10 * E.Type);
+			break;
 		case Tide::Cue::Leak: Rumble = FMath::Max(Rumble, .35f); break;
 		case Tide::Cue::Parcel: Laters.Add({ .95f, [this, Where = At(E.To)] { Round->Effects->Burst(Where + TideUp * 60., 26, 1.4f, FLinearColor(.95f, .8f, .5f), FLinearColor::White); Rumble = FMath::Max(Rumble, .3f); } }); break;
 		case Tide::Cue::Opened:
@@ -1256,14 +1268,17 @@ void ATideCrew::DrawStages(float Dt)
 	{
 		FTowerShown* Shown = S.Star < 0 ? Towers.Find(S.Id) : nullptr;
 		ATowerActor* T = Shown ? Shown->Actor.Get() : nullptr;
-		if (S.Star >= 0) if (FTowerShown* Hero = Towers.Find(S.Id)) DrawTalents(S, *Hero);
+		if (S.Star >= 0) if (FTowerShown* Hero = Towers.Find(S.Id)) { DrawTalents(S, *Hero); DrawRank(S, *Hero, Dt); }
 		if (!T) continue;
 		Shown->Pop = FMath::Max(Shown->Pop - Dt * 1.8f, 0.f);
 		Shown->Recoil = FMath::Max(Shown->Recoil - Dt * 5.f, 0.f);
 		Shown->Traced -= Dt;
-		const FVector Foot = At(S.Pos);
+		Shown->Place = At(S.Pos) + TideUp * FTideMarks::Height();
+		StepAside(S, *Shown, *T, Dt);
+		const FVector Foot = At(S.Pos) + Shown->Aside;
 		if (S.bPacked) { Marks.Suitcase(Foot + TideUp * FTideMarks::Height(), float(Clock)); }
 		Marks.Stage(S, Foot, FMath::Clamp(T->VisibleTopZ(), Foot.Z + 800., Foot.Z + 3600.), TowerSize, float(Clock), FMath::Sin(Shown->Pop * PI));
+		DrawKeepsakes(S, Foot, FMath::Sin(Shown->Pop * PI));
 		if (S.bLegend) { Shown->Stand = FVector(Foot.X, Foot.Y, FMath::Clamp(T->VisibleTopZ(), Foot.Z + 800., Foot.Z + 3600.) + 500.); DrawLegend(S, *Shown, Foot, Shown->Stand.Z - 500.); }
 		if (S.Merge >= 0) Marks.Dye(*T, S.Merge);
 	}
@@ -1377,6 +1392,8 @@ void ATideCrew::DrawStates(float Dt)
 				const FVector Ear = Head + FRotator(0, S->Yaw + 90.f * Side, 0).Vector() * (35.f * Big) - TideUp * (25. * Big);
 				AFxStrips::Play(this, FStrip("Smoke_Puff", Ear, 1.7f, "DarkSmoke").Moving(FVector(0., Side * 120., 420.)));
 				AFxStrips::Play(this, FStrip("Embers", Ear, 2.8f).Tinted(Angry));
+				// The last quarter: it burns.
+				if (U.Stage >= 3) AFxStrips::Play(this, FStrip("Flame", Head + FRotator(0, S->Yaw + 90.f * Side, 0).Vector() * (22.f * Big) - TideUp * (70. * Big), 3.f).Moving(TideUp * 200.));
 			}
 		}
 		if (U.Floats) Marks.Ring(Middle, 46.f * Big, S->Yaw);
@@ -1596,6 +1613,7 @@ void ATideCrew::Draw(float Dt)
 	}
 	Plays.Setup(this);
 	Plays.Props.Need("LootBox");
+	NeedKeepsakes();
 	Plays.Begin();
 	DrawStages(Dt);
 	TMap<const ATowerActor*, const FTowerShown*> Known;
@@ -1608,8 +1626,13 @@ void ATideCrew::Draw(float Dt)
 		if (Big)
 		{
 			// The big thing may stand beside the middle of its model.
-			const FVector Stand = Shown->Stand - T->GetActorRotation().RotateVector(FVector(Big->Middle(), 0, Big->Down) * T->Foot.GetScale3D().X);
+			const FVector Stand = Shown->Stand + Shown->Aside - T->GetActorRotation().RotateVector(FVector(Big->Middle(), 0, Big->Down) * T->Foot.GetScale3D().X);
 			if (!T->GetActorLocation().Equals(Stand, 1.)) { T->SetActorLocation(Stand); T->Squash = FMath::Max(T->Squash, .02f); }
+		}
+		else if (Shown)
+		{
+			const FVector Stand = Shown->Place + Shown->Aside;
+			if (!T->GetActorLocation().Equals(Stand, 1.)) { const FVector Size = T->Foot.GetScale3D(); T->MoveTo(FTransform(T->GetActorRotation(), Stand)); T->Foot.SetScale3D(Size); T->SetActorScale3D(Size); T->Squash = FMath::Max(T->Squash, .02f); }
 		}
 		T->Animate(Dt, Dt <= 0.f, &View);
 		if (Big) T->SetActorScale3D(T->Foot.GetScale3D()); // models in one piece forget it while they grow
@@ -1647,6 +1670,9 @@ void ATideCrew::Tuning(FTunePage& P)
 	P.Number(TEXT("Legendary towers, times the size of the others"), TEXT("x"), "TideLegendSize", .05, .5, 2.5, 2, [] { return double(LegendSize); }, [](double V) { LegendSize = float(V); }).Starts(1.28);
 	P.Switch(TEXT("Legendary towers: somebody on top, and their own big tricks"), "TideLegendShow", [] { return bLegendShow; }, [](bool b) { bLegendShow = b; }).Starts(1);
 	P.Number(TEXT("Whoever stands on a legendary tower"), TEXT("x"), "TideLegendMascot", .05, .3, 2, 2, [] { return double(LegendMascot); }, [](double V) { LegendMascot = float(V); }).Starts(1);
+	P.Switch(TEXT("Wide towers stand a little back from the road"), "TideStepAside", [] { return bStepAside; }, [](bool b) { bStepAside = b; }).Starts(1);
+	P.Switch(TEXT("A small thing for each path on the towers' stages"), "TideKeepsakes", [] { return bKeepsakes; }, [](bool b) { bKeepsakes = b; }).Starts(1);
+	P.Switch(TEXT("Lamps and a crown for drivers of level 6 and 12"), "TideRanks", [] { return bRanks; }, [](bool b) { bRanks = b; }).Starts(1);
 	P.Number(TEXT("With many towers: how much smaller they and their flags get"), TEXT("%"), "TideRoom", 10, 0, 200, 0, [] { return double(FTideMarks::Thins * 100.f); }, [](double V) { FTideMarks::Thins = float(V) / 100.f; }).Starts(100);
 	P.Number(TEXT("Towers, times their real size"), TEXT("x"), "TideTowerSize", .05, .5, 2.5, 2, [] { return double(TowerSize); }, [](double V) { TowerSize = float(V); }).Starts(1.38);
 	FTideMarks::Tuning(P);
