@@ -212,3 +212,17 @@ CurioCrystalBall,Roadside fortune,Zones,Trip,6,Card,CrystalBall,None,False,False
 CurioPinata,Party smash,Bosses,Total,16,Card,Pinata,None,False,False,Beat 16 bosses
 CurioMagnetBell,Dinner bell,Stars,Total,200000,Card,MagnetBell,None,False,False,"Pick up 200,000 stars"
 CurioNitroSticker,Painted faster,TopSpeedSeconds,Total,6000,Card,NitroSticker,None,False,False,Drive at top speed for 100 minutes in total
+LapFirst,Still going,LapDone,Total,1,Feature,LapTurbo,None,False,False,Finish endless lap 1
+LapTwo,Two of them,BestLap,Trip,2,Feature,LapChoice4,LapFirst,False,False,Reach endless lap 2 in one trip
+LapThree,Three deep,BestLap,Trip,3,Feature,LapSpare,LapTwo,False,False,Reach endless lap 3 in one trip
+LapFour,Wind in your hair,BestLap,Trip,4,Feature,LapBounty,LapThree,False,False,Reach endless lap 4 in one trip
+LapFive,Halfway to nowhere,BestLap,Trip,5,Feature,LapHeadStart,LapFour,False,False,Reach endless lap 5 in one trip
+LapSix,Six pack,BestLap,Trip,6,Feature,LapVeto,LapFive,False,False,Reach endless lap 6 in one trip
+LapEight,Eight is plenty,BestLap,Trip,8,Money,2000,LapSix,False,False,Reach endless lap 8 in one trip
+LapPairs2,Pair of trouble,LapBosses,Total,4,Feature,LapTwinBounty,LapFirst,False,False,Beat 4 bosses in endless laps
+LapPairs10,Full dance card,LapBosses,Total,20,Money,1200,LapPairs2,False,False,Beat 20 bosses in endless laps
+LapPrizes5,Window shopping,LapPrizes,Total,5,Money,500,LapFirst,False,False,Take 5 endless lap prizes
+LapPrizes20,Collector of big toys,LapPrizes,Total,20,Money,1500,LapPrizes5,False,False,Take 20 endless lap prizes
+LapShelf3,Small shelf,LapTrophies,Total,3,Feature,LapSouvenir,LapFirst,False,False,Win 3 different endless lap trophies
+LapShelf6,Crowded shelf,LapTrophies,Total,6,Money,2500,LapShelf3,False,False,Win 6 different endless lap trophies
+LapTour3,Scenic overtime,LapRoutes,Total,3,Money,1000,LapFirst,False,False,Finish an endless lap on 3 different routes
