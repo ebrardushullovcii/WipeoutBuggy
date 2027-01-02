@@ -7,6 +7,7 @@
 #include "Misc/Parse.h"
 #include "PhoneDetail.h"
 #include "PhoneHeat.h"
+#include "PhoneSpend.h"
 #include "PlantDraw.h"
 #include "SharedSettings.h"
 
@@ -35,7 +36,8 @@ namespace PhonePictureLocal
 		if (Key == "pic_sharp")
 		{
 			static constexpr float Ground[] = { 1, 2, 4, 8 };
-			Want(TEXT("r.MaxAnisotropy"), Ground[S]);
+			const float Aniso = FPhoneSpend::Aniso() > 0 ? FMath::Max(Ground[S], float(FPhoneSpend::Aniso())) : Ground[S];
+			Want(TEXT("r.MaxAnisotropy"), Aniso);
 		}
 		else if (Key == "pic_far")
 		{
@@ -45,7 +47,8 @@ namespace PhonePictureLocal
 			Want(TEXT("r.ViewDistanceScale"), See[S]);
 			Want(TEXT("r.StaticMeshLODDistanceScale"), Sooner[S]);
 			Want(TEXT("r.SkeletalMeshLODRadiusScale"), People[S]);
-			Want(TEXT("wb.CrowdLodScale"), Crowd[S]);
+			const float CrowdLod = FPhoneSpend::CrowdLod() > 0.f ? FMath::Max(Crowd[S], FPhoneSpend::CrowdLod()) : Crowd[S];
+			Want(TEXT("wb.CrowdLodScale"), CrowdLod);
 			Want(TEXT("wb.MergedLodScale"), Merged[S]);
 			Want(TEXT("wb.TowerSkinLodScale"), Towers[S]);
 		}
@@ -60,7 +63,8 @@ namespace PhonePictureLocal
 		else if (Key == "pic_effects")
 		{
 			static constexpr float Share[] = { .35f, .5f, .8f };
-			Want(TEXT("r.EmitterSpawnRateScale"), Share[S]);
+			const float Emit = FPhoneSpend::FullEffects() ? FMath::Max(Share[S], 1.0f) : Share[S];
+			Want(TEXT("r.EmitterSpawnRateScale"), Emit);
 		}
 		else if (Key == "pic_blur") FPhoneDetail::Lines = .5f * S;
 		else if (Key == "pic_boost") FPhoneDetail::bKeep = S > 0;
@@ -91,8 +95,8 @@ TMap<FName, int32> FPhonePicture::Preset(int32 Which)
 
 float FPhonePicture::Dots() { static constexpr float Size[] = { 65.f, 75.f, 87.5f, 100.f }; return Size[PhonePictureLocal::At("pic_sharp")]; }
 float FPhonePicture::Shadows() { static constexpr float Reach[] = { 0.f, 45.f, 110.f }; return Reach[PhonePictureLocal::At("pic_shadows")]; }
-int32 FPhonePicture::Specks() { static constexpr int32 Most[] = { 150, 280, 420 }; return Most[PhonePictureLocal::At("pic_effects")]; }
-int32 FPhonePicture::Surfers() { static constexpr int32 Most[] = { 250, 400, 600 }; return Most[PhonePictureLocal::At("pic_crowd")]; }
+int32 FPhonePicture::Specks() { static constexpr int32 Most[] = { 150, 280, 420 }; const int32 Base = Most[PhonePictureLocal::At("pic_effects")]; return FPhoneSpend::FullEffects() ? FMath::Max(Base, 480) : Base; }
+int32 FPhonePicture::Surfers() { static constexpr int32 Most[] = { 250, 400, 600 }; const int32 Base = Most[PhonePictureLocal::At("pic_crowd")]; return FPhoneSpend::CrowdCap() > 0 ? FMath::Max(Base, FPhoneSpend::CrowdCap()) : Base; }
 bool FPhonePicture::Smooth() { return PhonePictureLocal::At("pic_sharp") >= 2; }
 
 void FPhonePicture::FromCommandLine()

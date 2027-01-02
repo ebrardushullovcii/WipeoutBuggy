@@ -22,6 +22,7 @@
 #include "Phone.h"
 #include "PhoneDetail.h"
 #include "PhonePicture.h"
+#include "PhoneSpend.h"
 #include "PlantDraw.h"
 #include "PuffField.h"
 #include "RoundGame.h"
@@ -50,7 +51,8 @@ namespace PhoneHeatLocal
 	static FPhoneHeat::EWant Want = FPhoneHeat::EWant::Balanced;
 	static int32 Step = 1, Pictures = 0;
 	static float Dots = 0.f, SinceDots = 0.f, CoolerFor = 0.f;
-	static bool bIdle = false, bSmooth = false;
+	static bool bIdle = false;
+	static int32 LastAA = -1;
 	/** From the command line. Below 0 the phone itself says it. */
 	static int32 Given = -1, GivenWant = -1, GivenPace = -1;
 	static FPhoneHeat::EPace Pace = FPhoneHeat::EPace::Always60;
@@ -211,13 +213,16 @@ namespace PhoneHeatLocal
 		const UGameViewportClient* View = GEngine ? GEngine->GameViewport : nullptr;
 		UWorld* World = View ? View->GetWorld() : nullptr;
 		if (!World) return;
+		const int32 ShMode = FPhoneSpend::ShadowMode();
 		for (TActorIterator<ADirectionalLight> It(World); It; ++It)
 			if (UDirectionalLightComponent* Sun = Cast<UDirectionalLightComponent>(It->GetLightComponent()); Sun && Sun->CastShadows)
 			{
 				if (Sun->DynamicShadowDistanceMovableLight != Metres * 100.f) Sun->SetDynamicShadowDistanceMovableLight(Metres * 100.f);
 				// A fine one around the car and a wider one behind it. Warm phones get by with one, but not in a race: a boost opens the view so wide that one map for all of it has no room left for the car.
-				Sun->SetDynamicShadowCascades(bRace || Metres > 70.f ? 2 : 1);
-				Sun->SetCascadeDistributionExponent(bRace ? FMath::Max(Metres / RaceFine - 1.f, 1.f) : 2.f);
+				const int32 WantCascades = bRace ? 2 : Metres > 70.f ? (ShMode == 2 ? 3 : 2) : 1;
+				const float WantExp = bRace ? FMath::Max(Metres / RaceFine - 1.f, 1.f) : (ShMode == 1 ? 3.0f : ShMode == 2 ? 2.5f : 2.0f);
+				Sun->SetDynamicShadowCascades(WantCascades);
+				Sun->SetCascadeDistributionExponent(WantExp);
 				Sun->SetCascadeTransitionFraction(0.2f);
 				Sun->SetShadowDistanceFadeoutFraction(0.2f); // no hard line where they end
 			}
@@ -268,7 +273,8 @@ namespace PhoneHeatLocal
 		const bool bEarly = Drove >= P::EarlyAfter && Step < 2;
 		const float Mine = FMath::Min(S.Dots, FPhonePicture::Dots());
 		const float Size = bEarly ? FMath::Max(Mine - P::EarlyDots, FMath::Min(Mine, P::Steps[2].Dots)) : Mine;
-		const int32 Specks = FMath::Min(S.Specks, FPhonePicture::Specks());
+		const int32 StepSpecks = FPhoneSpend::FullEffects() && Step <= 1 ? FMath::Max(S.Specks, 480) : S.Specks;
+		const int32 Specks = FMath::Min(StepSpecks, FPhonePicture::Specks());
 		FViewCull::MaxGlobalPuffs = bEarly ? Specks * 2 / 3 : Specks;
 		FPhoneDetail::Update(Car());
 		SunShadows(FMath::Min(S.Shadows, FPhonePicture::Shadows()));
@@ -278,10 +284,11 @@ namespace PhoneHeatLocal
 		Repace();
 		// Smooth clouds in place of dotted ones, for 0.17 W more. A hot phone does without. So does a race: it mixes several pictures, and at boost speed the road lost a quarter of its sharpness and the wheels fell apart into dots.
 		const bool bSmoothNow = !bHeld && P::bSmoothClouds && FPhonePicture::Smooth() && Counts() < 2 && !(FPhoneDetail::bKeep && FPhoneDetail::bRaces);
-		if (bSmoothNow != bSmooth)
+		const int32 WantAA = bSmoothNow ? 2 : (FPhoneSpend::EdgeMode() >= 2 ? 5 : 0);
+		if (WantAA != LastAA)
 		{
-			bSmooth = bSmoothNow;
-			if (bSmooth) FSharedSettings::Want(FSharedSettings::EOwner::Phone, TEXT("r.Mobile.AntiAliasing"), TEXT("2"));
+			LastAA = WantAA;
+			if (WantAA > 0) FSharedSettings::Want(FSharedSettings::EOwner::Phone, TEXT("r.Mobile.AntiAliasing"), FString::FromInt(WantAA));
 			else FSharedSettings::Drop(FSharedSettings::EOwner::Phone, TEXT("r.Mobile.AntiAliasing"));
 		}
 		if (bHeld) return true; // -PhoneHold, for measuring: size and smoothing stay as they were set by hand
@@ -325,6 +332,7 @@ namespace PhoneHeatLocal
 		for (const TPair<FName, int32>& One : FPhonePicture::Preset(int32(Want))) FPhonePicture::Set(One.Key, One.Value);
 		FPhoneDetail::Start();
 		FPhonePicture::FromCommandLine();
+		FPhoneSpend::ApplyFromCommandLine();
 		FPhonePicture::Apply();
 		// The huge GO! filled Unreal's font pictures, and then it threw all of them away and read the fonts again, 35 ms in the very moment a race starts. A few MB more keep them.
 		for (const TPair<const TCHAR*, const TCHAR*>& One : { TPair<const TCHAR*, const TCHAR*>(TEXT("Slate.MaxFontAtlasPagesBeforeFlush"), TEXT("4")), TPair<const TCHAR*, const TCHAR*>(TEXT("Slate.MaxFontNonAtlasTexturesBeforeFlush"), TEXT("8")), TPair<const TCHAR*, const TCHAR*>(TEXT("Slate.UnloadFreeTypeDataOnFlush"), TEXT("0")) })

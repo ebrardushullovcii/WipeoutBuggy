@@ -53,6 +53,7 @@
 #include "OneGame.h"
 #include "PhoneHeat.h"
 #include "PhonePicture.h"
+#include "PhoneSpend.h"
 #include "Profile.h"
 #include "PuffField.h"
 #include "Problems.h"
@@ -6516,6 +6517,44 @@ namespace
 		Expect(World2 != nullptr, "phone_shadows: second map open failed");
 		Expect(FTowerShadows::Version == 3, "phone_shadows: TowerShadowVersion must survive map change");
 		Expect(ACrowd::bShadowStandIns, "phone_shadows: ShadowStandIns must survive map change");
+
+		// Verify PhoneSpend defaults OFF (exact 0.82 behavior), applies Balanced+/Best+/Best+SMAA cleanly,
+		// survives preset changes, and restores everything cleanly when turned back OFF.
+		Expect(FPhoneSpend::Pack() == 0 && FPhoneSpend::Aniso() == 0 && FPhoneSpend::EdgeMode() == 0
+			&& FPhoneSpend::ShadowMode() == 0 && FPhoneSpend::BloomMode() == 0 && FPhoneSpend::CrowdLod() == 0.f
+			&& !FPhoneSpend::FullEffects() && FPhoneSpend::CrowdCap() == 0 && FPhoneSpend::ScreenPop() == 0,
+			"phone_spend: all switches must default OFF");
+		Expect(FPhonePicture::Specks() == 420 && FPhonePicture::Surfers() == 400, "phone_spend: baseline specks/surfers mismatch");
+
+		FPhoneSpend::SetPack(1); // Balanced+
+		Expect(FPhoneSpend::Aniso() == 8 && FPhoneSpend::EdgeMode() == 1 && FPhoneSpend::ShadowMode() == 1
+			&& FPhoneSpend::BloomMode() == 0 && FPhoneSpend::CrowdLod() == 0.f && FPhoneSpend::FullEffects(),
+			"phone_spend: Balanced+ preset mismatch");
+		Expect(FPhonePicture::Specks() == 480, "phone_spend: Balanced+ must raise specks to 480");
+
+		FPhoneSpend::SetPack(2); // Best+
+		Expect(FPhoneSpend::Aniso() == 8 && FPhoneSpend::EdgeMode() == 1 && FPhoneSpend::ShadowMode() == 2
+			&& FPhoneSpend::BloomMode() == 1 && FMath::IsNearlyEqual(FPhoneSpend::CrowdLod(), 0.90f) && FPhoneSpend::FullEffects(),
+			"phone_spend: Best+ preset mismatch");
+		FPhoneHeat::Choose(FPhoneHeat::EWant::Best, true);
+		Expect(FPhoneSpend::ShadowMode() == 2 && FPhoneSpend::Aniso() == 8, "phone_spend: settings must survive preset switch");
+
+		FPhoneSpend::SetPack(3); // Best+ SMAA
+		Expect(FPhoneSpend::EdgeMode() == 2 && FPhoneSpend::ShadowMode() == 2, "phone_spend: Best+ SMAA preset mismatch");
+
+		FPhoneSpend::SetCrowdCapMode(2);
+		Expect(FPhonePicture::Surfers() == 600, "phone_spend: CrowdCap=2 must allow 600 surfers");
+		FPhoneSpend::SetScreenPop(2);
+		Expect(FMath::IsNearlyEqual(FPhoneHeat::White, 1.0f) && FMath::IsNearlyEqual(FPhoneHeat::Blue, 1.0f),
+			"phone_spend: ScreenPop=2 must restore 100% white/blue");
+
+		FPhoneSpend::SetPack(0); // Back to OFF
+		Expect(FPhoneSpend::Aniso() == 0 && FPhoneSpend::EdgeMode() == 0 && FPhoneSpend::ShadowMode() == 0
+			&& FPhoneSpend::BloomMode() == 0 && FPhoneSpend::CrowdLod() == 0.f && !FPhoneSpend::FullEffects()
+			&& FPhoneSpend::CrowdCap() == 0 && FPhoneSpend::ScreenPop() == 0
+			&& FPhonePicture::Specks() == 420 && FPhonePicture::Surfers() == 400
+			&& FMath::IsNearlyEqual(FPhoneHeat::White, 0.94f) && FMath::IsNearlyEqual(FPhoneHeat::Blue, 0.95f),
+			"phone_spend: Pack=0 must cleanly restore all 0.82 defaults");
 	}
 
 	static void TestBirdsFastTurnAndLateDraws()
