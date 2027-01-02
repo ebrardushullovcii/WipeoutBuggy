@@ -277,8 +277,21 @@ namespace MenuTideShowLocal
 				G.Advance(.05);
 			}, Yes, false);
 			Add(TEXT("settle"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true);
-			const auto Hit = [Board] { if (FTideBoard* D = Board()) for (int K = 0; K < int(D->Game.Pack.size()); ++K) { const Tide::Point P = D->Game.Pack[K].Pos; D->Game.Effects.push_back({ Tide::Cue::Shot, { P.X, P.Y - 120.f }, P, FMath::Min(K, int(Tide::Kinds)), .4f, .4f, 0 }); } };
+			const auto Hit = [Board] { if (FTideBoard* D = Board()) for (int K = 0; K < int(D->Game.Pack.size()); ++K) { const Tide::Point P = D->Game.Pack[K].Pos; D->Game.Effects.push_back({ Tide::Cue::Shot, { P.X, P.Y - 120.f }, P, FMath::Min(K, int(Tide::Kinds)), .42f, .4f, 0 }); } };
 			Add(TEXT("after_a"), .35f, Hit, Yes); Add(TEXT("after_b"), .5f, Hit, Yes);
+			// The same with a packed road, each of them hit by another tower.
+			Add(TEXT("put"), .5f, [Board]
+			{
+				FTideBoard* D = Board();
+				if (!D) return;
+				Tide::Match& G = D->Game;
+				G.Pack.clear(); G.Effects.clear(); G.Skip(9); G.Only(Tide::Surfer, 80); G.Send();
+				for (int I = 0; I < 2000 && int(G.Pack.size()) < 80; ++I) { G.Advance(.1); for (Tide::Unit& U : G.Pack) U.Along = FMath::Min(U.Along, G.Road.Length * .5f); }
+				for (int K = 0; K < int(G.Pack.size()); ++K) { Tide::Unit& U = G.Pack[K]; U.Along = U.Far = G.Road.Length * (.86f - .0085f * K); U.Ashore = true; U.Max = U.Health = 1.e7f; }
+				G.Advance(.05);
+			}, Yes, false);
+			Add(TEXT("settle"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true);
+			Add(TEXT("after_crowd"), .4f, [Board] { if (FTideBoard* D = Board()) for (int K = 0; K < int(D->Game.Pack.size()); ++K) { const Tide::Point P = D->Game.Pack[K].Pos; D->Game.Effects.push_back({ Tide::Cue::Shot, { P.X, P.Y - 60.f }, P, K * 7 % (Tide::Kinds + 1), .42f, .4f, 0 }); } }, Yes);
 		}
 		for (const int Kind : { int(Tide::Van), int(Tide::Shark), int(Tide::Brenda), int(Tide::King) }) if (const FString Name = FString::Printf(TEXT("fury%d"), Kind - Tide::Van); Picked(Name))
 		{
