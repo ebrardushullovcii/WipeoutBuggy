@@ -8,6 +8,7 @@
 #include "Framework/Application/SlateApplication.h"
 #include "PhoneHeat.h"
 #include "Fingers.h"
+#include "WorldOff.h"
 #include "TouchControls.h"
 #include "GameSettings.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
@@ -139,6 +140,7 @@ void ARaceController::EndPlay(const EEndPlayReason::Type Reason)
 	if (Pads.IsValid()) IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().Remove(Pads);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport(); V && Holder) V->RemoveViewportWidgetContent(Holder.ToSharedRef());
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport(); V && TouchHolder) V->RemoveViewportWidgetContent(TouchHolder.ToSharedRef());
+	FWorldOff::Reset();
 	TouchHolder.Reset(); Touch.Reset(); Holder.Reset(); Panel.Reset();
 	Super::EndPlay(Reason);
 }

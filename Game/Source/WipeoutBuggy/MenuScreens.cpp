@@ -4,6 +4,7 @@
 #include "PhoneQuickStart.h"
 #include "ControlsPage.h"
 #include "Fingers.h"
+#include "WorldOff.h"
 #include "Dom/JsonObject.h"
 #include "PlayLog.h"
 #include "Engine/GameInstance.h"
@@ -103,8 +104,8 @@ void SMenuScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 	if (bListening && Now - ListenAt > 5.0) { bListening = false; Spots.Focus(Before); }
 	if (Page == EMenu::Title && bGoing && Now - GoAt > PlayTime) { bGoing = false; Open(EMenu::Map); }
 	// What moves by itself on a page: the title's car, a page that just opened, points that count up, confetti.
-	if (FPhoneHeat::On() && IsOpen() && (Now - PageAt < (Page == EMenu::Result ? 3. : .8) || Page == EMenu::Meet || (Page == EMenu::Title && !FGameSettings::Live.bCalm) || bGoing || bArriving || !LeaveTo.IsNone() || Settle.IsUp()
-		|| Paper.Num() || (bAsking && (Asked.Seconds > 0.f || Now - AskedAt < .5)) || Now - ShakeAt < .5 || FMath::Abs(ShownPoints - Me().Points()) > .5f)) FPhoneHeat::Busy(.5);
+	if (FPhoneHeat::On() && IsOpen() && Moves()) FPhoneHeat::Busy(.5);
+	if (FWorldOff::Enabled() && Moves()) FWorldOff::Busy(.3);
 	Invalidate(EInvalidateWidgetReason::Paint);
 }
 
@@ -163,7 +164,7 @@ void SMenuScreens::Watch(float RealDt)
 	FNonstop::bOn = FGameSettings::Live.bNonstop;
 	if (Round->IsPaused() != (Mood > 0)) Round->SetPaused(Mood > 0);
 	Round->Mood = Mood;
-	if (UGameViewportClient* V = World->GetGameViewport()) V->bDisableWorldRendering = CoversWorld() || (FPhoneHeat::On() && (Page == EMenu::Settings || Page == EMenu::Book) && !ShowsPicture()); // a phone draws nothing behind a full page
+	CoverWorld();
 
 	const bool bWorld = !CoversWorld();
 	if (bWorld && !bWorldShown) { bWorldShown = true; Settle.Begin(true); }
@@ -171,9 +172,9 @@ void SMenuScreens::Watch(float RealDt)
 	Round->bSettling = bWorld && Settle.IsUp();
 	if (bWorld && !Round->bSettling && !bArriving && Page == EMenu::None) FPhoneQuickStart::NoteDrivingVisible();
 
-	// Behind a lost round the world goes soft. The pick of 1 of 3 looks after its own blur.
+	// Behind a lost round the world goes soft. When FWorldOff covers the world with a still, it handles the softness itself.
 	Soft = FMath::FInterpConstantTo(Soft, Page == EMenu::Result && !Last.bWon ? .8f : 0.f, RealDt, Page == EMenu::Result ? 1.6f : 100.f);
-	if (Round->Car() && !Round->IsPicking()) Round->Car()->SetBlur(Soft);
+	if (Round->Car() && !Round->IsPicking()) Round->Car()->SetBlur(FWorldOff::HasStill() ? 0.f : Soft);
 
 	// The title tune plays in all menus with a full picture and fades under the rest.
 	MusicLevel = FMath::FInterpConstantTo(MusicLevel, CoversWorld() ? 1.f : 0.f, RealDt, CoversWorld() ? 1.2f : 1.8f);
@@ -224,6 +225,7 @@ void SMenuScreens::Open(EMenu To)
 	else if (To == EMenu::Result) Spots.Focus("First");
 	if (Was == EMenu::Title && To != EMenu::Title) bSeen = true;
 	if (Owner.IsValid()) Owner->FlushPressedKeys();
+	CoverWorld();
 }
 
 // ---------------------------------------------------------------- keys and mouse
@@ -428,6 +430,19 @@ float SMenuScreens::Plank(FPainter& P, FName Id, float X, float Y, float Width, 
 void SMenuScreens::Backdrop(FPainter& P, const TCHAR* Name, bool bBlurred, float Dim) const
 {
 	// Covers the screen like a wallpaper, whatever its shape.
+	if (bBlurred && FWorldOff::SoftBackdropsOn())
+	{
+		// Pre-blurred once on phone. A full-screen 31-tap Slate blur costs more than everything else on the page.
+		if (const FSlateBrush* Small = FWorldOff::Soft(Owner.IsValid() ? Owner->GetWorld() : nullptr, Name))
+		{
+			const FVector2f Is = PictureSize(Name), Whole2(W + SheetRim.Left + SheetRim.Right, H + SheetRim.Top + SheetRim.Bottom), At(-SheetRim.Left, -SheetRim.Top);
+			const float By = FMath::Max(Whole2.X / FMath::Max(Is.X, 1.f), Whole2.Y / FMath::Max(Is.Y, 1.f)) * 1.03f;
+			P.Fill({ 0, 0 }, { W, H }, Navy);
+			FSlateDrawElement::MakeBox(P.Out, ++P.Layer, P.Geo.ToPaintGeometry(Is * By, FSlateLayoutTransform(At + (Whole2 - Is * By) * .5f)), Small, ESlateDrawEffect::IgnoreTextureAlpha, FLinearColor::White);
+			if (Dim > 0.f) P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, Dim));
+			return;
+		}
+	}
 	const FVector2f S = PictureSize(Name);
 	const FVector2f Room(W + SheetRim.Left + SheetRim.Right, H + SheetRim.Top + SheetRim.Bottom), Corner(-SheetRim.Left, -SheetRim.Top);
 	const float K = FMath::Max(Room.X / S.X, Room.Y / S.Y) * (bBlurred ? 1.05f : 1.f);
@@ -626,7 +641,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	}
 	My->Bits(P);
 	Wash(P, Washed(), LeaveTo);
-	if (!bGoing && LeaveTo.IsNone()) Spots.DrawDuck(P, Dt, FGameSettings::Live.bCalm ? 0.0 : Now);
+	if (!bGoing && LeaveTo.IsNone()) Spots.DrawDuck(P, Dt, FGameSettings::Live.bCalm || FWorldOff::Enabled() ? 0.0 : Now);
 	return P.Layer + 1;
 }
 

@@ -20,6 +20,11 @@
 #include "RaceSound.h"
 #include "RaceTrack.h"
 #include "ShaderPrep.h"
+#include "PhoneHeat.h"
+#include "TunePanel.h"
+#include "WorldOff.h"
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
 
 using namespace Sign;
 
@@ -57,6 +62,17 @@ void SRaceScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 	W = Geo.GetLocalSize().X; H = Geo.GetLocalSize().Y;
 	if (Me) ShownBoost = FMath::FInterpTo(ShownBoost, Me->State().Boost, Dt, 12.f);
 	if (Me && Race->GetTrack()) Watch();
+	if (Owner.IsValid() && FWorldOff::Enabled())
+	{
+		UWorld* World = Owner->GetWorld();
+		const UTunePanel* Tune = World && World->GetGameInstance() ? World->GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
+		const bool bPause = Owner->IsStopped() && !Settings.ShowsPicture();
+		// Let the car coast past the finish line, rivals cross, and the result sign drop live before switching to a sharp still.
+		const bool bDone = Race && Race->GetPhase() == ERacePhase::Done && Race->GetDoneAge() > ResultTakesKeys;
+		const bool bStill = (bPause || bDone) && !(Tune && Tune->IsOpen());
+		FWorldOff::Cover(Owner.Get(), FWorldOff::EWho::Race, bStill, false);
+		if (!bStill || (bDone && Race->GetDoneAge() < 4.f)) FWorldOff::Busy(.3);
+	}
 }
 
 void SRaceScreens::Watch()
@@ -865,6 +881,8 @@ bool SRaceScreens::Press(const FKey& K)
 void SRaceScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 {
 	if (!Owner.IsValid()) return;
+	FWorldOff::Busy(1.5);
+	FPhoneHeat::Busy(1.5);
 	if (Type == ETouchType::Began) { FingerFrom = Pixels; bFingerMoved = false; }
 	int32 X = 0, Y = 0; Owner->GetViewportSize(X, Y);
 	bFingerMoved |= FVector2f::Distance(Pixels, FingerFrom) > Y * .02f;

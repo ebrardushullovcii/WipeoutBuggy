@@ -2,6 +2,7 @@
 #include "MenuScreens.h"
 #include "Fingers.h"
 #include "Phone.h"
+#include "PhoneHeat.h"
 #include "PhoneSheet.h"
 #include "PhoneApp.h"
 #include "RoundController.h"
@@ -12,8 +13,13 @@
 #include "GameData.h"
 #include "MapActors.h"
 #include "RoundScreens.h"
+#include "Surprises.h"
 #include "TankHats.h"
+#include "TunePanel.h"
 #include "Tutorial.h"
+#include "WorldOff.h"
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
 
 using namespace Sign;
 
@@ -63,6 +69,8 @@ FPainter SMenuScreens::PhonePainter(const FPainter& Screen) const
 void SMenuScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 {
 	if (!Owner.IsValid() || !IsOpen()) { bFinger = false; FingerSlider = NAME_None; return; }
+	FWorldOff::Busy(1.5);
+	FPhoneHeat::Busy(1.5);
 	const float Unit = FMath::Max(Owner->ViewScale(), .01f);
 	if (Type == ETouchType::Began)
 	{
@@ -338,4 +346,51 @@ void SMenuScreens::PhoneResult(FPainter& P)
 		const float K = FMath::Min(1.f, (Piece - 40) / FMath::Max(Measure(Shop, Font(EFont::ExtraBold, 29)).X, 1.f));
 		P.Text(Shop, Mid + FVector2f(0, 62), EFont::ExtraBold, 29 * K, Cream, EAlign::Center);
 	}
+}
+
+void SMenuScreens::CoverWorld()
+{
+	if (!Owner.IsValid()) return;
+	UWorld* World = Owner->GetWorld();
+	if (CoversWorld())
+	{
+		FWorldOff::Want(World, FWorldOff::EWho::Menus, true);
+		return;
+	}
+	if (!FWorldOff::Enabled())
+	{
+		FWorldOff::Want(World, FWorldOff::EWho::Menus, false);
+		return;
+	}
+	// Whoever has F1 open wants to see live changes; arrival/settle and the Picture tab also need the live world.
+	const UTunePanel* Tune = World && World->GetGameInstance() ? World->GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
+	if ((Tune && Tune->IsOpen()) || bArriving || Settle.IsUp())
+	{
+		FWorldOff::Cover(Owner.Get(), FWorldOff::EWho::Menus, false, false);
+		return;
+	}
+	if (Page == EMenu::Settings || Page == EMenu::Book)
+	{
+		FWorldOff::Want(World, FWorldOff::EWho::Menus, !ShowsPicture());
+		return;
+	}
+	const bool bPause = Page == EMenu::Pause;
+	const bool bChest = !IsOpen() && Round && Round->IsPicking();
+	const bool bResult = Page == EMenu::Result;
+	if (bPause || bChest || bResult)
+	{
+		// Keep visible scenes sharp (Pause, Victory Result, runaway chest); soften regular chests and loss/endless results.
+		const bool bCaught = bChest && Round && ASurprises::Header(*Round) != nullptr;
+		const bool bSoft = (bChest && !bCaught) || (bResult && Round && (!Last.bWon || Round->IsEndless()));
+		FWorldOff::Cover(Owner.Get(), FWorldOff::EWho::Menus, true, bSoft);
+		return;
+	}
+	FWorldOff::Cover(Owner.Get(), FWorldOff::EWho::Menus, false, false);
+}
+
+bool SMenuScreens::Moves() const
+{
+	if (!IsOpen()) return true;
+	return Now - PageAt < (Page == EMenu::Result ? 3. : .8) || Page == EMenu::Meet || (Page == EMenu::Title && !FGameSettings::Live.bCalm) || bGoing || bArriving || !LeaveTo.IsNone() || Settle.IsUp()
+		|| Paper.Num() || bDragging || bFinger || (bAsking && (Asked.Seconds > 0.f || Now - AskedAt < .5)) || Now - ShakeAt < .5 || FMath::Abs(ShownPoints - Me().Points()) > .5f;
 }

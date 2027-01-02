@@ -38,7 +38,9 @@
 #include "NewCars.h"
 #include "NewCarLooks.h"
 #include "PhoneCpu.h"
+#include "PhoneHeat.h"
 #include "PhoneUnseen.h"
+#include "WorldOff.h"
 #include "Profile.h"
 #include "SeeCar.h"
 #include "ViewCull.h"
@@ -4850,6 +4852,54 @@ namespace
 		CheckAll(TEXT("BuggyPawn"), Car->Tuning());
 	}
 
+	static void TestWorldOffStillSwitch()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car);
+		if (!Round || !Car) return;
+		UWorld* W = Round->GetWorld();
+		UGameViewportClient* VP = NewObject<UGameViewportClient>(W);
+		W->GameViewport_ = VP;
+		if (GEngine) GEngine->GameViewport = VP;
+
+		FWorldOff::Reset();
+		FWorldOff::bStill = true;
+		FWorldOff::bSoftBackdrops = true;
+		FWorldOff::RestPictures = 10;
+
+		Expect(!FWorldOff::Is() && !VP->bDisableWorldRendering, "world starts live");
+
+		// Shared switch: Menus + Race independently request off; clearing one keeps world off until both clear.
+		APlayerController* PC = W->GetFirstPlayerController();
+		FWorldOff::Cover(PC, FWorldOff::EWho::Menus, true, false);
+		Expect(FWorldOff::Is() && FWorldOff::HasStill() && !FWorldOff::IsSoft() && VP->bDisableWorldRendering, "sharp still disables world rendering");
+
+		FWorldOff::Cover(PC, FWorldOff::EWho::Race, true, true);
+		Expect(FWorldOff::Is() && FWorldOff::HasStill() && FWorldOff::IsSoft() && VP->bDisableWorldRendering, "soft race cover keeps world off");
+
+		FWorldOff::Cover(PC, FWorldOff::EWho::Menus, false, false);
+		Expect(FWorldOff::Is() && VP->bDisableWorldRendering, "clearing Menus while Race still covers keeps world off");
+
+		// Live F1 toggle: switching bStill off restores live 3D rendering immediately for translucent covers.
+		FWorldOff::bStill = false;
+		FWorldOff::Sync(W);
+		Expect(!FWorldOff::Is() && !FWorldOff::HasStill() && !VP->bDisableWorldRendering, "F1 bStill=false immediately restores live 3D rendering");
+
+		// Opaque full-screen pages (CoversWorld) still turn off world rendering even when bStill is false.
+		FWorldOff::Want(W, FWorldOff::EWho::Menus, true);
+		Expect(FWorldOff::Is() && !FWorldOff::HasStill() && VP->bDisableWorldRendering, "opaque Want stays off even with bStill=false");
+
+		// Re-enabling bStill and clearing opaque Want restores the Race still cover cleanly.
+		FWorldOff::bStill = true;
+		FWorldOff::Want(W, FWorldOff::EWho::Menus, false);
+		FWorldOff::Sync(W);
+		Expect(FWorldOff::Is() && FWorldOff::HasStill() && VP->bDisableWorldRendering, "re-enabling bStill restores still cover cleanly");
+
+		// Reset clears all owners and restores viewport rendering.
+		FWorldOff::Reset();
+		Expect(!FWorldOff::Is() && !FWorldOff::HasStill() && !VP->bDisableWorldRendering, "Reset restores live world rendering");
+	}
+
 	static bool RunInChild(const FCase& C)
 	{
 		std::fflush(stdout);
@@ -4975,6 +5025,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "crowd_cell_order", TestCrowdCellOrder },
 		{ "prepare_crowd", TestPreparedCrowd },
 		{ "surfer_in_one_pool_only", TestSurferInOnePoolOnly },
+		{ "world_off_still_switch", TestWorldOffStillSwitch },
 	};
 
 	// With --case=<name> only that one runs, for the time while it is being repaired.
