@@ -283,13 +283,21 @@ void ATideWorld::Tick(float Dt)
 	if (!Crew) if (const ARoundController* C = FTideSight::Hand(*this); C && C->GetRound()) Crew = GetWorld()->SpawnActor<ATideCrew>();
 	if (ATideCrew* C = Cast<ATideCrew>(Crew))
 	{
-		if (ShownGame != FTideBoard::Games) { ShownGame = FTideBoard::Games; ShownTime = B->Game.Time; C->Clear(); C->Setup(&B->Game, Tide::Cm, [this](Tide::Point P) { return Tide::Place(P, Height(P)); }); }
-		// After the last hit the game stands still, but whoever flies through the air has to land.
-		C->Show(B->Game.Finished() && B->Ended < 0 ? FMath::Min(Dt, .1f) : B->Game.Time - ShownTime);
-		ShownTime = B->Game.Time;
-		const Tide::Point At = B->Aimed();
-		const bool bShows = !B->bSetup && B->Tool >= 0 && !B->Game.Finished() && At.X >= 64 && At.X < 1430 && At.Y > 116 && At.Y < 969;
-		C->Ghost(bShows ? B->Tool : -1, At, bShows && B->Game.Ground(At) == Tide::Site::Clear);
+		if (B->bSetup)
+		{
+			if (C->Stage()) C->Clear();
+			ShownGame = FTideBoard::Games;
+		}
+		else
+		{
+			if (ShownGame != FTideBoard::Games || !C->Stage()) { ShownGame = FTideBoard::Games; ShownTime = B->Game.Time; C->Clear(); C->Setup(&B->Game, Tide::Cm, [this](Tide::Point P) { return Tide::Place(P, Height(P)); }); }
+			// After the last hit the game stands still, but whoever flies through the air has to land.
+			C->Show(B->Game.Finished() && B->Ended < 0 ? FMath::Min(Dt, .1f) : B->Game.Time - ShownTime);
+			ShownTime = B->Game.Time;
+			const Tide::Point At = B->Aimed();
+			const bool bShows = B->Tool >= 0 && !B->Game.Finished() && At.X >= 64 && At.X < 1430 && At.Y > 116 && At.Y < 969;
+			C->Ghost(bShows ? B->Tool : -1, At, bShows && B->Game.Ground(At) == Tide::Site::Clear);
+		}
 	}
 #endif
 #if TIDE_LAND
