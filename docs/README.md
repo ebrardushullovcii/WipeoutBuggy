@@ -17,6 +17,7 @@
 | [play-log.md](play-log.md) | The F3 key for problems, the record of every round you play, and how agents read both |
 | [release.md](release.md) | Releasing on Steam and the App Store: how the copy for Steam is made, whose rights are in the game, and drafts of both store pages, the privacy policy and the list of pictures and trailers |
 | [for-friends.md](for-friends.md) | The zip for friends: how to make it, licenses and what is unclear about them, and what the PC checks |
+| [music-rights.md](music-rights.md) | Where every piece of music in the main game comes from, whether it may be sold, and what to do before the sale |
 | [studio-tools.md](studio-tools.md) | Which studio tools we have, and which are ideas for later |
 | [cloud-guide.md](cloud-guide.md) | Who works on which computer, how work gets handed over, rules for models, Blender in the cloud |
 

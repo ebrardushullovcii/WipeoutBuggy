@@ -168,6 +168,20 @@ TRACKS = [
     _t("music_win", "All waves cleared.", False, "160, G major", "Then beach_loop, or music_build after 2 s"),
     _t("music_lose", "Tank burst or buggy wrecked.", False, "100, E minor", "After tank_burst or car_wrecked, see there"),
 ]
+# The game's own songs, made with own_songs.py: the piece each one plays instead of, whose it is, what it is, and its key.
+OWN = {"battle": ("The coast's own song", "a surf band with twanging guitars", "E minor"), "battle_b": ("The coast's second own song", "a twist at a beach party, with a saxophone", "G major"),
+       "redwater": ("Redwater's own song", "a western with a trumpet and a whistler", "E minor, with an F natural"), "redwater_b": ("Redwater's second own song", "outlaws in the desert, with a muted trumpet", "E minor, with an F natural"),
+       "dam": ("The giant dam's own song", "a big band after a spy", "E minor"), "dam_b": ("The giant dam's second own song", "a court orchestra that owns a drum kit", "E minor"),
+       "ship": ("The cruise ship's own song", "a calypso with steel drums", "G major"), "ship_b": ("The cruise ship's second own song", "a mambo in the ballroom", "E minor"),
+       "corn": ("The corn field's own song", "a barn dance with banjo and fiddle", "G major"), "corn_b": ("The corn field's second own song", "a stomp with a harmonica", "E minor"),
+       "airport": ("The airport's own song", "a bossa nova in the lounge", "G major"), "airport_b": ("The airport's second own song", "a samba for everybody who's late", "E minor"),
+       "ski": ("The ski valley's own song", "a polka with an accordion", "G major"), "ski_b": ("The ski valley's second own song", "a gallop with sleigh bells", "E minor"),
+       "moon_b": ("The moon's second own song", "a disco without much gravity", "E minor")}
+for _w, (_n, _what, _key) in OWN.items():
+    for _k, _text in (("1_groove", f"layer 1: {_what}. Bass and the first drums."), ("2_drive", "layer 2: the full drums and the chords."), ("3_tune", "layer 3: the tune."),
+                      ("4_wild", "layer 4: faster parts, for the wildest part."), ("5_boss", "extra layer while a boss is there: low brass and big drums.")):
+        TRACKS.append(_t(f"music_{_w}_own_{_k}", f"{_n}, {_text}", True, f"160, {_key}", (f"Made with own_songs.py, with recorded instruments. Plays instead of music_{_w}_new_1_groove and music_{_w}_1_groove" if _k == "1_groove" else f"Like music_battle_{_k}")))
+TRACKS.append(_t("music_title_own", "The game's own song for the title screen, the garage and picking a map: a whistler, a ukulele and a guitar.", True, "128, G major", "Made with own_songs.py, with recorded instruments. 32 bars. Plays instead of music_title_new and music_title"))
 LAYERS = {"battle": ["music_battle_1_groove", "music_battle_2_drive", "music_battle_3_tune", "music_battle_4_wild", "music_battle_5_boss"],
           "redwater": [f"music_redwater_{k}" for k in ("1_groove", "2_drive", "3_tune", "4_wild", "5_boss")],
           "dam": [f"music_dam_{k}" for k in ("1_groove", "2_drive", "3_tune", "4_wild", "5_boss")]}

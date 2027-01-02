@@ -866,16 +866,17 @@ void SMenuScreens::Credits(FPainter& P)
 	P.Plate(EPlate::Rivets, At, Size);
 	P.Text(TEXT("Credits"), At + FVector2f(56, 34), EFont::Sign, 66, Mustard);
 	const TPair<const TCHAR*, const TCHAR*> Rows[] = { { TEXT("Game"), TEXT("Ebrar, with the help of AI tools. Some of the songs were generated with Google Flow Music.") }, { TEXT("Lettering"), TEXT("Bowlby One by Vernon Adams, SIL Open Font License") }, { TEXT("Text"), TEXT("Barlow by Jeremy Tribby, SIL Open Font License") },
+		{ TEXT("Instruments"), TEXT("MuseScore_General by S. Christian Collins, Frank Wen, Michael Cowgill and others, MIT License") },
 		// Epic asks for these two sentences word for word. The licenses themselves lie in the folder that Game/Tools/make_zip.py makes.
 		{ TEXT("Engine"), TEXT("Wipeout Buggy uses Unreal\u00AE Engine. Unreal\u00AE is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere. Unreal\u00AE Engine, Copyright 1998 \u2013 2027, Epic Games, Inc. All rights reserved.") },
 		{ TEXT("All licenses"), TEXT("In the folder \"Licenses\", next to the game.") }, { TEXT("Special thanks"), TEXT("A rubber duck, for holding on.") } };
-	float Y = At.Y + 140;
+	float Y = At.Y + 132;
 	const bool bPhone = FPhoneHeat::On() || Fingers::Has();
 	for (const auto& R : Rows)
 	{
 		if (bPhone && FCString::Strcmp(R.Key, TEXT("All licenses")) == 0) continue; // no loose Licenses folder on iPhone yet
 		P.Text(R.Key, { At.X + 56, Y }, EFont::ExtraBold, 29, Mustard);
-		Y += P.Wrapped(R.Value, { At.X + 382, Y }, 742, EFont::Bold, 29, Cream, 1.2f) + 16;
+		Y += P.Wrapped(R.Value, { At.X + 382, Y }, 742, EFont::Bold, 29, Cream, 1.2f) + 12;
 	}
 	Button(P, "CloseCredits", EPlate::Cream, { At.X + 56, At.Y + Size.Y - 118 }, { 230, 76 }, TEXT("Back"), 32, [this] { bCredits = false; Spots.ForgetButtons(); Spots.Focus("Credits"); Sound(TEXT("ui_back"), 2); }, &KeyBack, false, true);
 }
