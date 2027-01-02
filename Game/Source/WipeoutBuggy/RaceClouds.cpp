@@ -13,7 +13,7 @@
 namespace RaceCloudFacts
 {
 	/** In cm: how far beyond the track they still are, how near they come to it, and how far apart they stay. */
-	constexpr double Beyond = 260000., Near = 60000., Apart = 42000.;
+	constexpr double Beyond = 320000., Near = 60000., Apart = 30000.;
 	/** They never stand higher over the road ahead than this, as height by distance. Above it are the signs of the race. */
 	constexpr double Highest = 0.2;
 	static TWeakObjectPtr<AActor> Holder;
@@ -83,8 +83,8 @@ void FRaceClouds::Show(UWorld* World)
 	{
 		const FVector2D At(Dice.FRandRange(All.Min.X, All.Max.X), Dice.FRandRange(All.Min.Y, All.Max.Y));
 		// Many small ones and a few big ones, wide or round, low or high
-		const double Big = FMath::Square(Dice.FRand()), Wide = FMath::Lerp(22000., 85000., Big), Flat = Dice.FRandRange(.65f, 1.1f);
-		const double Over = Ground + Dice.FRandRange(14000.f, 42000.f) + Wide * .1;
+		const double Big = FMath::Square(Dice.FRand()), Wide = FMath::Lerp(40000., 150000., Big), Flat = Dice.FRandRange(1.f, 1.7f);
+		const double Over = Ground + Dice.FRandRange(16000.f, 52000.f) + Wide * .1;
 		const int32 Kind = Dice.RandRange(0, 2);
 		const float Turn = Dice.FRandRange(0.f, 360.f);
 		if (Taken.ContainsByPredicate([&](const FCloud& T) { return FVector2D::Distance(T.At, At) < Apart + (T.Wide + Wide) * .5; })) continue;
