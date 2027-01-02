@@ -397,8 +397,7 @@ namespace
 				"Workshop: Slushie Machine keeps Ice Mate Far/Fast gains (Far=" + std::to_string(G.Towers[0].Far)
 				+ ", Fast=" + std::to_string(G.Towers[0].Fast) + ")");
 			G.Send(); // it only starts when there is somebody to hit
-			for (int I = 0; I < 600 && G.Pack.empty(); ++I) G.Advance(1 / 60.f);
-			G.Use(0, 0);
+			for (int I = 0; I < 600 && !G.Use(0, 0); ++I) G.Advance(.05f);
 			const float ExpectedReady = Rungs[Ice][0][5].Cool * .65f;
 			Want(std::fabs(G.Towers[0].Ready - ExpectedReady) < 0.05f,
 				"Workshop: Slushie Machine keeps Ice Mate Ready cooldown reduction (Ready=" + std::to_string(G.Towers[0].Ready)

@@ -103,7 +103,7 @@ void ARaceDirector::EndSetup()
 
 	const bool bBeat = bWon && Setup.Rivals > 0;
 	const FPay Paid = Mine->FinishRace(Course2, bBeat, StyleHits, bNewBest && !bTrial ? Record : NAME_None, BestTime, Setup.IsPlain());
-	if (bHome) FTrophyWatch::RaceEnded(Course2, Me.Car ? Me.Car->Model().Name : NAME_None, bBeat, Setup.Rivals > 0 && Place == Racers.Num(), StyleHits, Me.Time, bNewBest && !bTrial);
+	if (bHome) FTrophyWatch::RaceEnded(Course2, Me.Car ? Me.Car->Model().Name : NAME_None, bBeat, Setup.Rivals > 1 && Place == Racers.Num(), StyleHits, Me.Time, bNewBest && !bTrial);
 	else { FTrophies::Get().Look(); FTrophies::Get().Keep(); FTrophies::Get().Spoil(false); }
 	const auto Pay = [](const TCHAR* Name) { return FMath::RoundToInt(FGameData::Get().Table("garage_points").Get(Name).Num("Points")); };
 	if (Paid.bFirstWin) Line(TEXT("First win here"), Pay(TEXT("RaceFirstWin")));
