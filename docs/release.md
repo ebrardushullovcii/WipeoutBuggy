@@ -23,6 +23,8 @@ python make_store.py --build ..\PackagedNew
 
 That makes `Game\ForStore`: the folder `content` and two files for Steam's upload tool, `app_build.vdf` and `depot_build.vdf`. It uploads nothing and signs in nowhere. `python test_make_store.py` tests it with a pretend build.
 
+**It makes nothing while Flow Music is still inside,** not even with `--anyway`. `Game/Tools/check_songs.py` looks for the songs' names in the lists of the packed files and in the program, for the F1 switch between both sets of songs, and for the credit. `python check_songs.py` without a folder looks through the project instead, before anybody builds. An upload from `build-ios.sh` is for TestFlight only. Whoever takes that limit out gets the same check.
+
 - **Saves of its own.** A file `WipeoutBuggy.store` beside the inner program and `for_store` in the version stamp tell the game that it came from the store. It then saves in `%LOCALAPPDATA%\WipeoutBuggyStore\Saved`, apart from the desktop's and the friends' saves. Steam's cloud looks in that folder, so **change `FSafeFile::ProfileName()` only together with the cloud's path on Steamworks.**
 - **F1 and F2 are off** like in the friends' copy, and `-F1` brings them back. F3 works and puts a zip on the desktop.
 - **The number of the game on Steam** is `SteamAppId` under `[Stores]` in `Game/Config/DefaultGame.ini`. The depot gets the number after it. Without one the folder is still made, to try it here.
