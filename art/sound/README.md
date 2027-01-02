@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-1349 effects in 4420 files and 243 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
+1351 effects in 4422 files and 253 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -156,7 +156,7 @@ Both modes have songs of their own, **all made with code and none with Flow Musi
 | `music_tide_b_…` | The bucket brigade: ska with two trombones | Every fourth wave from the third |
 | `music_tide_king_…` | The king dances: a tango with castanets | Waves with the king |
 | `music_tide_build`, `_win`, `_lose` | Marimba and a hammer in no hurry, and two endings | Between waves, at the end |
-| `music_trip_coast_…` and eight more | Each land's own song, with one musician too many | The first song in a land |
+| `music_trip_coast_…` and ten more | Each land's own song, with one musician too many | The first song in a land |
 | `music_trip_…` | Windows down: road rock with a bottle neck guitar | In turn with the land's song |
 | `music_trip_b_…` | The night shift: disco on a surf board | The same |
 | `music_trip_last_…` | The last exit: half as fast, twice as heavy | The last boss |
@@ -2196,6 +2196,8 @@ The speeds and distances are proposals.
 | `place_ski_loop` | The ski valley: thin cold wind, a chairlift that ticks over its pylons, cowbells far below. | 1 | yes | 60.0 s | -38 | 1 | - | - | Instead of beach_loop on the ski valley and in Black Run, with the same rules |
 | `place_moon_loop` | Moon Beach: the big quiet, somebody breathing in a goldfish bowl, a radio that beeps, and cheese that settles. | 1 | yes | 60.0 s | -38 | 1 | - | - | Instead of beach_loop on the moon, with the same rules |
 | `place_park_loop` | Lunatic Park: a carousel organ that never stops, a roller coaster with people on it, a shooting gallery, and a generator behind a tent. | 1 | yes | 60.0 s | -38 | 1 | - | - | Instead of beach_loop on Lunatic Park, with the same rules |
+| `place_city_loop` | Rush Hour: engines that have been idling since 1987, horns two streets away, a crossing that ticks for the blind, a saxophone in a window, and pigeons. | 1 | yes | 60.0 s | -38 | 1 | - | - | Instead of beach_loop on Rush Hour, with the same rules |
+| `place_nap_loop` | The Big Nap: a whole country breathes in and out, a clock that isn't in a hurry, somebody far away turns over, and once in a while a musical box loses its place. | 1 | yes | 60.0 s | -39 | 1 | - | - | Instead of beach_loop on The Big Nap, with the same rules |
 
 ## Music
 
@@ -2431,6 +2433,16 @@ The speeds and distances are proposals.
 | `music_trip_park_3_tune` | Road Trip's song for Lunatic Park, layer 3: the tune on a carousel organ, an accordion in the bridge. | yes | 72.0 s | -23.5 | 160, E minor | Same rules as music_battle_3_tune |
 | `music_trip_park_4_wild` | Road Trip's song for Lunatic Park, layer 4: a glockenspiel, a marimba and an organ. | yes | 72.0 s | -25.5 | 160, E minor | Same rules as music_battle_4_wild |
 | `music_trip_park_5_boss` | Road Trip's song for Lunatic Park, extra layer while a boss is there: trombones, a tuba, a choir and a pinball bell. | yes | 72.0 s | -24.0 | 160, E minor | Same rules as music_battle_5_boss |
+| `music_trip_city_1_groove` | Road Trip's song for Rush Hour, layer 1: a walking double bass, an electric piano, the indicator, and two drivers with a difference of opinion. | yes | 72.0 s | -25.0 | 160, E minor | Same rules as music_battle_1_groove |
+| `music_trip_city_2_drive` | Road Trip's song for Rush Hour, layer 2: a ride cymbal, trumpets with a hat on, a guitar and a few claps. | yes | 72.0 s | -23.0 | 160, E minor | Same rules as music_battle_2_drive |
+| `music_trip_city_3_tune` | Road Trip's song for Rush Hour, layer 3: the tune on a saxophone and a muted trumpet, a vibraphone in the bridge. | yes | 72.0 s | -23.5 | 160, E minor | Same rules as music_battle_3_tune |
+| `music_trip_city_4_wild` | Road Trip's song for Rush Hour, layer 4: a vibraphone, brass and a cowbell. | yes | 72.0 s | -25.5 | 160, E minor | Same rules as music_battle_4_wild |
+| `music_trip_city_5_boss` | Road Trip's song for Rush Hour, extra layer while a boss is there: trombones, a tuba, a lorry's horn and a policeman's whistle. | yes | 72.0 s | -24.0 | 160, E minor | Same rules as music_battle_5_boss |
+| `music_trip_nap_1_groove` | Road Trip's song for The Big Nap, layer 1: a double bass, a nylon guitar, a musical box, and somebody who snores in time. | yes | 72.0 s | -25.0 | 160, G major | Same rules as music_battle_1_groove |
+| `music_trip_nap_2_drive` | Road Trip's song for The Big Nap, layer 2: drums, a guitar, pillows and a choir that is half asleep. | yes | 72.0 s | -23.0 | 160, G major | Same rules as music_battle_2_drive |
+| `music_trip_nap_3_tune` | Road Trip's song for The Big Nap, layer 3: the lullaby on a musical box, a flute, a fiddle in the bridge. | yes | 72.0 s | -23.5 | 160, G major | Same rules as music_battle_3_tune |
+| `music_trip_nap_4_wild` | Road Trip's song for The Big Nap, layer 4: a glockenspiel, a marimba and an accordion. | yes | 72.0 s | -25.5 | 160, G major | Same rules as music_battle_4_wild |
+| `music_trip_nap_5_boss` | Road Trip's song for The Big Nap, extra layer while a boss is there: trombones, a tuba, and the elastic of a very large sock. | yes | 72.0 s | -24.0 | 160, G major | Same rules as music_battle_5_boss |
 | `music_tide_build` | Tower Defense, between the waves: marimba, electric piano and a hammer in no hurry. | yes | 72.0 s | -25.0 | 80, G major | 24 slow bars, like music_build |
 | `music_trip_garage` | Road Trip, the garage: a lazy funk from a radio, and somebody under the car. | yes | 72.0 s | -25.0 | 80, E minor | 24 slow bars, like music_build |
 | `music_tide_win` | Tower Defense, all waves cleared. | no | 8.1 s | -17.0 | 160, G major | Instead of music_win |
