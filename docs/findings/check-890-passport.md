@@ -15,14 +15,14 @@
 | 6 | Cloud sync ignores mode/trophy updates for `bAny` and drops TD sync when `FTideBoard::Live` is open | **CONFIRMED** (Parts 1–2) / **WRONG** (Part 3) | Medium |
 | 7 | `FTrophyWatch::Watch` runs during Road Trip, cross-contaminating Wipeout achievements | **WRONG** | None |
 | 8 | Passport Victory Shows (`AGiftShow`) never play when winning Survival (`ARoadTrip`) | **CONFIRMED** | High |
-| 9 | Survival Barefoot switch, Ladder double-counting, Daily medals, F1 price multiplier | *Pending* | — |
-| 10 | `Footprints` total under-counted after cloud sync across devices | *Pending* | — |
-| 11 | Selecting an owned horn plays both old and new horn at once | *Pending* | — |
-| 12 | `HornBoo` uses `Ghost_Boo` (wrong case) and `FName` case-aliasing | *Pending* | — |
-| 13 | `UTrophyDesk` leaks `STrophySign` viewport widget on every toast | *Pending* | — |
-| 14 | Cloud sync overwrites in-progress Barefoot Race Cup `shoes` flag and lowers `count.trophies` | *Pending* | — |
-| 15 | Victory Show particles freeze mid-air when show ends without worn Roof gift | *Pending* | — |
-| 16 | `RoundOfWeek::Ended` records `WeekWave` when spoiled & loses credit across midnight | *Pending* | — |
+| 9 | Survival Barefoot switch, Ladder double-counting, Daily medals, F1 price multiplier | **CONFIRMED** | High |
+| 10 | `Footprints` total under-counted after cloud sync across devices | **CONFIRMED** | High |
+| 11 | Selecting an owned horn plays both old and new horn at once | **CONFIRMED** | Medium |
+| 12 | `HornBoo` uses `Ghost_Boo` (wrong case) and `FName` case-aliasing | **CONFIRMED** | Medium |
+| 13 | `UTrophyDesk` leaks `STrophySign` viewport widget on every toast | **CONFIRMED** | Medium |
+| 14 | Cloud sync overwrites in-progress Barefoot Race Cup `shoes` flag and lowers `count.trophies` | **CONFIRMED** | Medium |
+| 15 | Victory Show particles freeze mid-air when show ends without worn Roof gift | **CONFIRMED** | Medium |
+| 16 | `RoundOfWeek::Ended` records `WeekWave` when spoiled & loses credit across midnight | **WRONG** (Part 1) / **CONFIRMED** (Part 2) | Low |
 | 17 | `Passport::Watch` banks previous idle `Waiting` time & `ModesPlayed` backfill | *Pending* | — |
 | 18 | `FTrophies::ProfileSaved` can overwrite better cloud leaderboard score when `bFirst` | *Pending* | — |
 | 19 | Apple Game Center `Ask()` omits own rank > 10 & never refreshes `bCloud` on account change | *Pending* | — |
@@ -108,3 +108,63 @@
 - **Suggested fix audit:** **Two flaws:**
   1. The diff includes fabricated context line `#include "CarEffects.h"` (`GiftShow.cpp:1-15` has `#include "CarModels.h"`, not `CarEffects.h`).
   2. Checking `Trip->bWonTrip` causes a **regression on Survival Endless resume**: `TripSave.cpp:279` restores `R.bWonTrip = true` when loading a saved Endless trip, so `HasWon()` will be `true` on frame 1 of a resumed Endless session and replay the Victory Show on every resume. Checking `Trip->bAtFinish` (which is `true` only on the finish celebration, cleared when continuing into Endless) avoids replaying on Endless resume (and lap wins in `TripLaps.cpp:806` can either also set `bAtFinish` or use a transient flag).
+
+---
+
+## Detailed Verdicts (Finds 9–16)
+
+### 9. Survival Barefoot requires the switch AND Survival cloud sync double-counts Ladder totals / drops Daily medals / uses F1 price multiplier
+- **Verdict:** **CONFIRMED (all 3 sub-claims)** — **Real severity: High.**
+- **Why:**
+  1. **Barefoot without switch (`Game/Source/WipeoutBuggy/TripDares.cpp:328`):** `Barefoot::Win("Survival", Trip.Journey.Route.Name)` is only called inside `else if (Mine == Bare)` and nowhere else in `Trip*.cpp`. A fresh Survival player with nothing bought/earned who wins Medium or Hard without toggling Barefoot gets no footprint — contradicting `Barefoot.h:10` and Wipeout (`Trophies.cpp:551`), Tower Defense (`TideBoard.cpp:86`), and Races (`RaceClub.cpp:273`).
+  2. **Ladder double-counting & dropped Daily/Weekly medals (`ModeTrophies.cpp:313`, `TripLadders.cpp:224-229, 241, 324`, `TripBook.cpp:422-425`, `TripDaily.cpp:276`):** `MergeBook()` only merges `Notes` keys matching `N.StartsWith(TEXT("Ladder.")) || bEmpty`. The baseline keys written by `TripLadders::End()` (`LadderSteps`, `LadderFullCars`, `LadderFullDrivers`, `LadderRules` — note `LadderRule.*` named by the review does not exist) lack the dot prefix, so on a non-empty Device B they stay at `0` after `Ladder.<Car>`/`Ladder.<Driver>` sync from Device A. On Device B's next trip, `TripLadders::Count()` computes `Delta = S - Base` and records it via `Meta.Best(...)`, which `FTripBook::Finish()` (`TripBook.cpp:425`) adds into `Totals["Ranks"]` (`FullCars`, `FullDrivers`, `CarRules`) — and `MergeBook()` (`ModeTrophies.cpp:130, 268, 336`) sums `Totals.*` across `Cloud.Shares`, double-counting Device A's ladder steps. Meanwhile `TripDaily.cpp:276` stores medals in `Notes` keys `Day@*`, `Week@*`, and `Mix@*`, which are also dropped on non-empty sync.
+  3. **F1 price multiplier in cloud money math (`ModeTrophies.cpp:124`):** `Spent(B)` multiplies `R.Num("Price") * TripSettings::Prices` using the live F1 setting instead of base prices, corrupting `Earned = Money + Spent(B)` whenever `TripSettings::Prices != 1.f`.
+- **Shortest trigger:** (1) Fresh Survival save -> win CoastRoad on Medium with Barefoot off -> no footprint. (2) Earn ladder steps on Device A, sync to non-empty Device B, finish 1 trip on B -> `Totals["Ranks"]` double-counts A's steps. (3) Win a Daily/Weekly medal on A, sync to non-empty B -> `Day@*`/`Week@*` missing on B.
+- **Suggested fix audit:** No diff was provided. Note that for Sub-claim 2, merging `LadderSteps`/`LadderFullCars`/`LadderFullDrivers`/`LadderRules` (or recomputing them from `Ladder.*` after `MergeBook` so Device B never counts synced steps as newly earned) AND merging `Day@*`, `Week@*`, `Mix@*` via `Most` is needed.
+
+### 10. `Footprints` total is under-counted after cloud sync across devices
+- **Verdict:** **CONFIRMED** — **Real severity: High.**
+- **Why:** `Barefoot::Win()` (`Game/Source/WipeoutBuggy/Barefoot.cpp:22-23`) stores each footprint under `Bests["Foot_<Mode>_<Place>"] = 1.` and caches the sum in `Bests["Footprints"] = Count()`. `FTrophies::TakeIn()` (`Game/Source/WipeoutBuggy/Trophies.cpp:284`) merges `Bests` with `max(Mine, Theirs)`. If Device A earns 5 footprints and Device B earns 5 different footprints, both end up with 10 `Foot_*` keys (`Barefoot::Count() == 10`) while `Bests["Footprints"]` stays `5`.
+- **Shortest trigger:** Earn barefoot footprints on disjoint places on Device A and Device B, then sync via `FTrophies::TakeIn()`.
+- **Suggested fix audit:** **Works cleanly.** `FTrophies::BestsLike(TEXT("Foot_"))` exists at `Trophies.cpp:321`, compiles as written, and brings `Bests["Footprints"]` up to the true union count on every merge. (Computing `Footprints` dynamically from `BestsLike(TEXT("Foot_"))` in `Now()` / `Ask()` would be even more resilient.)
+
+### 11. Selecting any owned horn in Passport plays BOTH the old horn and the new horn at the same time
+- **Verdict:** **CONFIRMED** — **Real severity: Medium.**
+- **Why:** In `SMenuScreens::GiftShelf()` (`Game/Source/WipeoutBuggy/MenuPassport.cpp:255-260`), clicking an owned horn (`bHas == true`) calls `PassportGifts::Honk(World(), nullptr)` on line 256 (playing the **previously worn** horn and incrementing `Honks` at `PassportGifts.cpp:126`), equips the new horn on line 258, and calls `PassportGifts::Honk(World())` again on line 259 (playing the **newly equipped** horn simultaneously and incrementing `Honks` a second time).
+- **Shortest trigger:** Open Passport -> Horns, click any owned horn or "The usual horn". Two horn sounds overlap and `Honks` increases by 2.
+- **Suggested fix audit:** **Works cleanly.** Matches lines 253–260, compiles, previews unowned horns once without counting `Honks`, and plays owned horns once after equipping.
+
+### 12. `HornBoo` uses `Ghost_Boo` (wrong case) and `FName` case-aliasing breaks case-sensitive sound loading
+- **Verdict:** **CONFIRMED** — **Real severity: Medium.**
+- **Why:** Every sound file (`art/sound/effects/ghost_boo_01.wav`..`ghost_boo_07.wav`) and all other code sound references (`WeaponGhostCars.cpp:326, 347`, `TideSound.cpp:39-40`) use lowercase `ghost_boo`, and every other horn row in `data/passport_gifts.csv` (`lines 22-33`) is all-lowercase. Only `HornBoo` (`data/passport_gifts.csv:27`) has `Piece = Ghost_Boo` (the animation clip name from `WeaponGhostCars.cpp:394`). Because `FPassportGift::Piece` is an `FName`, Unreal's case-preserving global `FName` table returns `"Ghost_Boo"` even if the CSV alone is fixed whenever `"Ghost_Boo"` is interned first; `PassportGifts.cpp:129, 135` then requests `/Game/Art/Sound/Ghost_Boo_01.Ghost_Boo_01`, failing on case-sensitive filesystems/paks (Linux/iOS).
+- **Shortest trigger:** Preview or honk `HornBoo` in a case-sensitive cooked build (Linux/iOS).
+- **Suggested fix audit:** **Works cleanly.** Lowercasing `Base` in `PassportGifts.cpp:129` plus lowercasing `ghost_boo` in `data/passport_gifts.csv:27` breaks no other horn (all other horn `Piece` values are already lowercase).
+
+### 13. `UTrophyDesk` leaks an `STrophySign` viewport widget on every toast and stacks duplicates
+- **Verdict:** **CONFIRMED** — **Real severity: Medium.**
+- **Why:** `UTrophyDesk::Hang()` (`Game/Source/WipeoutBuggy/TrophyDesk.cpp:85`) attaches `Board` to `View` at Z-order `12` (not `950` as stated in the review). When the toast expires at `TrophyDesk.cpp:97`, `Sign = FSign(); Board.Reset(); HungIn.Reset();` releases `UTrophyDesk`'s pointer without calling `View->RemoveViewportWidgetContent(Board.ToSharedRef())`. Because the viewport holds its own `TSharedRef`, old `STrophySign` widgets remain attached until level travel, and subsequent toasts on the same level stack new widgets because `Board` is null when `Hang()` checks `if (Board)` at line 83.
+- **Shortest trigger:** Trigger two or more achievement/gift toasts on the same level (e.g., F1 `Show` twice) and wait `SignStays` (5 s) between them.
+- **Suggested fix audit:** **Will NOT compile (fabricated context and type error).**
+  1. Invents nonexistent member `ShownFor` (real code uses `Sign.Age` at `TrophyDesk.cpp:97`).
+  2. Writes `if (UGameViewportClient* View = HungIn.Get())` — **compile error**, because `HungIn` (`Game/Source/WipeoutBuggy/TrophyDesk.h:51`) is `TWeakObjectPtr<UWorld>`, not `TWeakObjectPtr<UGameViewportClient>`. It must do `if (UWorld* World = HungIn.Get()) if (UGameViewportClient* View = World->GetGameViewport()) if (Board) View->RemoveViewportWidgetContent(Board.ToSharedRef());` (and `Deinitialize()` at lines 65–73 should also remove `Board` if still mounted).
+
+### 14. Cloud sync overwrites an in-progress Barefoot Race Cup's `shoes` flag and can lower `count.trophies`
+- **Verdict:** **CONFIRMED (both parts)** — **Real severity: Medium.**
+- **Why:**
+  1. `FRaceClub::BeginCup()` (`Game/Source/WipeoutBuggy/RaceClub.cpp:210`) resets `marks.shoes = 0`, `Settle()` (`RaceClub.cpp:349`) sets `marks.shoes = 1` if `bShoes`, and `TakePrize()` (`RaceClub.cpp:273`) awards a Races Barefoot footprint only when `!Mark(P, TEXT("shoes"))` (and never clears `shoes` after finishing a cup). `MergeClub()` (`Game/Source/WipeoutBuggy/CloudSaves.cpp:137`) merges every key in `raceClub.marks` except `count.*`, `daily.place`, and `daily.time` via `Most()`. Thus any Device A with `marks.shoes = 1` (even from an already-finished upgraded cup) overwrites Device B's in-progress Barefoot cup `shoes = 0` to `1` on sync, silently denying the footprint.
+  2. `FRaceClub::TakePrize()` (`RaceClub.cpp:271`) increments `count.trophies` whenever `Out.Trophy > Had` (so Bronze -> Silver -> Gold increments it 3 times for one cup/class), whereas `FCloudSaves::Merge()` (`CloudSaves.cpp:270-272`) overwrites `count.trophies` with the count of unique `cup.* > 0` keys, reducing `count.trophies` on sync after any tier upgrade.
+- **Shortest trigger:** (1) Drive an upgraded cup on Device A (`marks.shoes = 1`), start a Barefoot cup on Device B (`marks.shoes = 0`), sync before finishing the cup on B. (2) Upgrade a cup from Bronze to Silver (`count.trophies == 2`), then merge any cloud letter -> `count.trophies` drops to `1`.
+- **Suggested fix audit:** Excluding `"shoes"` from `MergeClub` (or storing `shoes` inside `raceClub.cup`, which is already device-local) fixes Part 1 cleanly. No fix is suggested for Part 2; Part 2 needs `TakePrize()` and `CloudSaves::Merge()` to agree on whether `count.trophies` counts unique cups (`Had == 0`) or tier upgrades.
+
+### 15. Victory Show particles freeze mid-air when the show ends without a worn Roof gift
+- **Verdict:** **CONFIRMED** — **Real severity: Medium.**
+- **Why:** `ShowSeconds` is `9.f` (`Game/Source/WipeoutBuggy/GiftShow.h:39`, not `8 s` as the review writes). When `Age > ShowSeconds`, `DrawShow()` (`Game/Source/WipeoutBuggy/GiftShow.cpp:158`) sets `Age = -1.f`. On the next frame, `Tick()` (`GiftShow.cpp:96`) executes `if (!Up && Age < 0.f && Worn.IsNone()) return;` before `if (Fx) { Fx->Advance(Dt); Fx->Draw(); }` at line 103. Without a worn Roof gift, `Fx` stops advancing while particles from the last beat are still alive, leaving them frozen mid-air. *(Also missed by the review on line 92: clicking "Play again" during a 3D-model Victory Show without a Roof gift sets `Age = -1.f` before line 96 returns, skipping `Plays.Begin(); Plays.End();` at lines 98–102 and leaving the 3D celebration models frozen in the world for the entire next round! See Missed #5 below.)*
+- **Shortest trigger:** Unequip any Roof gift, equip `ShowConfetti`/`ShowFireworks`/`ShowFountains`, win a round or race, and wait 9 seconds.
+- **Suggested fix audit:** Advancing `Fx` until its particles expire (or resetting `Fx` on `Play again`) fixes the particle freeze, and running one final `Plays.Begin(); Plays.End();` flush when `Age` drops below `0` is also needed to clear 3D show props on `Play again`.
+
+### 16. `RoundOfWeek::Ended` records `WeekWave` even when F1-spoiled, and loses credit across Sunday→Monday midnight
+- **Verdict:** **WRONG (Part 1) / CONFIRMED (Part 2)** — **Real severity: Low.**
+- **Part 1 — WRONG (`Game/Source/WipeoutBuggy/RoundOfWeek.cpp:52-53`, `Game/Source/WipeoutBuggy/Trophies.cpp:307-312`):** The review claims line 52 (`Mine.Best("WeekWave", ...)`) records `WeekWave` when F1-spoiled because `if (... || Mine.IsSpoiled()) return;` is on line 53. **The review missed `FTrophies::Best()` (`Trophies.cpp:309`):** `if (bSpoiled || !(Value > Bests.FindRef(Stat))) return;` — `Mine.Best()` already rejects all writes when `bSpoiled` is true. Spoiled rounds do **not** record `WeekWave`.
+- **Part 2 — CONFIRMED (`RoundOfWeek.cpp:35-42, 50`):** `RoundOfWeek::Is(Round)` compares `Round.GetSetup()` against `Pick()` for the *current* week at round end. Starting Sunday 23:50 and finishing Monday 00:05 makes `Is(Round)` compare against Monday's new week and return `false`, losing `WeekWave`, `WeekWon`, `WeeksWon`, and `Passport::DayDone("Wipeout")`.
+- **Shortest trigger (Part 2):** Start Round of the Week before Monday 00:00 UTC and finish after 00:00 UTC.
+- **Suggested fix audit:** Moving `if (Mine.IsSpoiled()) return;` above line 52 is unnecessary (already guarded by `FTrophies::Best()`). Tagging `FRoundSetup` with the starting week fixes Part 2, **provided** `Ended()` also writes `WeekWave` and `WeekWon` using that saved starting week — otherwise finishing Sunday's round on Monday would mark Monday's new week as already won.
