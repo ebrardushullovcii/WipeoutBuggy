@@ -39,6 +39,7 @@ void FTripPages::Tick(ARoadTrip& Trip, double InNow)
 		if (Is && Is < 4) { Asked = FAsk(); Spots.Focus("First"); }
 	}
 	Deck.Watch(Trip, Now);
+	ShowModel(Trip);
 	// Behind a wreck the world goes soft, like in a round. The cards look after their own blur.
 	if (Trip.Car() && !(Trip.Loot() && Trip.Loot()->IsPicking())) if (const float To = Is == 3 ? .8f * FMath::Clamp(float(Now - PageAt) / .5f, 0.f, 1.f) : 0.f; To != Soft) { Soft = To; Trip.Car()->SetBlur(Soft); }
 }

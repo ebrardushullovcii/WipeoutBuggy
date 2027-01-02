@@ -1,4 +1,5 @@
 #include "TripFilm.h"
+#include "TripSecondHalf.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
@@ -71,7 +72,8 @@ TSharedPtr<FTripFilm> FTripFilm::Begin(ARoadTrip& Trip)
 		FParse::Value(Line, TEXT("ShowsOf="), Film->PlacesOf);
 		Film->bLate = FParse::Param(Line, TEXT("ShowsLate"));
 		Film->bStill = FParse::Param(Line, TEXT("ShowsStill"));
-		Film->bBosses = FParse::Param(Line, TEXT("ShowsBosses"));
+		Film->bSecond = FParse::Param(Line, TEXT("ShowsSecond"));
+		Film->bBosses = Film->bSecond || FParse::Param(Line, TEXT("ShowsBosses"));
 		FTripTips::bOn = false;
 		TripSettings::ShowEvery = 0.f;
 		TripSettings::BossPeriod = 1e6f;
@@ -426,6 +428,15 @@ void FTripFilm::Acts(ARoadTrip& Trip, float Dt)
 			if (B.Acts.Num() && B.Acts[0].Num()) { const FName First = B.Acts[0][0]; B.Acts = { { First } }; }
 			Trip.CallBoss(B.Name);
 			break;
+		}
+		if (bSecond)
+		{
+			// Straight to what changes at half health.
+			if (Due(3.f)) FTripSecondHalf::TriggerNow(Trip);
+			for (const float Look : { 3.8f, 5.5f, 7.5f, 10.f, 13.f, 17.f }) if (Due(Look)) Shoot(FString::Printf(TEXT("g-second-%d"), FMath::RoundToInt(Look)));
+			if (UGameViewportClient* View = Trip.GetWorld()->GetGameViewport()) View->bDisableWorldRendering = !bSoon;
+			if (ActTime > 18.f) { ++Act; ActShots = 0; }
+			return;
 		}
 		for (const float Look : { 3.2f, 4.2f, 6.f }) if (Due(Look)) Shoot(FString::Printf(TEXT("e-boss-%d"), FMath::RoundToInt(Look)));
 		for (const FTripDanger& D : Foes.Dangers) if (D.Born > SeenDanger && !D.By.IsNone())

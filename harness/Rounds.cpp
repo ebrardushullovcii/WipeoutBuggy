@@ -35,6 +35,7 @@
 #include "Checksum.h"
 #include "Profile.h"
 #include "RaceDirector.h"
+#include "RaceClub.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundSave.h"
@@ -488,6 +489,7 @@ namespace
 		// ---- one step of a whole playthrough: the round starts from the player's save the way the menus start it, and is paid the way they pay it
 		bool bJourney = false, bPaidOut = false, bClosed = false; FJson Trip;
 		FChallenges Goals;
+		static FName RaceTo(FName Map) { for (const FRaceTrackRow& T : FRaceData::Get().Tracks) if (T.OpensMap == Map) return T.Name; return NAME_None; }
 		/** What the save says, for the step's report. */
 		static FJson Facts(const UProfile& Me)
 		{
@@ -497,7 +499,7 @@ namespace
 			{
 				const FName M(*R.Cells[0]); On->SetNumberField(M.ToString(), Me.StarsOn(M));
 				if (Me.Owns("Map", M)) Maps.Add(MakeShared<FJsonValueString>(M.ToString())); if (Me.CanUse("Map", M)) Usable.Add(MakeShared<FJsonValueString>(M.ToString()));
-				if (Me.IsRaceOpen(M)) Races.Add(MakeShared<FJsonValueString>(M.ToString()));
+				if (FRaceClub::IsCourseOpen(Me, RaceTo(M))) Races.Add(MakeShared<FJsonValueString>(M.ToString()));
 			}
 			for (const FName T : FGameData::Get().TowerOrder) if (Me.CanUse("Tower", T)) Towers.Add(MakeShared<FJsonValueString>(T.ToString()));
 			for (const FName T : Me.Loadout().Towers) Picked.Add(MakeShared<FJsonValueString>(T.ToString()));

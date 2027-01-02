@@ -38,7 +38,7 @@ public:
 private:
 	enum class EMood : uint8 { Circle, Land, Sit, Burst };
 	struct FPerch { FVector At; int32 Group = 0; bool bWater = false; int32 By = -1; bool bSways = false; };
-	struct FFlock { FVector Middle; float Radius = 2000.f, Turn = 1.f, Clock = 0.f; TArray<int32> Perches; };
+	struct FFlock { FVector Middle; float Radius = 2000.f, Turn = 1.f; double Clock = 0.0; TArray<int32> Perches; };
 	struct FBird
 	{
 		EMood Mood = EMood::Circle;
@@ -65,10 +65,10 @@ private:
 	TArray<float> FlyDataBuf, SitDataBuf;
 	TArray<TWeakObjectPtr<APawn>> CachedPawns;
 	TWeakObjectPtr<APawn> TickPrereqPawn;
-	float PawnRefreshAt = -10.f;
+	double PawnRefreshAt = -10.0;
 	FGroupState FlyState, SitState;
 	UPROPERTY() TObjectPtr<ASea> Sea;
-	float Time = 0.f;
+	double Time = 0.0;
 	float PhoneDt = 0.f;
 	FRandomStream Dice;
 };

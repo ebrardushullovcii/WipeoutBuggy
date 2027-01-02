@@ -15,6 +15,7 @@
 #include "RoundClock.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "RoundOfWeek.h"
 #include "RoundSave.h"
 #include "TankHats.h"
 
@@ -143,7 +144,7 @@ void SMenuScreens::Pause(FPainter& P)
 		}
 		Q.Title = TEXT("Start this round over?"); Q.Lose = Lose; Q.Keep = Stays; Q.Yes = TEXT("Start over"); Q.No = TEXT("Keep playing");
 		if (Round->Wave() > 0 && !Round->IsEndless() && !Round->FromMoment()) ExplainForfeit(Q);
-		Q.OnYes = [this] { LeaveRound(); StartRound(); };
+		Q.OnYes = [this] { const bool bWeek = RoundOfWeek::Is(*Round); LeaveRound(); if (bWeek) StartWeek(); else StartRound(); };
 		Ask(MoveTemp(Q));
 	});
 	if (bTutorial)
@@ -364,11 +365,9 @@ void SMenuScreens::ResultWon(FPainter& P)
 	const FGarageOffer Offer = Me().Cheapest(Pick.Car);
 	const int32 Can = Me().CanAfford(Pick.Car);
 	struct FCard { EPlate Kind; const TCHAR* Shot; FString Title, What, Go; FKeyName K; TFunction<void()> Act; };
-	// The next map that a race from here opens, and that isn't open yet
-	FName Onward;
-	for (const FDataRow& R : FGameData::Get().Table("unlocks").Rows)
-		if (const FName To = R.Name("Unlocks"); Onward.IsNone() && R.Name("Kind") == "Race" && R.Name("OpensWith") == Round->MapName() && FMenuHooks::Races(To) && Me().IsRaceOpen(To) && !Me().Owns("Map", To)) Onward = To;
-	const bool bRace = !Onward.IsNone();
+	// The map that this one has opened, until somebody wins there
+	const FName Onward = NextMap(Round->MapName());
+	const bool bNext = !Onward.IsNone();
 	const bool bReplay = !Harder || bHardest || (Pay.Stars & (1 << (I + 1)));
 	// One of these two begins from nothing and the other goes on, and both have to say so: towers that are gone without a word feel like a mistake.
 	const FString Goal = (bReplay
@@ -383,15 +382,18 @@ void SMenuScreens::ResultWon(FPainter& P)
 	const FCard Cards[2] = {
 		bShort
 			? FCard{ EPlate::Red, TEXT("late"), TEXT("Now play ") + MapInWords(Own.Map), bFirstWin ? FString::Printf(TEXT("%d waves on %s. Pick a map to change difficulty or swap towers."), OwnWaves, *OwnLevel) : FString::Printf(TEXT("All %d waves on %s. It's a new round, so you build new towers."), OwnWaves, *OwnLevel), TEXT("Start on ") + OwnLevel, FGameSettings::Get().FirstResult(), [this] { StartOwnRound(); } }
-		: bRace
-			? FCard{ EPlate::Red, TEXT("race-start"), TEXT("Race to ") + MapInWords(Onward), FString(TEXT("Finish first to open the map. ")) + RaceTip(Onward), TEXT("Race now"), FGameSettings::Get().FirstResult(), [this, Onward] { Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), Onward); } }
+		: bNext
+			? FCard{ EPlate::Red, MapPicture(Onward), TEXT("Next: ") + MapInWords(Onward), FString(TEXT("The road there is open. A new round, so you build new towers.")), TEXT("Choose how hard"), FGameSettings::Get().FirstResult(), [this, Onward]
+				{
+					PickMap(Onward); ShowMap(Onward); Keep(); Sound(TEXT("ui_click"), 3); Open(EMenu::Map); Spots.Focus(LastLevel());
+				} }
 			: FCard{ EPlate::Red, TEXT("late"), bHardest ? FString(TEXT("Hard, once more")) : (bReplay ? TEXT("Replay ") : TEXT("Now try ")) + (Harder ? Harder->DisplayName : FString()), Goal, TEXT("Bring it on"), FGameSettings::Get().FirstResult(),
 				[this, To = Order[FMath::Min(I + 1, 2)]] { Pick.Difficulty = To; StartRound(); } },
 		bShort
 			? FCard{ EPlate::Teal, TEXT("buggy-side"), TEXT("Upgrade your car"), bFirstWin ? TEXT("Spend points on parts. They stay on this car between rounds.") : TEXT("Choose your car and driver or spend points on upgrades."), TEXT("To the garage"), FGameSettings::Get().Hint(EAct::Result2), [this, bFirstWin]
 				{
 					Sound(TEXT("ui_click"), 3);
-					if (bFirstWin) { Pick = Me().Loadout(); ShowMap(Pick.Map); ShownRace = Racing = NAME_None; }
+					if (bFirstWin) { Pick = Me().Loadout(); ShowMap(Pick.Map); Racing = NAME_None; }
 					Open(EMenu::Garage);
 					if (bFirstWin) GarageFrom = EMenu::Map;
 				} }
@@ -406,7 +408,7 @@ void SMenuScreens::ResultWon(FPainter& P)
 	if (T > 1.1f && bShort)
 	{
 		const FKeyName KeyLevel = FGameSettings::Get().Hint(EAct::Result3);
-		Button(P, "Third", EPlate::Cream, { W - 556, 644 }, { 516, 82 }, TEXT("Pick a map"), 32, [this] { Pick = Me().Loadout(); ShowMap(Pick.Map); ShownRace = NAME_None; Sound(TEXT("ui_click"), 3); Open(EMenu::Map); Spots.Focus(LastLevel()); }, &KeyLevel);
+		Button(P, "Third", EPlate::Cream, { W - 556, 644 }, { 516, 82 }, TEXT("Pick a map"), 32, [this] { Pick = Me().Loadout(); ShowMap(Pick.Map); Sound(TEXT("ui_click"), 3); Open(EMenu::Map); Spots.Focus(LastLevel()); }, &KeyLevel);
 	}
 	const float Cw = (W - 80 - 32) * .5f;
 	for (int32 i = 0; i < 2; ++i)
@@ -469,7 +471,8 @@ FString SMenuScreens::OpensText(FName Unlock, bool bInSentence) const
 	const FString Tower = R.Name("Kind") == "Tower" ? FGameData::Get().Table("towers").Get(R.Name("Unlocks")).Text("DisplayName") : FString();
 	// In a sentence the names need a word beside them: nobody new knows that Sublet is a tower.
 	if (!Tower.IsEmpty()) return (!bInSentence ? TEXT("New tower: ") : Tower.Contains(TEXT("tower")) ? TEXT("the ") : TEXT("the tower ")) + Tower + (UProfile::InGame("Tower", R.Name("Unlocks")) ? TEXT("") : TEXT(", coming soon"));
-	return (bInSentence ? TEXT("the race to ") : TEXT("The race to ")) + MapInWords(R.Name("Unlocks")) + (!FMenuHooks::Races(R.Name("Unlocks")) ? TEXT(", coming soon") : bInSentence ? TEXT("") : TEXT(" is open"));
+	const FName To = R.Name("Unlocks");
+	return (bInSentence ? TEXT("the map ") : TEXT("New map: ")) + (bInSentence ? MapInWords(To) : MapTitle(To)) + (UProfile::InGame("Map", To) ? TEXT("") : TEXT(", coming soon"));
 }
 
 void SMenuScreens::StarRow(const FPainter& P, FVector2f At, float Size, int32 Has, int32 Had, float T) const
@@ -526,7 +529,7 @@ void SMenuScreens::ResultEndless(FPainter& P)
 	if (T < .5f) return;
 	Found(P, { W - 576, 884 }, false);
 	const float By = 686;
-	Button(P, "First", EPlate::Mustard, At + FVector2f(50, By), { 370, 92 }, TEXT("Play again"), 30, [this] { StartRound(); });
+	Button(P, "First", EPlate::Mustard, At + FVector2f(50, By), { 370, 92 }, TEXT("Play again"), 30, [this] { PlaySame(); });
 	Button(P, "Second", Me().CanAfford(Pick.Car) > 0 ? EPlate::Teal : EPlate::Cream, At + FVector2f(440, By), { 370, 92 }, TEXT("Garage"), 30, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); });
 }
 
@@ -606,7 +609,7 @@ void SMenuScreens::ResultLost(FPainter& P)
 	else S.Wrapped(Tip, { 170, L + 22 }, 620, EFont::Bold, 28);
 	L += 182; // room for the duck
 	const struct { FName Id; FString Text; EPlate Kind; float X, Wide; TFunction<void()> Act; } Row[3] = {
-		{ "First", TEXT("Try again"), EPlate::Mustard, 50, 246, [this] { if (Last.bShort) StartTutorial(); else StartRound(); } },
+		{ "First", TEXT("Try again"), EPlate::Mustard, 50, 246, [this] { PlaySame(); } },
 		// Losing the tutorial never keeps anybody from the maps.
 		{ "Second", Last.bShort ? TEXT("Pick a map") : TEXT("Change towers"), EPlate::Cream, 330, 270, [this] { Sound(TEXT("ui_click"), 3); Open(Last.bShort ? EMenu::Map : EMenu::Towers); } },
 		{ "Third", TEXT("Garage"), Can > 0 ? EPlate::Teal : EPlate::Cream, 618, 192, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); } } };

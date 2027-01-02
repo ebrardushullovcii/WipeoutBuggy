@@ -63,6 +63,7 @@ namespace ButtonBindings
 			{ TEXT("Card 3"), Chests, EKeys::Three }, { TEXT("Card 4"), Chests, EKeys::Four },
 			{ TEXT("Race at gate"), Round, {} }, { TEXT("Endless swap"), Round, {} },
 			{ TEXT("Show all tiers"), Towers, EKeys::I },
+			{ TEXT("Horn"), Drive, EKeys::T, EKeys::Gamepad_DPad_Right },
 			{ TEXT("First result action"), Results, EKeys::One },
 			{ TEXT("Second result action"), Results, EKeys::Two, EKeys::Gamepad_FaceButton_Left },
 			{ TEXT("Third result action"), Results, EKeys::Three, EKeys::Gamepad_FaceButton_Top }
@@ -98,6 +99,7 @@ const TCHAR* FGameSettings::NameOf(EAct A)
 	case EAct::Item1: return TEXT("Throw item 1");
 	case EAct::Item2: return TEXT("Throw item 2");
 	case EAct::Watch: return TEXT("Watch the surfers");
+	case EAct::Horn: return TEXT("Honk while driving");
 	default: return IdOf(A);
 	}
 }
@@ -107,6 +109,7 @@ EButtonGroup FGameSettings::GroupOf(EAct A)
 	if (A >= EAct::Result1) return EButtonGroup::Results;
 	if (A == EAct::Gate || A == EAct::SwapKit) return EButtonGroup::Round;
 	if (A == EAct::Details) return EButtonGroup::Towers;
+	if (A == EAct::Horn) return EButtonGroup::Drive;
 	if (A >= EAct::Reroll) return EButtonGroup::Chests;
 	if (A >= EAct::Slot1) return EButtonGroup::Tray;
 	if (A >= EAct::Path1) return EButtonGroup::Towers;
@@ -137,7 +140,8 @@ EAct FGameSettings::Holder(const FKey& K, bool bPad, bool bRace) const
 	if (!K.IsValid()) return EAct::Count;
 	const int32 P = bPad ? Pad : DeviceOf(K);
 	for (int32 I = 0; I < (int32)EAct::Count; ++I)
-		if (Keys[I][P] == K && (ButtonBindings::Info((EAct)I).Context & (bRace ? ButtonBindings::Race : ButtonBindings::Round))) return (EAct)I;
+		// The gamepad has no button left. The gate's race and the endless swap may take the horn's for the moment they are there.
+		if (Keys[I][P] == K && !(P == Pad && (EAct)I == EAct::Horn) && (ButtonBindings::Info((EAct)I).Context & (bRace ? ButtonBindings::Race : ButtonBindings::Round))) return (EAct)I;
 	return EAct::Count;
 }
 

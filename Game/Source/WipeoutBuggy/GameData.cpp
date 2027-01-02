@@ -96,7 +96,8 @@ bool FGameData::Load(const FString& From)
 	for (const TCHAR* Name : { TEXT("rules"), TEXT("endless"), TEXT("reactions"), TEXT("leaves"), TEXT("difficulties"), TEXT("waves"), TEXT("wave_scaling"), TEXT("enemies"), TEXT("water_tank"), TEXT("cars"),
 		TEXT("towers"), TEXT("tower_upgrades"), TEXT("tower_stats"), TEXT("tower_flyers"), TEXT("card_signs"), TEXT("path_lines"), TEXT("handbags"), TEXT("weapons"), TEXT("weapon_levels"), TEXT("effects"), TEXT("super_weapons"), TEXT("weapon_evolutions"), TEXT("weapon_evolution_stats"), TEXT("loot"), TEXT("map_loot_spots"), TEXT("maps"), TEXT("map_roads"),
 		TEXT("map_road_points"), TEXT("map_sites"), TEXT("square_kinds"), TEXT("garage_points"), TEXT("garage_stats"), TEXT("garage_upgrades"), TEXT("drivers"), TEXT("unlocks"), TEXT("endless_waves"), TEXT("car_extras"), TEXT("items"), TEXT("item_steps"), TEXT("merged_towers"), TEXT("merged_looks"), TEXT("boss_tips"), TEXT("boss_moves"), TEXT("enemy_moves"),
-		TEXT("finds"), TEXT("wheel_fields"), TEXT("find_spots"), TEXT("race_moved"), TEXT("duck_places"), TEXT("secret_towers"), TEXT("secret_cars"), TEXT("surprises"), TEXT("tank_hats"), TEXT("storm_lanes"), TEXT("regatta_river"), TEXT("enemy_tips") })
+		TEXT("finds"), TEXT("wheel_fields"), TEXT("find_spots"), TEXT("race_moved"), TEXT("duck_places"), TEXT("secret_towers"), TEXT("secret_cars"), TEXT("surprises"), TEXT("tank_hats"), TEXT("trophies"), TEXT("passport"), TEXT("passport_gifts"), TEXT("boards"), TEXT("storm_lanes"), TEXT("regatta_river"), TEXT("enemy_tips"),
+		TEXT("race_modes"), TEXT("race_classes"), TEXT("race_cups"), TEXT("race_duels"), TEXT("race_medals"), TEXT("race_ranks") })
 	{
 		TArray<FString> Lines;
 		if (!FFileHelper::LoadFileToStringArray(Lines, *(From / Name + TEXT(".csv"))) || Lines.Num() < 2)
@@ -327,11 +328,24 @@ FWaveInfo FGameData::EndlessWave(const TArray<FWaveInfo>& Usual, int32 Extra, FN
 	W = At != INDEX_NONE ? Usual[At] : Usual[FMath::Max(Usual.Num() - 1 - Extra % 2, 0)];
 	W.Number = Last.Number + Extra;
 	W.RoadsOpen = Last.RoadsOpen; W.StartingWeaponLevel = Last.StartingWeaponLevel; W.Chests = FMath::Max(W.Chests, Last.Chests);
-	W.HealthMultiplier = Last.HealthMultiplier * FMath::Pow(Rule("EndlessHealthGrowth"), Extra);
-	W.DamageMultiplier = Last.DamageMultiplier * FMath::Pow(Rule("EndlessDamageGrowth"), Extra);
+	constexpr double MostScale = 1e24;
+	const int32 PosExtra = FMath::Max(Extra, 1);
+	const double HealthScale = FMath::Min(double(Last.HealthMultiplier) * FMath::Pow(double(Rule("EndlessHealthGrowth")), double(PosExtra)), MostScale);
+	const double DamageScale = FMath::Min(double(Last.DamageMultiplier) * FMath::Pow(double(Rule("EndlessDamageGrowth")), double(PosExtra)), MostScale);
+	W.HealthMultiplier = FMath::IsFinite(HealthScale) ? float(HealthScale) : float(MostScale);
+	W.DamageMultiplier = FMath::IsFinite(DamageScale) ? float(DamageScale) : float(MostScale);
 	if (At != INDEX_NONE) W.Theme = Step.Text("What"); // otherwise it would announce somebody who isn't in it
+	const double CountScale = FMath::Pow(FMath::Max(double(Rule("EndlessCountGrowth")), 1.0), double(PosExtra));
 	bool bBossWave = false;
-	for (FWaveGroup& G : W.Groups) { if (Enemy(G.Enemy).bBoss) bBossWave = true; else G.Count = FMath::RoundToInt(G.Count * FMath::Pow(Rule("EndlessCountGrowth"), Extra)); }
+	for (FWaveGroup& G : W.Groups)
+	{
+		if (Enemy(G.Enemy).bBoss) bBossWave = true;
+		else
+		{
+			const double Raw = FMath::RoundToDouble(double(G.Count) * CountScale);
+			G.Count = int32(FMath::Clamp(FMath::IsFinite(Raw) ? Raw : 1000000.0, 1.0, 1000000.0));
+		}
+	}
 	if (const FDataRow* Place = Table("maps").Find(MapName); Place && bBossWave && Extra >= Rule("EndlessBothBossesFrom")) W.Groups.Add({ Place->Name("MidBoss"), 1, 1, 0, 20.f, 1.f });
 	return W;
 }

@@ -377,7 +377,7 @@ FTripExtra& TheTripLadders() { static FTripLadders Only; return Only; }
 
 namespace
 {
-	FTunePageMaker RanksPage(TEXT("Road Trip ranks"), 48, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker RanksPage(TEXT("Survival ranks"), 48, [](FTunePage& P, UTunePanel& Panel)
 	{
 		using namespace TripLadders;
 		P.Group = ETuneGroup::Modes;

@@ -228,8 +228,8 @@ void AMenuTest::FillPhoneTexts()
 			}, i % 5 == 0 });
 		Stops.Add({ FString::Printf(TEXT("%s_map"), Who), 1.2f, [this] { Menu->Open(EMenu::Map); }, [this] { return Menu->Current() == EMenu::Map; }, false });
 		// As a finger does it: then no ring decides which map is shown.
-		for (int32 i = 0; i < SMenuScreens::MapCount(); ++i) Stops.Add({ FString::Printf(TEXT("%s_map_%d"), Who, i), .25f, [this, i] { Menu->bPointing = true; Menu->ShownRace = NAME_None; Menu->ShownMap = i; },
-			[this, Seen, i] { const bool bThere = Menu->ShownMap == i && Menu->ShownRace.IsNone(); if (bThere) Seen->Add(FString::Printf(TEXT("map %d"), i)); return bThere; } });
+		for (int32 i = 0; i < SMenuScreens::MapCount(); ++i) Stops.Add({ FString::Printf(TEXT("%s_map_%d"), Who, i), .25f, [this, i] { Menu->bPointing = true; Menu->ShownMap = i; },
+			[this, Seen, i] { const bool bThere = Menu->ShownMap == i; if (bThere) Seen->Add(FString::Printf(TEXT("map %d"), i)); return bThere; } });
 		Stops.Add({ FString::Printf(TEXT("%s_garage"), Who), 1.f, [this] { Menu->Open(EMenu::Garage); }, nullptr });
 		Stops.Add({ FString::Printf(TEXT("%s_all_fit"), Who), .1f, nullptr, [Seen]
 		{

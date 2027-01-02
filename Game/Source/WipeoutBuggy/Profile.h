@@ -112,19 +112,14 @@ public:
 		return Cleared < Goal ? Goal : 0;
 	}
 	int32 BestExtra(FName Map) const { return Extras.FindRef(Map); }
-	/** The race to this map opens with enough stars on the map before it. One rule for all of them, from data/rules.csv or the F1 menu. */
-	bool IsRaceOpen(FName Map) const;
-	static int32 StarsForRace();
-	static inline int32 RaceStars = 0;
-	/** Whether the race to this map can be driven right now. Once it can, it always can: before and after the map is open, as often as you like. A race without a Race row in data/unlocks.csv is always open. */
-	bool CanRace(FName Map) const;
-	/** From the F1 menu: every race is open from the start. */
-	static inline bool bAllRaces = false;
+	/** A map opens with enough stars on the one before it. One rule for all of them, from data/rules.csv or the F1 menu. */
+	static int32 StarsForMap();
+	static inline int32 MapStars = 0;
 	bool HasWonRace(FName Race) const { return RacesWon.Contains(Race); }
 	/** How many are still missing. */
-	int32 StarsToRace(FName Map) const;
-	/** The map where that race starts. */
-	static FName RaceFrom(FName Map);
+	int32 StarsToOpen(FName Map) const;
+	/** The map that has to be won for this one, nothing for the first. */
+	static FName MapBefore(FName Map);
 	/** How many stars a tower takes, 0 when it's there from the start. */
 	static int32 StarsForTower(FName Tower);
 	/**
@@ -146,8 +141,10 @@ public:
 	float BestSeconds(FName Map, FName Difficulty) const;
 	/** Rounds started from the menu. 0 means the player is new. */
 	int32 Rounds() const { return Played; }
+	int32 AllKills() const { return Kills; }
+	int32 AllFlips() const { return Flips; }
 	/** Goes up with every end of a round that pays, endless ones too. A saved round knows it, so one that was paid already never counts as waiting. Nobody sees it: Rounds() is what was played. */
-	int32 Payouts() const { return Played + EndlessPaid; }
+	int32 Payouts() const { return Played + EndlessPaid - PlayedElsewhere; }
 	/** Until the payout reaches disk, the last checkpoint is still the player's way back. */
 	bool PayoutPending() const { return Payouts() != SavedPayouts; }
 
@@ -197,8 +194,11 @@ public:
 	int32 PayChests(int32 Seed, int32 Total);
 	FPay FinishEndless(FName Map, FName Difficulty, int32 Extra);
 	static int32 PointsForExtra(int32 Extra, FName Difficulty);
-	/** For the race: pays, and the first win opens the next map. */
-	FPay FinishRace(FName Race, FName OpensMap, bool bWon, int32 StyleHits, FName Record = NAME_None, float SecondsTaken = 0.f);
+	/** For the race: pays. bPlain is for a race with the usual rules and seven rivals, which also counts as a win here. */
+	FPay FinishRace(FName Race, bool bWon, int32 StyleHits, FName Record = NAME_None, float SecondsTaken = 0.f, bool bPlain = true);
+	/** What the race club keeps in this file, see RaceClub.h. Whoever changes it calls Keep(), or leaves that to the next payment. */
+	TSharedPtr<FJsonObject> Club() const;
+	void Earn(int32 More) { Bank += More; Earned += More; }
 	static int32 PointsFor(const FRoundResult& R, bool bFirstWin);
 	/** The first time with this super weapon or merged tower. Pays at once and says how much, or 0 when it isn't the first time. */
 	int32 GiveSticker(FName What);
@@ -213,6 +213,11 @@ public:
 	/** Browsing, the garage and F1 also remember choices, but don't assign a team to a map. */
 	void Choose(const FMenuPick& L, bool bRememberTowers = false);
 	static inline bool bMapTowers = true;
+
+	/** Other computers have left something new in the cloud. Only without a round running. True when something came in. */
+	bool TakeInCloud();
+	/** What the garage and the cars of this save have cost, for the cloud: points that were spent are still points that were earned. */
+	static double CostOf(const FJsonObject& Root);
 
 	// ---- for the F1 menu
 	/** Before the F1 menu changes anything here: puts a copy of the real save aside, once each time the game runs. */
@@ -275,6 +280,8 @@ private:
 	bool bCopied = false;
 
 	int32 SavedPayouts = 0;
+	/** Rounds that other computers have played and the cloud brought here. A round that waits on this one doesn't know about them. */
+	int32 PlayedElsewhere = 0;
 	int32 Bank = 0, Played = 0, Wins = 0, Kills = 0, Flips = 0, Earned = 0, EndlessPaid = 0;
 	/** The last round that paid garage points from chests, by its seed, and how many. */
 	int32 ChestRound = 0, ChestPaid = 0;
@@ -296,6 +303,7 @@ private:
 	TMap<FName, int32> Extras;
 	/** Notes in Pay what the difference in stars opened. */
 	void Compare(FPay& Pay, FName Map, int32 Before) const;
+	void AddMaps(FPay& Pay, FName Map) const;
 	TMap<FName, float> Challenges;
 	/** Unlocked, but not introduced yet. */
 	TArray<FName> Welcome;

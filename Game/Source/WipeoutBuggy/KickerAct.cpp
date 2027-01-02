@@ -252,7 +252,7 @@ private:
 
 	void TakeOff(ABuggyPawn& Car)
 	{
-		bFlying = true; ++FKicker::Jumps; AirClock = 0.f; NextGawk = 0.f; bRewarded = T.Every("ramp", T.Stat("RampEvery", 6.f));
+		bFlying = true; FlipsNow = 0; ++FKicker::Jumps; AirClock = 0.f; NextGawk = 0.f; bRewarded = T.Every("ramp", T.Stat("RampEvery", 6.f));
 		const FVector V = Car.GetState().Velocity;
 		// The springs of a car get squeezed on the way up and throw it anywhere between a hop and a moon shot, different for every car.
 		// So the take-off is set to what the numbers promise: RampAir seconds at full speed, which is about 16 m/s up here because climbing costs some, and shorter when slower.

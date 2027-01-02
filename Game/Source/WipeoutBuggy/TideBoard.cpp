@@ -1,4 +1,9 @@
 #include "TideBoard.h"
+#include "Crossing.h"
+#include "Barefoot.h"
+#include "GiftShow.h"
+#include "ModeTrophies.h"
+#include "TideArt.h"
 #include "TideLegends.h"
 #include "TideTalents.h"
 #include "TideCareer.h"
@@ -23,7 +28,7 @@ namespace
 bool FTideBoard::Start(UWorld* World)
 {
 	const ARoundController* Controller = World ? Cast<ARoundController>(World->GetFirstPlayerController()) : nullptr;
-	if (!Controller || !Controller->Menu() || Controller->Menu()->Current() != EMenu::Modes) return false;
+	if (!Controller || !Controller->Menu() || Controller->Menu()->Current() != EMenu::Title) return false;
 	if (Away && Away(World)) return true;
 	Controller->Menu()->Open(EMenu::Defense);
 	return true;
@@ -56,6 +61,7 @@ FTideBoard::FTideBoard()
 	int32 Some = 0;
 	Data->TryGetBoolField(TEXT("Drove"),bDrove);
 	Data->TryGetBoolField(TEXT("Gnorman"),bGnorman);
+	bGnorman |= Crossing::Owns("Tower","Gnorman");
 	if (Data->TryGetNumberField(TEXT("Driver"),Some)) Driver = FMath::Clamp(Some,0,Tide::Heroes-1);
 	if (Data->TryGetNumberField(TEXT("DayLast"),Some)) LastDay = Some;
 	if (Data->TryGetNumberField(TEXT("DayRow"),Some)) Streak = FMath::Max(Some,0);
@@ -77,6 +83,7 @@ void FTideBoard::Save()
 	FillBag(bWon && !Game.Play && Day < 0 && Best[Island][Level] == 0);
 	Newest = -1;
 	if (bWon && Day >= 0) WinDay();
+	if (bWon && Day < 0 && !Game.Play && Level >= 2 && !Taken() && !Improved()) Barefoot::Win("TowerDefense",FName(*FString(UTF8_TO_TCHAR(Tide::Islands[Island].Name)).Replace(TEXT(" "),TEXT(""))));
 	if (Game.Play)
 	{
 		// A game with a special rule earns its medal. Stars are for the usual game.
@@ -121,6 +128,7 @@ void FTideBoard::Write()
 			if (Farthest[I][D]) Data->SetNumberField(ScoreKey(I,D,TEXT("wave")),Farthest[I][D]);
 		}
 	bSaved = Scores.Save(Data);
+	FModeTrophies::Saved();
 }
 
 void FTideBoard::Keep()
@@ -158,12 +166,14 @@ FString FTideBoard::Also(const TCHAR* Key) const
 void FTideBoard::KeepMore()
 {
 	if (bPlayful) Also(TEXT("free"),TEXT("1"));
+	if (bBare) Also(TEXT("bare"),TEXT("1"));
 	if (Game.Helped || Game.Bags) Also(TEXT("bag"),FString::Printf(TEXT("%d,%d"),Game.Helped,Game.Bags));
 }
 
 void FTideBoard::ResumeMore()
 {
 	bPlayful = bPretend = Also(TEXT("free")).Len() > 0;
+	bBare = Also(TEXT("bare")).Len() > 0;
 	TArray<FString> Sand;
 	Also(TEXT("bag")).ParseIntoArray(Sand,TEXT(","));
 	if (Sand.Num() == 2) { Game.Helped = FMath::Clamp(FCString::Atoi(*Sand[0]),0,Tide::MostHelp); Game.Bags = FMath::Clamp(FCString::Atoi(*Sand[1]),0,Tide::Sandbags); }
@@ -181,6 +191,12 @@ FString FTideBoard::Waiting() const
 	TArray<FString> Bits;
 	Kept.ParseIntoArray(Bits,TEXT("|"));
 	return Bits.Num() < 10 ? FString() : FString::Printf(TEXT("%s, wave %d"),*Bits[0],FCString::Atoi(*Bits[2])+1);
+}
+
+FString FTideBoard::DayWaits() const
+{
+	const int Now = Today();
+	return FirstTime() || Beaten(Now) ? FString() : FString(UTF8_TO_TCHAR(Tide::Islands[Tide::Daily(Now).Map].Name));
 }
 
 bool FTideBoard::Resume()
@@ -402,18 +418,29 @@ void FTideBoard::Listen(SMenuScreens& M, float Seconds)
 	}
 }
 
+void FTideBoard::Fetch() const
+{
+	Sign::PictureStart(TEXT("tank-face-calm"));
+	if (const int H = Game.Hired(); H >= 0) Sign::PictureStart(TideArt::ArtOf(Game.Towers[H]));
+	for (int I = 0; I < Tide::Kinds; ++I) if (Open(I) || Tide::Arrives[FMath::Min(Crew,int(Tide::Kinds)-1)] == I) Sign::PictureStart(TideArt::Art(I));
+	for (int Number = 1; Number <= 3; ++Number) for (const auto& G : Tide::WaveAt(Number,Game.Map).Coming) Sign::PictureStart(TideArt::RiderArt(G.Type));
+	if (const int Big = Game.Ahead()) { const auto& Then = Tide::WaveAt(Big,Game.Map); Sign::PictureStart(TideArt::RiderArt(Then.Boss >= 0 ? Then.Boss : Then.Lead)); }
+}
+
 void FTideBoard::Begin(int Which, int Difficulty, int Rule, unsigned Luck, int Carry)
 {
 	Seed = Luck ? Luck : unsigned(FMath::RandRange(1,1000000));
 	Island = Which; Level = Difficulty; ++Games;
 	Gifts = Carry >= 0 ? unsigned(Carry) : Day >= 0 ? 0u : Tide::Earned(AllStars());
 	View = EView::Islands; Ringed = 0; Newest = -1;
+	bBare = Barefoot::bOn && Day < 0;
 	Game.Tune = Settings; Game.Tune.Gifts = Taken(); Game.Tune.Shop = Improved();
 	bUnpacked = false; bJobs = bBag = false; Brought.Reset(); NewJobs = 0; JobFor = 0; ShellsBefore = ShellsEarned();
 	Guest = Fallen = -1; Newcomer = Greeted = 0; Entering = Falling = 0;
 	Game.Begin(Which,Difficulty,Rule,Seed);
 	Hide();
 	Game.Hire(Known(Driver) ? Driver : 0,Game.Door());
+	Fetch();
 	Bowled = 0; BowledFor = Spoke = 0; Greets = Game.Towers.empty() ? -1 : Game.Towers[0].Star;
 	Lost.Reset(); bHelped = bPretend = bPlayful = false; Undone.Reset(); Began.Reset(); Tally = FreshFor = 0; Fresh = -1; CardOf = 0;
 	FMemory::Memzero(Leaks);
@@ -616,11 +643,7 @@ void FTideBoard::Place(SMenuScreens& M)
 	}
 	if (bMerge)
 	{
-		const Tide::Match Was = Game;
-		const int I = Game.Fuse(Selected,Here);
-		if (I < 0) { Refuse(!Game.Afford(Game.Glue()) ? FString::Printf(TEXT("Merging costs %d XP"),Game.Glue()) : FString(TEXT("Pick a glowing partner"))); return; }
-		Remember(Was); Selected = I; bMerge = false; Glued |= 1u << Game.Towers[I].Merge;
-		Tell(UTF8_TO_TCHAR(Tide::Recipes[Game.Towers[I].Merge].Name)); Keep();
+		FuseWith(Here);
 	}
 	// A crate beside a tower: whoever is closer to the click gets it.
 	else if (const Tide::Parcel* Box = Crate(Cursor); Box && Tool < 0 && (Here < 0 || Tide::Distance(Box->Pos,Cursor) < Tide::Distance(Game.Towers[Here].Pos,Cursor))) Send(M,Box->Pos);
@@ -672,13 +695,45 @@ void FTideBoard::Backwash()
 	else Refuse(FString::Printf(TEXT("Wash out %d surfers, then send the sea back!"),Game.SeaAt()));
 }
 
+TArray<int> FTideBoard::Partners() const
+{
+	TArray<int> All;
+	if (!Game.Valid(Selected)) return All;
+	const auto Far = [this](int I) { return Tide::Distance(Game.Towers[I].Pos,Game.Towers[Selected].Pos); };
+	for (int I = 0; I < int(Game.Towers.size()); ++I)
+	{
+		const int Recipe = Game.RecipeFor(Selected,I);
+		if (Recipe < 0) continue;
+		const int Same = All.IndexOfByPredicate([this,Recipe](int J) { return Game.RecipeFor(Selected,J) == Recipe; });
+		if (Same == INDEX_NONE) All.Add(I); else if (Far(I) < Far(All[Same])) All[Same] = I;
+	}
+	return All;
+}
+
+void FTideBoard::FuseWith(int Partner)
+{
+	const Tide::Match Was = Game;
+	const int I = Game.Fuse(Selected,Partner);
+	if (I < 0) { Refuse(!Game.Afford(Game.Glue()) ? FString::Printf(TEXT("Merging costs %d XP"),Game.Glue()) : FString(TEXT("Pick one of its partners"))); return; }
+	Remember(Was); Selected = I; bMerge = false; Glued |= 1u << Game.Towers[I].Merge;
+	Tell(UTF8_TO_TCHAR(Tide::Recipes[Game.Towers[I].Merge].Name)); Keep();
+}
+
 void FTideBoard::Merge()
 {
 	if (bMerge) { bMerge = false; return; }
 	if (!Game.Valid(Selected)) return;
 	for (int I = 0; I < int(Game.Towers.size()); ++I) if (Game.RecipeFor(Selected,I) >= 0)
 	{
-		bMerge = true; Tell(TEXT("Pick a glowing partner")); return;
+		bMerge = true; Tell(TEXT("Together they become something new"));
+		Sign::PictureStart(TideArt::ArtOf(Game.Towers[Selected]));
+		for (const int J : Partners())
+		{
+			Tide::Structure Both = Game.Towers[Selected];
+			Both.Merge = Game.RecipeFor(Selected,J);
+			Sign::PictureStart(TideArt::ArtOf(Game.Towers[J])); Sign::PictureStart(TideArt::ArtOf(Both));
+		}
+		return;
 	}
 	Refuse(FString::Printf(TEXT("Both towers need %d upgrades and to stand close together"),Tide::MergeNeeds));
 }
@@ -719,7 +774,7 @@ void FTideBoard::Back(SMenuScreens& M)
 {
 	if (bRules) { bRules = false; M.PageAt = M.Now; M.Spots.Focus("Rules"); return; }
 	if (bSetup && View != EView::Islands) { M.Spots.Focus(View == EView::Today ? "Today" : View == EView::Workshop ? "Workshop" : View == EView::Book ? "Book" : "Souvenirs"); View = EView::Islands; M.PageAt = M.Now; return; }
-	if (bSetup) { if (Home && M.Owner.IsValid() && Home(M.Owner->GetWorld())) return; M.Open(EMenu::Modes); M.Spots.Focus("TowerDefense"); return; }
+	if (bSetup) { if (Home && M.Owner.IsValid() && Home(M.Owner->GetWorld())) return; M.Open(EMenu::Title); M.Spots.Focus("TowerDefense"); return; }
 	if (bMerge) { bMerge = false; return; }
 	if (Game.Gnome.Is == Tide::Angler::InHand) { Game.Gnome = Tide::Angler(); return; }
 	if (Selected >= 0 || Tool >= 0) { Selected = Tool = -1; return; }
@@ -758,7 +813,13 @@ bool FTideBoard::Press(SMenuScreens& M, FKey Key)
 	if (bSetup || Game.Finished()) return false;
 	if (Key == EKeys::MouseScrollUp || Key == EKeys::MouseScrollDown) { Wheel += Key == EKeys::MouseScrollUp ? 1 : -1; WheelAt = M.MouseAt; return true; }
 	if (Key == EKeys::SpaceBar || Key == EKeys::Gamepad_Special_Right) Launch(M);
-	else if (Key == EKeys::Enter || Key == EKeys::Gamepad_FaceButton_Bottom) { bStick = true; Place(M); }
+	else if (Key == EKeys::Enter || Key == EKeys::Gamepad_FaceButton_Bottom)
+	{
+		// With the merge open it takes the one that is shown first, or the partner the cursor is on.
+		const TArray<int> With = bMerge ? Partners() : TArray<int>();
+		if (With.Num() && Game.RecipeFor(Selected,Game.Find(Cursor)) < 0) { FuseWith(With[0]); return true; }
+		bStick = true; Place(M);
+	}
 	// Like in today's rounds: with a tower chosen they buy its next step, else they go through the tray.
 	else if (Selected >= 0 && (Key == EKeys::Q || Key == EKeys::Gamepad_LeftShoulder)) Buy(M,0);
 	else if (Selected >= 0 && (Key == EKeys::E || Key == EKeys::Gamepad_RightShoulder)) Buy(M,1);
@@ -777,6 +838,7 @@ bool FTideBoard::Press(SMenuScreens& M, FKey Key)
 	else if (Key == EKeys::G || Key == EKeys::Gamepad_RightStick_Up) Unleash(M);
 	else if (Key == EKeys::H) { Page = 2; Selected = Tool = -1; }
 	else if (Key == EKeys::T || Key == EKeys::Gamepad_RightStick_Down) Aim();
+	else if (Key == EKeys::N) AGiftShow::Honk(M.World());
 	else if (Key == EKeys::M || Key == EKeys::Gamepad_FaceButton_Top) Merge();
 	else if (Key == EKeys::Delete || Key == EKeys::Gamepad_RightThumbstick) Sell();
 	else if (Key == EKeys::F || Key == EKeys::Gamepad_RightTrigger) Backwash();

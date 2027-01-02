@@ -205,7 +205,7 @@ private:
 		Harm(S);
 		if (S.bDead) { S.GoneAt = C->Clock(); return; }
 		S.EndClip = ESurferClip::Num; S.Kick = FVector::ZeroVector;
-		const float Way = FMath::FRand() * 2.f * PI;
+		const float Way = T.Dice.FRand() * 2.f * PI;
 		C->LetGo(S, FVector(FMath::Cos(Way) * 420., FMath::Sin(Way) * 420., 820.));
 	}
 

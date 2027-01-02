@@ -38,7 +38,7 @@ Two maps that look or play alike never come one after the other.
 
 ## The races
 
-Winning the race opens the next map, as always.
+The first win on the map before opens it, as always.
 
 | From | Race | To | The joke |
 |---|---|---|---|

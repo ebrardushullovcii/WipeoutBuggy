@@ -90,9 +90,9 @@ The first comes after three minutes and the last one, the king, when it's time t
 | `Carousel` | Three arms turn around him | Drive round with them, or stay away |
 | `Clock` | One hand turns around him | Stay ahead of it |
 | `Ripples` | Ring after ring | Wait for a ring to pass, then follow it in |
-| `Claw` | Rigged Rita's claw hangs over the car and then drops | Turn off when it stops following |
 | `Gust` | The kite captain's fan blows the car at a strip along the road | Steer against the wind |
 | `Hook` | His line flies at the car, pulls it in and lifts it | Out of the lane, or boost to tear it off |
+| `Claw` | Rigged Rita's claw hangs over the car and then drops | Turn off when it stops following |
 | `RedLight` | Red Light Fred shows red, and whoever still drives when it ends pays for it | Brake, or be in the air |
 | `Snap` | Lefty pulls his rubber band back and a lane follows the car | Leave the lane once it stands still |
 | `Arena` | The king's ropes | Nobody leaves until one of them has won |
@@ -103,7 +103,7 @@ His health adjusts to what your weapons really do to him, within limits, so a we
 
 ### The second half
 
-At half his health every boss changes the fight once, and each in his own way. The answer is always a way to drive, and it wears him out like one of his big moves. What doesn't get answered ends by itself and comes again later. [trip_second_half.csv](../data/trip_second_half.csv) has the numbers, and `TripSecondHalf.cpp` the rest.
+At half his health every boss changes the fight once, and each in his own way. The answer is always a way to drive, and it wears him out like one of his big moves. What doesn't get answered ends by itself and comes again later. [trip_second_half.csv](../data/trip_second_half.csv) has the numbers, and `TripSecondHalf.cpp` and `TripSecondHalfNew.cpp` the rest.
 
 | Boss | What changes | The answer |
 |---|---|---|
@@ -117,6 +117,9 @@ At half his health every boss changes the fight once, and each in his own way. T
 | Cuckoo Klaus | Turns time back once, then winds himself up | Drive round him, ahead of the hand |
 | Planet Gouda | A ring around him, and two cheese pads outside | Hit a pad and land on him |
 | Surfer king | Waves from everywhere, three times | Be in the calm spot when they break, at least twice |
+| Rigged Rita | Stands still and rattles, while her claw tries its luck | Race past her left side, then her right side, then her left again: tilt |
+| Red Light Fred | A driving test: a light over the car, green and red in turns | Only the way driven at green counts. Brake at red, or some of it is gone |
+| Lefty | A loose thread hangs out of him | Catch its end and keep driving until he comes undone |
 
 `harness/build/play tripmore . secondhalf` drives every answer, and `secondhalf_measure` compares fights with and without (`TRIP_MEASURE_LEVEL`, `TRIP_MEASURE_SEEDS`, `TRIP_MEASURE_WHO`). `play tripmore . folk` and `captain` do the same for the four above and for the captain's own moves.
 
