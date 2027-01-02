@@ -235,14 +235,22 @@ public:
 protected:
 	virtual bool KeepShapeWhenOffscreen() const override
 	{
-		if (!bBeam && Shorts.IsEmpty()) return false;
+		if (!bBeam && Shorts.Num() == 0) return false;
 		if (FPhoneUnseen::OffscreenSkip())
 		{
 			const FViewCull& View = FViewCull::Current(R.GetWorld());
 			if (View.bValid)
 			{
+				if (Shorts.Num() > 0) return true;
 				if (bBeam && bAimed && View.InFrustum(AimAt, 1400.f)) return true;
-				for (const FShort& S : Shorts) if (View.InFrustum(S.At, 900.f)) return true;
+				if (bBeam && bFocus && View.InFrustum(FocusAt, 1200.f)) return true;
+				if (bBeam && bFocusTwo && View.InFrustum(FocusTwoAt, 1200.f)) return true;
+				if (bBeam && bSweeps)
+				{
+					const float Far = T.Range() * 0.75f, Way = FMath::DegreesToRadians(Sweep);
+					const FVector End = T.GetActorLocation() + FVector(FMath::Cos(Way) * Far, FMath::Sin(Way) * Far, 0.f);
+					if (View.InFrustum(End, 1400.f)) return true;
+				}
 				return false;
 			}
 		}
