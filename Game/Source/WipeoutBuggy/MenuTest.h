@@ -90,6 +90,8 @@ private:
 	bool FillTideLegends();
 	/** In MenuTideShow.cpp. */
 	void FillTideShow();
+	/** In MenuTidePace.cpp. */
+	void FillTidePace();
 	void FillTideTrip();
 	/** In MenuTideWeek.cpp. */
 	void FillTideWeek();
