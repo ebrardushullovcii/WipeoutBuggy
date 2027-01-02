@@ -990,6 +990,7 @@ namespace
 		int Choose()
 		{
 			if (Same >= 0) return Same;
+			if (Game.Banned) for (int I = 0; I < 200; ++I) if (const int Type = int(Dice()%Kinds); Game.Allows(Type) && (Type != Bank || Game.Wave < 9)) return Type;
 			const int Count = int(Game.Towers.size());
 			// Water and lightning first: they hit everything. A lighthouse soon, for whoever hides.
 			const int First[] = { Cannon, Zap, Ice, Light };

@@ -230,6 +230,6 @@ namespace Tide
 	float Match::PaceAt(float Along, int Which) const
 	{
 		const Island& I = Islands[Map];
-		return Gust(Along,Which) * I.Pace * (Along > Roads[Which].Length * I.Fast.From ? I.Fast.Pace : 1.f) * (More.Rank(Curse::Downhill) && Along > Roads[Which].Length * .7f ? 1 + .35f*float(More.Rank(Curse::Downhill)) : 1.f);
+		return Gust(Along,Which) * I.Pace * (Along > Roads[Which].Length * I.Fast.From ? I.Fast.Pace : 1.f) * (More.Rank(Curse::Downhill) && Along > Roads[Which].Length * .6f ? 1 + .5f*float(More.Rank(Curse::Downhill)) : 1.f);
 	}
 }

@@ -565,6 +565,7 @@ void FTideBoard::Choose(SMenuScreens& M, FPainter& P, float X)
 	}
 	FString Line = FString(UTF8_TO_TCHAR(Tide::Islands[Island].Name)) + TEXT(":  ") + UTF8_TO_TCHAR(Tide::Islands[Island].Line);
 	if (Farthest[Island][Level] > 0) Line += FString::Printf(TEXT("  Farthest: wave %d."),Farthest[Island][Level]);
+	if (HighScore[Island] > 0) Line += FString::Printf(TEXT("  Best score: %s."),*Number(HighScore[Island]));
 	P.Text(Line,{X+960,bLive?649.f:732.f},EFont::ExtraBold,bLive?28.f:31.f,Cream,EAlign::Center,4);
 	for (int D = 0; D < Tide::Levels; ++D)
 	{
@@ -748,7 +749,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		Board(Scene);
 		P.Layer = Scene.Layer;
 	}
-	if (const EAsk Now = Asks(); Now != EAsk::Nothing) { if (Now == EAsk::Prize) Prizes(M,P); else Talents(M,P); return; }
+	if (const EAsk Now = Asks(); Now != EAsk::Nothing) { if (Now == EAsk::Prize) Prizes(M,P); else if (Now == EAsk::Bargain) Bargains(M,P); else Talents(M,P); return; }
 	const bool Over = Game.Finished() && Ended >= 0;
 	const bool bLow = Below();
 	bCovered = false;
@@ -896,6 +897,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 				P.Text(Line,{(bLow ? 44.f : X+50),At.Y+74},EFont::Bold,25,Cream);
 			}
 		}
+		CurseHud(M,P,X);
 		Warn(M,P,X); ShowRing(P,X);
 		if (bLow) { JobHud(M,P); BagHud(M,P); FreeHud(M,P); }
 		if (!bLow) Panel(M,P,X);
@@ -945,7 +947,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		}
 		P.Text(WonLine(),{X+960,550},EFont::Bold,29,Cream,EAlign::Center);
 	}
-	else { P.Text(TEXT("For next time"),{X+960,486},EFont::ExtraBold,27,Mustard,EAlign::Center); P.Wrapped(Advice(),{X+530,524},860,EFont::Bold,29,Cream,1.1f,EAlign::Center); }
+	else if (!EndScore(P,X)) { P.Text(TEXT("For next time"),{X+960,486},EFont::ExtraBold,27,Mustard,EAlign::Center); P.Wrapped(Advice(),{X+530,524},860,EFont::Bold,29,Cream,1.1f,EAlign::Center); }
 	if (Ended < (Won ? 1.2f : .8f)) return;
 	const int After = Won ? Following() : -1;
 	if (After >= 0)

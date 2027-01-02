@@ -91,6 +91,8 @@ private:
 	/** In MenuTideShow.cpp. */
 	void FillTideShow();
 	void FillTideTrip();
+	/** In MenuTideModes.cpp: the bargains after the last wave, the puzzles and the journey. */
+	bool FillTideModes();
 	void InTheLevel();
 	FVector2f Aimed(float X, float Y) const;
 	void FillScreenWalk();
