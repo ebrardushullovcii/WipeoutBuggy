@@ -5,6 +5,7 @@
 //       $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape}.cpp -o /tmp/audit_rules_jobs
 #include "TideCareer.h"
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <cstdio>
@@ -473,6 +474,14 @@ namespace
 		{
 			B.Shop();
 			B.PickPrize();
+			if (Cfg.bCrateMode && !G.Parcels.empty() && G.Hired() >= 0)
+			{
+				for (int Wait = 0; Wait < 180 && !G.Parcels.empty(); ++Wait)
+				{
+					if (Wait % 15 == 0) B.Act(true);
+					G.Advance(1. / 30.);
+				}
+			}
 			if (!G.Send()) break;
 			int Frames = 0, WaveFrames = 0, CurWave = G.Wave;
 			while (G.State == Phase::Running)
@@ -719,14 +728,51 @@ namespace
 		FullShop.Shop = Everything;
 		FullShop.Gifts = (1u << Souvenirs) - 1;
 
+		// Precompute passive B1 and B2 once per unique (Map, Level) that has at least one job.
+		std::map<std::pair<int,int>, std::array<int, JobsEach>> PassB1Cache, PassB2Cache;
 		for (int M = 0; M < Maps; ++M)
 		{
+			std::set<int> Lvls;
+			for (int JIdx = 0; JIdx < JobsEach; ++JIdx) Lvls.insert(Jobs[M][JIdx].Level);
+			for (int L : Lvls)
+			{
+				for (int Pass = 0; Pass < 2; ++Pass)
+				{
+					BotCfg Cfg; Cfg.Skill = Pass ? 2 : 1; Cfg.bDrive = Pass == 1;
+					std::vector<std::array<int, JobsEach>> PerGame(static_cast<size_t>(Games));
+					Spread(Games, [&](int I)
+					{
+						Match G;
+						G.Begin(M, L, 0, unsigned(I) * 7919u + 1u);
+						Bot B{ G, Cfg, std::mt19937((unsigned(I) * 7919u + 1u) * 2654435761u + 17u), unsigned(I) * 7919u + 1u, {} };
+						while (!G.Finished())
+						{
+							B.Shop(); B.PickPrize();
+							if (!G.Send()) break;
+							int Frames = 0;
+							while (G.State == Phase::Running)
+							{
+								if (++Frames % 15 == 0) B.Act(true);
+								G.Advance(1. / 30.);
+								if (Frames > 30 * 400) break;
+							}
+						}
+						for (int JIdx = 0; JIdx < JobsEach; ++JIdx)
+							PerGame[size_t(I)][size_t(JIdx)] = Judge(Jobs[M][JIdx], G).Done ? 1 : 0;
+					});
+					std::array<int, JobsEach> Sum{};
+					for (const auto& A : PerGame) for (int JIdx = 0; JIdx < JobsEach; ++JIdx) Sum[size_t(JIdx)] += A[size_t(JIdx)];
+					(Pass ? PassB2Cache : PassB1Cache)[{ M, L }] = Sum;
+				}
+			}
+
 			for (int JIdx = 0; JIdx < JobsEach; ++JIdx)
 			{
 				const Job& J = Jobs[M][JIdx];
 				const int L = J.Level;
-				// Passive bot 1, Passive bot 2, Targeted empty, Targeted full shop
-				int Pass1 = 0, Pass2 = 0, Tgt0 = 0, Tgt0W = 0, TgtF = 0, TgtFW = 0;
+				const int Pass1 = PassB1Cache[{ M, L }][size_t(JIdx)];
+				const int Pass2 = PassB2Cache[{ M, L }][size_t(JIdx)];
+				int Tgt0 = 0, Tgt0W = 0, TgtF = 0, TgtFW = 0;
 				double AvgHas = 0, AvgClk = 0;
 				int Needs = 1;
 
@@ -744,11 +790,6 @@ namespace
 					if (ClkOut) *ClkOut = C / Games / 60.0;
 				};
 
-				BotCfg B1; B1.Skill = 1; B1.bDrive = false;
-				BotCfg B2; B2.Skill = 2;
-				int Dummy = 0;
-				Eval(B1, Rules(), Pass1, Dummy);
-				Eval(B2, Rules(), Pass2, Dummy);
 				const BotCfg Tgt = MakeJobBot(J, M);
 				Eval(Tgt, Rules(), Tgt0, Tgt0W, &AvgHas, &AvgClk);
 				Eval(Tgt, FullShop, TgtF, TgtFW);
@@ -763,6 +804,23 @@ namespace
 			}
 		}
 	}
+
+	void AuditKinds1(int Games)
+	{
+		WarmWaves();
+		std::printf("\n=== ONE TRICK PONY (Flip-Flop Easy, single tower kind, %d games each) ===\n", Games);
+		const Job& J = Jobs[4][0];
+		for (int K = 0; K < Kinds; ++K)
+		{
+			BotCfg Cfg; Cfg.Skill = 2; Cfg.AllowedKinds = { K };
+			std::vector<RunRes> Res(static_cast<size_t>(Games));
+			Spread(Games, [&](int I) { Res[size_t(I)] = RunOne(4, 0, 0, unsigned(I) * 7919u + 1u, Rules(), Cfg, &J); });
+			int D = 0; double Wv = 0;
+			for (const auto& X : Res) { D += X.JobDone; Wv += X.Wave; }
+			std::printf("  %-16s done %5.1f%% (%3d/%d)  avg_wave %4.1f\n", Kits[K].Name, 100.0 * D / Games, D, Games, Wv / Games);
+			std::fflush(stdout);
+		}
+	}
 }
 
 int main(int argc, char** argv)
@@ -774,6 +832,7 @@ int main(int argc, char** argv)
 	else if (Mode == "daily") AuditDaily(Games);
 	else if (Mode == "piggy") AuditPiggyXP();
 	else if (Mode == "jobs") AuditJobs(Games);
+	else if (Mode == "kinds1") AuditKinds1(Games);
 	else
 	{
 		AuditPiggyXP();
