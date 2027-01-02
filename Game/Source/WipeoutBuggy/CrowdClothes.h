@@ -29,7 +29,10 @@ public:
 	static bool Travels() { return bTravels; }
 	/** How much of the ice blue slowed surfers keep on a trip. Late in one nearly everybody near the car is slowed by something, and together their colors looked washed out. Frozen ones stay as blue as ever. */
 	static inline float ColdOnTrips = .2f;
-	static float ColdLook() { return bTravels ? ColdOnTrips : 1.f; }
+	/** The same in Tower Defense, where a whole road is slowed at once and seen from above. The crew says when that is. */
+	static inline float ColdOnBoard = .2f;
+	static inline bool bOnBoard = false;
+	static float ColdLook() { return bTravels ? ColdOnTrips : bOnBoard ? ColdOnBoard : 1.f; }
 	/** The model somebody shows on this map, for the coast's name without the _0 to _3 for how far away it is. */
 	static FString For(const FString& Name);
 	/** These are clothes from here, and not a look with a place of its own in the crowd's list. */

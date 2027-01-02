@@ -1,4 +1,4 @@
-// Tests and pictures of the bigger ways to play: -MenuTest=tidecurses, tidepuzzles and tidejourney. Like tideisles they need the real level: open /Game/Maps/Tide.
+// Tests and pictures of the bigger ways to play: -MenuTest=tidecurses, tidebreach, tidepuzzles and tidejourney. Like tideisles they need the real level: open /Game/Maps/Tide.
 #include "MenuTest.h"
 #include "RoundController.h"
 #include "TideBoard.h"
@@ -31,6 +31,20 @@ bool AMenuTest::FillTideModes()
 		};
 		return true;
 	}
+	if (Name == TEXT("tidebreach"))
+	{
+		// A crowd gets through while the Backwash is full. Then the page with all islands while that game waits: on its own island, and with another one picked.
+		const auto Big = [this, Board](bool bElsewhere) { return [this, Board, bElsewhere] { return Board() && Board()->bSetup && !Board()->Waiting().IsEmpty() && (Board()->PickedOver == Board()->Kept) == bElsewhere; }; };
+		Stops = {
+			{ TEXT("start"), 1.f, [this, Board] { Menu->Spots.Focus("StartTide"); FTideBoard::bAll = true; if (auto* D = Board()) D->Settings.Events = 0; Point("StartTide"); Press(EKeys::Enter); }, Yes, false },
+			{ TEXT("crew"), 1.f, [Board] { TideTeam(Board(), 11, 0, 24, 3.f); if (auto* D = Board()) if (const int H = D->Game.Hired(); H >= 0) for (int& One : D->Game.Towers[H].Talent) One = 0; if (auto* D = Board()) D->Keep(); }, Yes, false },
+			{ TEXT("send"), 900.f, [this] { Press(EKeys::SpaceBar); }, [Board] { return Board() && Board()->Game.WaveAge > 9.f; }, false, true },
+			{ TEXT("breach"), .8f, [Board] { if (auto* D = Board()) { D->Game.Charge = D->Game.SeaAt(); D->Game.Life -= D->Game.Full / 3; } }, [Board] { return Board() && Board()->Breached == Board()->Game.Wave; } },
+			{ TEXT("waits"), 3.f, [this, Board] { if (auto* D = Board()) D->bSetup = true; Menu->Spots.Focus("Continue"); }, Big(false) },
+			{ TEXT("elsewhere"), 3.f, [this] { Point("Island1"); Press(EKeys::LeftMouseButton); }, Big(true) }
+		};
+		return true;
+	}
 	if (Name == TEXT("tidejourney"))
 	{
 		using FStage = Tide::Journey::Stage;
@@ -57,11 +71,18 @@ bool AMenuTest::FillTideModes()
 	{
 		Stops = {
 			{ TEXT("doors"), 1.f, [Board] { if (auto* D = Board()) D->bAll = true; }, Yes, false }, // whoever has never played sees only the islands
-			{ TEXT("list"), 3.f, Go("Puzzles"), [Board] { return Board() && Board()->View == FTideBoard::EView::Puzzles; } },
+			{ TEXT("list"), 25.f, Go("Puzzles"), [Board] { return Board() && Board()->View == FTideBoard::EView::Puzzles; } },
 			{ TEXT("one"), 600.f, [this, Board, Calm] { *Calm = 0; if (auto* D = Board()) { D->bAll = true; D->StartPuzzle(*Menu, 17); } }, [Board, Ready] { return Board() && Board()->Riddle == 17 && Ready(); }, true, true },
 			{ TEXT("built"), 200.f, [Board] { if (auto* D = Board()) { D->Tried = Tide::Puzzles[17].Best; D->PlanPuzzle(); D->bHint = true; } }, [Board, Ready] { return Board() && Board()->Game.Built() > 0 && Ready(); }, true, true },
-			{ TEXT("runs"), 400.f, [this] { Press(EKeys::SpaceBar); }, [Board] { return Board() && Board()->Game.WaveAge > 6.f; }, true, true },
-			{ TEXT("solved"), 900.f, [Board] { if (auto* D = Board()) D->Speed = 3; }, [Board] { return Board() && Board()->Game.State == Tide::Phase::Won && Board()->Ended > 2.5f; }, true, true }
+			{ TEXT("runs"), 900.f, [this] { Press(EKeys::SpaceBar); }, [Board] { return Board() && Board()->Game.WaveAge > 6.f; }, true, true },
+			{ TEXT("solved"), 400.f, [Board]
+			{
+				// Almost to the end at once: how long that takes, a copy finds out.
+				auto* D = Board(); if (!D) return;
+				Tide::Match Ahead = D->Game; int Steps = 0;
+				while (Ahead.State == Tide::Phase::Running && Steps < 3000) { Ahead.Advance(.1); ++Steps; }
+				for (int N = 0; N < Steps - 8; ++N) D->Game.Advance(.1);
+			}, [Board] { return Board() && Board()->Game.State == Tide::Phase::Won && Board()->Ended > 2.5f; }, true, true }
 		};
 		return true;
 	}

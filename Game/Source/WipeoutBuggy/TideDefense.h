@@ -191,6 +191,8 @@ namespace Tide
 		/** How far beside the middle of the road. */
 		float Lane = 0;
 		bool Washed = false;
+		/** Has already chosen a way where the road forks (Quirk::Fork). */
+		bool bTurned = false;
 		/** On the island. Until then nothing reaches them, and nothing brings them back behind that line. */
 		bool Ashore = false;
 		/** Still in the swim ring they came with: most of every hit bounces off, until it slips off a little way up the road. */
@@ -476,6 +478,18 @@ namespace Tide
 		int Dry() const;
 		/** Distance to the nearest road. */
 		float From(Point P) const;
+		/** Whether a tank stands that near. An island can have two. */
+		bool NearTank(Point P, float Margin) const;
+		/** How full the tank at the end of a road is, from 0 to 1, and how many lives are still in it. Both are about the only one there is, unless the road forks. */
+		float Filled(int Way) const;
+		/** How many tanks there are. Each stands at the end of the road with its number. */
+		int Tanks() const;
+		/** How far along the road the fork is. 0 without one. */
+		float ForkAt() const;
+		/** The way surfers take at the fork now: one of the roads, or -1 when they take turns. */
+		int Thirsty() const;
+		/** Somebody got to the tank at the end of that road. */
+		void Spill(int Way, int Takes);
 		float PaceAt(float Along, int Which = 0) const;
 		bool Valid(int I) const { return I >= 0 && I < int(Towers.size()); }
 		void Skip(int Number);
