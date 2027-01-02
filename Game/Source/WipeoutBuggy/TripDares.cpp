@@ -147,7 +147,6 @@ struct FTripDares : FTripExtra
 
 	void Take(const FDare* D, FName Route)
 	{
-		const FName Was = Mine;
 		*this = FTripDares();
 		const FTripBook& Book = FTripBook::Get();
 		if (!D || !D->bFair) for (const FDare& One : Dares()) if (IsMet(One)) Won.FindOrAdd(One.Prize) += One.Value;
@@ -159,6 +158,8 @@ struct FTripDares : FTripExtra
 		if (!Book.IsOpen("Feature", "Luggage")) return;
 		for (const FBag& B : Bags()) if (B.Name != Trouble && IsPacked(B)) { Rules.Append(B.Rules); Extra.Append(B.Stats); Pay += B.Pay; }
 	}
+
+	virtual void Leave() override { *this = FTripDares(); }
 
 	virtual void Start(ARoadTrip& Trip) override
 	{

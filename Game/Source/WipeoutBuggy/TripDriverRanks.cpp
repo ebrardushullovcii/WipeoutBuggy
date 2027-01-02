@@ -32,7 +32,7 @@ namespace
 FString TripDriverRanks::SecondTitle(FName Driver) { const FTripStep* S = TripLadders::Find(Driver, 7); return S ? S->Title : FString(); }
 bool TripDriverRanks::HasSecond(FName Driver) { return TripLadders::Rank(Driver) >= 7 && TripLadders::Picked(TEXT("Special"), Driver) > 0; }
 int32 TripDriverRanks::Seconds() { return Used; }
-void TripDriverRanks::Leave() { Runs = FName(); Left = 0.f; }
+void TripDriverRanks::Leave() { Runs = FName(); Left = Every = Turned = 0.f; Used = Count = Steps = 0; Spot = FVector2f::ZeroVector; }
 
 void TripDriverRanks::Start(ARoadTrip& Trip, int32 Rank)
 {
