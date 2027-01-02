@@ -215,6 +215,7 @@ jobs:
           else
             node sim/check-data.mjs || bad=1
             python3 harness/test_thumb_driver.py || bad=1
+            python3 harness/harness.py loot || { echo "::error::loot failed"; bad=1; }
           fi
           # Everything runs, so one check shows all that is wrong.
           for group in mechanics saves risk; do
