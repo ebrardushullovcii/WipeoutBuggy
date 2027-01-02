@@ -227,7 +227,7 @@ private:
 		Exits(P, R);
 		Offer(P, R);
 		if (R.Jobs.IsRunning() && R.Moment.SignLeft <= 0.f) On({ .5f, 1.f }, 0.f, 1.f, [&](const FPainter& Q) { Job(Q, R); });
-		else if (R.StopHeld > 0.f) On({ .5f, 1.f }, 0.f, 1.f, [&](const FPainter& Q) { S.Underway(Q, R.StopName, TripSettings::Hold - R.StopHeld, R.StopHeld / FMath::Max(TripSettings::Hold, .1f)); });
+		else if (R.StopHeld > 0.f) On({ .5f, 1.f }, 0.f, 1.f, [&](const FPainter& Q) { S.Underway(Q, R.StopName.Left(1).ToUpper() + R.StopName.Mid(1), TripSettings::Hold - R.StopHeld, R.StopHeld / FMath::Max(TripSettings::Hold, .1f)); });
 		else if (!Tips.Now().IsEmpty() && R.Moment.SignLeft <= 0.f) On({ .5f, 1.f }, 0.f, 1.f, [&](const FPainter& Q) { Tip(Q, Tips.Now()); });
 		if (bAll) On({ 0.f, .5f }, 0.f, 1.f, [&](const FPainter& Q) { Rules(Q, R); });
 		if (bAll) On({ 1.f, .5f }, 0.f, 1.f, [&](const FPainter& Q) { Sets(Q, R); });
