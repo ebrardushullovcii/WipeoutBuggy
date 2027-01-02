@@ -488,7 +488,7 @@ A line in `photos.txt` is a car's place and pose, six numbers. The word `behind`
 
 `-TripPlaces=<full folder>` takes one picture of every kind of small place from [data/trip_places.csv](../data/trip_places.csv). `-PlacesOf=Ship+FarmGate` takes only that land's and that place, and `-Postcards` leaves out everything over the picture. The pictures between two lands in `art/road-trip/lands` were made that way.
 
-`-TripShows=<full folder>` goes through all lands: the start, the crowd, every event of the land as it comes, and the two gates to other lands. `-ShowsOf=Ski+Corn` takes only those lands, `-ShowsBosses` shows only the boss who lives in each land with his own move, and `-ShowsLate` shows a fight in minute 13 with six weapons instead, with calm effects around the car and without. `-ShowsStill` freezes one moment of minute 13 in the corn and takes it seven times, first as it is and then each time without something that could make the crowd pale: the flash of a hit, ice, both, smoothing, haze, and the corn's own light.
+`-TripShows=<full folder>` goes through all lands: the start, the crowd, every event of the land as it comes, and the two gates to other lands. `-ShowsOf=Ski+Corn` takes only those lands, `-ShowsBosses` shows only the boss who lives in each land with his own move, `-ShowsSecond` what that boss changes at half health, and `-ShowsLate` shows a fight in minute 13 with six weapons instead, with calm effects around the car and without. `-ShowsStill` freezes one moment of minute 13 in the corn and takes it seven times, first as it is and then each time without something that could make the crowd pale: the flash of a hit, ice, both, smoothing, haze, and the corn's own light.
 
 ## Compare two looks in a video
 

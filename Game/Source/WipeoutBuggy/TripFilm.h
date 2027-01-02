@@ -78,7 +78,7 @@ private:
 	/** -ShowsStill: one frozen moment of minute 13 in the corn, seven times: what makes the crowd pale? */
 	bool bStill = false;
 	/** -ShowsBosses: only the boss who lives in each land, with his own move. */
-	bool bBosses = false;
+	bool bBosses = false, bSecond = false;
 	double SeenDanger = 0.;
 	void Still(ARoadTrip& Trip, float Dt);
 	// ---- -TripArms: pictures of single weapons in a late crowd
