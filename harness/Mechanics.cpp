@@ -45,6 +45,7 @@
 #include "NewCarLooks.h"
 #include "HeightOccluder.h"
 #include "PhoneCpu.h"
+#include "PhonePoseCache.h"
 #include "PhoneSleep.h"
 #include "PhoneUnseen.h"
 #include "WeaponStormGrid.h"
@@ -6022,6 +6023,92 @@ namespace
 		FPhoneCpu::Refresh();
 	}
 
+	static void TestPhonePoseCacheLiftAndReset()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 75);
+		if (!W || !Round || !Car || !Round->Crowd()) { Expect(false, "phone_pose_cache_lift_and_reset: Coast failed to open"); return; }
+
+		ACrowd& C = *Round->Crowd();
+		const int32 SurferKind = C.KindOf("Surfer");
+		if (SurferKind < 0 || !C.Kinds.IsValidIndex(SurferKind) || C.Kinds[SurferKind].Looks.IsEmpty()) return;
+
+		UStaticMesh* DummyMesh = NewObject<UStaticMesh>(&C);
+		for (int32 L = 0; L < 4; ++L)
+		{
+			if (!C.Kinds[SurferKind].Looks[0].Pools[L].Mesh)
+			{
+				C.Kinds[SurferKind].Looks[0].Pools[L].Mesh = FInstancePool::Make(&C, DummyMesh, 9, L < 3, L < 2, 8);
+				C.Meshes.Add(C.Kinds[SurferKind].Looks[0].Pools[L].Mesh);
+			}
+		}
+		C.BindAllCrowdPools();
+
+		const TGuardValue<int32> UnseenModeGuard(FPhoneUnseen::Mode, 1);
+		const TGuardValue<bool> RateGuard(FPhoneUnseen::bDistantRate, true);
+		const TGuardValue<bool> OccGuard(FPhoneUnseen::bHeightOcclude, false);
+		const TGuardValue<int32> CpuModeGuard(FPhoneCpu::Mode, 0);
+		const TGuardValue<bool> CutGuard(FViewCull::bCutSafe, false);
+		FPhoneUnseen::Refresh();
+		FPhoneCpu::Refresh();
+
+		const FViewCull& View = FViewCull::Current(W);
+		const FVector FarPos = View.Eye + View.Forward * 5000.0;
+		const double DistSq = FVector::DistSquared(View.Eye, FarPos);
+		const int32 Stride = FPhonePoseCache::SurferStride(DistSq, 1.f, View.TanV);
+		Expect(Stride > 1, "phone_pose_cache_lift_and_reset: expected Stride > 1 at 50 m");
+
+		auto DrawnZ = [&]() -> double
+		{
+			for (int32 L = 0; L < 4; ++L)
+			{
+				const FInstancePool& Pool = C.Kinds[SurferKind].Looks[0].Pools[L];
+				if (Pool.Mesh && Pool.Mesh->IsVisible() && Pool.Shown > 0 && Pool.Now.Num() > 0)
+					return Pool.Now[0].GetLocation().Z;
+			}
+			return -1e9;
+		};
+
+		for (const bool bFast : { true, false })
+		{
+			const TGuardValue<bool> FastGuard(FCrowdFast::bEnabled, bFast);
+			C.Clear();
+			FSurfer& S = C.Spawn("Surfer", 0, 20.f, 0.f, 10.f, 0.1f);
+			S.Pos = S.Was = FarPos;
+			S.Model = 0;
+			S.Size = 1.f;
+			S.Mood = ESurferMood::Fly;
+			S.Clip = ESurferClip::Flying;
+			C.Kinds[SurferKind].Clips[(int32)ESurferClip::Flying].bReal = true;
+
+			// Advance GFrameCounter to a turn frame so the pose is evaluated fresh and stored, then draw on the next cached frame.
+			while (!FPhoneUnseen::IsTurn(uint32(S.Id), GFrameCounter, Stride)) ++GFrameCounter;
+			C.Draw(1.f / 60.f);
+			const double ZTurn = DrawnZ();
+
+			++GFrameCounter;
+			Expect(!FPhoneUnseen::IsTurn(uint32(S.Id), GFrameCounter, Stride), "phone_pose_cache_lift_and_reset: expected cached non-turn frame");
+			C.Draw(1.f / 60.f);
+			const double ZCached = DrawnZ();
+
+			Expect(ZTurn > FarPos.Z + 80.0 && FMath::Abs(ZCached - ZTurn) < 1.0,
+				std::string("phone_pose_cache_lift_and_reset [") + (bFast ? "fast" : "serial")
+				+ "]: cached frame dropped clip Z lift (turn=" + std::to_string(ZTurn - FarPos.Z)
+				+ ", cached=" + std::to_string(ZCached - FarPos.Z) + ")");
+
+			// Crowd::Clear() must invalidate cached poses so a same-map restart never reuses old poses for reused IDs.
+			const int32 SavedId = S.Id;
+			C.Clear();
+			const uint32 Hash = FPhonePoseCache::HashWorld(W);
+			Expect(FPhonePoseCache::TryReuse(SavedId, Hash, GFrameCounter + 1, Stride) == nullptr,
+				"phone_pose_cache_lift_and_reset: Crowd::Clear() left stale pose cache entry");
+		}
+
+		FPhoneUnseen::Refresh();
+		FPhoneCpu::Refresh();
+	}
+
 	static bool RunInChild(const FCase& C)
 	{
 		std::fflush(stdout);
@@ -6165,6 +6252,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "phone_physics_bounds_cull", TestPhonePhysicsBoundsCull },
 		{ "phone_static_tower_solids_sync", TestPhoneStaticTowerSolidsSync },
 		{ "phone_height_occluder_fly_and_clear", TestPhoneHeightOccluderFlyAndClear },
+		{ "phone_pose_cache_lift_and_reset", TestPhonePoseCacheLiftAndReset },
 	};
 
 	// With --case=<name> only that one runs, for the time while it is being repaired.

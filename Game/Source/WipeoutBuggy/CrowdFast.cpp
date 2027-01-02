@@ -715,14 +715,18 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		}
 
 		const double DistSq = FVector::DistSquared(Eye, S.Pos);
-		if (bPhoneRate && !S.bDead && !S.Info->bBoss && !bNeedsSpecialPos && !bHasMapTrick)
+		const bool bAllowPoseCache = bPhoneRate && !S.bDead && !S.Info->bBoss && !bNeedsSpecialPos && !bHasMapTrick && !bHasChains && !(bHasBoings && S.Kind != 0);
+		if (bAllowPoseCache)
 		{
 			const int32 Stride = FPhonePoseCache::SurferStride(DistSq, S.Size, PoseTanV);
 			if (const FPhonePoseCache::FEntry* Cached = FPhonePoseCache::TryReuse(S.Id, PoseWorldHash, PoseFrameNow, Stride))
 			{
 				const FVector ScaleVec(S.Size * FPhoneLook::Surfers);
-				P.Tf = FTransform(Cached->FinalRot, At, ScaleVec);
-				P.Was = FTransform(Cached->FinalRot, bStill ? At : At - (S.Pos - S.Was), ScaleVec);
+				FVector CachedAt = At;
+				CachedAt.Z += double(Cached->LiftZ);
+				P.Tf = FTransform(Cached->FinalRot, CachedAt, ScaleVec);
+				P.Was = FTransform(Cached->FinalRot, bStill ? CachedAt : CachedAt - (S.Pos - S.Was), ScaleVec);
+				P.LiftZ = Cached->LiftZ;
 				P.bFront = !bHaveCam || FSpeedLab::IsInFrontOfCamera(Eye, EyeFwd, S.Pos, 350.f, 0.22f);
 				if ((bCullBehind && !P.bFront) || (bCullFar && DistSq > FarCutoffSq))
 				{
@@ -761,6 +765,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 			}
 		}
 
+		const double BaseAtZ = At.Z;
 		const bool bHasTilt = S.Tilt != 0.f;
 		const bool bTumbleClip = !C.bReal && S.Clip != ESurferClip::Run && S.Clip != ESurferClip::Idle && S.Clip != ESurferClip::Attack && S.Clip != ESurferClip::Cheer;
 		if (((S.Clip >= ESurferClip::Spun && S.Clip <= ESurferClip::Blasted) || S.Clip == ESurferClip::Shaken || S.Clip == ESurferClip::Flying) && C.bReal) At.Z += 85.f * S.Size;
@@ -791,6 +796,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 			else if (S.Mood == ESurferMood::Fly) Turn = Turn * FQuat(FVector::UpVector, FMath::DegreesToRadians(S.Spin * 0.35f));
 			FinalRot = Turn * ArtQ;
 		}
+		P.LiftZ = float(At.Z - BaseAtZ);
 
 		const FVector ScaleVec(S.Size * (S.Info->bBoss ? FPhoneLook::Bosses : FPhoneLook::Surfers));
 		P.Tf = FTransform(FinalRot, At, ScaleVec);
@@ -945,7 +951,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 			++FSpeedLab::CurSurfersSeen;
 		}
 
-		if (bPhoneRate && !S.bDead && !S.Info->bBoss && !P.bSpecialJob && !bHasMapTrick)
+		if (bPhoneRate && !S.bDead && !S.Info->bBoss && !P.bSpecialJob && !bHasMapTrick && !bHasChains && !(bHasBoings && S.Kind != 0))
 		{
 			const int32 StoreStride = FPhonePoseCache::SurferStride(FVector::DistSquared(Eye, S.Pos), S.Size, PoseTanV);
 			if (StoreStride > 1)
@@ -956,7 +962,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 				}
 				else
 				{
-					FPhonePoseCache::Store(S.Id, PoseWorldHash, PoseFrameNow, P.Tf.GetRotation(), P.Data[0], P.Data[1], P.Data[2], P.Data[7], P.Keep, P.Lod);
+					FPhonePoseCache::Store(S.Id, PoseWorldHash, PoseFrameNow, P.Tf.GetRotation(), P.Data[0], P.Data[1], P.Data[2], P.Data[7], P.Keep, P.Lod, P.LiftZ);
 				}
 			}
 		}

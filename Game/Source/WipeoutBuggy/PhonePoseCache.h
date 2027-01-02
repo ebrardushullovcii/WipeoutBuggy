@@ -22,6 +22,7 @@ struct FPhonePoseCache
 	{
 		int32 Id = -1;
 		uint32 WorldHash = 0;
+		uint32 Epoch = 0;
 		uint64 UpdatedFrame = 0;
 		FQuat FinalRot = FQuat::Identity;
 		float FrameA = 0.f;
@@ -29,9 +30,18 @@ struct FPhonePoseCache
 		float BlendVal = 1.f;
 		float Face = 0.f;
 		float Keep = 1.f;
+		float LiftZ = 0.f;
 		int32 Lod = 0;
 		uint8 bValid = 0;
 	};
+
+	static inline uint32 CurrentEpoch = 1;
+
+	static FORCEINLINE void Reset()
+	{
+		++CurrentEpoch;
+		if (CurrentEpoch == 0) CurrentEpoch = 1;
+	}
 
 	static FEntry* Table()
 	{
@@ -63,17 +73,18 @@ struct FPhonePoseCache
 	{
 		if (Stride <= 1 || FPhoneUnseen::IsTurn(uint32(SurferId), Frame, Stride)) return nullptr;
 		const FEntry& E = Table()[uint32(SurferId) & TableMask];
-		if (!E.bValid || E.Id != SurferId || E.WorldHash != WorldHash) return nullptr;
+		if (!E.bValid || E.Epoch != CurrentEpoch || E.Id != SurferId || E.WorldHash != WorldHash) return nullptr;
 		if (E.UpdatedFrame >= Frame || (Frame - E.UpdatedFrame) > uint64(Stride + 2)) return nullptr;
 		return &E;
 	}
 
 	/** Game-thread-only write for freshly evaluated distant surfers. */
-	static FORCEINLINE void Store(int32 SurferId, uint32 WorldHash, uint64 Frame, const FQuat& FinalRot, float FrameA, float FrameB, float BlendVal, float Face, float Keep, int32 Lod)
+	static FORCEINLINE void Store(int32 SurferId, uint32 WorldHash, uint64 Frame, const FQuat& FinalRot, float FrameA, float FrameB, float BlendVal, float Face, float Keep, int32 Lod, float LiftZ = 0.f)
 	{
 		FEntry& E = Table()[uint32(SurferId) & TableMask];
 		E.Id = SurferId;
 		E.WorldHash = WorldHash;
+		E.Epoch = CurrentEpoch;
 		E.UpdatedFrame = Frame;
 		E.FinalRot = FinalRot;
 		E.FrameA = FrameA;
@@ -81,6 +92,7 @@ struct FPhonePoseCache
 		E.BlendVal = BlendVal;
 		E.Face = Face;
 		E.Keep = Keep;
+		E.LiftZ = LiftZ;
 		E.Lod = Lod;
 		E.bValid = 1;
 	}
