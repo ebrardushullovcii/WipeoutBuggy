@@ -104,7 +104,7 @@ bool UPlayLog::ForFriends()
 
 bool UPlayLog::ForStore()
 {
-	static const bool bStore = PlayLines::Phone::FromAppStore() || PlayLines::IsCopy(TEXT("WipeoutBuggy.store"), TEXT("for_store"));
+	static const bool bStore = Phone::FromAppStore() || PlayLines::IsCopy(TEXT("WipeoutBuggy.store"), TEXT("for_store"));
 	return bStore;
 }
 
