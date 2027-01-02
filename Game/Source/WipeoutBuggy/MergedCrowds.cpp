@@ -208,8 +208,9 @@ protected:
 		for (int32 i = Pops.Num() - 1; i >= 0; --i)
 		{
 			FPop& P = Pops[i];
-			if (const FSurfer* S = Someone(P.Id)) P.At = S->Pos;
-			if (Now < P.When) continue;
+			const FSurfer* S = Someone(P.Id);
+			if (S) P.At = S->Pos;
+			if (S && Now < P.When) continue;
 			const FVector At = P.At;
 			Pops.RemoveAtSwap(i);
 			ShatterAt(At);
@@ -288,6 +289,7 @@ private:
 			Shattered.Add(O->Id);
 			C->Chill(*O, 0.45f, 3.5f, Either().Tower);
 			Harm(*O, Share);
+			if (!O->bDead && !O->Info->bBoss) ThrowBack(*O, 10.f);
 		}
 		if (Near(At, 9000.f)) R.Fx()->Ring(At + FVector(0, 0, 20), Rad, FLinearColor(0.75f, 0.93f, 1.f), 0.35f);
 	}

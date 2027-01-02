@@ -32,20 +32,24 @@ protected:
 		const double Now = C->Clock();
 		// First the slush stops his legs, then he pulls, has a taste, and gets a brain freeze.
 		if (Now < Began + 30.) for (FSurfer& S : C->Surfers) if (!S.bDead && S.StopClip == ESurferClip::SlushCaught && S.Clip == ESurferClip::SlushCaught && S.ClipTime >= Stops) S.StopClip = ESurferClip::SlushStuck;
-		// While the blue slush coats the road, anyone wading or stepping into it gets Brain Freeze (extra damage taken, chill, and icy ticks).
+		// While the blue slush coats the road, anyone wading or stepping into it gets Brain Freeze (washes off armor, chills, and drains max health).
 		if (Now < SlushUntil && Now >= SlushTick)
 		{
 			SlushTick = Now + 0.5;
-			const float WearMult = FMerged::SlushWear > 0.f ? 1.f + FMerged::SlushWear / 100.f : 0.f;
-			const float TickShare = (FMerged::SlushDps / 100.f) * 0.5f;
+			const float Drain = FMerged::SlushDrain / 100.f * 0.5f;
 			for (FSurfer& S : C->Surfers)
 			{
 				if (!ACrowd::IsFoe(S) || C->Special.Hides(S)) continue;
 				if (C->IsOffRoad(S) ? FVector2f::Distance(S.Flat(), Flat()) >= 2200.f : S.Road != SlushRoad) continue;
 				S.WetUntil = FMath::Max(S.WetUntil, Now + 3.0);
 				C->Chill(S, 0.45f, 2.5f, Either().Tower);
-				if (WearMult > 1.f) C->Wear(S, WearMult, 3.5f, false);
-				if (TickShare > 0.f) Harm(S, TickShare);
+				if (FMerged::bSlushWash) C->Wear(S, 1.35f, 3.5f, true);
+				if (Drain > 0.f)
+				{
+					const float Amount = S.MaxHealth * Drain * (S.Info->bBoss ? 0.25f : 1.f) * FMerged::Damage / 100.f;
+					const float Done = C->Hurt(S, Amount, Either());
+					if (Done > 0.f) { Dealt += Done; ++Struck; }
+				}
 			}
 		}
 	}
@@ -423,7 +427,7 @@ protected:
 						FSurfer* O = Nearby[a];
 						if (O->bDead) continue;
 						const float WetMult = Now < O->WetUntil ? 1.35f : 1.f;
-						Harm(*O, (0.65f / 3.f) * WetMult);
+						Harm(*O, (1.f / 3.f) * WetMult);
 						if (!O->bDead && !O->Info->bBoss && C->CanStop(*O)) C->Stop(*O, 0.35f, false, Either().Tower);
 						if (bShowArcs && (!FMerged::bCalm || a < 2))
 							R.Fx()->Bolt(Ball.Where + FVector(0, 0, 150), O->Pos + FVector(0, 0, 120), 11.f, Volt, Ball.Who[0].Id * 31 + Ball.Zaps * 17 + a);
