@@ -18,6 +18,12 @@ namespace Phone
 	EHeat Heat();
 	/** The player switched on Low Power Mode, the yellow battery. */
 	bool LowPower();
+	/** iOS Accessibility > Motion > Reduce Motion. False off-iPhone unless simulated in F1. */
+	bool ReduceMotion();
+	/** True while F1 or a test explicitly overrides ReduceMotion() (0 or 1). */
+	bool IsPretendingReduceMotion();
+	/** For F1 and tests: -1 asks the phone, 0 pretends off, 1 pretends on. */
+	void SetPretendReduceMotion(int32 Mode);
 
 	/** Pictures a second, from the game thread: 60, 40 or 30 on a screen with 120 Hz. A phone with 60 Hz makes 30 out of 40. Gives back what it became, 0 where it can't be set. */
 	int32 Pace(int32 Wanted);

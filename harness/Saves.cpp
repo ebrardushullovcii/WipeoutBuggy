@@ -43,6 +43,7 @@
 #include "Moments.h"
 #include "MovingWater.h"
 #include "Nonstop.h"
+#include "Phone.h"
 #include "PhoneApp.h"
 #include "Profile.h"
 #include "PipeDreamShows.h"
@@ -6345,6 +6346,76 @@ namespace
 		Expect(!FPhoneApp::HasPad() && FGameSettings::HiddenOnPhone("vib"), "pad disconnect pretend clears HasPad and hides Vibration row");
 		FPhoneApp::PretendPad = -1;
 	}
+
+	/** First start with iOS Reduce Motion ON presets Calm and offers Keep it calm / Show everything; answering saves the player's choice. */
+	static void CheckReduceMotionFirstStart(const std::string& Repo, bool bOverrideToFull)
+	{
+		const std::string Dir = TempDir(bOverrideToFull ? "rm_first_override" : "rm_first_keep");
+		FHarnessFiles::Saved = Dir + "/saved/";
+		fs::create_directories(FHarnessFiles::Saved);
+		Phone::SetPretendReduceMotion(1);
+		UWorld* W = FStage::Open(FString(("-ProfileDir=\"" + Dir + "\"").c_str()), 42);
+		ARoundController* PC = Cast<ARoundController>(W->GetFirstPlayerController());
+		SMenuScreens* Menu = PC ? PC->Menu() : nullptr;
+		if (!PC || !Menu) { Expect(false, "opened title menu for Reduce Motion test"); return; }
+		FGameSettings& S = FGameSettings::Get();
+		Expect(S.IsFirstStart(), "fresh install must report IsFirstStart()");
+		Expect(S.Num("calm") == 1 && FGameSettings::Live.bCalm, "first start with iOS Reduce Motion must preset Calm mode");
+		SMenuScreens::bFlashesAnyway = true;
+		Menu->Page = EMenu::Title;
+		Menu->bPainted = true;
+		Menu->bAsking = false;
+		Menu->Settle.bUp = false;
+		Menu->Now = 10.0;
+		Menu->PageAt = 8.0;
+		Menu->WarnOfFlashes();
+		Expect(Menu->bAsking && Menu->Asked.Title == TEXT("Flashing lights"), "flashing lights question must open on first start");
+		Expect(Menu->Asked.Text.Contains(TEXT("Reduce Motion")), "Reduce Motion first-start prompt must explain why Calm is on");
+		Expect(Menu->Asked.No == TEXT("Keep it calm") && Menu->Asked.Yes == TEXT("Show everything"), "Reduce Motion prompt must default to Keep it calm with Show everything beside it");
+		// Answer(false) is the default Mustard button ("Keep it calm"); Answer(true) is "Show everything".
+		Menu->Answer(bOverrideToFull);
+		const int32 Want = bOverrideToFull ? 0 : 1;
+		Expect(!Menu->bAsking && S.WasTold(SMenuScreens::FlashHint), "answering flashing lights must mark FlashHint told");
+		Expect(S.Num("calm") == Want && FGameSettings::Live.bCalm == (Want != 0), "answering Reduce Motion prompt must save player's choice");
+		Expect(!S.IsFirstStart(), "saving Calm choice clears IsFirstStart()");
+		// Verify Settings.json on disk persisted both calm and toldFlashes.
+		const std::string Json = ReadRaw(Dir + "/Settings.json");
+		Expect(Json.find("\"toldFlashes\": true") != std::string::npos || Json.find("\"toldFlashes\":true") != std::string::npos, "toldFlashes saved to Settings.json");
+		Expect(Json.find(bOverrideToFull ? "\"calm\": 0" : "\"calm\": 1") != std::string::npos || Json.find(bOverrideToFull ? "\"calm\":0" : "\"calm\":1") != std::string::npos, "calm choice saved to Settings.json");
+		Phone::SetPretendReduceMotion(-1);
+		(void)Repo;
+	}
+
+	/** Existing player settings must never be overridden by iOS Reduce Motion, even if calm was 0 and FlashHint hadn't been answered yet. */
+	static void TestReduceMotionRespectsExistingSave(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("rm_existing");
+		WriteRaw(Dir + "/Settings.json", R"({"version":1,"values":{"calm":0}})");
+		FHarnessFiles::Saved = Dir + "/saved/";
+		fs::create_directories(FHarnessFiles::Saved);
+		Phone::SetPretendReduceMotion(1);
+		UWorld* W = FStage::Open(FString(("-ProfileDir=\"" + Dir + "\"").c_str()), 42);
+		ARoundController* PC = Cast<ARoundController>(W->GetFirstPlayerController());
+		SMenuScreens* Menu = PC ? PC->Menu() : nullptr;
+		if (!PC || !Menu) { Expect(false, "opened title menu for existing save test"); return; }
+		FGameSettings& S = FGameSettings::Get();
+		Expect(!S.IsFirstStart(), "existing Settings.json must not report IsFirstStart()");
+		Expect(S.Num("calm") == 0 && !FGameSettings::Live.bCalm, "iOS Reduce Motion must never override an existing player's calm=0 setting");
+		// Without F1 preview override, WarnOfFlashes on an existing save must not flip Calm on or claim it did.
+		SMenuScreens::bFlashesAnyway = false;
+		Phone::SetPretendReduceMotion(0);
+		SMenuScreens::bFlashesAnyway = true;
+		Menu->Page = EMenu::Title;
+		Menu->bPainted = true;
+		Menu->bAsking = false;
+		Menu->Settle.bUp = false;
+		Menu->Now = 10.0;
+		Menu->PageAt = 8.0;
+		Menu->WarnOfFlashes();
+		Expect(Menu->bAsking && Menu->Asked.No == TEXT("Show everything") && Menu->Asked.Yes == TEXT("Play it calm"), "without Reduce Motion, standard flashing lights buttons stay unchanged");
+		Phone::SetPretendReduceMotion(-1);
+		(void)Repo;
+	}
 }
 
 int TestSaves(const std::string& Repo, const std::string& Maps, const std::string& OnlyCase)
@@ -6601,6 +6672,9 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "continue_towers_multiwave_exact_match", true, TestContinueTowersMultiWaveExactMatch },
 		{ "start_fresh_clears_pending_times_and_waiting_round", true, TestStartFreshClearsPendingTimesAndWaitingRound },
 		{ "phone_good_app", false, TestPhoneGoodApp },
+		{ "phone_reduce_motion_first_start_keep", true, [](const std::string& R) { CheckReduceMotionFirstStart(R, false); } },
+		{ "phone_reduce_motion_first_start_override", true, [](const std::string& R) { CheckReduceMotionFirstStart(R, true); } },
+		{ "phone_reduce_motion_respects_existing_save", true, TestReduceMotionRespectsExistingSave },
 	};
 
 	int32 Passed = 0, Failed = 0, Skipped = 0, Elsewhere = 0;

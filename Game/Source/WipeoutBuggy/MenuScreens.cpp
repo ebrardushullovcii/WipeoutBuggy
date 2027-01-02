@@ -1,4 +1,5 @@
 #include "MenuScreens.h"
+#include "Phone.h"
 #include "PhoneApp.h"
 #include "PhoneHeat.h"
 #include "PhoneScreen.h"
@@ -844,6 +845,9 @@ void SMenuScreens::WarnOfFlashes()
 	// The robots that walk the menus expect the plain title. Their own test, and F1 on PC comfort, ask for the question.
 	static const bool bRobot = FCString::Stristr(FCommandLine::Get(), TEXT("Test=")) != nullptr || FSafeFile::IsTest();
 	if (bRobot && !bFlashesAnyway) return;
+	const bool bReduced = Phone::ReduceMotion() && (Mine.IsFirstStart() || (bFlashesAnyway && Phone::IsPretendingReduceMotion()));
+	if (bReduced && Mine.IsFirstStart() && Mine.Num("calm") == 0)
+		Mine.Set("calm", 1, Owner.IsValid() ? Owner->GetWorld() : nullptr, false);
 	const auto Say = [this](int32 Calm)
 	{
 		FGameSettings::Get().Set("calm", Calm, Owner.IsValid() ? Owner->GetWorld() : nullptr);
@@ -851,10 +855,20 @@ void SMenuScreens::WarnOfFlashes()
 	};
 	FAsk Q;
 	Q.Title = TEXT("Flashing lights");
-	Q.Text = TEXT("This game has bright flashes, lightning and fast pictures. They can cause seizures in people with photosensitive epilepsy.\nCalm shows fewer of them, but not none. You can change it any time under Settings, Comfort.");
-	Q.Yes = TEXT("Play it calm"); Q.No = TEXT("Show everything"); Q.YesKind = EPlate::Teal;
-	Q.OnYes = [Say] { Say(1); };
-	Q.OnNo = [Say] { Say(0); };
+	if (bReduced)
+	{
+		Q.Text = TEXT("Your phone has Reduce Motion on, so Calm is switched on for you.\nThis game has bright flashes, lightning and fast pictures. They can cause seizures in people with photosensitive epilepsy.\nCalm shows fewer of them, but not none. You can change it any time under Settings, Comfort.");
+		Q.No = TEXT("Keep it calm"); Q.Yes = TEXT("Show everything"); Q.YesKind = EPlate::Teal;
+		Q.OnNo = [Say] { Say(1); };
+		Q.OnYes = [Say] { Say(0); };
+	}
+	else
+	{
+		Q.Text = TEXT("This game has bright flashes, lightning and fast pictures. They can cause seizures in people with photosensitive epilepsy.\nCalm shows fewer of them, but not none. You can change it any time under Settings, Comfort.");
+		Q.Yes = TEXT("Play it calm"); Q.No = TEXT("Show everything"); Q.YesKind = EPlate::Teal;
+		Q.OnYes = [Say] { Say(1); };
+		Q.OnNo = [Say] { Say(0); };
+	}
 	Ask(MoveTemp(Q));
 }
 

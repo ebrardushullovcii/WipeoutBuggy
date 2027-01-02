@@ -188,6 +188,10 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 	}
 	const TSharedPtr<FJsonObject>* Is = nullptr;
 	const bool bHasValues = Raw->TryGetObjectField(TEXT("values"), Is);
+	bFirstStart = Found == FSafeFile::EFound::Nothing && !bHasValues;
+	// On a brand-new install with iOS Reduce Motion on, start in Calm mode as an editable preset.
+	// Never override a player who already has a Settings.json.
+	if (bFirstStart && Phone::ReduceMotion()) Values["calm"] = 1;
 	// A file from before the engine had its own slider. A volume it doesn't have was at 100 then, and not at what a new game starts with today.
 	const bool bOldVolumes = bHasValues && !(*Is)->HasField(FName("motorvol").ToString()); // not "engine": Unreal has that name with a capital E, and would write it that way
 	if (bOldVolumes) for (const FName Key : { FName("all"), FName("music"), FName("sfx"), FName("voice") }) Values[Key] = 100;
@@ -273,6 +277,7 @@ void FGameSettings::Tell(const TCHAR* Hint, bool bWas)
 
 void FGameSettings::Set(FName Key, int32 To, UWorld* World, bool bKeep)
 {
+	if (Key == "calm" && bKeep) bFirstStart = false;
 	if (Num(Key) == To) return;
 	Values.Add(Key, To);
 	if (IsPhonePicture(Key)) Values.Add("heat", 3); // one thing by hand, and the picture is the player's own
@@ -361,6 +366,7 @@ void FGameSettings::FinishPicture(bool bKeep, UWorld* World)
 
 void FGameSettings::Reset(const TCHAR* Page, UWorld* World)
 {
+	if (FCString::Strcmp(Page, TEXT("Comfort")) == 0) bFirstStart = false;
 	if (FCString::Strcmp(Page, TEXT("Buttons")) == 0) { DefaultKeys(); Labels(); }
 	++KeyChanges;
 	for (const FSettingPage& P : All)
