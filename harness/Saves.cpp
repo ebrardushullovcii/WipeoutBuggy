@@ -6295,8 +6295,9 @@ namespace
 		FPhoneApp::PretendPad = 1;
 		FPhoneApp::SyncPadStyle();
 		Expect(FPhoneApp::HasPad() && FGameSettings::ActiveStyle == EPadStyle::PlayStation, "PS5 pretend did not set pad & PlayStation style");
+		Expect(!FGameSettings::HiddenOnPhone("vib"), "Vibration row shows on phone when a controller is connected");
 		FPhoneApp::PretendPad = 0;
-		Expect(!FPhoneApp::HasPad(), "pad disconnect pretend did not clear HasPad");
+		Expect(!FPhoneApp::HasPad() && FGameSettings::HiddenOnPhone("vib"), "pad disconnect pretend clears HasPad and hides Vibration row");
 		FPhoneApp::PretendPad = -1;
 	}
 }
