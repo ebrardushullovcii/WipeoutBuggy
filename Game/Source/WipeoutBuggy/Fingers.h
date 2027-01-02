@@ -27,8 +27,9 @@ namespace Fingers
 	void Reset();
 	/** False on an iPhone when iOS no longer reports this touch pointer active (cancelled by system gesture, screenshot, or palm rejection). */
 	bool IsTouchActive(int32 Index);
-	/** A short vibration of the phone: Tick for a button, Bump for a landing or somebody rammed, Thump for a hard one, Cheer for a chest. The setting for vibration counts. */
+	/** A short vibration of the phone: Tick for a button, Bump for a landing or somebody rammed, Thump for a hard one, Cheer for a chest. Governed by tbuzz. */
 	enum class EBuzz : uint8 { Tick, Bump, Thump, Cheer };
+	bool CanBuzz();
 	void Buzz(EBuzz How);
 	inline void Tick() { Buzz(EBuzz::Tick); }
 	/** How many of the round buttons can be moved, and the names their places have in the settings: how far to the right and down. */

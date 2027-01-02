@@ -6491,6 +6491,22 @@ namespace
 		Expect(PC->RebaseBuild.IsEmpty(), "both Build fingers consumed their rebase after 180-degree flip");
 		Expect(FMath::Abs(PC->SkyDistance - DistBefore) < 1.f, "2-finger 180-degree flip must not jump Build zoom");
 	}
+
+	/** Turning off gamepad rumble (vib) while a PS5 controller is connected must not permanently silence phone touch haptics (tbuzz) after disconnect. */
+	static void TestPhoneHapticsIgnoreGamepadVib(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("phone_haptics_vib");
+		SetCmd(Repo, Dir, "-faketouches");
+		Expect(Fingers::Has(), "-faketouches must enable Fingers::Has()");
+		FGameSettings& Set = FGameSettings::Get();
+		Set.Set("tbuzz", 1, nullptr, false);
+		Set.Set("vib", 0, nullptr, false);
+		Expect(FGameSettings::Live.Vibration < 0.01f, "gamepad vibration slider set to 0");
+		Expect(Fingers::CanBuzz(), "phone touch haptics must still fire when tbuzz is on and gamepad vib is 0");
+		Set.Set("tbuzz", 0, nullptr, false);
+		Set.Set("vib", 100, nullptr, false);
+		Expect(!Fingers::CanBuzz(), "phone touch haptics must stop when tbuzz is off");
+	}
 }
 
 int TestSaves(const std::string& Repo, const std::string& Maps, const std::string& OnlyCase)
@@ -6751,6 +6767,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "phone_stuck_page_finger", true, TestPhoneStuckPageFinger },
 		{ "phone_bezel_palm_rejection", true, TestPhoneBezelPalmRejection },
 		{ "phone_flip_180_no_snap", true, TestPhoneFlip180NoSnap },
+		{ "phone_haptics_ignore_gamepad_vib", false, TestPhoneHapticsIgnoreGamepadVib },
 	};
 
 	int32 Passed = 0, Failed = 0, Skipped = 0, Elsewhere = 0;

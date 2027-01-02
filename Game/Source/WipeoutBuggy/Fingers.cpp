@@ -94,20 +94,21 @@ namespace Fingers
 
 	FName PlaceKey(int32 Which, int32 Axis) { return FName(*FString::Printf(TEXT("tplace%d%s"), Which, Axis ? TEXT("y") : TEXT("x"))); }
 
+	bool CanBuzz() { return Has() && FGameSettings::Get().Num("tbuzz") != 0; }
+
 	void Buzz(EBuzz How)
 	{
-		if (!Has() || !FGameSettings::Get().Num("tbuzz") || FGameSettings::Live.Vibration < .05f) return;
+		if (!CanBuzz()) return;
 		// Many at once would only be a hum.
 		static double Last = -1.; static EBuzz Was = EBuzz::Tick;
 		const double Now = FPlatformTime::Seconds();
 		if (Now - Last < (How > Was ? .03 : .09)) return;
 		Last = Now; Was = How;
 #if FINGERS_PHONE
-		// How strong each one is, next to each other. The setting for vibration makes all of them softer.
-		const float Much = FMath::Clamp(FGameSettings::Live.Vibration / .7f, .2f, 1.f);
-		if (How == EBuzz::Tick) Phone::Tap(Phone::ETap::Light, .7f * Much);
-		else if (How == EBuzz::Bump) Phone::Tap(Phone::ETap::Medium, .8f * Much);
-		else if (How == EBuzz::Thump) Phone::Tap(Phone::ETap::Heavy, Much);
+		// Touch haptics have their own switch (tbuzz); the gamepad rumble slider (vib) is hidden whenever no controller is attached.
+		if (How == EBuzz::Tick) Phone::Tap(Phone::ETap::Light, .7f);
+		else if (How == EBuzz::Bump) Phone::Tap(Phone::ETap::Medium, .8f);
+		else if (How == EBuzz::Thump) Phone::Tap(Phone::ETap::Heavy, 1.f);
 		else Phone::Tap(Phone::ETap::Good);
 #endif
 	}
