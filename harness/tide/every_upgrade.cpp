@@ -125,6 +125,7 @@ namespace
 		int BountyCoins = 0;
 		int ArmourLeft = 0;
 		int Kills = 0;
+		double LowClearTime = 0;
 	};
 
 	Probe MeasureDirect(int Kind, int A, int B)
@@ -273,7 +274,7 @@ namespace
 			G.Special = { "low", { { Surfer, 20, .35f } }, Surfer, -1, 20, { { Surfer, 20 } } };
 			const int StartCoins = G.Coins = 1000;
 			G.Send();
-			for (int S = 0; S < 600 && G.State == Phase::Running; ++S) G.Advance(0.05);
+			for (int S = 0; S < 600 && G.State == Phase::Running; ++S) { G.Advance(0.05); Out.LowClearTime += 0.05; }
 			Out.BountyCoins = G.Coins - StartCoins;
 			Out.Kills = G.Towers[size_t(T)].Kills;
 			Out.Rescued = G.Towers[size_t(T)].Caught;
@@ -298,7 +299,7 @@ namespace
 			&& SameFloat(P.DealtArmour, Q.DealtArmour) && SameFloat(P.DealtAir, Q.DealtAir)
 			&& SameFloat(P.SlowSum, Q.SlowSum) && SameFloat(P.HoldSum, Q.HoldSum)
 			&& SameFloat(P.WetSum, Q.WetSum) && SameFloat(P.WeakSum, Q.WeakSum) && SameFloat(P.BurnSum, Q.BurnSum)
-			&& SameFloat(P.PushProgress, Q.PushProgress)
+			&& SameFloat(P.PushProgress, Q.PushProgress) && SameFloat(P.LowClearTime, Q.LowClearTime)
 			&& P.BountyCoins == Q.BountyCoins && P.ArmourLeft == Q.ArmourLeft && P.Kills == Q.Kills;
 	}
 
