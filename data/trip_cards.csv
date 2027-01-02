@@ -24,9 +24,9 @@ CoolBox,Souvenir,Cool box,0,Duration,0.12,0,0,None,0,True,Trails and tornadoes l
 LuckyPenny,Souvenir,Lucky penny,1,Luck,0.15,0,0,None,0,True,Better cards and fuller chests
 HotSauce,Souvenir,Hot sauce,1,None,0,0,0,None,0,True,Boosting sets surfers around the car on fire
 WhoopeeCushion,Souvenir,Whoopee cushion,1,None,0,0,0,None,0,True,Whoever hits the car gets blown away with everybody near
-SnowGlobe,Souvenir,Snow globe,1,None,0,0,0,None,0,True,Freezes everybody around you every 20 seconds
+SnowGlobe,Souvenir,Snow globe,1,None,0,0,0,None,0,True,Freezes everybody around you every 20 seconds. Bosses only shiver
 VacuumCleaner,Souvenir,Car vacuum,1,None,0,0,0,None,0,True,Sucks in all the XP lying around every 25 seconds
-SpeedTicket,Souvenir,Speeding ticket,1,None,0,0,0,None,0,True,"At top speed the biggest one near you gets fined 10% health every 3 seconds, bosses 1.2%"
+SpeedTicket,Souvenir,Speeding ticket,1,None,0,0,0,None,0,True,At top speed the biggest one near you gets fined 10% health every 3 seconds. Bosses know a lawyer and pay 1%
 SpareKey,Souvenir,Spare key,1,Rolls,2,0,0,None,0,True,Two more rolls for new cards
 GardenGnome,Souvenir,Garden gnome,2,ExtraCount,1,0,0,None,0,True,One more of everything your weapons throw
 CrackedWindshield,Souvenir,Cracked windshield,2,Damage,0.4,0,0,MaxHealth,-0.15,True,Weapons hit 40% harder but the car has 15% less health
@@ -52,9 +52,9 @@ WaspNest,Souvenir,Wasp nest,2,None,0,0,0,None,0,True,"Wasps sting everybody near
 PaperCrown,Souvenir,Paper crown,2,None,0,0,0,None,0,True,Everybody around bows every 12 seconds and a big crowd pays. But the car takes 25% more damage
 GooseInTheBack,Souvenir,Goose in the back,1,None,0,0,0,None,0,True,Honks the road ahead free every 8 seconds. Every third time it bites you
 FireworkCrate,Souvenir,Crate of fireworks,2,None,0,0,0,None,0,True,"Rockets go up after 200 knockouts. One comes down on the red spot, so don't be there"
-SundaeDash,Souvenir,Sundae on the dash,1,None,0,0,0,None,0,True,Weapons hit 50% harder while it's fresh and 20% softer once it melts. Every chest has a new one
+SundaeDash,Souvenir,Sundae on the dash,1,None,0,0,0,None,0,True,Weapons hit up to 50% harder while it is fresh and 20% softer once it melts. Every chest has a new one
 PawnShark,Souvenir,Shark on credit,2,None,0,0,0,None,0,True,"A shark swims around the car and bites. He wants 5 gas money a minute, or a piece of you"
-GlassDuck,Souvenir,Glass duck,2,None,0,0,0,None,0,True,"Weapons hit 45% harder until the car gets hit. Then it bursts, and they hit 25% softer for the 18 seconds it takes to mend"
+GlassDuck,Souvenir,Glass duck,2,None,0,0,0,None,0,True,"Weapons hit 45% harder until you get hit. Then it bursts, and they hit 25% softer for 18 seconds"
 DiscountGas,Souvenir,Discount gas,1,None,0,0,0,None,0,True,Boosting blows up the road behind you. It's not good for the car either
 Megaphone,Souvenir,Megaphone,1,None,0,0,0,None,0,True,Stuns everybody ahead every 10 seconds. But 20% more surfers hear it and come
 BlackCat,Souvenir,Black cat,2,None,0,0,0,None,0,True,"A cat crosses the road. Drive around its path and everybody trips, drive over it and you pay"
@@ -76,7 +76,7 @@ Pothole,Rule,Potholes,1,None,0,0,0,None,0,True,Holes open where the crowd is thi
 TrafficLight,Rule,Traffic light,1,None,0,0,0,None,0,True,At red everybody stops for 4 seconds. Stop too and weapons fire much faster
 EmergencyLane,Rule,Emergency lane,1,None,0,0,0,None,0,True,"Below 30% health everybody is thrown aside and the car gets 25% back, once a minute"
 Crosswind,Rule,Crosswind,1,None,0,0,0,None,0,True,The wind pushes the crowd around. Weapons hit 40% harder while you drive with it
-BuoyBell,Souvenir,Buoy bell,2,BoostRefill,0.1,0,0,Ram,0.15,True,Boost fills 10% faster and ramming hits 15% harder
+BuoyBell,Souvenir,Buoy bell,2,BoostRefill,0.1,0,0,Ram,0.15,True,"Boost fills 10% faster, ramming hits 15% harder and a boost rings a shockwave"
 CanyonCompass,Souvenir,Canyon compass,2,TopSpeed,0.06,0,0,Area,0.08,True,The car is 6% faster and weapons cover 8% more ground
 ButterCharm,Souvenir,Butter charm,2,XpGain,0.1,0,0,Money,0.15,True,10% more XP and 15% more gas money
 MoonCheese,Souvenir,Moon cheese,2,AirDamage,0.3,0,0,Luck,0.1,True,30% more damage in the air and 10% more luck

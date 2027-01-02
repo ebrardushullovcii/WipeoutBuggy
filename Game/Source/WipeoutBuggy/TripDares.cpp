@@ -149,7 +149,6 @@ struct FTripDares : FTripExtra
 	/** With the bags that are packed, or those a trip that goes on had with it. */
 	void Take(const FDare* D, FName Route, const TArray<FName>* Had = nullptr)
 	{
-		const FName Was = Mine;
 		*this = FTripDares();
 		const FTripBook& Book = FTripBook::Get();
 		if (!D || !D->bFair) for (const FDare& One : Dares()) if (IsMet(One)) Won.FindOrAdd(One.Prize) += One.Value;
@@ -161,6 +160,8 @@ struct FTripDares : FTripExtra
 		if (!Had && !Book.IsOpen("Feature", "Luggage")) return;
 		for (const FBag& B : Bags()) if (B.Name != Trouble && (Had ? Had->Contains(B.Name) : IsPacked(B))) { With.Add(B.Name); Rules.Append(B.Rules); Extra.Append(B.Stats); Pay += B.Pay; }
 	}
+
+	virtual void Leave() override { *this = FTripDares(); }
 
 	virtual void Start(ARoadTrip& Trip) override
 	{

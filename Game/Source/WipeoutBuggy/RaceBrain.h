@@ -50,6 +50,12 @@ struct FRacer
 	bool bPlayer = false;
 	ABuggyPawn* Car = nullptr;
 	ARaceRival* Rival = nullptr;
+	/** In an online race: whose car this is, and whether another game decides about it. Whoever left has a brain that drives on. See RaceNet.h. */
+	int32 Slot = -1;
+	bool bAway = false, bLeft = false;
+	/** Put somewhere else so many times, so the others know it was no slide. */
+	uint8 Puts = 0;
+	bool IsHuman() const { return bPlayer || (Slot >= 0 && !bLeft); }
 	FRaceType Type;
 	FRaceRivalRow Row;
 	FRaceBrain Brain;

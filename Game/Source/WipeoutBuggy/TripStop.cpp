@@ -230,7 +230,7 @@ void FTripPages::Pause(const FPainter& P, ARoadTrip& R, float W, float H)
 	const FString BossIcon = Boss ? FString(SRoundScreens::EnemyIcon(Boss->Info->Name)) : FString(TEXT("enemy-boss"));
 	if (bDare) Row(1, 0, [&](FVector2f Mid) { P.Star(Mid, 36.f, Mustard); }, Dare.Title, Dare.Line);
 	else Row(1, 0, [&](FVector2f Mid) { P.Image(BossIcon, Mid - FVector2f(39, 39), { 78, 78 }); }, Boss ? Boss->Info->DisplayName + TEXT(" is here") : FString::Printf(TEXT("Next boss in %s"), *Watch(Wait)),
-		R.bWonTrip ? FString(TEXT("The trip is won. From here on it only gets harder.")) : FString::Printf(TEXT("%s down so far. Six of them and 20 minutes win the trip."), *Few(R.BossCount, TEXT("boss"), TEXT("bosses"))));
+		R.bWonTrip ? FString(TEXT("The trip is won. From here on it only gets harder.")) : FString::Printf(TEXT("%s down so far. %d of them and %d minutes win the trip."), *Few(R.BossCount - (Boss ? 1 : 0), TEXT("boss"), TEXT("bosses")), TripSettings::BossGoal, FMath::RoundToInt(TripSettings::GoalSeconds / 60.f)));
 	int32 Next = 1;
 	if (FTripGoal Goal; Book.Closest(Goal))
 	{
@@ -310,7 +310,9 @@ void FTripPages::Won(const FPainter& P, ARoadTrip& R, float W, float H)
 	const FString Head = !StopHead.IsEmpty() ? StopHead : !bDare ? FString(TEXT("WHAT A ROAD TRIP!")) : Dare.bDay ? FString(TEXT("GOLD MEDAL!")) : Dare.bMet ? FString(TEXT("DARE WON!")) : FString(TEXT("TIME IS UP!"));
 	S.Text(Head, { 488, 28 }, EFont::Sign, Fit(Head, EFont::Sign, 92, 880.f), Mustard, EAlign::Center);
 	FString Detour, After; const bool bDetour = TripDares::Detour(Detour, After);
-	const FString Line = !StopLine.IsEmpty() ? StopLine : bDetour ? Detour + TEXT(" done. ") + (After.IsEmpty() ? FString(TEXT("There is nothing harder on this route")) : After) : bDare && Dare.bDay ? Dare.Title + TEXT(". There is a new one every day") : bDare ? Dare.Title + TEXT(". ") + (Dare.bMet ? Dare.Line : FString(TEXT("So close. Or maybe not"))) : FString::Printf(TEXT("You made it. %s went home soaking wet"), *Few(R.BossCount, TEXT("boss"), TEXT("bosses")));
+	const FString Running = TripDares::Running().ToString();
+	const TCHAR* DayTail = Running.StartsWith(TEXT("Week@")) ? TEXT(". There is a new one every week") : Running.StartsWith(TEXT("Mix@")) ? TEXT(". Deal six more whenever you like") : TEXT(". There is a new one every day");
+	const FString Line = !StopLine.IsEmpty() ? StopLine : bDetour ? Detour + TEXT(" done. ") + (After.IsEmpty() ? FString(TEXT("There is nothing harder on this route")) : After) : bDare && Dare.bDay ? Dare.Title + DayTail : bDare ? Dare.Title + TEXT(". ") + (Dare.bMet ? Dare.Line : FString(TEXT("So close. Or maybe not"))) : FString::Printf(TEXT("You made it. %s went home soaking wet"), *Few(R.BossCount, TEXT("boss"), TEXT("bosses")));
 	S.Text(Line, { 488, 138 }, EFont::Bold, Fit(Line, EFont::Bold, 34, 880.f), Cream, EAlign::Center);
 	P.Layer = S.Layer;
 
@@ -437,7 +439,8 @@ void FTripPages::Wrecked(const FPainter& P, ARoadTrip& R, float W, float H)
 		if (HasPicture(Icon)) S.Standing(Icon, { 62, L + 14 }, { 96, 88 }); else Gas(S, { 110, L + 58 }, 38.f);
 	}
 	else S.Star({ 110, L + 58 }, 38, Mustard);
-	const FString Tip = Can ? FString::Printf(TEXT("You can afford this in the shop: %s."), *Can->Title) : bGoal ? TEXT("Almost: ") + Goal.Title + (Goal.Title.EndsWith(TEXT("!")) || Goal.Title.EndsWith(TEXT("?")) ? TEXT(" ") : TEXT(". ")) + Goal.What + TEXT(".") : FString(TEXT("Ram them while you boost. It hurts them more than you."));
+	const TCHAR* GoalSep = Goal.Title.EndsWith(TEXT("!")) || Goal.Title.EndsWith(TEXT("?")) ? TEXT(" ") : TEXT(". ");
+	const FString Tip = Can ? FString::Printf(TEXT("You can afford this in the shop: %s."), *Can->Title) : bGoal ? TEXT("Almost: ") + Goal.Title + GoalSep + Goal.What + TEXT(".") : FString(TEXT("Ram them while you boost. It hurts them more than you."));
 	Block(S, Tip, { 170, L + 22 }, { 620, 76 }, EFont::Bold, 28, Cream, EAlign::Left);
 	L += 182; // room for the duck
 	P.Layer = S.Layer;

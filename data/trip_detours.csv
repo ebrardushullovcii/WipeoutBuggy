@@ -1,11 +1,11 @@
 Name,DisplayName,Rules,Stats,Pay,What
-HolidayTraffic,Holiday traffic,None,Crowd .25,200,A quarter more people on the road
+HolidayTraffic,Bank holiday,None,Crowd .25,200,A quarter more people on the road
 PotholeSeason,Pothole season,None,Repairs -.4,250,Everything repairs 40% less
 MorningSwim,Morning swim,None,FoeHealth .3,300,Everybody takes 30% more to beat
-GuestList,Guest list,Elites 50,None,350,Somebody important drops by every 50 seconds
+GuestList,By invitation,Elites 50,None,350,Somebody important drops by every 50 seconds
 TollBooth,Toll booth,Toll .15,None,400,Every new land costs 15% of a full car
 SharpElbows,Sharp elbows,None,FoeHits .3,450,Everybody hits 30% harder
-TwoForOne,Two for one,Pairs,None,550,Every boss brings a friend
+TwoForOne,Double date,Pairs,None,550,Every boss brings a friend
 NoRefunds,No refunds,NoRolls,None,650,No card can be rolled again or thrown out
 SaltAir,Salt air,Rust .0016,None,800,The car rusts all the time down to a third of its health
 RoyalGuard,Royal guard,None,BossHealth .6|FoeHits .15,1500,Bosses take 60% more to beat and everybody hits harder still

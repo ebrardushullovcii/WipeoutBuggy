@@ -263,7 +263,7 @@ void FTripMeta::Step(ARoadTrip& Trip, float Dt)
 	Harder = Sum("Damage") + Stunts.Damage() + .12f * Souvenir("Trophy") * Trip.BossCount + (Rule("ScenicRoute") ? .1f * FMath::CountBits64(uint64(Trip.SeenZones)) : 0.f);
 	Load.Power.Harder = Harder;
 	Load.Power.Faster = (Rule("SlipperyRoad") && Trip.Buggy->GetState().bDrifting ? 1.f + Load.Power.FireRate : 0.f) + Special.Faster() * (1.f + Load.Power.FireRate);
-	Trip.CarInfo.RamDamage = RamDamage * TripSettings::RamPower * (1.f + .05f * (Trip.Rank - 1)) * (1.f + 5.f * Stunts.Snow) * (1.f + Harder + Sum("Ram")) * Special.Ram();
+	Trip.CarInfo.RamDamage = RamDamage * TripSettings::RamPower * (1.f + .065f * (Trip.Rank - 1)) * (1.f + 5.f * Stunts.Snow) * (1.f + Harder + Sum("Ram")) * Special.Ram();
 	const float Easy = (1.f - .8f * Stunts.Snow) * (Stunts.bRamming ? .3f : 1.f);
 	Trip.CarInfo.RamSlowdown = RamSlowdown * Easy * (Trip.Buggy->GetState().bBoosting ? .3f : 1.f); // boost ploughs through a crowd
 	 Trip.CarInfo.RamDamageTaken = RamTaken * Easy * TripSettings::RamDents;
@@ -359,7 +359,7 @@ bool FTripMeta::FindStunt(ARoadTrip& Trip, FTripCard& To, TConstArrayView<FName>
 	}
 	if (Pool.IsEmpty()) return false;
 	To = Card(*Pool[Dice.RandHelper(Pool.Num())]);
-	if (To.Level < StuntLevels && Dice.FRand() < .12f + .3f * Trip.Weapons->Power().Luck) { ++To.Level; To.Rarity = 1; To.Detail = FString::Printf(TEXT("Stunt, level %d"), To.Level); }
+	if (To.Level < StuntLevels && Dice.FRand() < .12f + .3f * (Trip.Weapons->Power().Luck + TripSettings::CardLuck)) { ++To.Level; To.Rarity = 1; To.Detail = FString::Printf(TEXT("Stunt, level %d"), To.Level); }
 	return true;
 }
 
@@ -381,7 +381,7 @@ void FTripMeta::DealLevel(ARoadTrip& Trip, TConstArrayView<FName> NotThese)
 	const float Luck = Load.Power.Luck;
 	const int32 Want = FMath::RoundToInt(FGameData::Get().Rule("LootChoices")) + int32(Trip.Rank - 1 <= FMath::RoundToInt(Shop.FindRef("FirstCards"))) + (Dice.FRand() < FMath::Min(Luck * .4f, .6f) ? 1 : 0);
 	Deck.Reset();
-	for (FOffer O : Load.Roll(Dice, 0.f, false, MAX_int32, NotThese, Want))
+	for (FOffer O : Load.Roll(Dice, TripSettings::CardLuck, false, MAX_int32, NotThese, Want))
 	{
 		if (const int32 Was = O.To; Lift(Trip, O), O.To != Was) Load.Describe(O);
 		Deck.Add(Card(Trip, O));

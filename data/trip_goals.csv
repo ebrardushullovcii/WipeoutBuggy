@@ -12,7 +12,7 @@ RoomOnTheRoof,Room on the roof,Bosses,Total,25,Card,RoofTower,None,False,True,Be
 PinchMe,Pinch me,Stars,Total,120000,Card,CrabCrew,None,False,True,"Pick up 120,000 stars"
 ExtraButter,Extra butter,Kills@Corn,Total,80000,Card,PopcornCannon,None,False,True,"Beat 80,000 surfers in the corn"
 NotABalloon,That was no balloon,AirSeconds,Total,1800,Card,UFO,None,False,True,Spend 30 minutes in the air
-TouristTrap,Tourist trap,Sights,Total,6,Card,InflatableFlamingo,None,False,True,Hold your ground at 6 sights
+TouristTrap,Guided tour,Sights,Total,6,Card,InflatableFlamingo,None,False,True,Hold your ground at 6 sights
 StillHere,Still here?,Minutes,Trip,7,Card,LongerLasting,None,False,True,Last 7 minutes
 BigBoned,Big boned,Rammed,Total,1500,Card,GiantMode,None,False,True,"Ram 1,500 surfers"
 FoundAClover,Found a clover,Chests,Total,40,Card,Lucky,None,False,True,Open 40 chests
@@ -45,12 +45,12 @@ BaggageDown,Nothing to declare,Beat@ExcessBaggage,Total,2,Ware,MailOrder,None,Fa
 KlausDown,Five to twelve,Beat@CuckooKlaus,Total,1,Ware,Thermos,None,False,False,Beat Cuckoo Klaus
 GoudaDown,Say cheese,Beat@PlanetGouda,Total,1,Ware,GoldPaint,None,False,False,Beat Planet Gouda
 KingDown,Off with the crown,Beat@SurferKing,Total,3,Ware,HouseRules,None,False,False,Beat the Surfer king 3 times
-OwnPlan,Left at the big rock,Level,Trip,26,Ware,RoadMap,None,False,False,Reach level 26
-WideAwake,Wide awake,Level,Trip,46,Ware,Espresso,None,False,False,Reach level 46
+OwnPlan,Left at the big rock,Level,Trip,20,Ware,RoadMap,None,False,False,Reach level 20
+WideAwake,Wide awake,Level,Trip,35,Ware,Espresso,None,False,False,Reach level 35
 BarnDoor,Right through the barn door,Flips,Total,250,Ware,Practice,None,False,False,Land 250 flips
 ReadTheManual,Read the manual,Evolutions,Total,15,Ware,BigGun,None,False,False,Teach weapons their trick 15 times
 NoRoomLeft,No room left,Trips,Total,6,Ware,RoofCargo,None,False,False,Start 6 trips
-RunningOnFumes,Running on fumes,Metres,Total,400000,Ware,LastTank,None,False,False,Drive 400 km
+RunningOnFumes,Needle on empty,Metres,Total,400000,Ware,LastTank,None,False,False,Drive 400 km
 NeedsGlasses,Needs glasses,Gold,Total,30,Ware,Glasses,None,False,False,Put 30 gold levels on weapons
 Premium,Only the good stuff,Metres,Total,200000,Ware,RacingFuel,None,False,False,Drive 200 km
 FreshPaintJob,Wet paint,Rammed,Total,8000,Ware,PricklyPaint,None,False,False,"Ram 8,000 surfers"
@@ -100,7 +100,7 @@ GoodSeagullSwarm,Mine! Mine!,With@SeagullSwarm,Total,25000,Skill,SeagullSwarm,Fo
 GreatSeagullSwarm,All mine,With@SeagullSwarm,Total,200000,Skill3,SeagullSwarm,GoodSeagullSwarm,False,False,"Beat 200,000 surfers with the seagull swarm"
 GoodGiantOctopus,Eight hands on the wheel,With@GiantOctopus,Total,12000,Skill,GiantOctopus,FourEvolutions,False,False,"Beat 12,000 surfers with the giant octopus"
 GreatGiantOctopus,Needs more gloves,With@GiantOctopus,Total,100000,Skill3,GiantOctopus,GoodGiantOctopus,False,False,"Beat 100,000 surfers with the giant octopus"
-GoodBlackHoleDrain,Down the drain,With@BlackHoleDrain,Total,5000,Skill,BlackHoleDrain,FirstMerge,False,False,"Beat 5,000 surfers with the black hole drain"
+GoodBlackHoleDrain,Plughole pro,With@BlackHoleDrain,Total,5000,Skill,BlackHoleDrain,FirstMerge,False,False,"Beat 5,000 surfers with the black hole drain"
 GreatBlackHoleDrain,Call a plumber,With@BlackHoleDrain,Total,40000,Skill3,BlackHoleDrain,GoodBlackHoleDrain,False,False,"Beat 40,000 surfers with the black hole drain"
 GoodUFO,Take me to your driver,With@UFO,Total,5000,Skill,UFO,NotABalloon,False,False,"Beat 5,000 surfers with the UFO"
 GreatUFO,Parking in orbit,With@UFO,Total,40000,Skill3,UFO,GoodUFO,False,False,"Beat 40,000 surfers with the UFO"
@@ -133,7 +133,7 @@ KnowCrowdCarrier,Express delivery,Beat@CrowdCarrier,Total,1000,Target,CrowdCarri
 KnowRubberSurfer,Bouncing back,Beat@RubberSurfer,Total,50000,Target,RubberSurfer,None,False,False,"Beat 50,000 rubber surfers"
 KnowSurferLeader,Follow the leader,Beat@SurferLeader,Total,400,Target,SurferLeader,None,False,False,Beat 400 surfer leaders
 KnowChainSurfer,The weakest link,Beat@ChainSurfer,Total,500,Target,ChainSurfer,None,False,False,Beat 500 chain surfers
-KnowBeachcomber,Lost property,Beat@Beachcomber,Total,2000,Target,Beachcomber,None,False,False,"Beat 2,000 beachcombers"
+KnowBeachcomber,Finder's fee,Beat@Beachcomber,Total,2000,Target,Beachcomber,None,False,False,"Beat 2,000 beachcombers"
 KnowMelonDad,Seedless,Beat@MelonDad,Total,1000,Target,MelonDad,None,False,False,"Beat 1,000 melon dads"
 KnowWorriedMum,Call your mother,Beat@WorriedMum,Total,1200,Target,WorriedMum,None,False,False,"Beat 1,200 worried moms"
 KnowSneak,This side up,Beat@Sneak,Total,2500,Target,Sneak,None,False,False,"Beat 2,500 cardboard sneaks"
@@ -190,13 +190,13 @@ OpenGlassDuck,Handle with care,Wins,Total,4,Card,GlassDuck,None,False,False,Win 
 OpenDiscountGas,It was cheaper,BoostRammed,Total,20000,Card,DiscountGas,None,False,False,"Ram 20,000 surfers while boosting"
 OpenMegaphone,Did you hear me?,Rammed,Total,16000,Card,Megaphone,None,False,False,"Ram 16,000 surfers"
 OpenBlackCat,Nine lives,LowSeconds,Total,240,Card,BlackCat,None,False,False,Drive for 4 minutes in total with less than a quarter of your health
-OpenTinCans,Honeymoon,DriftSeconds,Total,1500,Card,TinCans,None,False,False,Drift for 25 minutes
+OpenTinCans,Just married,DriftSeconds,Total,1500,Card,TinCans,None,False,False,Drift for 25 minutes
 OpenJackInTheBox,Surprise inside,Chests,Total,150,Card,JackInTheBox,None,False,False,Open 150 chests
 OpenLawnSprinkler,Keep off the grass,Kills@Coast,Total,120000,Card,LawnSprinkler,None,False,False,"Beat 120,000 surfers on the coast"
 OpenTrafficCone,Men at work,Jobs,Total,10,Card,TrafficCone,None,False,False,Finish 10 jobs
 OpenHulaHoop,Loop the hoop,AirSeconds,Total,700,Card,HulaHoop,None,False,False,Spend 700 seconds in the air
 OpenTuba,Marching band,Trips,Total,10,Card,Tuba,None,False,False,Go on 10 trips
-OpenFortuneCookie,You will go far,Level,Trip,38,Card,FortuneCookie,None,False,False,Reach level 38 in one trip
+OpenFortuneCookie,You will go far,Level,Trip,29,Card,FortuneCookie,None,False,False,Reach level 29 in one trip
 OpenYoYo,Ups and downs,Flips,Total,600,Card,YoYo,None,False,False,Land 600 flips
 OpenWateringCan,Green thumb,Kills@Corn,Total,30000,Card,WateringCan,None,False,False,"Beat 30,000 surfers in the corn"
 OpenDominoes,One thing leads to another,Rammed,Total,4500,Card,Dominoes,None,False,False,"Ram 4,500 surfers"
@@ -231,7 +231,7 @@ CurioKazoo,Noisy passenger,Stars,Total,80000,Card,Kazoo,None,False,False,"Pick u
 CurioBeachTowel,Wet slap,BoostRammed,Total,6000,Card,BeachTowel,None,False,False,"Ram 6,000 surfers while boosting"
 CurioSpareBattery,Jump start,TopSpeedSeconds,Total,2400,Card,SpareBattery,None,False,False,Drive at top speed for 40 minutes in total
 CurioPlasticFlamingo,Yard ornament,Doughnuts,Total,20,Card,PlasticFlamingo,None,False,False,Drive 20 full circles
-CurioDiscoKeychain,Pocket mirror ball,Level,Trip,34,Card,DiscoKeychain,None,False,False,Reach level 34
+CurioDiscoKeychain,Pocket mirror ball,Level,Trip,26,Card,DiscoKeychain,None,False,False,Reach level 26
 CurioRustyAnchor,Drop the hook,Flips,Total,140,Card,RustyAnchor,None,False,False,Land 140 flips
 CurioMarshmallow,Campfire snacks,Kills,Total,150000,Card,CampfireMarshmallow,None,False,False,"Beat 150,000 surfers"
 CurioSqueakyHorn,Honk if you ram,Rammed,Total,25000,Card,SqueakyHorn,None,False,False,"Ram 25,000 surfers"
@@ -268,8 +268,8 @@ DayFirst,Early riser,Days,Total,1,Money,200,None,False,False,Win a medal on a tr
 DayThree,Three square meals,Days,Total,3,Feature,Breakfast,DayFirst,False,False,Win medals on 3 different trips of the day
 DaySeven,Good attendance,Days,Total,7,Money,800,DayThree,False,False,Win medals on 7 different trips of the day
 DayTwenty,Part of the furniture,Days,Total,20,Money,2500,DaySeven,False,False,Win medals on 20 different trips of the day
-DayMedals5,Shiny things,DayMedals,Total,5,Feature,Surprise,None,False,False,"Win 5 medals on trips of the day, trips of the week or surprise trips"
-DayMedals20,Heavy around the neck,DayMedals,Total,20,Feature,PostCard,DayMedals5,False,False,"Win 20 medals on trips of the day, trips of the week or surprise trips"
+DayMedals5,Shiny things,DayMedals,Total,5,Feature,Surprise,None,False,False,"Win 5 medals on daily, weekly or surprise trips"
+DayMedals20,Heavy around the neck,DayMedals,Total,20,Feature,PostCard,DayMedals5,False,False,"Win 20 medals on daily, weekly or surprise trips"
 DayGold3,Gold digger,DayGold,Total,3,Money,600,None,False,False,Win 3 gold medals
 DayGold12,Mint condition,DayGold,Total,12,Money,2000,DayGold3,False,False,Win 12 gold medals
 WeekFirst,The long one,Weeks,Total,1,Money,500,None,False,False,Win a medal on the trip of the week
@@ -280,17 +280,17 @@ DetourFive,Knows a shortcut,Detours,Total,5,Feature,Veteran,DetourOne,False,Fals
 DetourFifteen,Following the signs,Detours,Total,15,Feature,TailWind,DetourFive,False,False,Win 15 steps of detours
 DetourThirty,No map needed,Detours,Total,30,Feature,GoldenStart,DetourFifteen,False,False,Win 30 steps of detours
 DetourSixty,Been everywhere twice,Detours,Total,60,Feature,OldHand,DetourThirty,False,False,Win 60 steps of detours
-DetourNinety,The very long way home,Detours,Total,90,Money,9000,DetourSixty,False,False,Win all ten steps on nine routes
+DetourNinety,The very long way home,Detours,Total,90,Money,9000,DetourSixty,False,False,Win 90 detour steps in total
 DetourTop,End of the detour,DetourTop,Trip,10,Money,2500,DetourFive,False,False,Win step 10 on any route
 PackTheCar,Out of office,Bosses,Total,6,Feature,Vacations,None,False,False,Beat 6 bosses
-StopFirst,Are we there yet,Stops,Total,1,Money,200,PackTheCar,False,False,Finish the first stop of a vacation
+StopFirst,First postcard,Stops,Total,1,Money,200,PackTheCar,False,False,Finish the first stop of a vacation
 StopThirty,Seen it all from the car,Stops,Total,30,Money,1200,StopFirst,False,False,Finish 30 stops
 StopHundred,Professional tourist,Stops,Total,100,Money,4000,StopThirty,False,False,Finish 100 stops
 StampOne,Stamped,Stamps,Total,1,Feature,Allowance,PackTheCar,False,False,Finish a vacation
 StampFour,Frequent driver,Stamps,Total,4,Feature,KeepOne,StampOne,False,False,Collect 4 stamps
 StampEight,Passport control knows you,Stamps,Total,8,Feature,SideTrip,StampFour,False,False,Collect 8 stamps
 StampSixteen,Half the passport,Stamps,Total,16,Feature,LatePass,StampEight,False,False,Collect 16 stamps
-StampTwentyFour,No pages left,Stamps,Total,24,Feature,KeepTwo,StampSixteen,False,False,Collect 24 stamps
+StampTwentyFour,Almost out of pages,Stamps,Total,24,Feature,KeepTwo,StampSixteen,False,False,Collect 24 stamps
 StampAll,Never went to work again,Stamps,Total,32,Money,12000,StampTwentyFour,False,False,Collect all 32 stamps
 StampHard,Vacation from hell,StampTop,Trip,4,Money,2500,StampFour,False,False,Get the storm stamp of any vacation
 CleanVacation,Perfect weather,CleanVacations,Total,1,Money,800,StampOne,False,False,Finish a vacation without losing a spare day
@@ -371,3 +371,13 @@ PhotoOne,Say cheese and run,Photos,Total,1,Money,300,None,False,False,Take a pho
 PhotoTen,Boss paparazzi,Photos,Total,10,Money,1500,PhotoOne,False,False,Take 10 photos of bosses
 PhotoTwenty,They know your face now,Photos,Total,20,Trim,TowFans,PhotoTen,False,False,Take 20 photos of bosses
 PhotoAll,Full album,Photos,Total,39,Trim,TowBand,PhotoTwenty,False,False,Take all 39 photos of bosses
+FirstBoard,Word gets around,Jobs,Total,3,Feature,Freight,None,False,False,Finish 3 jobs on the road
+FreightOne,Sign here please,Freight,Total,1,Money,300,FirstBoard,False,False,Deliver something
+FreightTen,Almost a real job,Freight,Total,10,Money,1200,FreightOne,False,False,Deliver 10 things
+FreightThirty,The neighbours know you,Freight,Total,30,Trim,TopBoot,FreightTen,False,False,Deliver 30 things
+FreightWhole,Not one scratch,FreightWhole,Total,5,Money,1500,FreightOne,False,False,Deliver 5 things with at least 80% of each left
+FreightHard,Steady hands,FreightHard,Total,6,Trim,TopPhone,FreightWhole,False,False,Deliver 6 things on hard or storm with at least 80% of each left
+FreightKinds,One of everything,FreightKinds,Total,18,Trim,TowSofa,FreightTen,False,False,Deliver all 18 things at least once
+SignOne,Somebody's favorite,FreightSigns,Total,1,Money,500,FreightOne,False,False,Get a sign for the door from a customer
+SignAll,All over the door,FreightSigns,Total,6,Money,4000,SignOne,False,False,Get the signs of all 6 customers
+SignGold,Employee of the year,FreightGold,Total,3,Trim,AirPiano,SignOne,False,False,Get 3 golden signs

@@ -28,6 +28,8 @@ public:
 	static inline bool bOn = true;
 	/** The next tip of the list for eight seconds, whatever you know already. */
 	static void ShowNext() { bShowNext = true; }
+	/** Somebody new learns the car's trick first. Jobs at the roadside wait for that, but not forever. */
+	static bool HoldsJobs(const ARoadTrip& Trip);
 	static void ForgetAll();
 	static int32 Known();
 	static int32 Count();

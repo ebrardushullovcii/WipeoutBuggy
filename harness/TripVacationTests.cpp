@@ -47,6 +47,7 @@ static void RobotVacations(FTripCheck& Say)
 		T = Say.Open(0); T->Meta.Decide = nullptr;
 		FTripBot Bot; Bot.Who = Who; Bot.Dice.Initialize(Seed * 31 + Guard); const bool bPerson = FTripPerson::IsPerson(Who); FTripPerson Person; if (bPerson) Person.Reset(Who, Seed * 31 + Guard);
 		const double From = T->News.RoundSeconds; TripDares::FOver Over; FTripDare D; TripVacation::Make(TripDares::Running(), D);
+		if (D.Count == "Jobs" && !bPerson) Bot.Who = "worker"; // who has to do a job looks for one
 		if (std::getenv("TRIP_TELL")) std::fprintf(stderr, "%s: %s, %s, starts at %.0f s, health %.2f, level %d, bosses %d\n", Std(Was).c_str(), Std(D.Title).c_str(), Std(D.What).c_str(), From, T->Health / T->CarMax(), T->Rank, T->BossCount);
 		while (TripDares::Is(Over) && !Over.bMet && !T->IsOver() && T->News.RoundSeconds < From + 900.) { if (bPerson) Person.Drive(*T, 1.f / 60.f); else Bot.Drive(*T, 1.f / 60.f); Say.World->Step(1.f / 60.f); if (D.Count == "King" && T->bWonTrip) break; }
 		const double Took = T->News.RoundSeconds - From; Seconds += Took;

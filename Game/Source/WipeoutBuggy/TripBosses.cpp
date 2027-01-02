@@ -85,7 +85,7 @@ bool FTripFoes::StartMove(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, FName Act)
 		B.Behind = 0.f;
 		Mark(Trip, FTripDanger::EKind::Circle, B.Aim, 420.f, LeapTime, 9.f, By, S.Id).Kick = 700.f;
 		const bool bUnder = B.bDives;
-		Trip.Noise(bUnder ? "SharkDives" : "CaptainSwitch", S.Pos);
+		TripSound::Near(Trip, bUnder ? "SharkDives" : "CaptainSwitch", S.Pos);
 		return true;
 	}
 	if (Act == "Swoop" || Act == "Dive")
@@ -271,7 +271,7 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 		if (Part < 1.f) return;
 		S.bUnder = false; S.Lift = 0.f;
 		Trip.Splash(S.Pos, 2.6f);
-		if (bDives) Trip.Noise("SharkRises", S.Pos);
+		if (bDives) TripSound::Near(Trip, "SharkRises", S.Pos);
 		if (bLeaps)
 		{
 			// Straight into his next move, while the car is still coming towards him.
@@ -301,7 +301,7 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 			W.CarDamage = 12.f * TripSettings::Danger * (1.f + .05f * Trip.Heat()) * LateHits(Trip); W.Speed = 19.f; W.Reach = 60.f; W.Pos = S.Pos;
 			C.SendWave(W);
 			Lane(Trip, W.At, W.Way, 6000.f, 900.f, .3f, By, Id);
-			Trip.Noise("KingWave", S.Pos);
+			TripSound::Near(Trip, "KingWave", S.Pos);
 			++B.State;
 		}
 		if (B.State >= Rolls && B.Time > 1.6f * Warn + .7f * Rolls) Done();

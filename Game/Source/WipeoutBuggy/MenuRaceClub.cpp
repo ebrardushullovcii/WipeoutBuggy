@@ -151,6 +151,8 @@ void FRaceClubPage::Paint(FPainter& P)
 	const float K1 = P.Key(Set.Hint(EAct::Previous), { 40, Y + 2 });
 	P.Key(Set.Hint(EAct::Next), { 52 + K1, Y + 2 });
 
+	Menu.Button(P, "Together", EPlate::Teal, { 30, H - 30 - 236 - 22 - 84 }, { 300, 84 }, TEXT("With friends"), 30, [this] { Menu.Sound(TEXT("ui_click"), 3); Menu.OpenTogether(); });
+
 	// Who you are here, and how far it is to the next rank.
 	const int32 Has = FRaceClub::Stamps(Me), Rank = FRaceClub::RankOf(Has);
 	const TArray<FRaceRankRow>& Ranks = FRaceRankRow::All();

@@ -7,6 +7,7 @@
 #include "LootField.h"
 #include "RoadTrip.h"
 #include "TripSettings.h"
+#include "TripTips.h"
 #include "TripTables.h"
 
 namespace
@@ -167,7 +168,7 @@ void FTripJobs::Step(ARoadTrip& Trip, float Dt)
 	{
 		// Nobody starts a job with a boss around or about to come, or while the way on is open.
 		if (!bOn || Trip.BossId || Trip.Journey.IsOpen() || Trip.RushLeft > 0.f) return;
-		if ((NextIn -= Dt) > 0.f) return;
+		if (FTripTips::HoldsJobs(Trip) || (NextIn -= Dt) > 0.f) return;
 		NextIn = 0.f;
 		if (!Trip.bWonTrip && Trip.BossTime(Trip.BossCount) - Trip.News.RoundSeconds < 30.f) return;
 		Offer(Trip);

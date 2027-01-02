@@ -62,6 +62,8 @@ bool FTripTips::Helps(const ARoadTrip& Trip, FName Tip)
 	return Trip.Meta.Stunt(Tip) > 0;
 }
 
+bool FTripTips::HoldsJobs(const ARoadTrip& Trip) { return bOn && Trip.News.RoundSeconds < 150.f && Trip.Trick.Exists() && !WasTold("Trick"); }
+
 bool FTripTips::IsDone(const ARoadTrip& Trip, FName Tip)
 {
 	if (Tip == "Drive") return Trip.News.Kills >= 10;

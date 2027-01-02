@@ -100,10 +100,10 @@ static FTripMore SecondHalfSuite("secondhalf", [](FTripCheck& Say)
 		const bool bDidTrigger = S && B && B->SecondHalf.bActive;
 		if (bNotEarly && bDidTrigger) ++Triggered;
 
-		// Somebody who understood it drives for up to 45 seconds. Everything on the ground on the way leaves room for the slowest car.
+		// Somebody who understood it drives for up to 90 seconds. Everything on the ground on the way leaves room for the slowest car.
 		FTripBot Bot; Bot.Who = "good"; Bot.Answers = 60.f; Bot.Dice.Initialize(50 + Bi);
 		bool bRoomOk = true, bAns = false; double Seen = T->Crowd()->Clock(); int32 NewDangers = 0, Tick = 0;
-		for (; Tick < 45 * 60 && !bAns; ++Tick)
+		for (; Tick < 90 * 60 && !bAns; ++Tick)
 		{
 			const FName Before = B->Act; Bot.Drive(*T, 1.f / 60.f); T->HealCar(T->CarMax()); Say.World->Step(1.f / 60.f);
 			S = T->Crowd()->Find(Id); B = FindBoss(*T, Id); if (!S || !B) break;

@@ -465,7 +465,15 @@ FLinearColor ATideLand::Paint(FVector2D World, const FSpot& S, float Up, float S
 		const float Layer = .5f + .5f * FMath::Sin((Up * .01f + .8f * N + .5f * M) * 1.35f);
 		FLinearColor Rock = Mix(Hex(L.RockA), Hex(L.RockB), Layer * .75f + .25f * Smooth(-.6f, .6f, Q));
 		Rock = Rock * (1.f + .1f * Grit); Rock.A = 1.f; // on a wall every point is a metre high, and more would look like combed hair
-		C = Mix(C, Rock, Smooth(.86f, 1.12f, Steep + .12f * N + .1f * Q) * (S.bOver ? 1.f : Smooth(Half + .2f, Half + 1.f, S.Road)));
+		// Small banks get no stones, so they stay meadow.
+		float Bare = Smooth(.86f, 1.12f, Steep + .12f * N + .1f * Q);
+		if (Bare > 0.f && Walls > 0.f && L.Stone != EStone::Model && L.Stone != EStone::Crystal)
+		{
+			const auto At = [&](double X_, double Y_) { return double(Height(ToBoard(World + FVector2D(X_, Y_)))); };
+			const FVector2D Down = FVector2D(At(-120, 0) - At(120, 0), At(0, -120) - At(0, 120)).GetSafeNormal();
+			Bare *= Smooth(290.f, 400.f, float(At(-Down.X * 320., -Down.Y * 320.) - At(Down.X * 320., Down.Y * 320.)));
+		}
+		C = Mix(C, Rock, Bare * (S.bOver ? 1.f : Smooth(Half + .2f, Half + 1.f, S.Road)));
 	}
 	// What somebody mowed, raked or painted into it
 	if (Patterns > 0.f && S.In > -7.f) for (const FDrawn& D : L.Drawn) if (const float How = Pattern(D, (World - ToWorld(D.At)) * .01f); How > 0.f) { FLinearColor Dye = Hex(D.Dye) * (1.f + .22f * Grit + .14f * Tuft); Dye.A = C.A; C = Mix(C, Dye, FMath::Min(How * D.Strong * Patterns, 1.f)); }
@@ -617,12 +625,13 @@ void ATideLand::Solid(UStaticMeshComponent& C)
 
 UStaticMesh* ATideLand::Model(const FString& Name)
 {
-	const bool bFloe = Name.StartsWith(TEXT("Floe/")), bWall = Name.StartsWith(TEXT("Wall/")), bPlinth = Name.StartsWith(TEXT("Plinth/"));
-	if (!bFloe && !bWall && !bPlinth && !Name.StartsWith(TEXT("Stone/"))) return Cast<UStaticMesh>(Asset(Name));
+	const bool bFloe = Name.StartsWith(TEXT("Floe/")), bWall = Name.StartsWith(TEXT("Wall/")), bPlinth = Name.StartsWith(TEXT("Plinth/")), bGiant = Name.StartsWith(TEXT("Giant/"));
+	if (!bGiant && !bFloe && !bWall && !bPlinth && !Name.StartsWith(TEXT("Stone/"))) return Cast<UStaticMesh>(Asset(Name));
 	if (const TObjectPtr<UStaticMesh>* Is = Cuts.Find(Name)) return *Is;
 	const auto Cut = [&](UStaticMesh* Made) { Harden(Made); return Cuts.Add(Name, Made); };
 	if (bFloe) return Cut(CutStone(this, EStone::Floe, FCString::Atoi(*Name.RightChop(5)), 0x7fb8dc, 0xe2f2ff, 0xf6fbff));
 	const FTheme& L = Theme(Map);
+	if (bGiant) return Cut(CutStone(this, EStone::Giant, FCString::Atoi(*Name.RightChop(6)), 0, 0, 0));
 	if (bPlinth) return Cut(CutStone(this, EStone::Plinth, FCString::Atoi(*Name.RightChop(7)), L.RockA, L.RockB, L.StoneTop));
 	return Cut(CutStone(this, L.Stone, FCString::Atoi(*Name.RightChop(bWall ? 5 : 6)), L.RockA, L.RockB, L.StoneTop, bWall));
 }
@@ -651,6 +660,12 @@ void ATideLand::Put(const FString& Mesh, FVector2D World, float Yaw, float Size,
 		Turn = FQuat::FindBetweenNormals(FVector::UpVector, FVector(High_(-90, 0) - High_(90, 0), High_(0, -90) - High_(0, 90), 180.).GetSafeNormal()) * Turn;
 	}
 	Waiting.FindOrAdd(Mesh).Add(FTransform(Turn, FVector(World, Z), FVector(Size)));
+	if (const int32 Tree = Mesh.Find(TEXT("Citrus_0")); Tree >= 0 && Theme(Map).bLemons)
+	{
+		const FString Fruit = FString::Printf(TEXT("Giant/%d"), 10 + FMath::Clamp(Mesh[Tree + 8] - TEXT('0'), 0, 2));
+		if (Soft.Contains(Mesh)) Soft.Add(Fruit); // a tower that takes the tree's place takes them too
+		Waiting.FindOrAdd(Fruit).Add(FTransform(Turn, FVector(World, Z), FVector(Size)));
+	}
 }
 
 /** Looks for room behind the island for the houses, and leaves out the small islands that would lie in the way. */
@@ -883,7 +898,7 @@ void ATideLand::Furnish()
 		{
 			const FVector4& One = Built[I]; int32 Near = -1;
 			for (const FVector4& Other : Built) if (FVector::DistSquared(FVector(One), FVector(Other)) < FMath::Square(560. * One.W)) ++Near;
-			if (Near > 2) Put(FString::Printf(TEXT("Wall/%d"), Dice.RandHelper(StoneCuts)), FVector2D(One.X, One.Y), Turned[I], float(One.W), 48.f * float(One.W));
+			if (Near > 2) Put(FString::Printf(TEXT("Wall/%d"), Dice.RandHelper(StoneCuts)), FVector2D(One.X, One.Y), Turned[I], float(One.W), (L.Stone == EStone::Column ? 8.f : 48.f) * float(One.W));
 		}
 		if (const UStaticMesh* One = Model(TEXT("Wall/0"))) UE_LOG(LogTemp, Display, TEXT("Tide: %d pieces of cliff, %d triangles each, %d from far away"), Built.Num(), One->GetNumTriangles(0), One->GetNumLODs() > 1 ? One->GetNumTriangles(1) : 0);
 	}
@@ -991,14 +1006,14 @@ void ATideLand::Landmarks()
 	// Many of these were made where they stand on their own map. Here the middle of the first part goes to the place, and its lowest point onto the ground.
 	const auto Lay = [&](const TArray<const TCHAR*>& Parts, FVector2D P, float Yaw, float Size, float Z)
 	{
-		const UStaticMesh* First = Cast<UStaticMesh>(Asset(Parts[0])); if (!First) { UE_LOG(LogTemp, Warning, TEXT("Tide: no mesh %s"), Parts[0]); return; }
+		const UStaticMesh* First = Model(Parts[0]); if (!First) { UE_LOG(LogTemp, Warning, TEXT("Tide: no mesh %s"), Parts[0]); return; }
 		const FBox B = First->GetBoundingBox(); const FVector2D Off = FVector2D(B.GetCenter()).GetRotated(Yaw) * Size;
 		for (const TCHAR* Part : Parts) Put(Part, P - Off, Yaw, Size, 0.f, false, Z - B.Min.Z * Size);
 	};
 	for (const FMark& K : L.Marks)
 	{
-		const FVector2D P = ToWorld(K.At);
-		Lay(K.Parts, P, K.Yaw, K.Size, (K.On == EWhere::Water ? Level : Height(K.At)) - K.Sink);
+		const FVector2D P = ToWorld(K.At); if (K.On == EWhere::Water && Giants <= 0.f) continue;
+		Lay(K.Parts, P, K.Yaw, K.Size * (K.On == EWhere::Water ? Giants : 1.f), (K.On == EWhere::Water ? Level : Height(K.At)) - K.Sink);
 		Taken.Emplace(P, K.Room);
 		if (K.On != EWhere::Water) for (const TCHAR* Part : K.Parts) Soft.Add(Part);
 	}
@@ -1037,7 +1052,7 @@ void ATideLand::Grow()
 	const auto Where = [&] { return FVector2D(Any(South + 1200, North - 1200), Any(West + 1200, East - 1200)); };
 	FVector2D P;
 	// On a hill the tank stands high, and a palm below it would hide it.
-	const auto Hides = [&](FVector2D Q) { return Hilly() && !Form.Roads.empty() && FVector2D::Distance(Q, ToWorld({ Form.Roads[0].Nodes.back().X, Form.Roads[0].Nodes.back().Y })) < 2300.; };
+	const auto Hides = [&](FVector2D Q) { if (Hilly()) for (const Tide::Trail& R : Form.Roads) if (FVector2D::Distance(Q, ToWorld({ R.Nodes.back().X, R.Nodes.back().Y })) < 2300.) return true; return false; };
 	// Trees in groups on the sand and the rim. In the south they stand further out: the camera looks over them from there.
 	for (int32 Try = 0, Groups = 0; Try < 9000 && Groups < FMath::RoundToInt(L.Groves * Plants); ++Try)
 	{
@@ -1118,7 +1133,7 @@ void ATideLand::Finish()
 		const FString Name = FPaths::GetCleanFilename(Kind.Key);
 		UStaticMesh* Mesh = Model(Kind.Key);
 		if (!Mesh) { UE_LOG(LogTemp, Warning, TEXT("Tide: no mesh %s"), *Kind.Key); continue; }
-		const bool bPlant = Kind.Key.Contains(TEXT("Plants/")), bCover = Name.StartsWith(TEXT("Dune")) || Name.StartsWith(TEXT("Oats")) || Name.StartsWith(TEXT("Goldgrass")), bLow = bCover || Soft.Contains(Kind.Key) || Name.StartsWith(TEXT("Poppy")) || Name.StartsWith(TEXT("Marigold")) || Name.StartsWith(TEXT("Youngfir"));
+		const bool bFruit = Kind.Key.StartsWith(TEXT("Giant/1")) && Kind.Key.Len() > 7, bPlant = bFruit || Kind.Key.Contains(TEXT("Plants/")), bCover = Name.StartsWith(TEXT("Dune")) || Name.StartsWith(TEXT("Oats")) || Name.StartsWith(TEXT("Goldgrass")), bLow = bCover || Soft.Contains(Kind.Key) || Name.StartsWith(TEXT("Poppy")) || Name.StartsWith(TEXT("Marigold")) || Name.StartsWith(TEXT("Youngfir"));
 		UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this, Mesh->GetNumLODs() > 1 && !Kind.Key.StartsWith(TEXT("Props/")) ? UHierarchicalInstancedStaticMeshComponent::StaticClass() : UInstancedStaticMeshComponent::StaticClass());
 		if (bPlant) C->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Rigid; // they sway, their shadows stay
 		C->SetupAttachment(RootComponent);
@@ -1128,8 +1143,8 @@ void ATideLand::Finish()
 		if (Name.StartsWith(TEXT("Corn_"))) C->SetForcedLodModel(1); // its last version is one yellow lump, which is what the camera above would see
 		C->SetCanEverAffectNavigation(false);
 		C->SetGenerateOverlapEvents(false);
-		C->SetCastShadow(!bCover);
-		if (!bLow || bPlant) Solid(*C);
+		C->SetCastShadow(!bCover && !bFruit);
+		if (!bFruit && (!bLow || bPlant)) Solid(*C);
 		C->RegisterComponent();
 		if (Kind.Key.StartsWith(TEXT("Props/"))) C->SetNumCustomDataFloats(4);
 		C->AddInstances(Kind.Value, false, true);
@@ -1226,6 +1241,7 @@ static FTunePageMaker TideLandPage(TEXT("Tower Defense: islands"), 74, [](FTuneP
 	P.Number(TEXT("Things lying on the beach"), TEXT("%"), "TideFinds", 10, 0, 300, 0, [] { return ATideLand::Finds * 100.; }, [](double V) { const float New = float(V * .01); if (New != ATideLand::Finds) { ATideLand::Finds = New; ATideLand::Again(); } }).Starts(100);
 	P.Number(TEXT("Small scenes on open lawns, until a tower is built there"), TEXT("%"), "TideScenes", 25, 0, 200, 0, [] { return ATideLand::Scenes * 100.; }, [](double V) { const float New = float(V * .01); if (New != ATideLand::Scenes) { ATideLand::Scenes = New; ATideLand::Again(); } }).Starts(100);
 	P.Number(TEXT("How strong the big patterns on the ground are"), TEXT("%"), "TidePatterns", 10, 0, 140, 0, [] { return ATideLand::Patterns * 100.; }, [](double V) { const float New = float(V * .01); if (New != ATideLand::Patterns) { ATideLand::Patterns = New; ATideLand::Again(); } }).Starts(100);
+	P.Number(TEXT("How big the giant things in the water next to an island are (0 takes them away)"), TEXT("%"), "TideGiants", 10, 0, 200, 0, [] { return ATideLand::Giants * 100.; }, [](double V) { const float New = float(V * .01); if (New != ATideLand::Giants) { ATideLand::Giants = New; ATideLand::Again(); } }).Starts(100);
 	P.Number(TEXT("How big the pieces are that cliffs are built of (0 takes them away)"), TEXT("%"), "TideWalls", 10, 0, 200, 0, [] { return ATideLand::Walls * 100.; }, [](double V) { const float New = float(V * .01); if (New != ATideLand::Walls) { ATideLand::Walls = New; ATideLand::Again(); } }).Starts(100);
 	P.Number(TEXT("How high the waves around the island are"), TEXT("%"), "TideSeaWaves", 10, 0, 400, 0, [] { return ATideLand::SeaWaves * 100.; }, [](double V) { ATideLand::SeaWaves = float(V * .01); for (TObjectIterator<ATideLand> It; It; ++It) It->Wash(); }).Starts(100);
 	P.Number(TEXT("How clear the sea is"), TEXT("%"), "TideSeaClear", 10, 0, 400, 0, [] { return ATideLand::SeaClear * 100.; }, [](double V) { ATideLand::SeaClear = float(V * .01); for (TObjectIterator<ATideLand> It; It; ++It) It->Wash(); }).Starts(100);

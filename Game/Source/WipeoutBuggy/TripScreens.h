@@ -21,7 +21,7 @@ struct FTripPages
 	friend struct FTripDaily;
 	friend class FTripWalk;
 	/** In the order of the garage: drive, grow, collect. Those from Dares on are made of tiles, see TripExtras.h. */
-	enum EPage : uint8 { Routes, Cars, Drivers, Weapons, Badges, Dares, Daily, Vacation, Shop, Trims, Ranks, Home, Goals, Album, Secrets, Scrapbook, Records, Count };
+	enum EPage : uint8 { Routes, Cars, Drivers, Weapons, Badges, Freight, Dares, Daily, Vacation, Shop, Trims, Ranks, Home, Goals, Album, Secrets, Scrapbook, Records, Count };
 
 	/** Set by the menu: the next trip opens with the garage. Whoever restarts goes straight back on the road. */
 	static inline bool bFirst = false;
@@ -131,7 +131,7 @@ private:
 	int32 Selected = 0;
 	/** Which tiles or challenges show, and the page that was open last in each part of the garage. */
 	int32 Filter = 0;
-	EPage LastIn[3] = { Routes, Shop, Goals };
+	EPage LastIn[4] = { Routes, Dares, Shop, Goals };
 	bool bOpen = false, bWaiting = false;
 	/** The last thing that moved in the garage was a key and not the mouse. */
 	bool bKeys = true;

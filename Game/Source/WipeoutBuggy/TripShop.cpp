@@ -77,7 +77,7 @@ namespace
 					T.Note = Sign::Number(W.Price); T.bCosts = true;
 					if (W.IsEndless() && W.Level) T.What += FString::Printf(TEXT(". You have %d"), W.Level);
 					T.What += FString::Printf(TEXT(". Costs %s"), *Sign::Number(W.Price));
-					if (!W.bCanBuy) T.What += FString::Printf(TEXT(", and %s are still missing"), *Sign::Number(W.Price - Book.Money()));
+					if (!W.bCanBuy) T.What += FString::Printf(TEXT(", you need %s more"), *Sign::Number(W.Price - Book.Money()));
 				}
 				T.bFaint = W.bOpen && !W.IsFull() && !W.bCanBuy;
 				T.bNew = Book.IsNew("Ware", Base(W.Key));

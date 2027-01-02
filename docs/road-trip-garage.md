@@ -4,13 +4,14 @@ A trip should never end without something new to try in the next one. What Vampi
 
 ## The garage
 
-Three parts, and a red number wherever something is new:
+Four parts, and a red number wherever something is new:
 
-- **Drive:** route, cars, drivers, first weapon, badges, dares, trip of the day, vacations
-- **Grow:** shop, ranks, packing
-- **Collect:** challenges, album, secrets, records
+- **Drive:** route, cars, drivers, first weapon, badges, freight
+- **Specials:** dares, trip of the day, vacations
+- **Grow:** shop, car stuff, ranks, packing
+- **Collect:** challenges, album, secrets, scrapbook, records
 
-The pages are in `FTripPages::EPage` (`TripScreens.h`), with one line each in `PageInfos` (`TripScreens.cpp`). A page with nothing on it isn't there.
+The pages are in `FTripPages::EPage` (`TripScreens.h`), with one line each in `TripGarage::Pages` (`TripScreens.cpp`). A page with nothing on it isn't there.
 
 ## Challenges
 

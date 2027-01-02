@@ -101,6 +101,13 @@ int TestTripSound(const std::string& Repo)
 		for (int i = 0; i < 12 && !bHeard; ++i) { T.Noise2D(FName(Name.c_str())); for (int k = 0; k < 30; ++k) Q.Step(1 / 60.f); bHeard = Q.Notes.size() > Was; }
 		Expect(bHeard, "nothing is heard of " + Name + (Q.W->IsPaused() ? ", and the trip stands still" : ""));
 	}
+	// Something is always heard on a road, so that isn't enough: every sound in the trip's list of cues is in sounds.csv.
+	{
+		std::ifstream In(Repo + "/Game/Source/WipeoutBuggy/TripCues.inl"); std::stringstream Read; Read << In.rdbuf(); const std::string Text = Read.str();
+		static const std::regex Sound(R"re(TEXT\("([a-z0-9_]+)"\))re"); int Of = 0;
+		for (std::sregex_iterator It(Text.begin(), Text.end(), Sound), End; It != End; ++It, ++Of) Expect(T.GetSounds()->All.Contains(FName((*It)[1].str().c_str())), "there is no sound " + (*It)[1].str());
+		Expect(Of > 100, "the list of cues can't be read");
+	}
 	// Each boss comes with his own sound, and each of his moves says what it is.
 	const TCHAR* Bosses[] = { TEXT("SurfVan"), TEXT("SharkRider"), TEXT("BoardGiant"), TEXT("KiteCaptain"), TEXT("LordThermidor"), TEXT("BigBrenda"), TEXT("ExcessBaggage"), TEXT("CuckooKlaus"), TEXT("PlanetGouda"), TEXT("SurferKing") };
 	std::set<std::string> Comes;

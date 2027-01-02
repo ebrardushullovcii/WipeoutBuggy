@@ -2,22 +2,22 @@ Name,Kind,Number,DisplayName,Icon,Stat,Value,Stat2,Value2,Trophy,Twist,What
 Overtime,Lap,1,Overtime,speed-ticket,None,0,None,0,Tin stopwatch,HotTail,Stay above 40 km/h or the ground beneath you burns
 DoubleShift,Lap,2,Double shift,enemy-boss,None,0,None,0,Two cold coffees,TwinBoss,Bosses arrive in pairs from now on
 ShortFuse,Lap,3,Short fuse,hot-potato,None,0,None,0,Singed map,QuickWarn,Ground warnings fill up a fifth faster
-Crosswind,Lap,4,Crosswind,tornado-drift,None,0,None,0,Bent umbrella,Gusts,Sudden gusts shove the car sideways every few seconds
+Crosswind,Lap,4,Side gust,tornado-drift,None,0,None,0,Bent umbrella,Gusts,Sudden gusts shove the car sideways every few seconds
 NoFreeLunch,Lap,5,No free lunch,repair,None,0,None,0,Empty toolbox,ThinRepairs,Repairs heal a third less from here on
 RedTide,Lap,6,Red tide,tsunami,None,0,None,0,Soggy towel,WaveWall,Tall waves sweep across your path from alternating sides
-HeavyTraffic,Lap,7,Heavy traffic,road-works,None,0,None,0,Crushed horn,EliteSurge,Angry elites join the chase without growing the crowd
+HeavyTraffic,Lap,7,Elite rush,road-works,None,0,None,0,Crushed horn,EliteSurge,Angry elites join the chase without growing the crowd
 Sunstroke,Lap,8,Sunstroke,water-balloon,None,0,None,0,Melted flip flop,MeteorRing,Rings of falling beach balls close in around where you drive
-LastCallLap,Lap,9,Closing time,wheel-of-misfortune,None,0,None,0,Golden hubcap,NoBreather,"Bosses come back sooner, hits hurt 35% more and repairs heal 25% less"
+LastCallLap,Lap,9,Closing time,wheel-of-misfortune,None,0,None,0,Golden hubcap,NoBreather,"Bosses come back sooner, everybody hits a third harder and repairs do less"
 EndOfTheRoad,Lap,10,End of the road,trophy,None,0,None,0,Chequered flag,FinalStorm,Every lap hazard fires twice as fast until the road wins
 NitroOverdrive,Prize,0,Nitro overdrive,big-tank,BoostSeconds,2,BoostRefill,0.35,None,None,Free boost for 6 seconds whenever a boss goes down and boost lasts much longer
 BossBuster,Prize,0,Boss buster,king-of-the-sandcastle,BossDamage,0.45,None,0,None,None,Bosses take 45% more damage and drop a ring of stars when they fall
 AllGasNoFenders,Prize,0,All gas no fenders,cracked-windshield,Damage,0.65,FireRate,0.25,None,None,"Weapons hit 65% harder and fire 25% faster, but the car holds 20% less health"
-IronBumper,Prize,0,Iron bumper,battering-ram,Ram,1,MaxHealth,0.2,None,None,Ramming hits twice as hard and bowling through packs patches up the car
+IronBumper,Prize,0,Iron bumper,battering-ram,Ram,1,MaxHealth,0.2,None,None,"Ramming hits twice as hard, 20% more health, and bowling through packs patches up the car"
 ShockwaveTires,Prize,0,Shockwave tires,sideways-splash,AirDamage,0.5,Stunts,0.25,None,None,Every landing and long drift blasts nearby surfers out of the way
 ExtraBarrels,Prize,0,Extra barrels,more-at-once,ExtraCount,2,Area,0.25,None,None,Two more of everything your weapons throw and 25% wider reach
 EmergencyPatch,Prize,0,Emergency patch,second-spare,None,0,None,0,None,None,Full repairs right now plus a spare tire that saves you from one wreck
 GoldenTouch,Prize,0,Golden touch,golden-duck,None,0,None,0,None,None,One free gold upgrade on every weapon you carry right now
 HairTrigger,Prize,0,Hair trigger,faster-firing,FireRate,0.4,SpecialRate,1,None,None,Weapons fire 40% faster and your driver special charges twice as fast
-ClearTheRoad,Prize,0,Clear the road,tsunami,TopSpeed,0.2,None,0,None,None,Every 18 seconds a wave clears surfers around you and pulls in every star
+ClearTheRoad,Prize,0,Clear the road,tsunami,TopSpeed,0.2,None,0,None,None,"20% faster, and every 18 seconds a wave clears the road and pulls in every star"
 LuckyDice,Prize,0,Lucky dice,fuzzy-dice,CritChance,0.25,CritDamage,0.5,None,None,25% more chance to hit much harder and hard hits deal 50% more
 RoadHog,Prize,0,Road hog,magnet,CarSize,0.25,CrushDamage,120,None,None,"Car grows a quarter bigger, flattens small surfers and pulls stars from afar"

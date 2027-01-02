@@ -68,7 +68,7 @@ namespace Tide
 	int Match::Chosen(int Number) const
 	{
 		const Happens W = Events[Map].What;
-		return (W == Happens::Ferry || W == Happens::Winds) && Stirs(Number) ? (Number*5/3) % int(Roads.size()) : -1;
+		return (W == Happens::Ferry || W == Happens::Winds || W == Happens::Lemonade) && Stirs(Number) ? (Number*5/3) % int(Roads.size()) : -1;
 	}
 	void Match::Stir()
 	{
@@ -76,7 +76,7 @@ namespace Tide
 		Act = Happening();
 		Act.Number = Before + 1; Act.Age = 0; bActed = true;
 		const Happens W = Events[Map].What;
-		if (W == Happens::Ferry || W == Happens::Winds) Act.Road = std::max(0, Chosen(Wave));
+		if (W == Happens::Ferry || W == Happens::Winds || W == Happens::Lemonade) Act.Road = std::max(0, Chosen(Wave));
 		if (W == Happens::Castle) Act.Pos = Road.At(Road.Length * .42f);
 	}
 	float Match::Gust(float Along, int Which) const

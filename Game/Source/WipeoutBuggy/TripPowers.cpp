@@ -1,4 +1,5 @@
 #include "RoadTrip.h"
+#include "SoundBoard.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "FxField.h"
@@ -55,6 +56,7 @@ void ARoadTrip::Landed(const FBuggyLanding& Touch, float Earned)
 	{
 		TakeStars(Bonus, 0);
 		Say(FString::Printf(TEXT("Clean landing   /   +%d XP"), Bonus));
+		if (Sounds) Sounds->Play("TripLandClean", nullptr, 1.f, 1.f + .05f * FMath::Min(Chain + Flips, 6));
 	}
 	Chain = 0; ChainLeft = 0.f;
 	if (Flips) Weapons->FireNow();
@@ -103,7 +105,7 @@ void ARoadTrip::ChangeLand(float Dt)
 	const FLandMix Mix = Land->MixAt(XY);
 	const FLandZone& Zone = Land->AllZones()[Mix.Main];
 	const FBuggyState& State = Buggy->GetState();
-	if (ZoneIndex != Mix.Main) Say(Zone.DisplayName);
+	if (ZoneIndex != Mix.Main) { Say(Zone.DisplayName); if (News.RoundSeconds > 3.f) Noise2D("TripNewLand"); }
 	SongHere = ZoneIndex == Mix.Main ? SongHere + Dt : 0.f;
 	ZoneIndex = Mix.Main;
 	if (SongVisits.IsEmpty()) { SongVisits.Init(0, Land->AllZones().Num()); SongVisits[SongZone = ZoneIndex] = 1; }

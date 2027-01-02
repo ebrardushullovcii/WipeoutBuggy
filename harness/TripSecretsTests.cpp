@@ -327,6 +327,7 @@ static FTripMore SecretsTest("secrets", [](FTripCheck& Say)
 	Book.Begin();
 	const float OldDensity = TripSettings::Density;
 	const bool bExits = FTripJourney::bExits; FTripJourney::bExits = false; // or a drive to the next point can go through one
+	const TGuardValue<bool> NoSquads(TripSettings::bSquads, false); // a squad that bounces the car off is not what this is about
 	TripSettings::Density = .15f; // keep test fast and clear while using real car physics
 	T = Say.Open(11);
 	int32 Solved = 0;

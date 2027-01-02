@@ -128,13 +128,15 @@ struct FTideSight : FTideEye
 			if (R < 1500 && !bBad) { P.Line(Rim, Ink.CopyWithNewOpacity(.7f), 8); P.Line(Rim, Color, 4); }
 			if (R < 1500 && bBad) for (int I = 0; I + 4 < Rim.Num(); I += 8) { const TArray<FVector2f> Dash(Rim.GetData() + I, 5); P.Line(Dash, Ink.CopyWithNewOpacity(.7f), 8); P.Line(Dash, Color, 4); }
 		}
-		// The tank's lives, right where they are lost.
-		const Tide::Point End = G.Road.Nodes.back();
-		const FVector2f Tank = Spot(End, 0);
-		const float Left = G.Life / float(FMath::Max(G.Full, 1));
-		P.Fill(Tank + FVector2f(-69, 21), { 138, 36 }, Ink, 11);
-		P.Fill(Tank + FVector2f(-65, 25), { 130, 28 }, Cream, 8);
-		P.Bar(Tank + FVector2f(-61, 29), { 122, 20 }, Left, Left > .5f ? Green : Left > .25f ? Mustard : Hex(0xE8472B), 5);
+		// The tank's lives, right where they are lost. With two tanks each shows its own.
+		for (int I = 0; I < G.Tanks(); ++I)
+		{
+			const FVector2f Tank = Spot(G.Roads[I].Nodes.back(), 0);
+			const float Left = G.Filled(I);
+			P.Fill(Tank + FVector2f(-69, 21), { 138, 36 }, Ink, 11);
+			P.Fill(Tank + FVector2f(-65, 25), { 130, 28 }, Cream, 8);
+			P.Bar(Tank + FVector2f(-61, 29), { 122, 20 }, Left, Left > .5f ? Green : Left > .25f ? Mustard : Hex(0xE8472B), 5);
+		}
 		// In a thick wave the bars would hide everybody, so only the toughest keep theirs.
 		TArray<const Tide::Unit*, TInlineAllocator<128>> Hurt;
 		for (const auto& U : G.Pack) if (!U.Boss() && U.Under <= 0 && U.Down <= 0 && U.Health > 0 && U.Health < U.Max) Hurt.Add(&U);
@@ -201,6 +203,16 @@ struct FTideSight : FTideEye
 			P.Circle(Mid, R + 2, Navy, 5, Rim);
 			P.Image(TideArt::RiderArt(U.Type), Mid - FVector2f(R, R) * .88f, FVector2f(R, R) * 1.76f);
 			if (U.Plan) P.Text(TEXT("!"), Mid + FVector2f(R + 9, -R - 16), EFont::Black, 48, Sign::Red, EAlign::Center, 6);
+		}
+		// The driver's face where a talent of the driver has just worked.
+		for (const ATideCrew::FTalentFace& F : ATideCrew::TalentFaces)
+		{
+			const float In = FMath::Clamp(F.Share * 7, 0.f, 1.f) * FMath::Clamp((1 - F.Share) * 7, 0.f, 1.f), R = 29 * In;
+			if (R < 2) continue;
+			const FVector2f Mid = Spot(F.Where, 1500) - FVector2f(0, 14 + 10 * F.Share);
+			P.Shape({ Mid + FVector2f(-.45f * R, R * .86f), Mid + FVector2f(.45f * R, R * .86f), Mid + FVector2f(0, R * 1.6f) }, F.Color);
+			P.Circle(Mid, R + 2, Navy, 5, F.Color);
+			P.Standing(UTF8_TO_TCHAR(Tide::Cast[F.Driver].Art), Mid - FVector2f(R, R) * 1.02f, FVector2f(R, R) * 2.04f);
 		}
 		for (const auto& X : G.Effects)
 		{
@@ -464,7 +476,9 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 		// The tank is what everybody looks at, so it never stands behind the buttons at the bottom right.
 		if (const FTideBoard* Its = FTideBoard::Live; Its && !bPicking)
 		{
-			const Tide::Point End = Its->Game.Road.Nodes.back();
+			// With two of them it's about the lower one.
+			Tide::Point End = Its->Game.Road.Nodes.back();
+			for (int I = 1; I < Its->Game.Tanks(); ++I) if (const Tide::Point Next = Its->Game.Roads[I].Nodes.back(); Next.Y > End.Y) End = Next;
 			const FVector D = Tide::Place(End, Height(End)) - At;
 			const double Far = D | Ahead, PixelX = ((D | Right) / Far / H + 1) * .5 * Wide, PixelY = (1 - (D | Up) / Far / V) * .5 * Tall;
 			if (PixelY > 700) At += Right * FMath::Clamp(PixelX + 130 - (X1 - 310), 0., 220.) / Wide * 2 * H * Far;
@@ -482,9 +496,11 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 	FVector Seen = Steady;
 	if (Finale > 0.f && B)
 	{
-		const Tide::Point End = B->Game.Road.Nodes.back();
+		// Two tanks go on the picture together.
+		Tide::Point End = B->Game.Road.Nodes.back();
+		if (B->Game.Tanks() > 1) End = (End + B->Game.Roads[1].Nodes.back()) * .5f;
 		const FVector Tank = Tide::Place(End, Height(End) + 1500.f);
-		Seen = FMath::Lerp(Steady, Tank - FRotator(-Pitch, 0, 0).Vector() * FVector::Dist(Steady, Tank) * .4, double(FMath::InterpEaseInOut(0.f, 1.f, Finale, 2.f)));
+		Seen = FMath::Lerp(Steady, Tank - FRotator(-Pitch, 0, 0).Vector() * FVector::Dist(Steady, Tank) * (B->Game.Tanks() > 1 ? .62 : .4), double(FMath::InterpEaseInOut(0.f, 1.f, Finale, 2.f)));
 	}
 	else if (Tide::Point To; B && !bPicking)
 		// A boss gets a look from nearer by.
@@ -628,7 +644,14 @@ void ATideWorld::Rings(const FTideBoard& B)
 	TArray<FDisc, TInlineAllocator<8>> Want;
 	const Tide::Match& G = B.Game;
 	// The only places to build on.
-	if (!B.bSetup && !G.Finished()) for (const Tide::Point A : G.More.Pads) Want.Add({ A, 44, FLinearColor(1, .9f, .6f), G.Ground(A) == Tide::Site::Clear ? .7f : .25f });
+	if (!B.bSetup && !G.Finished()) for (const Tide::Point A : G.More.Pads)
+	{
+		// They shine, because they have to stand out from the special squares and the stones.
+		const bool bFree = G.Ground(A) == Tide::Site::Clear;
+		const float Beat = bFree && !FGameSettings::Live.bCalm ? .5f + .5f * FMath::Sin(GetWorld()->GetTimeSeconds() * 3.f) : 0.f;
+		Want.Add({ A, 52 + 5 * Beat, FLinearColor(.02f, .9f, .8f), bFree ? .95f : .25f });
+		if (bFree) Want.Add({ A, 34, FLinearColor(1, .97f, .85f), .95f });
+	}
 	if (bRings && !B.bSetup && !G.Finished())
 	{
 		const Tide::Point C = B.Aimed();

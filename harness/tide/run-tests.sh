@@ -12,6 +12,7 @@
 # Optional env:
 #   TIDE_TEST_BUILD=/tmp/tide-tests-build   build cache directory
 #   TIDE_SANITIZE=1                         add -fsanitize=address,undefined to pure C++20 tests
+#   ONLY_BOARD=1                            builds all, but runs only board_stay
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -117,6 +118,7 @@ for src in "$H"/engine/*.cpp; do BOARD_OBJS+=("$B/board/engine/$(basename "$src"
 "$CXX_BOARD" -O2 "${BOARD_OBJS[@]}" -lz -lpthread -o "$B/board_stay"
 
 echo "==> [3/3] Running all persistent Tower Defense tests..."
+if [ -n "${ONLY_BOARD:-}" ]; then "$B/board_stay"; exit; fi
 echo "--- towers ---"
 TOWERS_OUT="$("$B/towers")"
 printf '%s\n' "$TOWERS_OUT"

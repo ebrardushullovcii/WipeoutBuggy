@@ -8,7 +8,7 @@ Buggy6,Buggy,6,Number,MaxHealth,0.12,,12% more health
 Buggy7,Buggy,7,Gun,BeachBall,0,,You can start with: beach ball
 Buggy8,Buggy,8,Souvenir,Bobblehead,1,,Starts with a bobblehead. Weapons hit 8% harder
 Buggy9,Buggy,9,Number,Damage,0.1,,Weapons hit 10% harder
-Buggy10,Buggy,10,Rule,None,2,Full house,"A drift, a jump, a boost and five rams within 12 seconds: a giant splash, and all weapons go wild for 7 seconds"
+Buggy10,Buggy,10,Rule,None,2,Grand slam,"A drift, a jump, a boost and five rams within 12 seconds: a giant splash, and all weapons go wild for 7 seconds"
 Motorcycle1,Motorcycle,1,Number,CritChance,0.02,,2% more chance to hit much harder
 Motorcycle2,Motorcycle,2,Gun,LaserHeadlights,0,,You can start with: laser headlights
 Motorcycle3,Motorcycle,3,Stunt,Slipstream,1,,Starts with a second stunt: slipstream
@@ -82,7 +82,7 @@ SwanBoat10,SwanBoat,10,Rule,None,0,Swan lake,Every clean landing leaves a lake. 
 Dragster1,Dragster,1,Number,DamageAtTopSpeed,0.05,,5% more damage at top speed
 Dragster2,Dragster,2,Gun,FireTrail,0,,You can start with: fire trail
 Dragster3,Dragster,3,Stunt,Backfire,1,,Starts with a second stunt: backfire
-Dragster4,Dragster,4,Number,BoostSeconds,0.3,,More boost in the tank
+Dragster4,Dragster,4,Number,BoostSeconds,0.3,,Boost lasts 0.3 seconds longer
 Dragster5,Dragster,5,Rule,None,2,Burnout,"Stop, then race off. A full tank, a blast behind you and 35% more damage for a moment"
 Dragster6,Dragster,6,Number,TopSpeed,0.03,,The car is 3% faster
 Dragster7,Dragster,7,Gun,LaserHeadlights,0,,You can start with: laser headlights
@@ -112,7 +112,7 @@ SnowCat10,SnowCat,10,Rule,None,2,Ice breaker,Ram somebody cold and they burst in
 PopcornHarvester1,PopcornHarvester,1,Number,ExplodeChance,0.01,,1% more surfers pop when beaten
 PopcornHarvester2,PopcornHarvester,2,Gun,PopcornCannon,0,,You can start with: popcorn cannon
 PopcornHarvester3,PopcornHarvester,3,Stunt,Backfire,1,,Starts with a second stunt: backfire
-PopcornHarvester4,PopcornHarvester,4,Number,BoostSeconds,0.3,,More boost in the tank
+PopcornHarvester4,PopcornHarvester,4,Number,BoostSeconds,0.3,,Boost lasts 0.3 seconds longer
 PopcornHarvester5,PopcornHarvester,5,Rule,None,0.35,Hot corn,Boosting drops corn on the road that pops under whoever follows
 PopcornHarvester6,PopcornHarvester,6,Number,MaxHealth,0.12,,12% more health
 PopcornHarvester7,PopcornHarvester,7,Gun,CoconutMortar,0,,You can start with: coconut mortar
@@ -240,7 +240,7 @@ BellaForte4,BellaForte,4,Number,CritChance,0.02,,2% more chance to hit much hard
 BellaForte5,BellaForte,5,Better,None,0,,She sings backwards too
 BellaForte6,BellaForte,6,Start,Charge,1,,The special is ready from the start
 BellaForte7,BellaForte,7,Second,None,10,Duet,A second special to choose: for 10 seconds every ram sings along and throws everybody around
-CaptainJetlag1,CaptainJetlag,1,Number,BoostSeconds,0.3,,More boost in the tank
+CaptainJetlag1,CaptainJetlag,1,Number,BoostSeconds,0.3,,Boost lasts 0.3 seconds longer
 CaptainJetlag2,CaptainJetlag,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
 CaptainJetlag3,CaptainJetlag,3,Souvenir,JerryCan,1,,Starts with a jerry can. More boost and it fills faster
 CaptainJetlag4,CaptainJetlag,4,Number,FireRate,0.03,,Weapons fire 3% faster

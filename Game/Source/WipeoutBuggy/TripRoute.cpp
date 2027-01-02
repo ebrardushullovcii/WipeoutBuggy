@@ -13,6 +13,7 @@
 #include "TripBook.h"
 #include "TripGround.h"
 #include "TripSettings.h"
+#include "TripSquads.h"
 #include "TripTables.h"
 
 namespace
@@ -202,6 +203,7 @@ void ARoadTrip::LeaveLand(int32& Left, int32& LeftGold)
 	for (const FChest& C : Chests->Boxes) if (!C.bLeaving) ++(C.bGold ? LeftGold : Left);
 	Chests->Boxes.Reset();
 	Foes.LeaveLand();
+	TripSquads::LeaveLand();
 	ACrowd& C = *Surfers;
 	C.ForgetStep();
 	C.Surfers.Reset(); C.Bosses.Reset(); C.IdIndex.Reset(); C.Births.Reset(); C.Waves.Reset(); C.Pieces.Reset();

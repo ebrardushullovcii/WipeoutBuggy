@@ -1,5 +1,6 @@
 // The pages before a round: map, driver and car, towers, and the garage. See MenuScreens.h.
 #include "MenuScreens.h"
+#include "RaceNet.h"
 #include "Barefoot.h"
 #include "GameModes.h"
 #include "RoundOfWeek.h"
@@ -289,6 +290,7 @@ void SMenuScreens::BackOne()
 {
 	Sound(TEXT("ui_back"), 2);
 	Keep();
+	if (Page == EMenu::Ride && FRaceNet::Get().GetState() != FRaceNet::EState::Off) { OpenTogether(); return; }
 	if (Page == EMenu::Garage) Open(Racing.IsNone() ? GarageFrom : EMenu::Ride);
 	else if (Page == EMenu::Ride && Racing.IsNone()) Open(EMenu::Garage);
 	else if (Page == EMenu::Ride && ClubRace) Open(EMenu::Races);

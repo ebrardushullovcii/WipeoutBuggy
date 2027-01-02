@@ -47,6 +47,8 @@ public:
 	enum EMapSpot : int32 { MapRight, MapMiddle, MapNowhere };
 	static inline int32 MapSpot = MapRight;
 	static inline float MapSize = .7f;
+	/** F1: who drives that car, over the cars of an online race. */
+	static inline bool bNameTags = true;
 	/** F1: the sign at the end says this place, only to look at it. 0 is the real one. */
 	static inline int32 ShowPlace = 0;
 
@@ -61,6 +63,7 @@ public:
 	static TArray<FString> DriftPadLabels();
 
 private:
+	friend struct FTogetherTest;
 	friend class FFingerSettingsTest;
 	/** Streaks that run from the middle of the picture to its edges while it goes fast. Under every sign. */
 	void SpeedLines(const Sign::FPainter& P) const;
@@ -92,6 +95,10 @@ private:
 	void Pause(const Sign::FPainter& P) const;
 	void Controls(const Sign::FPainter& P, FVector2f At, float Size) const;
 	void Result(const Sign::FPainter& P) const;
+	/** Only in online races, in RaceTogether.cpp. */
+	void ResultTogether(const Sign::FPainter& P) const;
+	void NameTags(const Sign::FPainter& P) const;
+	static FString FaceOf(const ARaceDirector& Of, const FRacer& X);
 	// ---- races of the race club, in RaceClubScreens.cpp
 	friend struct FClubShots;
 	struct FResultButton { FName Id; FString Text; TFunction<void()> Act; };

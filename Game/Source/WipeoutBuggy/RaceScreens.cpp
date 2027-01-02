@@ -19,6 +19,7 @@
 #include "RaceController.h"
 #include "RaceDirector.h"
 #include "RaceFlight.h"
+#include "RaceNet.h"
 #include "RaceSound.h"
 #include "RaceTrack.h"
 #include "ShaderPrep.h"
@@ -33,12 +34,14 @@ namespace
 	const TCHAR* Ends[] = { TEXT(""), TEXT("st"), TEXT("nd"), TEXT("rd"), TEXT("th"), TEXT("th"), TEXT("th"), TEXT("th"), TEXT("th") };
 	const TCHAR* Places[] = { TEXT(""), TEXT("FIRST PLACE!"), TEXT("SECOND PLACE"), TEXT("THIRD PLACE"), TEXT("FOURTH PLACE"), TEXT("FIFTH PLACE"), TEXT("SIXTH PLACE"), TEXT("SEVENTH PLACE"), TEXT("EIGHTH PLACE") };
 	const TCHAR* ItemPicture(ERaceItem I) { static const TCHAR* N[] = { TEXT(""), TEXT("water-balloon"), TEXT("banana-board"), TEXT("mini-wave"), TEXT("seagull-thief") }; return N[(int32)I]; }
-	FString Face(const ARaceDirector& Race, const FRacer& X) { return X.bPlayer ? FChallenges::Icon(Race.GetDriver(), true) : TEXT("rival-") + X.Row.Name.ToString().ToLower(); }
+	FString Face(const ARaceDirector& Race, const FRacer& X) { return X.Slot >= 0 && !X.bPlayer ? FChallenges::Icon(X.Row.Name, true) : X.bPlayer ? FChallenges::Icon(Race.GetDriver(), true) : TEXT("rival-") + X.Row.Name.ToString().ToLower(); }
 	const FLinearColor RoadSand = Hex(0xD9BF8B);
 	const FLinearColor CornGreen = Hex(0x7FB04A);
 	/** Seconds after the finish. By then the sign hangs still, and nobody is still holding boost from the race. */
 	constexpr float ResultTakesKeys = 2.3f;
 }
+
+FString SRaceScreens::FaceOf(const ARaceDirector& Of, const FRacer& X) { return Face(Of, X); }
 
 void SRaceScreens::Construct(const FArguments&, ARaceController* InOwner)
 {
@@ -120,6 +123,7 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 		if (!bFlight && !Settings.IsOpen())
 		{
 			SpeedLines(P);
+			NameTags(P);
 			// The player's own HUD size, as in RoundScreens.
 			SRaceScreens* Self = const_cast<SRaceScreens*>(this);
 			const float Full = W, FullH = H, K = Fingers::Used() ? 1.f : FMath::Min(FGameSettings::Live.Hud, FMath::Max(1.f, W * .5f / 779.f));
@@ -132,6 +136,7 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 			P.Layer = Q.Layer;
 		}
 	}
+	else if (Race->GetDoneAge() > 1.2f && FRaceNet::Now() && !Fingers::Used()) ResultTogether(P);
 	else if (Race->GetDoneAge() > 1.2f && !Fingers::Used()) Result(P);
 	if (FShaderPrep::HoldsRace())
 	{
@@ -158,7 +163,7 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 		const FVector2f Full(W, H);
 		FPainter Q = Sheet.Painter(P);
 		Self->W = Sheet.Size.X; Self->H = Sheet.Size.Y;
-		if (bStopped) Pause(Q); else Result(Q);
+		if (bStopped) Pause(Q); else if (FRaceNet::Now()) ResultTogether(Q); else Result(Q);
 		Self->W = Full.X; Self->H = Full.Y;
 		FPhoneSheet::Done();
 		Spots.End();
@@ -690,8 +695,9 @@ void SRaceScreens::Pause(const FPainter& P) const
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .55f));
 	P.Rope(W * .5f - 150, 40); P.Rope(W * .5f + 140, 40);
 	P.Plate(EPlate::Navy, { W * .5f - 330, 40 }, { 660, 156 });
-	P.Text(TEXT("TIME OUT!"), { W * .5f, 58 }, EFont::Sign, 52, Mustard, EAlign::Center);
-	P.Text(Owner.IsValid() && Owner->LostPad() ? FString(Fingers::Has() ? TEXT("Gamepad lost. Your fingers can drive too.") : TEXT("Gamepad lost. Reconnect or use the keyboard.")) : Race->GetRacers().Num() == 8 ? FString(TEXT("Seven surfers are revving politely")) : Race->GetRacers().Num() < 2 ? FString(TEXT("The bedsheet is waiting too")) : Race->GetRacers().Num() == 2 ? Race->GetRacers()[0].Row.Title + TEXT(" is checking their hair") : FString(TEXT("The surfers are revving politely")), { W * .5f, 134 }, EFont::Bold, 28, Cream, EAlign::Center);
+	const bool bOnline = FRaceNet::Now() != nullptr;
+	P.Text(bOnline ? TEXT("STILL RACING!") : TEXT("TIME OUT!"), { W * .5f, 58 }, EFont::Sign, 52, Mustard, EAlign::Center);
+	P.Text(Owner.IsValid() && Owner->LostPad() ? FString(Fingers::Has() ? TEXT("Gamepad lost. Your fingers can drive too.") : TEXT("Gamepad lost. Reconnect or use the keyboard.")) : bOnline ? FString(TEXT("Your friends don't wait for you")) : Race->GetRacers().Num() == 8 ? FString(TEXT("Seven surfers are revving politely")) : Race->GetRacers().Num() < 2 ? FString(TEXT("The bedsheet is waiting too")) : Race->GetRacers().Num() == 2 ? Race->GetRacers()[0].Row.Title + TEXT(" is checking their hair") : FString(TEXT("The surfers are revving politely")), { W * .5f, 134 }, EFont::Bold, 28, Cream, EAlign::Center);
 	SRaceScreens* Self = const_cast<SRaceScreens*>(this);
 	ARaceController* C = Owner.Get();
 	struct FButton { FName Id; const TCHAR* Text; EPlate Kind; TFunction<void()> Act; };
@@ -703,12 +709,13 @@ void SRaceScreens::Pause(const FPainter& P) const
 		P.Plate(EPlate::Navy, At, { 760, 190 });
 		P.Text(bLeave ? TEXT("Leave the race?") : TEXT("Restart the race?"), At + FVector2f(380, 32), EFont::Sign, 44, Cream, EAlign::Center);
 		const int32 Again = C ? C->AgainLeft() : 99;
-		P.Text(Again == 99 || Race->GetPhase() == ERacePhase::Count ? FString(TEXT("This race won't count.")) : bLeave ? FString(TEXT("The cup waits for you at the club.")) : Again < 0 ? FString(TEXT("No second tries left in this cup.")) : FString::Printf(TEXT("That's one of your %d second tries in this cup."), Again), At + FVector2f(380, 108), EFont::Bold, 31, Cream, EAlign::Center);
+		P.Text(bOnline ? FString(TEXT("A Tank Chaser drives your car home.")) : Again == 99 || Race->GetPhase() == ERacePhase::Count ? FString(TEXT("This race won't count.")) : bLeave ? FString(TEXT("The cup waits for you at the club.")) : Again < 0 ? FString(TEXT("No second tries left in this cup.")) : FString::Printf(TEXT("That's one of your %d second tries in this cup."), Again), At + FVector2f(380, 108), EFont::Bold, 31, Cream, EAlign::Center);
 		Buttons = { { "Resume", TEXT("Cancel"), EPlate::Mustard, [Self] { Self->PausePage(EAsk::Nothing); } } };
 		if (bLeave) Buttons.Add({ "Leave", TEXT("Back to the club"), EPlate::Red, [C] { C->Leave(); } });
 		else if (Again > 0 || Race->GetPhase() == ERacePhase::Count) Buttons.Add({ "Leave", TEXT("Race again"), EPlate::Red, [C] { C->Again(); } });
 	}
 	else Buttons = { { "Resume", TEXT("Keep racing"), EPlate::Mustard, [C] { C->Stop(false); } }, { "Settings", TEXT("Settings"), EPlate::Navy, [Self, C] { Self->Settings.Open(C); } }, { "Picture", TEXT("Picture"), EPlate::Navy, [Self, C] { Self->Settings.Open(C, FFingerSettings::PicturePage); } }, { "Again", TEXT("Race again"), EPlate::Teal, [Self] { Self->PausePage(EAsk::Again); } }, { "Leave", TEXT("Leave race"), EPlate::Navy, [Self] { Self->PausePage(EAsk::Leave); } } };
+	if (bOnline) Buttons.RemoveAll([](const FButton& B) { return B.Id == "Again"; });
 	const bool bTouch = Fingers::Used();
 	float Y = bAsk ? 538.f : bTouch ? 230.f : 280.f;
 	for (const FButton& B : Buttons)
@@ -910,7 +917,7 @@ bool SRaceScreens::Press(const FKey& K)
 		return true;
 	}
 	// The result: back to the menus, like after a round
-	if (Owner.IsValid() && !Owner->IsStopped() && IsModal() && (K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right)) { Owner->Leave(); return true; }
+	if (Owner.IsValid() && !Owner->IsStopped() && IsModal() && (K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right)) { if (FRaceNet::Now()) Owner->LeaveTogether(true); else Owner->Leave(); return true; }
 	return false;
 }
 

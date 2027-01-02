@@ -78,6 +78,7 @@ What's decided and what's a suggestion stands at the top of each one.
 | [next-maps.md](next-maps.md) | The next five maps: [ship](next-maps/ship.md), [corn field](next-maps/corn.md), [airport](next-maps/airport.md), [ski valley](next-maps/ski.md), [moon](next-maps/moon.md). Not before the first three are finished |
 | [new-maps-gaps.md](new-maps-gaps.md) | What the ship, the corn field, the airport, the ski valley, the moon and their races still miss next to the first three maps |
 | [map-tricks.md](map-tricks.md) | The tricks and big events of those five maps, and what any new map needs for its card, its small map and the finished game. Compiled, but not played yet |
+| [online-races.md](online-races.md) | Races with friends: how they play, which game decides what, how well they hold up, how to try them, and what the internet still needs |
 
 ## Research
 
@@ -90,6 +91,7 @@ What other games, players and tests show, with sources. **Nothing in here is dec
 | [first-ten-minutes.md](research/first-ten-minutes.md) | What a new player needs, and 14 fixes in order. Background to first-round.md |
 | [driving-and-building.md](research/driving-and-building.md) | Games that mix driving, fighting and building, and a playtest guide |
 | [driving-and-races.md](research/driving-and-races.md) | Races, ramming, drifts, rumble and gamepad, with first numbers |
+| [multiplayer.md](research/multiplayer.md) | Playing with friends: Steam, Epic, Apple, the home network and rented servers with their costs, and which modes suit it |
 | [bosses-and-waves.md](research/bosses-and-waves.md) | Better bosses, the rhythm of 15 waves, comebacks and big moments |
 | [what-makes-maps-fun.md](research/what-makes-maps-fun.md) | What good maps do, ideas for our three, and four spare maps |
 | [merged-tower-ideas.md](research/merged-tower-ideas.md) | A move for the car at every merged tower, and 24 more pairs, with [numbers](research/merged-tower-ideas.csv) |

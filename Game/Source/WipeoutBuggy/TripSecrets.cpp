@@ -112,6 +112,15 @@ namespace
 		return Found ? *Found : Zone.ToString();
 	}
 
+	FString LookTitle(FName Look)
+	{
+		if (Look == "DeckCaptain") return TEXT("Deck captain");
+		if (Look == "RunwayLights") return TEXT("Runway lights");
+		if (Look == "BrassCompass") return TEXT("Brass compass");
+		if (Look == "GrandExplorer") return TEXT("Grand explorer");
+		return Look.ToString();
+	}
+
 	FString LookDesc(FName Look)
 	{
 		if (Look == "DeckCaptain") return TEXT("Golden wake rings behind your wheels as you cruise");
@@ -123,7 +132,7 @@ namespace
 
 	FString RewardLine(const FSecretDef& D)
 	{
-		if (D.RewardKind == "Look") return TEXT("Look: ") + D.Reward.ToString() + TEXT(". ") + LookDesc(D.Reward);
+		if (D.RewardKind == "Look") return TEXT("Look: ") + LookTitle(D.Reward) + TEXT(". ") + LookDesc(D.Reward);
 		return FTripBook::TitleOf(D.RewardKind, D.Reward);
 	}
 
@@ -271,7 +280,7 @@ struct FTripSecrets : FTripExtra
 	{
 		Zone = NAME_None; ZoneIdx = INDEX_NONE; Active = nullptr;
 		Anchor = FVector::ZeroVector; Points.Reset(); AnchorYaw = 0.f;
-		StepIdx = 0; Meter = 0.f; Timer = 0.f; LastAngle = 0.f;
+		StepIdx = 0; ToysWere = 0; Meter = 0.f; Timer = 0.f; LastAngle = 0.f;
 		WarnWait = 0.f; RingWait = 0.f; bHasAngle = false; bSolvedHere = false;
 	}
 
@@ -287,6 +296,7 @@ struct FTripSecrets : FTripExtra
 	{
 		ResetActive();
 		SeenThisTrip.Reset();
+		LookWait = 0.f; BellWait = 0.f; bWasBoosting = false;
 	}
 
 	static FVector SnapPoint(const ARoadTrip& Trip, const FVector2D& XY)

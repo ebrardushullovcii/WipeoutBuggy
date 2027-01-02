@@ -40,6 +40,12 @@ struct FTideSound
 	static bool Legend(SMenuScreens& M, int Type);
 	/** A boss walks in, counted from the van. */
 	static void Enters(SMenuScreens& M, int Boss);
+	/** A driver's talent at work, by what one sees of it. They go off all the time, so few are heard at once. */
+	enum class EWork : uint8 { Throw, Slam, Crate, Grow, Help, Pays };
+	static void Works(EWork Kind);
+	/** The journey: what the next step is, and how it went. */
+	enum class EStep : uint8 { SetsOut, Ashore, Shop, Garage, Event, Well, Badly, Buys, Won };
+	static void Travels(SMenuScreens& M, EStep Step);
 	/** One of the driver's lines: start, boost, jump, ouch, win or lose. */
 	static void Say(SMenuScreens& M, int Hero, const TCHAR* What);
 
@@ -60,7 +66,7 @@ struct FTideSound
 	static inline SMenuScreens* Menu = nullptr;
 	/** How much quieter a sound gets that was heard again and again in the last minute. 0 is not at all. */
 	static inline float Tired = .5f;
-	static inline float Islands = 1, Below = 1, Alerts = 1, Voices = 1, Loops = 1, Ducks = .3f, Again = 14, Gone = .35f;
+	static inline float Islands = 1, Below = 1, Alerts = 1, Voices = 1, Loops = 1, Talents = 1, Ducks = .3f, Again = 14, Gone = .35f;
 	/** Single moments to try. */
 	struct FMoment { const TCHAR* Label; const TCHAR* Name; int32 Versions; float Volume; };
 	static const TArray<FMoment>& Moments();

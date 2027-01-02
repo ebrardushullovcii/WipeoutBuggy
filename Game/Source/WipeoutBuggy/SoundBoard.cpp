@@ -848,8 +848,9 @@ void USoundBoard::Follow(float Dt)
 	static const FName CrowdFar(TEXT("crowd_far")), CrowdBig(TEXT("crowd_big")), CarCritical(TEXT("car_critical")), CarCritLoop(TEXT("car_critical_loop")), TankAlarmLoop(TEXT("tank_alarm_loop"));
 	const bool bStill = Round->GetWorld()->IsPaused();
 	const bool bLive = !Round->IsOver() && !bBuild && !bStill;
-	Loop(CrowdFar, bLive ? FMath::Clamp((Near - 5) / 35.f, 0.f, 1.f) : 0.f, Dt, 1.f);
-	Loop(CrowdBig, bLive ? FMath::Clamp((Near - 40) / 110.f, 0.f, 1.f) : 0.f, Dt, 1.f);
+	const float Bed = 1.f - .6f * CrowdEase; // only a Road Trip turns a dense crowd down
+	Loop(CrowdFar, bLive ? Bed * FMath::Clamp((Near - 5) / 35.f, 0.f, 1.f) : 0.f, Dt, 1.f);
+	Loop(CrowdBig, bLive ? Bed * FMath::Clamp((Near - 40) / 110.f, 0.f, 1.f) : 0.f, Dt, 1.f);
 	Surroundings(1.f, Dt);
 	const bool bWeakCar = !Round->IsOver() && Round->CarHealth() <= Round->CarMax() * .3f;
 	const bool bLow = bLive && bWeakCar;
