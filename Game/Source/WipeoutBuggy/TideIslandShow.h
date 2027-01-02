@@ -82,8 +82,12 @@ private:
 	uint32 Ruled = 0;
 	/** How long ago each floe broke off in seconds, and the junk that was there. */
 	float Drift[8] = {};
+	/** How far the corn has been pressed down. */
+	float Pressed = 0.f;
 	int32 Broke = 0, Warned = 0;
 	uint32 Cleared = 0;
 	bool bWas = false, bHeard = false, bTurned = false;
+	/** How many towers had a cable, to hear when one more gets one. */
+	int32 Plugged = 0;
 	uint32 Game = 0;
 };

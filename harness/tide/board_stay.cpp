@@ -8,6 +8,7 @@
 //   2. Prizes through FTideBoard::TakePrize (Dealt guard, Undone clear, Keep/Resume persistence)
 //   3. Undo through FTideBoard (Place, Buy, Sell, Merge, Seat, Strive auto-buy, Launch clear, 12-cap)
 //   4. Merging with saved goals through FTideBoard::SaveUp + Place(merge) + Keep/Resume + Update(Strive)
+//   7. The workbench for drawn islands, with a monkey on it (board_maker.inc)
 //   5. Leaving and coming back mid-wave through FTideBoard::Keep + Back + destroy + Resume + TryAgain
 //   6. The boss of the week and the time trials: start, keep, records, shells, and every page painted
 #include "CoreMinimal.h"
@@ -17,6 +18,7 @@
 #include "MenuScreens.h"
 #include "TideBoard.h"
 #include "TideCareer.h"
+#include "TideMakerShow.h"
 #include "TunePanel.h"
 #include <algorithm>
 #include <cmath>
@@ -84,7 +86,10 @@ namespace MenuKit
 }
 
 using namespace Sign;
-void SMenuScreens::Add(FName Id, FVector2f At, FVector2f Size, TFunction<void()> Act, bool bNoDuck, float Perch) { if (!bUnder) Spots.Add({ Id, At, Size, MoveTemp(Act), bNoDuck, {}, Perch }); }
+/** Whatever can be clicked in the last picture, for the monkey. */
+struct FClick { FName Id; FVector2f At, Size; };
+static TArray<FClick> Clicks;
+void SMenuScreens::Add(FName Id, FVector2f At, FVector2f Size, TFunction<void()> Act, bool bNoDuck, float Perch) { if (bUnder) return; Clicks.Add({ Id, At, Size }); Spots.Add({ Id, At, Size, MoveTemp(Act), bNoDuck, {}, Perch }); }
 void SMenuScreens::Button(FPainter&, FName Id, EPlate, FVector2f At, FVector2f Size, const FString&, float, TFunction<void()> Act, const FKeyName*, bool bNoDuck, bool) { Add(Id, At, Size, MoveTemp(Act), bNoDuck); }
 void SMenuScreens::Backdrop(FPainter&, const TCHAR*, bool, float) const {}
 void SMenuScreens::Question(FPainter&) {}
@@ -791,6 +796,8 @@ namespace
 	}
 }
 
+#include "board_maker.inc"
+
 int main()
 {
 	TestBoardCareerSaveLoad();
@@ -799,6 +806,7 @@ int main()
 	TestBoardUndo();
 	TestBoardMergeGoals();
 	TestBoardLeaveAndResumeMidWave();
+	for (unsigned Seed = 1; Seed <= 4; ++Seed) TestBoardMaker(Seed, 1500);
 	TestBoardEvents();
 	std::printf("board_stay summary: %d checks passed, %d failed (%d read-only TideBoard findings logged)\n",
 		Passed, Failed, Findings);

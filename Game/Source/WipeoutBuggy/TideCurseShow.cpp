@@ -25,7 +25,9 @@ void FTideBoard::Bargains(SMenuScreens& M, FPainter& P)
 	const float Apart = Size.X+34, Left = Mid-(Apart*3-34)*.5f;
 	P.Fill({0,0},{M.W,M.H},Hex(0x0A1E33,.68f*FMath::Min(1.f,Age*4)));
 	P.Text(Game.Wave <= Game.Last() ? FString(TEXT("Now it never ends")) : FString::Printf(TEXT("%d waves held!"),Game.Wave),{Mid,92},EFont::Black,80,Mustard,EAlign::Center,9);
-	P.Text(TEXT("Every prize brings a curse along. Which one can you live with?"),{Mid,196},EFont::ExtraBold,34,Cream,EAlign::Center,5);
+	const bool bFirst = Game.Wave <= Game.Last(); // whoever is here for the first time has to hear what it is all for
+	if (bFirst) P.Text(TEXT("From now on every wave you hold counts for your best score on this island."),{Mid,184},EFont::ExtraBold,32,Cream,EAlign::Center,5);
+	P.Text(TEXT("Every prize brings a curse along. Which one can you live with?"),{Mid,bFirst ? 224.f : 196.f},EFont::ExtraBold,bFirst ? 30.f : 34.f,Cream,EAlign::Center,5);
 	const EAct Slots[] = { EAct::Slot1, EAct::Slot2, EAct::Slot3 };
 	for (int I = 0; I < 3; ++I)
 	{
@@ -48,7 +50,7 @@ void FTideBoard::Bargains(SMenuScreens& M, FPainter& P)
 		P.Image(UTF8_TO_TCHAR(Tide::Hexes[Curse].Art),Low+FVector2f(28,22),{72,72});
 		L::Snug(P,L::Name(Curse,Rank),Low+FVector2f(124,34),Size.X-28-144,EFont::Sign,36,Cream,EAlign::Left);
 		P.Wrapped(UTF8_TO_TCHAR(Tide::Hexes[Curse].Line[Rank-1]),Low+FVector2f(22,116),Size.X-72,EFont::Bold,27,Cream,1.08f,EAlign::Center);
-		L::Snug(P,UTF8_TO_TCHAR(Tide::Hexes[Curse].Help),{Middle,Low.Y+232},Size.X-76,EFont::ExtraBold,24,Mustard,EAlign::Center);
+		L::Snug(P,FString(TEXT("What helps:  ")) + UTF8_TO_TCHAR(Tide::Hexes[Curse].Help),{Middle,Low.Y+230},Size.X-68,EFont::ExtraBold,26,Cream,EAlign::Center);
 		if (!bTouch && !P.bPad) P.Text(FGameSettings::Get().Hint(Slots[I]).Key,At+FVector2f(30,18),EFont::Black,38,Cream);
 	}
 	P.Text(FString::Printf(TEXT("Score  %s        Best here  %s"),*Number(Game.Score()),*Number(FMath::Max(HighScore[Island],Game.Score()))),{Mid,952},EFont::Sign,36,Cream,EAlign::Center,5);
@@ -60,7 +62,7 @@ void FTideBoard::TakeBargain(SMenuScreens& M, int Which)
 	if (!Game.Take(Which)) return;
 	Dealt = 0;
 	Undone.Reset();
-	Play(M,TEXT("loot_choose"),3,.8f);
+	M.Sound(TEXT("tide_curse"),Tide::Curses,Curse+1); // each says what it is
 	Tell(FString::Printf(TEXT("%s is yours, and so is %s"),Won < Tide::Prizes ? UTF8_TO_TCHAR(Tide::Rewards[Won].Name) : TEXT("The XP"),*TideCurseShowLocal::Name(Curse,Game.More.Ranks[Curse])));
 	Delay = FMath::Max(Delay,2.f);
 	Keep();

@@ -104,6 +104,7 @@ int TestTideSound(const std::string& Repo)
 		for (const auto& N : Songs) Expect(Rows.find("\n" + N + ",") != std::string::npos, "not in the table: " + N);
 		for (const char* N : { "music_tide_build", "music_tide_win", "music_tide_lose", "music_trip_garage", "music_trip_win", "music_trip_lose" }) Expect(Rows.find(std::string("\n") + N + ",") != std::string::npos, std::string("not in the table: ") + N);
 	}
+	for (const auto& [Played, Then] : { std::pair{ 0.f, 0.f }, { 3.f, 0.f }, { 5.f, 12.f }, { 30.f, 36.f }, { 66.f, 0.f }, { 73.f, 0.f }, { 80.5f, 12.f } }) Expect(FModeMusic::GoesOnAt(Played) == Then, "a song goes on in the wrong place after " + std::to_string(Played) + " s");
 	for (int P = FModeMusic::First; P < FModeMusic::First + FModeMusic::Pieces; ++P) { int Goes = P, Steps = 0; while (FModeMusic::IsPiece(Goes) && Steps++ < 3) Goes = FMapMusic::Instead("Coast", Goes); Expect(!FModeMusic::IsPiece(Goes), "a song has nothing behind it"); }
 	Expect(FTideSound::Moments().Num() > 40, "the F1 page has too few moments");
 	std::set<std::string> Legends;

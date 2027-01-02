@@ -8,7 +8,7 @@
 
 namespace Tide
 {
-	int OwnWaves = 30, OwnFirst = 1, Drawings = 0;
+	int OwnWaves = 30, OwnFirst = 1, Drawings = 0, Grounds = 0;
 	static Draft& Here() { static Draft D = Pattern(0); return D; }
 	const Draft& Installed() { return Here(); }
 
@@ -92,13 +92,35 @@ namespace Tide
 		return Found->second;
 	}
 
+	HandWave AsMade(const Draft& D, int Number)
+	{
+		HandWave W; W.Number = Number;
+		const Set S = WaveOf(D, Number);
+		const auto Nearest = [](const float (&List)[8], float V) { int Best = 0; for (int I = 1; I < 8; ++I) if (std::abs(List[I] - V) < std::abs(List[Best] - V)) Best = I; return Best; };
+		for (const Group& G : S.Groups)
+		{
+			Troop T; T.Who = -1;
+			for (int I = 0; I < GuestKinds; ++I) if (Guests[I] == G.Type) T.Who = I;
+			for (int I = 0; I < ChiefKinds; ++I) if (Chiefs[I] == G.Type) T.Who = 32 + I;
+			if (T.Who < 0 || int(W.Troops.size()) >= MostTroops) continue;
+			T.Many = std::clamp(G.Count, 1, MostInTroop); T.Gap = Nearest(Gaps, G.Gap); T.Start = Nearest(Starts, G.At);
+			W.Troops.push_back(T);
+		}
+		if (W.Troops.empty()) W.Troops.push_back({ 0, 8, 3, 0 });
+		return W;
+	}
+
 	// ---- how hard it is
 	float FairHealth(const Draft& D)
 	{
-		float Sum = 0;
-		for (const auto& R : D.Roads) { Trail T; T.Lay(R); Sum += T.Length; }
-		const float Mean = Sum / float(std::max<size_t>(1, D.Roads.size()));
-		return std::clamp(.3f + Mean / 5000, .3f, 1.5f) * (D.Roads.size() > 1 ? .75f : 1.f);
+		// Fitted to 81 drawn islands, so that the average robot wins about 60 of 100 games on Medium (harness/tide/fair.cpp).
+		float Shortest = 1.e9f;
+		for (const auto& R : D.Roads) { Trail T; T.Lay(R); Shortest = std::min(Shortest, T.Length); }
+		if (D.Roads.empty()) return 1;
+		const float Seen = std::max(100.f, SeenFrom(D));
+		const float More = D.Roads.size() > 1 ? -.4819f - (D.bTide ? .5615f : 0) : 0;
+		const float Rule = HabitFits(D, D.Law) ? HabitOf(D.Law).Worth : 1;
+		return std::clamp(Rule * std::exp(-6.5321f + .6356f * std::log(Seen) + .3312f * std::log(std::max(100.f, Shortest)) + More), .25f, 2.2f);
 	}
 	int UsualCoins(const Draft& D)
 	{
@@ -146,6 +168,13 @@ namespace Tide
 		if (D.Roads.empty()) D.Roads = Pattern(0).Roads;
 		{
 			std::lock_guard<std::mutex> Sync(WaveLock);
+			// Which ground it is: everything the land and what stands on it is built from.
+			const Draft& Old = Here();
+			const auto SamePools = [](const std::vector<Pool>& A, const std::vector<Pool>& B) { return std::equal(A.begin(), A.end(), B.begin(), B.end(), [](const Pool& P, const Pool& Q) { return P.At.X == Q.At.X && P.At.Y == Q.At.Y && P.Radius == Q.Radius; }); };
+			const auto SameSquares = [](const std::vector<Square>& A, const std::vector<Square>& B) { return std::equal(A.begin(), A.end(), B.begin(), B.end(), [](const Square& P, const Square& Q) { return P.At.X == Q.At.X && P.At.Y == Q.At.Y && P.Kind == Q.Kind; }); };
+			const auto SameRoads = [](const std::vector<std::vector<Point>>& A, const std::vector<std::vector<Point>>& B) { return std::equal(A.begin(), A.end(), B.begin(), B.end(), [](const std::vector<Point>& V, const std::vector<Point>& W) { return std::equal(V.begin(), V.end(), W.begin(), W.end(), [](Point P, Point Q) { return P.X == Q.X && P.Y == Q.Y; }); }); };
+			if (!Drawings || Old.Look != D.Look || Old.Shore != D.Shore || Old.Hills != D.Hills || Old.Happens != D.Happens || Old.Law != D.Law || Old.bTide != D.bTide || Old.bSquares != D.bSquares
+				|| !SameRoads(Old.Roads, D.Roads) || !SamePools(Old.Water, D.Water) || !SameSquares(Old.Squares, D.Squares)) ++Grounds;
 			MadeWaves().clear(); Here() = D; ++Drawings;
 		}
 		const Draft& Now = Here();
@@ -158,6 +187,7 @@ namespace Tide
 		I.Land = LandOf(Now); I.Squares = Now.bSquares ? Now.Squares : GoodSquares(Now); I.Stands.clear();
 		DrawnRelief() = HillsOf(Now, I.Land);
 		Event& E = DrawnEvent(); E = HappeningFits(Now, Now.Happens) ? HappeningOf(Now.Happens) : Event();
+		DrawnCustom() = HabitFits(Now, Now.Law) ? HabitOf(Now.Law).Rule : Custom();
 		OwnFirst = Now.Get(Dial::First); OwnWaves = OwnFirst + Now.Get(Dial::Waves) - 1;
 		if (E.What != Happens::Nothing) E.First += OwnFirst - 1;
 		Twist& T = DrawnRule();
