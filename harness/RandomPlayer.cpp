@@ -2886,7 +2886,7 @@ namespace
 				}
 				else WaveNoProgressSec = 0.0;
 
-				if (WaveUnpausedSec > 900.0)
+				if (WaveUnpausedSec > 900.0 && WaveNoProgressSec > 30.0)
 				{
 					std::string Sample;
 					int32 Shown = 0;
