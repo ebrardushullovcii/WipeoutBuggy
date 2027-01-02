@@ -1149,4 +1149,5 @@ static FTunePageMaker BigOneRingLine(TEXT("Merge effects"), 47, [](FTunePage& P,
 	P.Switch(TEXT("Tsunami, Big One: the car's ring waits while the siren and the wave run"), "BigOneHoldRing", [] { return FTsunamiAct::bHoldRing; }, [](bool b) { FTsunamiAct::bHoldRing = b; }).Starts(1);
 	P.Switch(TEXT("Tsunami, Big One: the foot of the wave picks everybody up and carries them to the crest"), "BigOnePickUp", [] { return FTsunamiAct::bPickUp; }, [](bool b) { FTsunamiAct::bPickUp = b; }).Starts(1);
 	P.Switch(TEXT("Tsunami, Big One: the wave stays whole when it fills the picture"), "BigOneWhole", [] { return FTsunamiAct::bWhole; }, [](bool b) { FTsunamiAct::bWhole = b; }).Starts(1);
+	P.Switch(TEXT("Tsunami: the wave around the car has no gaps on slopes"), "PhoneCloseRing", [] { return FPhoneLook::bCloseRing; }, [](bool b) { FPhoneLook::bCloseRing = b; }).Starts(1).EveryCar().Looks();
 }, FTricks::Shown);

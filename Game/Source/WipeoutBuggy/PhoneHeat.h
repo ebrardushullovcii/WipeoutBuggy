@@ -76,10 +76,10 @@ struct FPhoneLook
 	static inline float Surfers = 1.f, Bosses = 1.f, Loot = 1.f, Camera = 1.f;
 	/** Dust from the wheels is a spray of small crumbs. A phone draws soft dust with a hard edge, and then it is a row of balls. */
 	static inline bool bSolidDust = false;
-	/** The pieces of the wave around the car are a bit longer where they lean apart on a slope, so no gap opens between them. */
-	static inline bool bCloseRing = false;
+	/** The pieces of the wave around the car are a bit longer where they lean apart on a slope, so no gap opens between them. On for PC and phone. */
+	static inline bool bCloseRing = true;
 	/** How far a tower or a hit reaches is a ring of dots on the ground. As one flat plate it hung in the air over every slope. */
 	static inline bool bDotRings = false;
-	/** The sand the shark bursts out of lies along the slope. */
-	static inline bool bLaySand = false;
+	/** The sand the shark bursts out of lies along the slope. On for PC and phone. */
+	static inline bool bLaySand = true;
 };

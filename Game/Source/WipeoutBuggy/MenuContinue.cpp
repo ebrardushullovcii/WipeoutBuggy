@@ -25,6 +25,10 @@ namespace
 {
 	/** What waits: "Sunbreak Cay, wave 9", "Tutorial, wave 3", or an interrupted race ("Salt Rush, race"). */
 	bool TutorialWaits() { return FRoundSave::Get().Word(TEXT("mode")) == FFirstHour::Waves(); }
+	FString SavedRoundWaits()
+	{
+		return (TutorialWaits() ? FString(TEXT("Tutorial")) : SMenuScreens::MapTitle(FRoundSave::Get().Word(TEXT("map"))) + TEXT(", ") + FGameData::Get().LevelName(FRoundSave::Get().Word(TEXT("difficulty")))) + TEXT(", ") + FRoundSave::Get().Line();
+	}
 	FString WhatWaits(const UProfile& Me)
 	{
 		if (FRaceResume::Get().Has(Me))
@@ -32,7 +36,7 @@ namespace
 			const FRaceTrackRow& Track = FRaceData::Get().Track(FRaceResume::Get().Pending());
 			return (Track.Title.IsEmpty() ? Track.Name.ToString() : Track.Title) + TEXT(", race");
 		}
-		return (TutorialWaits() ? FString(TEXT("Tutorial")) : SMenuScreens::MapTitle(FRoundSave::Get().Word(TEXT("map"))) + TEXT(", ") + FGameData::Get().LevelName(FRoundSave::Get().Word(TEXT("difficulty")))) + TEXT(", ") + FRoundSave::Get().Line();
+		return SavedRoundWaits();
 	}
 }
 
@@ -125,7 +129,7 @@ void SMenuScreens::AskToReplace(bool bIncompatible)
 	const int32 Worth = Saved.Worth(Me());
 	FAsk Q;
 	Q.Title = bIncompatible ? TEXT("This save doesn't fit this version") : TEXT("Another round is waiting!");
-	Q.Text = bIncompatible ? FString(TEXT("Keep the save for another version or give up the round?")) : WhatWaits(Me()) + TEXT(". There is room for one.");
+	Q.Text = bIncompatible ? FString(TEXT("Keep the save for another version or give up the round?")) : SavedRoundWaits() + TEXT(". There is room for one.");
 	Q.Lose = TEXT("That round: its towers, its weapons and its XP.");
 	Q.Keep = Worth ? Number(Worth) + TEXT(" garage points for its waves.") : FString(TEXT("Everything in your garage."));
 	if (Saved.IsFinish(Me())) { Q.Lose = TEXT("The rest of the ending."); Q.Keep = TEXT("Your win, stars and garage points."); }
