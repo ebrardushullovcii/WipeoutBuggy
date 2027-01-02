@@ -75,6 +75,9 @@ static FTripMore Boards("tideboard", [](FTripCheck& Say)
 	B.Begin(1, 0); B.Game.Send(); Run(.5f); B.Game.Life = 0; Run(.5f);
 	Say(B.Game.State == Tide::Phase::Lost && B.Kept == Was && B.Lost.IsEmpty(), "losing at once leaves the other game on the shelf, and \"Try again\" doesn't open it");
 	Say(B.Resume() && B.Island == 0 && B.Game.Wave == 15 && B.Game.Towers[0].Dealt > 4.9e9, "it goes on, and no number is too large for it");
+	// A damaged file with only ten parts, and the best score of an island somebody drew.
+	{ const FString Keep = B.Kept; B.Kept = FString(UTF8_TO_TCHAR(Tide::Islands[0].Name)) + TEXT("|0|3|10|200|0|0|0|0|1,2,3,4,5,6,7,8,9,10,11,12"); B.Resume(); Say(B.Island == 0, "a damaged game is no crash"); B.Kept = Keep; }
+	Say(int(std::size(B.HighScore)) == Tide::Places, "every island has a best score, a drawn one too");
 	// An island with nobody but bosses.
 	Tide::Draft D = Tide::Installed(); D.Invited = 0; D.Kings = 3; D.ByHand.clear();
 	Tide::Install(D);

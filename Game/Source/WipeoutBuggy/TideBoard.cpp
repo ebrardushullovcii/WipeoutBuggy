@@ -262,7 +262,7 @@ bool FTideBoard::Resume()
 	TArray<FString> Extra;
 	TArray<FString> Count;
 	Bits.Last().ParseIntoArray(Count,TEXT(","));
-	if (Count.Num() == 12) Bits.Pop();
+	if (Count.Num() == 12 && Bits.Num() > 10) Bits.Pop();
 	Bits.Last().ParseIntoArray(Extra,TEXT(","));
 	const bool bExtra = Extra.Num() == 9;
 	Day = bExtra ? FCString::Atoi(*Extra[0]) : -1;
