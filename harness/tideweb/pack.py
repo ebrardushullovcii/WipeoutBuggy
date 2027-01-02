@@ -49,7 +49,7 @@ for voice in re.findall(r'TEXT\("([a-z_]+)"\)', code[code.index('People['):].spl
 for f in sorted((art / 'sound/effects').glob('*.wav')):
     if f.stem in heard or re.sub(r'_\d\d$', '', f.stem) in heard:
         meta['sounds'].append(f.stem); pack[f.stem + '.mp3'] = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(f), '-ac', '1', '-ar', '32000', '-b:a', '56k', '-f', 'mp3', '-'], capture_output=True, check=True).stdout
-music = art / 'sound/music'; parts = {'tune_calm': ['music_build'], 'tune_groove': ['music_battle_1_groove'], 'tune_full': ['music_battle_2_drive', 'music_battle_3_tune'], 'tune_boss': ['music_battle_5_boss']}
+music = art / 'sound/music'; parts = {'tune_calm': ['music_tide_build'], 'tune_groove': ['music_tide_1_groove'], 'tune_full': ['music_tide_2_drive', 'music_tide_3_tune'], 'tune_boss': ['music_tide_5_boss']}
 for n, of in parts.items():
     # As long as the song and a little more, so that the page can loop over the seam.
     ins = [x for f in of for x in ('-stream_loop', '1', '-i', str(music / (f + '.wav')))]; mix = [] if len(of) == 1 else ['-filter_complex', f'amix=inputs={len(of)}:normalize=0']

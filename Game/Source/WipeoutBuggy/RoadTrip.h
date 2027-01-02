@@ -48,10 +48,12 @@ public:
 private:
 	FMenuPointer Pointer;
 	FHeldKeys Held;
-	FDelegateHandle WindowFocus;
+	FDelegateHandle WindowFocus, Pads;
+	/** Nobody is there to drive: the window or the pad went away. */
+	void PauseAway();
 	FVector2f Looked = FVector2f::ZeroVector;
-	bool bPadNow = false, bMouseFree = false, bPageWas = false, bStickFree = false;
-	float StepWait = 0.f, SeenSpeed = -1.f;
+	bool bPadNow = false, bMouseFree = false, bPageWas = false, bStickFree = false, bBoostWas = false;
+	float StepWait = 0.f, BoostRest = 0.f, SeenSpeed = -1.f;
 	double SeenHit = -100;
 };
 

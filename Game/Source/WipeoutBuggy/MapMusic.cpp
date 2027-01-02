@@ -1,5 +1,6 @@
 // The music and the background of every map. All files come from art/sound. The import only takes sounds whose full name stands in the code in quotes, so every name is written out here.
 #include "MapMusic.h"
+#include "ModeMusic.h"
 #include "Misc/PackageName.h"
 #include "TunePanel.h"
 
@@ -78,12 +79,13 @@ int32 FMapMusic::PieceFor(FName Map, int32 Wave, bool bLast)
 
 int32 FMapMusic::Instead(FName Map, int32 Piece)
 {
+	if (FModeMusic::IsPiece(Piece)) return FModeMusic::Instead(Piece);
 	for (const FSong& S : Songs) if (S.New == Piece) return S.Old;
 	for (const FPlace& B : Before) if (B.Map == Map) for (const FPlace& P : Places) if (P.Map == Map) return Piece == P.First ? B.First : Piece == P.Second ? B.Second : 0;
 	return 0;
 }
 
-FName FMapMusic::Layer(int32 Piece, int32 Which) { return Music[FMath::Clamp(Piece, 0, Pieces - 1)][FMath::Clamp(Which, 0, Layers - 1)]; }
+FName FMapMusic::Layer(int32 Piece, int32 Which) { return FModeMusic::IsPiece(Piece) ? FModeMusic::Layer(Piece, Which) : Music[FMath::Clamp(Piece, 0, Pieces - 1)][FMath::Clamp(Which, 0, Layers - 1)]; }
 
 const TArray<FName>& FMapMusic::Titles()
 {
@@ -111,6 +113,7 @@ const TArray<FName>& FMapMusic::AllSurroundings()
 
 bool FMapMusic::IsFor(FName Sound, FName Map)
 {
+	if (FModeMusic::Has(Sound)) return false; // the modes bring theirs when they want to hear them
 	// Called for every row of the sound catalogue, most of which have no map restriction.
 	static const TMap<FName, int32> ByLayer = []
 	{
