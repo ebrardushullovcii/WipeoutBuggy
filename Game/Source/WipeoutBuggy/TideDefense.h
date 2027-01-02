@@ -122,6 +122,7 @@ namespace Tide
 	{
 		Point Pos;
 		int Paid = 0, Merge = -1;
+		bool bLegend = false;
 		Arm Mate;
 		Aim Prefer = Aim::First;
 		unsigned Id = 0;
@@ -331,6 +332,13 @@ namespace Tide
 		bool Sell(int Index);
 		int RecipeFor(int First, int Second) const;
 		int Fuse(int First, int Second);
+		/** One bit for each tower kind that has become a legend in this game. */
+		unsigned Legends = 0;
+		bool CanLegend(int Index) const;
+		int LegendCost(int Type) const;
+		std::vector<int> LegendSacrifices(int Index) const;
+		int Ascend(int Index);
+		int LegendCount() const;
 		bool Ring();
 		// The ability of a tower that has earned one, or nothing.
 		const Rung* Ability(int Index, int Slot = 0) const;
@@ -440,6 +448,9 @@ namespace Tide
 		void Work(Structure& T, float Dt);
 		bool Fire(Structure& T, Arm& W);
 		void Perform(Structure& T);
+		void PerformLegend(Structure& T);
+		void SupportLegends();
+		int EveningLegends();
 		void Move(Thing& X, float Dt);
 		int Evening();
 		Structure* Owner(unsigned Id);

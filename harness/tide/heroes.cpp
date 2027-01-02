@@ -1,5 +1,5 @@
 // Measures all 9 heroes and the car on Medium and Hard, parked and driven, and per hero level (1..12).
-// Build: S=Game/Source/WipeoutBuggy; g++ -std=c++20 -O3 -march=native -pthread -I$S harness/tide/heroes.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape}.cpp -o /tmp/heroes
+// Build: S=Game/Source/WipeoutBuggy; g++ -std=c++20 -O3 -march=native -pthread -I$S harness/tide/heroes.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape,Legends}.cpp -o /tmp/heroes
 // Usage:
 //   /tmp/heroes worth [runs_per_map=68] [level=1|2] [health=1.0] [mode=both|parked|driven]
 //   /tmp/heroes car   [runs_per_map=68] [level=1|2] [health=1.0]
