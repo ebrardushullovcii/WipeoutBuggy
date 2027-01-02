@@ -5,7 +5,7 @@
 // Build with ASan + UBSan:
 //   S=Game/Source/WipeoutBuggy
 //   g++ -std=c++20 -O2 -g -fsanitize=address,undefined -fno-omit-frame-pointer -pthread \
-//       -I$S harness/tide/fuzz.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape}.cpp -o /tmp/fuzz
+//       -I$S harness/tide/fuzz.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape,Legends}.cpp -o /tmp/fuzz
 // Usage:
 //   /tmp/fuzz [games=2000] [base_seed=1] [--det-all]
 //   /tmp/fuzz one <seed>
@@ -116,6 +116,7 @@ namespace
 
 		// 2. Tower invariants
 		int HeroCount = 0;
+		unsigned LiveLegends = 0;
 		for (size_t I = 0; I < G.Towers.size(); ++I)
 		{
 			const Structure& T = G.Towers[I];
@@ -133,12 +134,21 @@ namespace
 				if (I + 1 != G.Towers.size()) return Bad("hero is not last in Towers list");
 				if (T.Star >= Heroes || T.Role < 0 || T.Role >= Heroes - 1) return Bad("invalid hero Star/Role");
 				if (T.Level < 1 || T.Level > TopLevel) return Bad("invalid hero level: " + std::to_string(T.Level));
+				if (T.bLegend) return Bad("hero marked as legend");
 			}
 			else
 			{
 				if (T.Type < 0 || T.Type >= Kinds) return Bad("invalid tower Type: " + std::to_string(T.Type));
 				if (T.A < 0 || T.A > Steps || T.B < 0 || T.B > Steps) return Bad("tower tier out of bounds");
 				if (T.Merge < 0 && T.A > SideSteps && T.B > SideSteps) return Bad("plain tower broke 6/2 path limit");
+				if (T.bLegend)
+				{
+					if (T.Merge >= 0) return Bad("legend tower also merged");
+					if (T.A < Steps && T.B < Steps) return Bad("legend tower below step 6");
+					if (!(G.Legends >> T.Type & 1u)) return Bad("legend tower missing from Match::Legends bitmask");
+					if (LiveLegends >> T.Type & 1u) return Bad("duplicate live legend of same kind");
+					LiveLegends |= 1u << T.Type;
+				}
 				if (T.Merge >= 0)
 				{
 					if (T.Merge >= Merges || T.Mate.Type < 0 || T.Mate.Type >= Kinds) return Bad("invalid merged tower");
@@ -437,7 +447,10 @@ namespace
 			}
 			return;
 		}
-		// Misc read/query probes (Blind, Find, Snap, Square, Judge, Aim changes)
+		// Misc read/query probes (Blind, Find, Snap, Square, Judge, Ascend, Aim changes)
+		for (int I = 0; I < G.Built(); ++I) if (G.CanLegend(I)) { G.Ascend(I); break; }
+		G.Ascend((Rng() % 2 == 0) ? -1 : int(G.Towers.size()));
+		(void)G.LegendSacrifices(G.Towers.empty() ? -1 : int(Rng() % G.Towers.size()));
 		(void)G.Blind();
 		(void)G.Find(RandomWildPoint(Rng));
 		(void)G.Snap(RandomWildPoint(Rng));
@@ -768,6 +781,38 @@ namespace
 			}
 			Check("deal_piggy_bank_no_infinite_loop", DealtCount == 19 && !G.Deal(true),
 				"DealtCount=" + std::to_string(DealtCount));
+		}
+
+		// 9. All 15 Legends: ascend each kind on Storm, test hostile Ascend, and run live combat under CheckInvariants
+		{
+			bool AllOk = true;
+			std::string FirstErr;
+			for (int K = 0; K < Kinds && AllOk; ++K)
+			{
+				Match G;
+				G.Begin(K % Maps, 3, 0, 700u + unsigned(K));
+				G.Coins = 100000;
+				G.Hire(K % Heroes, G.Door());
+				std::mt19937 LocalRng(900u + unsigned(K));
+				const int Side = K % 2;
+				int Host = G.Build(K, FindClearSpot(G, LocalRng));
+				int S1 = G.Build(K, FindClearSpot(G, LocalRng));
+				int S2 = G.Build(K, FindClearSpot(G, LocalRng));
+				for (int Step = 0; Step < Steps; ++Step) G.Upgrade(Host, Side);
+				for (int Step = 0; Step < Steps - 1; ++Step) { G.Upgrade(S1, 1 - Side); G.Upgrade(S2, 1 - Side); }
+				const int L = G.Ascend(Host);
+				if (L < 0 || !G.Towers[size_t(L)].bLegend) { AllOk = false; FirstErr = "Ascend failed for kind " + std::to_string(K); break; }
+				// Hostile Ascend calls after ascending.
+				if (G.Ascend(L) >= 0 || G.Ascend(-1) >= 0 || G.Ascend(999) >= 0) { AllOk = false; FirstErr = "Illegal Ascend accepted"; break; }
+				G.Skip(38);
+				G.Send();
+				for (int Step = 0; Step < 40 && G.State == Phase::Running; ++Step)
+				{
+					G.Advance(0.25);
+					if (const FailInfo F = CheckInvariants(G, "legend combat", false); F.Failed) { AllOk = false; FirstErr = F.Why; break; }
+				}
+			}
+			Check("all_15_legends_combat_invariants", AllOk, FirstErr);
 		}
 
 		std::printf("Regression summary: %d failures\n", Fails);

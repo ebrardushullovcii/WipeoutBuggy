@@ -1,5 +1,6 @@
 // What towers do: aiming, attacks, what they give each other, things on the path, abilities and what merges do together.
 #include "TideCareer.h"
+#include "TideLegends.h"
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -32,6 +33,7 @@ namespace Tide
 			case Crab: if (W.B >= 1) I *= .8f; break;
 			default: break;
 			}
+			if (T.bLegend) I *= LegendPace(W.Type);
 			return I / (T.Fast * (T.Hurry > 0 ? 2.f : 1.f));
 		}
 		inline float DistSq(Point A, Point B)
@@ -57,7 +59,9 @@ namespace Tide
 		};
 		constexpr float M[Steps+1] = { 1, 1.2f, 1.5f, 2.1f, 2.8f, 3.7f, 5.f };
 		if (T.Star >= 0) return std::pow(1.22f, float(T.Level-1)) * T.Strong * Tune.Damage;
-		return M[W.Top()] * (W.Top() >= 3 ? PathEdge[W.Type][W.Lead()] : 1.f) * T.Strong * Tune.Damage * (T.Merge >= 0 ? 1.15f : 1.f);
+		float V = M[W.Top()] * (W.Top() >= 3 ? PathEdge[W.Type][W.Lead()] : 1.f) * T.Strong * Tune.Damage * (T.Merge >= 0 ? 1.15f : 1.f);
+		if (T.bLegend) V *= LegendPower(W.Type);
+		return V;
 	}
 	Structure* Match::Owner(unsigned Id)
 	{
@@ -309,6 +313,7 @@ namespace Tide
 			const size_t At = size_t(K)*Count + I;
 			Towers[I].Fast *= 1 + FastBuf[At]; Towers[I].Strong *= 1 + StrongBuf[At]; Towers[I].Far *= 1 + FarBuf[At];
 		}
+		if (Legends) SupportLegends();
 	}
 
 	void Match::Work(Structure& T, float Dt)
@@ -336,6 +341,7 @@ namespace Tide
 			else W->Wait = .06f;
 		}
 		if (T.Merge >= 0 && T.Special <= 0) Perform(T);
+		if (T.bLegend && T.Special <= 0) PerformLegend(T);
 	}
 
 	bool Match::Fire(Structure& T, Arm& W)
@@ -943,6 +949,7 @@ namespace Tide
 				if (const int Cost = Towers[I].Price(P); Cost > Price && Cost <= 700) { Best = I; Path = P; Price = Cost; }
 			if (Best >= 0) { Coins += Price; const int Worth = Towers[Best].Paid; if (Upgrade(Best,Path)) Towers[Best].Paid = Worth; else Coins -= Price; }
 		}
+		if (Legends) Paid += EveningLegends();
 		return Paid;
 	}
 }

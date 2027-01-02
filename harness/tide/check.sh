@@ -6,15 +6,16 @@
 set -u
 cd "$(dirname "$0")/../.."
 S=Game/Source/WipeoutBuggy; O=${OUT:-harness/build/tide}; GAMES=${GAMES:-12}; mkdir -p "$O"
-RULES=$(echo $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape}.cpp)
+RULES=$(echo $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape,Legends}.cpp)
 CXX=${CXX:-g++}; BAD=0
 one() { $CXX -std=c++20 -O2 -pthread -Wshadow -I$S "harness/tide/$1.cpp" $RULES -o "$O/$1" 2> "$O/$1.err" || { echo "$1 does not compile, see $O/$1.err"; return 1; }; }
-for T in towers merges fuzz play; do one $T & done
+for T in towers merges legends fuzz play; do one $T & done
 for J in $(jobs -p); do wait "$J" || BAD=1; done
 [ $BAD = 0 ] || exit 1
 pass() { if "${@:2}" > "$O/$1.txt" 2>&1; then echo "good  $1"; else echo "BAD   $1, see $O/$1.txt"; BAD=1; fi; }
 pass towers "$O/towers"
 pass merges "$O/merges"
+pass legends "$O/legends"
 pass fuzz "$O/fuzz" 40 "${SEED:-1}"
 # Level, and the share of games the average robot should win there. Few games are off by about 8 points either way, so the limits are wide.
 MAPS=$(grep -oE 'Maps = [0-9]+' "$S/TideIslands.h" | grep -oE '[0-9]+')

@@ -9,6 +9,7 @@
 //   towers merges       the same for merged pairs against the same two towers side by side
 #include "TideCareer.h"
 #include "TideDefense.h"
+#include "TideLegends.h"
 #include <random>
 #include <algorithm>
 #include <atomic>
@@ -474,6 +475,16 @@ namespace
 			Want(Open >= All*.95f, Who + " keeps its best place for the first tower");
 			Want(Places > 150, Who + " has room for towers");
 			Want(!Far, Who + ": the driver gets to all places but " + std::to_string(Far));
+		}
+		// Legends: step 6 + two step 5 opposite-side of same kind, one per kind per game.
+		{
+			Match G; G.Begin(0,3); G.Coins = 100000; unsigned D = 901;
+			const int H = Put(G,Cannon,6,0,D), S1 = Put(G,Cannon,0,5,D), S2 = Put(G,Cannon,0,5,D);
+			Want(H >= 0 && S1 >= 0 && S2 >= 0 && G.CanLegend(H), "a step 6 tower with two step 5 opposite-side peers can become a legend");
+			const int L = G.Ascend(H);
+			Want(L >= 0 && G.Towers[size_t(L)].bLegend && G.LegendCount() == 1, "ascending creates a legend and sacrifices two peers");
+			const int H2 = Put(G,Cannon,0,6,D); Put(G,Cannon,5,0,D); Put(G,Cannon,5,0,D);
+			Want(!G.CanLegend(H2), "only one legend per kind and game");
 		}
 		std::puts(Failed ? "some checks failed" : "all checks passed");
 	}
