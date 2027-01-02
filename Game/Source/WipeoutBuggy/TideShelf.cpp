@@ -166,9 +166,12 @@ double FTideBoard::Slowed() const
 void FTideBoard::Billboard(const FPainter& P, float Mid, float Floor) const
 {
 	// Low, because they come from the top, and never over the towers' cards. A big sign with their name while they come out of the sea, and big words when they fall.
-	// With a low tower's card in the way it is smaller and stands next to the card.
-	const bool bAside = !bWheel && Selected >= 0 && CardEnd.Y > Floor-170 && CardEnd.X > Mid-410 && CardEnd.X-575 < Mid+410;
-	if (bAside) Mid = CardEnd.X-287 < Mid ? FMath::Max(Mid,CardEnd.X+255) : FMath::Min(Mid,CardEnd.X-575-255);
+	// With a low tower's card in the way it is smaller and stands next to the card. While somebody reads about a tower in the tray it is smaller too, and above that.
+	const bool bTray = bCovered && !bWheel;
+	if (bTray) Floor -= 334;
+	const bool bBeside = !bWheel && Selected >= 0 && CardEnd.Y > Floor-170 && CardEnd.X > Mid-410 && CardEnd.X-575 < Mid+410;
+	const bool bAside = bBeside || bTray;
+	if (bBeside) Mid = CardEnd.X-287 < Mid ? FMath::Max(Mid,CardEnd.X+255) : FMath::Min(Mid,CardEnd.X-575-255);
 	if (Entering > 0)
 	{
 		const Tide::Visitor& V = Tide::Visitors[Guest];
