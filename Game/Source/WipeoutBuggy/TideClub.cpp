@@ -36,7 +36,7 @@ int FTideBoard::ShellsLeft() const { return ShellsEarned() - Tide::Spent(Shop); 
 unsigned long long FTideBoard::Improved() const
 {
 	// The game of the day is the same for everybody.
-	return Day >= 0 || Benchful == 2 ? 0ull : Benchful == 1 ? Tide::Everything : Shop;
+	return Friends || Day >= 0 || Benchful == 2 ? 0ull : Benchful == 1 ? Tide::Everything : Shop;
 }
 
 void FTideBoard::CheckJobs(SMenuScreens& M)
@@ -125,7 +125,7 @@ void FTideBoard::FillBag(bool bFirst)
 void FTideBoard::UseHelper(SMenuScreens& M, int Which)
 {
 	const FName Id(*FString::Printf(TEXT("Helper%d"), Which));
-	if (Day >= 0 || Bag[Which] <= 0 || !Game.Help(Tide::Helper(Which))) { M.Shake(Id); return; }
+	if (Friends || Day >= 0 || Bag[Which] <= 0 || !Game.Help(Tide::Helper(Which))) { M.Shake(Id); return; }
 	--Bag[Which];
 	bBag = false;
 	Undone.Reset(); // or the last step back would bring what it gave, and not the helper
@@ -136,7 +136,7 @@ void FTideBoard::UseHelper(SMenuScreens& M, int Which)
 
 void FTideBoard::OpenBag(SMenuScreens& M, bool bOpen)
 {
-	if (bOpen && (Day >= 0 || Game.Play || Game.More.bNoBag || bWheel || bPlayful || (!InBag() && !Game.Helped))) return;
+	if (bOpen && (Friends || Day >= 0 || Game.Play || Game.More.bNoBag || bWheel || bPlayful || (!InBag() && !Game.Helped))) return;
 	bBag = bOpen; bJobs = false;
 	if (bOpen) { Selected = Tool = -1; bMerge = false; M.Spots.Focus("Helper0"); for (const Tide::HelperInfo& H : Tide::Bag) Sign::PictureStart(UTF8_TO_TCHAR(H.Art)); }
 }

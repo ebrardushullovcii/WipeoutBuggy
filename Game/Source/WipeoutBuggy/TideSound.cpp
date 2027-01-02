@@ -246,7 +246,7 @@ void FTideSound::Hear(FTideBoard& B, SMenuScreens& M, const Tide::Effect& E)
 	// A merged tower's own trick is short. The long ones are two towers that become one, and the two that go for a legend.
 	case Cue::Merge: if (E.Total < .6f) { if (E.Type >= 0 && E.Type < Tide::Merges) Usual(M, Tricks[E.Type]); } else if (E.Total < .65f) Loudly(M, Fuses, 1.6f); break;
 	case Cue::Ram:
-		if (!bRider) { Usual(M, CarHit); if (E.Size > .6f) if (const int H = B.Game.Hired(); H >= 0 && Ear.Now - Ear.Told > 6) { Ear.Told = Ear.Now; Say(M, B.Game.Towers[H].Star, TEXT("ouch")); } }
+		if (!bRider) { Usual(M, CarHit); if (E.Size > .6f) if (const int H = B.Own(); H >= 0 && Ear.Now - Ear.Told > 6) { Ear.Told = Ear.Now; Say(M, B.Game.Towers[H].Star, TEXT("ouch")); } }
 		else if (IsBoss(E.Type)) Usual(M, CarHitsBoss);
 		else if (E.Type == Tide::Roller) Usual(M, Strikes);
 		else Usual(M, B.Bowled % 3 == 0 ? Pin : Bonk);
@@ -278,7 +278,7 @@ void FTideSound::Hear(FTideBoard& B, SMenuScreens& M, const Tide::Effect& E)
 	case Cue::Broke: if (IsBoss(E.Type)) { Loudly(M, Stopped[E.Type - Tide::Van], 1); Ear.Later.Add({ &Cheers, .25f }); } break;
 	case Cue::Freed: Usual(M, Free); break;
 	case Cue::Board:
-		if (E.Type == Tide::Hunter) { Loudly(M, Bites, .5f); if (const int H = B.Game.Hired(); H >= 0) Say(M, B.Game.Towers[H].Star, TEXT("ouch")); }
+		if (E.Type == Tide::Hunter) { Loudly(M, Bites, .5f); if (const int H = B.Own(); H >= 0) Say(M, B.Game.Towers[H].Star, TEXT("ouch")); }
 		else Usual(M, E.Size > 1.5f ? FliesOff : E.Size > .5f ? GetsOff : GetsOn);
 		break;
 	case Cue::Splash: if (E.Total > 1) Loudly(M, BellyFlop, 1); else Low(M, Spray); break; // whoever Gnorman throws back, or a driver's talent

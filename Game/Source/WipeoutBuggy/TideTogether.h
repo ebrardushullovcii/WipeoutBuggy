@@ -8,7 +8,7 @@
 namespace Tide
 {
 	/** How much stronger surfers are when two play. Two cars and two heads are worth that much, counted with harness/tide/pair.cpp. */
-	inline float ForTwo = 1.25f;
+	inline float ForTwo = 1.5f;
 	inline float Together(int Seats) { return Seats > 1 ? ForTwo : 1.f; }
 
 	/** Everything a player can do to a game. Towers go by the place they stand on, because their number changes when the other one builds. */

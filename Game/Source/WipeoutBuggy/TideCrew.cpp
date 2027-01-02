@@ -1,4 +1,5 @@
 #include "TideCrew.h"
+#include "TideBoard.h"
 #include "Components/BoxComponent.h"
 #include "Components/MeshComponent.h"
 #include "CarModels.h"
@@ -281,8 +282,12 @@ void ATideCrew::SetTowers()
 				T->Cooldown = 1.e6f; T->Tags.AddUnique("TideMerged");
 			}
 		}
+		// With a friend a number can belong to another tower a moment later, when both built at once.
+		else if (T && Shown.Merge < 0 && (Shown.Name != Name || FVector::DistSquared2D(Shown.Stand, Where) > 100.)) { Fell(T); T = nullptr; Shown.Actor.Reset(); }
+		if (S.Merge >= 0) {}
 		else if (!T)
 		{
+			Shown.Stand = Where;
 			T = Raise(Name, Where, S.A, S.B);
 			if (!T) continue;
 			Round->Effects->Foam(Where + FVector(0, 0, 60), 1.4f);
@@ -436,8 +441,8 @@ void ATideCrew::Veil(const FVector* From, float Dt)
 bool ATideCrew::Car(FVector& Out, float& Yaw, float& Speed) const
 {
 	if (!Match) return false;
-	const int H = Match->Hired();
-	const FTowerShown* Shown = H < 0 ? nullptr : Towers.Find(Match->Towers[H].Id);
+	const int H = FTideBoard::Live ? FTideBoard::Live->Own() : Match->Hired();
+	const FTowerShown* Shown = H < 0 || H >= int(Match->Towers.size()) ? nullptr : Towers.Find(Match->Towers[H].Id);
 	if (!Shown || !Shown->Car.IsValid()) return false;
 	Out = Shown->Car->GetActorLocation(); Yaw = Shown->Yaw; Speed = Shown->Pace;
 	return true;

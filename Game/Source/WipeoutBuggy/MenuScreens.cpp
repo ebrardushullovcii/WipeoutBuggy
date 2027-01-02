@@ -95,7 +95,7 @@ void SMenuScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 	if (!bPainted || (Settle.IsUp() && Page == EMenu::Title && !bSeen)) PageAt = Now;
 	Fit = FMath::Min(Size.X / 1920.f, 1.f);
 	W = Size.X / FMath::Max(Fit, .01f); H = Size.Y / FMath::Max(Fit, .01f);
-	if (Page == EMenu::Defense && Defense && !bAsking) Defense->Update(*this, Dt);
+	if (Page == EMenu::Defense && Defense && (!bAsking || Defense->Friends)) Defense->Update(*this, Dt); // a friend goes on playing while this one is asked something
 	Whole = Size;
 	PhoneSheetFor(true);
 	ShownPoints = FMath::Abs(ShownPoints - Me().Points()) < 1.f ? Me().Points() : FMath::FInterpTo(ShownPoints, (float)Me().Points(), Dt, 8.f);
@@ -243,6 +243,7 @@ bool SMenuScreens::Press(const FKey& Raw, bool bRepeat)
 	if (!IsOpen()) return false;
 	if (bListening) { if (!bRepeat) Heard(Raw); return true; }
 	if (Page == EMenu::Together && !bRepeat && TogetherKey(Raw)) return true;
+	if (Page == EMenu::Defense && !bRepeat && !bAsking && Defense && Defense->FriendKey(*this, Raw)) return true;
 	const FKey K = FGameSettings::Get().PageKey(Raw, Page == EMenu::Result ? EButtonGroup::Results : Page == EMenu::Defense && Defense && !Defense->bSetup ? EButtonGroup::Towers : EButtonGroup::Menus);
 	// The reconnect prompt owns every fresh gamepad button, including directions that normally move the duck.
 	if (bAsking && Asked.bPad && Raw.IsGamepadKey()) { if (!bRepeat) Answer(false); return true; }

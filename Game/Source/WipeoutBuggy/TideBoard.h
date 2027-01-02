@@ -4,8 +4,11 @@
 #include "TideDefense.h"
 #include "TideSound.h"
 #include "SafeFile.h"
+#include "TideTogether.h"
 
 struct FTideBoard;
+class FTideFriends;
+class IRaceLink;
 
 /** A thick line with round ends and bends. Unreal and the browser each draw it their own way. */
 void Ribbon(const Sign::FPainter& P, const TArray<FVector2f>& Path, float Thick, const FLinearColor& Color);
@@ -156,7 +159,7 @@ struct FTideBoard
 	bool Known(int Hero) const { return bAll || Hero < 3 + Wins(); }
 	int Price(int What) const { return What < Tide::Kinds ? Game.Cost(What) : 0; }
 	/** Nothing built yet: only the driver is here. */
-	bool Bare() const { return Game.Towers.size() == size_t(Game.Hired() >= 0 ? 1 : 0); }
+	bool Bare() const { for (const auto& T : Game.Towers) if (T.Star < 0) return false; return true; }
 	/** Sends the driver to this place, or as close to it as there is land. */
 	void Send(SMenuScreens& M, Tide::Point To);
 	/** The crate here, if there is one. */
@@ -173,7 +176,7 @@ struct FTideBoard
 	float Dealt = 0;
 	/** What lies on the table now. The driver's talents wait until the wave is over and the prize is taken. */
 	enum class EAsk : uint8 { Nothing, Prize, Talent, Bargain };
-	EAsk Asks() const { return bSetup || Game.Finished() ? EAsk::Nothing : Game.Bargaining() ? EAsk::Bargain : Game.Choosing() ? EAsk::Prize : Game.State == Tide::Phase::Ready && Game.TalentWaiting() >= 0 ? EAsk::Talent : EAsk::Nothing; }
+	EAsk Asks() const { return bSetup || Game.Finished() ? EAsk::Nothing : Game.Bargaining() ? EAsk::Bargain : Game.Choosing() ? EAsk::Prize : Game.State == Tide::Phase::Ready && Game.TalentWaiting(Seat()) >= 0 ? EAsk::Talent : EAsk::Nothing; }
 	EAsk Asked = EAsk::Nothing;
 	void Talents(SMenuScreens& M, Sign::FPainter& P);
 	/** A boss walks in: their own sound, their name on a big sign, and the camera leans towards them. Then the same for the moment they fall. */
@@ -210,6 +213,38 @@ struct FTideBoard
 	void WheelHud(SMenuScreens& M, Sign::FPainter& P);
 	/** The way in and out, as a button. */
 	void WheelButton(SMenuScreens& M, Sign::FPainter& P, FVector2f At, FVector2f Size);
+	// TideWithFriend.cpp: two people, two computers, one island. The browser has none of it.
+	/** There while this is a game for two, also while nobody has come yet. Nothing in it counts: no stars, shells, jobs or days. */
+	TSharedPtr<FTideFriends> Friends;
+	/** Everything a player does to the game goes through here, so that the other one's game hears of it. */
+	int Do(const Tide::Order& O) { return Friends ? DoTogether(O) : Tide::Obey(Game,O,0); }
+	int Do(Tide::Order::Kind What, int A = 0, int B = 0, Tide::Point At = {}, Tide::Point To = {}) { return Do(Tide::Order{ What, A, B, At, To, {} }); }
+	int DoTogether(const Tide::Order& O);
+	/** Which driver is this player's, and where they stand among the towers, or -1. */
+	int Seat() const;
+	int Own() const { return Game.Hired(Seat()); }
+	bool IsTheirs(const Tide::Structure& T) const { return T.Star >= 0 && T.Seat != Seat(); }
+	bool MayUndo() const;
+	/** Every picture of a game for two: hears the other one and answers. */
+	void Meanwhile(SMenuScreens& M, float Dt);
+	void AdvanceTogether(double Seconds);
+	/** The wave has begun, whoever sent it. */
+	void Sent(SMenuScreens& M);
+	void Faster();
+	void OpenForFriend(SMenuScreens& M, int Which);
+	void JoinFriend(SMenuScreens& M, const FString& To);
+	void LeaveFriend();
+	void TypeCode(SMenuScreens& M, TCHAR C);
+	bool FriendKey(SMenuScreens& M, const FKey& Key);
+	void ShowFriend(SMenuScreens& M, Sign::FPainter& P);
+	void FriendHud(SMenuScreens& M, Sign::FPainter& P) const;
+	/** The end of a game for two. True if it has painted the buttons itself. */
+	bool FriendEnd(SMenuScreens& M, Sign::FPainter& P, FVector2f Big, FVector2f Small, float Wide);
+	TSharedPtr<IRaceLink> FriendLine;
+	FString FriendCode, FriendWrong;
+	Tide::Phase FriendPhase = Tide::Phase::Ready;
+	/** The settings both games play with. */
+	std::vector<float> Agreed;
 	static FString Called(int What) { return UTF8_TO_TCHAR((What < Tide::Kinds ? Tide::Kits[What].Name : Tide::Cast[What - Tide::Kinds].Name)); }
 	// TideCard.cpp: what a tower does and what an upgrade changes.
 	/** Towers along the bottom, in the real level. The browser keeps them on the right, because its pictures were taken for that. */
@@ -259,7 +294,7 @@ struct FTideBoard
 	void Things(const Sign::FPainter& P) const;
 	void Riders(const Sign::FPainter& P) const;
 	// TideShelf.cpp: souvenirs, the game of the day, and what the board says about the next wave.
-	enum class EView : uint8 { Islands, Souvenirs, Today, Workshop, Book, Puzzles, Journey };
+	enum class EView : uint8 { Islands, Souvenirs, Today, Workshop, Book, Puzzles, Journey, Friend };
 	EView View = EView::Islands;
 	/** The souvenirs that came along, one bit each, and the one the last win earned. */
 	unsigned Gifts = 0;

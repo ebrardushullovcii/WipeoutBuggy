@@ -17,7 +17,7 @@ class FTideFriends
 public:
 	enum class EState : uint8 { Off, Opening, Open, Joining, Together, Failed };
 	/** What the board has to know. Each comes once. */
-	enum class ENews : uint8 { Nothing, CameIn, FriendCame, FriendLeft, HostLeft };
+	enum class ENews : uint8 { Nothing, CameIn, NewGame, FriendCame, FriendLeft, HostLeft };
 
 	~FTideFriends() { Leave(); }
 	/** Opens the game for a friend. It goes on being played meanwhile. */
@@ -25,6 +25,8 @@ public:
 	/** Star is the driver this player would like. */
 	void Join(TSharedRef<IRaceLink> Over, const FString& Code, int32 Star);
 	void Leave();
+	/** Only whoever keeps the clock: G is another game now, for both of them. */
+	void Anew(Tide::Match& G, const FString& About);
 	/** Every picture, also while the clock stands: hears and answers. G is the game on the screen. */
 	void Poll(Tide::Match& G);
 	/** The clock goes on by this much. Times is how fast the game runs. For a guest the other computer says how far, and Seconds is only how long the last picture took. */
@@ -54,6 +56,8 @@ public:
 	// For F1 and for measuring
 	static inline float SendRate = 30.f, Silence = 15.f, Spare = .035f;
 	static inline bool bForesees = true;
+	/** What others read about such a game begins like this, so that the page for races doesn't offer it, and the other way round. */
+	static constexpr const TCHAR* Mark = TEXT("Tower defense: ");
 	struct FCount { int64 BytesOut = 0, PacketsOut = 0, Whole = 0, Apart = 0, Orders = 0, Late = 0; double Behind = 0., Lag = 0.; } Counts;
 	uint32 Step() const { return Now; }
 	const Tide::Match& Real(const Tide::Match& G) const { return bGuest ? Truth : G; }
@@ -65,7 +69,7 @@ private:
 	static constexpr int32 Piece = 900;
 	struct FFrame { uint32 Id; bool bMore; TArray<uint8> Bytes; double At = -1.; };
 	/** Something that happens at one step of the game. */
-	struct FDue { ERecord What; uint32 At = 0; int32 Who = 0; uint32 Serial = 0, Sum = 0; Tide::Order Order; TArray<uint8> Whole; bool bPaused = false; int32 Pace = 1; };
+	struct FDue { ERecord What; uint32 At = 0; int32 Who = 0; uint32 Serial = 0, Sum = 0; Tide::Order Order; TArray<uint8> Whole; bool bPaused = false, bAnew = false; int32 Pace = 1; };
 	struct FWish { uint32 Serial; double At; Tide::Order Order; };
 	struct FBefore { Tide::Match G; int32 Seat; };
 
@@ -76,7 +80,7 @@ private:
 	void HearRecord(Tide::Match& G, const TArray<uint8>& Bytes);
 	void Record(const FRaceWriter& W);
 	void Speak();
-	void SendWhole(const Tide::Match& G);
+	void SendWhole(const Tide::Match& G, bool bAnew = false);
 	/** Pause, speed and undo belong to this class, the rest to the rules. */
 	int Apply(Tide::Match& G, const Tide::Order& O, int32 Who);
 	int Keep(Tide::Match& G, const Tide::Order& O, int32 Who, uint32 Serial);
@@ -93,7 +97,7 @@ private:
 	ENews Fresh = ENews::Nothing;
 	FString Code, Wrong, About, Friend;
 	bool bGuest = false, bPaused = false, bMayUndo = false, bRuns = false;
-	int32 Pace = 1, Star = 0;
+	int32 Pace = 1, Star = 0, TheirStar = 0;
 	/** Steps of the clock since the game was opened. */
 	uint32 Now = 0;
 	double Left = 0., Rate = 0.;

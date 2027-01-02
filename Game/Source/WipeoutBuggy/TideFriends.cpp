@@ -190,17 +190,27 @@ void FTideFriends::HearHello(Tide::Match& G, const FString& From, FRaceReader& R
 	// The same computer again: its game was closed and opened.
 	if (Is == EState::Together) { if (From != Friend) { No(2); return; } Gone(G); Fresh = ENews::Nothing; }
 	if (G.Finished()) return; // they ask again, and the next game may have begun by then
-	Order O; O.What = Order::Join; O.A = int(Wants);
+	TheirStar = int32(Wants);
+	Order O; O.What = Order::Join; O.A = TheirStar;
 	if (Apply(G, O, 1) < 0) return;
 	Reset();
 	Session = Who; Friend = From; Heard = Link->Now(); Is = EState::Together; Fresh = ENews::FriendCame;
 	SendWhole(G);
 }
 
-void FTideFriends::SendWhole(const Tide::Match& G)
+void FTideFriends::Anew(Tide::Match& G, const FString& InAbout)
+{
+	About = InAbout; Undone.Reset(); bPaused = false; Pace = 1; Left = 0.;
+	if (bGuest || Is != EState::Together) return;
+	Order O; O.What = Order::Join; O.A = TheirStar;
+	Apply(G, O, 1);
+	SendWhole(G, true);
+}
+
+void FTideFriends::SendWhole(const Tide::Match& G, bool bAnew)
 {
 	FRaceWriter W;
-	W.U8(RWhole); W.U32(Now); W.U8(bPaused ? 1 : 0); W.U8(uint32(Pace));
+	W.U8(RWhole); W.U32(Now); W.U8((bPaused ? 1 : 0) | (bAnew ? 2 : 0)); W.U8(uint32(Pace));
 	const std::vector<uint8_t> All = Tide::Snapshot::Take(G);
 	W.B.Append(All.data(), int32(All.size()));
 	Record(W);
@@ -223,7 +233,7 @@ void FTideFriends::HearRecord(Tide::Match& G, const TArray<uint8>& Bytes)
 		return;
 	}
 	D.At = R.U32();
-	if (D.What == RWhole) { D.bPaused = R.U8() != 0; D.Pace = FMath::Clamp(int32(R.U8()), 1, 3); D.Whole.Append(R.P + R.At, R.Left()); }
+	if (D.What == RWhole) { const uint32 How = R.U8(); D.bPaused = (How & 1) != 0; D.bAnew = (How & 2) != 0; D.Pace = FMath::Clamp(int32(R.U8()), 1, 3); D.Whole.Append(R.P + R.At, R.Left()); }
 	else if (D.What == ROrder) { D.Who = int32(R.U8()) & 1; D.Serial = R.U32(); D.Order = ReadOrder(R); }
 	else if (D.What == RSum) D.Sum = R.U32();
 	else return;
@@ -268,6 +278,7 @@ int FTideFriends::Apply(Tide::Match& G, const Order& O, int32 Who)
 int FTideFriends::Keep(Tide::Match& G, const Order& O, int32 Who, uint32 Serial)
 {
 	const int Got = Apply(G, O, Who);
+	if (Who == 1 && O.What == Order::Hire && Got >= 0) TheirStar = O.A;
 	// Also what didn't work, so that the other game stops waiting for it.
 	if (Got >= 0 || Who == 1)
 	{
@@ -378,6 +389,7 @@ void FTideFriends::DoDue()
 			std::vector<uint8_t> All(D.Whole.GetData(), D.Whole.GetData() + D.Whole.Num());
 			if (!Tide::Snapshot::Put(Truth, All)) { if (!bHasGame) Fail(TEXT("This game can't read theirs.")); return; }
 			Now = D.At; bPaused = D.bPaused; Pace = D.Pace; bAsked = false; Undone.Reset(); ++Counts.Whole;
+			if (D.bAnew && bHasGame) { Wishes.Reset(); Hands.Reset(); HandsAt = -1.; bHadCar = false; Fresh = ENews::NewGame; }
 			if (!bHasGame) { bHasGame = true; Safe = FMath::Max(Safe, Now); Fresh = ENews::CameIn; }
 		}
 		else if (D.What == RSum)

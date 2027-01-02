@@ -60,30 +60,30 @@ namespace
 
 bool FTideBoard::Open(int Type) const
 {
-	if (bAll || bPlayful || Game.Play || Day >= 0 || Type >= Tide::Kinds) return true;
+	if (bAll || bPlayful || Friends || Game.Play || Day >= 0 || Type >= Tide::Kinds) return true;
 	for (int I = 0; I < Tide::Kinds; ++I) if (Tide::Arrives[I] == Type) return I < Crew;
 	return true;
 }
 
 void FTideBoard::Meet()
 {
-	if (bAll || bPlayful || Game.Play || Day >= 0 || Crew >= Tide::Kinds) return;
+	if (bAll || bPlayful || Friends || Game.Play || Day >= 0 || Crew >= Tide::Kinds) return;
 	Fresh = Tide::Arrives[Crew++]; FreshFor = 14;
 	Write();
 }
 
 void FTideBoard::Remember(const Tide::Match& Was)
 {
-	if (Was.State != Tide::Phase::Ready) return;
+	if (Friends || Was.State != Tide::Phase::Ready) return; // a game for two remembers by itself
 	if (Undone.Num() >= 12) Undone.RemoveAt(0);
 	Undone.Add(Was);
 }
 
 void FTideBoard::Undo(SMenuScreens& M)
 {
-	if (Undone.IsEmpty() || Game.State != Tide::Phase::Ready) { Refuse(TEXT("Nothing to undo")); return; }
-	Game = Undone.Pop();
-	Game.Effects.clear();
+	if (!MayUndo() || Game.State != Tide::Phase::Ready) { Refuse(TEXT("Nothing to undo")); return; }
+	if (Friends) Do(Tide::Order::Undo);
+	else { Game = Undone.Pop(); Game.Effects.clear(); }
 	Selected = Tool = -1; bMerge = false;
 	Tell(TEXT("Undone")); M.Sound(TEXT("ui_click"),3); Keep();
 }
@@ -141,7 +141,7 @@ void FTideBoard::Tray(SMenuScreens& M, FPainter& P)
 	{
 		const int Type = Kinds[I];
 		const FVector2f At = Cell(I);
-		const bool bHero = Type >= Tide::Kinds, bHere = bHero && Game.Hired() >= 0 && Game.Towers[Game.Hired()].Star == Type-Tide::Kinds, bKnown = !bHero || Known(Type-Tide::Kinds), bAllowed = bKnown && (bHero ? bHere || !Game.Wave : Game.Allows(Type));
+		const bool bHero = Type >= Tide::Kinds, bHere = bHero && Own() >= 0 && Game.Towers[Own()].Star == Type-Tide::Kinds, bKnown = !bHero || Known(Type-Tide::Kinds), bAllowed = bKnown && (bHero ? bHere || !Game.Wave : Game.Allows(Type));
 		const bool Can = bAllowed && (bHero || (!Game.Crowded() && Game.Afford(Price(Type)))), bHeld = bHero ? bHere : Tool == Type;
 		const FName Id(bHero ? *FString::Printf(TEXT("Hero%d"),Type-Tide::Kinds) : *FString::Printf(TEXT("TideKit%d"),Type));
 		if (M.On(Id)) { P.FocusRing(At,Size); Shown = I; }
@@ -198,9 +198,9 @@ void FTideBoard::Tray(SMenuScreens& M, FPainter& P)
 		const FVector2f At = Cell(Next);
 		if (M.On("More")) P.FocusRing(At,Size);
 		P.Plate(EPlate::Teal,At,Size);
-		if (Page != 2) P.Standing(UTF8_TO_TCHAR(Tide::Cast[Game.Hired() >= 0 ? Game.Towers[Game.Hired()].Star : 0].Art),At+FVector2f(bSlim ? 12 : 8,bSlim ? 2 : 10),{bSlim ? Wide-24 : Wide*.36f,bSlim ? 76.f : 98.f});
+		if (Page != 2) P.Standing(UTF8_TO_TCHAR(Tide::Cast[Own() >= 0 ? Game.Towers[Own()].Star : 0].Art),At+FVector2f(bSlim ? 12 : 8,bSlim ? 2 : 10),{bSlim ? Wide-24 : Wide*.36f,bSlim ? 76.f : 98.f});
 		Fitted(P,Page == 2 ? TEXT("Towers") : TEXT("Heroes"),At+FVector2f(Page == 2 || bSlim ? Wide*.5f : Wide*.68f,bSlim && Page != 2 ? 82 : 30),bSlim ? Wide-22 : Wide*.56f,EFont::Sign,bSlim ? 22 : 28,Cream);
-		if (!bSlim || Page == 2) Fitted(P,Page == 2 ? TEXT("back to them") : Game.Hired() >= 0 ? TEXT("yours is here") : TEXT("one for each game"),At+FVector2f(Page == 2 ? Wide*.5f : Wide*.68f,67),Wide*.56f,EFont::Bold,20,Cream);
+		if (!bSlim || Page == 2) Fitted(P,Page == 2 ? TEXT("back to them") : Own() >= 0 ? TEXT("yours is here") : TEXT("one for each game"),At+FVector2f(Page == 2 ? Wide*.5f : Wide*.68f,67),Wide*.56f,EFont::Bold,20,Cream);
 		M.Add("More",At,Size,[this] { Page = Page == 2 ? 0 : 2; Tool = -1; },true);
 	}
 	Rim = 1070-Lines*(High+7);
@@ -470,7 +470,7 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 				P.Text(FString::FromInt(N),Dot+FVector2f(19,4),EFont::Black,20,bShut ? Hex(0x5B7288) : Cream,EAlign::Center);
 				if (bPlanned && N == T.Goal[Path]) P.Star(Dot+FVector2f(35,2),11,Mustard);
 				if (P.bPad && N == Tide::Steps && T.Next(Path).Price && Path == (T.Goal[1] > T.Goal[0] ? 1 : T.Goal[0] ? 0 : T.Lead())) P.Key(FGameSettings::Get().Hint(EAct::Goal),Dot+FVector2f(18,-30),.7f);
-				M.Add(Tile(Path,N),Dot,{38,33},[this,&M,Path,N,Now] { if (N <= Now) return; if (!Game.Plan(Selected,Path,N)) Refuse(TEXT("Only one path goes past 2")); else { M.Sound(TEXT("ui_click"),3); Keep(); } },true);
+				M.Add(Tile(Path,N),Dot,{38,33},[this,&M,Path,N,Now] { if (N <= Now) return; if (Do(Tide::Order::Plan,Path,N,Game.Towers[Selected].Pos) < 0) Refuse(TEXT("Only one path goes past 2")); else { M.Sound(TEXT("ui_click"),3); Keep(); } },true);
 			}
 		}
 		Down += 392;
@@ -536,7 +536,7 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 	}
 	static const TCHAR* Aims[] = { TEXT("Aim: first"), TEXT("Aim: last"), TEXT("Aim: strongest"), TEXT("Aim: closest") };
 	const FKeyName AimKey{ TEXT("T"), TEXT("RS") };
-	const bool bAims = T.Star >= 0 || T.Merge >= 0 || (T.Type != Tide::Volume && (T.Type != Tide::Bank || T.B > 0)); // nobody to aim at otherwise
+	const bool bAims = !IsTheirs(T) && (T.Star >= 0 || T.Merge >= 0 || (T.Type != Tide::Volume && (T.Type != Tide::Bank || T.B > 0))); // nobody to aim at otherwise
 	if (bAims) M.Button(P,"Aim",EPlate::Teal,At+FVector2f(22,Down+2),{294,54},Aims[int(T.Prefer)],20,[this] { Aim(); },bTouch ? nullptr : &AimKey,true);
 	if (bHero) Fitted(P,bTouch ? TEXT("Tap the ground: drive there") : TEXT("Right click: drive there"),At+FVector2f(433,Down+16),236,EFont::ExtraBold,20,Cream);
 	else if (!Game.Rule().Pure) M.Button(P,"Sell",EPlate::Red,At+FVector2f(322,Down+2),{231,54},FString::Printf(TEXT("Sell  +%d XP"),T.Paid*3/4),23,[this] { Sell(); },nullptr,true);

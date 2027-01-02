@@ -210,14 +210,16 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 		{ TEXT("Workshop"), TEXT("Workshop"), FString::Printf(TEXT("%d shells to spend"),ShellsLeft()), FString(), EView::Workshop, "Bench0", bCan },
 		{ TEXT("Souvenirs"), TEXT("Souvenirs"), FString::Printf(TEXT("%d of %d found"),FMath::CountBits64(uint64(Tide::Earned(AllStars()))),Tide::Souvenirs), UTF8_TO_TCHAR(Tide::Shelf[0].Art), EView::Souvenirs, "Back", false },
 		{ TEXT("Book"), TEXT("The book"), TEXT("Surfers, towers, legends"), TEXT("enemy-surfer"), EView::Book, "Page0", false },
+		{ TEXT("Friend"), TEXT("With a friend"), TEXT("Two cars, one island"), TEXT("tank-face-calm"), EView::Friend, "OpenTide", false },
 	};
-	for (int I = 0; I < int(UE_ARRAY_COUNT(Places)); ++I)
+	const int Planks = UE_ARRAY_COUNT(Places) - (bThrough ? 1 : 0); // a browser page can't reach another one
+	for (int I = 0; I < Planks; ++I)
 	{
 		const FPlace& Of = Places[I];
 		const FName Id(Of.Id);
-		const FVector2f At(34,128+I*112), Size(344,90);
+		const FVector2f At(34,128+I*FMath::Min(112.f,(H-330.f-128.f)/Planks)), Size(344,90);
 		const bool bOn = M.On(Id);
-		const FPainter Q = P.Group(At-FVector2f(0,620*(1-Come(.03f*(3-I),.4f))),Size,bOn ? 1.04f : 1.f,I%2 ? .7f : -.8f);
+		const FPainter Q = P.Group(At-FVector2f(0,620*(1-Come(.03f*FMath::Max(3-I,0),.4f))),Size,bOn ? 1.04f : 1.f,I%2 ? .7f : -.8f);
 		MenuKit::Ropes(Q,50,294,I ? -30.f : -34.f,6);
 		if (bOn) Q.FocusRing({0,0},Size);
 		Q.Plate(EPlate::Navy,{0,0},Size);

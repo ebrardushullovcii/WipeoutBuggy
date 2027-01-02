@@ -507,6 +507,7 @@ void FTideBoard::Choose(SMenuScreens& M, FPainter& P, float X)
 	if (View == EView::Souvenirs) { ShowShelf(M,P,X); return; }
 	if (View == EView::Book) { ShowBook(M,P,X); return; }
 	if (View == EView::Workshop) { ShowShop(M,P,X); return; }
+	if (View == EView::Friend) { ShowFriend(M,P); return; }
 	if (View == EView::Today) { ShowDay(M,P,X); return; }
 	if (Usual >= 0) { Island = Usual; Level = UsualLevel; Usual = -1; }
 	if (!Unlocked(Island)) Island = 0;
@@ -531,7 +532,7 @@ void FTideBoard::Panel(SMenuScreens& M, FPainter& P, float X)
 			const Tide::Hero& H = Tide::Cast[I];
 			const FVector2f Pos(Left+21,122+I*88), Size(377,80);
 			const FName Id(*FString::Printf(TEXT("Hero%d"),I));
-			const bool bKnown = Known(I), bHere = Game.Hired() >= 0 && Game.Towers[Game.Hired()].Star == I, Can = bKnown && (bHere || !Game.Wave);
+			const bool bKnown = Known(I), bHere = Own() >= 0 && Game.Towers[Own()].Star == I, Can = bKnown && (bHere || !Game.Wave);
 			if (M.On(Id)) P.FocusRing(Pos,Size);
 			P.Plate(bHere ? EPlate::Mustard : Can ? EPlate::Cream : EPlate::Off,Pos,Size);
 			P.Standing(UTF8_TO_TCHAR(H.Art),Pos+FVector2f(12,6),{84,70},bKnown ? FLinearColor::White : FLinearColor(.12f,.14f,.19f));
@@ -601,6 +602,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		Board(Scene);
 		P.Layer = Scene.Layer;
 	}
+	if (Friends) FriendHud(M,P);
 	if (const EAsk Now = Asks(); Now != EAsk::Nothing) { if (Now == EAsk::Prize) Prizes(M,P); else Talents(M,P); return; }
 	const bool Over = Game.Finished() && Ended >= 0;
 	const bool bLow = Below();
@@ -621,9 +623,9 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	Fitted(P,FString::Printf(TEXT("%s XP"),*Number(Game.Coins)),Purse+FVector2f(PurseWide-20,12),PurseWide-190,EFont::Black,41,Mustard,EAlign::Right);
 	const float End = M.W-20;
 	if (bLow && !Over && !bWheel) Wave(M,P,{532,15},{FMath::Min(End-650-544,830.f),86});
-	if (!bWheel) Bar("Fast",bLow ? End-638 : 671,bLow ? 92 : 125,EPlate::Navy,FString::Printf(TEXT("%dx"),Speed),[this] { Speed=Speed%3+1; });
+	if (!bWheel) Bar("Fast",bLow ? End-638 : 671,bLow ? 92 : 125,EPlate::Navy,FString::Printf(TEXT("%dx"),Speed),[this] { Faster(); });
 	if (!bWheel) Bar("Auto",bLow ? End-536 : 814,bLow ? 172 : 197,bAuto?EPlate::Teal:EPlate::Navy,bAuto?TEXT("Auto on"):TEXT("Auto off"),[this] { bAuto=!bAuto; });
-	if (!Over && Undone.Num() && Game.State == Tide::Phase::Ready)
+	if (!Over && MayUndo() && Game.State == Tide::Phase::Ready)
 	{
 		const FKeyName Back_{ FGameSettings::Get().Hint(EAct::Undo).Key, TEXT("LT") };
 		M.Button(P,"Undo",EPlate::Navy,{(bLow ? 20.f : X+26),112},{196,58},TEXT("Undo"),25,[this,&M] { Undo(M); },bTouch ? nullptr : &Back_,true);
@@ -697,7 +699,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		{
 			const int I = N/2, Slot = N%2;
 			const Tide::Rung* R = Game.Ability(I,Slot);
-			if (!R || (Slot && Game.Towers[I].Star < 0) || Done.Contains(R)) continue;
+			if (!R || IsTheirs(Game.Towers[I]) || (Slot && Game.Towers[I].Star < 0) || Done.Contains(R)) continue;
 			Done.Add(R);
 			const auto Wait = [this,Slot](int J) { return Slot ? Game.Towers[J].Again : Game.Towers[J].Ready; };
 			int Can = 0, Pick_ = I;
@@ -735,7 +737,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		const FVector2f Sea(bLow ? M.W-320.f : X+1060,bLow ? Rim-86.f : 973.f), SeaBox(bLow ? 300.f : 389.f,bLow ? 72.f : 88.f);
 		if (Game.Rule().Pure) P.Plate(EPlate::Navy,Sea,SeaBox), P.Text(TEXT("One life!"),Sea+FVector2f(SeaBox.X*.5f,SeaBox.Y*.5f-22),EFont::Sign,32,Red,EAlign::Center);
 		else M.Button(P,"Horn",Game.Charge>=Game.SeaAt()?EPlate::Mustard:EPlate::Teal,Sea,SeaBox,Game.Charge>=Game.SeaAt()?TEXT("Backwash!"):FString::Printf(TEXT("Backwash  %d/%d"),Game.Charge,Game.SeaAt()),bLow ? 25 : 29,[this] { Backwash(); },nullptr,true);
-		if (bLow && Game.Hired() >= 0) WheelButton(M,P,Sea-FVector2f(0,84),SeaBox);
+		if (bLow && Own() >= 0) WheelButton(M,P,Sea-FVector2f(0,84),SeaBox);
 		// What was won so far. Pointing at one says what it does.
 		for (int I = 0, N = 0; I < Tide::Prizes; ++I) if (Game.Taken >> I & 1)
 		{
@@ -750,7 +752,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 			}
 		}
 		Warn(M,P,X); ShowRing(P,X);
-		if (bLow) { JobHud(M,P); BagHud(M,P); FreeHud(M,P); }
+		if (bLow) { if (!Friends) { JobHud(M,P); BagHud(M,P); } FreeHud(M,P); }
 		if (!bLow) Panel(M,P,X);
 		if (Game.Valid(Selected)) { ++P.Layer; Compare(M,P,bLow ? Rim : 1066,bLow ? M.W : X+1478); }
 		return;

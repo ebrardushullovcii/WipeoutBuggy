@@ -142,6 +142,7 @@ private:
 	friend struct FRaceClubPage;
 	friend struct FClubShots;
 	friend struct FTideBoard;
+	friend struct FTogether;
 	friend struct FMenuWay;
 	TSharedPtr<struct FTideBoard> Defense;
 	struct FAsk

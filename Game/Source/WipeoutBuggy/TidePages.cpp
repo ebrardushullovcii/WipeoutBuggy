@@ -436,6 +436,7 @@ void FTideBoard::ShowEnd(SMenuScreens& M, Sign::FPainter& P, float X)
 	const auto Repeat = [this,&M] { if (Day >= 0) StartDay(M); else Begin(Island,Level,Game.Play); };
 	const float GoY = Top+750, RowY = Top+876;
 	const FKeyName Key = FGameSettings::Get().Hint(EAct::Accept);
+	if (Friends) { FriendEnd(M,P,{Mid+34,GoY},{Mid+34,RowY},Right-60); return; }
 	if (After >= 0) M.Button(P,"Onward",EPlate::Mustard,{Mid+34,GoY},{Right-60,108},FString::Printf(TEXT("On to %s"),UTF8_TO_TCHAR(Tide::Islands[After].Name)),42,[this,&M,After] { Island = After; bSetup = true; M.Spots.Focus("StartTide"); },&Key,false);
 	else M.Button(P,"Again",EPlate::Mustard,{Mid+34,GoY},{Right-60,108},bWon ? TEXT("Play again") : TEXT("Try again"),46,Repeat,&Key,false);
 	bool bCan = false;

@@ -11,12 +11,14 @@ void SMenuScreens::Hold(FKey Key, bool bDown) { if (Defense) Defense->Hold(Key,b
 
 void FTideBoard::AtWheel(SMenuScreens& M, bool bOn)
 {
-	if (bWheel == bOn || (bOn && (!Eye || Game.Hired() < 0 || Game.Finished()))) return;
+	if (bWheel == bOn || (bOn && (!Eye || Own() < 0 || Game.Finished()))) return;
 	bWheel = bOn; Pressed.Reset();
-	Selected = Tool = -1; bMerge = false; bPaused = false; Card = -1;
-	if (!bOn) { Game.Park(); return; }
+	Selected = Tool = -1; bMerge = false; Card = -1;
+	if (bPaused && Friends) Do(Tide::Order::Pause,0);
+	bPaused = false;
+	if (!bOn) { Do(Tide::Order::Park); return; }
 	if (!bDrove) { bDrove = true; Write(); }
-	FTideSound::Say(M,Game.Towers[Game.Hired()].Star,TEXT("start")); Spoke = 8;
+	FTideSound::Say(M,Game.Towers[Own()].Star,TEXT("start")); Spoke = 8;
 }
 
 bool FTideBoard::WheelKey(SMenuScreens& M, FKey Key)
@@ -29,7 +31,7 @@ bool FTideBoard::WheelKey(SMenuScreens& M, FKey Key)
 	if (Key == EKeys::LeftMouseButton) return false;
 	if (Key == EKeys::Escape || Set.Uses(EAct::Menu,Key)) AtWheel(M,false);
 	else if (Set.Uses(EAct::Wave,Key)) { if (Game.State == Tide::Phase::Ready) Launch(M); }
-	else if (Set.Uses(EAct::Item1,Key) || Set.Uses(EAct::Item2,Key)) { if (const int H = Game.Hired(); H >= 0) Unleash(M,H,Set.Uses(EAct::Item1,Key) ? 0 : 1); }
+	else if (Set.Uses(EAct::Item1,Key) || Set.Uses(EAct::Item2,Key)) { if (const int H = Own(); H >= 0) Unleash(M,H,Set.Uses(EAct::Item1,Key) ? 0 : 1); }
 	else if (Set.Uses(EAct::Trick,Key)) Backwash();
 	return true;
 }
@@ -44,7 +46,9 @@ void FTideBoard::Drive(SMenuScreens& M, float)
 	const float Lean = Axis(Set.RightSteer() ? EKeys::Gamepad_RightX : EKeys::Gamepad_LeftX);
 	if (FMath::Abs(Lean) > FGameSettings::Live.Dead) Turn = Lean;
 	if (FGameSettings::Live.bAutoGas && FMath::Abs(Gas) < .1f) Gas = 1;
-	Game.Steer(Gas,Turn,Down(EAct::Boost) > 0);
+	if (!Friends) { Game.Steer(Gas,Turn,Down(EAct::Boost) > 0); return; }
+	const auto Hand = [](float V) { return FMath::RoundToInt32(FMath::Clamp(V,-1.f,1.f)*127.f); };
+	Do(Tide::Order::Steer,Hand(Gas)*256 + (Down(EAct::Boost) > 0 ? 1 : 0),Hand(Turn));
 }
 
 void FTideBoard::WheelButton(SMenuScreens& M, Sign::FPainter& P, FVector2f At, FVector2f Size)
@@ -56,7 +60,7 @@ void FTideBoard::WheelButton(SMenuScreens& M, Sign::FPainter& P, FVector2f At, F
 void FTideBoard::WheelHud(SMenuScreens& M, Sign::FPainter& P)
 {
 	using namespace Sign;
-	const int H = Game.Hired();
+	const int H = Own();
 	if (H < 0) return;
 	const Tide::Structure& T = Game.Towers[H];
 	const FGameSettings& Set = FGameSettings::Get();
@@ -84,7 +88,7 @@ void FTideBoard::WheelHud(SMenuScreens& M, Sign::FPainter& P)
 		for (float S = 0; S <= R.Length; S += 24) Way.Add(Spot(R.At(S)));
 		P.Line(Way,Sign::Hex(0xC79A5B),9);
 	}
-	for (const Tide::Structure& S : Game.Towers) if (S.Star < 0) P.Circle(Spot(S.Pos),6,Teal,2,Ink);
+	for (const Tide::Structure& S : Game.Towers) if (S.Star < 0) P.Circle(Spot(S.Pos),6,Teal,2,Ink); else if (IsTheirs(S)) P.Circle(Spot(S.Pos),9,Green,3,Cream);
 	P.Circle(Spot(Game.Road.Nodes.back()),11,WaterLight,3,Cream);
 	for (const Tide::Unit& U : Game.Pack) if (U.Health > 0) P.Circle(Spot(U.Pos),U.Boss() ? 9 : 4,U.Along > .75f*Game.Roads[U.Way].Length ? Sign::Red : FLinearColor(1.f,.55f,.2f));
 	for (const Tide::Parcel& X : Game.Parcels) P.Star(Spot(X.Pos),14+2*FMath::Sin(Game.Time*6),Mustard);
