@@ -302,6 +302,8 @@ void FWorldOff::Cover(APlayerController* Who, EWho As, bool bOff, bool bSoft)
 	UGameViewportClient* V = ViewportOf(World);
 	if (!bOff)
 	{
+		// A page that covered everything may close straight into the round. Without this, the world would stay off, and the round black.
+		WantsOpaque[Idx] = false;
 		WantsCover[Idx] = false;
 		WantsSoft[Idx] = false;
 		if (!AnyCover())
