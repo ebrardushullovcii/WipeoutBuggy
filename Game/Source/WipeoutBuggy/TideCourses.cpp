@@ -64,7 +64,6 @@ namespace Tide
 		// The same ground as harness/tide/shape.cpp draws, which is close to the one ATideLand builds.
 		Shape S; S.Lay(Map);
 		High.assign(size_t(W*H),0.f); Open.assign(size_t(W*H),0); Road.assign(size_t(W*H),0);
-		const Point Tank = S.Roads.front().Nodes.back();
 		const auto Railed = [&S](size_t R, size_t K) { for (size_t N = K > 4 ? K-4 : 0; N < std::min(K+5,S.Bridge[R].size()); ++N) if (S.Bridge[R][N]) return true; return false; };
 		Spans.clear();
 		for (size_t R = 0; R < S.Roads.size(); ++R) for (size_t K = 0; K < S.Bridge[R].size(); ++K) if (Railed(R,K)) for (int N = 0; N < 3; ++N) Spans.push_back(S.Roads[R].At((float(K)+float(N)/3)/M));
@@ -85,7 +84,7 @@ namespace Tide
 			if (Close <= 26 && (In >= -60 || bOver)) bDry = true; // over bridges
 			if (bRails && Close > 18 && Close < 62) bDry = false; // and onto them only from their ends
 			for (const Pool& X : Islands[Map].Stands) if (Distance(P,X.At) < X.Radius+20) bDry = false;
-			if (Distance(P,Tank) < 112) bDry = false;
+			for (const Trail& R : S.Roads) if (Distance(P,R.Nodes.back()) < 112) bDry = false;
 			Open[size_t(I)] = bDry; Road[size_t(I)] = Close < 32;
 		}
 		East.assign(size_t(W*H),0.f); South.assign(size_t(W*H),0.f);
@@ -241,13 +240,12 @@ namespace Tide
 			const Terrain& T = TerrainOn(Map);
 			std::vector<Trail> Roads;
 			for (int I = 0; I < int(Islands[Map].Roads.size()); ++I) { Roads.emplace_back(); Roads.back().Layout(Map,I); }
-			const Point Tank = Roads.front().Nodes.back();
 			std::vector<Stop> Stops;
 			const auto Fits = [&](Point P, float H, bool bWet = false)
 			{
 				// Flat enough from post to post, with room before and behind it.
 				Gate G; G.At = P; G.Heading = H;
-				if (Distance(P,Tank) < 190 || !T.Open[size_t(Terrain::Of(P))]) return false;
+				if (std::any_of(Roads.begin(),Roads.end(),[P](const Trail& R) { return Distance(P,R.Nodes.back()) < 190; }) || !T.Open[size_t(Terrain::Of(P))]) return false;
 				if (!bWet) if (Inland(Map,G.Post(0)) < 6 || Inland(Map,G.Post(1)) < 6) return false;
 				for (const Point& Q : { G.Post(0),G.Post(1) }) { if (!bWet && std::abs(T.At(Q)-T.At(P)) > 1.6f) return false; if (!bWet) for (const Pool& X : Islands[Map].Pools) if (Distance(Q,X.At) < X.Radius+6) return false; for (const Pool& X : Islands[Map].Stands) if (Distance(Q,X.At) < X.Radius+12) return false; }
 				for (const float S : { -46.f,46.f }) { const Point Q = P+G.Ahead()*S; if (!T.Open[size_t(Terrain::Of(Q))] || std::abs(T.At(Q)-T.At(P)) > 2.4f) return false; }

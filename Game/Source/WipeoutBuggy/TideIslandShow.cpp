@@ -78,6 +78,7 @@ FString ATideIslandShow::Notice(const FTideBoard& B)
 	{
 		if (!G.Stirs(G.Wave + 1)) return {};
 		if (E.What == Happens::Ferry) return G.Chosen(G.Wave + 1) == 0 ? TEXT("The ferry docks at the far pier. Everybody gets off there!") : TEXT("The ferry docks at the near pier. Everybody gets off there!");
+		if (E.What == Happens::Lemonade) return G.Chosen(G.Wave + 1) == 0 ? TEXT("Lemonade in the far tank! The whole wave wants some.") : TEXT("Lemonade in the near tank! The whole wave wants some.");
 		return UTF8_TO_TCHAR(E.Soon);
 	}
 	return G.Act.On() ? FString(UTF8_TO_TCHAR(E.Name)) + TEXT("!  ") + UTF8_TO_TCHAR(E.Tip) : FString();

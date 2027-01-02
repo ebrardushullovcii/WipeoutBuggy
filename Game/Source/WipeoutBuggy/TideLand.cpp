@@ -1038,7 +1038,7 @@ void ATideLand::Grow()
 	const auto Where = [&] { return FVector2D(Any(South + 1200, North - 1200), Any(West + 1200, East - 1200)); };
 	FVector2D P;
 	// On a hill the tank stands high, and a palm below it would hide it.
-	const auto Hides = [&](FVector2D Q) { return Hilly() && !Form.Roads.empty() && FVector2D::Distance(Q, ToWorld({ Form.Roads[0].Nodes.back().X, Form.Roads[0].Nodes.back().Y })) < 2300.; };
+	const auto Hides = [&](FVector2D Q) { if (Hilly()) for (const Tide::Trail& R : Form.Roads) if (FVector2D::Distance(Q, ToWorld({ R.Nodes.back().X, R.Nodes.back().Y })) < 2300.) return true; return false; };
 	// Trees in groups on the sand and the rim. In the south they stand further out: the camera looks over them from there.
 	for (int32 Try = 0, Groups = 0; Try < 9000 && Groups < FMath::RoundToInt(L.Groves * Plants); ++Try)
 	{
