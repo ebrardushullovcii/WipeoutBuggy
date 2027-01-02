@@ -168,14 +168,14 @@ bool SEndlessScreen::Click(const FVector2D& Screen, const FKey& Which)
 	if (Which != EKeys::LeftMouseButton && Which != EKeys::RightMouseButton) return Press(Which, false);
 	Point(Screen);
 	if (Which == EKeys::RightMouseButton) Back();
-	else if (Which == EKeys::LeftMouseButton && Spots.Hover(Sheet.Point(FVector2f(GetTickSpaceGeometry().AbsoluteToLocal(Screen))))) Tap();
+	else if (Which == EKeys::LeftMouseButton && Spots.Hover(Sheet.Point(FVector2f(GetTickSpaceGeometry().AbsoluteToLocal(Screen))))) Tap(Fingers::Used());
 	return true;
 }
 
-void SEndlessScreen::Tap()
+void SEndlessScreen::Tap(bool bFinger)
 {
 	const FString Id = Spots.Current.ToString();
-	const bool bShowsFirst = Fingers::Used() && (Id.StartsWith(TEXT("Put")) || Id.StartsWith(TEXT("Free")));
+	const bool bShowsFirst = bFinger && (Id.StartsWith(TEXT("Put")) || Id.StartsWith(TEXT("Free")));
 	if (bShowsFirst && Tapped != Spots.Current) { Tapped = Spots.Current; if (Round) Round->Noise2D("Click"); return; }
 	Tapped = NAME_None;
 	Spots.Act();

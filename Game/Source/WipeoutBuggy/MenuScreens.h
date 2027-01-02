@@ -131,6 +131,7 @@ public:
 
 private:
 	friend class AMenuTest;
+	friend struct FFingerPlay;
 	friend class ARaceTest;
 	friend class FFingerSettingsTest;
 	friend struct FUpgradeBook;
