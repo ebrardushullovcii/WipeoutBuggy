@@ -186,8 +186,8 @@ void FTripCarRules::One(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& Did,
 
 	if (R.Car == "Buggy" && !R.bBig) // a wave rolls on ahead after a drift
 	{
-		if (Did.Drift < .7f || R.Hold > 0.f) return;
-		R.Hold = 1.5f; Done();
+		if (Did.Drift < .35f || R.Hold > 0.f) return;
+		R.Hold = 1.f; Done();
 		Roll(C + Did.Way * 400.f, Did.Way, 2600.f, FMath::Min(.9f + .3f * Did.Drift, 1.6f), 420.f, 30.f, .4f, Sea).bWave = true;
 		Trip.Noise("PersonalWaveBig", At, .8f);
 	}
@@ -196,8 +196,8 @@ void FTripCarRules::One(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& Did,
 		for (float& S : R.Since) S += Dt;
 		R.A = FMath::Max(R.A - Dt, 0.f);
 		if (R.A <= 0.f && R.N) { R.N = 0; bNews = true; }
-		if (Did.Drift > .5f) R.Since[0] = 0.f;
-		if (Did.Air > .45f) R.Since[1] = 0.f;
+		if (Did.Drift > .35f) R.Since[0] = 0.f;
+		if (Did.Air > .3f) R.Since[1] = 0.f;
 		if (Did.bBoost) R.Since[2] = 0.f;
 		R.M += Did.Rams; if (!Did.Rams && (R.B += Dt) > 3.f) R.M = 0; else if (Did.Rams) R.B = 0.f;
 		if (R.M >= 5) { R.Since[3] = 0.f; R.M = 0; }
@@ -422,7 +422,7 @@ void FTripCarRules::One(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& Did,
 	}
 	else if (R.Car == "SnowCat" && !R.bBig) // drifts freeze
 	{
-		if (Did.Drift < .6f) return;
+		if (Did.Drift < .35f) return;
 		Done(); const float Wide = 1100.f + 350.f * FMath::Min(Did.Drift, 2.f);
 		for (FSurfer* S : Crowd.Gather(C, Wide)) if (!S->bDead)
 		{

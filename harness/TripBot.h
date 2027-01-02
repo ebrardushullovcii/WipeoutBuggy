@@ -4,6 +4,7 @@
 #include "BuggyPawn.h"
 #include "LootField.h"
 #include "RoadTrip.h"
+#include <cstdlib>
 
 /** Whether the game's own camera has this place in a wide picture, no further than that many metres from the car. */
 inline bool InPicture(ARoadTrip& Trip, const FVector& Place, double Metres = 65.)
@@ -21,6 +22,9 @@ struct FTripBot
 	FName Who = "player";
 	float Steer = 0.f, Think = 0.f, Hold = 0.f, Wait = 0.f, Back = 0.f, Slow = 0.f;
 	FRandomStream Dice = FRandomStream(1);
+	/** With TRIP_TRICKS in the environment every driver also does what people do for fun: a drift and now and then a full circle, and a stop to race off again. */
+	bool bTricks = std::getenv("TRIP_TRICKS") != nullptr;
+	float NextTrick = 5.f, TrickLeft = 0.f, TrickSide = 1.f; int32 TrickTurn = 0;
 
 	int32 Card(ARoadTrip& Trip, int32 N)
 	{
@@ -99,5 +103,20 @@ struct FTripBot
 			if (Hands > 3) { In.bBoost = true; return; }
 		}
 		In.bBoost = S.Boost > .45f || (S.bBoosting && S.Boost > .08f);
+		if (bTricks) Trick(In, S, Pace, Dt);
+	}
+
+	void Trick(FBuggyInput& In, const FBuggyState& S, float Pace, float Dt)
+	{
+		if ((NextTrick -= Dt) <= 0.f && TrickLeft <= 0.f && Pace > 8.f && S.GroundedWheels > 2)
+		{
+			++TrickTurn; TrickSide = Steer < 0.f ? -1.f : 1.f; NextTrick = 4.f;
+			TrickLeft = TrickTurn % 16 == 0 ? 1.6f : TrickTurn % 8 == 4 ? 4.f : TrickTurn % 2 ? .8f : .5f;
+		}
+		if (TrickLeft <= 0.f) return;
+		TrickLeft -= Dt;
+		if (TrickTurn % 16 == 0) In.Throttle = Pace > 1.f ? -1.f : 0.f; // stops, and then races off
+		else if (TrickTurn % 2 || TrickTurn % 8 == 4) { In.bDrift = true; In.Steer = TrickSide; }
+		else { In.bDrift = true; In.Steer = -TrickSide; }
 	}
 };
