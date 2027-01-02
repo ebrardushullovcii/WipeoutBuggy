@@ -143,7 +143,7 @@ namespace Tide
 		{ Zap, Decoy, "Bug Zapper", "bug-zapper", "Can't resist the pretty light. Bzzt! One XP extra for each.", 6, 140, 105, .4f, 0, 0 },
 		{ Whirlpool, Ramp, "Flume of Doom", "flume-of-doom", "In at the bottom of the slide, out at the top. Even the big ones.", 3.6f, 165, 330, .9f, 420, 0 },
 		{ Light, Guard, "Speed Trap", "speed-trap", "NO RUNNING! Everyone stops and pays a fine.", 5.5f, 0, 100, 1.8f, 0, 0 },
-		{ Volume, Whirlpool, "Go With the Flow", "go-with-the-flow", "They drift in a giant pool with their eyes closed.", 7, 170, 60, 2.2f, 0, .4f },
+		{ Volume, Whirlpool, "Go With the Flow", "go-with-the-flow", "They drift in a giant pool with their eyes closed.", 5.5f, 185, 130, 2.6f, 0, .5f },
 		{ Volume, Ramp, "Good Coach, Bad Coach", "good-coach-bad-coach", "Half of them run back. The towers around get motivated.", 5.5f, 160, 130, 0, 240, 0 }
 	};
 
