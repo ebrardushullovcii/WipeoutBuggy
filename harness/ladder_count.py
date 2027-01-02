@@ -60,11 +60,11 @@ def run_batch(args):
             if not missing:
                 print(f'skip {args.driver} {car} step={step}: all {len(wanted_seeds)} seeds present', flush=True)
                 continue
-            # Group contiguous missing seeds into minimal runs
+            # Group contiguous missing seeds into bounded chunks (<= args.chunk) so each subprocess stays short
             runs = []
             start = prev = missing[0]
             for s in missing[1:]:
-                if s == prev + 1:
+                if s == prev + 1 and (prev - start + 1) < args.chunk:
                     prev = s
                 else:
                     runs.append((start, prev - start + 1))
@@ -81,26 +81,28 @@ def run_batch(args):
                     'HARNESS_AT_ONCE': str(args.at),
                 }
                 cmd = [play_bin, 'trips', REPO, args.driver, str(n), '1340', f'CarStep={step}', 'DriverStep=0']
-                proc = subprocess.run(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
                 added = 0
                 wins = 0
-                with open(args.out, 'a', encoding='utf-8') as out_f:
-                    for line in proc.stdout.splitlines():
-                        if not line.startswith('{'):
-                            continue
-                        obj = json.loads(line)
-                        obj['driver'] = args.driver
-                        obj['route'] = args.route
-                        obj['level'] = args.level
-                        obj['car'] = car
-                        obj['step'] = step
-                        k = row_key(obj)
-                        if k in existing:
-                            continue
-                        existing.add(k)
-                        out_f.write(json.dumps(obj, separators=(',', ':')) + '\n')
-                        added += 1
-                        wins += 1 if obj.get('won') else 0
+                with subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1) as proc:
+                    with open(args.out, 'a', encoding='utf-8') as out_f:
+                        for line in proc.stdout:
+                            if not line.startswith('{'):
+                                continue
+                            obj = json.loads(line)
+                            obj['driver'] = args.driver
+                            obj['route'] = args.route
+                            obj['level'] = args.level
+                            obj['car'] = car
+                            obj['step'] = step
+                            k = row_key(obj)
+                            if k in existing:
+                                continue
+                            existing.add(k)
+                            out_f.write(json.dumps(obj, separators=(',', ':')) + '\n')
+                            out_f.flush()
+                            added += 1
+                            wins += 1 if obj.get('won') else 0
+                    proc.wait()
                 total_added += added
                 print(f'{args.driver} {car:17s} step={step:2d} seeds={s0}..{s0+n-1}: +{added} rows (won {wins}/{added})', flush=True)
     print(f'Done. Added {total_added} rows to {args.out}', flush=True)
@@ -179,6 +181,7 @@ def main():
     r.add_argument('--steps', default='0,5,10')
     r.add_argument('--seed-from', type=int, default=1)
     r.add_argument('--count', type=int, default=60)
+    r.add_argument('--chunk', type=int, default=20)
     r.add_argument('--at', type=int, default=os.cpu_count() or 4)
     r.add_argument('--out', default=DEFAULT_OUT)
 
