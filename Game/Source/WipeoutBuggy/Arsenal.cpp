@@ -1113,7 +1113,12 @@ void AArsenal::Draw(float Dt)
 			const FVector Mid = At.TransformPosition(Box.GetCenter()), Half = Box.GetExtent() * At.GetScale3D().GetAbs();
 			const bool bMounted = FVector::DistSquared(Mid, CarPos) < FMath::Square(240.) && Half.SizeSquared() < FMath::Square(190.);
 			if (!bMounted && Half.Z > 15. && Half.Size2D() < FWeaponShow::CalmWithin) Out *= 0.5f + 0.5f * FWeaponShow::Near(Mid);
-			if (!bMounted) Out *= FWeaponShow::Fits(Mid, Half);
+			if (!bMounted)
+			{
+				float Left = FWeaponShow::Fits(Mid, Half);
+				for (const FBossInView& Boss : BossScratch) Left = FMath::Min(Left, FWeaponShow::Beside(Mid, Half, Boss.Feet, Boss.Tall));
+				Out *= Left;
+			}
 		}
 		if (bSoftShadows && Out > 0.05f && Shadows.Num() < 64 && Props.CastsShadow(Piece))
 		{

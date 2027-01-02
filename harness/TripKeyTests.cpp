@@ -128,6 +128,8 @@ int TestTripKeys(const std::string& Repo)
 		FWeaponShow::Eye = FVector(0, 0, 700); FWeaponShow::Forward = FVector(1, 0, 0); FWeaponShow::Car = FVector(1400, 0, 0); FWeaponShow::MostOfView = TripSettings::OneThing * .01f;
 		const FVector Duck(150, 150, 180);
 		Say(FWeaponShow::Fits(FVector(500, 200, 500), Duck) < .6f, "a giant duck in front of the camera gets smaller"); Say(FWeaponShow::Fits(FVector(3000, 200, 300), Duck) == 1.f, "and one behind the car keeps its size");
+		Say(FWeaponShow::Beside(FVector(2050, 0, 500), FVector(300), FVector(2000, 0, 0), 400.) < .4f, "a big ball on a boss's head leaves his face free"); Say(FWeaponShow::Beside(FVector(2050, 0, 300), FVector(60), FVector(2000, 0, 0), 400.) == 1.f && FWeaponShow::Beside(FVector(4000, 0, 500), FVector(300), FVector(2000, 0, 0), 400.) == 1.f, "a small one and one far from him keep their size");
+		{ FTripBook& Book = FTripBook::Get(); Book.Forget(); const bool bShut = !Book.IsRouteOpen("WorldTour"); Book.OpenAll(); Say(bShut && Book.IsRouteOpen("WorldTour") && Book.IsRouteOpen("LastCall"), "meeting every challenge opens the routes too"); Book.Forget(); }
 		FWeaponShow::MostOfView = 0.f; Say(FWeaponShow::Fits(FVector(500, 200, 500), Duck) == 1.f, "and in a round nothing changes");
 		FWeaponShow::Eye = WasEye; FWeaponShow::Forward = WasAhead; FWeaponShow::Car = WasCar; FWeaponShow::MostOfView = WasMost;
 	}

@@ -52,6 +52,14 @@ struct FWeaponShow
 		return Fills <= MostOfView ? 1.f : FMath::Max(MostOfView / Fills, 0.3f);
 	}
 
+	/** Road Trip: the same for something that hangs on a boss, like a ball that bounces on his head. It stays small enough to see him. Tall is 330 cm for a boss of size 1. */
+	static float Beside(const FVector& Mid, const FVector& Half, const FVector& Boss, double Tall)
+	{
+		const double Big = FMath::Max(Half.X, FMath::Max(Half.Y, Half.Z)), Most = Tall * .25, Up = Mid.Z - Boss.Z;
+		if (MostOfView <= 0.f || Big <= Most || Half.Z < 0.2 * Big || Up < 0. || Up > Tall * 2.5 || FVector::DistSquared2D(Mid, Boss) > FMath::Square(Tall * .8 + Big)) return 1.f;
+		return FMath::Max(float(Most / Big), 0.2f);
+	}
+
 	/** Little extras come with level 3. */
 	static bool Extras() { return Share >= 0.4f; }
 

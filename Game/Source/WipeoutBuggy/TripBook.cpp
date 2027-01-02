@@ -176,7 +176,12 @@ void FTripBook::Forget()
 	Save();
 }
 
-void FTripBook::OpenAll() { for (const FTripGoalInfo& G : All()) Done.Add(G.Name); Save(); }
+void FTripBook::OpenAll()
+{
+	for (const FTripGoalInfo& G : All()) Done.Add(G.Name);
+	for (const TCHAR* Land : { TEXT("Coast"), TEXT("Moon"), TEXT("Redwater"), TEXT("Dam"), TEXT("Ship"), TEXT("Corn"), TEXT("Airport"), TEXT("Ski") }) { float& Was = Totals.FindOrAdd(FName(*(FString(TEXT("Land@")) + Land))); Was = FMath::Max(Was, 1.f); } // that opens the routes
+	Save();
+}
 
 // ---------------------------------------------------------------- challenges
 
