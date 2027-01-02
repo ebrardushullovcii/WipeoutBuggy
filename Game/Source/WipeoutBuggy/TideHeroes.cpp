@@ -28,7 +28,7 @@ namespace Tide
 
 	int Match::Hire(int Which, Point P)
 	{
-		if (Finished() || Which < 0 || Which >= Heroes || Inland(Map,P) < 20) return -1;
+		if (Finished() || Which < 0 || Which >= Heroes || !std::isfinite(P.X) || !std::isfinite(P.Y) || Inland(Map,P) < 20) return -1;
 		if (const int Old = Hired(); Old >= 0) { if (Wave > 0 || State != Phase::Ready) return -1; Towers.erase(Towers.begin()+Old); }
 		Structure T;
 		T.Type = Kinds; T.Pos = P; T.Id = ++Ids;
@@ -128,7 +128,7 @@ namespace Tide
 	bool Match::Go(Point P)
 	{
 		const int I = Hired();
-		if (Finished() || I < 0 || Inland(Map,P) < 20) return false;
+		if (Finished() || I < 0 || !std::isfinite(P.X) || !std::isfinite(P.Y) || Inland(Map,P) < 20) return false;
 		Structure& T = Towers[size_t(I)];
 		T.Turns = Route(T.Pos,P);
 		if (T.Turns.empty()) return false;
@@ -141,6 +141,8 @@ namespace Tide
 	{
 		const int I = Hired();
 		if (I < 0) return;
+		if (!std::isfinite(Gas)) Gas = 0;
+		if (!std::isfinite(Way)) Way = 0;
 		Structure& T = Towers[size_t(I)];
 		if (!T.bWheel) { T.bWheel = true; T.bDrives = false; T.Course = T.Heading; T.Turns.clear(); if (!Rolls(T.Pos)) if (const auto Near = Route(T.Pos,T.Pos); !Near.empty()) T.Pos = Near.back(); }
 		T.Gas = std::clamp(Gas,-1.f,1.f); T.Turn = std::clamp(Way,-1.f,1.f); T.bBoost = bBoost;
