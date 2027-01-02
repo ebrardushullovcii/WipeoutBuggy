@@ -298,6 +298,17 @@ namespace TideGround
 		return T;
 	}
 
+	/** One of the scenes above by its name, for themes in other files. */
+	FNook Ready(const char* Name)
+	{
+#define SCENE(Which) if (!FCStringAnsi::Strcmp(Name, #Which)) return Which();
+		SCENE(Sunbath) SCENE(PinkBath) SCENE(Towel) SCENE(DeckChairs) SCENE(Sandpit) SCENE(Buffet) SCENE(FlowerBoat) SCENE(Cows) SCENE(Pie) SCENE(GreenPie)
+		SCENE(Bales) SCENE(Camp) SCENE(Bath) SCENE(LivingRoom) SCENE(Concert) SCENE(Bathroom) SCENE(Kitchen) SCENE(Chest) SCENE(Bags) SCENE(Waiting)
+		SCENE(Kiosk) SCENE(Boats) SCENE(SnowFight) SCENE(Sledges) SCENE(SnowBar) SCENE(Woods) SCENE(Castles) SCENE(Buckets) SCENE(RoadWorks) SCENE(Cheese)
+		SCENE(Landed) SCENE(MoonBeach) SCENE(Feast) SCENE(Drums) SCENE(PoolParty) SCENE(Bikes)
+#undef SCENE
+		return Towel();
+	}
 	FTheme FarTheme(int Slot); // TideFarLooks.cpp
 	const FTheme& Theme(int32 Map)
 	{

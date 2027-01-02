@@ -158,7 +158,87 @@ namespace TideGround
 		return T;
 	}
 
-	FTheme FarTheme(int Slot)
+	FNook Ready(const char* Name); // TideLooks.cpp
+	/** Flowers in a ring, with something in the middle. */
+	static FNook Flowers(const TCHAR* Flower, float Wide, int32 Many, float Size, const TArray<FPiece>& Middle)
+	{
+		FNook N{ Wide + .5f, Middle, 2 };
+		for (int32 I = 0; I < Many; ++I) N.Pieces.Add({ { Flower }, Wide * FMath::Cos(2.f * PI * I / Many), Wide * FMath::Sin(2.f * PI * I / Many), Size, I * 137.f, 4 });
+		return N;
+	}
+	enum class ESky : uint8 { Summer, Evening, Winter };
+	static void Horizon(FTheme& T, ESky Sky, int32 Islands, float Wide, TArray<FFar> More = {})
+	{
+		if (Sky == ESky::Summer) T.Beyond = { { { SHIP("Cloud_0") }, 5, 330, 1500, 150 }, { { SHIP("Cloud_1") }, 5, 420, 1500, 230 }, { { SHIP("Cloud_2") }, 5, 300, 1500, 330 } };
+		if (Sky == ESky::Evening) T.Beyond = { { { RED("Evening_cloud_0") }, 4, 420, 1500, 120 }, { { RED("Evening_cloud_1") }, 4, 520, 1500, 190 }, { { RED("Evening_cloud_2") }, 4, 420, 1500, 290 } };
+		if (Sky == ESky::Winter) T.Beyond = { { { SKI("Winter_cloud_0") }, 6, 420, 1500, 170 }, { { SKI("Winter_cloud_1") }, 6, 520, 1500, 260 } };
+		T.Beyond.Add({ { TEXT("Stone/#") }, Islands, Wide, 820 }); T.Beyond.Append(More);
+	}
+	/** What fills the lawns, the sea and the horizon. */
+	static void Fill(Tide::Far Which, FTheme& T)
+	{
+		const auto Boats = [&T](int32 Fishing, int32 Sails, int32 Ducks) { T.Movers.Append({ { RED("Fishing_boat_Hope"), Fishing, 3.2f, 1.3f, 180 }, { RED("Regatta_boat_3"), Sails, 2, 1.6f, 180 }, { RED("Regatta_boat_5"), Sails, 2.2f, 1.6f, 180 }, { SHIP("Duck_boat"), Ducks, 1.8f, 1.5f, 0 } }); T.Movers.RemoveAll([](const FMover& M) { return M.Many <= 0; }); };
+		const auto Sea = [&T](float Waves, float Clear, float Glow) { T.Waves = Waves; T.Clear = Clear; T.Glow = Glow; };
+		const TCHAR* const Tulip = TEXT("Maps/Airport/Plants/Tulip_00_LOD0"); const TCHAR* const Poppy = TEXT("Plants/Poppy_05_LOD0");
+		T.Movers = {}; T.Scenes = {}; T.Drawn = {}; T.Hamlet = {}; T.Ship = {};
+		switch (Which)
+		{
+		case Tide::Far::Carousel:
+			T.Stone = EStone::Boulder; T.StoneTop = 0x8fd06a; Sea(1.2f, 1.7f, 2.5f); Boats(0, 1, 4); Horizon(T, ESky::Summer, 4, 110);
+			T.Drawn = { { EDraw::Ring, { 740, 560 }, 58, 0xfff0d0, .8f }, { EDraw::Star, { 340, 690 }, 20, 0xf6d24a, .7f }, { EDraw::Target, { 1150, 740 }, 20, 0xee6a7a, .6f } };
+			T.Hamlet = { { { RED("Drum_beach_hut_0") }, 1.6f, 10, 3, 0 }, { { CORN("Popcorn_kettle") }, .5f, 10, 3.4f, 0 }, { { RED("Drum_beach_hut_2") }, 1.6f, 10, 3, 0 }, { { RED("Drum_beach_hut_1") }, 1.8f, 10, 3.4f, 0 } };
+			T.Scenes = { Flowers(Tulip, 2.8f, 14, 1.9f, { { { SHIP("Drum_Blown_palm") }, 0, 0, 1.2f } }), Ready("PoolParty"), Ready("Drums"), Ready("Sunbath"), Ready("Towel") }; break;
+		case Tide::Far::Stones:
+			// Columns like organ pipes, with a green cap on each
+			T.Stone = EStone::Column; T.StoneTop = 0x7fa860; T.Chunk = 1.15f; Sea(2.3f, 1.3f, 1.2f); Boats(3, 2, 1); Horizon(T, ESky::Winter, 9, 90); T.Flocks = 4; break;
+		case Tide::Far::GoldMile:
+			T.Stone = EStone::Slab; T.StoneTop = 0xa8c860; Sea(1.1f, 1.3f, 1.6f); Boats(0, 2, 1); Horizon(T, ESky::Evening, 5, 120);
+			T.Drawn = { { EDraw::Checks, { 860, 690 }, 26, 0xf2c860, .55f }, { EDraw::Sun, { 610, 385 }, 20, 0xf6c04a, .6f } };
+			T.Hamlet = { { { TEXT("Map/Town_house_2") }, .5f, -604, 4.5f, 0 }, { { TEXT("Map/Town_house_1") }, .5f, -604, 4.5f, 0 }, { { TEXT("Map/Town_house_0") }, .5f, -604, 4.5f, 0 } };
+			T.Scenes = { Ready("Bags"), Ready("Kiosk"), Ready("Feast"), Ready("Waiting"), Flowers(Poppy, 2.4f, 12, 1.6f, { { { SHIP("Drum_Champagne") }, 0, 0, 1.4f } }) };
+			T.Ship = { { { RED("Express_ferry"), RED("Express_ferry_trim") }, 0, 0, 1.8f, 0 } }; break;
+		case Tide::Far::Cord:
+			T.Stone = EStone::Slab; T.StoneTop = 0x93a468; Sea(1.8f, .9f, .9f); Boats(2, 1, 0); Horizon(T, ESky::Winter, 6, 130);
+			T.Drawn = { { EDraw::Landing, { 1060, 760 }, 22, 0xf0ead8, .8f }, { EDraw::Stripes, { 440, 660 }, 20, 0xf0c040, .5f, 30 } };
+			T.Scenes = { Ready("RoadWorks"), Ready("Kitchen"), Ready("LivingRoom"), Ready("Concert") };
+			T.Ship = { { { RED("Sand_ferry"), RED("Sand_ferry_trim") }, 0, 0, 1.8f, 0 } }; break;
+		case Tide::Far::Lookout:
+			T.Stone = EStone::Slab; T.StoneTop = 0xb0bc54; Sea(1.4f, 1.3f, 1.4f); Boats(1, 2, 0); Horizon(T, ESky::Evening, 6, 150, { { { SKI("Mountains_2") }, 2, 700, 1800 } });
+			T.Drawn = { { EDraw::Compass, { 720, 690 }, 20, 0xf6ecc8, .7f } };
+			T.Hamlet = { { { CORN("Farm_1"), CORN("Farm_1_windows") }, .42f, 10, 4.5f, 20 }, { { TEXT("Map/Town_house_2") }, .5f, -604, 4.5f, 0 }, { { CORN("Farm_0"), CORN("Farm_0_windows") }, .42f, 10, 4.5f, -20 } };
+			T.Scenes = { Ready("DeckChairs"), Ready("Bales"), Ready("Feast"), Ready("FlowerBoat"), Ready("Cows") }; break;
+		case Tide::Far::Spring:
+			// Tidy everywhere but on the six heaps, or nobody would know what there is to clear.
+			T.Stone = EStone::Boulder; T.StoneTop = 0x8cc060; Sea(1.3f, 1.5f, 1.9f); Boats(2, 1, 1); Horizon(T, ESky::Summer, 5, 110);
+			T.Drawn = { { EDraw::Checks, { 1130, 640 }, 20, 0xfff2e0, .5f, 20 }, { EDraw::Heart, { 480, 520 }, 15, 0xf08aa0, .6f } };
+			T.Hamlet = { { { RED("Drum_beach_hut_0") }, 1.6f, 10, 3, 0 }, { { TEXT("Map/Town_house_1") }, .5f, -604, 4.5f, 0 }, { { RED("Drum_beach_hut_2") }, 1.6f, 10, 3, 0 } };
+			T.Scenes = { Flowers(Tulip, 2.8f, 14, 1.9f, {}), Flowers(Poppy, 2.4f, 12, 1.6f, {}), Ready("FlowerBoat"), Ready("DeckChairs"), Ready("Towel") }; break;
+		case Tide::Far::Iceberg:
+			T.Stone = EStone::Ice; T.StoneTop = 0xf4fbff; T.Chunk = 1.25f; Sea(.7f, 1.8f, 2.2f); Boats(1, 0, 1); Horizon(T, ESky::Winter, 11, 110, { { { SKI("Mountains_2") }, 3, 900, 1700 } });
+			T.Drawn = { { EDraw::Target, { 620, 390 }, 20, 0x3f8cd0, .5f }, { EDraw::Landing, { 1120, 640 }, 20, 0xe0506a, .5f } };
+			T.Scenes = { Ready("SnowFight"), Ready("SnowBar"), Ready("Sledges") };
+			T.Ship = { { { TEXT("Floe/0") }, 0, 4, 21.f, 0, 110 }, { { TEXT("Floe/1") }, 14, -24, 8.f, 0, 20 }, { { TEXT("Floe/2") }, -17, -20, 6.f, 0, 40 }, { { SKI("Frozen_bar") }, -8, -2, 1.3f, 90, -300 }, { { SKI("Snowballs") }, 8, -6, 1.3f, 0, -300 } }; break;
+		case Tide::Far::Beacon:
+			T.Stone = EStone::Column; T.StoneTop = 0x4f8a70; Sea(1.9f, .8f, .5f); Boats(3, 1, 0); Horizon(T, ESky::Evening, 8, 110); T.Flocks = 3;
+			T.Drawn = { { EDraw::Compass, { 740, 560 }, 34, 0xf2dcc0, .7f } };
+			T.Hamlet = { { { TEXT("Map/Town_house_1") }, .5f, -604, 4.5f, 0 }, { { RED("Drum_beach_hut_0") }, 1.6f, 10, 3, 0 }, { { TEXT("Map/Town_house_0") }, .5f, -604, 4.5f, 0 } };
+			T.Scenes = { Ready("Camp"), Ready("Boats"), Ready("Camp"), Ready("DeckChairs") }; break;
+		case Tide::Far::Bargain:
+			T.Stone = EStone::Boulder; T.StoneTop = 0x9cd468; Sea(1.2f, 1.8f, 2.6f); Boats(0, 2, 2); Horizon(T, ESky::Summer, 4, 110);
+			T.Drawn = { { EDraw::Stripes, { 660, 400 }, 24, 0xf06a7a, .5f }, { EDraw::Checks, { 1010, 680 }, 20, 0xf8d860, .5f } };
+			T.Hamlet = { { { TEXT("Map/Town_house_2") }, .5f, -604, 4.5f, 0 }, { { RED("Drum_beach_hut_0") }, 1.6f, 10, 3, 0 }, { { TEXT("Map/Town_house_1") }, .5f, -604, 4.5f, 0 }, { { CORN("Popcorn_kettle") }, .5f, 10, 3.4f, 0 } };
+			T.Scenes = { Ready("Bags"), Ready("Kiosk"), Ready("Buffet"), Ready("PinkBath"), Flowers(Tulip, 2.8f, 14, 1.9f, { { { TEXT("Props/HandbagBig") }, 0, 0, 1.2f, 180 } }) };
+			T.Ship = { { { RED("Express_ferry"), RED("Express_ferry_trim") }, 0, 0, 1.8f, 0 } }; break;
+		case Tide::Far::Maze:
+			T.Stone = EStone::Boulder; T.StoneTop = 0xa8b048; Sea(1.1f, 1.2f, 1.3f); Boats(1, 1, 0); Horizon(T, ESky::Evening, 6, 150);
+			T.Movers.Add({ CORN("UFO"), 1, 2.2f, .55f, 0, 12, { 1440, 980 }, { 60, 46 }, .8f });
+			T.Drawn = { { EDraw::Ring, { 1230, 640 }, 24, 0xe8d070, .7f }, { EDraw::Spiral, { 230, 560 }, 18, 0xc89a34, .7f } };
+			T.Hamlet = { { { CORN("Farm_1"), CORN("Farm_1_windows") }, .42f, 10, 4.5f, 20 }, { { CORN("Popcorn_silo") }, .36f, 10, 3.5f, 0 }, { { CORN("Farm_0"), CORN("Farm_0_windows") }, .42f, 10, 4.5f, -20 } };
+			T.Scenes = { Ready("Cows"), Ready("Bales"), Ready("Pie"), Ready("GreenPie") }; break;
+		}
+	}
+
+	static FTheme Bare(int Slot)
 	{
 		switch (Tide::Far(Slot))
 		{
@@ -174,6 +254,7 @@ namespace TideGround
 		default: return Lookout();
 		}
 	}
+	FTheme FarTheme(int Slot) { FTheme T = Bare(Slot); Fill(Tide::Far(Slot), T); return T; }
 }
 #undef RED
 #undef SKI
