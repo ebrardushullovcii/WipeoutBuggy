@@ -14,6 +14,8 @@ namespace Tide
 		void Begin(int Map, int Level, unsigned Seed);
 		/** Plays on for so many steps of a thirtieth of a second. True when the game is over. */
 		bool Go(int Steps);
+		/** Plays somebody else's game for a moment: it only buys, uses abilities and starts the next wave. */
+		void Help(Match& Theirs);
 		bool Won() const { return Game.State == Phase::Won; }
 
 	private:

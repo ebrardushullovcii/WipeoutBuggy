@@ -5,6 +5,7 @@
 #include <cmath>
 #include <functional>
 #include <map>
+#include <mutex>
 
 namespace Tide
 {
@@ -393,6 +394,8 @@ namespace Tide
 	}
 	const Terrain& TerrainOn(int Map)
 	{
+		// The test programs play many games at once, and all of them ask here.
+		static std::mutex One; const std::lock_guard<std::mutex> Alone(One);
 		static std::map<unsigned long long,Terrain> Known;
 		Terrain& T = Known[Print(Map)];
 		if (T.High.empty()) T.Feel(Map);
@@ -400,6 +403,7 @@ namespace Tide
 	}
 	const std::vector<Course>& CoursesOn(int Map)
 	{
+		static std::mutex One; const std::lock_guard<std::mutex> Alone(One);
 		static std::map<unsigned long long,std::vector<Course>> Known;
 		const unsigned long long Is = Print(Map);
 		if (const auto It = Known.find(Is); It != Known.end()) return It->second;

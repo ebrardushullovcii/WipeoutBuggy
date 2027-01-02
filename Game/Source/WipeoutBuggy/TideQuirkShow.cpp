@@ -373,15 +373,30 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 			const float Rock = T > 0 ? 5.f * FMath::Min(T, 1.f) * FMath::Sin(T * 1.7f) : I == Next ? .7f * FMath::Sin(Clock * 9.f) : 0.f;
 			Model(FName("Floe", I), Version(Map), FTransform(FRotator(Rock, 0, Rock * .7f), At), [&](FShell& M)
 			{
-				// Broken edges, each one different
-				constexpr int32 N = 15; FVector Rim_[N], In[N], Foot[N]; FRandomStream D(31 + I * 7); const float R = F.Radius * Cm;
-				for (int32 K = 0; K < N; ++K) { const float A = 2 * PI * (K + D.FRandRange(-.25f, .25f)) / N, L = R * D.FRandRange(.93f, 1.08f); const FVector W(FMath::Cos(A), FMath::Sin(A), 0); Rim_[K] = W * L + FVector(0, 0, -26); In[K] = W * L * .87f; Foot[K] = W * L * D.FRandRange(1.f, 1.1f) + FVector(0, 0, -900); }
-				const FLinearColor Snow(.86f, .94f, 1.f), Edge(.5f, .8f, .96f), Deep(.03f, .3f, .55f);
+				// A thick piece of broken ice: snow on top, a bright edge, and sides in rough steps that get darker towards the water
+				constexpr int32 N = 15, Rows = 5; const double Down[Rows] = { -26, -130, -250, -390, -900 };
+				FVector In[N], Side[Rows][N]; FRandomStream D(31 + I * 7); const float R = F.Radius * Cm;
+				for (int32 K = 0; K < N; ++K)
+				{
+					const float A = 2 * PI * (K + D.FRandRange(-.25f, .25f)) / N, L = R * D.FRandRange(.93f, 1.08f); In[K] = FVector(FMath::Cos(A), FMath::Sin(A), 0) * L * .87f;
+					for (int32 Row = 0; Row < Rows; ++Row)
+					{
+						const float Turn = A + (Row ? D.FRandRange(-.1f, .1f) : 0.f), Out = L * (Row ? D.FRandRange(.95f, 1.07f) : 1.f);
+						Side[Row][K] = FVector(FMath::Cos(Turn) * Out, FMath::Sin(Turn) * Out, Down[Row] + (Row && Row < Rows - 1 ? D.FRandRange(-45.f, 45.f) : 0.f));
+					}
+				}
+				const FLinearColor Snow(.86f, .94f, 1.f), Edge(.5f, .8f, .96f), Deep(.05f, .36f, .6f);
 				for (int32 K = 0; K < N; ++K)
 				{
 					const int32 L = (K + 1) % N; Quad(M, FVector::ZeroVector, In[K], In[L], In[L], FVector::UpVector, Snow);
-					Quad(M, In[K], Rim_[K], Rim_[L], In[L], (Rim_[K].GetSafeNormal() + FVector(0, 0, 1.4f)).GetSafeNormal(), Edge);
-					Quad(M, Rim_[K], Foot[K], Foot[L], Rim_[L], (Rim_[K] + Rim_[L]).GetSafeNormal2D(), K % 2 ? Deep : FMath::Lerp(Deep, Edge, .45f));
+					Quad(M, In[K], Side[0][K], Side[0][L], In[L], (Side[0][K].GetSafeNormal() + FVector(0, 0, 1.4f)).GetSafeNormal(), FMath::Lerp(Edge, Snow, .4f));
+					for (int32 Row = 0; Row + 1 < Rows; ++Row)
+					{
+						// Two flat triangles that catch the light differently
+						const FVector A = Side[Row][K], B2 = Side[Row][L], C2 = Side[Row + 1][L], E = Side[Row + 1][K], Away = (A + B2).GetSafeNormal2D(); const FLinearColor Ice = FMath::Lerp(Edge, Deep, FMath::Clamp(Row * .3f + D.FRandRange(-.1f, .14f), 0.f, 1.f));
+						auto Flat = [&](const FVector& X, const FVector& Y, const FVector& Z) { FVector Up2 = FVector::CrossProduct(Y - X, Z - X).GetSafeNormal(); if (FVector::DotProduct(Up2, Away) < 0) Up2 = -Up2; Quad(M, X, Y, Z, Z, Up2, Ice); };
+						if ((K + Row) % 2) { Flat(A, E, C2); Flat(A, C2, B2); } else { Flat(A, E, B2); Flat(B2, E, C2); }
+					}
 				}
 			});
 			if (!Fx) continue;
