@@ -5,7 +5,7 @@
 // Build with ASan + UBSan:
 //   S=Game/Source/WipeoutBuggy
 //   g++ -std=c++20 -O2 -g -fsanitize=address,undefined -fno-omit-frame-pointer -pthread \
-//       -I$S harness/tide/fuzz.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape}.cpp -o /tmp/fuzz
+//       -I$S harness/tide/fuzz.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape,Races}.cpp -o /tmp/fuzz
 // Usage:
 //   /tmp/fuzz [games=2000] [base_seed=1] [--det-all]
 //   /tmp/fuzz one <seed>
@@ -85,6 +85,9 @@ namespace
 		for (const Thing& X : G.Things) { H.Int(int(X.What)); H.Int(X.Way); H.Flt(X.Along); H.Flt(X.Life); H.Int(X.Uses); }
 		H.Int(int(G.Parcels.size()));
 		for (const Parcel& P : G.Parcels) { H.Pt(P.Pos); H.Int(int(P.What)); H.Flt(P.Age); H.Flt(P.Left); }
+		H.Int(G.Track.Won); H.Int(G.Track.Golds); H.Int(int(G.Track.LastMedal));
+		H.Int(int(G.Track.ActivePower)); H.Flt(G.Track.PowerLeft);
+		H.Int(G.Track.FlashCleared); H.Int(G.Track.PitLaps); H.Int(G.Track.BestStreak);
 		return H.H;
 	}
 
@@ -104,6 +107,16 @@ namespace
 		// 1. Scalar finiteness & bounds
 		if (!OkF(G.Time) || !OkF(G.Surge) || !OkF(G.WaveAge) || !OkF(G.Rushed) || !OkF(G.Curtain) || !OkF(G.Book.Clock))
 			return Bad("non-finite match timer");
+		if (!OkF(G.Track.Length) || !OkF(G.Track.ParGold) || !OkF(G.Track.ParSilver) || !OkF(G.Track.ParBronze) ||
+		    !OkF(G.Track.Elapsed) || !OkF(G.Track.PowerLeft) || !OkF(G.Track.ArmedTime) || !OkF(G.Track.StreakLeft) ||
+		    !OkF(G.Track.Flash.Left) || !OkF(G.Track.Flash.Cool) || !OkP(G.Track.Flash.Pos))
+			return Bad("non-finite Track state");
+		if (G.Track.Elapsed < 0.f || G.Track.PowerLeft < 0.f || G.Track.ArmedTime < 0.f)
+			return Bad("negative Track timer");
+		if (G.Track.Open() && !(G.Track.ParGold <= G.Track.ParSilver && G.Track.ParSilver <= G.Track.ParBronze))
+			return Bad("invalid medal par ordering");
+		for (const Gate& Gt : G.Track.Gates) if (!OkP(Gt.Pos) || !OkF(Gt.Angle) || !OkF(Gt.Wide)) return Bad("non-finite Gate");
+		for (const Point& Wp : G.Track.Guide) if (!OkP(Wp)) return Bad("non-finite Guide point");
 		if (!OkF(G.Act.Age) || !OkF(G.Act.Gone) || !OkP(G.Act.Pos))
 			return Bad("non-finite Act state");
 		if (!OkP(G.Gnome.Pos) || !OkF(G.Gnome.Time))
@@ -506,6 +519,22 @@ namespace
 			// Always ensure we have at least one tower or hero attempt before sending.
 			if (G.Built() == 0 && G.Afford(G.Cost(Cannon))) G.Build(Cannon, FindClearSpot(G, Rng));
 
+			// Fuzz between-wave races: on ~25% of open courses, steer through gates (sometimes interrupting mid-race).
+			if (G.Track.Open() && (Rng() % 4 == 0))
+			{
+				const int Ticks = 20 + int(Rng() % 180);
+				for (int St = 0; St < Ticks && G.Track.Open(); ++St)
+				{
+					const WheelInput In = SteerCourse(G, (Rng() % 3) != 0, 1.f);
+					G.Steer(In.Gas, In.Turn, In.bBoost);
+					G.Advance(1.0 / 60.0);
+					if (St == 45 && (Rng() % 4 == 0)) RandomAction(G, Rng, true);
+				}
+				if (Rng() % 2 == 0) G.Park();
+				if (auto F = CheckInvariants(G, "between-waves race", CheckCratesEveryStep && !G.Parcels.empty()); F.Failed)
+					return { true, F.Why, 0, G.Wave, G.State };
+			}
+
 			// Illegal Send during Ready? No, Send is legal here.
 			if (G.State == Phase::Ready) G.Send();
 
@@ -570,6 +599,9 @@ namespace
 			Match G;
 			G.Begin(M, 1, 0, unsigned(1000 + M));
 			G.Hire(0, G.Door());
+			G.LayCourse();
+			(void)SteerCourse(G, true, NaN);
+			G.Track.Cancel();
 			G.Send();
 			G.Advance(0.5);
 

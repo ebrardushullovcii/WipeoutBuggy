@@ -270,6 +270,29 @@ namespace
 			Want(After < Before || G.Popped > Popped, "the car hurts whoever it runs into");
 			Want(!G.Go({ 5,5 }), "and nobody drives into the sea");
 		}
+		// Between-wave buggy races: generated on all 13 islands, drivable with Match::Steer, rewards pay and missing costs nothing.
+		for (int M = 0; M < Maps; ++M)
+		{
+			Match G; G.Begin(M,1,0,300u+unsigned(M)); G.Hire(0,G.Door()); G.Wave = 1; G.Charge = 0;
+			Want(G.LayCourse() && G.Track.Gates.size() >= 4, std::string(Islands[M].Name) + ": lays a race course");
+			for (int S = 0; S < 60*20 && G.Track.Open(); ++S)
+			{
+				const WheelInput In = SteerCourse(G,true,1.f);
+				G.Steer(In.Gas,In.Turn,In.bBoost); G.Advance(1./60.);
+			}
+			G.Park();
+			Want(G.Track.bDone && G.Track.LastMedal != Medal::None, std::string(Islands[M].Name) + ": race drivable with Match::Steer");
+			Want(G.Charge > 0, std::string(Islands[M].Name) + ": Sea race charges Backwash");
+		}
+		{
+			Match G; G.Begin(0,1,0,77); G.Hire(0,G.Door()); G.Wave = 2; G.LayCourse();
+			const int C0 = G.Coins, L0 = G.Life, S0 = G.Charge;
+			for (int S = 0; S < 60*6 && !G.Track.Running(); ++S) { const WheelInput In = SteerCourse(G,true,1.f); G.Steer(In.Gas,In.Turn,In.bBoost); G.Advance(1./60.); }
+			G.Park(); G.Advance(double(G.Track.ParBronze) + 1.0);
+			Want(G.Track.bDone && G.Track.LastMedal == Medal::None && G.Coins == C0 && G.Life == L0 && G.Charge == S0, "missing a race costs nothing");
+			Match P; P.Begin(0,1,12,77); P.Hire(0,P.Door()); P.Wave = 2;
+			Want(!P.LayCourse(), "No mercy skips between-wave races");
+		}
 		for (int R = 0; R < Twisted; ++R)
 		{
 			Match G; G.Begin(5,1,R,1234); G.Coins += 5000;

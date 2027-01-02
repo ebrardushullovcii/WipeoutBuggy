@@ -1023,6 +1023,31 @@ namespace
 				else if (Skill == 4) At = P.PickPrize4();
 				if (At >= 0) Game.Take(At); else for (int& I : Game.Three) I = -1;
 			}
+			if (Game.Track.Open() && !std::getenv("TIDE_NO_RACE") && Skill >= 1 && Skill != 3)
+			{
+				// Bot 1 (average) occasionally drives a course without boost; Bot 2 drives half with smooth boost; Bot 4 drives every course hard.
+				const bool bTry = (Skill == 4) || (Skill == 2 && (Game.Wave % 2 == 1)) || (Skill == 1 && (Game.Wave % 4 == 1));
+				if (bTry)
+				{
+					const int H = Game.Hired();
+					const Point Post = H >= 0 ? Game.Towers[size_t(H)].Pos : Game.Door();
+					const bool bBoost = Skill >= 2;
+					const float CapSpeed = Skill == 4 ? 1.f : Skill == 2 ? .92f : .78f;
+					for (int Tick = 0; Tick < 60 * 18 && Game.Track.Open(); ++Tick)
+					{
+						const WheelInput In = SteerCourse(Game, bBoost, CapSpeed);
+						Game.Steer(In.Gas, In.Turn, In.bBoost);
+						Game.Advance(1. / 60.);
+					}
+					Game.Park();
+					// Return the hero to its defensive post before starting the next wave (like a human player clicking back).
+					if (H >= 0 && Game.Go(Post))
+					{
+						for (int Tick = 0; Tick < 60 * 6 && Game.Towers[size_t(H)].bDrives; ++Tick)
+							Game.Advance(1. / 60.);
+					}
+				}
+			}
 			const bool bSent = Game.Send();
 			assert(bSent); (void)bSent;
 			int Frames = 0;
