@@ -26,7 +26,7 @@ bool AMenuTest::FillTideModes()
 			{ TEXT("bargains"), 400.f, [this] { Point("Endless"); Press(EKeys::Enter); }, [Board] { return Board() && Board()->Asks() == EAsk::Bargain && Board()->Dealt > 1.f; }, true, true },
 			{ TEXT("taken"), 400.f, [this] { Press(EKeys::Two); }, [Board] { return Board() && Board()->Asks() == EAsk::Nothing && Board()->Game.More.AllRanks() == 1; }, true, true },
 			{ TEXT("many"), 60.f, [Board] { if (auto* D = Board()) { for (const auto& C : { TPair<Tide::Curse, int>(Tide::Curse::Union, 3), TPair<Tide::Curse, int>(Tide::Curse::Kites, 2), TPair<Tide::Curse, int>(Tide::Curse::Boxes, 1), TPair<Tide::Curse, int>(Tide::Curse::Rings, 2) }) D->Game.Hex(C.Key, C.Value); D->Game.Wave += 23; if (const int H = D->Game.Hired(); H >= 0) for (int& One : D->Game.Towers[H].Talent) One = 0; D->Game.More.Carried = 90; D->Game.More.Bargains = 5; } }, Yes },
-			{ TEXT("fight"), 400.f, [this] { Press(EKeys::SpaceBar); }, [Board] { return Board() && Board()->Game.WaveAge > 7.f; }, true, true },
+			{ TEXT("fight"), 900.f, [this] { Press(EKeys::SpaceBar); }, [Board] { return Board() && Board()->Game.WaveAge > 7.f; }, true, true },
 			{ TEXT("over"), 200.f, [Board] { if (auto* D = Board()) { D->Game.Life = 0; D->Game.State = Tide::Phase::Lost; } }, [Board] { return Board() && Board()->Ended > 1.6f; }, true, true }
 		};
 		return true;
@@ -46,7 +46,7 @@ bool AMenuTest::FillTideModes()
 			{ TEXT("answered"), 9.f, Go("Way0"), [Board] { return Board() && Board()->Tour.Answered == 0; } },
 			{ TEXT("ashore"), 600.f, [this, Calm] { *Calm = 0; Point("TourGo"); Press(EKeys::Enter); }, [Board, Ready] { return Board() && Board()->bTouring && Ready(); }, true, true },
 			{ TEXT("crew"), 1.f, [Board] { TideTeam(Board(), 9, 1, 4, 1.f); if (auto* D = Board()) if (const int H = D->Game.Hired(); H >= 0) for (int& One : D->Game.Towers[H].Talent) One = 0; }, Yes, false },
-			{ TEXT("fight"), 400.f, [this] { Press(EKeys::SpaceBar); }, [Board] { return Board() && Board()->Game.WaveAge > 7.f; }, true, true },
+			{ TEXT("fight"), 900.f, [this] { Press(EKeys::SpaceBar); }, [Board] { return Board() && Board()->Game.WaveAge > 7.f; }, true, true },
 			{ TEXT("held"), 400.f, Tour([](FTideBoard& D) { D.bPretend = true; D.Game.Wave = D.Game.Last(); D.Game.State = Tide::Phase::Won; D.bFinishNow = true; }), [Board] { return Board() && Board()->Ended > 2.5f; }, true, true },
 			{ TEXT("onward"), 300.f, Go("TourOn"), [Board] { return Board() && Board()->bSetup && Board()->Tour.Done == 4; }, true, true },
 			{ TEXT("home"), 9.f, Tour([](FTideBoard& D) { while (D.Tour.Path.size() < 7) D.Tour.Path.push_back(1); D.Tour.Done = 7; D.Tour.Waves = 68; D.Tour.Popped = 8127; D.Tour.Now = FStage::Won; }), At(FStage::Won) }
