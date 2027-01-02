@@ -136,11 +136,11 @@ namespace Tide
 			},
 			{
 				{ "Borrowed notes", "lucky", "Every fifth shot adds a trick borrowed from another hero." },
-				{ "Read the manual", "shop-guidebook", "Ramming teaches Kevin faster and shakes off hitchhikers." }
+				{ "Read the manual", "race-map", "Ramming teaches Kevin faster and shakes off hitchhikers." }
 			},
 			{
 				{ "Temp cover", "faster-firing", "Using either trick shaves a quarter off the other's wait." },
-				{ "Promoted!", "trophy", "Copies a fresh hero after every wave and trims both waits." }
+				{ "Promoted!", "crown", "Copies a fresh hero after every wave and trims both waits." }
 			}
 		}
 	};
