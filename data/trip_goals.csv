@@ -180,3 +180,35 @@ CarCollector,No parking left,FullCars,Total,8,Money,3000,SmallFleet,False,False,
 OldFriends,Old friends,FullDrivers,Total,1,Feature,Passenger,None,False,False,Bring a driver to step 7
 FullBus,Full bus,FullDrivers,Total,3,Feature,Carpool,OldFriends,False,False,Bring three drivers to step 7
 OddHabits,Odd habits,CarRules,Total,4,Money,600,None,False,False,Bring four cars to step 5
+SecretCoast,Buoy ringer,SecretCoast,Total,1,Card,BuoyBell,None,True,False,Solve the secret of Sunburn Beach
+SecretMoon,Goose herder,SecretMoon,Total,1,Card,MoonCheese,None,True,False,Solve the secret of Cheddar Moon
+SecretRedwater,Dry sailor,SecretRedwater,Total,1,Card,CanyonCompass,None,True,False,Solve the secret of Redwater Canyon
+SecretDam,Duck parade,SecretDam,Total,1,Card,SluiceRush,None,True,False,Solve the secret of the Spillway
+SecretShip,Captain's tour,SecretShip,Total,1,Look,DeckCaptain,None,True,False,Solve the secret of All Aboard
+SecretCorn,Circle maker,SecretCorn,Total,1,Card,ButterCharm,None,True,False,Solve the secret of Popcorn County
+SecretAirport,Valid ticket,SecretAirport,Total,1,Look,RunwayLights,None,True,False,Solve the secret of Last Call
+SecretSki,Clean gates,SecretSki,Total,1,Card,BlackDiamond,None,True,False,Solve the secret of Powder Pass
+SecretsTwo,First hunch,Secrets,Total,2,Card,SecretMap,None,False,False,Solve secrets in 2 different lands
+SecretsFour,Road detective,Secrets,Total,4,Look,BrassCompass,None,False,False,Solve secrets in 4 different lands
+SecretsSix,Off the map,Secrets,Total,6,Card,TouristTrap,None,False,False,Solve secrets in 6 different lands
+SecretsAll,Knows every trick,Secrets,Total,8,Look,GrandExplorer,None,False,False,Solve the secret in all 8 lands
+CurioPicnicBox,Scenic lunch,Sights,Total,10,Card,PicnicBox,None,False,False,Stop at 10 roadside sights
+CurioDashCam,Caught on tape,Shaves,Total,40000,Card,DashCam,None,False,False,"Race closely past 40,000 surfers"
+CurioBowlingBall,Spare lane,Rammed,Total,12000,Card,BowlingBall,None,False,False,"Ram 12,000 surfers"
+CurioLostSock,Missing pair,Chests,Total,90,Card,LostSock,None,False,False,Open 90 chests
+CurioBeachUmbrella,Shade from above,AirSeconds,Total,600,Card,BeachUmbrella,None,False,False,Spend 10 minutes in the air
+CurioRubberChicken,Comedy timing,Damage,Total,6000,Card,RubberChicken,None,False,False,"Take 6,000 damage and keep driving"
+CurioThermosFlask,Sideways coffee,DriftSeconds,Total,420,Card,ThermosFlask,None,False,False,Drift for 7 minutes in total
+CurioKazoo,Noisy passenger,Stars,Total,80000,Card,Kazoo,None,False,False,"Pick up 80,000 stars"
+CurioBeachTowel,Wet slap,BoostRammed,Total,6000,Card,BeachTowel,None,False,False,"Ram 6,000 surfers while boosting"
+CurioSpareBattery,Jump start,TopSpeedSeconds,Total,2400,Card,SpareBattery,None,False,False,Drive at top speed for 40 minutes in total
+CurioPlasticFlamingo,Yard ornament,Doughnuts,Total,20,Card,PlasticFlamingo,None,False,False,Drive 20 full circles
+CurioDiscoKeychain,Pocket mirror ball,Level,Trip,34,Card,DiscoKeychain,None,False,False,Reach level 34
+CurioRustyAnchor,Drop the hook,Flips,Total,140,Card,RustyAnchor,None,False,False,Land 140 flips
+CurioMarshmallow,Campfire snacks,Kills,Total,150000,Card,CampfireMarshmallow,None,False,False,"Beat 150,000 surfers"
+CurioSqueakyHorn,Honk if you ram,Rammed,Total,25000,Card,SqueakyHorn,None,False,False,"Ram 25,000 surfers"
+CurioPaperAirplane,Folded wings,BestAir,Trip,5,Card,PaperAirplane,None,False,False,Stay in the air for 5 seconds
+CurioCrystalBall,Roadside fortune,Zones,Trip,6,Card,CrystalBall,None,False,False,See 6 lands in one trip
+CurioPinata,Party smash,Bosses,Total,16,Card,Pinata,None,False,False,Beat 16 bosses
+CurioMagnetBell,Dinner bell,Stars,Total,200000,Card,MagnetBell,None,False,False,"Pick up 200,000 stars"
+CurioNitroSticker,Painted faster,TopSpeedSeconds,Total,6000,Card,NitroSticker,None,False,False,Drive at top speed for 100 minutes in total
