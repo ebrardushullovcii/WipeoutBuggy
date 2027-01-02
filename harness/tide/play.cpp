@@ -1005,7 +1005,7 @@ namespace
 	{
 		Match Game;
 		Game.Tune = Tune;
-		Game.Begin(Map, Difficulty, 0, Seed);
+		Game.Begin(Map, Difficulty);
 		Player P{ Game, Skill, std::mt19937(Seed), Seed };
 		P.Cap = Cap; P.Same = Same; P.Row = Row; P.Do = Do;
 		if (Do.bGnome) for (const float Off : { 90.f, -90.f, 120.f, -120.f }) for (float S = Game.Road.Length*.6f; S > 200 && Game.Gnome.Is != Angler::Sitting; S -= 20) Game.Seat(Game.Road.At(S) + Game.Road.Side(S)*Off);
