@@ -225,7 +225,7 @@ namespace Tide
 	{
 		constexpr float Most = 62, Edge = 34;
 		Queue.clear();
-		for (Unit& U : Pack) if (U.Health > 0) Queue.push_back(&U);
+		for (Unit& U : Pack) if (U.Health > 0 && !U.Is(Stays)) Queue.push_back(&U);
 		std::sort(Queue.begin(), Queue.end(), [](const Unit* A, const Unit* B)
 		{
 			return A->Way != B->Way ? A->Way < B->Way : A->Along != B->Along ? A->Along < B->Along : A < B;
@@ -241,7 +241,7 @@ namespace Tide
 				if (D >= Room) continue;
 				const float Push = std::min(70.f, (Room-D)*5) * Dt;
 				const float X = D < 1 ? .8f : A/D, Y = D < 1 ? (J%2 ? .6f : -.6f) : L/D;
-				if (!Back.Boss()) { Back.Along = std::max(0.f, Back.Along - X*Push); Back.Lane = std::clamp(Back.Lane - Y*Push, -Edge, Edge); }
+				if (!Back.Boss()) { Back.Along = std::max(0.f, Back.Along - X*Push*Back.Mood()); Back.Lane = std::clamp(Back.Lane - Y*Push, -Edge, Edge); }
 				if (!Front.Boss()) { Front.Along += X*Push; Front.Lane = std::clamp(Front.Lane + Y*Push, -Edge, Edge); }
 			}
 	}
