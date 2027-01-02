@@ -85,14 +85,14 @@ namespace Tide
 			for (int I = 0; I < W*H; ++I) Solid[size_t(I)] = Dry(Mid(I));
 			Known = std::move(Here);
 		}
-		const auto Search = [&](int GridCell, bool bDiagMid, auto&& OpenCell, auto&& Passable, float& OutLeft, bool& OutSnapped) -> std::vector<Point>
+		const auto Search = [&](int GridCell, bool bDiagMid, auto&& OpenCell, auto&& Passable, float& OutLeft, float& OutSnapDist) -> std::vector<Point>
 		{
 			const int GW = 1920 / GridCell, GH = 1080 / GridCell;
 			const auto MidAt = [GridCell, GW](int I) { return Point{ (I%GW+.5f)*float(GridCell), (I/GW+.5f)*float(GridCell) }; };
 			std::vector<char> Open(size_t(GW*GH));
 			int First = -1; float Close = 1e9f;
 			for (int I = 0; I < GW*GH; ++I) if ((Open[size_t(I)] = OpenCell(I, MidAt(I)))) if (const float D = Distance(MidAt(I),From); D < Close) { Close = D; First = I; }
-			if (First < 0) { OutLeft = 1e9f; OutSnapped = true; return {}; }
+			if (First < 0) { OutLeft = 1e9f; OutSnapDist = 1e9f; return {}; }
 			const auto Sees = [&](Point A, Point B) { const int N = std::max(1,int(Distance(A,B)/8)); for (int K = 1; K <= N; ++K) if (!Passable(A + (B-A)*(float(K)/N))) return false; return true; };
 			const auto CanSeed = [&](Point B) { const int N = std::max(2,int(Distance(From,B)/4)); for (int K = 1; K <= N; ++K) if (!Passable(From + (B-From)*(float(K)/N))) return false; return true; };
 			std::vector<float> Cost(size_t(GW*GH),1e9f);
@@ -100,7 +100,7 @@ namespace Tide
 			const auto HEst = [GridCell, To](Point P) { return Distance(P,To) / float(GridCell) * .99f; };
 			std::vector<std::pair<float,int>> Heap;
 			int Last = -1; float Left = 1e9f;
-			const float SeedRange = float(GridCell) * 1.5f;
+			const float SeedRange = float(GridCell) * 2.f;
 			const int SX = int(std::floor(From.X / float(GridCell))), SY = int(std::floor(From.Y / float(GridCell)));
 			for (int Y = std::max(0, SY - 2); Y <= std::min(GH - 1, SY + 2); ++Y)
 				for (int X = std::max(0, SX - 2); X <= std::min(GW - 1, SX + 2); ++X)
@@ -117,8 +117,8 @@ namespace Tide
 						if (const float ToD = Distance(M,To); ToD < Left) { Left = ToD; Last = I; }
 					}
 				}
-			OutSnapped = Heap.empty();
-			if (OutSnapped)
+			OutSnapDist = Heap.empty() ? Close : 0.f;
+			if (Heap.empty())
 			{
 				Cost[size_t(First)] = 0;
 				Heap.push_back({ HEst(MidAt(First)), First });
@@ -157,10 +157,9 @@ namespace Tide
 			}
 			return Way;
 		};
-		float BestLeft = 1e9f;
-		bool bSnapped = false;
-		std::vector<Point> Way = Search(Cell, false, [&](int I, Point M) { return Solid[size_t(I)] && Past(M); }, Free, BestLeft, bSnapped);
-		if (bSnapped || Way.empty() || (Distance(Way.back(), To) > DriveWide + 12.f && (Rolls(To) || Distance(Way.back(), From) < 40.f)))
+		float BestLeft = 1e9f, SnapDist = 0.f;
+		std::vector<Point> Way = Search(Cell, false, [&](int I, Point M) { return Solid[size_t(I)] && Past(M); }, Free, BestLeft, SnapDist);
+		if (SnapDist > DriveWide || Way.empty() || (Distance(Way.back(), To) > DriveWide + 12.f && (Rolls(To) || Distance(Way.back(), From) < 40.f)))
 		{
 			// Manual Steer() uses Rolls() clearance and continuous steps, which can enter gaps narrower than Cell=20;
 			// fall back to Rolls() on a cached Cell=10 grid so a car in a narrow corridor can always route back out.
@@ -192,10 +191,9 @@ namespace Tide
 				for (const Pool& X : Islands[Map].Stands) if (Distance(P,X.At) < X.Radius+4) return false;
 				return !bWet || (this->From(P) <= 30 && Inland(Map,P) >= -120);
 			};
-			float AltLeft = 1e9f;
-			bool bAltSnapped = false;
-			std::vector<Point> Alt = Search(Fine, true, [&](int I, Point M) { return Solid10[size_t(I)] && Clears(M); }, CanSqueeze, AltLeft, bAltSnapped);
-			if (!Alt.empty() && ((bSnapped && !bAltSnapped) || Way.empty() || Distance(Alt.back(), To) < Distance(Way.back(), To))) return Alt;
+			float AltLeft = 1e9f, AltSnap = 0.f;
+			std::vector<Point> Alt = Search(Fine, true, [&](int I, Point M) { return Solid10[size_t(I)] && Clears(M); }, CanSqueeze, AltLeft, AltSnap);
+			if (!Alt.empty() && ((SnapDist > DriveWide && AltSnap == 0.f && Rolls(From)) || Way.empty() || Distance(Alt.back(), To) < Distance(Way.back(), To))) return Alt;
 		}
 		return Way;
 	}
