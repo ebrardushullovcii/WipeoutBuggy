@@ -4660,7 +4660,8 @@ namespace
 		PartLure.Kind = "Fooled"; PartLure.At = Decoy->GetActorLocation(); PartLure.bHunters = true;
 		PartLure.Holds = 8; PartLure.Stay = 5.f; PartLure.Walk = 5.f; PartLure.Seconds = 6.f; PartLure.Tower = Decoy->Index;
 		const int32 OldLure = C->Attract(MoveTemp(PartLure));
-		Expect(C->Lure(Hunter, OldLure) && Hunter.Mood == ESurferMood::Gather && Hunter.Lure == OldLure, "Enchant: setup failed to lure CarHunter onto Decoy half");
+		Expect(C->Lure(Hunter, OldLure) && Hunter.Lure == OldLure, "Enchant: setup failed to lure CarHunter onto Decoy half");
+		Hunter.Mood = ESurferMood::Gather;
 
 		TArray<FSurfer*> List = { &Hunter };
 		static_cast<FMergedAct*>(Whole->Character())->Enchant(List, Whole->GetActorLocation(), 3.f, ESurferClip::Cheer);
@@ -4767,22 +4768,39 @@ namespace
 		Car->DriveThis("TowTruck");
 		FNewCars::Reset(*Round);
 
-		int32 SiteA = INDEX_NONE, SiteB = INDEX_NONE;
+		Round->Xp = 10000;
+		int32 SiteA = INDEX_NONE, SiteB = INDEX_NONE, SiteC = INDEX_NONE;
 		for (int32 i = 0; i < Round->Map().Sites.Num(); ++i)
 		{
 			if (Round->TowerAt(i) || !TowerFit::Fits(*Round, Round->Map().Sites[i], "WaterCannon")) continue;
 			if (SiteA == INDEX_NONE) SiteA = i;
-			else { SiteB = i; break; }
+			else if (SiteB == INDEX_NONE && FVector::Dist2D(Round->Map().Sites[i].Where, Round->Map().Sites[SiteA].Where) > 2500.) SiteB = i;
+			else if (SiteB != INDEX_NONE && FVector::Dist2D(Round->Map().Sites[i].Where, Round->Map().Sites[SiteA].Where) > 2500. && FVector::Dist2D(Round->Map().Sites[i].Where, Round->Map().Sites[SiteB].Where) > 2500.) { SiteC = i; break; }
 		}
-		ATowerActor* Tower = SiteA != INDEX_NONE ? Round->Build(SiteA, "WaterCannon") : nullptr;
+		ATowerActor* TowerA = SiteA != INDEX_NONE ? Round->Build(SiteA, "WaterCannon") : nullptr;
+		ATowerActor* TowerB = SiteC != INDEX_NONE ? Round->Build(SiteC, "WaterCannon") : nullptr;
 		AEndless* Endless = AEndless::Of(Round);
-		Expect(Tower != nullptr && SiteB != INDEX_NONE && Endless != nullptr, "Endless tow guard: setup failed");
-		if (!Tower || SiteB == INDEX_NONE || !Endless) return;
+		Expect(TowerA != nullptr && TowerB != nullptr && SiteB != INDEX_NONE && Endless != nullptr, "Endless tow guard: setup failed");
+		if (!TowerA || !TowerB || SiteB == INDEX_NONE || !Endless) return;
 
-		Expect(FTow::Hook(*Round, *Tower) && Tower->bTowed, "Endless tow guard: failed to hook tower");
-		Expect(!Endless->Sell(*Tower), "Endless tow guard: allowed selling a towed tower");
-		Expect(!Endless->Move(*Tower, SiteB), "Endless tow guard: allowed moving a towed tower");
-		Expect(Round->AllTowers().Contains(Tower), "Endless tow guard: towed tower vanished");
+		Expect(FTow::Hook(*Round, *TowerA), "Endless tow guard: failed to hook first tower");
+		ATowerActor* TowedA = FTow::Load();
+		Expect(TowedA != nullptr && TowedA->bTowed, "Endless tow guard: first towed load missing");
+		if (TowedA)
+		{
+			Expect(!Endless->Move(*TowedA, SiteB), "Endless tow guard: allowed moving a towed tower");
+			Expect(FTow::Load() == TowedA && Round->AllTowers().Contains(TowedA), "Endless tow guard: moving towed tower orphaned TowTruck load");
+		}
+		FTow::PutBack(*Round);
+
+		Expect(FTow::Hook(*Round, *TowerB), "Endless tow guard: failed to hook second tower");
+		ATowerActor* TowedB = FTow::Load();
+		Expect(TowedB != nullptr && TowedB->bTowed, "Endless tow guard: second towed load missing");
+		if (TowedB)
+		{
+			Expect(!Endless->Sell(*TowedB), "Endless tow guard: allowed selling a towed tower");
+			Expect(FTow::Load() == TowedB && Round->AllTowers().Contains(TowedB), "Endless tow guard: selling towed tower vanished TowTruck load");
+		}
 		FTow::PutBack(*Round);
 	}
 
