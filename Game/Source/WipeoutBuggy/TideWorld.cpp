@@ -113,6 +113,25 @@ struct FTideSight : FTideEye
 	{
 		using namespace Sign;
 		const Tide::Match& G = B.Game;
+		// The only places to build on: a ring with a plus, and a second ring runs outwards while a tower waits for its place.
+		const float Glow = FTideBoard::PadGlow * .01f;
+		if (Glow > 0) for (const Tide::Point A : G.More.Pads) if (B.PadFree(A))
+		{
+			const bool bHeld = B.Tool >= 0;
+			const float T = FGameSettings::Live.bCalm ? .5f : float(FMath::Fmod(World.GetWorld()->GetTimeSeconds() * (bHeld ? 1.3 : .8), 1.));
+			const float Beat = .5f - .5f * FMath::Cos(T * UE_TWO_PI);
+			const auto Round = [&](float R) { TArray<FVector2f> Line; for (int I = 0; I <= 40; ++I) { const float W = I * UE_PI / 20; Line.Add(Spot({ A.X + FMath::Cos(W) * R, A.Y + FMath::Sin(W) * R }, 40)); } return Line; };
+			const auto Plus = [&](const FLinearColor& Color, float Long, float Thick)
+			{
+				P.Line(TArray<FVector2f>{ Spot({ A.X - Long, A.Y }, 40), Spot({ A.X + Long, A.Y }, 40) }, Color, Thick);
+				P.Line(TArray<FVector2f>{ Spot({ A.X, A.Y - Long }, 40), Spot({ A.X, A.Y + Long }, 40) }, Color, Thick);
+			};
+			const TArray<FVector2f> Rim = Round(44 + 5 * Beat);
+			const FLinearColor Bright = FMath::Lerp(Mustard, Cream, bHeld ? .35f + .65f * Beat : .5f * Beat);
+			P.Line(Rim, Ink.CopyWithNewOpacity(.9f * Glow), bHeld ? 17 : 14); P.Line(Rim, Bright.CopyWithNewOpacity(Glow), bHeld ? 10 : 7);
+			Plus(Ink.CopyWithNewOpacity(.9f * Glow), 22, 16); Plus(Bright.CopyWithNewOpacity(Glow), 18, 8);
+			if (bHeld && !FGameSettings::Live.bCalm) P.Line(Round(52 + 46 * T), Mustard.CopyWithNewOpacity((1 - T) * Glow), 6);
+		}
 		// How far it reaches, laid over hills and cliffs.
 		const Tide::Point C = B.Aimed();
 		const bool bHold = B.Tool >= 0 && C.X >= 64 && C.X < 1430 && C.Y > 116 && C.Y < 969;
@@ -645,11 +664,8 @@ void ATideWorld::Rings(const FTideBoard& B)
 	// The only places to build on.
 	if (!B.bSetup && !G.Finished()) for (const Tide::Point A : G.More.Pads)
 	{
-		// They shine, because they have to stand out from the special squares and the stones.
-		const bool bFree = G.Ground(A) == Tide::Site::Clear;
-		const float Beat = bFree && !FGameSettings::Live.bCalm ? .5f + .5f * FMath::Sin(GetWorld()->GetTimeSeconds() * 3.f) : 0.f;
-		Want.Add({ A, 52 + 5 * Beat, FLinearColor(.02f, .9f, .8f), bFree ? .95f : .25f });
-		if (bFree) Want.Add({ A, 34, FLinearColor(1, .97f, .85f), .95f });
+		// The bright ring around it is drawn in Over, where no light of the day dims it.
+		if (B.PadFree(A)) Want.Add({ A, 44, FLinearColor(1, .62f, .04f), B.Tool >= 0 ? .85f : .5f });
 	}
 	if (bRings && !B.bSetup && !G.Finished())
 	{

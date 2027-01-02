@@ -946,6 +946,9 @@ namespace
 			B.Back(M); Want(B.bSetup && B.View == FTideBoard::EView::Puzzles, "puzzles: back to the list");
 		}
 		FTideBoard::bAll = false;
+		Want(B.FreshPuzzle() == 1 && B.Puzzling == 1, "puzzles: after a solved one the list stands at the first that isn't");
+		B.Puzzling = 30; B.View = FTideBoard::EView::Islands;
+		Want(Tap(B, M, P, "Puzzles") && B.Puzzling == 1, "puzzles: and so it does when the page opens");
 		Want(B.Kept == Usually, "puzzles: the usual game that waits is left alone");
 		const int Had = B.PuzzlesWon();
 		FTideBoard R; Want(R.PuzzlesWon() == Had && Had > 5, "puzzles: the stars come back from the disk");

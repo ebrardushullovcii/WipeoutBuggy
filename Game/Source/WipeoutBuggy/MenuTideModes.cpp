@@ -82,6 +82,10 @@ bool AMenuTest::FillTideModes()
 			{ TEXT("doors"), 1.f, [Board] { if (auto* D = Board()) D->bAll = true; }, Yes, false }, // whoever has never played sees only the islands
 			{ TEXT("list"), 25.f, Go("Puzzles"), [Board] { return Board() && Board()->View == FTideBoard::EView::Puzzles; } },
 			{ TEXT("one"), 600.f, [this, Board, Calm] { *Calm = 0; if (auto* D = Board()) { D->bAll = true; D->StartPuzzle(*Menu, 17); } }, [Board, Ready] { return Board() && Board()->Riddle == 17 && Ready(); }, true, true },
+			{ TEXT("picked"), 4.f, [Board] { if (auto* D = Board()) D->Tool = Tide::Ramp; }, Yes },
+			{ TEXT("sand"), 600.f, [this, Board, Calm] { *Calm = 0; if (auto* D = Board()) D->StartPuzzle(*Menu, 8); }, [Board, Ready] { return Board() && Board()->Riddle == 8 && Ready(); }, true, true },
+			{ TEXT("snow"), 600.f, [this, Board, Calm] { *Calm = 0; if (auto* D = Board()) D->StartPuzzle(*Menu, 13); }, [Board, Ready] { return Board() && Board()->Riddle == 13 && Ready(); }, true, true },
+			{ TEXT("back"), 600.f, [this, Board, Calm] { *Calm = 0; if (auto* D = Board()) D->StartPuzzle(*Menu, 17); }, [Board, Ready] { return Board() && Board()->Riddle == 17 && Ready(); }, false, true },
 			{ TEXT("built"), 200.f, [Board] { if (auto* D = Board()) { D->Tried = Tide::Puzzles[17].Best; D->PlanPuzzle(); D->bHint = true; } }, [Board, Ready] { return Board() && Board()->Game.Built() > 0 && Ready(); }, true, true },
 			{ TEXT("runs"), 900.f, [this] { Press(EKeys::SpaceBar); }, [Board] { return Board() && Board()->Game.WaveAge > 6.f; }, true, true },
 			{ TEXT("solved"), 400.f, [Board]
