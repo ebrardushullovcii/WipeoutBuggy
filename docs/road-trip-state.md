@@ -89,4 +89,4 @@ A boss's health follows what the car does to him. Hits for a share of his health
 
 ## How to check it
 
-`harness/build/play tripkeys ..` tests keys, cards, screens and hits. `play trips .. <random|player|good> <how many> <seconds>` plays whole trips, the last word is seconds of a trip. Rounds and races have to give exactly the same numbers as without the mode.
+`harness/build/play tripkeys ..` tests keys, cards, screens and hits. `play trips .. <random|player|good> <how many> <seconds>` plays whole trips, the last word is seconds of a trip. Rounds and races have to give exactly the same numbers as without the mode. `harness/trip_count.py` counts wins for any driver, level, route and car.
