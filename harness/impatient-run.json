@@ -1,37 +1,37 @@
 {
-  "wave": 4,
+  "wave": 5,
   "target_ref": "fix/eyes",
-  "note": "Wave 4 on fix/eyes (rounds + menus + races + towers merged): all 8 defense maps, 14 race tracks, 16 cars, bosses/finales, multi-world quit/continue sessions, and live F1/settings chaos.",
+  "note": "Wave 5 on complete fix/eyes (e6c871150: all 4 hunter areas + fix/long-evening 694729fb3): 2,000+ rounds & races across all 8 defense maps, 14 race tracks, 16 cars, bosses/finales, quit/continue sessions, and live F1/settings chaos.",
   "shards": [
     {
       "id": "def-1-4-vanilla",
       "name": "Defense maps 1-4 (Coast, Redwater, Dam, Ship) vanilla",
-      "args": "--maps Coast,Redwater,Dam,Ship --difficulties Easy,Medium,Hard --modes normal,endless,own_waves --habit auto --rounds 4 --seed 31001 --minutes 20 --seconds 1500 --real-seconds 75 --auto-shrink 6"
+      "args": "--maps Coast,Redwater,Dam,Ship --difficulties Easy,Medium,Hard --modes normal,endless,own_waves --habit auto --rounds 4 --seed 41001 --minutes 20 --seconds 1500 --real-seconds 75 --auto-shrink 6"
     },
     {
       "id": "def-5-8-vanilla",
       "name": "Defense maps 5-8 (Corn, Airport, Ski, Moon) vanilla",
-      "args": "--maps Corn,Airport,Ski,Moon --difficulties Easy,Medium,Hard --modes normal,endless,own_waves --habit auto --rounds 4 --seed 32001 --minutes 20 --seconds 1500 --real-seconds 75 --auto-shrink 6"
+      "args": "--maps Corn,Airport,Ski,Moon --difficulties Easy,Medium,Hard --modes normal,endless,own_waves --habit auto --rounds 4 --seed 42001 --minutes 20 --seconds 1500 --real-seconds 75 --auto-shrink 6"
     },
     {
       "id": "boss-finale-vanilla",
       "name": "All 8 maps late waves, bosses & finales (from wave 27) vanilla",
-      "args": "--maps Coast,Redwater,Dam,Ship,Corn,Airport,Ski,Moon --difficulties Easy,Medium,Hard --modes normal --from-wave 27 --start-xp 12000 --habit auto --rounds 4 --seed 33001 --minutes 20 --seconds 1200 --real-seconds 75 --auto-shrink 6"
+      "args": "--maps Coast,Redwater,Dam,Ship,Corn,Airport,Ski,Moon --difficulties Easy,Medium,Hard --modes normal --from-wave 27 --start-xp 12000 --habit auto --rounds 4 --seed 43001 --minutes 20 --seconds 1200 --real-seconds 75 --auto-shrink 6"
     },
     {
       "id": "races-all14-vanilla",
       "name": "All 14 race tracks (normal + long) vanilla",
-      "args": "--races --habit auto --rounds 8 --seed 34001 --minutes 20 --seconds 480 --real-seconds 60 --auto-shrink 6"
+      "args": "--races --habit auto --rounds 8 --seed 44001 --minutes 20 --seconds 480 --real-seconds 60 --auto-shrink 6"
     },
     {
       "id": "sessions-vanilla",
       "name": "Multi-map & race quit/continue + leak sessions (vanilla)",
-      "args": "--session --segments 12 --segment-seconds 130 --habit auto --rounds 4 --seed 35001 --minutes 20 --real-seconds 160 --auto-shrink 4"
+      "args": "--session --segments 12 --segment-seconds 130 --habit auto --rounds 4 --seed 45001 --minutes 20 --real-seconds 160 --auto-shrink 4"
     },
     {
       "id": "f1-settings-chaos",
       "name": "Live F1 + Settings chaos (all 8 maps & 14 races)",
-      "args": "--include-races --allow-f1 --difficulties Easy,Medium,Hard --modes normal,endless --habit auto --rounds 2 --seed 36001 --minutes 20 --seconds 1200 --real-seconds 65 --auto-shrink 6"
+      "args": "--include-races --allow-f1 --difficulties Easy,Medium,Hard --modes normal,endless --habit auto --rounds 2 --seed 46001 --minutes 20 --seconds 1200 --real-seconds 65 --auto-shrink 6"
     }
   ]
 }

@@ -43,6 +43,7 @@
 #include "RaceRival.h"
 #include "RaceTrack.h"
 #include "RoundClock.h"
+#include "SafeFile.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundSave.h"
@@ -1097,9 +1098,9 @@ namespace
 		void VerifyProfileFileReadable(const char* Context)
 		{
 			if (!Profile) return;
-			if (!Profile->Notice.IsEmpty())
+			if (!Profile->Notice.IsEmpty() && !FSafeFile::bPretendFull.load())
 				Fail("profile_notice", std::string(Context) + ": Profile reported notice: " + ToUtf8(*Profile->Notice));
-			if (Profile->bUnsaved)
+			if (Profile->bUnsaved && !FSafeFile::bPretendFull.load())
 				Fail("profile_unsaved", std::string(Context) + ": Profile->bUnsaved is true");
 			if (!ProfileDir.empty())
 			{
@@ -1417,7 +1418,7 @@ namespace
 					{
 						RS.Keep(*Game, *Profile);
 						RS.Finish();
-						if (RS.bUnsaved)
+						if (RS.bUnsaved && !FSafeFile::bPretendFull.load())
 							Fail("round_save_failed", "FRoundSave::Keep failed (bUnsaved=true)");
 						if (!ProfileDir.empty())
 						{
@@ -1547,7 +1548,7 @@ namespace
 				if (!Key.IsNone() && FStage::World)
 				{
 					FGameSettings::Get().Set(Key, Val, FStage::World, true);
-					if (FGameSettings::Get().bUnsaved)
+					if (FGameSettings::Get().bUnsaved && !FSafeFile::bPretendFull.load())
 						Fail("settings_save_failed", "FGameSettings::Set left bUnsaved=true for key " + ToUtf8(*Key.ToString()));
 					if (!ProfileDir.empty())
 					{
