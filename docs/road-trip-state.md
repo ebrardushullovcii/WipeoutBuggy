@@ -29,12 +29,27 @@ On this branch the mode is in the menu for everybody (`Ready` in `data/modes.csv
 - **The Dance floor** did 43 to 63% of all damage in 8 of 12 cars. It hits the crowd for 45% of that now, and the strongest weapon is a different one in most cars.
 - **First weapons.** In six-minute drives with each one on the same Buggy, those that hit one at a time or rarely fell behind: Seagull swarm beat 309 surfers in the first minute, the Squirt gun 510. Slow first weapons fire faster until level 5 now, a gull's bite also hits those beside it (482), and Ghost cars hit the crowd 2.5 times as hard. Over 8 trips each on medium without the shop, the Popcorn harvester won 6, the Dragster 6, the Flying saucer 7 and the Lost luggage 3. `TRIP_WEAPON=Name TRIP_RANK=1` in front of `play builds` picks the first weapon and its level.
 - **What there is to do between trips** is in [road-trip-garage.md](road-trip-garage.md). A new player starts with 33 of the cards and earns the rest with over 230 challenges. The garage has three parts: Drive, Grow and Collect. There is a shop with 48 things, a ladder for every car and driver, 40 dares with a trophy each, extra luggage for more pay and an album. A board at the end of each trip shows everything it opened. Of the 40 dares an average robot wins 31 at least half of the time in four tries. Two more are won every time by one who turns circles or drifts. The rest are meant to be hard or need somebody who goes looking (`harness/dare_count.py`).
-- **Between trips, before that.** `data/trip_awards.csv` adds a goal for every route on every level, every car, every set and every super weapon, 130 with the others. Carrying six of a set wins its badge, and every trip can start with one card of that set. The garage shows the next three goals. `play builds .. career 4 10` drives four players who start from nothing and take every new route. They won 21 of 32 trips, and after eight trips 64 to 85 goals and much of the shop were left.
+- **Between trips, before that.** `data/trip_awards.csv` adds a goal for every route on every level, every car, every set and every super weapon, 130 with the others. Carrying six of a set wins its badge, and every trip can start with one card of that set. The garage shows the next three goals. `play builds .. career 4 10` drives four players who start from nothing and take every new route. The newest count is under "How hard it is".
 - **Effects near the car** are calmer within 6 metres of it. In Unreal pictures from minute 13 the car stays easy to see.
 
 `play builds .. weigh 2` weighs every weapon alone, against a boss and in the crowd. `play builds .. all 2 1320` drives whole trips with different plans.
 
 ## How hard it is
+
+**Newest count, 2 January,** with the small pool at the start, the ladders, the dares and tougher levels. Eight players from nothing, 193 trips in total: two beginners, two average drivers who take any card, two average ones who choose, and two good ones. They took every new route first, drove a dare about every fourth trip and went to easy after three wrecks in a row.
+
+| Trips | Won on medium | Nothing new to try |
+|---|---|---|
+| 1 to 5 | 13 of 32 | 2 of 40 |
+| 6 to 12 | 4 of 20 | 3 of 56 |
+| 13 to 25 | 33 of 61 | 7 of 97 or so |
+
+- **Why the levels got tougher.** With a small pool a car is full and its weapons learn their tricks sooner, so 26 of 32 first trips on medium were won. Hard and wipeout went up with medium.
+- **Hard and wipeout with the shop** are only roughly known: 5 of 6 on hard and 1 of 5 on wipeout, with medium a little harder than now.
+- **Easy** was still lost 25 of 35 times by those who had just wrecked three times. With much softer numbers all of 11 were won, and it sits between the two now. That last step isn't counted yet.
+- **The shop lasts.** The best earner had made about 27,000 gas money after 25 trips, and everything for all cars costs about 86,000, plus 12,000 for each car.
+
+`play builds .. career 8 25` does this again. What follows was counted before.
 
 Test drives without anything from the shop. The coast road on all three levels is in [road-trip-enemies.md](road-trip-enemies.md): an average driver wins about half of the trips on medium, all on easy and two of 16 on hard. The other routes on medium, 16 trips each:
 
