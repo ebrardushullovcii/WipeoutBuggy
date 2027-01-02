@@ -896,7 +896,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 			}
 		}
 		Warn(M,P,X); ShowRing(P,X);
-		if (bLow) JobHud(M,P);
+		if (bLow) { JobHud(M,P); BagHud(M,P); }
 		if (!bLow) Panel(M,P,X);
 		if (Game.Valid(Selected)) { ++P.Layer; Compare(M,P,bLow ? Rim : 1066,bLow ? M.W : X+1478); }
 		return;

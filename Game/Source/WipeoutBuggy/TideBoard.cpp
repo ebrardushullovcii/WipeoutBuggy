@@ -79,6 +79,7 @@ FTideBoard::FTideBoard()
 	if (double Had = 0; Data->TryGetNumberField(TEXT("Shop"),Had)) Shop = (unsigned long long)(FMath::Max(Had,0.)) & Tide::Everything;
 	Data->TryGetNumberField(TEXT("Gifted"),Gifted);
 	Data->TryGetNumberField(TEXT("Learned"),Learned);
+	for (int I = 0; I < Tide::Helpers; ++I) if (int32 Had = 0; Data->TryGetNumberField(FString::Printf(TEXT("Bag%d"),I),Had)) Bag[I] = FMath::Clamp(Had,0,Tide::MostInBag);
 	if (FString Line; Data->TryGetStringField(TEXT("Beaten"),Line)) Recall(Line);
 	if (double Had = 0; Data->TryGetNumberField(TEXT("Glued"),Had)) Glued = uint32(FMath::Clamp(Had,0.,double((1 << Tide::Merges)-1)));
 	if (double Had = 0; Data->TryGetNumberField(TEXT("Crowned"),Had)) Crowned = uint32(FMath::Clamp(Had,0.,double((1 << Tide::Kinds)-1)));
@@ -102,8 +103,10 @@ FTideBoard::FTideBoard()
 
 void FTideBoard::Save()
 {
+	Brought.Reset();
 	if (bPretend) { Newest = -1; bOpened = false; bSaved = true; return; }
 	const bool bWon = Game.State == Tide::Phase::Won;
+	FillBag(bWon && !Game.Play && Day < 0 && Best[Island][Level] == 0);
 	Newest = -1;
 	if (bWon && Day >= 0) WinDay();
 	if (Game.Play)
@@ -136,6 +139,7 @@ void FTideBoard::Write()
 	Data->SetNumberField(TEXT("Glued"),double(Glued));
 	if (Crowned) Data->SetNumberField(TEXT("Crowned"),double(Crowned));
 	if (Gifted) Data->SetNumberField(TEXT("Gifted"),Gifted);
+	for (int I = 0; I < Tide::Helpers; ++I) if (Bag[I]) Data->SetNumberField(FString::Printf(TEXT("Bag%d"),I),Bag[I]);
 	for (int I = 0; I < Tide::Maps; ++I) if (JobsDone[I]) Data->SetNumberField(ScoreKey(I,0,TEXT("jobs")),double(JobsDone[I]));
 	Data->SetNumberField(TEXT("Driver"),Driver);
 	Data->SetBoolField(TEXT("Drove"),bDrove);
@@ -164,9 +168,35 @@ void FTideBoard::Keep()
 	// And what the jobs count.
 	const Tide::Ledger& L = Game.Book;
 	Kept += FString::Printf(TEXT("|%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%u,%d"),L.Leaked,L.Most,L.Seas,L.Tallest,L.Rammed,L.Toppled,L.Crates,L.Merged,L.Richest,L.Bosses,L.Used,int(L.Clock));
+	KeepMore();
 	const TSharedRef<FJsonObject> Data = MakeShared<FJsonObject>();
 	Data->SetStringField(TEXT("Game"),Kept);
 	Shelved.Save(Data);
+}
+
+// Everything newer has a name, so that nobody counts on a place in the line: "#bag=3,0". A value may hold anything but # and |.
+void FTideBoard::Also(const TCHAR* Key, const FString& Value) { Kept += FString::Printf(TEXT("#%s=%s"),Key,*Value); }
+
+FString FTideBoard::Also(const TCHAR* Key) const
+{
+	TArray<FString> Bits;
+	Kept.ParseIntoArray(Bits,TEXT("#"));
+	const FString Head = FString(Key) + TEXT("=");
+	for (int I = 1; I < Bits.Num(); ++I) if (Bits[I].StartsWith(Head)) return Bits[I].RightChop(Head.Len());
+	return FString();
+}
+
+/** What other files want to find again in a game that waits. One line each, and its twin in ResumeMore. */
+void FTideBoard::KeepMore()
+{
+	if (Game.Helped || Game.Bags) Also(TEXT("bag"),FString::Printf(TEXT("%d,%d"),Game.Helped,Game.Bags));
+}
+
+void FTideBoard::ResumeMore()
+{
+	TArray<FString> Sand;
+	Also(TEXT("bag")).ParseIntoArray(Sand,TEXT(","));
+	if (Sand.Num() == 2) { Game.Helped = FMath::Clamp(FCString::Atoi(*Sand[0]),0,Tide::MostHelp); Game.Bags = FMath::Clamp(FCString::Atoi(*Sand[1]),0,Tide::Sandbags); }
 }
 
 void FTideBoard::Forget()
@@ -186,7 +216,8 @@ FString FTideBoard::Waiting() const
 bool FTideBoard::Resume()
 {
 	TArray<FString> Bits;
-	Kept.ParseIntoArray(Bits,TEXT("|"));
+	const int Named = Kept.Find(TEXT("#"));
+	(Named == INDEX_NONE ? Kept : Kept.Left(Named)).ParseIntoArray(Bits,TEXT("|"));
 	if (Bits.Num() < 10) return false;
 	int Which = -1;
 	for (int I = 0; I < Tide::Maps; ++I) if (Bits[0] == UTF8_TO_TCHAR(Tide::Islands[I].Name)) Which = I;
@@ -252,6 +283,7 @@ bool FTideBoard::Resume()
 		const auto L = [&Count](int I) { return FCString::Atoi(*Count[I]); };
 		Game.Book = { L(0),L(1),L(2),L(3),L(4),L(5),L(6),L(7),L(8),L(9),unsigned(FCString::Atoi64(*Count[10])),float(L(11)) };
 	}
+	ResumeMore();
 	Game.Support(); // coupons and sight of the towers that came back
 	Game.Deal(); // left while choosing
 	return true;
@@ -407,7 +439,7 @@ void FTideBoard::Begin(int Which, int Difficulty, int Rule, unsigned Luck, int C
 	Gifts = Carry >= 0 ? unsigned(Carry) : Day >= 0 ? 0u : Tide::Earned(AllStars());
 	View = EView::Islands; Ringed = 0; Newest = -1;
 	Game.Tune = Settings; Game.Tune.Gifts = Taken(); Game.Tune.Shop = Improved();
-	bUnpacked = false; bJobs = false; NewJobs = 0; JobFor = 0; ShellsBefore = ShellsEarned();
+	bUnpacked = false; bJobs = bBag = false; Brought.Reset(); NewJobs = 0; JobFor = 0; ShellsBefore = ShellsEarned();
 	Guest = Fallen = -1; Newcomer = Greeted = 0; Entering = Falling = 0;
 	Game.Begin(Which,Difficulty,Rule,Seed);
 	Hide();

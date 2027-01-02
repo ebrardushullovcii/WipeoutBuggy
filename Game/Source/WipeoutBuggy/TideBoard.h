@@ -120,6 +120,11 @@ struct FTideBoard
 	FSafeFile Shelved{ TEXT("TideGame"), FSafeFile::IsTest() };
 	FString Kept;
 	void Keep();
+	/** Everything a game that waits needs besides its first line, each with a name. Add yours to KeepMore and ResumeMore. */
+	void KeepMore();
+	void ResumeMore();
+	void Also(const TCHAR* Key, const FString& Value);
+	FString Also(const TCHAR* Key) const;
 	/** The wave that was lost, as it was before it began, and whether this game has been helped that way. Then it earns one star at most. */
 	FString Lost;
 	bool bHelped = false;
@@ -251,6 +256,15 @@ struct FTideBoard
 	unsigned long long Shop = 0;
 	int Gifted = 0, Bench = 0;
 	bool bJobs = false;
+	/** The beach bag: how many of each helper there are, whether it is open, and what the last game put in. */
+	int Bag[Tide::Helpers] = {};
+	bool bBag = false;
+	TArray<int> Brought;
+	int InBag() const { int N = 0; for (const int B : Bag) N += B; return N; }
+	/** What a finished game puts into it. First is a win that nobody had before. */
+	void FillBag(bool bFirst);
+	void BagHud(SMenuScreens& M, Sign::FPainter& P);
+	void UseHelper(SMenuScreens& M, int Which);
 	FString JobWords;
 	float JobFor = 0;
 	static inline int Benchful = 0;

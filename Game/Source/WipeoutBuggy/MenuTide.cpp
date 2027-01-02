@@ -476,6 +476,10 @@ bool AMenuTest::FillTideLegends()
 		{ TEXT("learns"), 30.f, [Board] { if (auto* D = Board()) { D->bSetup = false; D->Begin(0, 0); D->Game.Hire(1, D->Game.Door()); D->Game.Towers[D->Game.Hired()].Level = 6; } }, [Board] { return Board() && Board()->Asks() == FTideBoard::EAsk::Talent && Board()->Dealt > 1; }, true, true },
 		{ TEXT("learned"), 2.f, [this] { Press(EKeys::Two); }, [Board] { return Board() && Board()->Game.TalentChoice(0) == 1 && Board()->Game.TalentWaiting() == 1; } },
 		{ TEXT("driver"), 2.f, [this, Board] { Press(EKeys::One); Then([Board] { if (auto* D = Board()) D->Selected = D->Game.Hired(); }); }, [Board] { return Board() && Board()->Asks() == FTideBoard::EAsk::Nothing && Board()->Selected >= 0; } },
+		// The beach bag: open, a picnic out of it, and the same game again after a break.
+		{ TEXT("bag"), 2.f, [Board] { if (auto* D = Board()) { D->Selected = -1; for (int& Has : D->Bag) Has = 2; D->bBag = true; } }, [Board] { return Board() && Board()->InBag() == 12 && Board()->bBag; } },
+		{ TEXT("picnic"), 1.5f, [this] { Point("Helper0"); Press(EKeys::Enter); }, [Board] { return Board() && Board()->Bag[0] == 1 && Board()->Game.Helped == 1 && Board()->Game.Coins > 300; } },
+		{ TEXT("sand"), 1.5f, [this, Board] { if (auto* D = Board()) { D->UseHelper(*Menu, 4); D->Keep(); D->Resume(); } }, [Board] { return Board() && Board()->Game.Helped == 2 && Board()->Game.Bags == Tide::Sandbags; } },
 		{ TEXT("unknown"), 1.f, [Board] { FTideBoard::bAll = false; if (auto* D = Board()) { D->bSetup = true; D->View = FTideBoard::EView::Book; D->Chapter = 3; D->Entry = Tide::Bank; } }, Yes }
 	};
 	// -TideLate: only the drivers and their talents, without the legends.
