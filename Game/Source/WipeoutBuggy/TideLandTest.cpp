@@ -65,7 +65,7 @@ namespace TideLandTestLocal
 	static float Day = 0.f;
 	static void Sun(UWorld* World)
 	{
-		const float Hour = FMath::Lerp(ATideLand::Begins(Island), 1.f, Day);
+		const float Hour = FMath::Lerp(ATideLand::Begins(Island), ATideLand::Ends(Island), Day);
 		Land->Evening(Hour, true);
 		for (TActorIterator<ALight> It(World); It; ++It) if (It->GetClass()->GetName().Contains(TEXT("Directional")))
 		{

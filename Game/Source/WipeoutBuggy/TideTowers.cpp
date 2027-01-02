@@ -246,10 +246,15 @@ namespace Tide
 		EffectAt(Cue::Build,T.Pos,T.Pos,T.Type,.4f);
 		return true;
 	}
+	int Match::Worth(int Index) const
+	{
+		// In a puzzle nothing happened yet, so trying things out costs nothing.
+		return More.Pads.empty() ? Towers[Index].Paid * 3 / 4 : Towers[Index].Paid;
+	}
 	bool Match::Sell(int Index)
 	{
 		if (Finished() || !Valid(Index) || Rule().Pure || More.bNoSelling || More.bFixed || Towers[Index].Star >= 0) return false;
-		const int Refund = Towers[Index].Paid * 3 / 4;
+		const int Refund = Worth(Index);
 		if (Coins + Refund < 0)
 		{
 			int Left = 0;

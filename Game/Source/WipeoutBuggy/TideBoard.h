@@ -135,6 +135,8 @@ struct FTideBoard
 	/** A crowd is getting through: how many lives there were when the wave began, and the wave that was called out. While it lasts, whatever could still help flashes. */
 	int LifeWas = 0, Breached = 0;
 	static inline float BreachAt = .2f;
+	/** Only for a test: as few doors on the islands page as a new player sees. */
+	static inline bool bFew = false;
 	void Breaking();
 	bool Flashing(float Seconds) const { return Breached == Game.Wave && Breached > 0 && Game.State == Tide::Phase::Running && FMath::Fmod(Seconds,.5f) < .28f; }
 	/** The riders this player has met, one bit each, and whose card is up. */
@@ -199,6 +201,11 @@ struct FTideBoard
 	/** Stars for each, and the crew that was sent last. */
 	TArray<uint8> Solved;
 	Tide::Answer Tried;
+	/** What stood there last in each puzzle, so that leaving one loses nothing. */
+	std::map<int, Tide::Answer> Plans;
+	void KeepPlan();
+	FString PlansLine() const;
+	void RecallPlans(const FString& Line);
 	int Spare = 0, Fails = 0;
 	bool bHint = false;
 	int PuzzlesWon() const;

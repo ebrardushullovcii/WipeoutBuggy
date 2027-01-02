@@ -633,7 +633,7 @@ void ATideWorld::Pass(const FTideBoard& B, float Dt, bool bNew)
 	const float Waves = float(FMath::Max(B.Game.Last(), 2));
 	float Want = B.bSetup ? 0.f : (.5f - .5f * FMath::Cos(PI * FMath::Max(B.Game.Wave - 1, 0) / (Waves - 1.f))) * DayPart;
 #if TIDE_LAND
-	Want = FMath::Lerp(ATideLand::Begins(B.bSetup ? B.Island : B.Game.Map), 1.f, Want); // some islands begin in the evening
+	const int Where = B.bSetup ? B.Island : B.Game.Map; Want = FMath::Lerp(ATideLand::Begins(Where), ATideLand::Ends(Where), Want); // some islands begin in the evening
 #endif
 	if (!bNew && FMath::Abs(Want - Hour) < 1.e-4f) return;
 	Hour = bNew ? Want : FMath::FInterpConstantTo(Hour, Want, Dt, FMath::Max(.04f, FMath::Abs(Want - Hour) * 1.2f));
