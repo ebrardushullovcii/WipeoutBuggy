@@ -31,4 +31,8 @@ struct FModeMusic
 	static inline int32 OnlyTide = 0, OnlyTrip = 0;
 	/** How often a song goes round before the next one comes, while the car stays in one land. */
 	static inline float TripRounds = 2.f;
+	/** Tower Defense: a wave brings the next part of its song. Otherwise every wave starts at the beginning. */
+	static inline bool bGoesOn = true;
+	/** A song has six parts of twelve seconds. Where it goes on when it stopped after this many: with the next part, or with the same one if that had only just begun. */
+	static float GoesOnAt(float Played);
 };
