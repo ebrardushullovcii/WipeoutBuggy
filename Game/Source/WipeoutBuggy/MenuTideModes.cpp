@@ -41,7 +41,10 @@ bool AMenuTest::FillTideModes()
 			{ TEXT("send"), 900.f, [this] { Press(EKeys::SpaceBar); }, [Board] { return Board() && Board()->Game.WaveAge > 9.f; }, false, true },
 			{ TEXT("breach"), .8f, [Board] { if (auto* D = Board()) { D->Game.Charge = D->Game.SeaAt(); D->Game.Life -= D->Game.Full / 3; } }, [Board] { return Board() && Board()->Breached == Board()->Game.Wave; } },
 			{ TEXT("waits"), 3.f, [this, Board] { if (auto* D = Board()) D->bSetup = true; Menu->Spots.Focus("Continue"); }, Big(false) },
-			{ TEXT("elsewhere"), 3.f, [this] { Point("Island1"); Press(EKeys::LeftMouseButton); }, Big(true) }
+			{ TEXT("elsewhere"), 3.f, [this] { Point("Island1"); Press(EKeys::LeftMouseButton); }, Big(true) },
+			// The doors somebody sees after the first game, and after the first win.
+			{ TEXT("few"), 2.f, [Board] { FTideBoard::bAll = false; FTideBoard::bFew = true; if (auto* D = Board()) { for (auto& Row : D->Best) for (auto& One : Row) One = 0; D->Farthest[0][0] = 6; } }, Yes },
+			{ TEXT("more"), 2.f, [Board] { if (auto* D = Board()) D->Best[0][0] = 2; }, Yes }
 		};
 		return true;
 	}
