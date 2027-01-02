@@ -193,7 +193,7 @@ void ARaceRival::Tick(float Dt)
 	for (const FBuggyLanding& L : Landed) OnLand.ExecuteIfBound(this, L);
 	const bool bLeanRival = FPhoneRealCpu::RaceRivalLean();
 	const bool bWantCcd = !bLeanRival;
-	if (Hull->BodyInstance.bUseCCD != bWantCcd)
+	if (bool(Hull->BodyInstance.bUseCCD) != bWantCcd)
 	{
 #if !defined(WB_HARNESS)
 		Hull->BodyInstance.SetUseCCD(bWantCcd);

@@ -587,7 +587,7 @@ FQuat AArsenal::SlopeQuat(const FVector& At) const
 	if (FPhoneRealCpu::FastSlope())
 	{
 		FQuat Tilt;
-		FloorAndSlope(FVector2f(At.X, At.Y), At.Z, Tilt);
+		FloorAndSlope(FVector2f(float(At.X), float(At.Y)), float(At.Z), Tilt);
 		return Tilt;
 	}
 	const FVector2f P(At.X, At.Y);

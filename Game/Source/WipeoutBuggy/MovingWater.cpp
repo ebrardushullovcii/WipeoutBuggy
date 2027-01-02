@@ -337,7 +337,7 @@ void AMovingWater::FindFloaters()
 					Plain->ShadowCacheInvalidationBehavior = Hism->ShadowCacheInvalidationBehavior;
 					Plain->SetWorldPositionOffsetDisableDistance(Hism->WorldPositionOffsetDisableDistance);
 					const bool bMoveNow = FPhoneRealCpu::ChaosFloaters() && Hism->GetCollisionEnabled() != ECollisionEnabled::NoCollision;
-					Plain->SetMobility(bMoveNow ? EComponentMobility::Movable : Hism->Mobility);
+					Plain->SetMobility(bMoveNow ? EComponentMobility::Movable : static_cast<EComponentMobility::Type>(Hism->Mobility));
 					Plain->SetStaticMesh(Hism->GetStaticMesh());
 					for (int32 m = 0; m < Hism->OverrideMaterials.Num(); ++m) if (Hism->OverrideMaterials[m]) Plain->SetMaterial(m, Hism->OverrideMaterials[m]);
 					Plain->BodyInstance.CopyBodyInstancePropertiesFrom(&Hism->BodyInstance);
