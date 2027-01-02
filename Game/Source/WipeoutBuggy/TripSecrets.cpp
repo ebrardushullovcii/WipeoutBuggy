@@ -111,6 +111,15 @@ namespace
 		return Found ? *Found : Zone.ToString();
 	}
 
+	FString LookTitle(FName Look)
+	{
+		if (Look == "DeckCaptain") return TEXT("Deck captain");
+		if (Look == "RunwayLights") return TEXT("Runway lights");
+		if (Look == "BrassCompass") return TEXT("Brass compass");
+		if (Look == "GrandExplorer") return TEXT("Grand explorer");
+		return Look.ToString();
+	}
+
 	FString LookDesc(FName Look)
 	{
 		if (Look == "DeckCaptain") return TEXT("Golden wake rings behind your wheels as you cruise");
@@ -122,7 +131,7 @@ namespace
 
 	FString RewardLine(const FSecretDef& D)
 	{
-		if (D.RewardKind == "Look") return TEXT("Look: ") + D.Reward.ToString() + TEXT(". ") + LookDesc(D.Reward);
+		if (D.RewardKind == "Look") return TEXT("Look: ") + LookTitle(D.Reward) + TEXT(". ") + LookDesc(D.Reward);
 		return FTripBook::TitleOf(D.RewardKind, D.Reward);
 	}
 
@@ -962,7 +971,7 @@ namespace
 		P.Action(TEXT("Drive to this land's secret"), [Trip] { if (ARoadTrip* T = Trip()) TripSecrets::TeleportTo(*T); },
 			[] { const FTripSecretSpot S = TripSecrets::Current(); return S.bActive ? S.Title + TEXT(" (") + S.Status + TEXT(")") : FString(TEXT("None")); }).Live().When(OnTripWorld);
 		P.Action(TEXT("Finish this land's secret now"), [Trip] { if (ARoadTrip* T = Trip()) TripSecrets::CompleteNow(*T); },
-			[] { return FString::Printf(TEXT("%d of 8 found"), TripSecrets::SolvedCount()); }).Live().When(OnTripWorld);
+			[] { return FString::Printf(TEXT("%d of %d found"), TripSecrets::SolvedCount(), AllDefs().Num()); }).Live().When(OnTripWorld);
 		P.Action(TEXT("Add one visit to every land (clearer hints)"), []
 		{
 			FTripBook& Book = FTripBook::Get();
