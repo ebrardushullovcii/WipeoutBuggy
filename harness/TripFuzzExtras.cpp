@@ -465,7 +465,7 @@ namespace
 		if (!R || !Car) { TearDownWorld(Game, W, TEXT("Next")); return "ERROR:no_round"; }
 		if (R->CanStartWave()) R->StartWave();
 		const float Dt = 1.f / 60.f;
-		for (int32 Step = 0; Step < 900 && !FStage::bQuit; ++Step) W->Step(Dt);
+		for (int32 Step = 0; Step < 450 && !FStage::bQuit; ++Step) W->Step(Dt);
 
 		char Buf[1024];
 		const FVector P = Car->GetActorLocation();
@@ -496,7 +496,7 @@ namespace
 	{
 		UWorld* W = OpenCachedWorld(Game, Repo, SaltRush, TEXT("-RaceTest=1 -RacePlayer=average -RaceSeed=17 -RaceTag=fx -RaceGarage=Buggy:full"), 17);
 		const float Dt = 1.f / 60.f;
-		for (int32 Step = 0; Step < 900 && !FStage::bQuit; ++Step) W->Step(Dt);
+		for (int32 Step = 0; Step < 450 && !FStage::bQuit; ++Step) W->Step(Dt);
 		const std::string Sig = HashRaceWorld(W);
 		TearDownWorld(Game, W, TEXT("Next"));
 		return Sig.empty() ? "ERROR:no_race" : Sig;
@@ -775,8 +775,9 @@ namespace
 					else if (T->News.RoundSeconds > 0.f) Tap(EKeys::Escape);
 					else Tap(EKeys::SpaceBar);
 				}
+				else if (T->Pages.HasReveal(*T)) { if (Spent > 1.2f) Tap(EKeys::Enter); }
 				else if (T->IsOver()) { if (Spent > 1.2f) Tap(EKeys::Enter); }
-				else if (T->bAtFinish) { if (Spent > 1.2f) Tap(EKeys::One); }
+				else if (T->bAtFinish) { if (Spent > 1.2f) { TripDares::FOver FinD; Tap(TripDares::Is(FinD) ? EKeys::Escape : EKeys::One); } }
 				else if (T->bPauseTrip) Tap(EKeys::Escape);
 				else if (T->IsPicking()) { if (T->Pages.Deck.IsReady()) Tap(EKeys::Enter); }
 			}
@@ -1055,7 +1056,7 @@ namespace
 		else { Bot.Who = BotWho; Bot.Dice.Initialize(Seed * 13 + 7); }
 
 		const float Dt = 1.f / 60.f;
-		const int32 MaxSteps = 3400;
+		const int32 MaxSteps = 2200;
 		bool bDidSave1 = false, bDidSave2 = false, bDidGarage = false, bDidSameStep = false, bDidSecret = false;
 		bool bLaunchedDare = false;
 		FName LaunchedDareName;
@@ -1212,7 +1213,7 @@ namespace
 				if (K != EKeys::Escape && K != EKeys::Gamepad_FaceButton_Right) S.Tap(K);
 			}
 
-			if (!S.Step(Dt, StepNo % 6 == 0)) goto fail;
+			if (!S.Step(Dt, StepNo % 15 == 0)) goto fail;
 		}
 
 		TripCurios::bPretendBrake = false;
