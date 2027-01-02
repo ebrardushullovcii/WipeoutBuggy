@@ -191,6 +191,7 @@ void FTripFilm::Step(ARoadTrip& Trip, float Dt)
 	if (bFilms && Now.During) Now.During(Age);
 	const FBuggyState& Car = Trip.Car()->GetState();
 	if (bFilms) { Air = FMath::Max(Air, Car.AirTime); Boosted += Car.bBoosting ? Real : 0.f; }
+#if !NO_LOGGING
 	if (bFilms && int32(Age) != int32(Age - Real))
 	{
 		const FSurfer* Boss = Trip.Crowd()->Find(Trip.BossId);
@@ -198,6 +199,7 @@ void FTripFilm::Step(ARoadTrip& Trip, float Dt)
 		UE_LOG(LogTemp, Display, TEXT("FILM: %2.0f s, %.0f km/h, land %d, health %.0f, %d here, %s"), Age, Car.Velocity.Size() * .036, Trip.ZoneIndex, Trip.CarHealth() / FMath::Max(Trip.CarMax(), 1.f) * 100.f, Trip.Crowd()->Alive(),
 			Trip.Loot()->IsPicking() ? TEXT("cards") : Boss ? *FString::Printf(TEXT("the boss has %.0f of %.0f, %.0f m away, %.0f degrees beside the bonnet"), Boss->Health, Boss->MaxHealth, To.Size2D() * .01, FMath::UnwindDegrees(To.Rotation().Yaw - Trip.Car()->GetActorRotation().Yaw)) : TEXT(""));
 	}
+#endif
 	if (Trip.Loot()->IsPicking()) { bWantsCards = false; Cards(Trip, Real); return; }
 	Thinking = 0.f; Moved = 0;
 	if (!bWantsCards) Trip.Xp = FMath::Min(Trip.Xp, Trip.Need() * 7 / 10);
@@ -424,6 +426,7 @@ void FTripFilm::Gates(ARoadTrip& Trip)
 	const double Over = Eye.Z - Trip.FloorAt(FVector2f(Eye.X, Eye.Y));
 	const bool bSolid = Trip.GetWorld()->OverlapBlockingTestByChannel(Eye, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(15.f));
 	if (Over > 15. && !bSolid) return;
+#if !NO_LOGGING
 	FString In;
 	if (TArray<FOverlapResult> Hits; bSolid && Trip.GetWorld()->OverlapMultiByChannel(Hits, Eye, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(15.f)))
 		for (const FOverlapResult& Hit : Hits)
@@ -432,6 +435,7 @@ void FTripFilm::Gates(ARoadTrip& Trip)
 			In += TEXT(" ") + (Mesh ? GetNameSafe(Mesh->GetStaticMesh()) : GetNameSafe(Hit.GetComponent()));
 		}
 	UE_LOG(LogTemp, Display, TEXT("WHOLE: %.1f s, land %d, the camera is %.0f cm over the ground%s%s"), Now, Trip.ZoneIndex, Over, bSolid ? TEXT(" and inside") : TEXT(""), *In);
+#endif
 	if (Extra.IsEmpty()) Extra = bSolid ? TEXT("-inside") : TEXT("-ground");
 	NextLook = Now + 8.f;
 }
