@@ -3,7 +3,7 @@
 // Drives the game's own STouchControls (Touch->Finger, Touch->Soften, Touch->Drive, Touch->Buttons,
 // Touch->StickHome, Touch->Reach) rather than copying touch math, while modeling human reaction latency,
 // imprecise thumb direction, finite glass slide speed, occasional thumb lifts/slide-offs, and a single
-// right thumb that can press only one button (Boost, Drift, Item1/Grandpa, Item2/Goat) at a time.
+// right thumb that presses one button (Boost, Drift, Item1/Grandpa, Item2/Goat) at a time and slides between boost and drift to hold both.
 
 #include "BuggyPawn.h"
 #include "Fingers.h"
@@ -343,8 +343,11 @@ struct FThumbDriver
 		}
 
 		// 4. Right thumb: ONE button at a time (Boost, Drift, Item1/Grandpa, Item2/Goat), finger index 1.
-		// Track when keyboard-like intent wanted simultaneous boost+drift or boost/drift during an item throw.
-		if (Delayed.Ideal.bBoost && Delayed.Ideal.bDrift) BlockedBoostWhileDriftSec += Dt;
+		// Boost and drift lie beside each other. A thumb that slides from one to the other holds both (STouchControls::FFinger::Also), as the game's own hint says.
+		const bool bBoth = Delayed.Ideal.bBoost && Delayed.Ideal.bDrift;
+		const bool bOnPair = bRightDown && (RightAct == EAct::Boost || RightAct == EAct::Drift);
+		// Track when keyboard-like intent wanted boost+drift and didn't have both yet, or boost/drift during an item throw.
+		if (bBoth && !(T.IsDown(EAct::Boost) && T.IsDown(EAct::Drift))) BlockedBoostWhileDriftSec += Dt;
 		if ((Delayed.Ideal.bBoost || Delayed.Ideal.bDrift) && Delayed.WantItem != INDEX_NONE) BlockedDriveWhileItemSec += Dt;
 
 		EAct WantAct = EAct::Count;
@@ -355,6 +358,7 @@ struct FThumbDriver
 		}
 		else if (Delayed.WantItem == 0) WantAct = EAct::Item1;
 		else if (Delayed.WantItem == 1) WantAct = EAct::Item2;
+		else if (bBoth) WantAct = bOnPair ? RightAct : EAct::Boost;
 		else if (Delayed.Ideal.bDrift) WantAct = EAct::Drift;
 		else if (Delayed.Ideal.bBoost) WantAct = EAct::Boost;
 
@@ -424,6 +428,15 @@ struct FThumbDriver
 				SwitchWait = Profile.BtnSwitchSec * (0.8f + 0.4f * Dice.FRand());
 			}
 		}
+
+		// A held boost or drift slides over to the other one while both are wanted, and back afterwards.
+		if (bRightDown && (RightAct == EAct::Boost || RightAct == EAct::Drift))
+			if (const STouchControls::FButton* B = FindBtn(!bBoth ? RightAct : RightAct == EAct::Boost ? EAct::Drift : EAct::Boost); B && FVector2f::Distance(RightPos, B->At) > B->R * .5f)
+			{
+				const FVector2f Way = B->At - RightPos;
+				RightPos += Way * FMath::Min(Profile.SlideSpeedPx * Dt / FMath::Max(Way.Size(), 1.f), 1.f);
+				T.Finger(1, ETouchType::Moved, RightPos * T.Scale);
+			}
 
 		// 5. Run STouchControls' real 1 Euro filter & quick-tap throw release timer.
 		TickTouchTimers(T, Dt);
