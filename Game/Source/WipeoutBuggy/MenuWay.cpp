@@ -1,5 +1,6 @@
 // The page "Where to?": every way to play as a postcard on a rope, and the sign on the title that leads there.
 #include "MenuWay.h"
+#include "ShaderPrep.h"
 #include "Engine/World.h"
 #include "GameModes.h"
 #include "GameSettings.h"
@@ -100,13 +101,32 @@ void FMenuWay::OnTheWay(SMenuScreens& M, FPainter& P)
 	P.Fill(At - FVector2f(10, 10), Size + FVector2f(20, 20), Cream, 18.f * (1.f - T));
 	MenuKit::Photo(P, D->Picture, At, Size, 1.f, { .5f, .5f });
 	if (Says <= 0.f) return;
-	MenuKit::ShadeDown(P, { 0, M.H - 420 }, { M.W, 420 }, 0.f, .8f * Says);
-	const FPainter Q = P.Faded(Says).Group({ 0, 60.f * (1.f - Says) }, { M.W, M.H });
-	Q.Text(TEXT("Next stop"), { 72, M.H - 280 }, EFont::Bold, 38, Cream, EAlign::Left, 4);
-	Q.Text(TitleOf(*D), { 72, M.H - 250 }, EFont::Sign, 104, Mustard, EAlign::Left, 9, 7);
-	const FString Hint = D->Hints[S.Hint % D->Hints.Num()];
-	MenuKit::Fitted(Q, Hint, { 76, M.H - 108 }, M.W - 152, EFont::ExtraBold, 36, Cream, EAlign::Left, 4);
+	Words(P, D->Name, TitleOf(*D), M.W, M.H, Says);
+}
+
+void FMenuWay::Words(const FPainter& P, FName Door, const FString& Title, float W, float H, float Says)
+{
+	const FMenuDoor* D = MenuWayLocal::DoorOf(Door);
+	MenuKit::ShadeDown(P, { 0, H - 420 }, { W, 420 }, 0.f, .8f * Says);
+	const FPainter Q = P.Faded(Says).Group({ 0, 60.f * (1.f - Says) }, { W, H });
+	Q.Text(TEXT("Next stop"), { 72, H - 280 }, EFont::Bold, 38, Cream, EAlign::Left, 4);
+	Q.Text(Title, { 72, H - 250 }, EFont::Sign, 104, Mustard, EAlign::Left, 9, 7);
+	if (D && D->Hints.Num()) MenuKit::Fitted(Q, D->Hints[MenuWayLocal::State().Hint % D->Hints.Num()], { 76, H - 108 }, W - 152, EFont::ExtraBold, 36, Cream, EAlign::Left, 4);
 	P.Layer = Q.Layer;
+}
+
+bool FMenuWay::Arrives(const FPainter& P, FName Door, float W, float H, float Shown)
+{
+	FName& Came = MenuWayLocal::State().Leaves;
+	const FMenuDoor* D = Came == Door ? MenuWayLocal::DoorOf(Door) : nullptr;
+	if (!D) return false;
+	if (Shown <= 0.f) { Came = NAME_None; return true; }
+	const FPainter Q = P.Faded(Shown);
+	MenuKit::Photo(Q, D->Picture, { 0, 0 }, { W, H }, 1.f, { .5f, .5f });
+	Words(Q, Door, TitleOf(*D), W, H, 1.f);
+	FShaderPrep::Paint(Q, { W * .5f, H * .5f - 60.f });
+	P.Layer = Q.Layer;
+	return true;
 }
 
 bool FMenuWay::Leaving() { return !MenuWayLocal::State().Leaves.IsNone(); }
@@ -152,7 +172,8 @@ void FMenuWay::Paint(SMenuScreens& M, FPainter& P)
 	MenuKit::ShadeDown(P, { 0, M.H - 280 }, { M.W, 280 }, 0.f, .6f);
 
 	// The rope the cards hang on. It sags a little more where the chosen one is.
-	const float RopeY = 176.f, Gap = 36.f, Wide = FMath::Min(440.f, (M.W - 130.f - Gap * (N - 1)) / FMath::Max(N, 1)), Left = (M.W - Wide * N - Gap * (N - 1)) * .5f, High = 622.f;
+	// A phone has less height, so there the rope hangs higher and the cards are shorter.
+	const float RopeY = M.H < 1000.f ? 132.f : 176.f, Gap = 36.f, Wide = FMath::Min(440.f, (M.W - 130.f - Gap * (N - 1)) / FMath::Max(N, 1)), Left = (M.W - Wide * N - Gap * (N - 1)) * .5f, High = FMath::Min(622.f, (M.H - RopeY - 196.f) / 1.045f);
 	const auto Sag = [&M](float X) { const float T = X / M.W; return 26.f * 4.f * T * (1.f - T); };
 	TArray<FVector2f> Rope;
 	for (int32 i = 0; i <= 32; ++i) { const float X = M.W * i / 32.f; Rope.Add({ X, RopeY - 14.f + Sag(X) }); }
@@ -197,9 +218,9 @@ void FMenuWay::Paint(SMenuScreens& M, FPainter& P)
 			{
 				M.Sound(TEXT("ui_click"), 3);
 				Taken = D.Name;
-				if (D.Hints.Num()) { FState& Is = State(); Is.Leaves = D.Name; Is.LeftAt = M.Now; Is.From = At; Is.Was = Size; Is.bGone = false; ++Is.Hint; return; }
+				if (D.Hints.Num()) { M.Sound(TEXT("title_honk"), 3, FMath::Clamp(D.Honk, 1, 3)); FState& Is = State(); Is.Leaves = D.Name; Is.LeftAt = M.Now; Is.From = At; Is.Was = Size; Is.bGone = false; ++Is.Hint; return; }
 				if (!D.Go || !D.Go(M)) M.Shake(D.Name);
-			}, false, .5f);
+			}, M.H < 1000.f, .5f);
 		}
 
 	// What Enter does, on a plank that drops out below the chosen card.
