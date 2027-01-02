@@ -39,7 +39,8 @@ static void TestBoardMaker(unsigned Seed, int Steps)
 		if (!B->bSetup) // in a game: a few moments, sometimes the end, and back out
 		{
 			++Played;
-			if (Dice() % 3 == 0) { B->Game.Life = Dice() % 2 ? B->Game.Full : 0; B->Game.State = B->Game.Life ? Tide::Phase::Won : Tide::Phase::Lost; B->Save(); for (int K = 0; K < 90; ++K) { M.Now += .1; B->Update(M, .1f); } Draw(); }
+			if (Dice() % 3 == 0) { B->Game.Life = Dice() % 2 ? B->Game.Full : 0; B->Game.State = B->Game.Life ? Tide::Phase::Won : Tide::Phase::Lost; B->Save(); for (int K = 0; K < 90; ++K) { M.Now += .1; B->Update(M, .1f); } Draw();
+				if (B->Drawn() && !B->bSetup && B->Game.State == Tide::Phase::Won && B->Maker->Page != FTideMaker::EPage::Friend && !M.Spots.Is("ShareWin")) { ++Broken; Want(false, "board_maker: Enter doesn't share after a win"); } }
 			else
 			{
 				// One tower, so that there is something to keep, a few moments of the first wave, and the game is closed.
