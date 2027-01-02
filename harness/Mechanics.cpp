@@ -5034,8 +5034,8 @@ namespace
 		};
 		const auto FireAtFreshSurfer = [&](int32& OutId)
 		{
-			Round->Crowd()->Clear();
-			StepWorld(W, 1.6f); // let RoofTower::TakeAfter refresh
+			for (FSurfer& Old : Round->Crowd()->Surfers) Old.bDead = true;
+			StepWorld(W, 1.8f); // let RoofTower::TakeAfter refresh without resetting Crowd::Clock()
 			FSurfer& S = Round->Crowd()->Spawn("SurferNoodles", 0, 40.f, 0.f, 1.f, 0.f);
 			S.MaxHealth = S.Health = 5000.f;
 			S.Pos = S.Was = CrowdCenter;
