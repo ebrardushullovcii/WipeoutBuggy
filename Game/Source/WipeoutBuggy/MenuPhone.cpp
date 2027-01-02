@@ -3,6 +3,8 @@
 #include "MenuRaceClub.h"
 #include "MenuWay.h"
 #include "Fingers.h"
+#include "Passport.h"
+#include "PassportGifts.h"
 #include "Phone.h"
 #include "PhoneSheet.h"
 #include "PhoneApp.h"
@@ -41,7 +43,7 @@ void SMenuScreens::PhoneSheetFor(bool bTop)
 	switch (Page)
 	{
 	case EMenu::Title: PhoneSheet(800, 1300); break;
-	case EMenu::Map: case EMenu::Towers: case EMenu::Ride: case EMenu::Garage: PhoneSheet(820, 1500); break;
+	case EMenu::Map: case EMenu::Towers: case EMenu::Ride: case EMenu::Garage: case EMenu::Trophies: case EMenu::Passport: case EMenu::Today: PhoneSheet(820, 1500); break;
 	case EMenu::Pause: PhoneSheet(800, 1400); break;
 	case EMenu::Settings: PhoneSheet(820, 1400); break;
 	case EMenu::Result: PhoneSheet(800, 1400); break;
@@ -106,7 +108,7 @@ void SMenuScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 	}
 	if (bFingerMoved && !bAsking && ListOf.IsNone())
 	{
-		if (Page == EMenu::Settings || Page == EMenu::Book) RowScroll -= (Pixels.Y - FingerWas.Y) / (Unit * Fit);
+		if (Page == EMenu::Settings || Page == EMenu::Book || Page == EMenu::Trophies) RowScroll -= (Pixels.Y - FingerWas.Y) / (Unit * Fit);
 	}
 	FingerWas = Pixels;
 	if (Type != ETouchType::Ended) return;
@@ -157,6 +159,10 @@ void SMenuScreens::PhoneTitle(FPainter& P)
 	Grid.Reset();
 	DriverBadge(P);
 	Button(P, "F1", EPlate::Teal, { W - 214, H - 250 }, { 200, 84 }, TEXT("F1 menu"), 30, [this] { Fingers::OpenF1(Owner.Get()); }, nullptr, true);
+	Button(P, "Trophies", EPlate::Teal, { W - 214, H - 350 }, { 200, 84 }, TEXT("Achievements"), 24, [this] { OpenTrophies(); }, nullptr, true);
+	const bool bGift = PassportGifts::Waiting() > 0;
+	Button(P, "Passport", bGift ? EPlate::Mustard : EPlate::Teal, { W - 428, H - 350 }, { 200, 84 }, bGift ? TEXT("Pick a gift!") : TEXT("Passport"), 27, [this] { OpenPassport(); }, nullptr, true);
+	Button(P, "Today", ::Passport::DidToday() ? EPlate::Navy : EPlate::Teal, { W - 428, H - 250 }, { 200, 84 }, TEXT("Today"), 30, [this] { OpenToday(); }, nullptr, true);
 	Button(P, "Credits", EPlate::Navy, { W - 214, H - 150 }, { 200, 84 }, TEXT("Credits"), 28, [this] { bCredits = true; Spots.ForgetButtons(); Spots.Focus("CloseCredits"); Sound(TEXT("ui_click"), 3); }, nullptr, true);
 }
 
@@ -289,7 +295,7 @@ void SMenuScreens::PhoneResult(FPainter& P)
 	struct FChoice { FName Id; EPlate Kind; FString Text, Under; TFunction<void()> Act; };
 	TArray<FChoice> All;
 	const FName Here = Round->MapName();
-	const auto Again = [this] { if (Last.bShort) StartTutorial(); else StartRound(); };
+	const auto Again = [this] { PlaySame(); };
 	const FGarageOffer Offer = Me().Cheapest(Pick.Car);
 	const FString Shop = Me().CanAfford(Pick.Car) > 0 && Offer.Level ? FString::Printf(TEXT("You can afford %s %d"), *FSpelled::Of(Offer.Part), Offer.Level) : FString();
 	if (bShort)

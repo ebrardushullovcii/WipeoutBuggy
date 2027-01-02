@@ -11,6 +11,8 @@
 #include "Settle.h"
 #include "SignKit.h"
 #include "TitleCar.h"
+#include "Stores.h"
+#include "Trophies.h"
 #include "UObject/StrongObjectPtr.h"
 #include "Input/Events.h"
 #include "InputCoreTypes.h"
@@ -25,7 +27,7 @@ struct FMenuRaceCar;
 /** The page with all upgrades, in MenuBook.cpp. */
 #define WB_UPGRADE_BOOK 1
 
-enum class EMenu : uint8 { None, Title, Map, Hard, Ride, Towers, Garage, Settings, Pause, Result, Meet, Book, Together, Defense, Races };
+enum class EMenu : uint8 { None, Title, Map, Hard, Ride, Towers, Garage, Settings, Pause, Result, Meet, Book, Together, Defense, Races, Trophies, Passport, Today };
 
 /** Other parts of the game hang themselves in here. Until they do, the menus say "coming soon". */
 struct FMenuHooks
@@ -69,7 +71,7 @@ public:
 	/** Tower Defense in its own level: the page lies over the real island, and the world goes on. */
 	bool ShowsIsland() const;
 	/** Full pictures: the world behind them isn't drawn at all. */
-	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || Page == EMenu::Together || Page == EMenu::Races || (Page == EMenu::Defense && !ShowsIsland()) || IsPrep() || ((Page == EMenu::Settings || Page == EMenu::Book) && From != EMenu::Pause && From != EMenu::None); }
+	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || Page == EMenu::Together || Page == EMenu::Races || Page == EMenu::Trophies || Page == EMenu::Passport || Page == EMenu::Today || (Page == EMenu::Defense && !ShowsIsland()) || IsPrep() || ((Page == EMenu::Settings || Page == EMenu::Book) && From != EMenu::Pause && From != EMenu::None); }
 	/** The phone's picture page during a round: the round stands still beside it, and every change has to show there at once. */
 	bool ShowsPicture() const { return Page == EMenu::Settings && Tabs == 3 && !CoversWorld() && FPhoneHeat::On() && Fingers::Used(); }
 	/** True while the loading/settle cover or arrival transition is still up. */
@@ -133,6 +135,13 @@ public:
 	void OpenTogether();
 	/** Everything that can be merged, leveled, built or bought. Which of its pages, or -1 for the usual one. */
 	void OpenBook(int32 Part = -1);
+	/** What is earned, what isn't yet, and the leaderboards. In MenuTrophies.cpp. */
+	void OpenTrophies();
+	/** The passport of all four modes with its gifts, and everything that is new today or this week. In MenuPassport.cpp and MenuToday.cpp. */
+	void OpenPassport();
+	void OpenToday();
+	/** This week's round, the same for everybody. */
+	void StartWeek();
 
 private:
 	friend class AMenuTest;
@@ -145,6 +154,8 @@ private:
 	friend struct FTideBoard;
 	friend struct FTogether;
 	friend struct FMenuWay;
+	friend struct FBarefootSwitch;
+	friend struct FTodayGames;
 	TSharedPtr<struct FTideBoard> Defense;
 	struct FAsk
 	{
@@ -327,6 +338,44 @@ private:
 	/** The club's race that somebody is picking a car for. Empty when Racing is the one between two maps. */
 	TOptional<FRaceStart> ClubRace;
 
+	// ---- achievements, leaderboards and the cloud
+	void Trophies(Sign::FPainter& P);
+	void PhoneTrophies(Sign::FPainter& P);
+	void TrophyCard(Sign::FPainter& P, const FTrophy& T, FVector2f At, FVector2f Size);
+	void BoardLine(Sign::FPainter& P, const FBoard& B, FVector2f At, FVector2f Size);
+	void BoardSign(Sign::FPainter& P, FVector2f At, FVector2f Size);
+	void Boards(Sign::FPainter& P, float X0, float Bottom);
+	void LeaveTrophies();
+	void TurnTrophies(int32 Way);
+
+	// ---- the passport, and today
+	void Passport(Sign::FPainter& P);
+	void PassportCard(const Sign::FPainter& P, FVector2f At, FVector2f Size);
+	void GiftChoice(const Sign::FPainter& P, FVector2f At, FVector2f Size);
+	void GiftShelf(Sign::FPainter& P, FVector2f At, FVector2f Size);
+	void ShowGifts(int32 Tab, int32 Part = 0);
+	void TurnGifts(int32 Way);
+	void Today(Sign::FPainter& P);
+	void LeavePassport(FName Sits);
+	/** Somebody from the passport stands beside the car on the title. */
+	void TitleGuest(Sign::FPainter& P, FVector2f Pic, float Z);
+	/** The same round once more: the tutorial, the week's round, or the one that was picked. */
+	void PlaySame();
+	/** 0 to 3 are the kinds of gifts, and -1 is the page with the three to choose from. */
+	int32 GiftTab = 0, GiftPart = 0;
+	FName GiftNew;
+	double GiftAt = -100.;
+	void ShowTrophies(int32 Tab, int32 Part = 0);
+	void WatchCloud();
+	FTrophyWatch TrophyEyes;
+	int32 TrophyTab = 0, TrophyPart = 0;
+	/** The leaderboard on the big sign, the one that was asked for, and how that went: 1 on its way, 2 there, 3 no answer. */
+	FName BoardShown, BoardAsked, BoardLooked;
+	int32 BoardState = 0;
+	double BoardLookedAt = 0, BoardAgain = 0;
+	bool bBoardFriends = false;
+	TArray<FStoreRow> BoardRows;
+
 	// ---- pause and the end
 	void Pause(Sign::FPainter& P);
 	void Resume();
@@ -381,7 +430,7 @@ private:
 	// title
 	bool bSeen = false, bGoing = false, bPainted = false;
 	double HonkAt = -100, GoAt = 0, BlinkAt = 3;
-	int32 HonkWord = 0;
+	FString HonkSays;
 	FTitleCar TitleCar;
 
 	// before a round

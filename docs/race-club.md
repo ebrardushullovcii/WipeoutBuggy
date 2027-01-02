@@ -11,9 +11,9 @@ The owner decided on 2 January 2027 that races leave the main game and become a 
 | **Cups** | Three to seven races in a row against the same seven rivals. Places bring 10, 8, 6, 5, 4, 3, 2 and 1 points. The best three get a trophy, one for each of the three classes. Two races of a cup may be driven again. A cup waits in the save for as long as you like |
 | **Time trials** | Alone, in a fully upgraded car, with the ghost of your best time. Medals on the longer courses |
 | **Duels** | The seven rivals one by one, each on their own course. Beating one opens the next |
-| **Race of the day** | The same course, rules and rivals for everybody, by the date in UTC. The first finish of the day pays more |
+| **Race of the day** | The same course, rules and rivals for everybody, by the date on your own clock. The first finish of the day pays more |
 | **Your race** | Any open course with any rules, class and number of rivals, and the whole race as one line of text that a friend can use |
-| **Your card** | A stamp for every trophy step, medal and duel, and seven ranks with a prize each |
+| **Your card** | A ribbon for every trophy step, medal and duel, and seven ranks with a prize each |
 
 Courses open with their map, or once you have raced there. The first one is open from the start, and a cup brings all of its courses along. On the first visit a sign explains all this once.
 
@@ -40,7 +40,7 @@ These are small samples, and nobody has played it on a PC yet.
 | File | What's in it |
 |---|---|
 | `RaceSetup` | One race as plain values: course, length, rivals, seed, rules, class, car. `ToText` and `FromText` make it one line. The race director gets its own copy and never asks the save for it, so a race with friends starts from the same line, see [online-races.md](online-races.md) |
-| `RaceClub` | Cups, duels, the race of the day, stamps, and what a race brings. `FRaceClub::Next` goes from the menus to the race's level, `Now` is the one that runs |
+| `RaceClub` | Cups, duels, the race of the day, ribbons, and what a race brings. `FRaceClub::Next` goes from the menus to the race's level, `Now` is the one that runs |
 | `RaceClubDirector` | The rules during a race |
 | `RaceClubGhost` | Writes down your car ten times a second and shows the best drive. One file for each course, `ghost-<record>.json` beside the save |
 | `MenuRaceClub`, `RaceClubSigns`, `RaceClubScreens` | The page in the menus, the trophies, and the signs during and after a race |
@@ -54,5 +54,5 @@ The save has one new part, `raceClub`: `marks` (trophies as `cup.<Cup>.<Class>`,
 
 ## Open
 
-- Nobody has driven it in Unreal yet: the ghost's look and the swim need a look there.
+- Robots have driven a time trial and Last One Swims in Unreal on Salt Rush, with pictures of the ghost, the swim and a phone's signs. No person has played it yet, and the other six courses were only driven outside Unreal.
 - The gates on the maps still offer the course behind them between waves. They save the round first.

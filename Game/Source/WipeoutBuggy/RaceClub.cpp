@@ -1,10 +1,12 @@
 #include "RaceClub.h"
+#include "Barefoot.h"
 #include "CarModels.h"
 #include "Dom/JsonObject.h"
 #include "GameData.h"
 #include "Misc/CommandLine.h"
 #include "Misc/DateTime.h"
 #include "Misc/Parse.h"
+#include "Passport.h"
 #include "Profile.h"
 #include "RaceData.h"
 #include "RaceFeel.h"
@@ -207,6 +209,7 @@ void FRaceClub::BeginCup(UProfile& P, FName Cup, FName Class)
 {
 	FRaceCupRun Run;
 	Run.Cup = Cup; Run.Class = Class; Run.Again = MostAgain;
+	SetMark(P, TEXT("shoes"), 0);
 	KeepRun(P, Run);
 	P.Keep();
 }
@@ -269,6 +272,7 @@ TOptional<FRaceClub::FPrize> FRaceClub::TakePrize(UProfile& P)
 	// A better trophy pays what it's worth more than the old one. So nobody gets more by being bad first.
 	if (Out.Trophy > Had) { Out.bBetter = true; Out.Points = Worth(Out.Trophy) - Worth(Had); SetMark(P, CupKey(C->Name, Cup.Class), Out.Trophy); Add(P, TEXT("count.trophies")); }
 	else if (Out.Trophy == 3) Out.Points = FMath::RoundToInt(C->Again * Times);
+	if (Out.Place == 1 && Cup.Class != "Beach" && !Mark(P, TEXT("shoes"))) Barefoot::Win("Races", C->Name);
 	P.Earn(Out.Points);
 	FRaceClubPay Rank; PayRank(P, Rank);
 	Out.Points += Rank.Points;
@@ -317,7 +321,7 @@ FRaceClub::FStart FRaceClub::DuelRace(const FRaceDuelRow& D)
 	return S;
 }
 
-int32 FRaceClub::Today() { return int32(FDateTime::UtcNow().ToUnixTimestamp() / 86400); }
+int32 FRaceClub::Today() { return int32(FDateTime::Now().ToUnixTimestamp() / 86400); }
 
 FRaceClub::FStart FRaceClub::DailyRace(int32 Day)
 {
@@ -356,6 +360,7 @@ FRaceClubPay FRaceClub::Settle(UProfile& P, const FStart& Of, const TArray<FName
 		if (!Cup.IsOn() || Cup.IsOver() || Cup.Cup != Of.Name) break;
 		for (int32 i = 0; i < Order.Num(); ++i) Cup.Places.FindOrAdd(Order[i]).Add(i + 1);
 		++Cup.Done;
+		if (bShoes) SetMark(P, TEXT("shoes"), 1);
 		KeepRun(P, Cup);
 		Pay.Lines.Add({ FRaceCupRow::Of(Cup.Cup)->Title, 0, FString::Printf(TEXT("+%d"), PointsFor(Place)) });
 		break;
@@ -387,7 +392,7 @@ FRaceClubPay FRaceClub::Settle(UProfile& P, const FStart& Of, const TArray<FName
 		// The day it was made for, even when it's past midnight by now. An old one from F1 pays nothing.
 		if (!bFinished || FMath::Abs(Of.Setup.Seed - Today()) > 1) break;
 		const bool bFirst = Mark(P, TEXT("daily.day")) != Of.Setup.Seed;
-		if (bFirst) { SetMark(P, TEXT("daily.day"), Of.Setup.Seed); SetMark(P, TEXT("daily.place"), Place); SetNumber(P, TEXT("marks"), TEXT("daily.time"), Seconds); Add(P, TEXT("count.days")); Give(TEXT("Race of the day"), 60); }
+		if (bFirst) { SetMark(P, TEXT("daily.day"), Of.Setup.Seed); SetMark(P, TEXT("daily.place"), Place); SetNumber(P, TEXT("marks"), TEXT("daily.time"), Seconds); Add(P, TEXT("count.days")); Passport::DayDone("Races"); Give(TEXT("Race of the day"), 60); }
 		else
 		{
 			SetMark(P, TEXT("daily.place"), FMath::Min(Mark(P, TEXT("daily.place")), Place));

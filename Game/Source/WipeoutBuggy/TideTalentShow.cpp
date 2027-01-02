@@ -1,5 +1,8 @@
 // What a driver has learned, for everybody to see: each of the 54 talents is a thing of its own on, behind or above the car, out of the weapons and hats of a round.
 #include "TideCrew.h"
+#include "GiftShow.h"
+#include "PassportGifts.h"
+#include "TideBoard.h"
 #include "TideTalents.h"
 
 namespace TideTalentLocal
@@ -41,6 +44,13 @@ void ATideCrew::DrawTalents(const Tide::Structure& S, FTowerShown& Shown)
 {
 	using namespace TideTalentLocal;
 	const AActor* Ride = Shown.Car.Get();
+	if (const FPassportGift* G = PassportGifts::Worn(EGift::Roof); G && Ride && !Ride->IsHidden() && S.Star >= 0 && !(FTideBoard::Live && FTideBoard::Live->IsTheirs(S)))
+	{
+		// Who rides along in the other modes rides along here. What the driver has learned floats above it.
+		const float Act = AGiftShow::Busy(), Tall = G->Tall * AGiftShow::RoofSize * 1.35f * CarSize * FMath::Lerp(1.f, .73f, Down) * (1.f + .15f * FMath::Abs(FMath::Sin(Act * PI * 2.f)));
+		const bool bActs = Act > 0.f && !G->Busy.IsNone();
+		Plays.Put(G->Piece, Ride->GetActorLocation() + FVector(0, 0, 285. * CarSize / 3.f * FMath::Lerp(1.f, .73f, Down) + AGiftShow::RoofUp * CarSize), Shown.Yaw, Tall, bActs ? G->Busy : G->Idle, bActs ? 1.f - Act : float(Clock), &Shown.Gift);
+	}
 	if (TalentSize <= 0.f || !Ride || Ride->IsHidden() || S.Star < 0 || S.Star >= Tide::Heroes) return;
 	const float T = float(Clock), Yaw = Shown.Yaw, Hit = Shown.Jump, Big = TalentSize * CarSize / 3.f * FMath::Lerp(1.f, .42f, Down);
 	const FVector Up(0, 0, 1), Here = Ride->GetActorLocation(), Ahead = Ride->GetActorForwardVector();
@@ -52,7 +62,7 @@ void ATideCrew::DrawTalents(const Tide::Structure& S, FTowerShown& Shown)
 		const FThing& Thing = Things[S.Star][Tier][Took];
 		const float Hop = FMath::Abs(FMath::Sin(T * (bMoves ? 9.f : 2.2f) + Tier * 1.3f));
 		FVector Where = Here; float Looks = Yaw, Tall = Thing.Tall * Big * (1.f + .25f * FMath::Sin(Hit * PI));
-		if (Tier == 0) Where += Up * (420. * CarSize / 3.f * FMath::Lerp(1.f, .73f, Down) + 15. * Hop);
+		if (Tier == 0) Where += Up * ((PassportGifts::Worn(EGift::Roof) ? 620. : 420.) * CarSize / 3.f * FMath::Lerp(1.f, .73f, Down) + 15. * Hop);
 		else if (Tier == 1)
 		{
 			// It follows where the car has been.

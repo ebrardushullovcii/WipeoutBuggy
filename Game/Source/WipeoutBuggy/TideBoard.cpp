@@ -1,4 +1,8 @@
 #include "TideBoard.h"
+#include "Crossing.h"
+#include "Barefoot.h"
+#include "GiftShow.h"
+#include "ModeTrophies.h"
 #include "TideArt.h"
 #include "TideLegends.h"
 #include "TideTalents.h"
@@ -57,6 +61,7 @@ FTideBoard::FTideBoard()
 	int32 Some = 0;
 	Data->TryGetBoolField(TEXT("Drove"),bDrove);
 	Data->TryGetBoolField(TEXT("Gnorman"),bGnorman);
+	bGnorman |= Crossing::Owns("Tower","Gnorman");
 	if (Data->TryGetNumberField(TEXT("Driver"),Some)) Driver = FMath::Clamp(Some,0,Tide::Heroes-1);
 	if (Data->TryGetNumberField(TEXT("DayLast"),Some)) LastDay = Some;
 	if (Data->TryGetNumberField(TEXT("DayRow"),Some)) Streak = FMath::Max(Some,0);
@@ -78,6 +83,7 @@ void FTideBoard::Save()
 	FillBag(bWon && !Game.Play && Day < 0 && Best[Island][Level] == 0);
 	Newest = -1;
 	if (bWon && Day >= 0) WinDay();
+	if (bWon && Day < 0 && !Game.Play && Level >= 2 && !Taken() && !Improved()) Barefoot::Win("TowerDefense",FName(*FString(UTF8_TO_TCHAR(Tide::Islands[Island].Name)).Replace(TEXT(" "),TEXT(""))));
 	if (Game.Play)
 	{
 		// A game with a special rule earns its medal. Stars are for the usual game.
@@ -122,6 +128,7 @@ void FTideBoard::Write()
 			if (Farthest[I][D]) Data->SetNumberField(ScoreKey(I,D,TEXT("wave")),Farthest[I][D]);
 		}
 	bSaved = Scores.Save(Data);
+	FModeTrophies::Saved();
 }
 
 void FTideBoard::Keep()
@@ -159,12 +166,14 @@ FString FTideBoard::Also(const TCHAR* Key) const
 void FTideBoard::KeepMore()
 {
 	if (bPlayful) Also(TEXT("free"),TEXT("1"));
+	if (bBare) Also(TEXT("bare"),TEXT("1"));
 	if (Game.Helped || Game.Bags) Also(TEXT("bag"),FString::Printf(TEXT("%d,%d"),Game.Helped,Game.Bags));
 }
 
 void FTideBoard::ResumeMore()
 {
 	bPlayful = bPretend = Also(TEXT("free")).Len() > 0;
+	bBare = Also(TEXT("bare")).Len() > 0;
 	TArray<FString> Sand;
 	Also(TEXT("bag")).ParseIntoArray(Sand,TEXT(","));
 	if (Sand.Num() == 2) { Game.Helped = FMath::Clamp(FCString::Atoi(*Sand[0]),0,Tide::MostHelp); Game.Bags = FMath::Clamp(FCString::Atoi(*Sand[1]),0,Tide::Sandbags); }
@@ -182,6 +191,12 @@ FString FTideBoard::Waiting() const
 	TArray<FString> Bits;
 	Kept.ParseIntoArray(Bits,TEXT("|"));
 	return Bits.Num() < 10 ? FString() : FString::Printf(TEXT("%s, wave %d"),*Bits[0],FCString::Atoi(*Bits[2])+1);
+}
+
+FString FTideBoard::DayWaits() const
+{
+	const int Now = Today();
+	return FirstTime() || Beaten(Now) ? FString() : FString(UTF8_TO_TCHAR(Tide::Islands[Tide::Daily(Now).Map].Name));
 }
 
 bool FTideBoard::Resume()
@@ -419,6 +434,7 @@ void FTideBoard::Begin(int Which, int Difficulty, int Rule, unsigned Luck, int C
 	Island = Which; Level = Difficulty; ++Games;
 	Gifts = Carry >= 0 ? unsigned(Carry) : Day >= 0 ? 0u : Tide::Earned(AllStars());
 	View = EView::Islands; Ringed = 0; Newest = -1;
+	bBare = Barefoot::bOn && Day < 0;
 	Game.Tune = Settings; Game.Tune.Gifts = Taken(); Game.Tune.Shop = Improved();
 	bUnpacked = false; bJobs = bBag = false; Brought.Reset(); NewJobs = 0; JobFor = 0; ShellsBefore = ShellsEarned();
 	Guest = Fallen = -1; Newcomer = Greeted = 0; Entering = Falling = 0;
@@ -841,6 +857,7 @@ bool FTideBoard::Press(SMenuScreens& M, FKey Key)
 	else if (Key == EKeys::G || Key == EKeys::Gamepad_RightStick_Up) Unleash(M);
 	else if (Key == EKeys::H) { Page = 2; Selected = Tool = -1; }
 	else if (Key == EKeys::T || Key == EKeys::Gamepad_RightStick_Down) Aim();
+	else if (Key == EKeys::N) AGiftShow::Honk(M.World());
 	else if (Key == EKeys::M || Key == EKeys::Gamepad_FaceButton_Top) Merge();
 	else if (Key == EKeys::Delete || Key == EKeys::Gamepad_RightThumbstick) Sell();
 	else if (Key == EKeys::F || Key == EKeys::Gamepad_RightTrigger) Backwash();

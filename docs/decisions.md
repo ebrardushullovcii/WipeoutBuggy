@@ -6,9 +6,15 @@ What's decided about the game, and what's still open. Read this before you chang
 
 **When something new is decided,** add it here with its date, and replace the old line instead of keeping both. Keep the owner's decisions apart from the ones agents made.
 
-*Last updated: 2 January 2027, with races out of the main game. Before that, 31 December 2026, with the rule that what is in the game starts on and removing dead F1 switches. Before that, 30 December 2026, with other game modes, Road Trip, later maps getting harder, sliding round towers and faster, longer races. Before that, 29 December 2026, with breaking waves, smaller weapon effects and edge arrows. Before that, 28 December 2026, with the next wave, path symbols, side-by-side upgrades, tower positions, sales and two goals. Before that, 27 December 2026, with how hard the game is, the island build view, the tutorial, and fixed prices and goals for towers. Before that: 26 December, 13:42 UTC, with what the five newer maps get, and about 04:30 UTC, with the two trucks and F1 in the friends' copy, 25 December, about 17:00 UTC, with what we're working toward, and 01:11 UTC, with five small rules from the bug hunt, and 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
+*Last updated: 2 January 2027, with races out of the main game, achievements and cloud saves. Before that, 31 December 2026, with the rule that what is in the game starts on and removing dead F1 switches. Before that, 30 December 2026, with other game modes, Road Trip, later maps getting harder, sliding round towers and faster, longer races. Before that, 29 December 2026, with breaking waves, smaller weapon effects and edge arrows. Before that, 28 December 2026, with the next wave, path symbols, side-by-side upgrades, tower positions, sales and two goals. Before that, 27 December 2026, with how hard the game is, the island build view, the tutorial, and fixed prices and goals for towers. Before that: 26 December, 13:42 UTC, with what the five newer maps get, and about 04:30 UTC, with the two trucks and F1 in the friends' copy, 25 December, about 17:00 UTC, with what we're working toward, and 01:11 UTC, with five small rules from the bug hunt, and 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
 
 ## Decided by the owner
+
+### The passport, and everything around it · 2 January 2027
+
+- **"Build all of it":** one passport that all four modes fill, with 48 gifts to see and hear; cars, drivers and Gnorman that come along between modes; Barefoot; a page for today with a Round of the week; better pay for races; and 94 achievements. [four-modes.md](four-modes.md) has all of it.
+- **Money and strength stay inside each mode.** Nothing from the passport makes anybody stronger.
+- **Days are added up and never counted in a row,** in Tower Defense too.
 
 ### Four modes and their names · 2 January 2027
 
@@ -405,6 +411,17 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 - **Racing with friends** (2 January 2027): the owner asked for multiplayer to be taken as far as it goes. Every player's own computer drives their car, the host's drives the Tank Chasers, and nobody rents a server. Up to eight people, with a code of four letters. By default everybody gets a fully upgraded car, so the garage doesn't decide. Such a race pays like others but sets no records. Over the internet it goes through Epic Online Services, because that is free and lets a PC and an iPhone race each other. That needs the game's product at Epic. See [online-races.md](online-races.md) and [what else there is](research/multiplayer.md).
 - **Tower Defense for two** (2 January 2027, agents' choice): of the three modes against the surfers, this is the one where two computers can play the same game, because its rules come out the same for the same orders. Two players, one purse, one tank, a car each. The surfers get half again as much health, which makes it about as hard as alone. Nothing counts in such a game, neither stars nor shells nor jobs. Whether it should is still the owner's choice. See [tower-defense-together.md](tower-defense-together.md).
 
+### Achievements and cloud saves · 2 January 2027
+
+The owner wants both for Steam and the App Store. How they work is the agents' choice, see [store-features.md](store-features.md).
+
+- **94 achievements in all modes,** worth 960 points. 6 places and 40 points stay free, because Apple allows 100 and 1,000. [four-modes.md](four-modes.md) says how they are spread. Eight or so can be had in the first hour and a few take months.
+- **Rounds with changed rules in F1 don't count,** and neither does what F1 gives away.
+- **What somebody did before counts right away.**
+- **The title has a teal "Achievements" button beside Credits,** and a small sign comes up when one is earned. On the iPhone only the game's own sign shows. Steam adds its own in the corner, and a game can't switch that off.
+- **Saves of several computers are added together,** never picked. Settings stay on each computer.
+- **Starting fresh** counts for every computer, but another one with an old save asks first.
+
 ### Edge arrows · 29 December 2026
 
 - An arrow helps you turn the camera. Once any part of the target's body is in the frame, the arrow goes away, even at long range or behind a hill. Turning away would make it harder to find. A chest keeps its tag where there's room. A distant boss without a carrier badge gets a small face above his head. See [the driving signs](calm-screen.md#edge-arrows).
@@ -521,6 +538,9 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 ## Still open
 
 Don't treat a suggestion in another doc as the answer to any of these.
+
+**Progress across the modes**
+- **How upgrades work between the four modes** (2 January 2027): agents suggest that money and strength stay in each mode, and that one passport with gifts to see and hear spans all of them. [four-modes.md](four-modes.md) has the design and what waits for the owner.
 
 **Enemies away from the roads**
 - The numbers, of which an agent picked the first for now: how many stay on the road (see above), new ranges for towers and weapons, how far the decoy reaches, how close a tower breaker has to come, and how slow and how many the car hunters are.

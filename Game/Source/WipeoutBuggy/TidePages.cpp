@@ -229,7 +229,7 @@ void FTideBoard::ShowDay(SMenuScreens& M, Sign::FPainter& P, float X)
 	P.Layer = FMath::Max(P.Layer,Q.Layer);
 	P.Text(TEXT("The same for everybody, without souvenirs or the workshop."),{34+Room*.5f,M.H-92},EFont::ExtraBold,30,Cream,EAlign::Center,4);
 
-	// ---- today's rule and the days in a row
+	// ---- today's rule and the days won so far
 	const FVector2f Box(M.W-590,130);
 	const float Says = LineCount(UTF8_TO_TCHAR(Rule_.Line),480,Font(EFont::Bold,32))*37.f;
 	P.Plate(EPlate::Rivets,Box,{560,150+Says});
@@ -237,9 +237,9 @@ void FTideBoard::ShowDay(SMenuScreens& M, Sign::FPainter& P, float X)
 	MenuKit::Fitted(P,UTF8_TO_TCHAR(Rule_.Name),{Box.X+36,Box.Y+54},488,EFont::Sign,44,Mustard);
 	P.Wrapped(UTF8_TO_TCHAR(Rule_.Line),{Box.X+36,Box.Y+120},480,EFont::Bold,32,Cream,1.15f);
 	const float Y = Box.Y+150+Says+18;
-	const int Run = InRow(), Full = Run ? (Run-1)%7+1 : 0;
+	const int Run = DaysWon, Full = Run ? (Run-1)%7+1 : 0;
 	P.Plate(EPlate::Navy,{Box.X,Y},{560,234});
-	P.Text(Run ? FString::Printf(TEXT("%s in a row"),*FString(Run == 1 ? TEXT("1 day") : *FString::Printf(TEXT("%d days"),Run))) : FString(TEXT("Win every day")),{Box.X+36,Y+20},EFont::Sign,34,Mustard);
+	P.Text(Run ? FString(Run == 1 ? TEXT("1 day won") : *FString::Printf(TEXT("%d days won"),Run)) : FString(TEXT("Win a day")),{Box.X+36,Y+20},EFont::Sign,34,Mustard);
 	for (int I = 0; I < 7; ++I)
 	{
 		const FVector2f C(Box.X+68+I*71,Y+116);
@@ -248,7 +248,7 @@ void FTideBoard::ShowDay(SMenuScreens& M, Sign::FPainter& P, float X)
 		P.Circle(C,28+Beat,bHas ? Mustard : Ink,4,bHas ? Ink : bNext ? Mustard : Hex(0x5B7288));
 		P.Star(C,17,bHas ? Cream : bNext ? Mustard : Hex(0x5B7288));
 	}
-	P.Text(Longest ? FString::Printf(TEXT("Your longest: %d"),Longest) : FString(TEXT("and count how far you get.")),{Box.X+36,Y+170},EFont::ExtraBold,28,Cream);
+	P.Text(TEXT("They add up. Skip as many as you like."),{Box.X+36,Y+170},EFont::ExtraBold,28,Cream);
 	if (!bWon && !Waiting().IsEmpty()) P.Wrapped(TEXT("This replaces the game you could continue."),{Box.X+10,M.H-216},540,EFont::ExtraBold,28,Cream,1.1f,EAlign::Center);
 	const FKeyName Key = FGameSettings::Get().Hint(EAct::Accept);
 	M.Button(P,"StartDay",bWon ? EPlate::Cream : EPlate::Mustard,{M.W-590,M.H-134},{560,104},bWon ? TEXT("Play it again") : TEXT("Defend the tank"),42,[this,&M] { StartDay(M); },&Key,false);
