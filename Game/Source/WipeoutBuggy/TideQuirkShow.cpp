@@ -412,17 +412,24 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 		const Tide::Match& G = B->Game; const float X = FMath::Cos(G.Odd.Ray), Y = FMath::Sin(G.Odd.Ray), Wide = Tide::BeamWide * (G.Act.On() ? 2.2f : 1.f); const Tide::Point M = C.Where[0].At;
 		const FVector Lamp = Place(M, 21.f);
 		float Far = 60.f; while (Far < 700.f && Tide::Inland(Map, { M.X + X * Far, M.Y + Y * Far }) > 10.f) Far += 20.f;
-		// One bright strip, laid over the hills piece by piece, with a brighter middle
+		// A path of light in lanes, so that it follows the hills in both directions. It is strongest in the middle and fades to both sides.
 		const FVector Side = FVector(ATideLand::ToWorld({ -Y, X }) - ATideLand::ToWorld({ 0, 0 }), 0).GetSafeNormal();
-		const auto On = [&](float A) { return Place({ M.X + X * A, M.Y + Y * A }, .7f); };
-		for (float A = 46.f; A < Far; A += 24.f)
+		constexpr int32 Lanes = 9; const float Lane = Wide * 2 / Lanes;
+		for (int32 I = 0; I < Lanes; ++I)
 		{
-			Fx->Band(On(A), On(FMath::Min(A + 24.f, Far)), Side, Wide * 2 * Cm, FLinearColor(1.f, .7f, .14f), 1.5f * Beamed);
-			Fx->Band(On(A) + FVector(0, 0, 12), On(FMath::Min(A + 24.f, Far)) + FVector(0, 0, 12), Side, Wide * .9f * Cm, FLinearColor(1.f, .86f, .36f), 1.2f * Beamed);
+			const float Off = (I - Lanes / 2) * Lane, Mid = 1.f - FMath::Square(FMath::Abs(float(I - Lanes / 2)) / (Lanes / 2 + 1)), Bright = .95f * FMath::Sqrt(Mid) * Beamed;
+			const auto On = [&](float A) { return Place({ M.X + X * A - Y * Off, M.Y + Y * A + X * Off }, .7f); };
+			FVector From = On(46.f);
+			for (float A = 46.f; A < Far; A += 20.f)
+			{
+				// The last part runs out softly.
+				const FVector To = On(FMath::Min(A + 20.f, Far));
+				Fx->Band(From, To, Side, Lane * Cm, FLinearColor(1.f, .8f, .24f), Bright * FMath::Min(1.f, (Far - A) / 80.f + .2f)); From = To;
+			}
 		}
 		// A fan of rays from the lamp to the far end. A cylinder would show its round lid to the camera.
 		const FVector End = Place({ M.X + X * Far * .85f, M.Y + Y * Far * .85f }, 1.f);
-		for (int32 I = -3; I <= 3; ++I) Fx->Band(Lamp, End + Side * (I / 3.5 * Wide * Cm), Side, Wide * .3f * Cm, FLinearColor(1.f, .8f, .3f), (.9f - .12f * FMath::Abs(I)) * Beamed);
+		for (int32 I = -3; I <= 3; ++I) Fx->Band(Lamp, End + Side * (I / 3.5 * Wide * Cm), Side, Wide * .3f * Cm, FLinearColor(1.f, .84f, .4f), (.42f - .07f * FMath::Abs(I)) * Beamed);
 		Fx->Puff(Lamp, 110.f, FLinearColor(1.f, .92f, .6f), .1f, .6f, 2.5f);
 		break;
 	}
@@ -546,20 +553,28 @@ void ATideIslandShow::QuirkEvent(const FTideBoard& B, float Dt)
 		const int32 Many = int32(C.Where.size()) / 2; const float At = A.Age * 1.3f; const int32 I = int32(At) % Many, K = (I + 1) % Many; const float T = FMath::SmoothStep(.55f, 1.f, FMath::Frac(At));
 		const auto Mid = [&](int32 N) { return (C.Where[N * 2].At + C.Where[N * 2 + 1].At) * .5f; }; const Tide::Point P = Mid(I) + (Mid(K) - Mid(I)) * T;
 		const float Off = FMath::Max(0.f, 1.f - A.Age) + FMath::Max(0.f, A.Age - E.Lasts + 1.f); const FVector Ship = Place(P, 20.f + 50.f * Off * Off);
-		Piece("Saucer", TEXT("Maps/Corn/Meshes/UFO"), Ship, FRotator(5.f * FMath::Sin(Clock * 3.f), Clock * 90.f, 0), .32f * Big);
-		Fx->LightBeam(Ship, Place(P, .5f), 900.f, FLinearColor(.35f, 1.f, .6f), 1.6f, .35f);
-		for (int32 N = 0; N < Many; ++N) { const Tide::Point Q = C.Where[N * 2].At, D = C.Where[N * 2 + 1].At - Q; for (float S = 0; S <= 1.f; S += .34f) Fx->Disc(Place(Q + D * S, 1.f), 620.f, FLinearColor(.35f, 1.f, .6f), .4f); }
+		Piece("Saucer", TEXT("Maps/Corn/Meshes/UFO"), Ship, FRotator(5.f * FMath::Sin(Clock * 3.f), Clock * 90.f, 0), .5f * Big);
+		Fx->LightBeam(Ship, Place(P, .5f), 900.f, FLinearColor(.35f, 1.f, .6f), 1.6f, .25f);
 		break;
 	}
 	case Happens::LowCloud:
 	{
 		if (bFirst) Noise("tide_far#5", .9f);
 		const float Thick = FMath::Min3(A.Age * .5f, (E.Lasts - A.Age) * .5f, 1.f) * Clouds;
-		// They hang on the hills and leave the valley free.
-		for (float N = Dt * 60.f * Thick; N > Dice.FRand(); N -= 1.f)
+		// A few small clouds of seven puffs each: they hang on the hills, leave the valley and the road free, and whoever stands or surfs there can still be seen.
+		for (float N = Dt * 7.f * Thick; N > Dice.FRand(); N -= 1.f)
 		{
 			const Tide::Point P{ Any(120, 1380), Any(150, 920) };
-			if (const float Up = Tide::HeightAt(G.Map, P); Up > 12.f) Fx->Puff(Place(P, Any(3, 9)), Any(420, 760), FLinearColor(.92f, .95f, 1.f), 2.6f, .5f, .12f, FVector(Any(-60, 60), Any(160, 420), 0));
+			if (Tide::HeightAt(G.Map, P) <= 12.f) continue;
+			bool bRoad = false;
+			for (const auto& Way : G.Roads) for (const Tide::Point& Q : Way.Spots) if (Tide::Distance(P, Q) < 78.f) { bRoad = true; break; }
+			if (bRoad) continue;
+			const FVector Mid = Place(P, Any(5, 9)), Blown(Any(-30, 30), Any(130, 240), 0);
+			for (int32 I = 0; I < 7; ++I)
+			{
+				const float Out = (I - 3) / 3.f; // flat below, a round back above, the big ones in the middle
+				Fx->Puff(Mid + FVector(Any(-60, 60), Out * 260.f, (1.f - Out * Out) * 50.f), Any(190, 230) * (1.f - .45f * FMath::Abs(Out)), FLinearColor(.86f, .91f, 1.f), 3.f, .5f, .05f, Blown);
+			}
 		}
 		break;
 	}
