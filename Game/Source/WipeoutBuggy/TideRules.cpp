@@ -41,10 +41,10 @@ namespace Tide
 		{ "Life ring", "last-stand", "Once a game the sea comes back by itself to save the tank.", 90 }
 	};
 	const Reward Rewards[Prizes] = {
-		{ "Long arms", "bigger-area", "Every tower reaches 10% farther." },
+		{ "Long reach", "bigger-area", "Every tower reaches 10% farther." },
 		{ "Overtime", "faster-firing", "Every tower works 10% faster." },
 		{ "Heavy water", "critical-hits", "Every tower hits 12% harder." },
-		{ "Snow plough", "part-armor", "Your driver's car hits twice as hard, and the boost fills up twice as fast." },
+		{ "Snow plough", "part-armor", "Your car hits twice as hard, and boost fills twice as fast." },
 		{ "Tip jar", "xp-star", "12% more XP for everything." },
 		{ "Spare tank", "big-tank", "Six more lives." },
 		{ "Cold feet", "frost-exhaust", "Whoever is slowed stays slow half as long again." },
@@ -57,9 +57,9 @@ namespace Tide
 		{ "Lone wolf", "last-stand", "Towers that stand alone hit 35% harder." },
 		{ "Good neighbours", "more-at-once", "Towers hit 5% harder for each tower next door, up to 20%." },
 		{ "Starter kit", "garage-bolt", "New towers come with the first step of both paths." },
-		{ "Piggy bank", "golden-duck", "After every wave you get 6% more of the XP you saved, up to 80." },
-		{ "Deep breath", "life-ring-8", "Every wave that loses no life brings one back." },
-		{ "Last straw", "hot-potato", "Surfers with less than an eighth of their health give up at the next hit." },
+		{ "Savings jar", "golden-duck", "After every wave you earn 6% on saved XP, up to 80 XP." },
+		{ "Second wind", "life-ring-8", "Every wave that loses no life brings one back." },
+		{ "Last straw", "hot-potato", "Surfers under an eighth of their health fold on the next hit." },
 		{ "Thin ice", "ice-crack", "Slowed surfers take 20% more damage." },
 		{ "Pit crew", "repair", "Towers near your car work 30% faster." },
 		{ "Applause", "loud-speakers", "Every ability makes all towers twice as fast for 4 seconds." },
