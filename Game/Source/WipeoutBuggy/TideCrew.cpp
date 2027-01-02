@@ -1183,11 +1183,11 @@ void ATideCrew::DrawStates(float Dt)
 		{
 			const float Left = FMath::Clamp(U.Wind / FMath::Max(U.WindFull, .1f), 0.f, 1.f), Wide = U.MarkWide * Unit;
 			const FVector Mark = At(U.Mark) + TideUp * 24.;
-			const FLinearColor Red(1.f, .05f, .01f);
+			const FLinearColor WarnRed(1.f, .05f, .01f);
 			if (Wide > 0.f)
 			{
-				Fx.WarningDisc(Mark, Wide, Red, .28f + .3f * (1.f - Left));
-				Fx.WarningDisc(Mark + TideUp * 6., Wide * (1.f - Left), Red, .5f);
+				Fx.WarningDisc(Mark, Wide, WarnRed, .28f + .3f * (1.f - Left));
+				Fx.WarningDisc(Mark + TideUp * 6., Wide * (1.f - Left), WarnRed, .5f);
 				if (Tide::Distance(U.Mark, U.Pos) > 40.f) Marks.Bang(Mark + TideUp * 500., 1.1f, Left, Now);
 			}
 			else Fx.WarningDisc(At(U.Pos) + TideUp * 30., 500.f + 900.f * Left, FLinearColor(1.f, .6f, .02f), .5f);
