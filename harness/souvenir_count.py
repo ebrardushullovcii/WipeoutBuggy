@@ -27,6 +27,30 @@ def load_existing(path):
                     rows.append(r)
     return done, rows
 
+PRIORITY_ORDER = [
+    # 1. Curios2 with a price (10)
+    "PaperCrown", "WaspNest", "GlassDuck", "SundaeDash", "PawnShark",
+    "FireworkCrate", "GooseInTheBack", "DiscountGas", "Megaphone", "BlackCat",
+    # 2. Curios2 only good (10)
+    "LawnSprinkler", "Tuba", "Dominoes", "YoYo", "WateringCan",
+    "FortuneCookie", "JackInTheBox", "TrafficCone", "TinCans", "HulaHoop",
+    # 3. Curios1 (20)
+    "DiscoKeychain", "RubberChicken", "PicnicBox", "SpareBattery", "NitroSticker",
+    "BeachTowel", "Kazoo", "SqueakyHorn", "Pinata", "CampfireMarshmallow",
+    "LostSock", "DashCam", "CrystalBall", "BeachUmbrella", "ThermosFlask",
+    "BowlingBall", "PlasticFlamingo", "RustyAnchor", "PaperAirplane", "MagnetBell",
+    # 4. Original actives & rare outliers (12)
+    "GardenGnome", "CrackedWindshield", "SecondSpare", "Trophy", "SpeedTicket",
+    "HotSauce", "WhoopeeCushion", "SnowGlobe", "VacuumCleaner", "DuctTape",
+    "SpareKey", "GoldenTicket",
+    # 5. Dual-stat rares (5)
+    "BuoyBell", "CanyonCompass", "ButterCharm", "MoonCheese", "SecretMap",
+    # 6. Original passives (13)
+    "Bobblehead", "CupHolder", "SpareTire", "BumperSticker", "FuzzyDice",
+    "RoofRack", "AirFreshener", "RacingStripes", "JerryCan", "FishingMagnet",
+    "CoolBox", "Sunroof", "LuckyPenny",
+]
+
 def run_batch(args):
     out_path = pathlib.Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -40,6 +64,13 @@ def run_batch(args):
                 continue
             name, _, c = spec.partition(":")
             items.append((name, int(c) if c else 1))
+    elif args.ordered:
+        all_names = [s["Name"] for s in all_souvenirs()]
+        order = list(PRIORITY_ORDER) + [n for n in all_names if n not in PRIORITY_ORDER]
+        copies_list = [int(x) for x in args.copies.split(",") if x.strip()]
+        for n in order:
+            for c in copies_list:
+                items.append((n, c))
     elif args.slice:
         a, _, b = args.slice.partition(":")
         souvs = all_souvenirs()
@@ -50,7 +81,7 @@ def run_batch(args):
             for c in copies_list:
                 items.append((s["Name"], c))
     else:
-        sys.exit("Pass --list or --slice")
+        sys.exit("Pass --list, --ordered, or --slice")
 
     t_batch = time.monotonic()
     chunk = max(1, args.chunk)
@@ -125,6 +156,7 @@ def summarize(args):
         by.setdefault((r["souvenir"], int(r["copies"])), []).append(r)
 
     base = by.get(("None", 0), [])
+    base_by_seed = {int(r["seed"]): r for r in base}
     base_win = 100.0 * sum(1 for r in base if r["won"]) / max(len(base), 1)
     base_none = sum(r["noneDealt"] for r in base) / max(len(base), 1)
     base_ranks = sum(r["ranksDealt"] for r in base) / max(len(base), 1)
@@ -137,7 +169,10 @@ def summarize(args):
     for (name, copies), grp in sorted(by.items(), key=lambda kv: (kv[0][0] != "None", kv[0][0], kv[0][1])):
         n = len(grp)
         win = 100.0 * sum(1 for r in grp if r["won"]) / n
-        dwin = win - base_win
+        matched_base = [base_by_seed[int(r["seed"])] for r in grp if int(r["seed"]) in base_by_seed]
+        m_win = 100.0 * sum(1 for r in matched_base if r["won"]) / len(matched_base) if matched_base else base_win
+        m_heal = sum(r["healedTotal"] for r in matched_base) / len(matched_base) if matched_base else base_heal
+        dwin = win - m_win
         dmg_shares = []
         for r in grp:
             tot = max(r["totalDealt"], 1.0)
@@ -150,7 +185,7 @@ def summarize(args):
         dmg_pct = sum(dmg_shares) / n
         trig_m = sum(r["triggers"] / max(r["seconds"] / 60.0, 0.1) for r in grp) / n
         sheal = sum(r["souvHealed"] for r in grp) / n
-        dheal = sum(r["healedTotal"] for r in grp) / n - base_heal
+        dheal = sum(r["healedTotal"] for r in grp) / n - m_heal
         selfh = sum(r.get("selfHurt", 0.0) for r in grp) / n
         bad_m = sum(r.get("curioBad", 0) / max(r["seconds"] / 60.0, 0.1) for r in grp) / n
         print(f"{name:22s} {copies:2d} {n:3d} {win:5.1f}% {dwin:+5.1f}% {dmg_pct:5.2f}% {trig_m:7.2f} {sheal:7.0f} {dheal:+7.0f} {selfh:6.0f} {bad_m:6.2f}")
@@ -164,6 +199,7 @@ def print_markdown(args):
     base = by.get(("None", 0), [])
     if not base:
         sys.exit("No baseline (None x0) rows yet.")
+    base_by_seed = {int(r["seed"]): r for r in base}
     base_win = 100.0 * sum(1 for r in base if r["won"]) / len(base)
     base_none = sum(r["noneDealt"] for r in base) / len(base)
     base_ranks = sum(r["ranksDealt"] for r in base) / len(base)
@@ -174,11 +210,11 @@ def print_markdown(args):
     for row in csv.DictReader((REPO / "data" / "trip_sets.csv").open(encoding="utf-8-sig")):
         for m in row["Members"].split():
             sets_map.setdefault(m, []).append(row["Name"])
-    meta = {s["Name"]: s for s in all_souvenirs()}
 
-    print(f"Baseline (`None x0`, n={len(base)}, seeds 1..{len(base)}): **{base_win:.1f}% wins** ({sum(1 for r in base if r['won'])}/{len(base)}), mean damage {base_dealt:.0f}, mean total healed {base_heal:.0f} HP.\n")
-    print("| Souvenir | R | Sets | 1x Win% (Δ) | 1x Dmg% | 1x Trig/m | 1x Heal | 1x Self | 3x Win% (Δ) | 3x Dmg% | 3x Trig/m | 3x Heal | 3x Self |")
-    print("|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+    lines = []
+    lines.append(f"Baseline (`None x0`, n={len(base)}): **{base_win:.1f}% wins** ({sum(1 for r in base if r['won'])}/{len(base)}), mean damage {base_dealt:.0f}, mean total healed {base_heal:.0f} HP.\n")
+    lines.append("| Souvenir | R | Sets | n(1/3) | 1x Win% (Δ) | 1x Dmg% | 1x Trig/m | 1x Heal | 1x Self | 3x Win% (Δ) | 3x Dmg% | 3x Trig/m | 3x Heal | 3x Self |")
+    lines.append("|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
 
     def stats(name, copies):
         grp = by.get((name, copies), [])
@@ -186,7 +222,9 @@ def print_markdown(args):
             return None
         n = len(grp)
         win = 100.0 * sum(1 for r in grp if r["won"]) / n
-        dwin = win - base_win
+        matched_base = [base_by_seed[int(r["seed"])] for r in grp if int(r["seed"]) in base_by_seed]
+        m_win = 100.0 * sum(1 for r in matched_base if r["won"]) / len(matched_base) if matched_base else base_win
+        dwin = win - m_win
         dmg_shares = []
         for r in grp:
             tot = max(r["totalDealt"], 1.0)
@@ -210,6 +248,7 @@ def print_markdown(args):
             continue
         r = s["Rarity"]
         st = ",".join(sets_map.get(name, [])) or "-"
+        nstr = f"{s1[0] if s1 else 0}/{s3[0] if s3 else 0}"
         f1 = f"{s1[1]:.1f}% ({s1[2]:+.1f})" if s1 else "-"
         d1 = f"{s1[3]:.2f}%" if s1 else "-"
         t1 = f"{s1[4]:.2f}" if s1 else "-"
@@ -220,7 +259,23 @@ def print_markdown(args):
         t3 = f"{s3[4]:.2f}" if s3 else "-"
         h3 = f"{s3[5]:.0f}" if s3 else "-"
         sh3 = f"{s3[6]:.0f}" if s3 else "-"
-        print(f"| `{name}` | {r} | {st} | {f1} | {d1} | {t1} | {h1} | {sh1} | {f3} | {d3} | {t3} | {h3} | {sh3} |")
+        lines.append(f"| `{name}` | {r} | {st} | {nstr} | {f1} | {d1} | {t1} | {h1} | {sh1} | {f3} | {d3} | {t3} | {h3} | {sh3} |")
+
+    text = "\n".join(lines) + "\n"
+    if args.write:
+        doc = pathlib.Path(args.write)
+        cur = doc.read_text(encoding="utf-8")
+        marker = "## Measured Results"
+        idx = cur.find(marker)
+        if idx >= 0:
+            nl = cur.find("\n", idx)
+            head = cur[:nl + 1] if nl >= 0 else cur + "\n"
+            doc.write_text(head + "\n" + text, encoding="utf-8")
+        else:
+            doc.write_text(cur + "\n" + marker + "\n\n" + text, encoding="utf-8")
+        print(f"Updated {doc} ({len(lines) - 3} souvenir rows, baseline n={len(base)})")
+    else:
+        print(text, end="")
 
 def main():
     ap = argparse.ArgumentParser()
@@ -228,6 +283,7 @@ def main():
     r = sub.add_parser("run")
     r.add_argument("--out", default="docs/findings/trip-4-3-raw.jsonl")
     r.add_argument("--list", default="")
+    r.add_argument("--ordered", action="store_true")
     r.add_argument("--slice", default="")
     r.add_argument("--copies", default="1,3")
     r.add_argument("--seeds", type=int, default=40)
@@ -240,6 +296,7 @@ def main():
     s.add_argument("--in", dest="inp", default="docs/findings/trip-4-3-raw.jsonl")
     m = sub.add_parser("markdown")
     m.add_argument("--in", dest="inp", default="docs/findings/trip-4-3-raw.jsonl")
+    m.add_argument("--write", default="")
     args = ap.parse_args()
     if args.cmd == "run":
         run_batch(args)

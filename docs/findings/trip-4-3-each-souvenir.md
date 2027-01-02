@@ -25,7 +25,20 @@ In progress (measuring baseline and all 70 souvenirs in short pushed batches). R
   - `HotSauce`, `NitroSticker`, and `ThermosFlask` set `S->BurnBy = INDEX_NONE`, crediting burn ticks to `Dealt[NAME_None]`; `ThermosFlask` puddles (`FTripPush::FPool`) credit to `Dealt["Ranks"]`. For those three, baseline mean `noneDealt` / `ranksDealt` is subtracted to isolate their damage share.
 - **Healing attribution:** Tracked both directly per tick for all 11 healing souvenirs (`DuctTape`, `SecondSpare`, `PicnicBox`, `Pinata`, `BeachUmbrella`, `RubberChicken`, `Kazoo`, `DiscoKeychain`, `SqueakyHorn`, `WateringCan`, `FortuneCookie`) and via total trip HP healed vs baseline (`dHeal`).
 - **Trigger cadence:** `TripCurios::Went`, `TripCurios2::Went`, `TripStunts` timer resets (`HotSauce`, `SpeedTicket`, `WhoopeeCushion`, `SnowGlobe`, `VacuumCleaner`, `SecondSpare`), and actual damage hits for `CrystalBall` (since `CrystalBall` calls `Note` on both beam spawn and pickup).
+- **`player` bot trigger caveats (important when interpreting 0-trigger souvenirs):**
+  - `FTripBot` (`player`) never invokes `Trip.Meta.Roll` (`harness/TripBot.h:86`), so `SpareKey` (`+2` rolls) cannot produce a win-rate lift under `player` (and `GoldenTicket` only gets its `+12%` Luck under `player`, though its `+1` Roll bug is fixed and unit-tested).
+  - Without `TRIP_TRICKS`, `player` does not intentionally drift, spin doughnuts, flip, or stop on purpose — so `ThermosFlask` (end drift >= 0.55s), `PlasticFlamingo` (doughnut), `RustyAnchor` (land flip), `HulaHoop` / `BeachUmbrella` / `PaperAirplane` (airtime >= 0.45s), `BowlingBall` (hard brake), and `MagnetBell` (stop >= 1.4s) only fire when terrain/crowd incidents cause those states naturally. We separate "bot doesn't perform the stunt" from "souvenir is weak even when triggered."
+
+## Verification Run So Far
+
+- `./harness/build/play tripmore . souvenirs`: `0 failed` (after `TripMeta.cpp:559` fix; failed before fix on `GoldenTicket`).
+- `./harness/build/play tripkeys .`: `0 failed`.
+- `./harness/build/play foes .`: `0 failed`.
+- `python3 harness/names.py`: no output (exit 0).
 
 ## Measured Results (Updated Per Batch)
 
-_Pending first batch._
+Baseline (`None x0`, n=16): **75.0% wins** (12/16), mean damage 5642266364, mean total healed 717 HP.
+
+| Souvenir | R | Sets | n(1/3) | 1x Win% (Δ) | 1x Dmg% | 1x Trig/m | 1x Heal | 1x Self | 3x Win% (Δ) | 3x Dmg% | 3x Trig/m | 3x Heal | 3x Self |
+|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
