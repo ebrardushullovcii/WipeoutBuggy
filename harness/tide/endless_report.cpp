@@ -172,7 +172,7 @@ namespace
 			24 + 200 / 2);
 	}
 
-	void RunRobots(int Runs, int MapArg, int LevelArg, int MaxWave, int BotArg = -1)
+	void RunRobots(int Runs, int MapArg, int LevelArg, int MaxWave, int BotArg = -1, unsigned SeedBase = 8119u, const char* RawCsv = nullptr)
 	{
 		Rules Tune;
 		const bool bShop = std::getenv("TIDE_SHOP") != nullptr;
@@ -181,65 +181,66 @@ namespace
 		const std::vector<int> LevelsToRun = LevelArg >= 0 ? std::vector<int>{ LevelArg } : std::vector<int>{ 0, 1, 2, 3 };
 		const std::vector<int> BotsToRun = BotArg >= 0 ? std::vector<int>{ BotArg } : std::vector<int>{ 0, 1, 2 };
 
-		struct Cell { int Map, Level, Bot; std::vector<EndlessOutcome> Outs; };
-		std::vector<Cell> Cells;
+		std::FILE* Csv = RawCsv && RawCsv[0] ? std::fopen(RawCsv, "a") : nullptr;
+		std::printf("=== ENDLESS SURVIVAL (%d games each, maxWave=%d, shop=%s, seedBase=%u) ===\n", Runs, MaxWave, bShop ? "FULL" : "none", SeedBase);
+		std::printf("%-16s %-6s Bot  WinStd%%   All:p10/med/mean/p90/max   EndlOnly:p10/med/p90/max   TopKillWaves\n", "Island", "Level");
+		std::fflush(stdout);
+
+		const unsigned Threads = std::max(1u, std::thread::hardware_concurrency());
 		for (int M : MapsToRun)
 			for (int L : LevelsToRun)
 				for (int B : BotsToRun)
-					Cells.push_back({ M, L, B, std::vector<EndlessOutcome>(size_t(Runs)) });
-
-		std::atomic<int> Job{ 0 };
-		std::vector<std::thread> Crew;
-		const unsigned Threads = std::max(1u, std::thread::hardware_concurrency());
-		for (unsigned T = 0; T < Threads; ++T)
-		{
-			Crew.emplace_back([&]
-			{
-				for (int J; (J = Job++) < int(Cells.size()) * Runs;)
 				{
-					Cell& C = Cells[size_t(J / Runs)];
-					const int R = J % Runs;
-					C.Outs[size_t(R)] = PlayEndless(C.Map, C.Bot, C.Level, unsigned(8119 + R), Tune, MaxWave);
-				}
-			});
-		}
-		for (auto& Th : Crew) Th.join();
+					std::vector<EndlessOutcome> Outs(static_cast<size_t>(Runs));
+					std::atomic<int> Job{ 0 };
+					std::vector<std::thread> Crew;
+					for (unsigned T = 0; T < Threads; ++T)
+					{
+						Crew.emplace_back([&]
+						{
+							for (int R; (R = Job++) < Runs;)
+								Outs[size_t(R)] = PlayEndless(M, B, L, SeedBase + unsigned(R), Tune, MaxWave);
+						});
+					}
+					for (auto& Th : Crew) Th.join();
 
-		std::printf("=== ENDLESS SURVIVAL (%d games each, maxWave=%d, shop=%s) ===\n", Runs, MaxWave, bShop ? "FULL" : "none");
-		std::printf("%-16s %-6s Bot  WinStd%%   All:p10/med/mean/p90/max   EndlOnly:p10/med/p90/max   TopKillWaves\n", "Island", "Level");
-		for (const Cell& C : Cells)
-		{
-			std::vector<int> AllW, EndW;
-			std::map<int, int> Died;
-			int Reached = 0;
-			for (const auto& O : C.Outs)
-			{
-				AllW.push_back(O.WaveHeld);
-				if (O.ReachedEndless) { ++Reached; EndW.push_back(O.WaveHeld); }
-				if (O.DiedOn > 0) ++Died[O.DiedOn];
-			}
-			std::sort(AllW.begin(), AllW.end());
-			std::sort(EndW.begin(), EndW.end());
-			const auto Pct = [](const std::vector<int>& V, double P) -> int
-			{
-				if (V.empty()) return 0;
-				return V[std::min(V.size() - 1, size_t(P * double(V.size() - 1)))];
-			};
-			const double MeanAll = std::accumulate(AllW.begin(), AllW.end(), 0.0) / double(AllW.size());
-			std::vector<std::pair<int, int>> Top;
-			for (const auto& KV : Died) Top.push_back({ KV.second, KV.first });
-			std::sort(Top.rbegin(), Top.rend());
-			std::printf("%-16s %-6s  %d   %5.1f%%    %3d/%3d/%5.1f/%3d/%3d",
-				Islands[C.Map].Name, LevelName(C.Level), C.Bot, 100.0 * double(Reached) / double(Runs),
-				Pct(AllW, 0.10), Pct(AllW, 0.50), MeanAll, Pct(AllW, 0.90), AllW.back());
-			if (!EndW.empty())
-				std::printf("       %3d/%3d/%3d/%3d         ", Pct(EndW, 0.10), Pct(EndW, 0.50), Pct(EndW, 0.90), EndW.back());
-			else
-				std::printf("         -/-/-/-               ");
-			for (size_t I = 0; I < std::min<size_t>(4, Top.size()); ++I)
-				std::printf("%sW%d:%d", I ? " " : "", Top[I].second, Top[I].first);
-			std::puts("");
-		}
+					std::vector<int> AllW, EndW;
+					std::map<int, int> Died;
+					int Reached = 0;
+					for (int R = 0; R < Runs; ++R)
+					{
+						const auto& O = Outs[size_t(R)];
+						if (Csv) std::fprintf(Csv, "%d,%s,%d,%s,%d,%u,%d,%d,%d,%d\n",
+							M, Islands[M].Name, L, LevelName(L), B, SeedBase + unsigned(R), bShop ? 1 : 0, O.ReachedEndless ? 1 : 0, O.WaveHeld, O.DiedOn);
+						AllW.push_back(O.WaveHeld);
+						if (O.ReachedEndless) { ++Reached; EndW.push_back(O.WaveHeld); }
+						if (O.DiedOn > 0) ++Died[O.DiedOn];
+					}
+					if (Csv) std::fflush(Csv);
+					std::sort(AllW.begin(), AllW.end());
+					std::sort(EndW.begin(), EndW.end());
+					const auto Pct = [](const std::vector<int>& V, double P) -> int
+					{
+						if (V.empty()) return 0;
+						return V[std::min(V.size() - 1, size_t(P * double(V.size() - 1)))];
+					};
+					const double MeanAll = std::accumulate(AllW.begin(), AllW.end(), 0.0) / double(AllW.size());
+					std::vector<std::pair<int, int>> Top;
+					for (const auto& KV : Died) Top.push_back({ KV.second, KV.first });
+					std::sort(Top.rbegin(), Top.rend());
+					std::printf("%-16s %-6s  %d   %5.1f%%    %3d/%3d/%5.1f/%3d/%3d",
+						Islands[M].Name, LevelName(L), B, 100.0 * double(Reached) / double(Runs),
+						Pct(AllW, 0.10), Pct(AllW, 0.50), MeanAll, Pct(AllW, 0.90), AllW.back());
+					if (!EndW.empty())
+						std::printf("       %3d/%3d/%3d/%3d         ", Pct(EndW, 0.10), Pct(EndW, 0.50), Pct(EndW, 0.90), EndW.back());
+					else
+						std::printf("         -/-/-/-               ");
+					for (size_t I = 0; I < std::min<size_t>(4, Top.size()); ++I)
+						std::printf("%sW%d:%d", I ? " " : "", Top[I].second, Top[I].first);
+					std::puts("");
+					std::fflush(stdout);
+				}
+		if (Csv) std::fclose(Csv);
 	}
 
 	void RunStress(int Map, int Level, int MaxWave, bool bWithTowers)
@@ -431,7 +432,9 @@ int main(int argc, char** argv)
 		const int L = argc > 4 ? std::atoi(argv[4]) : -1;
 		const int MaxW = argc > 5 ? std::atoi(argv[5]) : 200;
 		const int Bot = argc > 6 ? std::atoi(argv[6]) : -1;
-		RunRobots(Runs, M, L, MaxW, Bot);
+		const unsigned SeedBase = argc > 7 ? unsigned(std::strtoul(argv[7], nullptr, 10)) : 8119u;
+		const char* RawCsv = argc > 8 ? argv[8] : nullptr;
+		RunRobots(Runs, M, L, MaxW, Bot, SeedBase, RawCsv);
 		return 0;
 	}
 	if (Mode == "stress")
