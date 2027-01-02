@@ -6,6 +6,7 @@
 #include "GameModes.h"
 #include "MenuScreens.h"
 #include "MenuWay.h"
+#include "RaceClub.h"
 #include "Profile.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -69,7 +70,7 @@ int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::st
 	Menu->Open(EMenu::Title); Save("title", 3.f); Menu->Spots.Focus("TowerDefense"); Sizes("title-ways"); Menu->Spots.Focus("Races"); Save("title-races", 1.f);
 	if (Only == "phone") { Save("phone-title", 1.f, { 2556, 1179 }); Menu->Spots.Act(); Save("phone-leaving", 1.f, { 2556, 1179 }); printf("%d of %d buttons out of reach\n", Lost, Walked); return Lost > 0; } // the filter "phone" plays with a finger from the start
 	// On the way: the postcard grows, and then the level loads. Stopped just before that.
-	for (const char* Name : { "RoadTrip", "TowerDefense" }) { Menu->Open(EMenu::Title); Menu->Spots.Focus(Name); Save(std::string("way-before-") + Name, .7f); Menu->Spots.Act(); Save(std::string("way-growing-") + Name, .15f); Save(std::string("way-leaving-") + Name, .7f); }
+	for (const char* Name : { "RoadTrip", "TowerDefense" }) { Menu->Open(EMenu::Title); Menu->Spots.Focus(Name); Save(std::string("way-before-") + Name, .7f); Menu->Spots.Act(); Save(std::string("way-first-") + Name, .017f); Save(std::string("way-growing-") + Name, .15f); Save(std::string("way-leaving-") + Name, .7f); }
 	FMenuWay::Forget();
 
 	Menu->Open(EMenu::Defense); FTideBoard& B = *Menu->Defense;
@@ -88,6 +89,10 @@ int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::st
 	B.Begin(1, 1); B.bPretend = true; B.Game.Skip(B.Game.Last() + 1); B.Game.Wave = B.Game.Last(); B.Game.State = Tide::Phase::Won; B.Game.GoOn(); B.Ended = 0; Save("tide-bargains");
 	B.Game.Take(1); for (const auto& [C, Rank] : { std::pair<Tide::Curse, int>{ Tide::Curse::Union, 3 }, { Tide::Curse::Kites, 2 }, { Tide::Curse::Boxes, 1 }, { Tide::Curse::Rings, 2 } }) B.Game.Hex(C, Rank);
 	B.Game.Wave += 23; B.Game.More.Bargains = 5; B.Game.More.Carried = 90; Save("tide-cursed"); B.Game.Popped = 9120; B.Game.Life = 0; B.Game.State = Tide::Phase::Lost; B.Ended = 0; Save("tide-endless-over", 3.f);
+	// Back on the title, as somebody who has been everywhere: what is there for today only.
+	printf("tower defense today: %s, and for somebody new: %s\n", TCHAR_TO_UTF8(*B.DayWaits()), FTideBoard().DayWaits().IsEmpty() ? "nothing" : "something"); // a test reads no saves, so its sign stays plain here
+	 FRaceClub::SetMark(Menu->Me(), TEXT("met"), 1);
+	for (const char* Name : { "Races" }) { Menu->Open(EMenu::Title); Menu->Spots.Focus(Name); Save(std::string("title-today-") + Name); }
 	printf("%d of %d buttons out of reach\n", Lost, Walked);
 	return Lost ? 1 : 0;
 }
