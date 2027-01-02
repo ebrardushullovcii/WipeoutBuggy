@@ -21,7 +21,7 @@ struct FTideScene : FTideEye
 	Tide::Lens Lens = Tide::Lens::Frame(false);
 	double Middle = Lens.Scale(Lens.Project(Lens.Under(0, 0)).Deep);
 	float Wide = 1920;
-	static inline bool bReal = true;
+	static inline bool bReal = true, bDesk = true;
 
 	/** How high the island is, in cm, as in TideLand.cpp but without its small bumps: one value for every few units of the board. */
 	struct FHills
@@ -184,6 +184,7 @@ struct FTideScene : FTideEye
 		// Without its picture an island is still the flat board.
 		const bool bHere = bReal && js_isle(B.bSetup ? B.Island : G.Map);
 		FTideBoard::Eye = bHere ? this : nullptr; FTideBoard::bThrough = bHere;
+		struct FDesk { ~FDesk() { if (bDesk && !FTideBoard::bTouch) FTideBoard::bThrough = false; } } Desk; // with a mouse the page looks like the game itself: towers along the bottom
 		if (!bHere) return;
 		Drop = 0;
 		if (!B.bSetup) for (const auto& Q : Tide::Islands[G.Map].Squares) Drop = FMath::Max(Drop, FMath::Min(64.f, float(148. - (Lens.Project(Q.At, Hills.At(Q.At)).Y + 540.))));
@@ -241,6 +242,7 @@ struct FTideScene : FTideEye
 	virtual void Over(const FTideBoard& B, const Sign::FPainter& P) const override
 	{
 		using namespace Sign;
+		TGuardValue<bool> Through(FTideBoard::bThrough, true);
 		const Tide::Match& G = B.Game;
 		P.Bar(Spot(G.Road.Nodes.back()) + FVector2f(-59, 30), { 118, 18 }, G.Life / float(G.Full), Green);
 		B.Tags(P);
@@ -261,4 +263,5 @@ static FTideScene Scene;
 static FTunePageMaker TideScenePage(TEXT("Browser"), 60, [](FTunePage& P, UTunePanel&)
 {
 	P.Switch(TEXT("The real island and not the flat board"), "TideReal", [] { return FTideScene::bReal; }, [](bool b) { FTideScene::bReal = b; }).Starts(1);
+	P.Switch(TEXT("Everything where the game itself has it"), "TideDesk", [] { return FTideScene::bDesk; }, [](bool b) { FTideScene::bDesk = b; }).Starts(1);
 });

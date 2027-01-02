@@ -14,6 +14,7 @@
 #include "TripDares.h"
 #include "TripSettings.h"
 #include "TripSigns.h"
+#include "TripGarageLook.h"
 
 using namespace TripSigns;
 
@@ -28,7 +29,7 @@ bool FTripPages::WantsMouse(const ARoadTrip& R) const { return bOpen || IsStoppe
 
 void FTripPages::Tick(ARoadTrip& Trip, double InNow)
 {
-	Now = InNow;
+	Dt = FMath::Clamp(float(InNow - Now), 0.f, .1f); Now = InNow;
 	Settings.Tick(Now);
 	const uint8 Is = bOpen ? 4 : Trip.IsOver() ? 3 : Trip.bAtFinish ? 2 : Trip.bPauseTrip ? 1 : 0;
 	if (Is != Was)
@@ -61,6 +62,7 @@ void FTripPages::MouseMoved(ARoadTrip& Trip, FVector2f At)
 {
 	Mouse = At /= FMath::Max(Smaller, .1f);
 	if (Settings.IsOpen()) { Settings.MouseMoved(At); return; }
+	bKeys = false;
 	const FName Last = Spots.Current;
 	if (!Spots.Hover(At) || Last == Spots.Current) return;
 	Say(&Trip, TEXT("ui_hop"), 6);
@@ -302,7 +304,7 @@ void FTripPages::Won(const FPainter& P, ARoadTrip& R, float W, float H)
 		Q.Text(TEXT("Gas money"), L + FVector2f(0, TripDares::Packed() > 0.f ? 8 : 22), EFont::Sign, 30);
 		if (TripDares::Packed() > 0.f) Q.Text(FString::Printf(TEXT("%d%% more for luggage"), FMath::RoundToInt(TripDares::Packed() * 100.f)), L + FVector2f(0, 46), EFont::Bold, 23, Mustard);
 		Q.Text(TEXT("+") + Number(FMath::RoundToInt(R.Meta.MoneyNow() * FMath::Clamp((T - .7f) / .9f, 0.f, 1.f))), L + FVector2f(436, 8), EFont::Black, 54, Mustard, EAlign::Right);
-		Q.Piece(TEXT("garage-bolt"), L + FVector2f(446, 16), { 50, 50 });
+		Gas(Q, L + FVector2f(471, 41), 25.f);
 		const FPainter F = P.Faded(A);
 		Found(F, R, { W - 556, 232 + (1 - A) * 60 }, true);
 		float Down = 214;
@@ -361,7 +363,9 @@ void FTripPages::Wrecked(const FPainter& P, ARoadTrip& R, float W, float H)
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .42f * FMath::Min(T * 3.f, 1.f)));
 	const float Up = EaseOut(T / .5f);
 	for (int32 i = 0; i < 3; ++i) { const float A = FGameSettings::Live.bCalm ? .4f : FMath::Frac(Now / 2.4 + i / 3.); P.Circle({ 330.f + i * 170, H - 480 - A * 420 }, (70 + 25 * i) * (.4f + A * 1.3f), Hex(0x33424F, .8f * (1 - A))); }
-	P.Image(TEXT("buggy"), { 60, H - 30 - 769 + (1 - Up) * 60 }, { 900, 769 }, FLinearColor::White, 172);
+	// On its roof, whichever car it was.
+	if (const FString Mine = TripGarage::CarPicture(R.Setup.Car); Mine == TEXT("buggy")) P.Image(Mine, { 60, H - 30 - 769 + (1 - Up) * 60 }, { 900, 769 }, FLinearColor::White, 172);
+	else { const FPainter Over = P.Group({ 60, H - 700 + (1 - Up) * 60 }, { 900, 640 }, 1, 172); Over.Standing(Mine, { 0, 0 }, { 900, 640 }); P.Layer = Over.Layer; }
 	// What the wreck still got you, on the plates of the finish. They come one after the other.
 	const TArray<FTripGoal> Got = Book.Fresh();
 	const int32 New = Got.Num(), Fits = New > 5 ? 4 : New;
@@ -394,7 +398,7 @@ void FTripPages::Wrecked(const FPainter& P, ARoadTrip& R, float W, float H)
 	L += Dotted(S, { 50, L }, 760, TEXT("Level"), FString::FromInt(R.Rank));
 	S.Text(TEXT("You keep"), { 50, L + 18 }, EFont::Sign, 30);
 	if (TripDares::Packed() > 0.f) S.Text(FString::Printf(TEXT("%d%% more for luggage"), FMath::RoundToInt(TripDares::Packed() * 100.f)), { 210, L + 24 }, EFont::Bold, 25, Mustard);
-	S.Text(TEXT("+") + Number(FMath::RoundToInt(R.Meta.MoneyNow() * FMath::Clamp((T - .7f) / .7f, 0.f, 1.f))), { 750, L + 4 }, EFont::Black, 54, Mustard, EAlign::Right); S.Piece(TEXT("garage-bolt"), { 760, L + 12 }, { 50, 50 });
+	S.Text(TEXT("+") + Number(FMath::RoundToInt(R.Meta.MoneyNow() * FMath::Clamp((T - .7f) / .7f, 0.f, 1.f))), { 750, L + 4 }, EFont::Black, 54, Mustard, EAlign::Right); Gas(S, { 785, L + 37 }, 25.f);
 	L += 84;
 	// What the money is good for, or what was nearly done, so the next trip starts in your head right here.
 	S.Fill({ 50, L }, { 760, 116 }, Ink, 12);
@@ -406,7 +410,7 @@ void FTripPages::Wrecked(const FPainter& P, ARoadTrip& R, float W, float H)
 	if (Can)
 	{
 		const FString& Icon = Can->Icon;
-		if (HasPicture(Icon)) S.Standing(Icon, { 62, L + 14 }, { 96, 88 }); else S.Piece(TEXT("garage-bolt"), { 72, L + 20 }, { 76, 76 });
+		if (HasPicture(Icon)) S.Standing(Icon, { 62, L + 14 }, { 96, 88 }); else Gas(S, { 110, L + 58 }, 38.f);
 	}
 	else S.Star({ 110, L + 58 }, 38, Mustard);
 	const FString Tip = Can ? FString::Printf(TEXT("You can afford this in the shop: %s."), *Can->Title) : bGoal ? TEXT("Almost: ") + Goal.Title + TEXT(". ") + Goal.What + TEXT(".") : FString(TEXT("Ram them while you boost. It hurts them more than you."));
