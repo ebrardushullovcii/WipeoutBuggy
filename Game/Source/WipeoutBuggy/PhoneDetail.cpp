@@ -32,6 +32,7 @@ namespace PhoneDetailLocal
 
 void FPhoneDetail::Start()
 {
+	if (int32 Fresh = 1; FParse::Value(FCommandLine::Get(), TEXT("RaceFresh="), Fresh)) bRaceFresh = Fresh != 0;
 	int32 Given = 1;
 	if (FParse::Value(FCommandLine::Get(), TEXT("PhoneKeep="), Given)) { if (!Given) { FPhonePicture::Set("pic_boost", 0); FPhonePicture::Set("pic_blur", 2); } }
 #if !defined(WB_HARNESS)

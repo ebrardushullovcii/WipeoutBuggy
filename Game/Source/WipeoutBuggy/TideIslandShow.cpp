@@ -62,7 +62,7 @@ void ATideIslandShow::Piece(FName Key, const TCHAR* Name, const FVector& At, con
 		P.Mesh->RegisterComponent();
 		// The weapons' models bend on the graphics card and want to know which frame they show and that they aren't see-through.
 		P.Mesh->AddInstance(FTransform::Identity);
-		P.Mesh->SetCustomDataValue(0, 2, 1.f, true);
+		ATideLand::Pose(*P.Mesh, 0, FPaths::GetCleanFilename(Name));
 		Kept.Add(P.Mesh);
 	}
 	P.Seen = Frame;
@@ -217,6 +217,7 @@ void ATideIslandShow::Tick(float Dt)
 	}
 	// Without a game, for pictures of the islands
 	else if (Land() && Land()->Which() >= 0 && Tide::Events[Land()->Which()].What == Happens::Flood) River(Land()->Which(), 0.f, Dt);
+	Quirks(B, Dt);
 	for (auto& P : Pieces) if (P.Value.Mesh && P.Value.Seen != Frame) P.Value.Mesh->SetVisibility(false);
 	if (Giant && GiantSeen != Frame) Giant->SetVisibility(false);
 	for (auto& W : Streams) if (W.Value.Mesh && W.Value.Seen != Frame) W.Value.Mesh->SetVisibility(false);
@@ -503,7 +504,7 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 		if (bBeat) { Beat = .5f; Noise("SpeakerBeat", .5f); Fx->Confetti(Place({ Any(300, 1180), Any(250, 850) }, 9.f), 12); }
 		break;
 	}
-	default: break;
+	default: QuirkEvent(B, Dt); break;
 	}
 }
 

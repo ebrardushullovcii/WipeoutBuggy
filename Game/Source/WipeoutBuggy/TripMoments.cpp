@@ -20,7 +20,7 @@ void ARoadTrip::BossLands(FSurfer& S, const FString& Line)
 	NoticeLeft = 6.f; // the advice stays in the corner when the big sign is gone
 	const FVector Floor(S.Pos.X, S.Pos.Y, FloorAt(S.Flat()) + 40.f);
 	for (int32 i = 0; i < 3; ++i) Effects->Ring(Floor, 500.f + 450.f * i, Alarm, .5f + .25f * i);
-	Effects->Burst(Floor, 40, 900.f, Alarm, Gold);
+	Effects->Burst(Floor, 40, 1.3f, Alarm, Gold);
 	Buggy->Shake(.55f);
 	// Whoever stands where it lands makes room.
 	for (FSurfer* O : Surfers->Gather(S.Flat(), 1100.f))
@@ -46,7 +46,7 @@ void ARoadTrip::BossFalls(const FString& Name, const FString& Line)
 	const FName Its = Moment.Who;
 	if (!Surfers->Find(BossId)) Foes.Dangers.RemoveAll([Its](const FTripDanger& D) { return D.By == Its; });
 	Effects->Confetti(At + FVector(0., 0., 300.), 60);
-	Effects->Burst(At + FVector(0., 0., 150.), 70, 1500.f, Gold, FLinearColor(1.f, .95f, .7f), 1.f);
+	Effects->Burst(At + FVector(0., 0., 150.), 70, 2.0f, Gold, FLinearColor(1.f, .95f, .7f), 1.f);
 	Buggy->Shake(.8f);
 	Noise2D("LootEpic");
 	Noise2D("WaveClear");

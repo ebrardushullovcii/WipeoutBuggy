@@ -1,4 +1,5 @@
 build/
+build-san*/
 runs/
 maps/
 __pycache__/

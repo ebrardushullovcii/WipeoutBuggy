@@ -8,6 +8,8 @@ namespace Tide
 {
 	/** What makes a game harder for a prize. Each asks for another crew, not only for a bigger one. TideCurses.cpp says what they do. */
 	enum class Curse { Union, Fog, Raincoats, Boots, Helmets, Coffee, Rent, Rings, Diva, Kites, Boxes, Hats, Strike, Stowaways, Downhill };
+	/** After the last wave nobody brings children along once this many are on the island, so that it never gets slow. */
+	constexpr size_t MostPack = 260;
 	constexpr int Curses = 15, CurseTop = 3;
 
 	struct Extras

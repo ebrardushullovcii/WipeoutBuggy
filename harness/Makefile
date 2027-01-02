@@ -1,15 +1,20 @@
 # Builds the harness: the game's own C++ on the small engine in engine/. Needs Linux or a Mac, clang 18 or newer and Python 3.
 # make            builds build/play
 # make PROFILE=write, then PROFILE=read: a faster one, which harness.py build --fast does. It learns from a few rounds which code runs the most.
+# make SAN=address,undefined  builds build-san-address-undefined/play with sanitizers, line numbers and recovery; SAN=thread builds with TSan.
 COMMA := ,
 GAME ?= ../Game/Source/WipeoutBuggy
-OUT  ?= build
+SAN  ?=
+OUT  ?= $(if $(SAN),build-san-$(subst $(COMMA),-,$(SAN)),build)
 CXX  := clang++
 MARCH ?= native
 FLAGS := -std=c++20 -fms-extensions -O3 -march=$(MARCH) -g1 -ffp-contract=off -fno-exceptions -fno-math-errno -DWITH_EDITOR=0 -DUE_TEST_WINDOWS=0 -DUE_BUILD_SHIPPING=0 -DWB_HARNESS=1 -w -isystem engine -isystem $(OUT)/inc -I$(GAME)
-SAN_FLAGS := $(if $(filter 1,$(SAN)),-O2 -fsanitize=address$(COMMA)undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined)
-FLAGS += $(SAN_FLAGS)
 FLAGS += $(if $(filter write,$(PROFILE)),-fprofile-instr-generate)$(if $(filter read,$(PROFILE)),-fprofile-instr-use=$(OUT)/rounds.profdata -Wno-everything)
+SAN_LINK :=
+ifneq ($(SAN),)
+FLAGS := $(patsubst -O3,-O1,$(patsubst -g1,-g,$(FLAGS))) -fno-omit-frame-pointer -fno-optimize-sibling-calls -fsanitize=$(SAN) -fsanitize-recover=$(SAN)
+SAN_LINK := -fsanitize=$(SAN)
+endif
 # Match MSVC C4458 on the PC: a local or parameter hiding a class member is an error in Game/Source.
 # Match MSVC C4099 too, which Unreal turns into an error on the PC: a type announced as a struct and defined as a class, or the other way round.
 # Match MSVC C2397 as well: a value in braces that doesn't fit the type it goes into, such as a double for a float. Unreal's own clang build lets it pass.
@@ -22,11 +27,11 @@ GAME_FLAGS := $(filter-out -w,$(FLAGS)) -Wno-everything -Werror=shadow -Werror=s
 	-Werror=shift-overflow -Werror=float-overflow-conversion -Werror=unreachable-code-return -Werror=unreachable-code-break \
 	-Werror=reorder -Werror=delete-non-virtual-dtor -Werror=mismatched-tags -Werror=c++11-narrowing
 WRAP := -Wl,--wrap=_ZN10ARoundGame12SurferBeatenER7FSurferRK11FDamageFrom -Wl,--wrap=_ZN6ACrowd4DrawEf -Wl,--wrap=_ZN8AArsenal4DrawEf -Wl,--wrap=_ZN10UPuffField3AddERK5FPuff -Wl,--wrap=_ZN10UPuffField7AdvanceEf -Wl,--wrap=_ZN9FTowerAct4CopyE5FName -Wl,--wrap=_ZNK9FTowerAct4SpotE5FName -Wl,--wrap=_ZN10FMergedArt7SecondsE5FNameS0_ -Wl,--wrap=_ZN10FMergedArt4SpotE5FNameS0_S0_fR10FTransformf -Wl,--wrap=_ZNK8FPropArt7SecondsE5FNameS0_ -Wl,--wrap=_ZNK8FPropArt4SpotE5FNameS0_S0_f $(if $(filter write,$(PROFILE)),-fprofile-instr-generate)
-GAMEOBJ := $(filter-out $(OUT)/game/PlantDraw.o $(OUT)/game/FilmTape.o $(OUT)/game/SpeedMaterials.o $(OUT)/game/PooledMeshProxy.o,$(patsubst $(GAME)/%.cpp,$(OUT)/game/%.o,$(wildcard $(GAME)/*.cpp)))
+GAMEOBJ := $(filter-out $(OUT)/game/PlantDraw.o $(OUT)/game/PlayHands.o $(OUT)/game/PaceTest.o $(OUT)/game/FilmTape.o $(OUT)/game/SpeedMaterials.o $(OUT)/game/PooledMeshProxy.o $(OUT)/game/PlainMesh.o,$(patsubst $(GAME)/%.cpp,$(OUT)/game/%.o,$(wildcard $(GAME)/*.cpp)))
 OWNOBJ  := $(patsubst engine/%.cpp,$(OUT)/engine/%.o,$(wildcard engine/*.cpp)) $(patsubst %.cpp,$(OUT)/own/%.o,$(wildcard *.cpp))
 
 $(OUT)/play: $(GAMEOBJ) $(OWNOBJ) $(OUT)/GameClasses.o
-	$(CXX) $^ $(SAN_FLAGS) $(WRAP) -lz -lpthread -o $@
+	$(CXX) $^ $(WRAP) $(SAN_LINK) -lz -lpthread -o $@
 
 $(OUT)/stamp: engine/generate.py $(wildcard $(GAME)/*.h) $(wildcard $(GAME)/*.cpp)
 	python3 engine/generate.py $(GAME) $(OUT) && touch $@
@@ -104,6 +109,10 @@ $(OUT)/own/RiskTests.o: RiskTests.cpp $(OUT)/game.pch
 $(OUT)/own/LongPlay.o: LongPlay.cpp $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/TideSoundTests.o: TideSoundTests.cpp $(OUT)/game.pch
+	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
+$(OUT)/own/TripMixTests.o: TripMixTests.cpp $(OUT)/game.pch
+	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
+$(OUT)/own/SoundTape.o: SoundTape.cpp $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 ifeq ($(shell uname),Darwin)
 # Apple's linker has no --wrap. The files that define those functions get them under the name __real_..., and the wrapped one takes the plain name.

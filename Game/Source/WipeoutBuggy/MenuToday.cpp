@@ -97,14 +97,30 @@ struct FTodayGames
 		G.Go = [](SMenuScreens& M) { M.Open(EMenu::Title); FTideBoard::bOpensDay = true; if (!FGameModes::Start(M.World(), "TowerDefense")) FTideBoard::bOpensDay = false; };
 		return G;
 	}
+	static FTodayGame Giant()
+	{
+		FTodayGame G;
+		G.Mode = "TowerDefense"; G.Order = 31; G.bWeek = true;
+		G.Shown = [] { return There("TowerDefense"); };
+		G.Picture = [] { return FTideBoard::Photo(Tide::GiantOn(FTideBoard::ThisWeek()).Map); };
+		G.Title = [] { return FString(UTF8_TO_TCHAR(Who().Name)); };
+		G.What = [] { return FString(TEXT("The boss of the week is a giant on ")) + UTF8_TO_TCHAR(Tide::Islands[Tide::GiantOn(FTideBoard::ThisWeek()).Map].Name) + TEXT(". It drinks at the tank and comes back tougher every sixth wave."); };
+		G.Status = [] { AskBoard(); return GiantSays; };
+		G.Done = [] { AskBoard(); return bGiant; };
+		G.Go = [](SMenuScreens& M) { M.Open(EMenu::Title); FTideBoard::bOpensDay = FTideBoard::bOpensBoss = true; if (!FGameModes::Start(M.World(), "TowerDefense")) FTideBoard::bOpensDay = FTideBoard::bOpensBoss = false; };
+		return G;
+	}
+	static const Tide::Colossus& Who() { return Tide::Colossi[Tide::GiantOn(FTideBoard::ThisWeek()).Boss - Tide::Van]; }
+
 	/** The board reads a file, so it's only asked once for every look at the page. */
 	static inline double AskedAt = -1.;
-	static inline bool bIsland = false;
-	static bool BoardDone()
+	static inline bool bIsland = false, bGiant = false;
+	static inline FString GiantSays;
+	static void AskBoard()
 	{
-		if (const double T = FPlatformTime::Seconds(); FMath::Abs(T - AskedAt) > 5.) { AskedAt = T; const FTideBoard Board; bIsland = Board.Beaten(FTideBoard::Today()); }
-		return bIsland;
+		if (const double T = FPlatformTime::Seconds(); FMath::Abs(T - AskedAt) > 5.) { AskedAt = T; const FTideBoard Board; bIsland = Board.Beaten(FTideBoard::Today()); bGiant = Board.GiantDone(); GiantSays = Board.GiantLine(); }
 	}
+	static bool BoardDone() { AskBoard(); return bIsland; }
 
 	static FTodayGame Race()
 	{
@@ -125,6 +141,7 @@ static Today::FMake TodayWeek(FTodayGames::Week());
 static Today::FMake TodayTrip(FTodayGames::TripGame(TEXT("Day"), 20, false));
 static Today::FMake TodayTripWeek(FTodayGames::TripGame(TEXT("Week"), 21, true));
 static Today::FMake TodayIsland(FTodayGames::Island());
+static Today::FMake TodayGiant(FTodayGames::Giant());
 static Today::FMake TodayRace(FTodayGames::Race());
 
 void SMenuScreens::OpenToday()

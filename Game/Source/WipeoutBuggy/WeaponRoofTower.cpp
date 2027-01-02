@@ -16,7 +16,7 @@
  */
 class FBabyAct : public FCarPartAct
 {
-	enum EBaby : int32 { Riptide, BrainFreeze, Gusto, Livewire, BigPhony, Kicker, Glare, Gurgle, Whistler, Max, Most };
+	enum EBaby : int32 { Riptide, BrainFreeze, Gusto, Livewire, BigPhony, Kicker, Glare, Gurgle, Whistler, Max, Ouch, Sublet, Topps, Norbert, Clam, Most };
 	struct FBaby { const TCHAR* Tower; const TCHAR* Text; FName Rig, Shot, Mouth, Sound, Day, DayMouth; };
 	static const FBaby& Baby(int32 Kind)
 	{
@@ -31,7 +31,13 @@ class FBabyAct : public FCarPartAct
 			{ TEXT("Whirlpool"), TEXT("Whirlpool"), "Baby_Gurgle", "Shot_Gurgle", "Shot_Spot_Gurgle", "whirlpool_swallow", "Day_Gurgle", "Day_Shot_Gurgle" },
 			// The two youngest have no model for the day out yet, so they go out as they sit. Max's baby throws nothing: his cheer is the hit.
 			{ TEXT("LifeguardPost"), TEXT("Lifeguard post"), "Baby_Whistler", "Shot_Whistler", "Shot_Spot_Whistler", "lifeguard_ring", "Day_Whistler", "Day_Shot_Whistler" },
-			{ TEXT("MaxVolume"), TEXT("Max Volume"), "Baby_Max", NAME_None, "Shot_Spot_Max", "max_baby", "Day_Max", "Day_Shot_Max" } };
+			{ TEXT("MaxVolume"), TEXT("Max Volume"), "Baby_Max", NAME_None, "Shot_Spot_Max", "max_baby", "Day_Max", "Day_Shot_Max" },
+			// The five newest towers share a fallback seat model until their own babies are modelled.
+			{ TEXT("UrchinNursery"), TEXT("Auntie Ouch"), "Baby_Ouch", "Shot_Ouch", "Shot_Spot_Ouch", "OuchStep", "Day_Ouch", "Day_Shot_Ouch" },
+			{ TEXT("HermitCrab"), TEXT("Sublet"), "Baby_Sublet", "Shot_Sublet", "Shot_Spot_Sublet", "SubletSlam", "Day_Sublet", "Day_Shot_Sublet" },
+			{ TEXT("ShirtCannon"), TEXT("Tank Topps"), "Baby_Topps", "Shot_Topps", "Shot_Spot_Topps", "ToppsFire", "Day_Topps", "Day_Shot_Topps" },
+			{ TEXT("Signpost"), TEXT("Norbert"), "Baby_Norbert", "Shot_Norbert", "Shot_Spot_Norbert", "NorbertSign", "Day_Norbert", "Day_Shot_Norbert" },
+			{ TEXT("Bank"), TEXT("Clamantha"), "Baby_Clam", "Shot_Clam", "Shot_Spot_Clam", "ClamSnap", "Day_Clam", "Day_Shot_Clam" } };
 		return All[Kind];
 	}
 
@@ -211,7 +217,7 @@ public:
 	virtual void Draw() override
 	{
 		for (const FShotOut& B : Shots) if (B.bOut && B.Kind != Max) FWeaponStage::Tail(Fx(), B.At, B.Way, 260.f * Shown(B), 17.f * Shown(B), Tone(B.Kind), Tone(B.Kind));
-		for (FShotOut& B : Shots) if (B.bOut && !Baby(B.Kind).Shot.IsNone()) Put(Baby(B.Kind).Shot, FTransform(Along(B.Way), B.At, FVector(Shown(B))), "Shot_Fly", FMath::Fmod(Clock(), FMath::Max(ClipSeconds(Baby(B.Kind).Shot, "Shot_Fly"), 0.1f)), &B.Memo);
+		for (FShotOut& B : Shots) if (const FName Shot = ShotPiece(B.Kind); B.bOut && !Shot.IsNone()) Put(Shot, FTransform(Along(B.Way), B.At, FVector(Shown(B))), "Shot_Fly", FMath::Fmod(Clock(), FMath::Max(ClipSeconds(Shot, "Shot_Fly"), 0.1f)), &B.Memo);
 		for (const FZap& Z : Zaps) Fx().Bolt(Z.From, Z.To, 14.f, Sun, Z.Seed + int32(Clock() * 20.f));
 		for (FDay& D : Days) DrawDay(D);
 		if (!PartShown()) return;
@@ -219,7 +225,7 @@ public:
 		for (int32 i = 0; i < (Twins() ? 2 : 1); ++i)
 		{
 			FSeat& S = Seats[i];
-			const FName Rig = Baby(S.Kind).Rig;
+			const FName Rig = RigPiece(S.Kind);
 			FName Clip = "Baby_Suck"; float Time = Sucking(i);
 			if (const float Ago = float(Now() - S.Fired); Ago >= 0.f && Ago < ClipSeconds(Rig, "Baby_Fire")) { Clip = "Baby_Fire"; Time = Ago; }
 			const FTransform At = SeatNow(i);
@@ -246,22 +252,26 @@ private:
 	/** How big a shot looks. The ring where it lands shows how far it reaches. */
 	float Shown(const FShotOut& B) const { return B.W.Radius / 250.f * FWeaponStage::Big("RoofTower", B.W.L->Level); }
 	/** Twins do nothing at the same time. */
-	float Sucking(int32 i) const { return FMath::Fmod(Clock() + 1.3f * i, FMath::Max(ClipSeconds(Baby(Seats[i].Kind).Rig, "Baby_Suck"), 0.1f)); }
+	float Sucking(int32 i) const { return FMath::Fmod(Clock() + 1.3f * i, FMath::Max(ClipSeconds(RigPiece(Seats[i].Kind), "Baby_Suck"), 0.1f)); }
 	FTransform SeatNow(int32 i) const { return FTransform(FRotator(0, Seats[i].Yaw, 0), FVector(Twins() ? (i ? -Apart : Apart) : 0.f, 0, 0)) * PartNow(); }
 	FVector Mouth(int32 i) const
 	{
 		if (!Car()) return CarAt() + Skyward(200);
 		// Six of the eight have their spot at the origin in the art. All mouths are in the same place.
-		const FVector P = Spot(Baby(Seats[i].Kind).Rig, Baby(Seats[i].Kind).Mouth, "Baby_Fire", Breath).GetLocation();
+		const int32 Kind = Seats[i].Kind;
+		const FVector P = Spot(RigPiece(Kind), HasRig(Kind) ? Baby(Kind).Mouth : FName("Shot_Spot_Riptide"), "Baby_Fire", Breath).GetLocation();
 		return (Level() > 0 ? SeatNow(i) : PartPlace()).TransformPosition(P.IsNearlyZero() ? FVector(0, 21.5, 50.5) : P);
 	}
 
-	/** F1: whether Whistler's and Max Volume's babies can sit on the roof. Without their models they never do. */
-	bool Born(int32 Kind) const { return Kind < Whistler || (bYoungest && Arms && Arms->Art().HasModel(Baby(Kind).Rig) && (Baby(Kind).Shot.IsNone() || Arms->Art().HasModel(Baby(Kind).Shot))); }
+	bool HasRig(int32 Kind) const { return Kind < Whistler || (Arms && Arms->Art().HasModel(Baby(Kind).Rig)); }
+	FName RigPiece(int32 Kind) const { return HasRig(Kind) ? Baby(Kind).Rig : FName("Baby_Riptide"); }
+	FName ShotPiece(int32 Kind) const { const FName P = Baby(Kind).Shot; return P.IsNone() || Kind < Whistler || (Arms && Arms->Art().HasModel(P)) ? P : FName("Shot_Riptide"); }
+	/** F1: whether Whistler's and Max Volume's babies can sit on the roof. Newer towers always work with a fallback model until theirs are modelled. */
+	bool Born(int32 Kind) const { return Kind < Whistler || Kind >= Ouch || (bYoungest && HasRig(Kind) && (Baby(Kind).Shot.IsNone() || (Arms && Arms->Art().HasModel(Baby(Kind).Shot)))); }
 	int32 KindOf(FName Tower) const { for (int32 i = 0; i < Most; ++i) if (Tower == Baby(i).Tower && Born(i)) return i; return INDEX_NONE; }
 	/** The model of a baby that is out, and what it plays there. The youngest two sit on the grass the way they sit in the seat. */
 	bool HasDay(int32 Kind) const { return Kind < Whistler || (Arms && Arms->Art().HasModel(Baby(Kind).Day)); }
-	FName DayPiece(int32 Kind) const { return HasDay(Kind) ? Baby(Kind).Day : Baby(Kind).Rig; }
+	FName DayPiece(int32 Kind) const { return HasDay(Kind) ? Baby(Kind).Day : RigPiece(Kind); }
 
 	/** Whose babies are they? The tower with the most upgrades, and for the second twin the best one of another kind. */
 	void TakeAfter()
@@ -286,10 +296,11 @@ private:
 		switch (Kind)
 		{
 		case BrainFreeze: case Gusto: return Froth;
-		case Livewire: return Sun;
-		case Glare: case BigPhony: return Fiery;
-		case Kicker: return Dirt;
-		case Max: return Sun;
+		case Livewire: case Max: case Clam: return Sun;
+		case Glare: case BigPhony: case Topps: return Fiery;
+		case Kicker: case Sublet: return Dirt;
+		case Ouch: return FLinearColor(0.58f, 0.28f, 0.72f);
+		case Norbert: return FLinearColor(0.2f, 0.68f, 0.36f);
 		default: return Sea;
 		}
 	}
@@ -304,7 +315,7 @@ private:
 		if (!B.Day) return Mouth(B.Seat);
 		const FDay* D = Outside(B.Day);
 		if (!D) return Mouth(B.Seat); // it went home with the pacifier still in the air
-		const FVector P = HasDay(D->Kind) ? Spot(Baby(D->Kind).Day, Baby(D->Kind).DayMouth, "Day_Fire", Breath).GetLocation() : Spot(Baby(D->Kind).Rig, Baby(D->Kind).Mouth, "Baby_Fire", Breath).GetLocation();
+		const FVector P = HasDay(D->Kind) ? Spot(Baby(D->Kind).Day, Baby(D->Kind).DayMouth, "Day_Fire", Breath).GetLocation() : Spot(RigPiece(D->Kind), HasRig(D->Kind) ? Baby(D->Kind).Mouth : FName("Shot_Spot_Riptide"), "Baby_Fire", Breath).GetLocation();
 		return DayNow(*D).TransformPosition(P.IsNearlyZero() ? FVector(0, 19.6, 58.4) : P);
 	}
 	static void Begin(FDay& D, EDo Do, double T) { D.Do = Do; D.Since = T; }
@@ -466,6 +477,17 @@ private:
 					if (!S->Info->bBoss && T < S->StopUntil && S->StopClip == ESurferClip::Hit && Crowd().Has(*S, ESurferClip::Loud)) S->StopClip = ESurferClip::Loud;
 				}
 				break;
+			case Ouch:
+			{
+				const float Hop = FMath::Max(Stat(TEXT("HopSeconds")), 0.6f);
+				Crowd().Stop(*S, Hop, false);
+				if (!S->Info->bBoss && T < S->StopUntil && S->StopClip == ESurferClip::Hit && Crowd().Has(*S, ESurferClip::Hop)) S->StopClip = ESurferClip::Hop;
+				break;
+			}
+			case Sublet: Crowd().Push(*S, 1.5f, Away); break;
+			case Topps: Crowd().Wear(*S, 1.2f, FMath::Max(Stat(TEXT("TeamSeconds")) * 0.4f, 3.f), false); break;
+			case Norbert: Crowd().Chill(*S, 0.3f, 2.5f); Crowd().Push(*S, 0.8f, Away); break;
+			case Clam: Crowd().Stop(*S, 0.5f, false); Crowd().Push(*S, 0.8f, Away); break;
 			default: break;
 			}
 		}
@@ -512,9 +534,10 @@ private:
 		case Gusto: Fx().Splash(P, Power, EFxLook::Snow); break; // a cloud of white puffs
 		case Livewire: Fx().Burst(P, 8, Power, Sun, Froth, 3.f, 300.f); break;
 		case BigPhony: Fx().Burst(P, 12, Power, FLinearColor(0.75f, 0.05f, 0.02f), Fiery, 0.2f); break;
-		case Kicker: Fx().Burst(P, 9, Power, Dirt, Froth, 0.1f); break;
+		case Kicker: case Sublet: Fx().Burst(P, 9, Power, Dirt, Froth, 0.1f); break;
 		case Glare: Fx().Splash(P, Power, EFxLook::Heat); break;
 		case Max: Fx().Ring(Foot + Skyward(40), B.W.Radius * 0.6f, Sun, 0.25f); Fx().Burst(P, 6, Power, Sun, Froth, 0.2f); break; // sound, not water
+		case Ouch: case Topps: case Norbert: case Clam: Fx().Burst(P, 9, Power, Tone(B.Kind), Froth, 0.15f); break;
 		default: Fx().Splash(P, Power); break;
 		}
 		// A small shot at the first levels, but the ring shows how far it reaches.

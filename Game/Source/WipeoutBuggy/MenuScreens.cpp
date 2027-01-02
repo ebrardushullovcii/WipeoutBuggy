@@ -1,15 +1,18 @@
 #include "MenuScreens.h"
 #include "MenuRaceClub.h"
+#include "PaceTest.h"
 #include "Passport.h"
 #include "PassportGifts.h"
 #include "RoundOfWeek.h"
 #include "PhoneApp.h"
 #include "PhoneHeat.h"
+#include "PhoneScreen.h"
 #include "PhoneQuickStart.h"
 #include "MenuWay.h"
 #include "TideBoard.h"
 #include "ControlsPage.h"
 #include "Fingers.h"
+#include "WorldOff.h"
 #include "Dom/JsonObject.h"
 #include "PlayLog.h"
 #include "Engine/GameInstance.h"
@@ -30,6 +33,8 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/App.h"
 #include "Misc/CoreDelegates.h"
+#include "Misc/CommandLine.h"
+#include "SafeFile.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundSave.h"
@@ -106,12 +111,13 @@ void SMenuScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 	for (FBit& B : Paper) { B.Age += Dt; B.Speed.Y += 1500.f * Dt; B.At += B.Speed * Dt; B.Turn += Dt * 400.f; }
 	Paper.RemoveAll([](const FBit& B) { return B.Age > 1.1f; });
 	if (bAsking && Asked.Seconds > 0.f && Now - AskedAt > Asked.Seconds) Answer(false);
+	WarnOfFlashes();
 	if (bListening && Now - ListenAt > 5.0) { bListening = false; Spots.Focus(Before); }
 	if (Page == EMenu::Title) FMenuWay::Tick(*this);
 	if (Page == EMenu::Title && bGoing && Now - GoAt > PlayTime) { bGoing = false; Open(EMenu::Map); }
 	// What moves by itself on a page: the title's car, a page that just opened, points that count up, confetti.
-	if (FPhoneHeat::On() && IsOpen() && (Now - PageAt < (Page == EMenu::Result ? 3. : .8) || Page == EMenu::Meet || (Page == EMenu::Title && !FGameSettings::Live.bCalm) || bGoing || bArriving || !LeaveTo.IsNone() || Settle.IsUp()
-		|| Paper.Num() || (bAsking && (Asked.Seconds > 0.f || Now - AskedAt < .5)) || Now - ShakeAt < .5 || FMath::Abs(ShownPoints - Me().Points()) > .5f)) FPhoneHeat::Busy(.5);
+	if (FPhoneHeat::On() && IsOpen() && Moves()) FPhoneHeat::Busy(.5);
+	if (FWorldOff::Enabled() && Moves()) FWorldOff::Busy(.3);
 	Invalidate(EInvalidateWidgetReason::Paint);
 }
 
@@ -173,7 +179,7 @@ void SMenuScreens::Watch(float RealDt)
 	FNonstop::bOn = FGameSettings::Live.bNonstop;
 	if (Round->IsPaused() != (Mood > 0)) Round->SetPaused(Mood > 0);
 	Round->Mood = Mood;
-	if (UGameViewportClient* V = World->GetGameViewport()) V->bDisableWorldRendering = CoversWorld() || bBlind || (FPhoneHeat::On() && (Page == EMenu::Settings || Page == EMenu::Book) && !ShowsPicture()); // a phone draws nothing behind a full page
+	CoverWorld();
 
 	const bool bWorld = !CoversWorld();
 	if (bWorld && !bWorldShown) { bWorldShown = true; Settle.Begin(true); }
@@ -181,9 +187,9 @@ void SMenuScreens::Watch(float RealDt)
 	Round->bSettling = bWorld && Settle.IsUp();
 	if (bWorld && !Round->bSettling && !bArriving && Page == EMenu::None) FPhoneQuickStart::NoteDrivingVisible();
 
-	// Behind a lost round the world goes soft. The pick of 1 of 3 looks after its own blur.
+	// Behind a lost round the world goes soft. When FWorldOff covers the world with a still, it handles the softness itself.
 	Soft = FMath::FInterpConstantTo(Soft, Page == EMenu::Result && !Last.bWon ? .8f : 0.f, RealDt, Page == EMenu::Result ? 1.6f : 100.f);
-	if (Round->Car() && !Round->IsPicking()) Round->Car()->SetBlur(Soft);
+	if (Round->Car() && !Round->IsPicking()) Round->Car()->SetBlur(FWorldOff::HasStill() ? 0.f : Soft);
 
 	// The title tune plays in all menus with a full picture and fades under the rest.
 	// Tower defense has the battle music while a game is on.
@@ -213,7 +219,7 @@ void SMenuScreens::Open(EMenu To)
 	if ((To == EMenu::Result || To == EMenu::Map || To == EMenu::Ride || To == EMenu::Garage || To == EMenu::Races) && Me().NewDrivers().Num()) { AfterMeet = To; To = EMenu::Meet; }
 	if (To == EMenu::Garage && Was != EMenu::Ride && Was != EMenu::Meet && Was != EMenu::Garage)
 		GarageFrom = Was == EMenu::Towers ? EMenu::Towers : Was == EMenu::Map ? EMenu::Map : EMenu::Title;
-	if (To == EMenu::Defense && !Defense) { Defense = MakeShared<FTideBoard>(); if (FTideBoard::bOpensDay) { FTideBoard::bOpensDay = false; Defense->View = FTideBoard::EView::Today; } }
+	if (To == EMenu::Defense && !Defense) { Defense = MakeShared<FTideBoard>(); if (FTideBoard::bOpensDay) { FTideBoard::bOpensDay = false; Defense->View = FTideBoard::EView::Today; Defense->EventCard = FTideBoard::bOpensBoss ? 1 : 0; } FTideBoard::bOpensBoss = false; }
 	if (To != EMenu::Defense && Defense) Defense.Reset();
 	Page = To; PageAt = Now; StepKey = FKey();
 	// The pages around a round are about a car the player has. A round that goes on from its file may have driven another one, switched in from the F1 menu,
@@ -239,6 +245,7 @@ void SMenuScreens::Open(EMenu To)
 	else if (To == EMenu::Result) Spots.Focus("First");
 	if (Was == EMenu::Title && To != EMenu::Title) bSeen = true;
 	if (Owner.IsValid()) Owner->FlushPressedKeys();
+	CoverWorld();
 }
 
 // ---------------------------------------------------------------- keys and mouse
@@ -252,6 +259,7 @@ bool SMenuScreens::Press(const FKey& Raw, bool bRepeat)
 	// The reconnect prompt owns every fresh gamepad button, including directions that normally move the duck.
 	if (bAsking && Asked.bPad && Raw.IsGamepadKey()) { if (!bRepeat) Answer(false); return true; }
 	if (AtWheel() && !bAsking && Defense->WheelKey(*this,Raw)) return true;
+	if (Page == EMenu::Defense && Defense && !bAsking && Defense->Makes(*this,Raw,bRepeat)) return true;
 	const FVector2f Way = K == EKeys::Up || K == EKeys::W || K == EKeys::Gamepad_DPad_Up ? FVector2f(0, -1) : K == EKeys::Down || K == EKeys::S || K == EKeys::Gamepad_DPad_Down ? FVector2f(0, 1)
 		: K == EKeys::Left || K == EKeys::A || K == EKeys::Gamepad_DPad_Left ? FVector2f(-1, 0) : K == EKeys::Right || K == EKeys::D || K == EKeys::Gamepad_DPad_Right ? FVector2f(1, 0) : FVector2f::ZeroVector;
 	// A key that is held repeats, and only walks the duck when it was pressed on this page. A steering key held since the round must not.
@@ -336,6 +344,7 @@ bool SMenuScreens::Press(const FKey& Raw, bool bRepeat)
 void SMenuScreens::Step(FVector2f D)
 {
 	if (bListening || bGoing) return;
+	if (Page == EMenu::Defense && Defense && !bAsking && Defense->Makes(*this, D)) return;
 	if (Page == EMenu::Defense && Defense && !Defense->bSetup && !Defense->Game.Finished() && !bAsking) { Defense->Step(D); return; }
 	if (Page == EMenu::Hard && !bAsking) { if (D.X != 0.f) StepHard(D.X > 0.f ? 1 : -1); return; }
 	if (Page == EMenu::Races && !bAsking && ClubPage && ClubPage->Step(D)) return;
@@ -466,6 +475,19 @@ float SMenuScreens::Plank(FPainter& P, FName Id, float X, float Y, float Width, 
 void SMenuScreens::Backdrop(FPainter& P, const TCHAR* Name, bool bBlurred, float Dim) const
 {
 	// Covers the screen like a wallpaper, whatever its shape.
+	if (bBlurred && FWorldOff::SoftBackdropsOn())
+	{
+		// Pre-blurred once on phone. A full-screen 31-tap Slate blur costs more than everything else on the page.
+		if (const FSlateBrush* Small = FWorldOff::Soft(Owner.IsValid() ? Owner->GetWorld() : nullptr, Name))
+		{
+			const FVector2f Is = PictureSize(Name), Whole2(W + SheetRim.Left + SheetRim.Right, H + SheetRim.Top + SheetRim.Bottom), At(-SheetRim.Left, -SheetRim.Top);
+			const float By = FMath::Max(Whole2.X / FMath::Max(Is.X, 1.f), Whole2.Y / FMath::Max(Is.Y, 1.f)) * 1.03f;
+			P.Fill({ 0, 0 }, { W, H }, Navy);
+			FSlateDrawElement::MakeBox(P.Out, ++P.Layer, P.Geo.ToPaintGeometry(Is * By, FSlateLayoutTransform(At + (Whole2 - Is * By) * .5f)), Small, ESlateDrawEffect::IgnoreTextureAlpha, FLinearColor::White);
+			if (Dim > 0.f) P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, Dim));
+			return;
+		}
+	}
 	const FVector2f S = PictureSize(Name);
 	const FVector2f Room(W + SheetRim.Left + SheetRim.Right, H + SheetRim.Top + SheetRim.Bottom), Corner(-SheetRim.Left, -SheetRim.Top);
 	const float K = FMath::Max(Room.X / S.X, Room.Y / S.Y) * (bBlurred ? 1.05f : 1.f);
@@ -671,12 +693,12 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	// Tower Defense opens behind the postcard that led there, or under water with its own name on it.
 	if (!ShowsIsland() || !LeaveTo.IsNone()) Wash(P, Washed(), LeaveTo);
 	else if (!FMenuWay::Arrives(P, "TowerDefense", W, H, Washed())) Wash(P, Washed(), ADriveMap::NameOf(Owner->GetWorld()));
-	if (!bGoing && LeaveTo.IsNone()) Spots.DrawDuck(P, Dt, FGameSettings::Live.bCalm ? 0.0 : Now);
+	if (!bGoing && LeaveTo.IsNone()) Spots.DrawDuck(P, Dt, FGameSettings::Live.bCalm || FWorldOff::Enabled() ? 0.0 : Now);
 	return P.Layer + 1;
 }
 
 /** In the strip along the bottom edge that every page and sign leaves free: its outline starts 24 pixels above the edge. Cards end 28 above it, the race's sign 33 at its smallest. */
-void SMenuScreens::Frames(const FPainter& P) const { P.Text(FString::FromInt(FMath::RoundToInt(1.f / FMath::Max(FrameTime, .001f))), { W * .5f, H - 27 }, EFont::Black, 22, Cream, EAlign::Center, 3.f); }
+void SMenuScreens::Frames(const FPainter& P) const { P.Text(FPhoneScreen::Counter(FrameTime), { W * .5f, H - 27 }, EFont::Black, 22, Cream, EAlign::Center, 3.f); }
 
 // ---------------------------------------------------------------- title
 
@@ -881,6 +903,28 @@ void SMenuScreens::Title(FPainter& P)
 	}
 }
 
+void SMenuScreens::WarnOfFlashes()
+{
+	if (Page != EMenu::Title || bAsking || bCredits || bGoing || bArriving || !LeaveTo.IsNone() || !bPainted || Settle.IsUp() || Now - PageAt < .6) return;
+	FGameSettings& Mine = FGameSettings::Get();
+	if (Mine.WasTold(FlashHint)) return;
+	// The robots that walk the menus expect the plain title. Their own test, and F1 on PC comfort, ask for the question.
+	static const bool bRobot = FCString::Stristr(FCommandLine::Get(), TEXT("Test=")) != nullptr || FSafeFile::IsTest();
+	if (bRobot && !bFlashesAnyway) return;
+	const auto Say = [this](int32 Calm)
+	{
+		FGameSettings::Get().Set("calm", Calm, Owner.IsValid() ? Owner->GetWorld() : nullptr);
+		FGameSettings::Get().Tell(FlashHint);
+	};
+	FAsk Q;
+	Q.Title = TEXT("Flashing lights");
+	Q.Text = TEXT("This game has bright flashes, lightning and fast pictures. They can cause seizures in people with photosensitive epilepsy.\nCalm shows fewer of them, but not none. You can change it any time under Settings, Comfort.");
+	Q.Yes = TEXT("Play it calm"); Q.No = TEXT("Show everything"); Q.YesKind = EPlate::Teal;
+	Q.OnYes = [Say] { Say(1); };
+	Q.OnNo = [Say] { Say(0); };
+	Ask(MoveTemp(Q));
+}
+
 void SMenuScreens::Credits(FPainter& P)
 {
 	const FKeyName KeyBack = FGameSettings::Get().Hint(EAct::Back);
@@ -888,12 +932,18 @@ void SMenuScreens::Credits(FPainter& P)
 	const FVector2f Size(1180, 760), At((W - Size.X) * .5f, (H - Size.Y) * .5f);
 	P.Plate(EPlate::Rivets, At, Size);
 	P.Text(TEXT("Credits"), At + FVector2f(56, 34), EFont::Sign, 66, Mustard);
-	const TPair<const TCHAR*, const TCHAR*> Rows[] = { { TEXT("Game"), TEXT("Ebrar") }, { TEXT("Lettering"), TEXT("Bowlby One by Vernon Adams, SIL Open Font License") }, { TEXT("Text"), TEXT("Barlow by Jeremy Tribby, SIL Open Font License") },
+	const TPair<const TCHAR*, const TCHAR*> Rows[] = { { TEXT("Game"), TEXT("Ebrar, with the help of AI tools. Some of the songs were generated with Google Flow Music.") }, { TEXT("Lettering"), TEXT("Bowlby One by Vernon Adams, SIL Open Font License") }, { TEXT("Text"), TEXT("Barlow by Jeremy Tribby, SIL Open Font License") },
 		// Epic asks for these two sentences word for word. The licenses themselves lie in the folder that Game/Tools/make_zip.py makes.
-		{ TEXT("Engine"), TEXT("Wipeout Buggy uses Unreal\u00AE Engine. Unreal\u00AE is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere. Unreal\u00AE Engine, Copyright 1998 \u2013 2026, Epic Games, Inc. All rights reserved.") },
+		{ TEXT("Engine"), TEXT("Wipeout Buggy uses Unreal\u00AE Engine. Unreal\u00AE is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere. Unreal\u00AE Engine, Copyright 1998 \u2013 2027, Epic Games, Inc. All rights reserved.") },
 		{ TEXT("All licenses"), TEXT("In the folder \"Licenses\", next to the game.") }, { TEXT("Special thanks"), TEXT("A rubber duck, for holding on.") } };
 	float Y = At.Y + 140;
-	for (const auto& R : Rows) { P.Text(R.Key, { At.X + 56, Y }, EFont::ExtraBold, 29, Mustard); Y += P.Wrapped(R.Value, { At.X + 382, Y }, 742, EFont::Bold, 29, Cream, 1.2f) + 16; }
+	const bool bPhone = FPhoneHeat::On() || Fingers::Has();
+	for (const auto& R : Rows)
+	{
+		if (bPhone && FCString::Strcmp(R.Key, TEXT("All licenses")) == 0) continue; // no loose Licenses folder on iPhone yet
+		P.Text(R.Key, { At.X + 56, Y }, EFont::ExtraBold, 29, Mustard);
+		Y += P.Wrapped(R.Value, { At.X + 382, Y }, 742, EFont::Bold, 29, Cream, 1.2f) + 16;
+	}
 	Button(P, "CloseCredits", EPlate::Cream, { At.X + 56, At.Y + Size.Y - 118 }, { 230, 76 }, TEXT("Back"), 32, [this] { bCredits = false; Spots.ForgetButtons(); Spots.Focus("Credits"); Sound(TEXT("ui_back"), 2); }, &KeyBack, false, true);
 }
 

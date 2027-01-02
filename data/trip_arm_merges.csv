@@ -1,0 +1,13 @@
+Name,DisplayName,Weapon1,Weapon2,EffectNeeded,Effect2,EffectLevelNeeded,Ready
+MovingHouse,Moving house,CouchSurfing,MovingDay,GiantMode,LongerLasting,1,True
+ConferenceCall,Conference call,HoldTheLine,LoudSpeakers,ChainReaction,LongerLasting,1,True
+PyramidScheme,Pyramid scheme,LoanShark,FlipFlopLauncher,Lucky,MoreAtOnce,1,True
+WildGooseChase,Wild goose chase,AngryGoose,SeagullSwarm,FasterFiring,CriticalHits,1,True
+GarageSale,Garage sale,LostProperty,TornadoDrift,BiggerArea,Lucky,1,True
+Blockbuster,Blockbuster,PassTheCorn,PopcornCannon,ChainReaction,BiggerArea,1,True
+BathtubRegatta,Bathtub regatta,BathTime,PersonalWave,BigTank,WetSocks,1,True
+NightBus,Night bus,BusLine,GhostCars,SpeedIsPower,LastStand,1,True
+SwissCheese,Swiss cheese,CraterMice,BlackHoleDrain,BiggerArea,Magnet,1,True
+GrandFinale,Grand finale,MovingDay,DiscoBall,MoreAtOnce,GiantMode,1,True
+CouchPotato,Couch potato,CouchSurfing,PassTheCorn,Snacks,LongerLasting,1,True
+PawnShop,Pawn shop,LoanShark,LostProperty,Lucky,Grudge,1,True

@@ -44,15 +44,15 @@ These are small samples, and nobody has played it on a PC yet.
 | `RaceClubDirector` | The rules during a race |
 | `RaceClubGhost` | Writes down your car ten times a second and shows the best drive. One file for each course, `ghost-<record>.json` beside the save |
 | `MenuRaceClub`, `RaceClubSigns`, `RaceClubScreens` | The page in the menus, the trophies, and the signs during and after a race |
+| `MenuRaceClubPhone` | The same page for fingers, laid out for 820 units of height instead of 1080, so its letters are as big as on the phone's other pages. A change on the page belongs in both files |
 | `MenuWayRaces` | Its sign and postcard on the title |
 | `RaceClubPage` | The F1 page **Race club** |
 
 The save has one new part, `raceClub`: `marks` (trophies as `cup.<Cup>.<Class>`, medals, duels, counts), `trials` (best times), and `cup` while one is on.
 
-**To check it:** `python3 harness/race_club_screens.py <maps folder> <out folder>` drives a whole cup, a time trial, a duel and Last One Swims in one save, checks every payout, and makes pictures of all pages. `CLUB_MENUS=1` stops after the menus, `CLUB_PHONE=1` shows them as on an iPhone. `harness/build/play raceclubdrives` counts races of any setup. In Unreal: `-MenuTest=races`.
+**To check it:** `python3 harness/race_club_screens.py <maps folder> <out folder>` drives a whole cup, a time trial, a duel and Last One Swims in one save, checks every payout, and makes pictures of all pages. `CLUB_MENUS=1` stops after the menus, `CLUB_PHONE=1` shows them as on an iPhone. `harness/build/play raceclubdrives` counts races of any setup. In Unreal: `-MenuTest=races`, and `-RaceClub=Trial:SaltRush` for one race without the menus ([how-to-run.md](how-to-run.md)).
 
 ## Open
 
-- Nobody has driven it in Unreal yet: the ghost's look and the swim need a look there.
-- On an iPhone the club's pages have the PC's letter size, which is small.
+- Robots have driven a time trial and Last One Swims in Unreal on Salt Rush, with pictures of the ghost, the swim and a phone's signs. No person has played it yet, and the other six courses were only driven outside Unreal.
 - The gates on the maps still offer the course behind them between waves. They save the round first.

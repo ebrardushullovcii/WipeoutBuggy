@@ -137,6 +137,13 @@ public:
 	static const FGameData& Get();
 	/** Reads all files again. Returns false and keeps the old numbers if something is missing. */
 	static bool Reload();
+	/**
+	 * The weapons, evolutions and merges only Road Trip has: data/trip_arms.csv and its sisters, in the same columns as the tables they add to.
+	 * A trip switches them on before it reads the data and off when it ends. Rounds and races never see them.
+	 */
+	static inline bool bTripArms = false;
+	/** One of those tables with Road Trip's own rows behind the usual ones, whether a trip is on or not. For the album, the garage and the challenges. Any other table is the usual one. */
+	const FDataTableFile& TripTable(FName Name) const;
 	static inline bool bSingleBolt = true;
 	static FString Folder();
 
@@ -151,6 +158,7 @@ public:
 	TMap<FName, float> TowerStats(FName Tower, int32 TierA, int32 TierB) const;
 	const FWeaponLevelInfo& Weapon(FName Name, int32 Level) const;
 	const FDataTableFile& Table(FName Name) const;
+	static const TMap<FName, FName>& TripArms(); // which file adds to which table
 	/** Every table, for checks that go over all of the data. */
 	const TMap<FName, FDataTableFile>& Tables() const { return Files; }
 
@@ -177,7 +185,7 @@ private:
 		TArray<int32> Base;
 		TArray<int32> Path[2][6];
 	};
-	TMap<FName, FDataTableFile> Files;
+	TMap<FName, FDataTableFile> Files, WithTrip;
 	TMap<FName, float> Rules;
 	TMap<FName, TArray<FWeaponLevelInfo>> WeaponLevels;
 	TMap<FName, FTowerStatRows> TowerStatRows;

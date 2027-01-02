@@ -24,6 +24,8 @@
 #include "TripSave.h"
 #include "TripSettings.h"
 #include "TripTips.h"
+#include "TripRules.h"
+#include "TripVacation.h"
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -124,6 +126,15 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out, const std::
 		TripDares::Want(NAME_None); TheTripDares().Leave(); TheTripDares().Resume(*T, None);
 	}
 	{
+		// A vacation: the map at the start and in the middle, a prize, somebody at the roadside, the motel, the gift shop, the road and the three ends of a stop.
+		const TGuardValue<bool> Locks(TripSettings::bChallenges, false);
+		TripVacation::Begin("LongWeekend", 11); T->Pages.Open(*T, FTripPages::Vacation); Save(*Screen, "vacation-map", "");
+		TripVacation::GoHome(); Save(*Screen, "vacation-list", "");
+		const auto At = [&](TripVacation::EPhase Phase, const char* Name) { for (int Seed = 1; Seed < 60; ++Seed) { TripVacation::Begin("LongWeekend", Seed); FRandomStream Dice(Seed); for (int i = 0; i < 24 && TripVacation::IsOn(); ++i) { if (TripVacation::Phase() == Phase && i > 4) { Save(*Screen, Name, ""); return; } const bool bWay = TripVacation::Phase() == TripVacation::EPhase::Way; TripVacation::Choose(*T, Dice.RandHelper(TripVacation::Choices())); if (bWay && !FTripBook::Get().Loan.Dare.IsNone()) { FTripDare D; TripVacation::Make(FTripBook::Get().Loan.Dare, D); D.Name = FTripBook::Get().Loan.Dare; TripVacation::Arrive(*T, D, true); } TripDares::Want(NAME_None); } } };
+		At(TripVacation::EPhase::Prize, "vacation-prize"); At(TripVacation::EPhase::Meet, "vacation-meet"); At(TripVacation::EPhase::Inn, "vacation-inn"); At(TripVacation::EPhase::Shop, "vacation-shop"); At(TripVacation::EPhase::Way, "vacation-way"); At(TripVacation::EPhase::Done, "vacation-home");
+		TripVacation::GoHome(); T->Pages.Shown.Reset(); T->bGivesUp = T->bStopping = false;
+	}
+	{
 		// Endless laps: driving with the lap board, choosing a lap-only prize, and lap trophies in the album.
 		FTripBook& Book = FTripBook::Get(); Book.SetNote("Day@20820", 2.f); Book.SetNote("Day@20820.Best", 8.3f); Book.SetNote("Day@20819", 3.f);
 		Book.SetNote("LapBest.Overall", 4.f); Book.SetNote("LapBest.Car.MonsterTruck", 4.f); Book.SetNote("LapBest.Car.Dragster", 2.f); Book.SetNote("LapBest.Route.CoastRoad", 4.f);
@@ -146,7 +157,7 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out, const std::
 	}
 	T->SaveTrip(); T->bAtFinish = true; Save(*Screen, "end-won"); T->bAtFinish = false;
 	{ const auto Was = T->Phase; T->Phase = ERoundPhase::Lost; Save(*Screen, "end-wreck", "wipeout"); T->Phase = Was; }
-	TripSettings::bChallenges = true; const char* Names[] = { "routes", "cars", "drivers", "weapons", "badges", "dares", "daily", "shop", "ranks", "home", "goals", "album", "secrets", "records" }; T->Pages.bOpen = bGarage = true;
+	TripSettings::bChallenges = true; const char* Names[] = { "routes", "cars", "drivers", "weapons", "badges", "dares", "daily", "vacations", "shop", "ranks", "home", "goals", "album", "secrets", "scrapbook", "records" }; T->Pages.bOpen = bGarage = true;
 	TripLadders::SetRank("Buggy", 7); TripLadders::SetRank("NanaNitro", 7); TripLadders::SetRank("BigTuna", 3); TripLadders::SetRank("Lawnmower", 10);
 	for (int i = 0; i < FTripPages::Count; ++i) { if (!FTripPages::Exists(FTripPages::EPage(i))) continue; T->Pages.TurnTo(FTripPages::EPage(i)); T->Pages.Selected = i == 1 ? 8 : i == FTripPages::Ranks ? 0 : 3; Save(*Screen, Names[i]); if (i == FTripPages::Dares) for (int f = 1; f < 4; ++f) { T->Pages.Filter = f; T->Pages.Selected = f == 3 ? 0 : 2; Save(*Screen, f == 1 ? "dares-luggage" : f == 2 ? "dares-trophies" : "dares-detours"); } if (i == FTripPages::Daily) { T->Pages.Selected = 0; Save(*Screen, "daily-today"); T->Pages.Filter = 1; T->Pages.Selected = 6; Save(*Screen, "daily-surprise"); } if (i == FTripPages::Ranks) { T->Pages.Filter = 1; T->Pages.Selected = 1; Save(*Screen, "ranks-drivers"); } if (i == FTripPages::Album) { T->Pages.Filter = 10; T->Pages.Selected = 0; Save(*Screen, "album-laps"); } }
 	// A trip that was left waits in front of the garage.

@@ -12,7 +12,7 @@ class FJsonObject;
  */
 struct FTripSave
 {
-	// ---- F1, page "Road Trip route"
+	// ---- F1, page "Survival route"
 	static inline bool bOn = true;
 
 	/** One is waiting that this version can play. */
@@ -21,6 +21,8 @@ struct FTripSave
 	static bool Keep(const ARoadTrip& Trip);
 	/** The next trip to open is the one that waits. */
 	static void GoOnNext() { bGoesOn = true; }
+	/** The next trip to open goes on from this. What waited before is paid out. */
+	static void GoOnFrom(const TSharedRef<FJsonObject>& From);
 	/** For ARoadTrip::BeginPlay: what waits, if the player wants it. Once. */
 	static TSharedPtr<FJsonObject> Take();
 	/** Before the land is made: whose car, which route, which land. */

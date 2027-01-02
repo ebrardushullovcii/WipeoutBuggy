@@ -34,7 +34,7 @@ function Set-Version([string]$Folder, [string]$Config = 'Development', [switch]$
   $name = (Get-Date).ToString('yyyy-MM-dd_HHmmss', [Globalization.CultureInfo]::InvariantCulture)
   if ($hash) { $name += "_$hash" }
   if ($changed) { $name += '-changed' }
-  $stamp = [ordered]@{ version = $name; commit = $hash; config = $Config; separate_friends = $true; uncommitted_changes = $changed; desktop_shipping = [bool]$DesktopShipping }
+  $stamp = [ordered]@{ version = $name; commit = $hash; config = $Config; separate_friends = $true; separate_store = $true; uncommitted_changes = $changed; desktop_shipping = [bool]$DesktopShipping }
   # The same value reaches both halves of a desktop build and a table-only refresh.
   if ($number = Get-ReleaseNumber) { $stamp.displayVersion = $number }
   Write-Json $stamp (Join-Path $Folder 'version.json')
@@ -499,7 +499,7 @@ function Keep-Development([string]$Folder, [string]$Dev) {
   }
   if (Test-Path -LiteralPath $Dev) {
     $prior = Read-Json (Join-Path $Dev 'version.json')
-    if ($prior.config -ne 'Development' -or $prior.for_friends -or
+    if ($prior.config -ne 'Development' -or $prior.for_friends -or $prior.for_store -or
         ((Get-Item -LiteralPath $Dev).Attributes -band [IO.FileAttributes]::ReparsePoint) -or
         (Resolve-Path -LiteralPath $Dev).Path -ne (Join-Path $Game 'PackagedDev')) { throw 'Unexpected folder in place of PackagedDev.' }
     Save-Version $Dev -WithProgram

@@ -24,7 +24,7 @@ struct FTripDealInfo
  */
 namespace TripDeals
 {
-	// ---- F1, page "Road Trip deals"
+	// ---- F1, page "Survival deals"
 	inline bool bOn = true;
 	/** Seconds into a trip until the first offer, and between offers. */
 	inline float First = 75.f, Gap = 115.f;

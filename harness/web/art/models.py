@@ -13,7 +13,7 @@ TYPES = {5120: 'i1', 5121: 'u1', 5122: 'i2', 5123: 'u2', 5125: 'u4', 5126: 'f4'}
 # Only on maps that this mode doesn't have.
 LEAVE = re.compile(r'^(Find_|Hat_|BossKart)')
 KINDS = dict(Surfer=0, CarHunter=0, SmallSurfer=0, SurfVan=1, BoardGiant=1, SharkRider=1, SurferKing=1, RubberSurfer=0, SurferLeader=0, WorriedMum=0, MelonDad=0, Beachcomber=0, BalloonSeller=0, TireRoller=0, Lullaby=0, Builder=0, Twins=0, Hitchhiker=0,
-             Sneak=0, TowerBreaker=0, KiteSurfer=0, CrowdCarrier=0, KiteCaptain=1, LordThermidor=1, BigBrenda=1, ExcessBaggage=1, CuckooKlaus=1, PlanetGouda=1)
+             Sneak=0, TowerBreaker=0, KiteSurfer=0, CrowdCarrier=0, KiteCaptain=1, LordThermidor=1, BigBrenda=1, ExcessBaggage=1, CuckooKlaus=1, PlanetGouda=1, RiggedRita=1)
 T = np.array([[0, 1, 0], [0, 0, 1], [-1, 0, 0]], float)  # Unreal's axes to the page's
 G = np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0]], float)  # glTF's to the page's
 

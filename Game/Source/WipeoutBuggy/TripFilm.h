@@ -78,6 +78,10 @@ private:
 	/** -ShowsStill: one frozen moment of minute 13 in the corn, seven times: what makes the crowd pale? */
 	bool bStill = false;
 	void Still(ARoadTrip& Trip, float Dt);
+	// ---- -TripArms: pictures of single weapons in a late crowd
+	bool bArms = false;
+	float ArmsAt = 13.f;
+	void Arms(ARoadTrip& Trip, float Dt);
 	void LateFight(ARoadTrip& Trip, float Dt);
 	void Places(ARoadTrip& Trip);
 };

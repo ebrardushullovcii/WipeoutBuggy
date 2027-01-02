@@ -46,7 +46,7 @@ void ARaceGameMode::StartPlay()
 		Director->SetBot(&SpeedBot, 1.f);
 	}
 	// A cup, a duel and so on. Without one it's the plain race, for tests and reports. Nobody finds an old one here: whatever opens a race sets it or clears it.
-	FRaceClub::Now = FRaceClub::Next.Get(FRaceClub::FStart());
+	FRaceClub::Now = FRaceClub::Next.Get(FRaceClub::Asked());
 	FRaceClub::Next.Reset();
 	if (FRaceClub::IsOn() && FRaceFeel::TrackOf(*GetWorld()->GetMapName()) == FRaceClub::Now.Setup.Course) Director->Give(FRaceClub::Now.Setup); else FRaceClub::Now = FRaceClub::FStart();
 	Director->FinishSpawning(FTransform::Identity);

@@ -73,6 +73,7 @@ namespace Tide
 	bool Match::Deal(bool bGift)
 	{
 		if (More.bNoPrizes && !bGift) return false;
+		if (Endless && Wave >= Last() && !bGift) return DealBargain();
 		if (Choosing() || Rule().Pure || Finished() || (!bGift && Prized() >= Wave/PrizeEvery)) return false;
 		const auto Bad = [this](int I)
 		{
@@ -98,7 +99,7 @@ namespace Tide
 	{
 		if (!Choosing() || Which < 0 || Which > 2) return false;
 		const Prize P = Prize(Three[Which]);
-		if (Bargaining()) { Hex(Curse(More.Offered[Which])); ++More.Bargains; for (int& I : More.Offered) I = -1; }
+		if (Bargaining()) { Hex(Curse(More.Offered[Which])); ++More.Bargains; More.bNoBag = true; for (int& I : More.Offered) I = -1; }
 		if (int(P) >= Prizes) { Coins += int(BagOfXp * std::max(.2f,Pay())); for (int& I : Three) I = -1; return true; }
 		Taken |= 1u << int(P);
 		for (int& I : Three) I = -1;

@@ -19,3 +19,6 @@ FreshPaint,Clean,Wet paint,Don't get a scratch until it's dry,All,1,16,Chest,arm
 SkidMarks,Drift,Skid marks,Drift for as long as it says,All,6,34,Chest,doughnut
 Spotlight,Follow,In the spotlight,Stay in the moving light,All,8,34,Money,disco-ball
 LowOrbit,Air,Low orbit,Spend this long in the air,Moon|Ski,6,50,Stars,air-time
+CottonCandy,Deliver,Cotton candy,Bring it to the marker before somebody eats it,Park,1,0,Money,popcorn
+PrizeBears,Collect,Bears on the run,The prizes have left. Pick all of them up,Park|Corn,5,60,Chest,pinball
+RingToss,Rings,Ring toss,You are what gets thrown. Through every ring,Park,8,11,Chest,trophy

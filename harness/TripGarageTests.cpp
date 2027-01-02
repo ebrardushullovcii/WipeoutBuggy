@@ -12,6 +12,18 @@ int TestTripMore(const std::string& Repo, const std::string& Only)
 	FHarnessFiles::Saved = "/tmp/tripmore/" + std::to_string(getpid()) + "/";
 	FStage::Wake(Repo); FStage::LoadMap("", TEXT("Blank"));
 	std::vector<FTripMore*> List = FTripMore::All(); std::sort(List.begin(), List.end(), [](FTripMore* A, FTripMore* B) { return A->Name < B->Name; });
+	// No world is ever given back, so all pieces together need more memory than a small machine has. Each gets a process of its own, two at a time.
+	if (const char* Self = "/proc/self/exe"; Only.empty() && access(Self, X_OK) == 0)
+	{
+		char Path[4096] = {}; if (readlink(Self, Path, sizeof Path - 1) > 0)
+		{
+			int Bad = 0; std::vector<std::pair<std::string, FILE*>> Going;
+			const auto Finish = [&]() { char Line[4096]; int Failed = -1; while (std::fgets(Line, sizeof Line, Going[0].second)) { const std::string L = Line; if (L.find(" failed\n") != std::string::npos && std::isdigit(L[0]) && L.find(' ') == L.size() - 8) Failed = std::atoi(Line); else std::fputs(Line, stdout); } const int Code = pclose(Going[0].second); if (Failed < 0) { std::printf("FAIL  %s stopped in the middle, code %d\n", Going[0].first.c_str(), Code); Failed = 1; } Bad += Failed; std::fflush(stdout); Going.erase(Going.begin()); };
+			for (FTripMore* M : List) { if (Going.size() == 2) Finish(); Going.emplace_back(M->Name, popen(("'" + std::string(Path) + "' tripmore '" + Repo + "' " + M->Name + " 2>&1").c_str(), "r")); }
+			while (!Going.empty()) Finish();
+			std::printf("%d failed\n", Bad); return Bad ? 1 : 0;
+		}
+	}
 	FTripCheck Say; int Ran = 0; if (!Say.Open()) return 1; // the tables are there once a level is open
 	for (FTripMore* M : List)
 	{

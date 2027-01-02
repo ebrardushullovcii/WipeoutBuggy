@@ -296,6 +296,10 @@ def build_crowd():
         kinds[kind]["clips"] = merged_clips
         kinds[kind].setdefault("towers", dict(kinds["Surfer"]["towers"]))
 
+    # The bosses of the new lands have no .blend, only a GLB from a script: what bake_crowd.py made of them stays.
+    for kind, k in json.loads((OUT / "crowd.json").read_text(encoding="utf-8"))["kinds"].items():
+        if kind in ("RiggedRita",):
+            kinds.setdefault(kind, k)
     out = {"kinds": kinds}
     (OUT / "crowd.json").write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
     print(f"crowd.json: {len(kinds)} kinds, {sum(len(v['clips']) for v in kinds.values())} clips")

@@ -6,6 +6,7 @@
 #include "Passport.h"
 #include "PassportGifts.h"
 #include "Phone.h"
+#include "PhoneHeat.h"
 #include "PhoneSheet.h"
 #include "PhoneApp.h"
 #include "RoundController.h"
@@ -18,6 +19,8 @@
 #include "RoundScreens.h"
 #include "TankHats.h"
 #include "Tutorial.h"
+#include "WorldOff.h"
+#include "Engine/World.h"
 
 using namespace Sign;
 
@@ -50,6 +53,7 @@ void SMenuScreens::PhoneSheetFor(bool bTop)
 	case EMenu::Book: PhoneSheet(780, 1500); break;
 	case EMenu::Hard: PhoneSheet(1000, 1760); break;
 	case EMenu::Meet: PhoneSheet(900, 1500); break;
+	case EMenu::Races: PhoneSheet(820, 1480); break;
 	default: PhoneSheet(1080, 1920); break;
 	}
 }
@@ -67,6 +71,8 @@ FPainter SMenuScreens::PhonePainter(const FPainter& Screen) const
 void SMenuScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 {
 	if (!Owner.IsValid() || !IsOpen()) { bFinger = false; FingerSlider = NAME_None; return; }
+	FWorldOff::Busy(1.5);
+	FPhoneHeat::Busy(1.5);
 	const float Unit = FMath::Max(Owner->ViewScale(), .01f);
 	if (Type == ETouchType::Began)
 	{
@@ -347,4 +353,17 @@ void SMenuScreens::PhoneResult(FPainter& P)
 		const float K = FMath::Min(1.f, (Piece - 40) / FMath::Max(Measure(Shop, Font(EFont::ExtraBold, 29)).X, 1.f));
 		P.Text(Shop, Mid + FVector2f(0, 62), EFont::ExtraBold, 29 * K, Cream, EAlign::Center);
 	}
+}
+
+void SMenuScreens::CoverWorld()
+{
+	if (!Owner.IsValid()) return;
+	FWorldOff::Update(Owner->GetWorld());
+}
+
+bool SMenuScreens::Moves() const
+{
+	if (!IsOpen()) return true;
+	return Now - PageAt < (Page == EMenu::Result ? 3. : .8) || Page == EMenu::Meet || (Page == EMenu::Title && !FGameSettings::Live.bCalm) || bGoing || bArriving || !LeaveTo.IsNone() || Settle.IsUp()
+		|| Paper.Num() || bDragging || bFinger || (bAsking && (Asked.Seconds > 0.f || Now - AskedAt < .5)) || Now - ShakeAt < .5 || FMath::Abs(ShownPoints - Me().Points()) > .5f;
 }

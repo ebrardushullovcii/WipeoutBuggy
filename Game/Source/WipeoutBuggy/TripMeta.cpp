@@ -10,7 +10,9 @@
 #include "TripExtras.h"
 #include "TripGround.h"
 #include "TripLaps.h"
+#include "TripRecipes.h"
 #include "TripSettings.h"
+#include "TripVacation.h"
 #include "TripTables.h"
 #include "TunePanel.h"
 #include "Engine/GameInstance.h"
@@ -101,7 +103,8 @@ void FTripMeta::End(ARoadTrip& Trip)
 	const FName Route = Trip.Journey.Route.Name, Level = Trip.Journey.Level.Name;
 	// A dare brings its own rules, so it opens no routes.
 	if (TripDares::FOver Dare; !TripDares::Is(Dare)) Best(FName(*FString::Printf(TEXT("Bosses@%s@%s"), *Route.ToString(), *Level.ToString())), float(Trip.BossCount));
-	if (Trip.bWonTrip)
+	const bool bWon = Trip.bWonTrip && !TripVacation::IsStop(TripDares::Running()); // the king at the end of a vacation gives a stamp
+	if (bWon)
 	{
 		Counted.FindOrAdd("Wins") = 1.f;
 		Counted.FindOrAdd(FName(*FString::Printf(TEXT("Route@%s"), *Route.ToString()))) = 1.f;
@@ -113,10 +116,12 @@ void FTripMeta::End(ARoadTrip& Trip)
 	TripExtras::End(Trip);
 	// What only the end of a trip decides, such as the first win, counts right away and is on the page of the end.
 	for (FTripGoal Goal; FTripBook::Get().Look(Counted, Goal);) {}
-	FTripBook::Get().Finish(Counted, Trip.Setup.Car, Trip.DriverName(), Trip.bWonTrip);
+	FTripBook::Get().Finish(Counted, Trip.Setup.Car, Trip.DriverName(), bWon);
 }
 
 // ---------------------------------------------------------------- numbers
+
+FName FTripMeta::OnRoad(const ARoadTrip& Trip) { return Trip.Setup.Car; }
 
 void FTripMeta::AddUp(ARoadTrip& Trip)
 {
@@ -269,7 +274,7 @@ void FTripMeta::Step(ARoadTrip& Trip, float Dt)
 		if (FTripGoal Goal; FTripBook::Get().Look(Counted, Goal))
 		{
 			Trip.Say(Goal.Title + (TripSettings::bChallenges ? TEXT("!   /   ") + Goal.Opens : FString(TEXT("!   /   Challenge done"))), true);
-			Trip.Noise2D("Trick");
+			Trip.Noise2D("TripGoal");
 			Trip.Effects->Confetti(At + FVector(0, 0, 150), 40);
 		}
 	}
@@ -286,6 +291,7 @@ void FTripMeta::Deliver(ARoadTrip& Trip)
 	const FVector2f P = Trip.Ahead(30.f, 0.f);
 	Trip.Chests->Drop(FVector(P.X, P.Y, Trip.FloorAt(P)), false, 0.f, true);
 	Trip.Say(TEXT("Your mail order is here!   /   Sign for it with the bumper"), true);
+	Trip.Noise2D("TripMail");
 }
 
 // ---------------------------------------------------------------- cards
@@ -321,6 +327,7 @@ FTripCard FTripMeta::Card(const ARoadTrip& Trip, const FOffer& O) const
 	}
 	else if (!O.Evolves.IsNone() && O.bEffect) C.GoesWith = TEXT("Gives ") + TripCards::Title(Load, O.Evolves) + TEXT(" its trick");
 	else if (!O.Evolves.IsNone() && !O.Key.IsNone()) C.GoesWith = (Load.EffectLevel(O.Key) ? TEXT("Trick at level 5, with ") : TEXT("Its trick needs ")) + TripCards::Title(Load, O.Key);
+	if (const FString Recipe = O.From || O.bEffect ? FString() : TripRecipes::ForCard(O.Name); !Recipe.IsEmpty()) C.Detail = Recipe;
 	return C;
 }
 
@@ -332,6 +339,7 @@ FTripCard FTripMeta::Card(const FTripPart& P) const
 	if (P.Kind == ETripCard::Stunt) { C.From = Stunt(P.Name); C.Level = C.From + 1; C.Detail = C.From ? FString::Printf(TEXT("%s, level %d"), *Word, C.Level) : FString(TEXT("New stunt")); if (C.From) C.What = P.What + TEXT(". Now bigger and stronger"); }
 	else if (P.Kind == ETripCard::Souvenir) { C.From = Souvenir(P.Name); C.Level = C.From + 1; C.Detail = C.From ? FString::Printf(TEXT("%s, your %s"), *Word, *Nth(C.Level)) : Word; }
 	else C.Detail = Word;
+	if (const FString Recipe = TripRecipes::ForCard(P.Name); !Recipe.IsEmpty()) C.Detail = Recipe;
 	return C;
 }
 

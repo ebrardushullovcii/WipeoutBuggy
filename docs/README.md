@@ -15,6 +15,7 @@
 | [rules-and-traps.md](rules-and-traps.md) | Design rules with their reasons, dead ends, traps and known gaps in the code |
 | [moments.md](moments.md) | Open any moment of a round in the real game and photograph it. Built by agents on 23 December, not compiled yet |
 | [play-log.md](play-log.md) | The F3 key for problems, the record of every round you play, and how agents read both |
+| [release.md](release.md) | Releasing on Steam and the App Store: how the copy for Steam is made, whose rights are in the game, and drafts of both store pages, the privacy policy and the list of pictures and trailers |
 | [for-friends.md](for-friends.md) | The zip for friends: how to make it, licenses and what is unclear about them, and what the PC checks |
 | [store-features.md](store-features.md) | Achievements, leaderboards and cloud saves: how they work, how to add one, and what Steam and Apple allow. [stores/README.md](../stores/README.md) has the steps for both stores |
 | [studio-tools.md](studio-tools.md) | Which studio tools we have, and which are ideas for later |
@@ -33,11 +34,13 @@ What's decided and what's a suggestion stands at the top of each one.
 | [new-towers.md](new-towers.md) | Five more towers, with [models](new-towers/models.md) |
 | [tower-spots.md](tower-spots.md) | Bringing up to eight kinds of towers: how spots open, what changed in the menus, and what it does to balance and speed |
 | [tower-defense.md](tower-defense.md) | The mode without a car, seen from above: how to play it, its code, counting and tests. |
+| [tower-defense-own-islands.md](tower-defense-own-islands.md) | Tower defense: the workbench where players draw their own islands, the codes friends paste in, and how tough a drawn island gets |
 | [race-club.md](race-club.md) | Races as a mode of their own: cups, time trials, duels, its tables and code. Decided by the owner, content by agents, 2 January 2027 |
 | [four-modes.md](four-modes.md) | How upgrades, rewards and achievements fit together across all four modes. The passport, its gifts, Barefoot, the page for today and the Round of the week. Decided by the owner, 2 January 2027 |
 | [road-trip-state.md](road-trip-state.md) | Where Road Trip stands: what works, how hard it is, what is open and how to check it |
 | [road-trip-garage.md](road-trip-garage.md) | Everything between two Road Trips: challenges, the garage, and how to add a piece of your own |
 | [mode-menus.md](mode-menus.md) | The menus of every way to play: the way in, how a page is laid out, adding a page or a door, and pictures of them without Unreal |
+| [road-trip-weapons.md](road-trip-weapons.md) | The ten weapons and twelve merges only Road Trip has: what they do, what opens them, how to weigh them and how to build one |
 | [road-trip-enemies.md](road-trip-enemies.md) | What you fight in Road Trip: themes, events, elites, bosses and the endless part, and where to change them |
 | [Testing both new modes on a PC](../Game/Tools/modes-pc/README.md) | Tower Defense and Road Trip on hold: how to run their test in the shared line, and what reading the script showed |
 | [enemies-off-road.md](enemies-off-road.md) | How surfers leave the roads, with new tower ranges |
@@ -195,6 +198,7 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [findings/frame-rate.md](findings/frame-rate.md) | Frame-rate independence audit across 30, 60, 144 and 500 FPS: measured differences, files and lines, and seeded scenarios |
 | [findings/hitches.md](findings/hitches.md) | Mid-round hitches audit of `Game/Source/WipeoutBuggy`: safe fixes already sent as PRs and ranked report-only stalls (code-analysis estimates) with files, lines and repro steps |
 | [findings/inside-out.md](findings/inside-out.md) | Pieces whose closed shape is inside out stop nothing from outside and show their inner walls: the three that were, all repaired, and how to repair another one |
+| [findings/race-fairness.md](findings/race-fairness.md) | How often a new and a fully upgraded buggy win on the seven long tracks, 2 January, and what upgrades bring on each |
 | [findings/races.md](findings/races.md) | Races audit across all 7 tracks and 16 cars (769 harness races): win-rate tables, overhanging boardwalk traps, car balance, obstacles and repro commands |
 | [findings/endless-long.md](findings/endless-long.md) | Endless mode past 150 waves across all 8 maps: wave-start freezes, `int32`/`float` overflows (`+inf`/`-nan`), unbounded containers, and per-map measurements |
 | [findings/object-lifetime.md](findings/object-lifetime.md) | Object lifetime audit of `Game/Source/WipeoutBuggy`: raw `UObject*`, timers/lambdas, delegates, and cross-level cleanup (fixed, deferred, and doubtful findings) |

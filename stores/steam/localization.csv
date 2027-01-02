@@ -114,11 +114,11 @@ TripBossOne,description,Beat a boss on the road
 TripBosses100,name,Hundred-Boss Pileup
 TripBosses100,description,Beat 100 bosses on the road
 Challenges25,name,Bucket List
-Challenges25,description,Complete 25 challenges in Road Trip
+Challenges25,description,Complete 25 challenges in Survival
 Challenges100,name,Bigger Bucket
-Challenges100,description,Complete 100 challenges in Road Trip
+Challenges100,description,Complete 100 challenges in Survival
 ChallengesAll,name,Nothing Left to Tow
-ChallengesAll,description,Complete every challenge in Road Trip
+ChallengesAll,description,Complete every challenge in Survival
 DareOne,name,Hold My Popsicle
 DareOne,description,Win a dare
 DaresAll,name,Insurance Hung Up

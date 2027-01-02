@@ -157,6 +157,8 @@ protected:
 	/** Where the part sits on the car right now, and a point on it. */
 	FTransform PartPlace(bool bRight = false) const;
 	FVector PartPoint(FName Name, const FVector& Or) const;
+	/** Where another weapon's part would sit on this car, for parts that have no place of their own. */
+	FTransform PlaceOf(FName Other) const;
 	void Shake(const FVector& From, float Power) const;
 	void Say(FName Sound, const FVector& At, float Volume = 1.f, float Pitch = 1.f) const;
 	void Hum(FName Loop, const FVector& At, float Volume = 1.f) const;
