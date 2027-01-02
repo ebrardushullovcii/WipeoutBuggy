@@ -233,7 +233,7 @@ UStaticMesh* TideGround::CutStone(UObject* Owner, EStone Kind, int32 Which, uint
 #endif
 	Made->bAllowCPUAccess = true;
 	if (!FPlainMesh::Make(*Made, { &B.Close.Mesh, &B.Away.Mesh })) return nullptr;
-	Made->GetRenderData()->ScreenSize[0] = 1.f; Made->GetRenderData()->ScreenSize[1] = .045f; // about as far away as the camera above the island
+	if (FStaticMeshRenderData* Drawn = Made->GetRenderData()) { Drawn->ScreenSize[0] = 1.f; Drawn->ScreenSize[1] = .045f; } // about as far away as the camera above the island
 	for (FStaticMaterial& Worn : Made->GetStaticMaterials()) if (!Worn.UVChannelData.bInitialized) Worn.UVChannelData = FMeshUVChannelInfo(1.f);
 	// A car can climb on it.
 	if (!Made->GetBodySetup()) Made->CreateBodySetup();
