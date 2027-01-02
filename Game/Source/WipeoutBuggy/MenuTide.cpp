@@ -68,13 +68,18 @@ namespace
 	TStrongObjectPtr<UAudioComponent> Band_[FTideBoard::Parts], Sea_;
 	FName Around_;
 	int32 Piece_ = -1;
+	/** Where each song goes on, where this one began and when, and whether the band can be heard. */
+	TMap<int32, float> Left_;
+	float From_ = 0;
+	double Since_ = 0;
+	bool bRings_ = false;
 	/** Each island sounds like the map it looks like. Turned ones start with the second songs, so no two sound the same. */
 	struct FTune { FName Place; bool bTurned; };
 	const FTune Tunes_[Tide::Maps] = { { "Coast", false }, { "Ship", false }, { "Corn", false }, { "Redwater", false }, { "Airport", false }, { "Coast", true }, { "Dam", true },
 		{ "Ski", false }, { "Ship", true }, { "Dam", false }, { "Moon", false }, { "Redwater", true }, { "Airport", true },
 		{ "Ship", false }, { "Coast", false }, { "Airport", false }, { "Dam", true }, { "Corn", false }, { "Dam", false }, { "Ski", true }, { "Redwater", false }, { "Ship", true }, { "Corn", false }, { "Corn", true } };
 	USoundWave* Tone(FName Name) { return LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *Name.ToString(), *Name.ToString()), nullptr, LOAD_NoWarn | LOAD_Quiet); }
-	void Silence() { for (auto& C : Band_) if (C) { C->Stop(); C.Reset(); } if (Sea_) { Sea_->Stop(); Sea_.Reset(); } }
+	void Silence() { bRings_ = false; for (auto& C : Band_) if (C) { C->Stop(); C.Reset(); } if (Sea_) { Sea_->Stop(); Sea_.Reset(); } }
 }
 
 FTideBoard::~FTideBoard()
@@ -112,6 +117,9 @@ void FTideBoard::Band()
 	if (Sea_) Sea_->SetVolumeMultiplier(FMath::Max((bSetup ? .2f : bWheel ? .55f : .35f) * Surf * FGameSettings::Live.Effects, .0001f));
 	// Every wave may bring the other song of the place. It changes while nobody hears the band, between two waves.
 	float Aloud = 0; for (int I = 1; I < Parts; ++I) Aloud = FMath::Max(Aloud, Mixed[I]);
+	const bool bStarts = Aloud > 0.f && !bRings_;
+	if (Aloud <= 0.f && bRings_ && Piece_ >= 0) Left_.Add(Piece_, FModeMusic::GoesOnAt(From_ + float(FPlatformTime::Seconds() - Since_)));
+	bRings_ = Aloud > 0.f;
 	if (Aloud <= 0.f || Piece_ < 0)
 	{
 		int32 Piece = Song();
@@ -131,6 +139,10 @@ void FTideBoard::Band()
 				if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(World, S, .0001f, 1.f, 0.f, nullptr, true, false)) { C->bIsUISound = true; Band_[I].Reset(C); }
 		if (Band_[I]) Band_[I]->SetVolumeMultiplier(FMath::Max(Mixed[I] * Tunes * FTideSound::Song() * FGameSettings::Live.Music, .0001f));
 	}
+	if (!bStarts) return;
+	// A wave is a new part of the song, from its first beat. Waves are shorter than songs, so without this nobody would hear how one goes on.
+	From_ = FModeMusic::bGoesOn ? Left_.FindRef(Piece_) : 0.f; Since_ = FPlatformTime::Seconds();
+	for (int I = 1; I < Parts; ++I) if (Band_[I]) Band_[I]->Play(From_);
 }
 
 void SMenuScreens::MouseUp()
@@ -840,7 +852,8 @@ void AMenuTest::FillTideFilm()
 			FTideBoard::bAll = true;
 			struct FPart { const TCHAR* Word; int Most, Wave; float Tough, Time; FVector2f Near; };
 			static const FPart Parts[] = { { TEXT("early"), 4, 3, 1.5f, 9, { 480, 400 } }, { TEXT("late"), 20, 33, 9.f, 16, { 800, 480 } }, { TEXT("boss"), 20, 39, 9.f, 12, { 400, 680 } } };
-			for (int32 I = From; I <= To; ++I) for (const FPart& P : Parts) Stops.Append({
+			FString Only; FParse::Value(FCommandLine::Get(), TEXT("TidePart="), Only); // -TidePart=late takes only those
+			for (int32 I = From; I <= To; ++I) for (const FPart& P : Parts) if (Only.IsEmpty() || Only.Contains(P.Word)) Stops.Append({
 				{ TEXT("pick"), 1.f, [this, Board, I] { Menu->Spots.Focus("StartTide"); if (auto* D = Board()) { D->bSetup = true; D->Island = I; D->Settings.Invincible = true; D->Settings.Events = 0; } }, Yes, false },
 				{ TEXT("start"), 1.f, Go("StartTide"), Yes, false },
 				{ TEXT("crew"), 1.f, Crew(P.Most, I % Tide::Heroes, P.Wave, P.Tough), Yes, false },

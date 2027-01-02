@@ -1,7 +1,7 @@
 """Whole towers as one mesh each, for TowerSkin.cpp. Runs by itself inside the Unreal editor, after the towers have been imported.
 
 Takes the parts of each tower as they are in the game and joins the ones a finished tower shows. What was a paint of its own becomes numbers in the points, so one material per picture is enough. Parts with glass stay on their own: what is behind what can only be sorted from part to part.
-WB_SKINS=Bank,Decoy does only these towers.
+WB_SKINS=Bank,Decoy does only these towers, WB_SKINS=paints only the paint of all.
 """
 import os
 os.environ['WB_STAGES'] = 'nothing'  # only the helpers
@@ -22,6 +22,8 @@ MODULES = {'WaterCannon': {'62': '01 02 RT F2 F3 F5 F6 P2 PR', '26': '01 02 RT P
 # The versions for near, and from 25, 65, 120 and 200 m on: how many triangles stay where a tower has no lighter version of its own, what is too small to be seen from there (cm), how far labels come out (cm),
 # pieces with how many triangles stay as they are (labels with three times as many), and how many a part keeps at least.
 STEPS = [dict(zip(('keep', 'small', 'lift', 'simple', 'least'), s)) for s in ((1, 0, 0, 0, 0), (.45, 0, 4, 60, 160), (.2, 0, 8, 60, 80), (.08, 8, 12, 40, 32), (.02, 16, 16, 20, 16))]
+
+LAMPS = {'Bank': .3, 'WaterCannon': 100}
 
 MOVE = '''
 int x = (int)(Part.x + 0.5) * 3, y = (int)(Row + 0.5);
@@ -55,11 +57,28 @@ def skin_material():
     dyed = g.node('VertexColor')
     tint = custom(g, 'return C <= 0.04045 ? C / 12.92 : pow(max((C + 0.055) / 1.055, 0), 2.4);', [('C', (dyed, ''))], 3, 'Tint')
     col = g.mul(custom(g, 'return P.y >= 2 ? 1 : Base;', [('P', paint), ('Base', (base, 'RGB'))], 3, 'Picture'), tint)
+    # Tower defense gives each kind its own colour. Lamps and everything that shines keep theirs, and one part may get another one.
+    dressed = g.mul(col, custom(g, 'return Part.y > Lamps ? 1 : abs(Part.x - One.a) < 0.5 ? One.rgb : All;', [('Part', part), ('Lamps', g.scalar('DyeLamps', .01)), ('All', g.vector('Dye', (1, 1, 1, 1))), ('One', (g.vector('DyeOne', (1, 1, 1, -1)), 'RGBA'))], 3, 'Dye'))
     shine = custom(g, 'float v = P.y >= 2 ? P.y - 2 : P.y, o = step(1, v), metal = saturate((v - o - 0.25) * 2); return lerp(float2(1, 1), ORM.gb, o) * float2(P.x, metal);', [('P', paint), ('ORM', (orm, 'RGB'))], 2, 'Shine')
-    g.out(col, 'BASE_COLOR'); g.out(g.mask(shine, 'r'), 'ROUGHNESS'); g.out(g.mask(shine, 'g'), 'METALLIC'); g.out(g.num(.4), 'SPECULAR')
+    g.out(dressed, 'BASE_COLOR'); g.out(g.mask(shine, 'r'), 'ROUGHNESS'); g.out(g.mask(shine, 'g'), 'METALLIC'); g.out(g.num(.4), 'SPECULAR')
     g.out(g.mul(col, g.mask(part, 'g')), 'EMISSIVE_COLOR')
     MEL.recompile_material(m)
     return m
+
+
+def lamps(mi, tower):
+    """From which glow on a paint is a lamp and is never dyed. The clam's pearl and everything on the water cannon only shimmer."""
+    if tower in LAMPS: MEL.set_material_instance_scalar_parameter_value(mi, 'DyeLamps', LAMPS[tower])
+
+
+def repaint():
+    """WB_SKINS=paints: the paint anew, and the joined meshes stay as they are. Takes a minute. Run build_tower_fade.py after it, for the see-through copy."""
+    mat = skin_material(); EAL.save_loaded_asset(mat)
+    for path in EAL.list_assets(SKINS, False):
+        mi = EAL.load_asset(path)
+        if not isinstance(mi, ue.MaterialInstanceConstant): continue
+        MEL.set_material_instance_parent(mi, mat); lamps(mi, mi.get_name().split('_')[2]); MEL.update_material_instance(mi); EAL.save_loaded_asset(mi)
+        say('skin paint', mi.get_name())
 
 
 def paint_of(mi):
@@ -95,7 +114,7 @@ def join_tower(tower, parts, mat):
         for k in ('base', 'orm'):
             if s[k]: MEL.set_material_instance_texture_parameter_value(mi, 'Base' if k == 'base' else 'ORM', EAL.load_asset(s[k].split('.')[0]))
         over = mi.get_editor_property('base_property_overrides'); over.set_editor_property('override_two_sided', True); over.set_editor_property('two_sided', s['two'])
-        mi.set_editor_property('base_property_overrides', over); MEL.update_material_instance(mi); EAL.save_loaded_asset(mi)
+        mi.set_editor_property('base_property_overrides', over); lamps(mi, tower); MEL.update_material_instance(mi); EAL.save_loaded_asset(mi)
         s['material'] = mi.get_path_name()
     def slot(p):
         return next(i for i, s in enumerate(slots) if plain(p['base']) or s['base'] == p['base'].get_path_name())
@@ -138,6 +157,6 @@ def make_skins():
 
 
 try:
-    make_skins(); EAL.save_directory(MATS, only_if_is_dirty=True, recursive=True); say('OK', 'tower skins')
+    (repaint if os.environ.get('WB_SKINS') == 'paints' else make_skins)(); EAL.save_directory(MATS, only_if_is_dirty=True, recursive=True); say('OK', 'tower skins')
 except Exception:
     ue.log_error('WB: FAILED tower skins\n' + traceback.format_exc())

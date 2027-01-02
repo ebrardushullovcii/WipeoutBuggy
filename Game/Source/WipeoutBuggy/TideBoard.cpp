@@ -484,6 +484,7 @@ void FTideBoard::Cheer(SMenuScreens& M, float From, float To)
 		if (Now(-4.f)) Play(M,TEXT("music_tide_win"),1,.8f*Tunes);
 		for (int I = 0; I < 7; ++I) if (Now(-3.4f+I*.42f)) Play(M,TEXT("decoy_fireworks"),4,.55f*Loud);
 		if (Now(-3.3f)) Play(M,TEXT("race_crowd_cheer"),3,.6f*Loud);
+		if (Game.Fair.Trial() && Now(-.8f)) if (const int Medal = int(Tide::MedalFor(Game.Fair,Game.TrialTime())); Medal > 0) M.Sound(TEXT("tide_medal"),3,Medal);
 		if (const int H = Game.Hired(); H >= 0 && Now(-2.4f)) FTideSound::Say(M,Game.Towers[H].Star,TEXT("win"));
 	}
 	else
@@ -519,7 +520,7 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	if (Stick.Size() > .2f && !Game.Finished() && !bWheel) Shift(Stick * Stick.Size() * 900.f * Dt);
 	if (const EAsk Now = Asks(); Now == EAsk::Nothing || Now != Asked) { Dealt = 0; Asked = Now; }
 	if (Asked == EAsk::Nothing) {}
-	else if ((Dealt += Dt) <= Dt) { Play(M,TEXT("loot_open"),2,.8f); M.Spots.Focus("Prize1"); Selected = Tool = -1; bMerge = false; Pressed.Reset(); }
+	else if ((Dealt += Dt) <= Dt) { if (Asks() == EAsk::Bargain) Play(M,TEXT("tide_bargain"),4,.9f); else Play(M,TEXT("loot_open"),2,.8f); M.Spots.Focus("Prize1"); Selected = Tool = -1; bMerge = false; Pressed.Reset(); }
 	if (bFinishNow) { bFinishNow = false; EndStop(M); }
 	if (Game.Finished() || bPaused || Asks() != EAsk::Nothing) return;
 	Introduce(Dt);
@@ -564,7 +565,7 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	{
 		Delay = 2.8f;
 		Tell(Game.Saved < 0 ? FString::Printf(TEXT("Wave %d clear!    The rent took %d XP"),Game.Wave,-Game.Saved) : FString::Printf(TEXT("Wave %d clear!    +%d XP"),Game.Wave,Game.Saved) + Split());
-		Play(M,TEXT("wave_clear"),1,.7f*FTideSound::Alerts);
+		Play(M,TEXT("tide_wave_done"),7,.9f*FTideSound::Alerts);
 		Tally = 4; Meet();
 		Keep();
 	}
@@ -789,11 +790,11 @@ void FTideBoard::Sell()
 void FTideBoard::Launch(SMenuScreens& M)
 {
 	// In a time trial nobody has to wait for the last ones.
-	if (!bPaused && Game.Hurry()) { Play(M,TEXT("wave_start"),1,.6f); Delay = 0; return; }
+	if (!bPaused && Game.Hurry()) { Play(M,TEXT("tide_wave_go"),7,.7f); Delay = 0; return; }
 	// A second tap right after sending a wave is a slip, not a pause.
 	if (Game.State == Tide::Phase::Running) { if (bPaused || Game.WaveAge > .4f) bPaused = !bPaused; }
 	else if (Riddle >= 0 && !Game.Wave) SendPuzzle(M);
-	else if (Game.Send()) { Undone.Reset(); Began.Reset(); for (const auto& T : Game.Towers) Began.Add(T.Id,T.Kills); Tally = 0; bPaused = false; Delay = 0; Toast = 0; Play(M,Game.Next().Boss >= 0 && bThrough ? TEXT("van_entrance") : TEXT("wave_start"),1,.6f); /* in the real world each boss brings a sound of their own */ }
+	else if (Game.Send()) { Undone.Reset(); Began.Reset(); for (const auto& T : Game.Towers) Began.Add(T.Id,T.Kills); Tally = 0; bPaused = false; Delay = 0; Toast = 0; Play(M,Game.Next().Boss >= 0 && bThrough ? TEXT("van_entrance") : TEXT("tide_wave_go"),Game.Next().Boss >= 0 && bThrough ? 1 : 7,.65f); /* in the real world each boss brings a sound of their own */ }
 }
 
 void FTideBoard::Back(SMenuScreens& M)

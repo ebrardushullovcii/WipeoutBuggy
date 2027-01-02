@@ -433,6 +433,7 @@ struct FTideBoard
 	int Wanted = 0;
 	/** Since when the ring that burst last and the last drink were seen. */
 	float SawBurst = 1.e6f, SawDrink = 1.e6f;
+	int SawBeaten = 99;
 	static inline int WeeksOn = 0, TrialsOn = 0, TierFrom = 1;
 	/** Events open with the first island that was won. */
 	bool Festive() const { return bAll || Wins() > 0; }
