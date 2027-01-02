@@ -188,7 +188,7 @@ void FNewCars::Advance(ARoundGame& Round, float Dt)
 			if (Reach > 0.f && Lasts > 0.f && B.Velocity.Size2D() >= 900.f)
 				for (ATowerActor* T : Round.AllTowers())
 				{
-					if (T->IsKnockedOut() || NewCars::Away(*T, At) >= Reach) continue;
+					if (T->IsKnockedOut() || MergedTowers::Whole(Round, *T) || NewCars::Away(*T, At) >= Reach) continue;
 					const double* Was = M.Delivered.Find(T);
 					if (!Was || *Was < Now)
 					{
@@ -312,7 +312,11 @@ void FNewCars::Link(ARoundGame& Round)
 		const float More = FMath::Max(Num(NewCars::Moto, "TowerBonusValue"), 0.f);
 		if (More > 0.f)
 			for (ATowerActor* T : Round.AllTowers())
-				if (const double* Until = M.Delivered.Find(T); Until && *Until >= Now && !T->IsKnockedOut()) T->Rate *= 1.f + More;
+			{
+				if (T->IsKnockedOut()) continue;
+				ATowerActor* Key = MergedTowers::Whole(Round, *T);
+				if (const double* Until = M.Delivered.Find(Key ? Key : T); Until && *Until >= Now) T->Rate *= 1.f + More;
+			}
 	}
 }
 
