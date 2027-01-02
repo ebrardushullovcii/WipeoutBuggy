@@ -216,6 +216,7 @@ namespace
 				const FVector MLoc = M->GetActorLocation();
 				Sig = (Sig * 0xBF58476D1CE4E5B9ull) ^ MixDoubleBits(MLoc.X);
 				Sig = (Sig * 0xBF58476D1CE4E5B9ull) ^ MixDoubleBits(MLoc.Y);
+				Sig = (Sig * 0xBF58476D1CE4E5B9ull) ^ (MixFloatBits(M->Stat(PepRadiusName)) | (MixFloatBits(M->Stat(PepDamageName)) << 32));
 				if (bLoud) Sig = (Sig * 0xBF58476D1CE4E5B9ull) ^ MixFloatBits(K.LoudBy);
 			}
 		}

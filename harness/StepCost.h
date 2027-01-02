@@ -133,6 +133,19 @@ public:
 				}
 				std::fclose(AF);
 			}
+			std::vector<std::pair<std::string, FHarnessBatchStat>> BTop;
+			{
+				std::lock_guard<std::mutex> Lock(FHarnessCounters::BatchMu);
+				BTop.assign(FHarnessCounters::BatchByPool.begin(), FHarnessCounters::BatchByPool.end());
+			}
+			std::sort(BTop.begin(), BTop.end(), [](const auto& A, const auto& B) { return A.second.Batches > B.second.Batches; });
+			if (FILE* BF = std::fopen((OutPath + ".batches.txt").c_str(), "w"))
+			{
+				const size_t Lim = std::min<size_t>(BTop.size(), 30);
+				for (size_t i = 0; i < Lim; ++i)
+					std::fprintf(BF, "%llu %llu %s\n", (unsigned long long)BTop[i].second.Batches, (unsigned long long)BTop[i].second.Transforms, BTop[i].first.c_str());
+				std::fclose(BF);
+			}
 		}
 	}
 	void Begin()

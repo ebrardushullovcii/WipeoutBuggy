@@ -1,5 +1,7 @@
 #include "SoftSpots.h"
+#include "PhonePace.h"
 #include "PhoneSleep.h"
+#include "PhoneUnseen.h"
 #include "BuggyPawn.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -21,6 +23,7 @@
 #include "SpeedSwitches.h"
 #include "TankActor.h"
 #include "TowerActor.h"
+#include "ViewCull.h"
 
 namespace SoftSpotsLocal
 {
@@ -181,18 +184,34 @@ void USoftSpots::PutMoving()
 	if (!bOn) { Moving.End(); return; }
 	const FVector Eye = Me ? Me->GetActorLocation() : FVector::ZeroVector;
 	const double Far = FMath::Square(double(SurfersUpTo) * 100.);
-	for (TActorIterator<ACrowd> It(GetWorld()); It; ++It)
-		for (const FSurfer& S : It->Surfers)
-		{
-			if (S.bDead || S.bUnder || !S.Info || FVector::DistSquared2D(S.Pos, Eye) > Far) continue;
-			Put(Moving, S.Pos, FVector::UpVector, 48.f * S.Size, 165.f * S.Size, 0.f, 0.9f);
-		}
+	const float SurferOut = FMath::Clamp(Dark * 0.9f, 0.f, 0.9f);
+	if (SurferOut >= 0.03f)
+	{
+		const FVector FlatAlong = FVector::VectorPlaneProject(Away, FVector::UpVector).GetSafeNormal();
+		const FQuat FlatLies = FRotationMatrix::MakeFromXZ(FlatAlong, FVector::UpVector).ToQuat();
+		const FViewCull* OffView = FPhoneUnseen::OffscreenSkip() ? &FViewCull::Current(GetWorld()) : nullptr;
+		if (OffView && !OffView->bValid) OffView = nullptr;
+		const float InvDisc = 1.f / SoftSpotsLocal::DiscRadius;
+		const float DataVals[4] = { 0.f, 0.f, SurferOut, 0.f };
+		for (TActorIterator<ACrowd> It(GetWorld()); It; ++It)
+			for (const FSurfer& S : It->Surfers)
+			{
+				if (S.bDead || S.bUnder || !S.Info || FVector::DistSquared2D(S.Pos, Eye) > Far) continue;
+				const float Rad = 48.f * S.Size;
+				const float Reach = FMath::Min(165.f * S.Size * Long, Rad * 5.f);
+				const FVector Mid = S.Pos + FlatAlong * (Reach * 0.5f) + FVector(0.0, 0.0, double(14.f + Reach * 0.04f));
+				if (OffView && !OffView->InFrustum(Mid, Rad + Reach * 0.5f + 40.f)) continue;
+				const FTransform At(FlatLies, Mid, FVector((Rad + Reach * 0.5f) * InvDisc, Rad * InvDisc, 1.f));
+				Moving.Add(At, At, DataVals);
+			}
+	}
 	Moving.End();
 }
 
 void USoftSpots::Tick(float Dt)
 {
 	if (!bOn && (!bCars || bReal)) { if (Holder) Clear(); return; }
+	if (FPhonePace::SkipBetweenWorld()) return;
 	if (FPhoneSleep::IsWorldCovered(GetWorld())) return;
 	if (!GetWorld()->HasBegunPlay() || !Prepare()) return;
 	TRACE_CPUPROFILER_EVENT_SCOPE(SoftSpots);

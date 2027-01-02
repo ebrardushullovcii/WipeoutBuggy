@@ -730,19 +730,22 @@ float ACrowd::Ground(const FVector2f& At, float FromZ)
 		if (const float* H = Heights.Find(X, Y)) return *H;
 		// Over a gap, looking again from the same height or lower finds the same things, as long as those are still below.
 		const FIntPoint Here(X, Y);
-		if (const FGroundHeights::FHoles* Old = Heights.Holes.Find(Here); Old && FromZ <= Old->From)
+		const FGroundHeights::FHoles* Old = Heights.Holes.Find(Here);
+		if (Old && FromZ <= Old->From)
 		{
 			float Seen[3];
 			bool bSame = true;
 			for (int32 i = 0; i < 3; ++i) { Seen[i] = Old->bHit[i] ? Old->Found[i] : FromZ; bSame &= !Old->bHit[i] || Old->Found[i] < FromZ + 300.f; }
 			if (bSame) return Middle(Seen);
 		}
+		const bool bWasHole = Old != nullptr && FromZ > Old->From;
 		// The middle of three points off the grid. The gaps between a bridge's planks can lie exactly on whole metres, and a post can stand there.
 		static const FVector2f Points[3] = { { 11.f, 7.f }, { 31.f, 23.f }, { -17.f, 37.f } };
 		float Found[3];
 		FGroundHeights::FHoles Holes;
 		Holes.From = FromZ;
 		bool bAll = true;
+		bool bAnyHit = false;
 		for (int32 i = 0; i < 3; ++i)
 		{
 			FHitResult Hit;
@@ -752,8 +755,25 @@ float ACrowd::Ground(const FVector2f& At, float FromZ)
 			Found[i] = bHit ? (float)Hit.ImpactPoint.Z : FromZ;
 			Holes.Found[i] = Found[i]; Holes.bHit[i] = bHit;
 			bAll &= bHit;
+			bAnyHit |= bHit;
 		}
 		const float Mid = Middle(Found);
+		// On a repeat open-sky miss (ocean/void with rising FromZ), prove the empty sky ceiling once so higher queries reuse it cleanly.
+		if (bWasHole && !bAnyHit && FromZ < 9700.f)
+		{
+			float SafeCeiling = 9700.f;
+			for (int32 i = 0; i < 3; ++i)
+			{
+				FHitResult UpHit;
+				FCollisionQueryParams Q(SCENE_QUERY_STAT(CrowdGround), true);
+				const float PX = X * 100.f + Points[i].X, PY = Y * 100.f + Points[i].Y;
+				if (GetWorld()->LineTraceSingleByObjectType(UpHit, FVector(PX, PY, 10000.f), FVector(PX, PY, FromZ + 300.f), FCollisionObjectQueryParams(ECC_WorldStatic), Q))
+				{
+					SafeCeiling = FMath::Min(SafeCeiling, float(UpHit.ImpactPoint.Z) - 301.f);
+				}
+			}
+			Holes.From = FMath::Max(FromZ, SafeCeiling);
+		}
 		// A miss can also mean that somebody looked from too low, so it only counts for others who are no higher.
 		if (bAll) { Heights.Add(X, Y, Mid); Heights.Holes.Remove(Here); } else Heights.Holes.Add(Here, Holes);
 		return Mid;
@@ -1385,16 +1405,38 @@ void ACrowd::RideBreaker(FSurfer& S, float Dt)
 				{
 					const FIntPoint Key(cx, cy);
 					FAirBand* Band = AirClear.Find(Key);
-					if (!Band)
+					const auto TestBand = [&](float TestLo, float TestHi) -> bool
 					{
-						const float MidZ = 0.5f * (MinZ + MaxZ);
-						const float HalfZ = FMath::Max(0.5f * (MaxZ - MinZ) + 10.f, 20.f);
+						const float MidZ = 0.5f * (TestLo + TestHi);
+						const float HalfZ = 0.5f * (TestHi - TestLo);
 						const FVector Center((cx + 0.5) * 200.0, (cy + 0.5) * 200.0, double(MidZ));
 						const FVector Half(102.0, 102.0, double(HalfZ + 2.f));
-						const bool bHit = GetWorld()->OverlapAnyTestByObjectType(Center, FQuat::Identity,
+						return !GetWorld()->OverlapAnyTestByObjectType(Center, FQuat::Identity,
 							FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionShape::MakeBox(Half),
 							FCollisionQueryParams(SCENE_QUERY_STAT(CrestRoute), true));
-						Band = &AirClear.Add(Key, bHit ? FAirBand{ -1e30f, -1e30f } : FAirBand{ MidZ - HalfZ, MidZ + HalfZ });
+					};
+					if (!Band)
+					{
+						// Open air rises above the rider while ground lies 65-125 cm below: prove a wide asymmetric sky band first,
+						// falling back once to a tight band under low overhangs/branches.
+						const float WideLo = MinZ - 25.f, WideHi = MaxZ + 150.f;
+						if (TestBand(WideLo, WideHi))
+						{
+							Band = &AirClear.Add(Key, FAirBand{ WideLo, WideHi, 0 });
+						}
+						else
+						{
+							const float TightLo = MinZ - 6.f, TightHi = MaxZ + 6.f;
+							Band = &AirClear.Add(Key, TestBand(TightLo, TightHi) ? FAirBand{ TightLo, TightHi, 1 } : FAirBand{ -1e30f, -1e30f, 2 });
+						}
+					}
+					else if ((Band->ZLo > MinZ || Band->ZHi < MaxZ) && Band->ZLo > -1e29f && Band->Retries < 2)
+					{
+						// Expand a proven-clear cell on sloped terrain up to twice so uphill/downhill riders share it.
+						++Band->Retries;
+						const float ExpLo = FMath::Min(Band->ZLo, MinZ - 10.f);
+						const float ExpHi = FMath::Max(Band->ZHi, MaxZ + 60.f);
+						if (TestBand(ExpLo, ExpHi)) { Band->ZLo = ExpLo; Band->ZHi = ExpHi; }
 					}
 					if (Band->ZLo > MinZ || Band->ZHi < MaxZ) bAllClear = false;
 				}

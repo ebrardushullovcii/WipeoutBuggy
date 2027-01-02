@@ -293,8 +293,20 @@ void FTowerSkin::Update(int32 Handle, const FTransform& At, bool bEmitVelocity)
 	const int32 Index = (Handle - SkinBase) / MaxParts, Part = (Handle - SkinBase) % MaxParts;
 	if (!Rows.IsValidIndex(Index) || !Rows[Index].Now.IsValidIndex(Part)) return;
 	FRow& Row = Rows[Index];
+	const FPlace NewPlace = From(At);
+	const FPlace& OldPlace = Row.Now[Part];
+	const bool bPhoneInst = FPhoneCpu::Instances();
+	const double PosEps = bPhoneInst ? 0.1 : 0.02;
+	const float AxisEps = bPhoneInst ? 0.0015f : 0.0005f;
+	if (OldPlace.At.Equals(NewPlace.At, PosEps)
+		&& OldPlace.X.Equals(NewPlace.X, AxisEps)
+		&& OldPlace.Y.Equals(NewPlace.Y, AxisEps)
+		&& OldPlace.Z.Equals(NewPlace.Z, AxisEps))
+	{
+		return;
+	}
 	Touch(Row);
-	Row.Now[Part] = From(At);
+	Row.Now[Part] = NewPlace;
 	if (bEmitVelocity && !FPhoneCpu::SkipPrevTransforms()) Row.bSettle = true;
 	else Row.Before[Part] = Row.Now[Part];
 }
@@ -391,7 +403,8 @@ void FTowerSkin::EndFrame()
 	UTexture2D* Tex = Num > 0 ? Picture() : nullptr;
 	if (!Tex || !Tex->GetResource()) return;
 
-	int32 First = MAX_int32, Last = 0, Wide = 0;
+	struct FDirtyRun { int32 First, Last, Wide; };
+	TArray<FDirtyRun, TInlineAllocator<8>> Runs;
 	for (int32 Index = 0; Index < Rows.Num(); ++Index)
 	{
 		FRow& Row = Rows[Index];
@@ -405,23 +418,44 @@ void FTowerSkin::EndFrame()
 				break;
 			}
 		if (Lines.Num() < (Index + 1) * 2 * SkinWide) Lines.SetNumZeroed((Index + 1) * 2 * SkinWide);
-		for (int32 Side = 0; Side < 2; ++Side)
+		FVector4f* NowLine = &Lines[(Index * 2) * SkinWide];
+		FVector4f* To = NowLine;
+		for (const FPlace& P : Row.Now)
 		{
-			FVector4f* To = &Lines[(Index * 2 + Side) * SkinWide];
-			for (const FPlace& P : Side ? Row.Before : Row.Now)
+			const FVector3f At = (P.X.IsZero() && P.Y.IsZero()) ? FVector3f::ZeroVector : FVector3f(P.At - Row.Anchor);
+			*To++ = FVector4f(P.X, At.X); *To++ = FVector4f(P.Y, At.Y); *To++ = FVector4f(P.Z, At.Z);
+		}
+		const int32 RowWide = Row.Look->Num * 3;
+		if (bSkipPrev)
+		{
+			FMemory::Memcpy(&Lines[(Index * 2 + 1) * SkinWide], NowLine, sizeof(FVector4f) * RowWide);
+		}
+		else
+		{
+			FVector4f* PrevTo = &Lines[(Index * 2 + 1) * SkinWide];
+			for (const FPlace& P : Row.Before)
 			{
 				const FVector3f At = (P.X.IsZero() && P.Y.IsZero()) ? FVector3f::ZeroVector : FVector3f(P.At - Row.Anchor);
-				*To++ = FVector4f(P.X, At.X); *To++ = FVector4f(P.Y, At.Y); *To++ = FVector4f(P.Z, At.Z);
+				*PrevTo++ = FVector4f(P.X, At.X); *PrevTo++ = FVector4f(P.Y, At.Y); *PrevTo++ = FVector4f(P.Z, At.Z);
 			}
 		}
-		First = FMath::Min(First, Index);
-		Last = FMath::Max(Last, Index);
-		Wide = FMath::Max(Wide, Row.Look->Num * 3);
+		// Coalesce adjacent (or 1-row-gap) dirty towers into compact runs instead of uploading untouched towers in between.
+		if (!Runs.IsEmpty() && Index <= Runs.Last().Last + 2)
+		{
+			Runs.Last().Last = Index;
+			Runs.Last().Wide = FMath::Max(Runs.Last().Wide, RowWide);
+		}
+		else
+		{
+			Runs.Add({ Index, Index, RowWide });
+		}
 	}
-	// Everything between the first and the last tower that moved goes over in one piece. That beats sending each tower by itself.
-	const int32 Tall = (Last - First + 1) * 2;
-	FVector4f* Data = static_cast<FVector4f*>(FMemory::Malloc(sizeof(FVector4f) * Wide * Tall));
-	for (int32 Line = 0; Line < Tall; ++Line) FMemory::Memcpy(Data + Line * Wide, &Lines[(First * 2 + Line) * SkinWide], sizeof(FVector4f) * Wide);
-	Tex->UpdateTextureRegions(0, 1, new FUpdateTextureRegion2D(0, First * 2, 0, 0, Wide, Tall), Wide * sizeof(FVector4f), sizeof(FVector4f), reinterpret_cast<uint8*>(Data),
-		[](uint8* Bytes, const FUpdateTextureRegion2D* Area) { FMemory::Free(Bytes); delete Area; });
+	for (const FDirtyRun& Run : Runs)
+	{
+		const int32 Tall = (Run.Last - Run.First + 1) * 2;
+		FVector4f* Data = static_cast<FVector4f*>(FMemory::Malloc(sizeof(FVector4f) * Run.Wide * Tall));
+		for (int32 Line = 0; Line < Tall; ++Line) FMemory::Memcpy(Data + Line * Run.Wide, &Lines[(Run.First * 2 + Line) * SkinWide], sizeof(FVector4f) * Run.Wide);
+		Tex->UpdateTextureRegions(0, 1, new FUpdateTextureRegion2D(0, Run.First * 2, 0, 0, Run.Wide, Tall), Run.Wide * sizeof(FVector4f), sizeof(FVector4f), reinterpret_cast<uint8*>(Data),
+			[](uint8* Bytes, const FUpdateTextureRegion2D* Area) { FMemory::Free(Bytes); delete Area; });
+	}
 }

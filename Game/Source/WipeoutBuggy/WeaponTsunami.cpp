@@ -920,12 +920,22 @@ private:
 			const float Sink = FMath::Clamp((Tide.Time - 2.f) / 0.4f, 0.f, 1.f);
 			const FVector2f Center2D(Tide.At.X, Tide.At.Y);
 			const auto GroundDir = [&](const FVector2f& Dir) { const FVector2f FlatP = Center2D + Dir * Tide.Front; return FVector(FlatP.X, FlatP.Y, VisualFloor(FlatP, Tide.At.Z)); };
+			const float SegRad = FMath::Max(Tide.Front * 0.36f, 450.f) + 350.f * Scale;
 			FVector Edges[10];
-			for (int32 i = 0; i < 10; ++i) Edges[i] = GroundDir(RingDir[i * 2 + 1]);
+			bool bEdgeReady[10] = {};
+			const auto EdgeAt = [&](int32 Idx) -> const FVector&
+			{
+				if (!bEdgeReady[Idx]) { Edges[Idx] = GroundDir(RingDir[Idx * 2 + 1]); bEdgeReady[Idx] = true; }
+				return Edges[Idx];
+			};
 			for (int32 i = 0; i < 10; ++i)
 			{
+				const FVector2f SegFlat = Center2D + RingDir[i * 2] * Tide.Front;
+				if (OffView && !OffView->InViewOrShadow(FVector(SegFlat.X, SegFlat.Y, Tide.At.Z), SegRad, 650.f)) continue;
 				const float Ang = i * 36.f;
-				const FVector Pos = GroundDir(RingDir[i * 2]), LeftP = Edges[(i + 9) % 10], RightP = Edges[i];
+				const FVector Pos(SegFlat.X, SegFlat.Y, VisualFloor(SegFlat, Tide.At.Z));
+				const FVector& LeftP = EdgeAt((i + 9) % 10);
+				const FVector& RightP = EdgeAt(i);
 				const FQuat Lean(FVector(RingDir[i * 2].X, RingDir[i * 2].Y, 0.f), FMath::Atan2(float(RightP.Z - LeftP.Z), float(FVector::Dist2D(RightP, LeftP))));
 				Put("FloWave", FTransform(Lean * FPropArt::Facing(Ang + 180.f), Pos - Skyward(500.f * Scale * Sink), FVector(Scale, Scale * FMath::Max(Tide.W.Look, 0.6f), Scale * Tide.W.Look)), "Flo_StadiumWave", Tide.Time + i * 0.08f, &Tide.Memo[i]);
 			}

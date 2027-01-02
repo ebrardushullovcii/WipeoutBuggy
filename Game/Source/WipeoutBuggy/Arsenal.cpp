@@ -605,10 +605,44 @@ float AArsenal::VisualFloor(const FVector2f& At, float FromZ, bool bBed) const
 	if (Crowd && Crowd->Grid.IsLoaded() && Crowd->Grid.IsInside(At))
 	{
 		const float GridZ = Crowd->Grid.HeightAt(At);
-		if (FMath::Abs(GridZ - FromZ) <= 250.f)
+		if (GridZ >= FromZ - 300.f && GridZ <= FromZ + 1200.f)
 			return bBed ? GridZ : FMath::Max(GridZ, AMovingWater::SwimZ);
 	}
-	return Floor(At, FromZ, bBed);
+	// Check already-cached gameplay Floors without firing rays.
+	const int32 Level = FMath::FloorToInt(FromZ / 400.f);
+	const float GridX = At.X / 100.f, GridY = At.Y / 100.f;
+	const int32 CellI = FMath::FloorToInt(GridX), CellJ = FMath::FloorToInt(GridY);
+	const FGroundHeights* LevelHeightsPtr = Level == LastFloorLevel ? LastFloorPtr : Floors.Find(Level);
+	float H00, H10, H01, H11;
+	if (LevelHeightsPtr && LevelHeightsPtr->FindQuad(CellI, CellJ, H00, H10, H01, H11))
+	{
+		const float Above = FromZ + 150.f;
+		if (H00 <= Above && H10 <= Above && H01 <= Above && H11 <= Above)
+		{
+			const float Bed = FMath::BiLerp(H00, H10, H01, H11, GridX - CellI, GridY - CellJ);
+			return bBed ? Bed : FMath::Max(Bed, AMovingWater::SwimZ);
+		}
+	}
+	// Off-grid visual fallback (e.g. Tsunami rings over ocean/cliffs): 4 m single-ray cache, zero gameplay coupling.
+	const FIntVector Key(FMath::FloorToInt(At.X / 400.f), FMath::FloorToInt(At.Y / 400.f), Level);
+	const float* Cached = VisualOffGrid.Find(Key);
+	float Bed;
+	if (Cached)
+	{
+		Bed = *Cached < -1e19f ? FromZ : *Cached;
+	}
+	else
+	{
+		const float Top = (Level + 1) * 400.f + 120.f;
+		const FVector Pt((Key.X + 0.5) * 400.0, (Key.Y + 0.5) * 400.0, 0.0);
+		FHitResult Hit;
+		const bool bHit = GetWorld()->LineTraceSingleByObjectType(Hit, FVector(Pt.X, Pt.Y, Top), FVector(Pt.X, Pt.Y, -1200.),
+			FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(WeaponFloor), true));
+		const float Stored = bHit ? float(Hit.ImpactPoint.Z) : -1e20f;
+		VisualOffGrid.Add(Key, Stored);
+		Bed = bHit ? Stored : FromZ;
+	}
+	return bBed ? Bed : FMath::Max(Bed, AMovingWater::SwimZ);
 }
 
 float AArsenal::VisualFloorAndSlope(const FVector2f& At, float FromZ, FQuat& OutSlope, bool bBed) const

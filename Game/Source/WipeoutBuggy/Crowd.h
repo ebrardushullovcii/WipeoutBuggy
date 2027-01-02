@@ -860,7 +860,7 @@ private:
 	mutable int32 BuiltForTowers = -1;
 	mutable bool bTowersDirty = true;
 	FGroundHeights Heights;
-	struct FAirBand { float ZLo = 0.f, ZHi = 0.f; };
+	struct FAirBand { float ZLo = 0.f, ZHi = 0.f; uint8 Retries = 0; };
 	TMap<FIntPoint, FAirBand> AirClear;
 	TSet<int32> TakenSlots;
 	UE::Tasks::TTask<FCrowdFast::FSpacing> SpacingWork;

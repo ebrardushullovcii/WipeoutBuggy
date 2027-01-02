@@ -457,3 +457,11 @@ UWorld* UWorldSubsystem::GetWorld() const { return Cast<UWorld>(Outer_); } UGame
 USubsystem* UGameInstance::Sub_(UClass* C) { for (USubsystem* S : Subs_) if (S->IsA(C)) return S; USubsystem* S = static_cast<USubsystem*>(NewObject_(C, this, NAME_None, RF_NoFlags)); Subs_.push_back(S); FSubsystemCollectionBase B; S->Initialize(B); return S; }
 UGameUserSettings* UGameUserSettings::GetGameUserSettings() { static UGameUserSettings* S = NewObject<UGameUserSettings>(); return S; }
 UTexture2D* UTexture2D::CreateTransient(int32 X, int32 Y, EPixelFormat F, const FName N) { UTexture2D* T = NewObject<UTexture2D>(nullptr, N); T->Data_.SizeX = X; T->Data_.SizeY = Y; FTexture2DMipMap M; M.SizeX = X; M.SizeY = Y; M.BulkData.B.resize(size_t(X) * Y * (F == PF_A32B32G32R32F ? 16 : F == PF_FloatRGBA ? 16 : /* our half floats are whole ones */ F == PF_G8 ? 1 : 4)); T->Data_.Mips.Add(MoveTemp(M)); return T; }
+void UInstancedStaticMeshComponent::NoteBatch_(uint64_t N) const
+{
+	if (!FHarnessCounters::bTraceAllocs.load(std::memory_order_relaxed)) return;
+	const char* CC = Class_ ? Class_->CppName.c_str() : "?";
+	const char* OC = (Owner_ && Owner_->Class_) ? Owner_->Class_->CppName.c_str() : "?";
+	const std::string MN = Mesh_ ? ToUtf8(Mesh_->GetName()) : std::string();
+	FHarnessCounters::RecordInstBatch(CC, OC, MN, N);
+}

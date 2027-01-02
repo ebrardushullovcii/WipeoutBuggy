@@ -275,6 +275,18 @@ def main():
                 print(" ".join(parts))
         print("```")
 
+    batches_file = args.out / f"phone-{trace_wave}" / "1.json.batches.txt"
+    if batches_file.exists():
+        print(f"\n### Top Instance Batch Upload Pools (phone {trace_wave})\n```")
+        w27_row = next((r for r in summary["phone"] if r["name"] == trace_wave), None)
+        w27_steps = max(w27_row["steps"], 1) if w27_row else 1
+        for ln in batches_file.read_text().splitlines()[:25]:
+            parts = ln.strip().split(None, 2)
+            if len(parts) == 3:
+                b, t, name = int(parts[0]), int(parts[1]), parts[2]
+                print(f"{b / w27_steps:6.2f} batches/st  {t / w27_steps:7.1f} tfs/st  | {name}")
+        print("```")
+
     (args.out / "summary.json").write_text(json.dumps(summary, indent=2))
 
 

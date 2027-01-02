@@ -377,6 +377,8 @@ private:
 	mutable FGroundHeights* LastFloorPtr = nullptr;
 	/** Looked for once per square metre and deck: the floor below it, or far below zero where there is none. */
 	mutable TMap<FIntVector, float> FloorsUnder;
+	/** Coarse 4 m single-ray visual-only cache for off-grid areas (ocean/cliffs), completely separate from gameplay Floors. */
+	mutable TMap<FIntVector, float> VisualOffGrid;
 
 	TArray<FRipple> Ripples;
 	TArray<FShark> Sharks;
