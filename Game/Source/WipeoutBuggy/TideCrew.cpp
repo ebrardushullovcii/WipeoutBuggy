@@ -124,9 +124,9 @@ void ATideCrew::MakeRoads()
 		FRoad& R = Map.Roads.AddDefaulted_GetRef();
 		R.Id = Map.Roads.Num();
 		const FVector Start = At(T.At(0));
-		R.StartZ = Start.Z / 100.f + 1.f;
+		R.StartZ = float(Start.Z) / 100.f + 1.f;
 		const int32 N = FMath::Max(FMath::RoundToInt(T.Length * Unit / 100.f), 2);
-		for (int32 i = 0; i <= N; ++i) { const FVector P = At(T.At(T.Length * i / N)); R.Points.Add(FVector2f(P.X, P.Y)); }
+		for (int32 i = 0; i <= N; ++i) { const FVector P = At(T.At(T.Length * i / N)); R.Points.Add(FVector2f(float(P.X), float(P.Y))); }
 		R.ForwardDir.SetNumUninitialized(N + 1);
 		for (int32 i = 0; i <= N; ++i)
 		{
@@ -338,7 +338,7 @@ void ATideCrew::SetHero(const Tide::Structure& S, FTowerShown& Shown, float Dt)
 	Where.Z = Shown.High;
 	Shown.Slope = bFirst ? Slope : FQuat::Slerp(Shown.Slope, Slope, 1.f - FMath::Exp((Shown.Aloft > 0.f ? -2.5f : -11.f) * Dt));
 	Shown.Name = "Drives";
-	const float Yaw = Slope.Rotator().Yaw, Speed = FMath::Abs(S.Pace) * Unit; // cm/s
+	const float Yaw = float(Slope.Rotator().Yaw), Speed = FMath::Abs(S.Pace) * Unit; // cm/s
 	const float Slides = FMath::FindDeltaAngleDegrees(FMath::RadiansToDegrees(S.Course), FMath::RadiansToDegrees(S.Heading)) * (S.bWheel ? 1.f : 0.f);
 	if (Dt > 0.f)
 	{
@@ -441,7 +441,7 @@ void ATideCrew::Fight(float Dt)
 			{
 				const FVector To = At(Shot->To);
 				float Best = FMath::Square(Unit * 60.f);
-				Crowd.Near(FVector2f(To.X, To.Y), Unit * 60.f, [&](FSurfer& K) { const float D = FVector::DistSquared2D(K.Pos, To); if (D < Best) { Best = D; Target = &K; } });
+				Crowd.Near(FVector2f(float(To.X), float(To.Y)), Unit * 60.f, [&](FSurfer& K) { const float D = float(FVector::DistSquared2D(K.Pos, To)); if (D < Best) { Best = D; Target = &K; } });
 			}
 		}
 		const float Left = Target ? Target->Left : 0.f;
@@ -513,7 +513,7 @@ void ATideCrew::SetRiders(float Dt)
 		// A tower may just have thrown him up. He comes down again wherever the match has him by then.
 		if (S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Held)
 		{
-			if (R.Hop <= 0.f && S.Mood == ESurferMood::Fly) R.HopSpeed = FMath::Max(S.Vel.Z, 300.f) * 1.4f;
+			if (R.Hop <= 0.f && S.Mood == ESurferMood::Fly) R.HopSpeed = float(FMath::Max(S.Vel.Z, 300.0)) * 1.4f;
 			R.Hop = FMath::Max(R.Hop, 1.f);
 		}
 		S.Mood = ESurferMood::Walk;
@@ -539,7 +539,7 @@ void ATideCrew::SetRiders(float Dt)
 
 		const Tide::Point Ahead = Road.At(FMath::Min(U.Along + 14.f, Road.Length)), Behind = Road.At(FMath::Max(U.Along - 14.f, 0.f));
 		const FVector Way = At(Ahead) - At(Behind);
-		const float Want = FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X));
+		const float Want = float(FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X)));
 		R.Yaw = R.bNew ? Want : R.Yaw + FMath::FindDeltaAngleDegrees(R.Yaw, Want) * FMath::Min(8.f * Dt, 1.f);
 		S.WasYaw = S.Yaw; S.Yaw = R.Yaw;
 		const float High = U.Aloft() ? TideKite : 0.f;
@@ -629,7 +629,7 @@ void ATideCrew::Wipe(FRiderShown& R, unsigned Id)
 	FDamageFrom From;
 	float Best = MAX_flt;
 	for (int32 i = 0; i < Round->Towers.Num(); ++i)
-		if (const float D = FVector::DistSquared2D(Round->Towers[i]->GetActorLocation(), S->Pos); D < Best) { Best = D; From.Tower = i; }
+		if (const float D = float(FVector::DistSquared2D(Round->Towers[i]->GetActorLocation(), S->Pos)); D < Best) { Best = D; From.Tower = i; }
 	const FVector2f Dir = (S->Flat() - Round->SourceOf(From)).GetSafeNormal();
 	const FRandomStream Luck(int32(Id) * 7919);
 	if (!S->Info->bBoss) S->Kick = FVector(Dir.X * Luck.FRandRange(500.f, 1100.f) + Luck.FRandRange(-250.f, 250.f), Dir.Y * Luck.FRandRange(500.f, 1100.f) + Luck.FRandRange(-250.f, 250.f), Luck.FRandRange(800.f, 1250.f));
@@ -1216,7 +1216,7 @@ FTransform ATideCrew::GnomePlace() const
 	if (G.Time >= 0.f) for (const Tide::Unit& U : Match->Pack) if (U.Id == G.Fish)
 	{
 		const FVector To = At(U.Pos) - At(G.Pos);
-		const float Want = FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X));
+		const float Want = float(FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X)));
 		Yaw += FMath::FindDeltaAngleDegrees(Yaw, Want) * FMath::SmoothStep(1.25f, 1.8f, G.Time) * (1.f - FMath::SmoothStep(Tide::Angler::Lands, Tide::Angler::Over, G.Time));
 	}
 	return FTransform(FPropArt::Facing(Yaw), At(G.Pos), FVector(G.Is == Tide::Angler::Hiding ? GnomeHides : GnomeSize));
@@ -1317,7 +1317,7 @@ void ATideCrew::DrawThings()
 	{
 		const Tide::Trail& Road = Match->Roads[X.Way];
 		const FVector Where = At(X.Pos), Way = At(Road.At(FMath::Min(X.Along + 10.f, Road.Length))) - At(Road.At(FMath::Max(X.Along - 10.f, 0.f)));
-		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(-Way.Y, -Way.X)); // towards whoever comes
+		const float Yaw = float(FMath::RadiansToDegrees(FMath::Atan2(-Way.Y, -Way.X))); // towards whoever comes
 		const float Wide = X.Size * Unit;
 		switch (X.What)
 		{

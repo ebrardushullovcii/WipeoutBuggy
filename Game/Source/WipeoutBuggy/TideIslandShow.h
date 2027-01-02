@@ -49,7 +49,7 @@ private:
 	/** The same along a part of a road. */
 	void Stream(FName Key, const Tide::Trail& Way, float From, float To, TFunctionRef<float(float)> Full, float Flow);
 	void Noise(FName Sound, float Volume = 1.f, float Pitch = 1.f);
-	float Any(float A, float B) { return Dice.FRandRange(A, B); }
+	float Any(float A, float B) { return float(Dice.FRandRange(A, B)); }
 
 	struct FPiece { TObjectPtr<UInstancedStaticMeshComponent> Mesh; uint64 Seen = 0; };
 	TMap<FName, FPiece> Pieces;

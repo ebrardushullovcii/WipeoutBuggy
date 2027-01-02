@@ -59,8 +59,8 @@ namespace TideSprites
 	{
 		const FRotator Turn(-L.Pitch, 0, 0);
 		Cam->SetActorLocationAndRotation(FVector(L.N, L.E, L.U) - Turn.Vector() * Away, Turn);
-		Cam->GetCameraComponent()->SetAspectRatio(Pixels.X / Pixels.Y); // the height is kept, and without this it's worked out for 16:9
-		Cam->GetCameraComponent()->SetFieldOfView(FMath::RadiansToDegrees(2 * FMath::Atan(V * Pixels.X / Pixels.Y)));
+		Cam->GetCameraComponent()->SetAspectRatio(float(Pixels.X / Pixels.Y)); // the height is kept, and without this it's worked out for 16:9
+		Cam->GetCameraComponent()->SetFieldOfView(float(FMath::RadiansToDegrees(2 * FMath::Atan(V * Pixels.X / Pixels.Y))));
 	}
 
 	static void Fill(const FString& Only)
@@ -189,7 +189,7 @@ namespace TideSprites
 		// The last sheet is empty: only the two floors.
 		const bool bEmpty = At == Sheets.Num();
 		const FSheet None, &S = bEmpty ? None : Sheets[At];
-		const float PxW = S.Wide * Zoom * Pixels.Y / 1080, PxH = S.High * Zoom * Pixels.Y / 1080;
+		const float PxW = float(S.Wide * Zoom * Pixels.Y / 1080), PxH = float(S.High * Zoom * Pixels.Y / 1080);
 		const int32 Cols = FMath::Max(int32(Pixels.X / PxW), 1), Rows = FMath::Max(int32(Pixels.Y / PxH), 1), Each = Cols * Rows;
 		if (bNew && !bEmpty && FPaths::FileExists(To / FString::Printf(TEXT("%s-%d-%d-1.png"), *S.Name, Page, S.Frames - 1)))
 		{

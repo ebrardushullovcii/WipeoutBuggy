@@ -332,7 +332,7 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 		if (bNew) { Noise("TireTank"); Noise("TireFalls"); }
 		const Tide::Trail& R = G.Road; const float On = FMath::Clamp(R.Length - 130.f - A.Gone, 0.f, R.Length);
 		const Tide::Point P = R.At(On), Q = R.At(FMath::Max(On - 14.f, 0.f)); const FVector Way = (Place(Q) - Place(P)).GetSafeNormal();
-		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X)), Roll = A.Gone * 12.f / (120.f * 3.6f * Big);
+		const float Yaw = float(FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X))), Roll = A.Gone * 12.f / (120.f * 3.6f * Big);
 		// Its axle is its X.
 		const FQuat Turn = FQuat(FRotator(0, Yaw - 90.f, 0)) * FQuat(FVector::ForwardVector, -Roll);
 		Hoop(Place(P, 7.1f * Big + .9f * FMath::Abs(FMath::Sin(A.Gone * .02f))), Turn.Rotator());
@@ -382,7 +382,7 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 		// Down from the sky, along the road, and up again behind it
 		const float Down = Tide::Distance(E.Path[0], E.Path[1]), Off = TideIslandShowLocal::Long(E.Path) - Tide::Distance(E.Path[3], E.Path[4]);
 		const float High = A.Gone < Down ? 62.f * FMath::Square(1.f - A.Gone / Down) : A.Gone > Off ? 62.f * FMath::Square((A.Gone - Off) / 900.f) : 0.f;
-		const float Ground = A.Gone < Down ? Place(E.Path[1]).Z : A.Gone > Off ? Place(E.Path[3]).Z : Place(P).Z;
+		const float Ground = float(A.Gone < Down ? Place(E.Path[1]).Z : A.Gone > Off ? Place(E.Path[3]).Z : Place(P).Z);
 		const float Nose = A.Gone < Down ? -9.f + 12.f * A.Gone / Down : A.Gone > Off ? 15.f : 2.f;
 		if (bNew) { Noise("CaptainSwoop"); Noise("SwanTakeoff", .8f); }
 		Piece("Plane", TEXT("Maps/Airport/Meshes/Whole_plane_3_float"), FVector(ATideLand::ToWorld({ P.X, P.Y }), Ground + High * 100.f + 40.f), FRotator(Nose, FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X)), 3.f * FMath::Sin(Clock * 2.f)), .62f * Big);
@@ -401,7 +401,7 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 			for (int32 I = 0; I < 4; ++I)
 			{
 				const float On = FMath::Fmod(A.Age * 210.f + I * R.Length / 4.f, R.Length - 160.f) + 50.f; const Tide::Point P = R.At(On), Q = R.At(On + 16.f); const FVector2D D = ATideLand::ToWorld({ Q.X, Q.Y }) - ATideLand::ToWorld({ P.X, P.Y });
-				FFxWave W; W.At = Place(P, -.4f); W.Yaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)); W.Size = 2.f * Big; W.Rise = .9f; Fx->Wave(W);
+				FFxWave W; W.At = Place(P, -.4f); W.Yaw = float(FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X))); W.Size = 2.f * Big; W.Rise = .9f; Fx->Wave(W);
 				if (Dice.FRand() < Dt * 4.f) Bubbles(P, 25, 1.8f);
 			}
 		}
@@ -447,7 +447,7 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 		for (int32 I = 0; I < 6; ++I)
 		{
 			const float S = A.Gone - I * 120.f; if (S < 0.f || S > L) continue;
-			FVector2D Way; const Tide::Point P = TideIslandShowLocal::Along(E.Path, S, &Way); FFxWave W; W.At = Place(P, -.8f); W.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X)); W.Size = (I ? 3.6f : 5.4f) * Big; W.Rise = Fade; Fx->Wave(W);
+			FVector2D Way; const Tide::Point P = TideIslandShowLocal::Along(E.Path, S, &Way); FFxWave W; W.At = Place(P, -.8f); W.Yaw = float(FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X))); W.Size = (I ? 3.6f : 5.4f) * Big; W.Rise = Fade; Fx->Wave(W);
 		}
 		break;
 	}

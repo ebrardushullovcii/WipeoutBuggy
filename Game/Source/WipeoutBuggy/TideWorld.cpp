@@ -346,7 +346,7 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 		if (bFirst) Eye->SetActorLocation(Stand);
 		Eye->SetActorRotation(Turn);
 		Eye->GetCameraComponent()->SetAspectRatio(Wide / Tall); // the height is kept, and without this it's worked out for 16:9
-		Eye->GetCameraComponent()->SetFieldOfView(FMath::RadiansToDegrees(2 * FMath::Atan(H)));
+		Eye->GetCameraComponent()->SetFieldOfView(float(FMath::RadiansToDegrees(2 * FMath::Atan(H))));
 	}
 	Steady = FMath::VInterpTo(bFirst ? Stand : Steady, Stand + Aside, Dt, 7.f);
 	// At the end it goes to the tank, watches, and comes back when the page is there.
