@@ -1,13 +1,21 @@
 // Wild ways to draw the same game with less power. Everything here is a console setting, so the game only needs its F1 page (WildPage.cpp) and no link to this plugin.
 //
-//   r.Wild.Double 1      the world is drawn for every second picture only. The ones in between are the last picture, moved to where the camera and the car are now.
-//                        Signs, buttons and the game itself go on at full speed.
-//   r.Wild.DoubleSharp   puts back what moving a picture blurs
-//   r.Wild.DoubleHoles 1 paints what had to be made up in pink
-//   r.Wild.Squeeze 1     draws the world narrower than it is high and stretches it (Gran Turismo 5). SqueezeWide and SqueezeHigh are the shares of the screen, in percent.
-//   -WildFilm=<folder>   for tests, with -benchmark -UseFixedTimeStep -FPS=60: saves every real picture, and for every second one also the made up one. So one run gives both films of the same moments.
-//   r.Wild.FarGauge 150  for tests: turns everything that lies completely beyond so many metres off and on, 30 pictures each, and says what it costs. With r.Wild.Check also how much of the picture is that far.
-//   r.Wild.Check N       for tests: draws everything, and every N pictures writes the real picture and the made up one side by side to Saved/WildCheck, with how far they are apart
+//   r.Wild.Double 1           the world is drawn for every second picture only. The ones in between are the last picture, moved to where the camera and the car are now.
+//                             Signs, buttons and the game itself go on at full speed.
+//   r.Wild.DoubleTiles 1      8x8 tile classification (sky / flat static / static edge / mover-or-car) so flat/sky pixels skip loops and grid reads
+//   r.Wild.DoubleSearchScale  search resolution divisor: 1 (full), 2 (half-res flow + resolve, default), 4 (quarter-res flow + resolve)
+//   r.Wild.DoubleSteps        max iterations per Find() candidate (1..4, default 2, with early exit)
+//   r.Wild.DoubleRenderRes    1: base search/render size on drawn size (75/87.5%); 0: base on 100% viewport size
+//   r.Wild.DoubleCopy         0: keep drawn RDG textures without copying (default); 1: copy into compact sized textures
+//   r.Wild.DoubleMaxMovers    cap on closest/largest movers tracked per frame (default 48, 0..255)
+//   r.Wild.DoubleMoverDist    max distance in metres to track individual movers (default 45, 0 = unlimited)
+//   r.Wild.DoubleSharp        sharpening of the pictures in between (default 0.0 = 1 color tap; 0.12 = 5-tap unsharp mask)
+//   r.Wild.DoubleHoles 1      paints what had to be made up in pink
+//   r.Wild.DoubleStats 1      logs periodic CPU mover-filtering counts and timing
+//   r.Wild.Squeeze 1          draws the world narrower than it is high and stretches it (Gran Turismo 5). SqueezeWide and SqueezeHigh are the shares of the screen, in percent.
+//   -WildFilm=<folder>        for tests, with -benchmark -UseFixedTimeStep -FPS=120: saves every real picture, and for every second one also the made up one.
+//   r.Wild.FarGauge 150       for tests: turns everything that lies completely beyond so many metres off and on, 30 pictures each, and says what it costs.
+//   r.Wild.Check N            for tests: draws everything, and every N pictures writes the real picture and the made up one side by side to Saved/WildCheck
 #include "Async/Async.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -47,6 +55,7 @@
 #include "SceneViewExtension.h"
 #include "ScreenPass.h"
 #include "ShaderCore.h"
+#include "SystemTextures.h"
 #include "UnrealClient.h"
 #include "UObject/Package.h"
 #include "UObject/UObjectGlobals.h"
@@ -60,16 +69,32 @@
 namespace Wild
 {
 	static int32 Double = 0, Check = 0;
-	static float Sharp = 0.12f, Holes = 0.f, CarRoom = 1.f, Reach = 9.f;
+	static float Sharp = 0.0f, Holes = 0.f, CarRoom = 1.f, Reach = 9.f;
 	static float Trouble = 0.25f;
+	static int32 DoubleTiles = 1;
+	static int32 DoubleSearchScale = 2;
+	static int32 DoubleSteps = 2;
+	static int32 DoubleRenderRes = 1;
+	static int32 DoubleCopy = 0;
+	static int32 DoubleMaxMovers = 48;
+	static float DoubleMoverDist = 45.f;
+	static int32 DoubleStats = 0;
 	static FAutoConsoleVariableRef CTrouble(TEXT("r.Wild.DoubleTrouble"), Trouble, TEXT("When fast things cover more of the picture than this, it is really drawn"));
+	static FAutoConsoleVariableRef CTiles(TEXT("r.Wild.DoubleTiles"), DoubleTiles, TEXT("8x8 tile classification for sky/flat/edge/mover fast paths (0=off, 1=on)"), ECVF_RenderThreadSafe);
+	static FAutoConsoleVariableRef CSearchScale(TEXT("r.Wild.DoubleSearchScale"), DoubleSearchScale, TEXT("Search resolution divisor: 1 (full), 2 (half-res flow + resolve), 4 (quarter-res flow + resolve)"), ECVF_RenderThreadSafe);
+	static FAutoConsoleVariableRef CSteps(TEXT("r.Wild.DoubleSteps"), DoubleSteps, TEXT("Max Find() iterations per candidate (1..4, early exit when converged)"), ECVF_RenderThreadSafe);
+	static FAutoConsoleVariableRef CRenderRes(TEXT("r.Wild.DoubleRenderRes"), DoubleRenderRes, TEXT("1: search/compute at drawn size (75/87.5%); 0: compute at 100% viewport size"), ECVF_RenderThreadSafe);
+	static FAutoConsoleVariableRef CCopy(TEXT("r.Wild.DoubleCopy"), DoubleCopy, TEXT("0: keep drawn RDG textures without copying; 1: copy into fresh sized textures"), ECVF_RenderThreadSafe);
+	static FAutoConsoleVariableRef CMaxMovers(TEXT("r.Wild.DoubleMaxMovers"), DoubleMaxMovers, TEXT("Maximum closest/largest movers tracked per frame (0..255)"));
+	static FAutoConsoleVariableRef CMoverDist(TEXT("r.Wild.DoubleMoverDist"), DoubleMoverDist, TEXT("Max distance in metres from camera to track individual movers (0 = no limit)"));
+	static FAutoConsoleVariableRef CStats(TEXT("r.Wild.DoubleStats"), DoubleStats, TEXT("Log periodic CPU mover-filtering counts and SortIn microseconds"));
 	static int32 Move = 1, Rest = 0, BetweenFrame = 0;
 	static FAutoConsoleVariableRef CBetween(TEXT("r.Wild.BetweenFrame"), BetweenFrame, TEXT("Only to read: 1 from the start of a frame whose world won't be drawn, so the game can leave out what nobody would see"));
 	static FAutoConsoleVariableRef CRest(TEXT("r.Wild.DoubleRest"), Rest, TEXT("The game sets this while 30 pictures a second are enough, so none are made up"));
 	static FAutoConsoleVariableRef CMove(TEXT("r.Wild.DoubleMove"), Move, TEXT("Surfers and weapons move along in the pictures in between"));
 	static FAutoConsoleVariableRef CReach(TEXT("r.Wild.DoubleReach"), Reach, TEXT("How many dots around it looks for something in front"), ECVF_RenderThreadSafe);
 	static FAutoConsoleVariableRef CDouble(TEXT("r.Wild.Double"), Double, TEXT("Draw the world for every second picture only"), ECVF_RenderThreadSafe);
-	static FAutoConsoleVariableRef CSharp(TEXT("r.Wild.DoubleSharp"), Sharp, TEXT("Sharpening of the pictures in between"), ECVF_RenderThreadSafe);
+	static FAutoConsoleVariableRef CSharp(TEXT("r.Wild.DoubleSharp"), Sharp, TEXT("Sharpening of the pictures in between (0 = 1 color tap, 0.12 = 5-tap sharpen)"), ECVF_RenderThreadSafe);
 	static FAutoConsoleVariableRef CHoles(TEXT("r.Wild.DoubleHoles"), Holes, TEXT("Paint what was made up in pink"), ECVF_RenderThreadSafe);
 	static FAutoConsoleVariableRef CCarRoom(TEXT("r.Wild.DoubleCarRoom"), CarRoom, TEXT("The car's box, compared with its hull"));
 	static FAutoConsoleVariableRef CCheck(TEXT("r.Wild.Check"), Check, TEXT("Every how many pictures a made up one is compared with the real one"), ECVF_RenderThreadSafe);
@@ -93,9 +118,9 @@ namespace Wild
 	/** What moves by itself, sorted into a rough grid over the last picture. */
 	struct FMoving
 	{
-		static constexpr int32 Wide = 96, High = 44, Most = 255;
-		TArray<FVector4f> Each;		// five for each: how far it moved on the screen comes last. Before that its middle around the last camera, two of its directions, how far it came. Half its size in the fourth numbers.
-		TArray<uint32> Grid;		// four squares in each number, 0 is nothing
+		static constexpr int32 Wide = 64, High = 32, Most = 255;
+		TArray<FVector4f> Each;		// five per mover: (Was, HalfX), (AxisX, HalfY), (AxisY, HalfZ), ClipDelta, (ShiftX, ShiftY, MinD, MaxD)
+		TArray<uint32> Grid;		// two cells packed per uint32, low/high byte = nearest two mover IDs
 		TArray<uint32> GridNow;		// the same, for where they are now
 		float Trouble = 0.f;		// how much of the picture is covered by things that moved too far to find again
 	};
@@ -114,6 +139,93 @@ namespace Wild
 		bool Is() const { return Color.IsValid() && Depth.IsValid(); }
 	};
 
+	class FTilePS : public FGlobalShader
+	{
+	public:
+		DECLARE_GLOBAL_SHADER(FTilePS);
+		SHADER_USE_PARAMETER_STRUCT(FTilePS, FGlobalShader);
+		BEGIN_SHADER_PARAMETER_STRUCT(FParameters, )
+			SHADER_PARAMETER_RDG_TEXTURE(Texture2D, LastDepth)
+			SHADER_PARAMETER_SAMPLER(SamplerState, DepthSampler)
+			SHADER_PARAMETER(FVector4f, DepthPlace)
+			SHADER_PARAMETER(FVector4f, DepthEdge)
+			SHADER_PARAMETER(FVector4f, DepthDot)
+			SHADER_PARAMETER(FVector4f, Target)
+			SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<uint>, MoverGrid)
+			SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<uint>, MoverGridNow)
+			SHADER_PARAMETER(FVector4f, CarWas)
+			SHADER_PARAMETER(FVector4f, CarNow)
+			SHADER_PARAMETER(FVector4f, GridSize)
+			SHADER_PARAMETER(FVector2f, Reach)
+			RENDER_TARGET_BINDING_SLOTS()
+		END_SHADER_PARAMETER_STRUCT()
+		static bool ShouldCompilePermutation(const FGlobalShaderPermutationParameters& P) { return IsMobilePlatform(P.Platform); }
+	};
+	IMPLEMENT_GLOBAL_SHADER(FTilePS, "/Plugin/WildPicture/Private/Between.usf", "TilePS", SF_Pixel);
+
+	class FFlowPS : public FGlobalShader
+	{
+	public:
+		DECLARE_GLOBAL_SHADER(FFlowPS);
+		SHADER_USE_PARAMETER_STRUCT(FFlowPS, FGlobalShader);
+		BEGIN_SHADER_PARAMETER_STRUCT(FParameters, )
+			SHADER_PARAMETER_RDG_TEXTURE(Texture2D, LastDepth)
+			SHADER_PARAMETER_SAMPLER(SamplerState, DepthSampler)
+			SHADER_PARAMETER_RDG_TEXTURE(Texture2D, TileTex)
+			SHADER_PARAMETER(FMatrix44f, LastToNow)
+			SHADER_PARAMETER(FMatrix44f, LastToNowCar)
+			SHADER_PARAMETER(FMatrix44f, LastToCar)
+			SHADER_PARAMETER(FMatrix44f, LastToWorld)
+			SHADER_PARAMETER(FVector4f, CarSize)
+			SHADER_PARAMETER(FVector4f, DepthPlace)
+			SHADER_PARAMETER(FVector4f, DepthEdge)
+			SHADER_PARAMETER(FVector4f, TilePlace)
+			SHADER_PARAMETER(FVector4f, TileEdge)
+			SHADER_PARAMETER(FVector4f, ColorDot)
+			SHADER_PARAMETER(FVector4f, Target)
+			SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<float4>, Movers)
+			SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<uint>, MoverGrid)
+			SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<uint>, MoverGridNow)
+			SHADER_PARAMETER(FVector4f, CarNow)
+			SHADER_PARAMETER(FVector2f, CarShift)
+			SHADER_PARAMETER(FVector4f, GridSize)
+			SHADER_PARAMETER(FVector2f, Reach)
+			SHADER_PARAMETER(float, ShowHoles)
+			SHADER_PARAMETER(float, UseTiles)
+			RENDER_TARGET_BINDING_SLOTS()
+		END_SHADER_PARAMETER_STRUCT()
+		static bool ShouldCompilePermutation(const FGlobalShaderPermutationParameters& P) { return IsMobilePlatform(P.Platform); }
+	};
+	IMPLEMENT_GLOBAL_SHADER(FFlowPS, "/Plugin/WildPicture/Private/Between.usf", "FlowPS", SF_Pixel);
+
+	class FResolvePS : public FGlobalShader
+	{
+	public:
+		DECLARE_GLOBAL_SHADER(FResolvePS);
+		SHADER_USE_PARAMETER_STRUCT(FResolvePS, FGlobalShader);
+		BEGIN_SHADER_PARAMETER_STRUCT(FParameters, )
+			SHADER_PARAMETER_RDG_TEXTURE(Texture2D, LastColor)
+			SHADER_PARAMETER_SAMPLER(SamplerState, ColorSampler)
+			SHADER_PARAMETER_SAMPLER(SamplerState, DepthSampler)
+			SHADER_PARAMETER_RDG_TEXTURE(Texture2D, FlowTex)
+			SHADER_PARAMETER_RDG_TEXTURE(Texture2D, TileTex)
+			SHADER_PARAMETER(FVector4f, ColorPlace)
+			SHADER_PARAMETER(FVector4f, ColorEdge)
+			SHADER_PARAMETER(FVector4f, ColorDot)
+			SHADER_PARAMETER(FVector4f, FlowPlace)
+			SHADER_PARAMETER(FVector4f, FlowEdge)
+			SHADER_PARAMETER(FVector4f, TilePlace)
+			SHADER_PARAMETER(FVector4f, TileEdge)
+			SHADER_PARAMETER(FVector4f, Target)
+			SHADER_PARAMETER(float, Sharp)
+			SHADER_PARAMETER(float, ShowHoles)
+			SHADER_PARAMETER(float, UseTiles)
+			RENDER_TARGET_BINDING_SLOTS()
+		END_SHADER_PARAMETER_STRUCT()
+		static bool ShouldCompilePermutation(const FGlobalShaderPermutationParameters& P) { return IsMobilePlatform(P.Platform); }
+	};
+	IMPLEMENT_GLOBAL_SHADER(FResolvePS, "/Plugin/WildPicture/Private/Between.usf", "ResolvePS", SF_Pixel);
+
 	class FBetweenPS : public FGlobalShader
 	{
 	public:
@@ -124,14 +236,18 @@ namespace Wild
 			SHADER_PARAMETER_SAMPLER(SamplerState, ColorSampler)
 			SHADER_PARAMETER_RDG_TEXTURE(Texture2D, LastDepth)
 			SHADER_PARAMETER_SAMPLER(SamplerState, DepthSampler)
+			SHADER_PARAMETER_RDG_TEXTURE(Texture2D, TileTex)
 			SHADER_PARAMETER(FMatrix44f, LastToNow)
 			SHADER_PARAMETER(FMatrix44f, LastToNowCar)
 			SHADER_PARAMETER(FMatrix44f, LastToCar)
+			SHADER_PARAMETER(FMatrix44f, LastToWorld)
 			SHADER_PARAMETER(FVector4f, CarSize)
 			SHADER_PARAMETER(FVector4f, ColorPlace)
 			SHADER_PARAMETER(FVector4f, ColorEdge)
 			SHADER_PARAMETER(FVector4f, DepthPlace)
 			SHADER_PARAMETER(FVector4f, DepthEdge)
+			SHADER_PARAMETER(FVector4f, TilePlace)
+			SHADER_PARAMETER(FVector4f, TileEdge)
 			SHADER_PARAMETER(FVector4f, ColorDot)
 			SHADER_PARAMETER(FVector4f, Target)
 			SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<float4>, Movers)
@@ -139,12 +255,11 @@ namespace Wild
 			SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<uint>, MoverGridNow)
 			SHADER_PARAMETER(FVector4f, CarNow)
 			SHADER_PARAMETER(FVector2f, CarShift)
-			SHADER_PARAMETER(FMatrix44f, LastToWorld)
-			SHADER_PARAMETER(FMatrix44f, WorldToNow)
 			SHADER_PARAMETER(FVector4f, GridSize)
 			SHADER_PARAMETER(FVector2f, Reach)
 			SHADER_PARAMETER(float, Sharp)
 			SHADER_PARAMETER(float, ShowHoles)
+			SHADER_PARAMETER(float, UseTiles)
 			RENDER_TARGET_BINDING_SLOTS()
 		END_SHADER_PARAMETER_STRUCT()
 		static bool ShouldCompilePermutation(const FGlobalShaderPermutationParameters& P) { return IsMobilePlatform(P.Platform); }
@@ -203,8 +318,8 @@ namespace Wild
 		Edge = FVector4f((Rect.Min.X + 0.5f) * One.X, (Rect.Min.Y + 0.5f) * One.Y, (Rect.Max.X - 0.5f) * One.X, (Rect.Max.Y - 0.5f) * One.Y);
 	}
 
-	/** The part of the screen a turned box covers, 0 to 1, clipped cleanly against the near plane so close objects aren't dropped. */
-	static bool OnScreen(const FEye& Eye, const FVector& Middle, const FVector& Half, const FQuat& Turn, FBox2D& Out)
+	/** The part of the screen a turned box covers, 0 to 1, clipped cleanly against the near plane, plus reversed-Z depth bounds. */
+	static bool OnScreen(const FEye& Eye, const FVector& Middle, const FVector& Half, const FQuat& Turn, FBox2D& Out, float* OutMinD = nullptr, float* OutMaxD = nullptr)
 	{
 		constexpr double NearW = 20.0;
 		FVector4 Corners[8];
@@ -216,7 +331,14 @@ namespace Wild
 		}
 		if (Front == 0) return false;
 		Out.Init();
-		const auto AddClip = [&Out](const FVector4& C) { Out += FVector2D(C.X / C.W * 0.5 + 0.5, 0.5 - C.Y / C.W * 0.5); };
+		float MinD = 1.f, MaxD = 0.f;
+		const auto AddClip = [&Out, &MinD, &MaxD](const FVector4& C)
+		{
+			Out += FVector2D(C.X / C.W * 0.5 + 0.5, 0.5 - C.Y / C.W * 0.5);
+			const float D = float(C.Z / C.W);
+			MinD = FMath::Min(MinD, D);
+			MaxD = FMath::Max(MaxD, D);
+		};
 		for (int32 i = 0; i < 8; ++i) if (Corners[i].W >= NearW) AddClip(Corners[i]);
 		if (Front < 8)
 		{
@@ -232,76 +354,214 @@ namespace Wild
 						AddClip(A + (B - A) * T);
 					}
 				}
+			MaxD = 1.f;
 		}
+		if (OutMinD) *OutMinD = FMath::Max(MinD * 0.90f - 1.5e-4f, 0.f);
+		if (OutMaxD) *OutMaxD = FMath::Min(MaxD * 1.10f + 1.5e-4f, 1.f);
 		return Out.bIsValid != 0;
+	}
+
+	static void AddStretchRDG(FRDGBuilder& GraphBuilder, FRDGTextureRef SmallTex, const FIntRect& SmallRect, FRDGTextureRef Target, const FIntRect& Rect, float UseSharp)
+	{
+		if (Rect.IsEmpty() || SmallRect.IsEmpty()) return;
+		auto* P = GraphBuilder.AllocParameters<FStretchPS::FParameters>();
+		P->LastColor = SmallTex;
+		P->ColorSampler = TStaticSamplerState<SF_Bilinear>::GetRHI();
+		Place(SmallRect, SmallTex->Desc.Extent, P->ColorPlace, P->ColorEdge);
+		P->ColorDot = FVector4f(1.f / SmallTex->Desc.Extent.X, 1.f / SmallTex->Desc.Extent.Y, float(SmallRect.Width()), float(SmallRect.Height()));
+		P->Target = FVector4f(float(Rect.Min.X), float(Rect.Min.Y), 1.f / Rect.Width(), 1.f / Rect.Height());
+		P->Sharp = UseSharp;
+		P->RenderTargets[0] = FRenderTargetBinding(Target, ERenderTargetLoadAction::ENoAction);
+		const FGlobalShaderMap* Map = GetGlobalShaderMap(GMaxRHIFeatureLevel);
+		FPixelShaderUtils::AddFullscreenPass(GraphBuilder, Map, RDG_EVENT_NAME("WildStretch"), TShaderMapRef<FStretchPS>(Map), P, Rect);
+	}
+
+	static void AddStretch(FRDGBuilder& GraphBuilder, const TRefCountPtr<IPooledRenderTarget>& Small, FRDGTextureRef Target, const FIntRect& Rect)
+	{
+		if (Rect.IsEmpty() || !Small.IsValid()) return;
+		FRDGTextureRef Color = GraphBuilder.RegisterExternalTexture(Small);
+		AddStretchRDG(GraphBuilder, Color, FIntRect(FIntPoint::ZeroValue, Color->Desc.Extent), Target, Rect, SqueezeSharp);
 	}
 
 	static void AddBetween(FRDGBuilder& GraphBuilder, const FLast& Last, const FEye& Now, const FMoving& Moving, FRDGTextureRef Target, const FIntRect& Rect)
 	{
 		if (Rect.IsEmpty() || Last.ColorRect.IsEmpty() || Last.DepthRect.IsEmpty()) return;
-		FRDGTextureRef Color = GraphBuilder.RegisterExternalTexture(Last.Color), Depth = GraphBuilder.RegisterExternalTexture(Last.Depth);
-		auto* P = GraphBuilder.AllocParameters<FBetweenPS::FParameters>();
-		P->LastColor = Color;
-		P->LastDepth = Depth;
-		P->ColorSampler = TStaticSamplerState<SF_Bilinear>::GetRHI();
-		P->DepthSampler = TStaticSamplerState<SF_Point>::GetRHI();
-		// Around the last camera to around the camera now, then into the picture.
+		const FGlobalShaderMap* Map = GetGlobalShaderMap(GMaxRHIFeatureLevel);
+		FRDGTextureRef Color = GraphBuilder.RegisterExternalTexture(Last.Color);
+		FRDGTextureRef Depth = GraphBuilder.RegisterExternalTexture(Last.Depth);
 		const FEye& Was = Last.Eye;
-		P->LastToNow = FMatrix44f(Was.FromClip * FTranslationMatrix(Was.At - Now.At) * Now.ToClip);
+
+		const FMatrix44f LastToNow(Was.FromClip * FTranslationMatrix(Was.At - Now.At) * Now.ToClip);
+		FMatrix44f LastToCar = FMatrix44f::Identity, LastToNowCar = FMatrix44f::Identity;
 		const bool bCar = Was.Car.bIs && Now.Car.bIs;
 		if (bCar)
 		{
 			const FMatrix ToCar = Was.FromClip * FTranslationMatrix(Was.At - Was.Car.At.GetLocation()) * FRotationMatrix::Make(Was.Car.At.GetRotation().Inverse());
-			P->LastToCar = FMatrix44f(ToCar);
-			P->LastToNowCar = FMatrix44f(ToCar * FRotationMatrix::Make(Now.Car.At.GetRotation()) * FTranslationMatrix(Now.Car.At.GetLocation() - Now.At) * Now.ToClip);
+			LastToCar = FMatrix44f(ToCar);
+			LastToNowCar = FMatrix44f(ToCar * FRotationMatrix::Make(Now.Car.At.GetRotation()) * FTranslationMatrix(Now.Car.At.GetLocation() - Now.At) * Now.ToClip);
 		}
-		else P->LastToCar = P->LastToNowCar = FMatrix44f::Identity;
-		P->CarSize = FVector4f(FVector3f(Was.Car.Half), bCar ? 1.f : 0.f);
-		Place(Last.ColorRect, Color->Desc.Extent, P->ColorPlace, P->ColorEdge);
-		Place(Last.DepthRect, Depth->Desc.Extent, P->DepthPlace, P->DepthEdge);
-		P->ColorDot = FVector4f(1.f / Color->Desc.Extent.X, 1.f / Color->Desc.Extent.Y, Last.ColorRect.Width(), Last.ColorRect.Height());
-		P->Target = FVector4f(Rect.Min.X, Rect.Min.Y, 1.f / Rect.Width(), 1.f / Rect.Height());
-		P->LastToWorld = FMatrix44f(Was.FromClip);
-		P->WorldToNow = FMatrix44f(FTranslationMatrix(Was.At - Now.At) * Now.ToClip);
-		static const TArray<FVector4f> NoneEach = { FVector4f(0, 0, 0, 0) };
-		static const TArray<uint32> NoneGrid = { 0u };
-		const bool bMoves = Moving.Each.Num() > 0;
-		P->Movers = GraphBuilder.CreateSRV(CreateStructuredBuffer(GraphBuilder, TEXT("WildMovers"), bMoves ? Moving.Each : NoneEach));
-		P->MoverGrid = GraphBuilder.CreateSRV(CreateStructuredBuffer(GraphBuilder, TEXT("WildMoverGrid"), bMoves ? Moving.Grid : NoneGrid));
-		P->MoverGridNow = GraphBuilder.CreateSRV(CreateStructuredBuffer(GraphBuilder, TEXT("WildMoverGridNow"), bMoves ? Moving.GridNow : NoneGrid));
-		P->CarNow = FVector4f(2, 2, 2, 2); P->CarShift = FVector2f::ZeroVector;
+		const FVector4f CarSize(FVector3f(Was.Car.Half), bCar ? 1.f : 0.f);
+		FVector4f CarWas(2.f, 2.f, 2.f, 2.f), CarNow(2.f, 2.f, 2.f, 2.f);
+		FVector2f CarShift = FVector2f::ZeroVector;
 		if (bCar)
 		{
 			FBox2D Before, On;
 			if (OnScreen(Was, Was.Car.At.GetLocation(), Was.Car.Half, Was.Car.At.GetRotation(), Before) && OnScreen(Now, Now.Car.At.GetLocation(), Was.Car.Half, Now.Car.At.GetRotation(), On))
 			{
-				P->CarNow = FVector4f(On.Min.X, On.Min.Y, On.Max.X, On.Max.Y);
-				P->CarShift = FVector2f(On.GetCenter() - Before.GetCenter());
+				CarWas = FVector4f(float(Before.Min.X), float(Before.Min.Y), float(Before.Max.X), float(Before.Max.Y));
+				CarNow = FVector4f(float(On.Min.X), float(On.Min.Y), float(On.Max.X), float(On.Max.Y));
+				CarShift = FVector2f(On.GetCenter() - Before.GetCenter());
 			}
 		}
-		P->GridSize = FVector4f(FMoving::Wide, FMoving::High, bMoves ? 1.f : 0.f, 0.f);
-		P->Reach = FVector2f(Reach / Last.ColorRect.Width(), Reach / Last.ColorRect.Height());
-		P->Sharp = Sharp;
-		P->ShowHoles = FarGauge > 0.f ? -FarGauge * 100.f : Holes;
-		P->RenderTargets[0] = FRenderTargetBinding(Target, ERenderTargetLoadAction::ELoad);
-		const FGlobalShaderMap* Map = GetGlobalShaderMap(GMaxRHIFeatureLevel);
-		FPixelShaderUtils::AddFullscreenPass(GraphBuilder, Map, RDG_EVENT_NAME("WildBetween"), TShaderMapRef<FBetweenPS>(Map), P, Rect);
-	}
 
-	static void AddStretch(FRDGBuilder& GraphBuilder, const TRefCountPtr<IPooledRenderTarget>& Small, FRDGTextureRef Target, const FIntRect& Rect)
-	{
-		if (Rect.IsEmpty()) return;
-		FRDGTextureRef Color = GraphBuilder.RegisterExternalTexture(Small);
-		auto* P = GraphBuilder.AllocParameters<FStretchPS::FParameters>();
+		FVector4f ColorPlace, ColorEdge, DepthPlace, DepthEdge;
+		Place(Last.ColorRect, Color->Desc.Extent, ColorPlace, ColorEdge);
+		Place(Last.DepthRect, Depth->Desc.Extent, DepthPlace, DepthEdge);
+		const FVector4f ColorDot(1.f / Color->Desc.Extent.X, 1.f / Color->Desc.Extent.Y, float(Last.ColorRect.Width()), float(Last.ColorRect.Height()));
+		const FVector4f DepthDot(1.f / Depth->Desc.Extent.X, 1.f / Depth->Desc.Extent.Y, float(Last.DepthRect.Width()), float(Last.DepthRect.Height()));
+		const FVector2f ReachUV(Reach / Last.ColorRect.Width(), Reach / Last.ColorRect.Height());
+		const float ShowHolesVal = FarGauge > 0.f ? -FarGauge * 100.f : Holes;
+		const int32 MaxSteps = FMath::Clamp(DoubleSteps, 1, 4);
+
+		static const TArray<FVector4f> NoneEach = { FVector4f(0, 0, 0, 0) };
+		static const TArray<uint32> NoneGrid = { 0u };
+		const bool bMoves = Moving.Each.Num() > 0;
+		FRDGBufferSRVRef MoversSRV = GraphBuilder.CreateSRV(CreateStructuredBuffer(GraphBuilder, TEXT("WildMovers"), bMoves ? Moving.Each : NoneEach));
+		FRDGBufferSRVRef GridSRV = GraphBuilder.CreateSRV(CreateStructuredBuffer(GraphBuilder, TEXT("WildMoverGrid"), bMoves ? Moving.Grid : NoneGrid));
+		FRDGBufferSRVRef GridNowSRV = GraphBuilder.CreateSRV(CreateStructuredBuffer(GraphBuilder, TEXT("WildMoverGridNow"), bMoves ? Moving.GridNow : NoneGrid));
+		const FVector4f GridSize(float(FMoving::Wide), float(FMoving::High), bMoves ? 1.f : 0.f, float(MaxSteps));
+
+		const bool bUseTiles = DoubleTiles != 0 && FarGauge <= 0.f;
+		FRDGTextureRef TileTex = GraphBuilder.RegisterExternalTexture(GSystemTextures.BlackDummy);
+		FVector4f TilePlace(0.f, 0.f, 1.f, 1.f), TileEdge(0.f, 0.f, 1.f, 1.f);
+		if (bUseTiles)
+		{
+			const FIntPoint TileDim(FMath::Max(FMath::DivideAndRoundUp(Last.DepthRect.Width(), 8), 8), FMath::Max(FMath::DivideAndRoundUp(Last.DepthRect.Height(), 8), 8));
+			const FIntRect TileRect(FIntPoint::ZeroValue, TileDim);
+			TileTex = GraphBuilder.CreateTexture(FRDGTextureDesc::Create2D(TileDim, PF_FloatRGBA, FClearValueBinding::None, TexCreate_RenderTargetable | TexCreate_ShaderResource), TEXT("WildTiles"));
+			auto* TP = GraphBuilder.AllocParameters<FTilePS::FParameters>();
+			TP->LastDepth = Depth;
+			TP->DepthSampler = TStaticSamplerState<SF_Point>::GetRHI();
+			TP->DepthPlace = DepthPlace;
+			TP->DepthEdge = DepthEdge;
+			TP->DepthDot = DepthDot;
+			TP->Target = FVector4f(0.f, 0.f, 1.f / TileDim.X, 1.f / TileDim.Y);
+			TP->MoverGrid = GridSRV;
+			TP->MoverGridNow = GridNowSRV;
+			TP->CarWas = CarWas;
+			TP->CarNow = CarNow;
+			TP->GridSize = GridSize;
+			TP->Reach = ReachUV;
+			TP->RenderTargets[0] = FRenderTargetBinding(TileTex, ERenderTargetLoadAction::ENoAction);
+			FPixelShaderUtils::AddFullscreenPass(GraphBuilder, Map, RDG_EVENT_NAME("WildTiles"), TShaderMapRef<FTilePS>(Map), TP, TileRect);
+			Place(TileRect, TileDim, TilePlace, TileEdge);
+		}
+
+		const int32 SearchScale = (FarGauge > 0.f) ? 1 : (DoubleSearchScale >= 4 ? 4 : DoubleSearchScale >= 2 ? 2 : 1);
+		if (SearchScale >= 2)
+		{
+			// Pass 2: low-res displacement search (1/2 or 1/4 of drawn size or viewport size).
+			const FIntPoint BaseSize = (DoubleRenderRes != 0) ? Last.ColorRect.Size() : Rect.Size();
+			const FIntPoint FlowDim(FMath::Max(FMath::DivideAndRoundUp(BaseSize.X, SearchScale), 16), FMath::Max(FMath::DivideAndRoundUp(BaseSize.Y, SearchScale), 16));
+			const FIntRect FlowRect(FIntPoint::ZeroValue, FlowDim);
+			FRDGTextureRef FlowTex = GraphBuilder.CreateTexture(FRDGTextureDesc::Create2D(FlowDim, PF_G16R16F, FClearValueBinding::None, TexCreate_RenderTargetable | TexCreate_ShaderResource), TEXT("WildFlow"));
+			auto* FP = GraphBuilder.AllocParameters<FFlowPS::FParameters>();
+			FP->LastDepth = Depth;
+			FP->DepthSampler = TStaticSamplerState<SF_Point>::GetRHI();
+			FP->TileTex = TileTex;
+			FP->LastToNow = LastToNow;
+			FP->LastToNowCar = LastToNowCar;
+			FP->LastToCar = LastToCar;
+			FP->LastToWorld = FMatrix44f(Was.FromClip);
+			FP->CarSize = CarSize;
+			FP->DepthPlace = DepthPlace;
+			FP->DepthEdge = DepthEdge;
+			FP->TilePlace = TilePlace;
+			FP->TileEdge = TileEdge;
+			FP->ColorDot = ColorDot;
+			FP->Target = FVector4f(0.f, 0.f, 1.f / FlowDim.X, 1.f / FlowDim.Y);
+			FP->Movers = MoversSRV;
+			FP->MoverGrid = GridSRV;
+			FP->MoverGridNow = GridNowSRV;
+			FP->CarNow = CarNow;
+			FP->CarShift = CarShift;
+			FP->GridSize = GridSize;
+			FP->Reach = ReachUV;
+			FP->ShowHoles = ShowHolesVal;
+			FP->UseTiles = bUseTiles ? 1.f : 0.f;
+			FP->RenderTargets[0] = FRenderTargetBinding(FlowTex, ERenderTargetLoadAction::ENoAction);
+			FPixelShaderUtils::AddFullscreenPass(GraphBuilder, Map, RDG_EVENT_NAME("WildFlow"), TShaderMapRef<FFlowPS>(Map), FP, FlowRect);
+
+			// Pass 3: cheap color resolve + upscale directly into Target with ENoAction (no backbuffer load!).
+			FVector4f FlowPlace, FlowEdge;
+			Place(FlowRect, FlowDim, FlowPlace, FlowEdge);
+			auto* RP = GraphBuilder.AllocParameters<FResolvePS::FParameters>();
+			RP->LastColor = Color;
+			RP->ColorSampler = TStaticSamplerState<SF_Bilinear>::GetRHI();
+			RP->DepthSampler = TStaticSamplerState<SF_Point>::GetRHI();
+			RP->FlowTex = FlowTex;
+			RP->TileTex = TileTex;
+			RP->ColorPlace = ColorPlace;
+			RP->ColorEdge = ColorEdge;
+			RP->ColorDot = ColorDot;
+			RP->FlowPlace = FlowPlace;
+			RP->FlowEdge = FlowEdge;
+			RP->TilePlace = TilePlace;
+			RP->TileEdge = TileEdge;
+			RP->Target = FVector4f(float(Rect.Min.X), float(Rect.Min.Y), 1.f / Rect.Width(), 1.f / Rect.Height());
+			RP->Sharp = Sharp;
+			RP->ShowHoles = ShowHolesVal;
+			RP->UseTiles = bUseTiles ? 1.f : 0.f;
+			RP->RenderTargets[0] = FRenderTargetBinding(Target, ERenderTargetLoadAction::ENoAction);
+			FPixelShaderUtils::AddFullscreenPass(GraphBuilder, Map, RDG_EVENT_NAME("WildResolve"), TShaderMapRef<FResolvePS>(Map), RP, Rect);
+			return;
+		}
+
+		// Single-pass path (SearchScale == 1): optionally render at drawn size (DoubleRenderRes == 1) then bilinear-upscale.
+		const bool bRenderAtDrawn = DoubleRenderRes != 0 && FarGauge <= 0.f && Last.ColorRect.Width() < Rect.Width() && Last.ColorRect.Height() < Rect.Height();
+		FRDGTextureRef PassTarget = Target;
+		FIntRect PassRect = Rect;
+		if (bRenderAtDrawn)
+		{
+			const FIntPoint DrawnDim = Last.ColorRect.Size();
+			PassTarget = GraphBuilder.CreateTexture(FRDGTextureDesc::Create2D(DrawnDim, PF_B8G8R8A8, FClearValueBinding::None, TexCreate_RenderTargetable | TexCreate_ShaderResource), TEXT("WildBetweenDrawn"));
+			PassRect = FIntRect(FIntPoint::ZeroValue, DrawnDim);
+		}
+		auto* P = GraphBuilder.AllocParameters<FBetweenPS::FParameters>();
 		P->LastColor = Color;
+		P->LastDepth = Depth;
 		P->ColorSampler = TStaticSamplerState<SF_Bilinear>::GetRHI();
-		Place(FIntRect(FIntPoint::ZeroValue, Color->Desc.Extent), Color->Desc.Extent, P->ColorPlace, P->ColorEdge);
-		P->ColorDot = FVector4f(1.f / Color->Desc.Extent.X, 1.f / Color->Desc.Extent.Y, Color->Desc.Extent.X, Color->Desc.Extent.Y);
-		P->Target = FVector4f(Rect.Min.X, Rect.Min.Y, 1.f / Rect.Width(), 1.f / Rect.Height());
-		P->Sharp = SqueezeSharp;
-		P->RenderTargets[0] = FRenderTargetBinding(Target, ERenderTargetLoadAction::ENoAction);
-		const FGlobalShaderMap* Map = GetGlobalShaderMap(GMaxRHIFeatureLevel);
-		FPixelShaderUtils::AddFullscreenPass(GraphBuilder, Map, RDG_EVENT_NAME("WildStretch"), TShaderMapRef<FStretchPS>(Map), P, Rect);
+		P->DepthSampler = TStaticSamplerState<SF_Point>::GetRHI();
+		P->TileTex = TileTex;
+		P->LastToNow = LastToNow;
+		P->LastToNowCar = LastToNowCar;
+		P->LastToCar = LastToCar;
+		P->LastToWorld = FMatrix44f(Was.FromClip);
+		P->CarSize = CarSize;
+		P->ColorPlace = ColorPlace;
+		P->ColorEdge = ColorEdge;
+		P->DepthPlace = DepthPlace;
+		P->DepthEdge = DepthEdge;
+		P->TilePlace = TilePlace;
+		P->TileEdge = TileEdge;
+		P->ColorDot = ColorDot;
+		P->Target = FVector4f(float(PassRect.Min.X), float(PassRect.Min.Y), 1.f / PassRect.Width(), 1.f / PassRect.Height());
+		P->Movers = MoversSRV;
+		P->MoverGrid = GridSRV;
+		P->MoverGridNow = GridNowSRV;
+		P->CarNow = CarNow;
+		P->CarShift = CarShift;
+		P->GridSize = GridSize;
+		P->Reach = ReachUV;
+		P->Sharp = Sharp;
+		P->ShowHoles = ShowHolesVal;
+		P->UseTiles = bUseTiles ? 1.f : 0.f;
+		P->RenderTargets[0] = FRenderTargetBinding(PassTarget, ERenderTargetLoadAction::ENoAction);
+		FPixelShaderUtils::AddFullscreenPass(GraphBuilder, Map, RDG_EVENT_NAME("WildBetween"), TShaderMapRef<FBetweenPS>(Map), P, PassRect);
+		if (bRenderAtDrawn)
+		{
+			AddStretchRDG(GraphBuilder, PassTarget, PassRect, Target, Rect, 0.f);
+		}
 	}
 
 	static FEye EyeOf(const FSceneView& View)
@@ -340,23 +600,66 @@ namespace Wild
 		return { FTransform(At.GetRotation(), At.TransformPosition(Room.GetCenter())), Room.GetExtent() * CarRoom, true };
 	}
 
-	/** Far ones first, so the nearest two own each square (low byte nearest, high byte second). */
+	/** Filter to close/big movers first (cheap CPU culling), then project at most DoubleMaxMovers into the 64x32 grid with precomputed ClipDelta & depth bounds. */
 	static void SortIn(TArray<FWildMover>& All, const FEye& Was, const FEye& Now, FMoving& Out)
 	{
-		All.Sort([&Was](const FWildMover& A, const FWildMover& B) { return FVector::DistSquared(A.Was, Was.At) > FVector::DistSquared(B.Was, Was.At); });
-		TArray<uint16> Squares[2]; for (TArray<uint16>& S : Squares) S.SetNumZeroed(FMoving::Wide * FMoving::High);
-		const FBox2D Screen(FVector2D(0, 0), FVector2D(1, 1));
-		struct FSeen { const FWildMover* M; FBox2D Before, On; };
-		TArray<FSeen> Seen; Seen.Reserve(All.Num());
-		for (const FWildMover& M : All)
+		const int32 MaxMovers = FMath::Clamp(DoubleMaxMovers, 0, FMoving::Most);
+		if (MaxMovers <= 0 || All.IsEmpty()) return;
+
+		const double StartSec = DoubleStats ? FPlatformTime::Seconds() : 0.0;
+		const int32 TotalIn = All.Num();
+		const double MaxDistSq = DoubleMoverDist > 0.f ? FMath::Square(double(DoubleMoverDist) * 100.0) : 0.0;
+
+		// Cheap pre-filter before any matrix projection: drop far, tiny, or sub-pixel movers.
+		struct FCand { int32 Index; double DistSq; double Priority; };
+		TArray<FCand> Cands;
+		Cands.Reserve(FMath::Min(All.Num(), 256));
+		for (int32 i = 0; i < All.Num(); ++i)
 		{
+			const FWildMover& M = All[i];
+			const double DistSq = FMath::Max(FVector::DistSquared(M.Was, Was.At), 100.0);
+			if (MaxDistSq > 0.0 && DistSq > MaxDistSq) continue;
+			const double Big = M.Half.GetMax();
+			// Angular size > ~1.4% of view OR very close; and screen motion > ~1.5 px (unless huge/looming).
+			const double SizeSq = (Big * Big) / DistSq;
+			if (SizeSq < 0.0002) continue;
+			const double MoveSq = M.Moved.SizeSquared() / DistSq;
+			if (MoveSq < 3.2e-6 && SizeSq < 0.008) continue;
+			Cands.Add({ i, DistSq, SizeSq });
+		}
+		const int32 AfterFilter = Cands.Num();
+		if (Cands.IsEmpty()) return;
+
+		// Keep only the top ~2x MaxMovers by projected size before calling OnScreen(), so OnScreen() never runs on hundreds of distant surfers.
+		const int32 PreCap = FMath::Min(Cands.Num(), MaxMovers * 2);
+		if (Cands.Num() > PreCap)
+		{
+			Cands.Sort([](const FCand& A, const FCand& B) { return A.Priority > B.Priority; });
+			Cands.SetNum(PreCap, EAllowShrinking::No);
+		}
+		// Sort far-to-near so nearest two movers own each grid cell.
+		Cands.Sort([](const FCand& A, const FCand& B) { return A.DistSq > B.DistSq; });
+
+		const FBox2D Screen(FVector2D(0, 0), FVector2D(1, 1));
+		struct FSeen { const FWildMover* M; FBox2D Before, On; float MinD, MaxD; };
+		TArray<FSeen> Seen;
+		Seen.Reserve(FMath::Min(Cands.Num(), MaxMovers));
+		for (const FCand& C : Cands)
+		{
+			const FWildMover& M = All[C.Index];
 			FSeen S; S.M = &M;
-			if (!OnScreen(Was, M.Was, M.Half, M.Turn, S.Before) || !OnScreen(Now, M.Was + M.Moved, M.Half, M.Turn, S.On)) continue;
+			if (!OnScreen(Was, M.Was, M.Half, M.Turn, S.Before, &S.MinD, &S.MaxD) || !OnScreen(Now, M.Was + M.Moved, M.Half, M.Turn, S.On)) continue;
 			if (!S.On.Intersect(Screen) && !S.Before.Intersect(Screen)) continue;
 			Seen.Add(S);
 		}
-		if (Seen.Num() > FMoving::Most) Seen.RemoveAt(0, Seen.Num() - FMoving::Most);
-		TArray<uint8> Fast; Fast.SetNumZeroed(FMoving::Wide * FMoving::High);
+		if (Seen.Num() > MaxMovers) Seen.RemoveAt(0, Seen.Num() - MaxMovers);
+		if (Seen.IsEmpty()) return;
+
+		TArray<uint16> Squares[2];
+		for (TArray<uint16>& S : Squares) S.SetNumZeroed(FMoving::Wide * FMoving::High);
+		TArray<uint8> Fast;
+		Fast.SetNumZeroed(FMoving::Wide * FMoving::High);
+
 		const auto ScreenPt = [](const FEye& Eye, const FVector& P, FVector2D& OutPt)
 		{
 			const FVector4 C = Eye.ToClip.TransformFVector4(FVector4(P - Eye.At, 1.0));
@@ -369,17 +672,21 @@ namespace Wild
 			return FBox2D(FVector2D(FMath::Clamp(B.Min.X, 0.0, 1.0), FMath::Clamp(B.Min.Y, 0.0, 1.0)),
 				FVector2D(FMath::Clamp(B.Max.X, 0.0, 1.0), FMath::Clamp(B.Max.Y, 0.0, 1.0)));
 		};
+
+		Out.Each.Reserve(Seen.Num() * 5);
 		for (const FSeen& S : Seen)
 		{
 			const FWildMover& M = *S.M;
 			FVector2D P0, P1;
 			const FVector2D Shift = (ScreenPt(Was, M.Was, P0) && ScreenPt(Now, M.Was + M.Moved, P1))
 				? (P1 - P0) : (ClampBox(S.On).GetCenter() - ClampBox(S.Before).GetCenter());
-			Out.Each.Add(FVector4f(FVector3f(M.Was - Was.At), M.Half.X));
-			Out.Each.Add(FVector4f(FVector3f(M.Turn.GetAxisX()), M.Half.Y));
-			Out.Each.Add(FVector4f(FVector3f(M.Turn.GetAxisY()), M.Half.Z));
-			Out.Each.Add(FVector4f(FVector3f(M.Moved), 0.f));
-			Out.Each.Add(FVector4f(Shift.X, Shift.Y, 0.f, 0.f));
+			// Precompute ClipDelta = mul((Moved, 0), WorldToNow) once on CPU so the GPU never multiplies by WorldToNow.
+			const FVector4 ClipDelta = Now.ToClip.TransformFVector4(FVector4(M.Moved.X, M.Moved.Y, M.Moved.Z, 0.0));
+			Out.Each.Add(FVector4f(FVector3f(M.Was - Was.At), float(M.Half.X)));
+			Out.Each.Add(FVector4f(FVector3f(M.Turn.GetAxisX()), float(M.Half.Y)));
+			Out.Each.Add(FVector4f(FVector3f(M.Turn.GetAxisY()), float(M.Half.Z)));
+			Out.Each.Add(FVector4f(float(ClipDelta.X), float(ClipDelta.Y), float(ClipDelta.Z), float(ClipDelta.W)));
+			Out.Each.Add(FVector4f(float(Shift.X), float(Shift.Y), S.MinD, S.MaxD));
 			const uint8 Id = uint8(Out.Each.Num() / 5);
 			const auto Fill = [](TArray<uint16>& To, const FBox2D& Box, uint8 With)
 			{
@@ -396,7 +703,6 @@ namespace Wild
 			};
 			Fill(Squares[0], S.Before, Id);
 			Fill(Squares[1], S.On, Id);
-			// Count the screen area actually uncovered (Before \ On) when something fast or looming crosses the view.
 			const double DistWas = FMath::Max(FVector::Dist(M.Was, Was.At), 50.0);
 			const double DistNow = FMath::Max(FVector::Dist(M.Was + M.Moved, Now.At), 50.0);
 			const double Ratio = DistNow / DistWas;
@@ -423,6 +729,21 @@ namespace Wild
 		Out.Trouble += float(Covered) / Fast.Num();
 		const auto Pack = [](const TArray<uint16>& From, TArray<uint32>& To) { To.SetNumUninitialized(From.Num() / 2); FMemory::Memcpy(To.GetData(), From.GetData(), From.Num() * sizeof(uint16)); };
 		Pack(Squares[0], Out.Grid); Pack(Squares[1], Out.GridNow);
+
+		if (DoubleStats)
+		{
+			static int32 StatCount = 0;
+			static double StatUsSum = 0.0;
+			StatUsSum += (FPlatformTime::Seconds() - StartSec) * 1e6;
+			if (++StatCount % 120 == 0)
+			{
+				int32 Occupied = 0;
+				for (uint16 Cell : Squares[1]) Occupied += (Cell != 0);
+				UE_LOG(LogTemp, Display, TEXT("WildStats: movers %d -> %d -> %d kept (grid %.1f%% busy), SortIn avg %.1f us"),
+					TotalIn, AfterFilter, Seen.Num(), 100.0 * Occupied / Squares[1].Num(), StatUsSum / 120.0);
+				StatUsSum = 0.0;
+			}
+		}
 	}
 
 	static bool IsPaceBetween()
@@ -434,7 +755,7 @@ namespace Wild
 	static void Gather(const UWorld& World, const FEye& Was, const FEye& Now, FMoving& Out)
 	{
 		Out = FMoving();
-		if (!Move || !IModularFeatures::Get().IsModularFeatureAvailable(IWildMovers::FeatureName())) return;
+		if (!Move || DoubleMaxMovers <= 0 || !IModularFeatures::Get().IsModularFeatureAvailable(IWildMovers::FeatureName())) return;
 		TArray<FWildMover> All;
 		IModularFeatures::Get().GetModularFeature<IWildMovers>(IWildMovers::FeatureName()).Gather(World, Was.At, All);
 		SortIn(All, Was, Now, Out);
@@ -583,8 +904,8 @@ namespace Wild
 		{
 			// The counters are some pictures late, so the first ten after a switch don't count.
 			const int32 Turn = Drawn / 30 % 2, In = Drawn % 30;
-			if (In >= 10) { GaugeCalls[Turn] += GNumDrawCallsRHI[0]; GaugeTris[Turn] += GNumPrimitivesDrawnRHI[0]; ++GaugeTimes[Turn]; }
-			if (In == 0 || In == 15)
+			if (In >= 10) { ++GaugeTimes[Turn]; GaugeCalls[Turn] += GNumDrawCallsRHI[0]; GaugeTris[Turn] += GNumPrimitivesDrawnRHI[0]; }
+			if (In == 0 && Turn)
 			{
 				Far.Reset(); FarCount = 0;
 				for (TObjectIterator<UPrimitiveComponent> It; It; ++It)
@@ -726,10 +1047,44 @@ namespace Wild
 			Last.Eye = Now;
 			// Depth always sits in the primary render rect (View.ViewRect, carried on Velocity), whereas Color can be full-res after TAA.
 			const FIntRect VelRect = Inputs.GetInput(EPostProcessMaterialInput::Velocity).ViewRect;
-			Last.ColorRect = Slice.ViewRect;
-			Last.DepthRect = !VelRect.IsEmpty() ? VelRect : Slice.ViewRect;
-			GraphBuilder.QueueTextureExtraction(Color, &Last.Color);
-			GraphBuilder.QueueTextureExtraction(NewDepth, &Last.Depth);
+			const FIntRect SrcColorRect = Slice.ViewRect;
+			const FIntRect SrcDepthRect = !VelRect.IsEmpty() ? VelRect : Slice.ViewRect;
+			if (DoubleCopy != 0)
+			{
+				// Explicit copy variant (r.Wild.DoubleCopy=1) to compare against zero-copy RDG texture extraction (DoubleCopy=0).
+				const FIntPoint ColorDim = SrcColorRect.Size();
+				FRDGTextureRef ColorCopy = GraphBuilder.CreateTexture(FRDGTextureDesc::Create2D(ColorDim, Color->Desc.Format, FClearValueBinding::None, TexCreate_ShaderResource | TexCreate_RenderTargetable), TEXT("WildColorCopy"));
+				FRHICopyTextureInfo ColorInfo;
+				ColorInfo.Size = FIntVector(ColorDim.X, ColorDim.Y, 1);
+				ColorInfo.SourcePosition = FIntVector(SrcColorRect.Min.X, SrcColorRect.Min.Y, 0);
+				AddCopyTexturePass(GraphBuilder, Color, ColorCopy, ColorInfo);
+				Last.ColorRect = FIntRect(FIntPoint::ZeroValue, ColorDim);
+				GraphBuilder.QueueTextureExtraction(ColorCopy, &Last.Color);
+
+				if (!EnumHasAnyFlags(NewDepth->Desc.Flags, TexCreate_DepthStencilTargetable))
+				{
+					const FIntPoint DepthDim = SrcDepthRect.Size();
+					FRDGTextureRef DepthCopy = GraphBuilder.CreateTexture(FRDGTextureDesc::Create2D(DepthDim, NewDepth->Desc.Format, FClearValueBinding::None, TexCreate_ShaderResource | TexCreate_RenderTargetable), TEXT("WildDepthCopy"));
+					FRHICopyTextureInfo DepthInfo;
+					DepthInfo.Size = FIntVector(DepthDim.X, DepthDim.Y, 1);
+					DepthInfo.SourcePosition = FIntVector(SrcDepthRect.Min.X, SrcDepthRect.Min.Y, 0);
+					AddCopyTexturePass(GraphBuilder, NewDepth, DepthCopy, DepthInfo);
+					Last.DepthRect = FIntRect(FIntPoint::ZeroValue, DepthDim);
+					GraphBuilder.QueueTextureExtraction(DepthCopy, &Last.Depth);
+				}
+				else
+				{
+					Last.DepthRect = SrcDepthRect;
+					GraphBuilder.QueueTextureExtraction(NewDepth, &Last.Depth);
+				}
+			}
+			else
+			{
+				Last.ColorRect = SrcColorRect;
+				Last.DepthRect = SrcDepthRect;
+				GraphBuilder.QueueTextureExtraction(Color, &Last.Color);
+				GraphBuilder.QueueTextureExtraction(NewDepth, &Last.Depth);
+			}
 			bCaught.store(true, std::memory_order_release);
 			NewDepth = nullptr;
 			return Inputs.ReturnUntouchedSceneColorForPostProcessing(GraphBuilder);
@@ -745,7 +1100,6 @@ namespace Wild
 		{
 			const FIntRect Whole(FIntPoint::ZeroValue, Where.Size());
 			FRDGTextureRef Made2 = GraphBuilder.CreateTexture(FRDGTextureDesc::Create2D(Where.Size(), PF_B8G8R8A8, FClearValueBinding::Black, TexCreate_RenderTargetable | TexCreate_ShaderResource), TEXT("WildMade"));
-			AddClearRenderTargetPass(GraphBuilder, Made2, FLinearColor::Black);
 			AddBetween(GraphBuilder, Last, Now, NextMoving, Made2, Whole);
 			const int32 Number = Count;
 			const float Trouble2 = NextMoving.Trouble;

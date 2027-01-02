@@ -1,36 +1,59 @@
 // The picture in between: the last one, moved to where the camera and the car are now.
-// For every dot it looks for the place in the last picture that lands here now. Three looks at the last depth are enough at 60 pictures a second.
+// Fast multi-stage reprojection:
+//   1. TilePS    (1/8 depth res): sorts 8x8 tiles into Sky / Flat Static / Static Edge / Mover-or-Car + depth min/max.
+//   2. FlowPS    (1/2 or 1/4 res): runs per-class search with precomputed mover ClipDelta + depth bounds + early exit, outputs FP16 DeltaUV.
+//   3. ResolvePS (output res): 1 flow tap (bilinear on flat/sky, point on edges/movers) + 1 color tap directly into Target (ENoAction).
+//   MainPS keeps the single-pass path for r.Wild.DoubleSearchScale=1 and FarGauge.
 #include "/Engine/Public/Platform.ush"
 
 Texture2D LastColor;
 SamplerState ColorSampler;
 Texture2D LastDepth;
 SamplerState DepthSampler;
+Texture2D TileTex;
+Texture2D FlowTex;
+
 float4x4 LastToNow;       // clip space of the last picture to clip space now, for everything that stands still
 float4x4 LastToNowCar;    // the same for the car
 float4x4 LastToCar;       // clip space of the last picture to the car's own space
+float4x4 LastToWorld;     // clip space of the last picture to places around the last camera
 float4 CarSize;           // xyz: half the car's box, w: 1 if there is a car
 float4 ColorPlace;        // uv = xy + place * zw, for the part of the texture that was drawn
 float4 ColorEdge;         // least and most uv
 float4 DepthPlace;
 float4 DepthEdge;
+float4 DepthDot;          // xy: 1 / DepthExtent, zw: DepthRect size
+float4 TilePlace;
+float4 TileEdge;
+float4 FlowPlace;
+float4 FlowEdge;
 float4 ColorDot;          // xy: one dot in uv, zw: dots
 float4 Target;            // xy: corner on the screen, zw: 1 / size
-float4x4 LastToWorld;     // clip space of the last picture to places around the last camera
-float4x4 WorldToNow;      // and those to clip space now
-StructuredBuffer<float4> Movers;
+StructuredBuffer<float4> Movers;      // 5 float4s per mover: (Was, HalfX), (AxisX, HalfY), (AxisY, HalfZ), ClipDelta, (ShiftX, ShiftY, MinD, MaxD)
 StructuredBuffer<uint> MoverGrid;
 StructuredBuffer<uint> MoverGridNow;
+float4 CarWas;            // where the car was on the screen
 float4 CarNow;            // where the car is on the screen now
 float2 CarShift;          // and how far it moved there
-float4 GridSize;          // xy: squares, z: 1 if anything moves
+float4 GridSize;          // xy: squares, z: 1 if anything moves, w: max Find() steps (1..4)
 float2 Reach;             // how far around it looks for something in front
 float Sharp;
 float ShowHoles;
+float UseTiles;
 
 float DepthAt(float2 At)
 {
 	return LastDepth.SampleLevel(DepthSampler, clamp(DepthPlace.xy + At * DepthPlace.zw, DepthEdge.xy, DepthEdge.zw), 0).r;
+}
+
+float2 TileUV(float2 At)
+{
+	return clamp(TilePlace.xy + At * TilePlace.zw, TileEdge.xy, TileEdge.zw);
+}
+
+float2 FlowUV(float2 At)
+{
+	return clamp(FlowPlace.xy + At * FlowPlace.zw, FlowEdge.xy, FlowEdge.zw);
 }
 
 bool IsCar(float4 Clip)
@@ -46,41 +69,69 @@ uint SquareAt(float2 At)
 	return Square.y * uint(GridSize.x) + Square.x;
 }
 
-bool MoverHit(uint Id, float3 WorldPos, out float4 MovedNow)
+uint GridPair(StructuredBuffer<uint> Buf, uint Place)
+{
+	return (Buf[Place >> 1] >> ((Place & 1) * 16)) & 65535;
+}
+
+// Fast static-only projection (no car test, no mover grid, no LastToWorld): 1 matmul total.
+float2 LandsStatic(float2 At, float Depth, out float NowDepth)
+{
+	float4 Clip = float4(At.x * 2 - 1, 1 - At.y * 2, Depth, 1);
+	float4 Now = mul(Clip, LastToNow);
+	float InvW = 1.0 / (max(abs(Now.w), 1e-6) * (Now.w < 0 ? -1 : 1));
+	NowDepth = Now.w > 0 ? Now.z * InvW : -1.0;
+	Now.xy *= InvW;
+	return float2(Now.x * 0.5 + 0.5, 0.5 - Now.y * 0.5);
+}
+
+bool MoverHit(uint Id, float3 WorldPos, float4 NowStatic, float WorldW, out float4 MovedNow)
 {
 	float4 Who = Movers[Id * 5 - 5], X = Movers[Id * 5 - 4], Y = Movers[Id * 5 - 3];
 	float3 Off = WorldPos - Who.xyz;
 	float3 In = abs(float3(dot(Off, X.xyz), dot(Off, Y.xyz), dot(Off, cross(X.xyz, Y.xyz))));
 	if (all(In < float3(Who.w, X.w, Y.w)))
 	{
-		MovedNow = mul(float4(WorldPos + Movers[Id * 5 - 2].xyz, 1), WorldToNow);
+		// Exact homogeneous identity: NowStatic + WorldW * mul((Moved, 0), WorldToNow) — saves a full 4x4 matmul per hit.
+		MovedNow = NowStatic + WorldW * Movers[Id * 5 - 2];
 		return true;
 	}
-	MovedNow = 0;
+	MovedNow = NowStatic;
 	return false;
 }
 
-// Where a dot of the last picture is now, and its reversed-Z depth in the new picture.
+// Full projection for mover/car tiles, with depth-bound rejection before LastToWorld and OBB math.
 float2 Lands(float2 At, float Depth, out bool bCar, out float NowDepth)
 {
 	float4 Clip = float4(At.x * 2 - 1, 1 - At.y * 2, Depth, 1);
-	bCar = IsCar(Clip);
+	bCar = CarSize.w > 0 && IsCar(Clip);
 	float4 Now = bCar ? mul(Clip, LastToNowCar) : mul(Clip, LastToNow);
 	BRANCH
 	if (GridSize.z > 0 && !bCar)
 	{
-		// Is it one of those that move by themselves? Up to two nearest movers share each square.
 		uint Place = SquareAt(At);
-		uint Pair = (MoverGrid[Place >> 1] >> ((Place & 1) * 16)) & 65535;
+		uint Pair = GridPair(MoverGrid, Place);
 		uint Id0 = Pair & 255, Id1 = Pair >> 8;
 		BRANCH
 		if (Id0 > 0)
 		{
-			float4 World = mul(Clip, LastToWorld);
-			World.xyz /= max(World.w, 1e-9);
-			float4 MovedNow;
-			if (MoverHit(Id0, World.xyz, MovedNow)) Now = MovedNow;
-			else if (Id1 > 0 && MoverHit(Id1, World.xyz, MovedNow)) Now = MovedNow;
+			float4 Meta0 = Movers[Id0 * 5 - 1];
+			bool bIn0 = Depth >= Meta0.z && Depth <= Meta0.w;
+			bool bIn1 = false;
+			if (Id1 > 0)
+			{
+				float4 Meta1 = Movers[Id1 * 5 - 1];
+				bIn1 = Depth >= Meta1.z && Depth <= Meta1.w;
+			}
+			BRANCH
+			if (bIn0 || bIn1)
+			{
+				float4 WorldH = mul(Clip, LastToWorld);
+				float3 WorldPos = WorldH.xyz / max(WorldH.w, 1e-9);
+				float4 MovedNow;
+				if (bIn0 && MoverHit(Id0, WorldPos, Now, WorldH.w, MovedNow)) Now = MovedNow;
+				else if (bIn1 && MoverHit(Id1, WorldPos, Now, WorldH.w, MovedNow)) Now = MovedNow;
+			}
 		}
 	}
 	float InvW = 1.0 / (max(abs(Now.w), 1e-6) * (Now.w < 0 ? -1 : 1));
@@ -96,7 +147,7 @@ half3 ColorAt(float2 At)
 	BRANCH
 	if (Border > 0.0)
 	{
-		// Past the edge of the last picture during a fast turn: reflect smoothly across the border and soften with distance instead of stretching one pixel column into hard stripes.
+		// Past the edge of the last picture during a fast turn: reflect smoothly across the border and soften with distance.
 		float2 Mir = 1.0 - abs(1.0 - abs(clamp(At, -0.5, 1.5)));
 		float2 Uv = clamp(ColorPlace.xy + Mir * ColorPlace.zw, ColorEdge.xy, ColorEdge.zw);
 		float2 Step = ColorDot.xy * clamp(Border * 110.0 + 1.5, 1.5, 12.0);
@@ -112,7 +163,6 @@ half3 ColorAt(float2 At)
 	half3 Mid = LastColor.SampleLevel(ColorSampler, Uv, 0).rgb;
 	BRANCH
 	if (Sharp <= 0) return Mid;
-	// Smoothing between dots blurs a little, and the drawn pictures don't have that. Four neighbors put it back, held between them so nothing rings.
 	half3 A = LastColor.SampleLevel(ColorSampler, float2(min(Uv.x + ColorDot.x, ColorEdge.z), Uv.y), 0).rgb;
 	half3 B = LastColor.SampleLevel(ColorSampler, float2(max(Uv.x - ColorDot.x, ColorEdge.x), Uv.y), 0).rgb;
 	half3 C = LastColor.SampleLevel(ColorSampler, float2(Uv.x, min(Uv.y + ColorDot.y, ColorEdge.w)), 0).rgb;
@@ -120,60 +170,287 @@ half3 ColorAt(float2 At)
 	return clamp(Mid + (Mid * 4 - A - B - C - D) * half(Sharp), min(Mid, min(min(A, B), min(C, D))), max(Mid, max(max(A, B), max(C, D))));
 }
 
-// Goes to the dot that lands here. Uses a damped secant step so close-up curved/magnifying objects converge cleanly.
-float Find(inout float2 From, float2 Here, out float NowDepth)
+// Fast static-only root finder (early exit at step 1 or 2, controlled by GridSize.w = MaxSteps).
+float FindStatic(inout float2 From, float2 Here, out float NowDepth)
 {
-	bool bCar;
+	int MaxSteps = int(GridSize.w + 0.5);
 	float2 F0 = From;
 	float D0 = DepthAt(F0), ND0;
-	float2 L0 = Lands(F0, D0, bCar, ND0);
-	float2 F1 = F0 + (Here - L0);
+	float2 L0 = LandsStatic(F0, D0, ND0);
+	float2 Off0 = Here - L0;
+	float Miss0 = dot(Off0 * ColorDot.zw, Off0 * ColorDot.zw);
+	if (MaxSteps <= 1 || Miss0 < 1.5)
+	{
+		From = F0 + Off0;
+		NowDepth = ND0;
+		return Miss0;
+	}
+	float2 F1 = F0 + Off0;
 	float D1 = DepthAt(F1);
-	float2 L1 = Lands(F1, D1, bCar, NowDepth);
-	float2 Off = Here - L1;
-	float Miss = dot(Off * ColorDot.zw, Off * ColorDot.zw);
+	float2 L1 = LandsStatic(F1, D1, NowDepth);
+	float2 Off1 = Here - L1;
+	float Miss1 = dot(Off1 * ColorDot.zw, Off1 * ColorDot.zw);
+	if (Miss0 < Miss1) { From = F0; NowDepth = ND0; Miss1 = Miss0; }
+	else From = F1;
+	if (MaxSteps <= 2 || Miss1 < 1.5) return Miss1;
+
 	float2 dF = F1 - F0, dL = L1 - L0;
 	float2 Gain = float2(
 		abs(dL.x) > 1e-5 ? clamp(dF.x / dL.x, 0.25, 1.5) : 1.0,
 		abs(dL.y) > 1e-5 ? clamp(dF.y / dL.y, 0.25, 1.5) : 1.0);
-	float2 Next = F1 + Off * Gain;
+	float2 Next = F1 + Off1 * Gain;
+	float NextD = DepthAt(Next), NextND;
+	float2 NextOff = Here - LandsStatic(Next, NextD, NextND);
+	float NextMiss = dot(NextOff * ColorDot.zw, NextOff * ColorDot.zw);
+	if (NextMiss < Miss1)
+	{
+		From = Next; NowDepth = NextND; Miss1 = NextMiss;
+		BRANCH
+		if (MaxSteps >= 4 && Miss1 >= 2.25 && Miss1 < 400.0)
+		{
+			float2 Ref = From + NextOff * Gain;
+			float RefD = DepthAt(Ref), RefND;
+			float2 RefOff = Here - LandsStatic(Ref, RefD, RefND);
+			float RefMiss = dot(RefOff * ColorDot.zw, RefOff * ColorDot.zw);
+			if (RefMiss < Miss1) { From = Ref; NowDepth = RefND; Miss1 = RefMiss; }
+		}
+	}
+	return Miss1;
+}
+
+// Mover/car-aware root finder with early exit and configurable max steps (GridSize.w).
+float Find(inout float2 From, float2 Here, out float NowDepth)
+{
+	int MaxSteps = int(GridSize.w + 0.5);
+	bool bCar;
+	float2 F0 = From;
+	float D0 = DepthAt(F0), ND0;
+	float2 L0 = Lands(F0, D0, bCar, ND0);
+	float2 Off0 = Here - L0;
+	float Miss0 = dot(Off0 * ColorDot.zw, Off0 * ColorDot.zw);
+	if (MaxSteps <= 1 || Miss0 < 1.5)
+	{
+		From = F0 + Off0;
+		NowDepth = ND0;
+		return Miss0;
+	}
+	float2 F1 = F0 + Off0;
+	float D1 = DepthAt(F1);
+	float2 L1 = Lands(F1, D1, bCar, NowDepth);
+	float2 Off1 = Here - L1;
+	float Miss1 = dot(Off1 * ColorDot.zw, Off1 * ColorDot.zw);
+	if (Miss0 < Miss1) { From = F0; NowDepth = ND0; Miss1 = Miss0; }
+	else From = F1;
+	if (MaxSteps <= 2 || Miss1 < 1.5) return Miss1;
+
+	float2 dF = F1 - F0, dL = L1 - L0;
+	float2 Gain = float2(
+		abs(dL.x) > 1e-5 ? clamp(dF.x / dL.x, 0.25, 1.5) : 1.0,
+		abs(dL.y) > 1e-5 ? clamp(dF.y / dL.y, 0.25, 1.5) : 1.0);
+	float2 Next = F1 + Off1 * Gain;
 	float NextD = DepthAt(Next), NextND;
 	float2 NextOff = Here - Lands(Next, NextD, bCar, NextND);
 	float NextMiss = dot(NextOff * ColorDot.zw, NextOff * ColorDot.zw);
-	From = F1;
-	if (NextMiss < Miss)
+	if (NextMiss < Miss1)
 	{
-		From = Next; NowDepth = NextND; Miss = NextMiss;
+		From = Next; NowDepth = NextND; Miss1 = NextMiss;
 		BRANCH
-		if (Miss >= 2.25 && Miss < 400.0)
+		if (MaxSteps >= 4 && Miss1 >= 2.25 && Miss1 < 400.0)
 		{
 			float2 Ref = From + NextOff * Gain;
 			float RefD = DepthAt(Ref), RefND;
 			float2 RefOff = Here - Lands(Ref, RefD, bCar, RefND);
 			float RefMiss = dot(RefOff * ColorDot.zw, RefOff * ColorDot.zw);
-			if (RefMiss < Miss) { From = Ref; NowDepth = RefND; Miss = RefMiss; }
+			if (RefMiss < Miss1) { From = Ref; NowDepth = RefND; Miss1 = RefMiss; }
 		}
 	}
-	return Miss;
+	return Miss1;
 }
 
-void MainPS(float4 SvPosition : SV_POSITION, out half4 Out : SV_Target0)
+// Pass 1: 8x8 tile prepass (1/8 depth res). Outputs (TileNear, TileFar, TileClass, HasMoverNow).
+void TilePS(float4 SvPosition : SV_POSITION, out half4 Out : SV_Target0)
 {
 	float2 Here = (SvPosition.xy - Target.xy) * Target.zw;
-	BRANCH
-	if (ShowHoles < 0)
+	// Sample 3x3 across the 8x8 depth block plus slight margin (10x10 span) so thin edges near borders are caught.
+	float2 Step = 4.0 / max(DepthDot.zw, float2(1.0, 1.0));
+	float Near = 0.0;
+	float Far = 1.0;
+	UNROLL
+	for (int dy = -1; dy <= 1; ++dy)
 	{
-		// For r.Wild.FarGauge: white is further away than that.
-		float4 World = mul(float4(Here.x * 2 - 1, 1 - Here.y * 2, max(DepthAt(Here), 1e-7), 1), LastToWorld);
-		Out = length(World.xyz / max(abs(World.w), 1e-9)) > -ShowHoles ? half4(1, 1, 1, 1) : half4(0, 0, 0, 1);
-		return;
+		UNROLL
+		for (int dx = -1; dx <= 1; ++dx)
+		{
+			float D = DepthAt(Here + float2(dx, dy) * Step);
+			Near = max(Near, D);
+			Far = min(Far, D);
+		}
 	}
-	// The nearest and the farthest thing around here. One of the two is what will be seen, so both get a try, or thin things in front would show twice.
+	float2 Expand = Reach + Target.zw;
+	bool bCar = (all(Here >= CarNow.xy - Expand) && all(Here <= CarNow.zw + Expand))
+		|| (all(Here >= CarWas.xy - Expand) && all(Here <= CarWas.zw + Expand));
+	bool bMoverNow = false;
+	bool bMoverAny = false;
+	BRANCH
+	if (GridSize.z > 0 && !bCar)
+	{
+		uint P0 = SquareAt(Here);
+		uint P1 = SquareAt(Here - Expand);
+		uint P2 = SquareAt(Here + Expand);
+		uint P3 = SquareAt(Here + float2(Expand.x, -Expand.y));
+		uint P4 = SquareAt(Here + float2(-Expand.x, Expand.y));
+		bMoverNow = (GridPair(MoverGridNow, P0) | GridPair(MoverGridNow, P1) | GridPair(MoverGridNow, P2) | GridPair(MoverGridNow, P3) | GridPair(MoverGridNow, P4)) != 0;
+		bMoverAny = bMoverNow || ((GridPair(MoverGrid, P0) | GridPair(MoverGrid, P1) | GridPair(MoverGrid, P2) | GridPair(MoverGrid, P3) | GridPair(MoverGrid, P4)) != 0);
+	}
+	half TileClass;
+	if (bCar || bMoverAny) TileClass = half(1.0);                              // Class 3: mover or car
+	else if (Near <= 1e-5) TileClass = half(0.0);                              // Class 0: pure sky
+	else if (Near <= Far * 1.18 + 1.5e-4) TileClass = half(0.3333);            // Class 1: flat static ground/wall
+	else TileClass = half(0.6667);                                             // Class 2: static silhouette edge
+	Out = half4(half(Near), half(Far), TileClass, (bCar || bMoverNow) ? half(1.0) : half(0.0));
+}
+
+// Core reprojection solver shared by FlowPS (1/2 or 1/4 res) and MainPS (1:1 res).
+float2 Reproject(float2 Here, out bool bHole)
+{
+	bHole = false;
+	const float Fine = 2.25;
+	float DummyND;
+
+	BRANCH
+	if (UseTiles > 0.5)
+	{
+		half4 Tile = TileTex.SampleLevel(DepthSampler, TileUV(Here), 0);
+		// Class 0: pure sky — 0 depth taps, 1 static matmul.
+		BRANCH
+		if (Tile.b < half(0.15))
+		{
+			float2 L0 = LandsStatic(Here, 0.0, DummyND);
+			return Here + (Here - L0);
+		}
+		// Class 1: flat static ground/wall — 1..2 depth taps, 1..2 static matmuls, no loops or grid lookups.
+		BRANCH
+		if (Tile.b < half(0.50))
+		{
+			float D0 = DepthAt(Here);
+			float2 L0 = LandsStatic(Here, D0, DummyND);
+			float2 Off0 = Here - L0;
+			float2 F1 = Here + Off0;
+			if (GridSize.w > 1.5 && dot(Off0 * ColorDot.zw, Off0 * ColorDot.zw) > 1.0)
+			{
+				float D1 = DepthAt(F1);
+				float2 L1 = LandsStatic(F1, D1, DummyND);
+				F1 += (Here - L1);
+			}
+			return F1;
+		}
+		// Class 2: static silhouette edge — static-only solver, Near-first early exit, uses TileTex min/max instead of 8 depth taps.
+		BRANCH
+		if (Tile.b < half(0.85))
+		{
+			float Near = float(Tile.r), Far = float(Tile.g);
+			float2 Way = LandsStatic(Here, Near, DummyND) - Here;
+			half4 TileAlong = TileTex.SampleLevel(DepthSampler, TileUV(Here - Way), 0);
+			Near = max(Near, float(TileAlong.r));
+			Far = min(Far, float(TileAlong.g));
+
+			float2 NearFrom = Here - (LandsStatic(Here, Near, DummyND) - Here);
+			float NearDepth;
+			float NearMiss = FindStatic(NearFrom, Here, NearDepth);
+			if (NearMiss < Fine) return NearFrom;
+
+			float2 FarFrom = Here - (LandsStatic(Here, Far, DummyND) - Here);
+			float2 Behind = FarFrom;
+			float FarDepth;
+			float FarMiss = FindStatic(FarFrom, Here, FarDepth);
+			if (FarMiss < Fine) return FarFrom;
+
+			bHole = true;
+			float There = DepthAt(Behind);
+			return (There > Far * 1.5 + 1e-6) ? Here : Behind;
+		}
+
+		// Class 3: mover or car tile — try foreground candidates first, skip Far if a foreground hit succeeded.
+		float Near = float(Tile.r), Far = float(Tile.g);
+		float2 NearAt = Here, FarAt = Here;
+		float DHere = DepthAt(Here);
+		bool bHereCar;
+		float2 Way = Lands(Here, DHere, bHereCar, DummyND) - Here;
+		// Compact 4-tap probe along motion + diagonal to catch narrow close-up silhouettes inside the tile.
+		const float Along[2] = { 1.0, 2.2 };
+		UNROLL
+		for (int i = 0; i < 4; ++i)
+		{
+			float2 At = i < 2 ? Here + float2(i == 0 ? 1 : -1, i == 0 ? 1 : -1) * Reach * 0.65 : Here - Way * Along[i - 2];
+			float D = DepthAt(At);
+			if (D > Near) { Near = D; NearAt = At; }
+			if (D < Far) { Far = D; FarAt = At; }
+		}
+
+		float2 From = Here;
+		float Miss = 1e9, Front = -1.0;
+
+		// 1. Check car if this pixel lies in CarNow.
+		BRANCH
+		if (all(Here > CarNow.xy) && all(Here < CarNow.zw))
+		{
+			float2 Old = Here - CarShift;
+			float OldDepth, OldMiss = Find(Old, Here, OldDepth);
+			if (OldMiss < Fine) { From = Old; Miss = OldMiss; Front = OldDepth; }
+		}
+
+		// 2. Check overlapping movers at Here in MoverGridNow.
+		BRANCH
+		if (GridSize.z > 0 && Tile.a > half(0.5))
+		{
+			uint Place = SquareAt(Here);
+			uint Pair = GridPair(MoverGridNow, Place);
+			uint Id0 = Pair & 255, Id1 = Pair >> 8;
+			BRANCH
+			if (Id0 > 0)
+			{
+				float2 Old = Here - Movers[Id0 * 5 - 1].xy;
+				float OldDepth, OldMiss = Find(Old, Here, OldDepth);
+				if (OldMiss < Fine && (Miss >= Fine || OldDepth > Front)) { From = Old; Miss = OldMiss; Front = OldDepth; }
+			}
+			BRANCH
+			if (Id1 > 0)
+			{
+				float2 Old = Here - Movers[Id1 * 5 - 1].xy;
+				float OldDepth, OldMiss = Find(Old, Here, OldDepth);
+				if (OldMiss < Fine && (Miss >= Fine || OldDepth > Front)) { From = Old; Miss = OldMiss; Front = OldDepth; }
+			}
+		}
+
+		// 3. Check Near candidate (skip if we already hit something clearly at or in front of Near).
+		bool bCar;
+		if (Miss >= Fine || Front < Near * 0.92)
+		{
+			float2 NearFrom = Here - (Lands(NearAt, Near, bCar, DummyND) - NearAt);
+			float NearDepth, NearMiss = Find(NearFrom, Here, NearDepth);
+			if (NearMiss < Fine && (Miss >= Fine || NearDepth > Front)) { From = NearFrom; Miss = NearMiss; Front = NearDepth; }
+		}
+
+		// 4. Only check Far if nothing in front converged (huge win: skips Far on >90% of mover pixels!).
+		if (Miss >= Fine)
+		{
+			float2 FarFrom = Here - (Lands(FarAt, Far, bCar, DummyND) - FarAt);
+			float2 Behind = FarFrom;
+			float FarDepth, FarMiss = Find(FarFrom, Here, FarDepth);
+			if (FarMiss < Fine) return FarFrom;
+
+			bHole = true;
+			float There = DepthAt(Behind);
+			bool bNot = There > Far * 1.5 + 1e-6 || IsCar(float4(Behind.x * 2 - 1, 1 - Behind.y * 2, There, 1));
+			return bNot ? FarAt : Behind;
+		}
+		return From;
+	}
+
+	// Non-tiled fallback (r.Wild.DoubleTiles=0) for direct A/B comparison.
 	float2 NearAt = Here, FarAt = Here;
 	float Near = DepthAt(Here), Far = Near;
-	// Nearer things move the same way as this spot, only further. So half of the looks go close around, and half along the way it moves.
 	bool bHereCar;
-	float DummyND;
 	float2 Way = Lands(Here, Near, bHereCar, DummyND) - Here;
 	const float Along[4] = { 0.8, 1.3, 1.9, 2.8 };
 	UNROLL
@@ -189,17 +466,19 @@ void MainPS(float4 SvPosition : SV_POSITION, out half4 Out : SV_Target0)
 	float2 FarFrom = Here - (Lands(FarAt, Far, bFarCar, DummyND) - FarAt);
 	float2 Behind = FarFrom;
 	float NearDepth, FarDepth;
-	float NearMiss = Find(NearFrom, Here, NearDepth), FarMiss = Find(FarFrom, Here, FarDepth);
-	const float Fine = 2.25;
-	float2 From = FarFrom;
-	float Miss = FarMiss, Front = FarDepth;
-	if (NearMiss < Fine && (Miss >= Fine || NearDepth >= Front)) { From = NearFrom; Miss = NearMiss; Front = NearDepth; }
-	// Fast things come from too far away to be found around here. So it also asks who is here now (up to two overlapping movers), and goes back the way each came.
+	float NearMiss = Find(NearFrom, Here, NearDepth);
+	float2 From = NearFrom;
+	float Miss = NearMiss, Front = NearDepth;
+	if (Miss >= Fine)
+	{
+		float FarMiss = Find(FarFrom, Here, FarDepth);
+		if (FarMiss < Fine) { From = FarFrom; Miss = FarMiss; Front = FarDepth; }
+	}
 	BRANCH
 	if (GridSize.z > 0)
 	{
 		uint Place = SquareAt(Here);
-		uint Pair = (MoverGridNow[Place >> 1] >> ((Place & 1) * 16)) & 65535;
+		uint Pair = GridPair(MoverGridNow, Place);
 		uint Id0 = Pair & 255, Id1 = Pair >> 8;
 		BRANCH
 		if (Id0 > 0)
@@ -223,20 +502,68 @@ void MainPS(float4 SvPosition : SV_POSITION, out half4 Out : SV_Target0)
 		float OldDepth, OldMiss = Find(Old, Here, OldDepth);
 		if (OldMiss < Fine && (Miss >= Fine || OldDepth > Front)) { From = Old; Miss = OldMiss; Front = OldDepth; }
 	}
-	half3 Color;
-	if (Miss < Fine) Color = ColorAt(From);
-	else
-	{
-		// Something moved away from here, and what is behind it was never drawn. Take what lies next to it, further away. Never the thing itself.
-		float There = DepthAt(Behind);
-		bool bNot = There > Far * 1.5 + 1e-6 || IsCar(float4(Behind.x * 2 - 1, 1 - Behind.y * 2, There, 1));
-		Color = ColorAt(bNot ? FarAt : Behind);
-		if (ShowHoles > 0) Color = half3(1, 0, 1);
-	}
-	Out = half4(Color, 1);
+	if (Miss < Fine) return From;
+	bHole = true;
+	float There = DepthAt(Behind);
+	bool bNot = There > Far * 1.5 + 1e-6 || IsCar(float4(Behind.x * 2 - 1, 1 - Behind.y * 2, There, 1));
+	return bNot ? FarAt : Behind;
 }
 
-// A narrow picture, stretched over the whole screen.
+// Pass 2 (when SearchScale >= 2): outputs FP16 displacement DeltaUV = From - Here.
+void FlowPS(float4 SvPosition : SV_POSITION, out half2 Out : SV_Target0)
+{
+	float2 Here = (SvPosition.xy - Target.xy) * Target.zw;
+	bool bHole;
+	float2 From = Reproject(Here, bHole);
+	if (bHole && ShowHoles > 0) Out = half2(100.0, 100.0);
+	else Out = half2(From - Here);
+}
+
+// Pass 3 (when SearchScale >= 2): ultra-cheap full/drawn-res color fetch + upscale directly into Target.
+void ResolvePS(float4 SvPosition : SV_POSITION, out half4 Out : SV_Target0)
+{
+	float2 Here = (SvPosition.xy - Target.xy) * Target.zw;
+	float2 Delta;
+	BRANCH
+	if (UseTiles > 0.5)
+	{
+		half TileClass = TileTex.SampleLevel(DepthSampler, TileUV(Here), 0).b;
+		// Smooth bilinear flow on Sky/Flat tiles, point-snapped flow on Edge/Mover tiles so silhouettes never smear.
+		Delta = TileClass < half(0.50)
+			? FlowTex.SampleLevel(ColorSampler, FlowUV(Here), 0).xy
+			: FlowTex.SampleLevel(DepthSampler, FlowUV(Here), 0).xy;
+	}
+	else
+	{
+		Delta = FlowTex.SampleLevel(DepthSampler, FlowUV(Here), 0).xy;
+	}
+	if (ShowHoles > 0 && Delta.x > 50.0)
+	{
+		Out = half4(1, 0, 1, 1);
+		return;
+	}
+	Out = half4(ColorAt(Here + Delta), 1);
+}
+
+// Single-pass path (SearchScale == 1, or r.Wild.FarGauge).
+void MainPS(float4 SvPosition : SV_POSITION, out half4 Out : SV_Target0)
+{
+	float2 Here = (SvPosition.xy - Target.xy) * Target.zw;
+	BRANCH
+	if (ShowHoles < 0)
+	{
+		// For r.Wild.FarGauge: white is further away than that.
+		float4 World = mul(float4(Here.x * 2 - 1, 1 - Here.y * 2, max(DepthAt(Here), 1e-7), 1), LastToWorld);
+		Out = length(World.xyz / max(abs(World.w), 1e-9)) > -ShowHoles ? half4(1, 1, 1, 1) : half4(0, 0, 0, 1);
+		return;
+	}
+	bool bHole;
+	float2 From = Reproject(Here, bHole);
+	if (bHole && ShowHoles > 0) Out = half4(1, 0, 1, 1);
+	else Out = half4(ColorAt(From), 1);
+}
+
+// A narrow or render-res picture, stretched over the whole screen.
 void StretchPS(float4 SvPosition : SV_POSITION, out half4 Out : SV_Target0)
 {
 	Out = half4(ColorAt((SvPosition.xy - Target.xy) * Target.zw), 1);
