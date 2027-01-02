@@ -44,6 +44,8 @@ struct FTripPages
 
 	/** The picture between two lands: the whole way with its stretches, and the car moving on to the next. */
 	void Between(const Sign::FPainter& P, const ARoadTrip& Trip, float W, float H) const;
+	/** The loading screen of a trip: the land it starts in, until the first pictures run smoothly. Shown from 1 to 0 as it goes. */
+	static void Arriving(const Sign::FPainter& P, const ARoadTrip& Trip, float W, float H, float Shown);
 
 	/** How much smaller the pages are on a narrow screen. The mouse has to know. */
 	float Smaller = 1.f;

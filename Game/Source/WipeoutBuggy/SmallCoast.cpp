@@ -82,13 +82,14 @@ public:
 			const float T = Age - E->Late;
 			if (T < 0.f && !S.bDead) continue;
 			// Somebody in the air when the horn blows has no lunch.
-			if (S.bDead || T >= Long || (!E->bSat && !IsFree(S))) { Eaters.Remove(S.Id); continue; }
+			if (S.bDead || T >= Long || (!E->bSat && !IsFree(S))) { if (E->bSat) PutAway(S, *E, Crowd.Clock()); Eaters.Remove(S.Id); continue; }
 			if (!E->bSat)
 			{
 				E->bSat = true;
 				E->Health = S.Health;
 				// This stop is on the house: it doesn't use up the rest that protects them from the next one.
 				const double Rest = S.StopRest;
+				E->Was = Crowd.Clock() < S.StopUntil ? S.StopClip : ESurferClip::Hit;
 				Crowd.Stop(S, Long, false, INDEX_NONE, true);
 				S.StopRest = Rest;
 				E->Until = Crowd.Clock() + Long;
@@ -126,12 +127,18 @@ public:
 			SmallCrowd::Carry(S, SmallCrowd::Sandwich | SmallCrowd::Bitten, false);
 			// Only the lunch's own stop ends with it. A longer one that a tower put on somebody meanwhile stays.
 			if (E->bSat && !S.bDead && Now >= S.FrozenUntil && S.StopUntil <= E->Until + 0.05) { S.StopUntil = Now; S.StopClip = ESurferClip::Hit; }
+			else if (E->bSat && !S.bDead) PutAway(S, *E, Now);
 		}
 		Eaters.Reset();
 	}
 
 private:
-	struct FEater { float Late = 0.f, Health = 0.f, Hurry = -100.f; bool bSat = false; double Until = 0; };
+	struct FEater { float Late = 0.f, Health = 0.f, Hurry = -100.f; bool bSat = false; double Until = 0; ESurferClip Was = ESurferClip::Hit; };
+	/** Whoever still stands for another reason, such as the wait at the tank after a breaking wave, goes back to that and doesn't chew on without a sandwich. */
+	static void PutAway(FSurfer& S, const FEater& E, double Now)
+	{
+		if (Now < S.StopUntil && (S.StopClip == SmallCrowd::Sit || S.StopClip == SmallCrowd::Chew || S.StopClip == SmallCrowd::ChewFast || S.StopClip == SmallCrowd::GetUp)) S.StopClip = E.Was;
+	}
 	TMap<int32, FEater> Eaters;
 	FVector Horn = FVector::ZeroVector;
 	float Yaw = 0.f, Age = 0.f, Long = 8.f;

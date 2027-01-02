@@ -6,6 +6,8 @@
 
 **Play** still goes straight to the maps of the main game. **More ways to play** on the title opens "Where to?": one postcard on a rope for each way to play, with its progress and a sign that goes there. Whatever waits to be continued says so on its postcard.
 
+**Going there,** the postcard grows over the whole screen and stays while the level loads, with the mode's name and one tip on it. Every trip there shows the next tip (`Hints` of its door in `MenuWayModes.cpp`).
+
 **Another way to play** registers a door with `FMenuWay::FMake` in its own file: a name, an order, a title, a line, a picture, what the sign says, its progress and what opens it. The page makes room for it. `data/modes.csv` says which modes are offered.
 
 ## How a page is laid out
@@ -54,4 +56,4 @@ The game itself paints these, and Chrome draws them again. A third word draws on
 
 ## Pictures
 
-The postcards are in `art/screens/ways`, the islands in `art/screens/islands` and the lands in `art/road-trip/lands`. `art/screens/work/tide-poster.py` draws Tower Defense's postcard in Blender. New pictures reach the game with `Import-Art.ps1`, once on every computer.
+The postcards are in `art/screens/ways`, the islands in `art/screens/islands` and the lands in `art/road-trip/lands`. `art/screens/ways/source/tide-poster.py` draws Tower Defense's postcard in Blender. New pictures reach the game with `Import-Art.ps1`, once on every computer.

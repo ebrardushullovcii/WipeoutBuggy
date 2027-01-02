@@ -1,5 +1,6 @@
 // Road Trip's screens and those of a normal round as web pages, to look at them side by side without Unreal: play tripscreens <repo> <out folder>, or harness/trip_screens.py for pictures.
 // The game paints, exactly as it does on the PC, and engine/SlateTape.cpp writes down what it paints.
+#include "Settle.h"
 #include "Stage.h"
 #include "TripBot.h"
 #include "Arsenal.h"
@@ -58,6 +59,13 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out, const std::
 	};
 	const auto Eyes = [](UWorld* W) { APlayerController* C = W->GetFirstPlayerController(); C->GetLocalPlayer()->ViewportClient = NewObject<UGameViewportClient>(W); return C; };
 	FStage::LoadMap("", TEXT("Blank")); FTripBook::Get().Pick("Car", "Buggy");
+	if (Only == "arrive")
+	{
+		// The loading screen: only the first level of a run can say that somebody plays.
+		FSettle::SmoothFor = FSettle::Most = 1000.f;
+		UWorld* A = FStage::Open(TEXT("-TripSeed=3 -Settle"), 3); ATripHud* Board = A->SpawnActor<ATripHud>(); Board->SetOwner(Eyes(A)); const TSharedRef<SWidget> Paper = TripScreen(Board);
+		bGarage = true; Save(*Paper, "arrive"); Save(*Paper, "arrive-small", "drive", { 1280, 800 }); return 0;
+	}
 	UWorld* W = FStage::Open(TEXT("-TripSeed=3"), 3); ARoadTrip* T = ARoadTrip::In(W); if (!T) return 1;
 	APlayerController* C = Eyes(W); FTripBot Bot; bool bPad = false;
 	ATripHud* Hud = W->SpawnActor<ATripHud>(); Hud->SetOwner(C); const TSharedRef<SWidget> Screen = TripScreen(Hud);

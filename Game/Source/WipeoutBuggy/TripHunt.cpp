@@ -363,7 +363,7 @@ void ARoadTrip::Hunt(float Dt)
 		Say(FString(TEXT("Boss down   /   ")) + Fixed);
 		BossFalls(Moment.Name, bWonTrip || BossCount > TripSettings::BossGoal ? FString(Fixed) : FString::Printf(TEXT("%s. That was boss %d of %d"), Fixed, BossCount, TripSettings::BossGoal));
 	}
-	const int32 Cards = FMath::CountBits(uint64(SeenZones));
+	const int32 Cards = FMath::CountBits64(uint64(SeenZones));
 	if (!bWonTrip && !TripVacation::HoldsTheKing() && Moment.HoldLeft <= 0.f && Time >= TripSettings::GoalSeconds && BossCount >= TripSettings::BossGoal &&
 		Cards >= FMath::Min(TripSettings::CardsGoal, Land->AllZones().Num()))
 	{

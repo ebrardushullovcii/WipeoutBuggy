@@ -78,7 +78,7 @@ namespace
 			int32 N = 0; T->Crowd()->Near(FVector2f(At.X, At.Y), 1200.f, [&N](const FSurfer&) { ++N; }); Close += N * D; if (!N) Quiet += D;
 			if (int(T->News.RoundSeconds) > int(Before)) Past.push_back(T->News.CarBy);
 			if (const FLandMix Mix = T->Land->MixAt(FVector2D(At)); Mix.Patch == Patch) Longest = FMath::Max(Longest, Stay += D); else { Patch = Mix.Patch; Stay = 0; }
-			if (int(T->News.RoundSeconds / 10) > int(Before / 10)) Lands += "BMRDSCAP"[FMath::Clamp(T->ZoneIndex, 0, 7)];
+			if (int(T->News.RoundSeconds / 10) > int(Before / 10)) Lands += "BMRDSCAPLHN"[FMath::Clamp(T->ZoneIndex, 0, 10)];
 			if (T->Health < Was) Lost += Was - T->Health; Was = T->Health;
 			if (T->Rank > 1 && FirstAt < 0) FirstAt = T->News.RoundSeconds; if (T->News.RoundSeconds < 60) First = T->Rank - 1;
 			for (const FTripBoss& B : T->Enemies().BossesHere()) if (const FSurfer* X = B.Id == T->BossId ? T->Crowd()->Find(B.Id) : nullptr) { const float Full = FMath::Max(X->MaxHealth, 1.f); char Line[200]; std::snprintf(Line, sizeof Line, "[\"%s\",%.0f,%d,%.2f,%.2f,%.2f,%.2f]", ToUtf8(*X->Info->Name.ToString()).c_str(), B.Fought, B.Rams, B.ByRam / Full, B.Dealt / Full, X->Health / Full, B.FitMost > 0.f ? Full / B.FitMost : 0.f); Fights[B.Id] = Line; }

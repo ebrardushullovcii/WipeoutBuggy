@@ -35,7 +35,7 @@ void FRaceRunUp::Push(const ARaceDirector& Race, float Dt)
 	for (const FRacer& X : Race.GetRacers())
 	{
 		if (X.Fall > 0.f || X.Down > 0.f || X.Spot.Cut >= 0 || X.State().GroundedWheels < 2 || X.State().bSpinning) continue;
-		const float Gas = X.Rival ? X.Rival->Input.Throttle : X.Car ? X.Car->GetInput().Throttle : 0.f;
+		const float Gas = X.Rival ? X.Rival->Input.Throttle : X.Car ? X.Car->AppliedInput().Throttle : 0.f;
 		if (Gas < 0.5f) continue;
 		for (int32 i = 0; i < Track->Lips.Num(); ++i)
 		{
