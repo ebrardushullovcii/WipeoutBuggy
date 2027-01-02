@@ -91,6 +91,7 @@ void FTideBoard::WheelHud(SMenuScreens& M, Sign::FPainter& P)
 	P.Text(TEXT("Boost"),{Mid-276,Low-33},EFont::Sign,30,Mustard);
 	P.Bar({Mid-150,Low-27},{424,28},T.Fuel,T.bBoost && T.Fuel > 0 ? Mustard : WaterLight,10);
 	// Everybody he has just run over in one go.
+	if (const int Hired = Game.Hired(); bWheel && Hired >= 0 && Game.Towers[Hired].Row > 2 && Game.Tune.Skittles > 0) P.Text(FString::Printf(TEXT("+%d%% harder"),FMath::RoundToInt(Game.Tune.Skittles*100*FMath::Clamp(Game.Towers[Hired].Row-2,0,4))),{Mid,212},EFont::ExtraBold,30,Cream,EAlign::Center,5);
 	if (Bowled > 1) P.Text(FString::Printf(TEXT("x%d"),Bowled),{Mid,250},EFont::Black,FMath::Min(70.f+Bowled*5,130.f),Mustard,EAlign::Center,8);
 	// The island from above: the way, the towers, who comes and where he is.
 	const FVector2f At(24,1080-250), Size(372,226);

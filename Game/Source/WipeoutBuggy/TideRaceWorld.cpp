@@ -3,6 +3,7 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "CarModels.h"
+#include "Components/CapsuleComponent.h"
 #include "FxField.h"
 #include "GameData.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -12,9 +13,11 @@
 #include "TideCrew.h"
 #include "TideIslands.h"
 #include "TideWorld.h"
+#include "TowerActor.h"
 #include "TuneMenu.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/OverlapResult.h"
+#include "EngineUtils.h"
 #include "UnrealClient.h"
 #include "ShaderCompiler.h"
 #include "Misc/App.h"
@@ -53,12 +56,16 @@ static FTunePageMaker TideRacePage(TEXT("Tower Defense: races"), 74, [](FTunePag
 	P.Number(TEXT("A race comes after this many waves, 0 is never"), TEXT("waves"), "TideRaces", 1, 0, 20, 0, [] { return double(FTideBoard::Settings.Races); }, [](double V) { FTideBoard::Settings.Races = int(V); }).Starts(Tide::Derby::Every);
 	P.Number(TEXT("How much time the medals give you"), TEXT("%"), "TideRaceTime", 5, 50, 300, 0, [] { return FTideBoard::Settings.Parole * 100.; }, [](double V) { FTideBoard::Settings.Parole = float(V * .01); }).Starts(100);
 	P.Switch(TEXT("The real car drives, with its own physics"), "TideRaceReal", [] { return ATideRace::bRealCar; }, [](bool b) { ATideRace::bRealCar = b; FTideBoard::RealCar = b ? &Real : nullptr; }).Starts(1);
+	P.Switch(TEXT("The car slides along the towers' stages"), "TideRaceFenders", [] { return ATideRace::bFenders; }, [](bool b) { ATideRace::bFenders = b; }).Starts(1);
 	P.Switch(TEXT("A robot drives the races"), "TideRaceRobot", [] { return FTideBoard::bRobot; }, [](bool b) { FTideBoard::bRobot = b; }).Starts(0);
 	P.Number(TEXT("How long the camera takes down to the car"), TEXT("s"), "TideRaceFly", .1, .1, 5, 1, [] { return double(ATideRace::FlySeconds); }, [](double V) { ATideRace::FlySeconds = float(V); }).Starts(1.5);
 	P.Number(TEXT("How long it stays after the last gate"), TEXT("s"), "TideRaceLinger", .1, 0, 6, 1, [] { return double(ATideRace::Lingers); }, [](double V) { ATideRace::Lingers = float(V); }).Starts(1.8);
 	P.Number(TEXT("How high the gates are"), TEXT("m"), "TideGateHigh", .5, 3, 20, 1, [] { return double(ATideRace::ArchHigh); }, [](double V) { ATideRace::ArchHigh = float(V); }).Starts(7.5);
 	P.Number(TEXT("How fat the gates are"), TEXT("%"), "TideGateFat", 5, 20, 300, 0, [] { return ATideRace::Thick / .62 * 100.; }, [](double V) { ATideRace::Thick = float(V * .0062); }).Starts(100);
 	P.Number(TEXT("How often rings for the driver come in a wave, 0 is never"), TEXT("%"), "TideCheers", 25, 0, 500, 0, [] { return FTideBoard::Settings.Rings * 100.; }, [](double V) { FTideBoard::Settings.Rings = float(V * .01); }).Starts(100);
+	P.Number(TEXT("At the wheel: each surfer in a row gets hit harder by"), TEXT("%"), "TideSkittles", 5, 0, 100, 0, [] { return FTideBoard::Settings.Skittles * 100.; }, [](double V) { FTideBoard::Settings.Skittles = float(V * .01); }).Starts(10);
+	P.Switch(TEXT("At the wheel: driving past a dazed tower wakes it"), "TideHonks", [] { return FTideBoard::Settings.bHonks; }, [](bool b) { FTideBoard::Settings.bHonks = b; }).Starts(1);
+	P.Action(TEXT("Put three towers to sleep now"), [] { if (FTideBoard* B = FTideBoard::Live; B && !B->bSetup) { int32 N = 3; for (Tide::Structure& T : B->Game.Towers) if (T.Star < 0 && T.Asleep <= 0 && N-- > 0) T.Asleep = 30; } });
 	P.Action(TEXT("Put a ring on the road now"), [] { if (FTideBoard* B = FTideBoard::Live; B && !B->bSetup && B->Game.State == Tide::Phase::Running) { B->Game.Hoop.Left = 0; B->Game.Hoop.Wait = 0; } });
 	P.Switch(TEXT("A light stands over the next gate"), "TideGateLight", [] { return ATideRace::bColumn; }, [](bool b) { ATideRace::bColumn = b; }).Starts(1);
 });
@@ -130,10 +137,52 @@ void ATideRace::Arrive(FTideBoard& B)
 		AddTickPrerequisiteActor(Buggy);
 	}
 	if (ATideWorld* W = ATideWorld::Get(GetWorld())) W->Sweep(B.Game.Race.Track.Line);
+	Fence(&B);
 	Buggy->AddBoost(1.f);
 	Buggy->PlaceAt(Ground(T.Pos, 60), Way(T.Heading));
 	After = 0.f;
 	ATideCrew::bHeroAway = true;
+}
+
+void ATideRace::Fence(const FTideBoard* B)
+{
+	int32 N = 0;
+	if (B && bFenders) for (const Tide::Structure& T : B->Game.Towers)
+	{
+		if (T.Star >= 0) continue;
+		if (!Fenders.IsValidIndex(N))
+		{
+			UCapsuleComponent* F = NewObject<UCapsuleComponent>(this);
+			F->SetMobility(EComponentMobility::Movable);
+			F->SetCollisionObjectType(ECC_WorldDynamic);
+			F->SetCollisionResponseToAllChannels(ECR_Ignore);
+			F->SetCollisionResponseToChannel(ECC_Vehicle, ECR_Block);
+			F->SetGenerateOverlapEvents(false);
+			F->SetCanEverAffectNavigation(false);
+			F->RegisterComponent();
+			Fenders.Add(F);
+		}
+		// As wide as what FTideMarks::Stage draws. Its round ends stay far above and below the car.
+		const float Wide = T.Merge >= 0 ? 660.f : T.bLegend ? 725.f : 555.f;
+		UCapsuleComponent* F = Fenders[N++];
+		F->SetCapsuleSize(Wide, Wide + 500.f);
+		F->SetWorldLocation(Ground(T.Pos, 100));
+		F->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	}
+	// Ramps and lanes of some towers reach out over the road, and a car at its real size gets caught under them. While it drives only the round walls count.
+	for (TActorIterator<ATowerActor> It(GetWorld()); It; ++It)
+	{
+#if !UE_BUILD_SHIPPING
+		if (B && Try.bOn)
+		{
+			double Far = 0.;
+			for (const UActorComponent* C : It->GetComponents()) if (const UStaticMeshComponent* M = Cast<UStaticMeshComponent>(C); M && M->IsCollisionEnabled()) { const FBox Box = M->Bounds.GetBox(); Far = FMath::Max(Far, FVector2D(FMath::Max(FMath::Abs(Box.Min.X - It->GetActorLocation().X), FMath::Abs(Box.Max.X - It->GetActorLocation().X)), FMath::Max(FMath::Abs(Box.Min.Y - It->GetActorLocation().Y), FMath::Abs(Box.Max.Y - It->GetActorLocation().Y))).GetMax()); }
+			if (Far > 0.) UE_LOG(LogTemp, Display, TEXT("Tide solid: %s reaches %.0f"), It->Info ? *It->Info->Name.ToString() : TEXT("-"), Far);
+		}
+#endif
+		It->SetActorEnableCollision(!N);
+	}
+	for (; N < Fenders.Num(); ++N) Fenders[N]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
 void ATideRace::PutBack(const FTideBoard& B)
@@ -160,6 +209,7 @@ void ATideRace::Leave(FTideBoard& B)
 	if (!B.bSetup && !B.bWheel) { Report(B); B.Game.GoHome(); }
 	Buggy->Destroy(); Buggy = nullptr;
 	if (ATideWorld* W = ATideWorld::Get(GetWorld())) W->Sweep({});
+	Fence(nullptr);
 	ATideCrew::bHeroAway = false;
 }
 

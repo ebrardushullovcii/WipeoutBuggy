@@ -98,6 +98,8 @@ namespace
 	bool bMerges = false;
 	/** In a normal round one pair can merge at most, so only that one is asked for, as soon as both are finished. */
 	bool bOneMerge = false;
+	/** What Ahead has asked for already. */
+	TSet<FString> ToldAhead;
 	double NextSharp = 0.0;
 	double NextMergeLook = 0.0;
 	/** The same for the big cards at the end of a round. */
@@ -334,7 +336,7 @@ namespace
 		Feed();
 		if (!bMerges && (For->IsEndless() || FMerged::bAnyRound)) AskMerges(*For);
 		else if (!bMerges && !bOneMerge && MergedTowers::IsLucky(*For)) AskOneMerge(*For);
-		SharpenMerges(*For);
+		if (!For->bStage) SharpenMerges(*For);
 		if (!bCards && For->IsOver())
 		{
 			bCards = true;
@@ -418,6 +420,8 @@ bool FRoundArt::IsForOtherCar(const FString& Name, FName Car)
 bool FRoundArt::Comes(const ARoundGame& Round, const FPropArt& Art, FName Piece)
 {
 	const FString Name = Piece.ToString();
+	// Nobody shoots on tower defense's islands.
+	if (Round.bStage && Round.Arms() && &Round.Arms()->Art() == &Art) return false;
 	// The surfers and the weapons read the same list, and each of them needs only its own part of it.
 	if (Art.Has("Shark") && Art.Has("Melon"))
 	{
@@ -506,9 +510,36 @@ void FRoundArt::FetchCrowd(FName Map)
 	}
 }
 
+void FRoundArt::Stage(ARoundGame& Round, const TArray<FString>& Things)
+{
+	if (RoundPreload::How != RoundPreload::EHow::Round) return;
+	if (!Ticking.IsValid()) Ticking = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&Tick));
+	Last.Append(MoveTemp(Mine)); Mine.Reset(); Told = 0; Pools.Reset(); Sooner.Reset(); Later.Reset();
+	// It says by itself which towers can merge, and its screens bring their own pictures.
+	bMerges = bCards = true; ToldAhead.Reset();
+	For = &Round; Began = FPlatformTime::Seconds(); LastCount = 0;
+	if (RoundWorld.Get() != Round.GetWorld()) { Sign::LetGo(); RoundWorld = Round.GetWorld(); }
+	FMergedArt::ReadModels();
+	FList List;
+	for (const FString& T : Things) List.Add(T);
+	for (const FString& Paint : FTowerFade::Paints()) List.Add(Paint + TEXT(".") + FPackageName::GetShortName(Paint));
+	for (const TCHAR* M : { TEXT("MI_GhostYes"), TEXT("MI_GhostNo"), TEXT("PM_Wood"), TEXT("M_Puff"), TEXT("M_Atlas"), TEXT("M_Haze"), TEXT("M_Mist"), TEXT("M_Disc"), TEXT("M_Drop") }) List.Add(TEXT("Art/Materials"), M);
+	for (const FString& Name : RoundPreload::NamesIn(TEXT("Effects"))) List.Add(TEXT("Art/Effects"), Name);
+	Ask(List, FStreamableManager::DefaultAsyncLoadPriority + 1);
+	PrewarmCrowd("Coast"); // the clothes they wear on every island
+}
+
+void FRoundArt::Ahead(const ARoundGame& Round, const TArray<FString>& Things)
+{
+	if (RoundPreload::How != RoundPreload::EHow::Round || For.Get() != &Round) return;
+	FList List;
+	for (const FString& T : Things) { bool bKnown = false; ToldAhead.Add(T, &bKnown); if (!bKnown) List.Add(T); }
+	Ask(List, FStreamableManager::DefaultAsyncLoadPriority + 1);
+}
+
 void FRoundArt::Merging(const ARoundGame& Round, FName Merged)
 {
-	if (bMerges || For.Get() != &Round) return;
+	if ((bMerges && !Round.bStage) || For.Get() != &Round) return;
 	TArray<FString> Parts;
 	FMergedArt::ArtOf({ Merged }, Parts);
 	FList List;

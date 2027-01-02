@@ -8,6 +8,7 @@
 class ABuggyPawn;
 class ACameraActor;
 class ATideCrew;
+class UCapsuleComponent;
 struct FTideBoard;
 
 /**
@@ -35,13 +36,15 @@ public:
 
 	// For F1
 	static inline float FlySeconds = 1.5f, Lingers = 1.8f, ArchHigh = 7.5f, Thick = .62f;
-	static inline bool bRealCar = true, bColumn = true;
+	static inline bool bRealCar = true, bColumn = true, bFenders = true;
 
 private:
 	void Arrive(FTideBoard& B);
 	void Leave(FTideBoard& B);
 	void PutBack(const FTideBoard& B);
 	void Report(FTideBoard& B);
+	/** A round wall as wide as the stage of every tower, only for the car and only for as long as it drives. It slides along them as along every wall of the main game. */
+	void Fence(const FTideBoard* B);
 	void Gates(const FTideBoard& B);
 	FVector Ground(Tide::Point At, double Up = 0) const;
 #if !UE_BUILD_SHIPPING
@@ -49,6 +52,7 @@ private:
 	struct FTest { bool bOn = false; int32 Island = 0, Last = 0, Course = 0, Wait = 0, Shot = 0; float Time = 0.f, NextShot = 0.f; FString Tag; } Try;
 #endif
 	UPROPERTY() TObjectPtr<ABuggyPawn> Buggy;
+	UPROPERTY() TArray<TObjectPtr<UCapsuleComponent>> Fenders;
 	/** 0 is above the island and 1 behind the car. */
 	float Near = 0.f, After = 0.f, Clock = 0.f;
 	FVector Focus = FVector::ZeroVector;

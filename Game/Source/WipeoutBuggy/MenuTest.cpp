@@ -97,6 +97,7 @@ void AMenuTest::Fill()
 	const auto Keys = [this](TArray<FKey> K) { return TFunction<void()>([this, K] { for (const FKey& One : K) Press(One); }); };
 	if (Name == TEXT("departure") || Name == TEXT("departurefilm") || Name == TEXT("departurecopy") || Name == TEXT("garagepairs")) { FillDeparture(); return; }
 	if (Name == TEXT("tideshow")) { FillTideShow(); return; }
+	if (Name == TEXT("tidepace")) { FillTidePace(); return; }
 	if (Name.StartsWith(TEXT("tide"))) { FillTide(); return; }
 	if (Name == TEXT("controlcheck") || Name == TEXT("control137")) { FillControlCheck(); return; }
 	if (Name == TEXT("buttons") || Name == TEXT("buttonsload")) { FillButtons(); return; }

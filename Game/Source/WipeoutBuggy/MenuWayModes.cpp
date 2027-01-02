@@ -31,9 +31,9 @@ namespace MenuWayModes
 	static FMenuWay::FMake Trip({ "RoadTrip", 10, FString(), FString(), TEXT("way-trip"), TEXT("Hit the road"), [] { return There("RoadTrip"); }, [] { return Driven(); }, [] { return TripWaits(); },
 		[](SMenuScreens& M) { return FGameModes::Start(M.World(), "RoadTrip"); },
 		{ TEXT("Your weapons fire by themselves. You only have to drive."), TEXT("After every boss two exits open, and the signs say what waits there."), TEXT("Cards that belong together wake up something more at two, four and six."),
-			TEXT("A trip you leave waits for you, so take a break whenever you like."), TEXT("Every ram shortens a boss fight. Get some speed first.") } });
+			TEXT("A trip you leave waits for you, so take a break whenever you like."), TEXT("Every ram shortens a boss fight. Get some speed first.") }, 3 });
 	static FMenuWay::FMake Tide({ "TowerDefense", 20, FString(), FString(), TEXT("way-tide"), TEXT("To the islands"), [] { return There("TowerDefense"); }, [] { return StarsOnIslands(); }, [] { const FTideBoard Board; return Board.Waiting(); },
 		[](SMenuScreens& M) { return FGameModes::Start(M.World(), "TowerDefense"); },
 		{ TEXT("Your driver goes wherever you click, straight through whoever is in the way."), TEXT("A crate falls in every wave after the first. Click it before it hops away."), TEXT("Every island does something by itself. A sign tells you a wave ahead."),
-			TEXT("After every fifth wave you pick one of three prizes, and it stays."), TEXT("A garden gnome hides on one of the islands. Click him and he's yours.") } });
+			TEXT("After every fifth wave you pick one of three prizes, and it stays."), TEXT("A garden gnome hides on one of the islands. Click him and he's yours.") }, 2 });
 }

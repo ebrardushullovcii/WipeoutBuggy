@@ -9,15 +9,19 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "Components/StaticMeshComponent.h"
+#include "FrameCost.h"
 #include "FxField.h"
 #include "FxStrips.h"
 #include "PuffField.h"
 #include "StripFx.h"
 #include "GlareAct.h"
 #include "Materials/MaterialInterface.h"
+#include "MergedArt.h"
 #include "MergedTowers.h"
 #include "RoundController.h"
+#include "RoundArt.h"
 #include "RoundGame.h"
+#include "RoundPreload.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "ShownCar.h"
@@ -28,6 +32,7 @@
 #include "TowerAct.h"
 #include "TowerActor.h"
 #include "TowerArt.h"
+#include "TowerSkin.h"
 #include "TunePanel.h"
 #include "ViewCull.h"
 
@@ -68,6 +73,23 @@ ATideCrew::ATideCrew()
 	Floor->SetHiddenInGame(true);
 }
 
+void ATideCrew::ArtOf(TArray<FString>& Things)
+{
+	for (const TCHAR* Kind : TideTowerNames) ATowerActor::ArtOf(Kind, Things);
+	// Joined towers come step by step, see AskNext.
+	Things.RemoveAll([](const FString& T) { return T.Contains(TEXT("/TowerSkins/")); });
+	const auto Folder = [&Things](const FString& Where) { for (const FString& Name : RoundPreload::NamesIn(*Where)) Things.Add(FString::Printf(TEXT("/Game/Art/%s/%s.%s"), *Where, *Name, *Name)); };
+	for (const TCHAR* Car : TideHeroCars) { FString Where(FCarModel::Of(Car).Folder); Where.RemoveFromStart(TEXT("/Game/Art/")); Where.RemoveFromEnd(TEXT("/")); Folder(Where); }
+	Folder(TEXT("Driver"));
+	Folder(TEXT("Tank"));
+	for (const FString& Name : RoundPreload::NamesIn(TEXT("Crowd"))) if (Name.StartsWith(TEXT("Pop_")) || Name.StartsWith(TEXT("Worn_"))) Things.Add(FString::Printf(TEXT("/Game/Art/Crowd/%s.%s"), *Name, *Name));
+	for (const TCHAR* Prop : { TEXT("Slap_Star"), TEXT("IceBlock") }) Things.Add(FString::Printf(TEXT("/Game/Art/Props/%s.%s"), Prop, Prop));
+	for (const TCHAR* Item : { TEXT("XP_Small"), TEXT("XP_Large"), TEXT("Wave_L"), TEXT("Wave_R"), TEXT("Snowman") }) Things.Add(FString::Printf(TEXT("/Game/Art/Items/%s.%s"), Item, Item));
+	for (const TCHAR* Who : TideHeroNames) for (const TCHAR* Part : { TEXT("Driver"), TEXT("Drive") }) Things.Add(FString::Printf(TEXT("/Game/Art/Drivers/%s/%s.%s"), Who, Part, Part));
+	for (const TCHAR* Paint : { TEXT("M_TideMarks"), TEXT("M_TowerSkin") }) Things.Add(FString::Printf(TEXT("/Game/Art/Materials/%s.%s"), Paint, Paint));
+	for (const TCHAR* Paint : { TEXT("M_TideMerged"), TEXT("M_TideMergedGlass"), TEXT("M_TideMergedOne"), TEXT("M_TideMergedOneFar") }) Things.Add(FString::Printf(TEXT("/Game/Art/Materials/%s.%s"), Paint, Paint));
+}
+
 void ATideCrew::Setup(const Tide::Match* InMatch, float InUnit, FPlace InPlace)
 {
 	Clear();
@@ -82,8 +104,8 @@ void ATideCrew::Setup(const Tide::Match* InMatch, float InUnit, FPlace InPlace)
 	AFxStrips::Reach = 150000.f;
 	FViewCull::MaxGlobalPuffs = FMath::Max(WasPuffs, 900);
 	FTowerArt::bThrottleFar = FTowerArt::bCullSmall = false;
-	// Joined towers share one paint. Here each kind wears its own color, and that takes the parts.
-	FTowerSkin::bEnabled = false;
+	// Joined towers share one paint, so they stay joined only if that paint can take each kind's own color.
+	FTowerSkin::bEnabled = bWasSkins && FTideMarks::DyesSkins();
 	Marks.Setup(this);
 
 	FGameData::Reload();
@@ -243,8 +265,28 @@ void ATideCrew::Fell(ATowerActor* T)
 	T->Destroy();
 }
 
+/** What this tower can become next: a step higher on either side, or merged with another one once both lack at most one step for it. All of that for every tower would take a gigabyte. */
+void ATideCrew::AskNext(const Tide::Structure& S)
+{
+	TArray<FString> Next;
+	for (const FString& Skin : FTowerSkin::MeshesOf(TideTowerNames[S.Type])) // they end with their two steps, and there are only a few
+		if (const int32 L = Skin.Len(); L > 2 && FMath::Abs(Skin[L - 2] - '0' - S.A) + FMath::Abs(Skin[L - 1] - '0' - S.B) <= 2) Next.Add(Skin);
+	const auto Close = [](const Tide::Structure& T) { return T.Star < 0 && T.Merge < 0 && FMath::Max(T.A, T.B) >= Tide::MergeNeeds - 1; };
+	TArray<FName> Merged;
+	if (Close(S)) for (const Tide::Recipe& R : Tide::Recipes)
+	{
+		if (R.A != S.Type && R.B != S.Type) continue;
+		const int32 Mate = R.A == S.Type ? R.B : R.A;
+		for (const Tide::Structure& O : Match->Towers)
+			if (O.Id != S.Id && O.Type == Mate && Close(O)) { if (const TOptional<FMergeInfo> M = MergedTowers::Of(TideTowerNames[R.A], TideTowerNames[R.B])) Merged.AddUnique(M->Name); break; }
+	}
+	if (Merged.Num()) FMergedArt::ArtOf(Merged, Next);
+	FRoundArt::Ahead(*Round, Next);
+}
+
 void ATideCrew::SetTowers()
 {
+	const FFrameCost::FScope Cost(FFrameCost::Towers);
 	TSet<unsigned> Here;
 	// Whoever was merged and no longer is has been undone: that one starts afresh as well.
 	for (const Tide::Structure& S : Match->Towers) if (const FTowerShown* Was = Towers.Find(S.Id); !Was || Was->Merge < 0 || S.Merge >= 0) Here.Add(S.Id);
@@ -288,11 +330,13 @@ void ATideCrew::SetTowers()
 			Round->Effects->Foam(Where + FVector(0, 0, 60), 1.4f);
 			Shown.Pop = .6f;
 			Shown.Actor = T; Shown.Name = Name; Shown.A = S.A; Shown.B = S.B;
+			AskNext(S);
 		}
 		else if (S.A != Shown.A || S.B != Shown.B)
 		{
 			Shown.A = S.A; Shown.B = S.B; Shown.Pop = 1.f;
 			Grow(*T, Name, S.A, S.B);
+			AskNext(S);
 			// The higher the step, the bigger the party.
 			const int32 Step = FMath::Max(S.A, S.B);
 			const FLinearColor Own = FTideMarks::Of(S);
@@ -451,6 +495,7 @@ bool ATideCrew::Car(FVector& Out, float& Yaw, float& Speed) const
 
 void ATideCrew::Fight(float Dt)
 {
+	const FFrameCost::FScope Cost(FFrameCost::Weapons);
 	ACrowd& Crowd = *Round->Surfers;
 	for (const Tide::Structure& S : Match->Towers)
 	{
@@ -510,6 +555,7 @@ void ATideCrew::Fight(float Dt)
 
 void ATideCrew::SetRiders(float Dt)
 {
+	const FFrameCost::FScope Cost(FFrameCost::Walk);
 	ACrowd& Crowd = *Round->Surfers;
 	++Turn;
 	const double Now = Crowd.Now;
@@ -692,6 +738,7 @@ void ATideCrew::Wipe(FRiderShown& R, unsigned Id)
 
 void ATideCrew::Fall(float Dt)
 {
+	const FFrameCost::FScope Cost(FFrameCost::Walk);
 	ACrowd& Crowd = *Round->Surfers;
 	for (FSurfer& S : Crowd.Surfers) if (S.bDead) { S.Was = S.Pos; S.WasYaw = S.Yaw; S.MoodTime += Dt; S.Flash = FMath::Max(S.Flash - Dt * 5.f, 0.f); Crowd.MoveFlying(S, Dt); }
 	for (int32 i = Crowd.Surfers.Num() - 1; i >= 0; --i)
@@ -774,6 +821,7 @@ void ATideCrew::End(bool bWon)
 
 void ATideCrew::ShowCues(float Dt)
 {
+	const FFrameCost::FScope Cost(FFrameCost::Effects);
 	if (Dt <= 0.f) return;
 	for (int32 i = Laters.Num() - 1; i >= 0; --i) if ((Laters[i].Wait -= Dt) <= 0.f) { const TFunction<void()> Do = MoveTemp(Laters[i].Do); Laters.RemoveAt(i); Do(); }
 	Rumble = FMath::Max(Rumble - Dt * 1.6f, 0.f);
@@ -1175,6 +1223,7 @@ void ATideCrew::Ghost(int32 Tool, Tide::Point Where, bool bGood)
 /** The stage under every tower, with what its upgrades have earned it. */
 void ATideCrew::DrawStages(float Dt)
 {
+	const FFrameCost::FScope Cost(FFrameCost::TowerParts);
 	Marks.bFromTheCar = Down > .5f;
 	Marks.bLegendHeads = bLegendShow;
 	Marks.Begin();
@@ -1477,6 +1526,7 @@ void ATideCrew::DrawCrates()
 
 void ATideCrew::Draw(float Dt)
 {
+	const FFrameCost::FScope Cost(FFrameCost::DrawWeapons);
 	FTowerView View;
 	View.Frame = GFrameCounter;
 	const FViewCull& Live = FViewCull::Current(GetWorld());

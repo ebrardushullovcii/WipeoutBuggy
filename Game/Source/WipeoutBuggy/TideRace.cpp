@@ -127,11 +127,11 @@ namespace Tide
 		if (Which != Race.Which) { Race.Ghost.clear(); Race.Quickest = 0; }
 		Race.Which = Which; Race.Track = All[size_t(Which)];
 		// Round the towers that stand there today. On grass they make the bends. The real car is a third as wide as the one on the board.
-		const float Gap = Car ? 52.f : DriveWide+21;
+		const float Gap = Car ? 57.f : DriveWide+21;
 		const Terrain& Ground = TerrainOn(Map);
 		std::vector<char> Shut(size_t(Terrain::W*Terrain::H),0);
 		bool bAny = false;
-		for (const auto& T : Towers) if (T.Star < 0) for (int I = 0; I < Terrain::W*Terrain::H; ++I) if (Distance(Terrain::Mid(I),T.Pos) < Gap) { Shut[size_t(I)] = 1; bAny = true; }
+		for (const auto& T : Towers) if (T.Star < 0) for (int I = 0; I < Terrain::W*Terrain::H; ++I) if (Distance(Terrain::Mid(I),T.Pos) < Gap + (!Car ? 0 : T.bLegend ? 14 : T.Merge >= 0 ? 8 : 0)) { Shut[size_t(I)] = 1; bAny = true; }
 		Course& C = Race.Track;
 		if (bAny)
 		{

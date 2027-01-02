@@ -155,6 +155,9 @@ namespace Tide
 		/** The player is at the wheel: gas and brake, left and right from -1 to 1, and the boost with what is left of it. Course is where the car slides to while its nose already points elsewhere. */
 		bool bWheel = false, bBoost = false;
 		float Gas = 0, Turn = 0, Fuel = 1, Course = 3.14159f, Bump = 0;
+		/** How many surfers the player has just run over one after the other, and until when the next one still counts. */
+		int Row = 0;
+		float RowFor = 0;
 		float Again = 0; // Counts down to the second ability, like Ready to the first.
 		/** Hero talent choices at levels 3, 6 and 9 (-1 unchosen, 0 or 1), plus per-talent timer. */
 		int Talent[3] = { -1, -1, -1 };
@@ -254,7 +257,7 @@ namespace Tide
 	constexpr float DriveFast = 420, WheelFast = 330, WheelBoost = 540, DriveWide = 50, DriveHurts = 90;
 	struct Effect { Cue What; Point From, To; int Type; float Life, Total; float Size = 0; /* the board has played it */ bool bHeard = false; };
 	/** Through is how much of a hit gets through a swim ring, Slips the share of the road after which it's gone. */
-	struct Rules { float Boldness = 1, Speed = 1, Damage = 1, Income = 1, Health = 1, Through = .25f, Slips = .3f, Squares = 1, Ram = 1, Parcels = 1; bool Invincible = false; unsigned Gifts = 0; /* what the workshop has done, see TideCareer.h */ unsigned long long Shop = 0; /* the island's own event: 0 never, 1 as it is meant, 2 in every wave */ int Events = 1; /* a race after every so many waves, or 0 for none, and how much longer the medals take */ int Races = Derby::Every; float Parole = 1; /* how often a ring for the driver comes, and 0 is never */ float Rings = 1; /* how tough the boss of the week is, and how much he drinks */ float Giant = 1, Thirst = 1; };
+	struct Rules { float Boldness = 1, Speed = 1, Damage = 1, Income = 1, Health = 1, Through = .25f, Slips = .3f, Squares = 1, Ram = 1, Parcels = 1; bool Invincible = false; unsigned Gifts = 0; /* what the workshop has done, see TideCareer.h */ unsigned long long Shop = 0; /* the island's own event: 0 never, 1 as it is meant, 2 in every wave */ int Events = 1; /* a race after every so many waves, or 0 for none, and how much longer the medals take */ int Races = Derby::Every; float Parole = 1; /* how often a ring for the driver comes, and 0 is never */ float Rings = 1; /* how much harder the car hits with every surfer it runs over in a row, and whether driving past a dazed tower wakes it */ float Skittles = .1f; bool bHonks = true; /* how tough the boss of the week is, and how much he drinks */ float Giant = 1, Thirst = 1; };
 	/** What happened in this game so far, for the jobs and the last page. */
 	struct Ledger { int Leaked = 0, Most = 0, Seas = 0, Tallest = 0, Rammed = 0, Toppled = 0, Crates = 0, Merged = 0, Richest = 0, Bosses = 0; unsigned Used = 0; float Clock = 0; };
 	/** Gnorman the garden gnome sits there and does nothing at all, until a boss walks past. Then he throws them back into the sea. He hides on one island, and belongs to whoever finds him. */

@@ -1015,6 +1015,7 @@ namespace
 		int Choose()
 		{
 			if (Same >= 0) return Same;
+			if (Game.Banned) for (int I = 0; I < 200; ++I) if (const int Type = int(Dice()%Kinds); Game.Allows(Type) && (Type != Bank || Game.Wave < 9)) return Type;
 			const int Count = int(Game.Towers.size());
 			// Water and lightning first: they hit everything. A lighthouse soon, for whoever hides.
 			const int First[] = { Cannon, Zap, Ice, Light };
@@ -1232,6 +1233,7 @@ namespace
 		{
 			static const bool bNoTalents = std::getenv("TIDE_NO_TALENTS") != nullptr;
 			if (bNoTalents) return;
+			if (Do.Tier <= -10) { Game.PickTalent(-10-Do.Tier, Do.Gift); return; }
 			for (int Tier = Game.TalentWaiting(); Tier >= 0; Tier = Game.TalentWaiting())
 				if (Do.Tier == -2 || !Game.PickTalent(Tier, Do.Tier == Tier ? Do.Gift : ChooseTalent(Tier))) break;
 		}
@@ -1529,6 +1531,8 @@ int main(int argc, char** argv)
 		{
 			D = {}; D.Star = K; D.Tier = -2; All.emplace_back(std::string(Cast[K].Name) + ", no talents", D);
 			for (int I = 0; I < TalentTiers*TalentChoices; ++I) { D.Tier = I/TalentChoices; D.Gift = I%TalentChoices; All.emplace_back(std::string(Cast[K].Name) + " " + std::to_string(TalentLevels[D.Tier]) + " " + Talents[K][D.Tier][D.Gift].Name, D); }
+			// Each talent alone, with none at the other levels: says which one makes a hero too strong.
+			if (Has("alone")) for (int I = 0; I < TalentTiers*TalentChoices; ++I) { D.Tier = -10-I/TalentChoices; D.Gift = I%TalentChoices; All.emplace_back(std::string(Cast[K].Name) + " only " + Talents[K][I/TalentChoices][D.Gift].Name, D); }
 		}
 		if (Has("gnome")) { D = {}; D.bGnome = true; All.emplace_back("Gnorman", D); }
 		// Any words after that take only what has one of them in its name, next to the plain game.

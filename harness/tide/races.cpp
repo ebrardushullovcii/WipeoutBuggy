@@ -118,6 +118,35 @@ int main()
 		Want(Lit > 0 && Hit > 0 && bHurry,"a ring makes the towers hurry");
 		Match H; Ready(H,0); H.Send(); H.Tune.Rings = 0; H.Hoop.Left = 5; H.Advance(Step); Want(!H.Hoop.Lit(),"no rings when they're switched off");
 	}
+	{
+		// At the wheel: roaring past a dazed tower wakes it, and every surfer in a row gets hit harder than the one before. A click alone does neither.
+		for (const bool bWheel : { true, false })
+		{
+			Match G; Ready(G,0); Crowd(G,5); G.Tune.Invincible = true; G.Tune.Rings = 0; G.Send(); G.Advance(Step);
+			Structure& Car = G.Towers[size_t(G.Hired())];
+			Structure* Dazed = nullptr;
+			for (auto& T : G.Towers) if (T.Star < 0) for (int A = 0; A < 16 && !Dazed; ++A) { const Point P = T.Pos + Point{ std::cos(A*.3927f),std::sin(A*.3927f) }*(DriveWide+45); if (G.Rolls(P)) { Dazed = &T; Car.Pos = Car.Goto = P; } }
+			if (!Dazed) { Want(false,"a tower the car can drive past"); continue; }
+			Dazed->Asleep = 20; Car.bWheel = bWheel; Car.Pace = 200; Car.bDrives = false;
+			G.Advance(Step);
+			Want((Dazed->Asleep <= 0) == bWheel,bWheel ? "driving past a dazed tower wakes it" : "clicking past a dazed tower lets it sleep");
+		}
+		Match G; Ready(G,0); G.Tune.Invincible = true; G.Tune.Rings = 0; G.Send();
+		for (int I = 0; I < 60*60 && (G.Pack.empty() || G.Pack[0].Along < 200); ++I) G.Advance(Step);
+		double Harm[5] = {};
+		for (int N = 0; N < 5 && !G.Pack.empty(); ++N)
+		{
+			// Again and again the same one in the same place, so that nothing else makes a difference.
+			Structure& Car = G.Towers[size_t(G.Hired())];
+			G.Pack.resize(1); Unit& U = G.Pack[0];
+			U.Hit = U.Held = U.Slow = U.Weak = 0; U.Health = 10000; U.Armour = 0; U.Along = 200; U.Pos = G.Roads[size_t(U.Way)].At(200);
+			Car.Pos = Car.Goto = U.Pos; Car.bWheel = true; Car.Pace = 200; Car.Fuel = 1; Car.Asleep = 0;
+			G.Advance(Step);
+			Harm[N] = 10000-double(G.Pack[0].Health);
+		}
+		if (!(Harm[4] > Harm[0]*1.15)) std::printf("%.0f %.0f %.0f %.0f %.0f\n",Harm[0],Harm[1],Harm[2],Harm[3],Harm[4]);
+		Want(Harm[0] > 0 && Harm[4] > Harm[0]*1.15,"the fifth surfer in a row gets hit harder than the first");
+	}
 	std::printf(Failed ? "%d FAILED\n" : "All right\n",Failed);
 	return Failed != 0;
 }

@@ -10,11 +10,13 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "TowerActor.h"
+#include "FrameCost.h"
 #include "GameSettings.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
 #include "Materials/MaterialInterface.h"
 #include "PadRumble.h"
+#include "RoundArt.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "SignKit.h"
@@ -322,6 +324,7 @@ double ATideWorld::Height(Tide::Point At) const
 void ATideWorld::Tick(float Dt)
 {
 	Super::Tick(Dt);
+	const FFrameCost::FScope Cost(FFrameCost::Rest);
 	FTideBoard* B = FTideBoard::Live;
 	if (!B) return;
 	const int32 Which = B->bSetup ? B->Island : B->Game.Map;
@@ -337,7 +340,13 @@ void ATideWorld::Tick(float Dt)
 	Pass(*B, Dt, false);
 	Shine(false);
 #if TIDE_CREW
-	if (!Crew) if (const ARoundController* C = FTideSight::Hand(*this); C && C->GetRound()) Crew = GetWorld()->SpawnActor<ATideCrew>();
+	if (!Crew) if (const ARoundController* C = FTideSight::Hand(*this); C && C->GetRound())
+	{
+		Crew = GetWorld()->SpawnActor<ATideCrew>();
+		TArray<FString> Things;
+		ATideCrew::ArtOf(Things);
+		FRoundArt::Stage(*C->GetRound(), Things);
+	}
 	if (ATideCrew* C = Cast<ATideCrew>(Crew))
 	{
 		if (B->bSetup)
@@ -392,7 +401,8 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 		Framed = Want; FramedTall = Tall; bPicked = bPicking; FramedFor = Shown;
 		// The room between the bar at the top and the towers at the bottom, or the islands' names, as parts of half a screen.
 		// On a screen narrower than 16:9 the panels keep to the upper 1080, and more sea shows below them.
-		const float X0 = (Wide - 1920) * .5f + 20, X1 = X0 + 1880, Y0 = 108, Y1 = bPicking ? 640 : 950;
+		// While choosing, the island stands between the signs on the left and the ones on the right, so that none of its road is behind them.
+		const float X0 = bPicking ? 410 : (Wide - 1920) * .5f + 20, X1 = bPicking ? FMath::Max(Wide - 620, X0 + 500) : X0 + 1880, Y0 = 108, Y1 = bPicking ? 740 : 950;
 		const FVector2D Low(X0 / Wide * 2 - 1, 1 - Y1 / Tall * 2), High(X1 / Wide * 2 - 1, 1 - Y0 / Tall * 2);
 		const double V = FMath::Tan(FMath::DegreesToRadians(Fov * .5)) * Tall / 1080, H = V * Wide / Tall;
 		const FRotator Turn(-Pitch, 0, 0);
@@ -421,6 +431,14 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 			const double Full = FMath::Max((Max.X - Min.X) / (High.X - Low.X), (Max.Y - Min.Y) / (High.Y - Low.Y));
 			At += Ahead * Deep * (1 - Full / Near) * .8;
 		}
+		// The tank is what everybody looks at, so it never stands behind the buttons at the bottom right.
+		if (const FTideBoard* Its = FTideBoard::Live; Its && !bPicking)
+		{
+			const Tide::Point End = Its->Game.Road.Nodes.back();
+			const FVector D = Tide::Place(End, Height(End)) - At;
+			const double Far = D | Ahead, PixelX = ((D | Right) / Far / H + 1) * .5 * Wide, PixelY = (1 - (D | Up) / Far / V) * .5 * Tall;
+			if (PixelY > 700) At += Right * FMath::Clamp(PixelX + 130 - (X1 - 310), 0., 220.) / Wide * 2 * H * Far;
+		}
 		Stand = At;
 		if (bFirst) Eye->SetActorLocation(Stand);
 		Eye->SetActorRotation(Turn);
@@ -446,6 +464,12 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 			Seen = FMath::Lerp(Steady, Him - FRotator(-Pitch, 0, 0).Vector() * FVector::Dist(Steady, Him) * .3, double(Share));
 		}
 	FVector Off = FVector::ZeroVector;
+	Drifts = FMath::FInterpTo(Drifts, bPicking && !FGameSettings::Live.bCalm ? 1.f : 0.f, Dt, 1.5f);
+	if (Drifts > .001f)
+	{
+		const double T = FMath::Fmod(GetWorld()->GetTimeSeconds(), 3600.);
+		Off = (Eye->GetActorRightVector() * FMath::Sin(T * .23) + Eye->GetActorUpVector() * (.4 * FMath::Sin(T * .17 + 1.))) * (Drift * 100. * Drifts);
+	}
 #if TIDE_CREW
 	// Big things shake the ground: a boss who comes or falls, and the strongest abilities.
 	const ATideCrew* Hands = Cast<ATideCrew>(Crew);
@@ -600,6 +624,7 @@ static FTunePageMaker TideWorldPage(TEXT("Tower Defense: view"), 73, [](FTunePag
 	P.Number(TEXT("How steeply the camera looks down"), TEXT("degrees"), "TidePitch", 1, 30, 85, 0, [] { return double(ATideWorld::Pitch); }, [](double V) { ATideWorld::Pitch = float(V); }).Starts(40);
 	P.Number(TEXT("How wide the camera sees"), TEXT("degrees"), "TideFov", 1, 8, 70, 0, [] { return double(ATideWorld::Fov); }, [](double V) { ATideWorld::Fov = float(V); }).Starts(36);
 	P.Number(TEXT("How near the island is"), TEXT("%"), "TideNear", 5, 40, 250, 0, [] { return ATideWorld::Near * 100.; }, [](double V) { ATideWorld::Near = float(V * .01); }).Starts(100);
+	P.Number(TEXT("How far the camera drifts while you choose an island"), TEXT("m"), "TideDrift", 1, 0, 40, 0, [] { return double(ATideWorld::Drift); }, [](double V) { ATideWorld::Drift = float(V); }).Starts(9);
 	P.Number(TEXT("How high the sun stands, 0 is the map's own"), TEXT("degrees"), "TideSunHigh", 2, 0, 85, 0, [] { return double(ATideWorld::SunHigh); }, [](double V) { ATideWorld::SunHigh = float(V); }).Starts(30);
 	P.Number(TEXT("How late it gets by the last wave"), TEXT("%"), "TideDayPart", 10, 0, 100, 0, [] { return ATideWorld::DayPart * 100.; }, [](double V) { ATideWorld::DayPart = float(V * .01); }).Starts(100);
 	P.Number(TEXT("Turn the sun"), TEXT("degrees"), "TideSunTurn", 10, -180, 180, 0, [] { return double(ATideWorld::SunTurn); }, [](double V) { ATideWorld::SunTurn = float(V); }).Starts(0);

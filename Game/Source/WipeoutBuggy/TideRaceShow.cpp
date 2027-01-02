@@ -24,6 +24,8 @@ namespace TideRaceShowLocal
 		P.Circle(C,R,Metals[Which],FMath::Max(2.f,R*.12f),Ink);
 		P.Star(C,R*.62f,Which ? Cream.CopyWithNewOpacity(.9f) : Hex(0x33465A));
 	}
+	/** What there is to win, as short as it gets. */
+	const TCHAR* const SpoilShort[] = { TEXT("Backwash"), TEXT("XP"), TEXT("zap gates"), TEXT("faster towers"), TEXT("endless boost") };
 	/** What the medal brings, in a few words. */
 	FString Won(const Tide::Derby& R)
 	{
@@ -99,19 +101,35 @@ void FTideBoard::RaceDoor(SMenuScreens& M, FPainter& P)
 	const Tide::Derby& R = Game.Race;
 	if (bWheel || Game.State != Tide::Phase::Ready || !R.Lit() || (!R.Waits() && R.Best == Tide::Medal::None)) return;
 	const bool bOpen = R.Waits();
-	const FVector2f At(M.W*.5f-210,122), Size(420,78);
+	const FVector2f At(M.W*.5f-280,122), Size(560,84);
 	if (bOpen) { const float Beat = 4*FMath::Sin(M.Now*4); if (R.Now == Tide::Derby::Stage::Offered) P.FocusRing(At-FVector2f(Beat,Beat),Size+FVector2f(Beat,Beat)*2); }
 	if (!bOpen)
 	{
 		P.Plate(EPlate::Navy,At,Size); Medal(P,At+FVector2f(44,50),19,int(R.Best));
-		Fitted(P,Won(R),At+FVector2f(238,25),330,EFont::Sign,26,Mustard);
+		Fitted(P,Won(R),At+FVector2f(312,27),460,EFont::Sign,28,Mustard);
 		return;
 	}
 	static const FKeyName Key{ TEXT("X"), TEXT("LS") };
 	M.Button(P,"Race",EPlate::Red,At,Size,FString(),32,[this,&M] { if (Game.Race.Best != Tide::Medal::None) StartRace(Game.Race.Which); else { bCourses = true; CoursesFor = 0; M.Spots.Focus("Course0"); } },nullptr,true);
 	Medal(P,At+FVector2f(44,50),19,int(R.Best));
-	Fitted(P,R.Now == Tide::Derby::Stage::Offered ? TEXT("Race while it's quiet") : TEXT("Race again"),At+FVector2f(238,11),330,EFont::Sign,32,Cream);
-	Fitted(P,R.Best != Tide::Medal::None ? FString::Printf(TEXT("%s so far, %d more"),MetalNames[int(R.Best)],R.Left) : FString::Printf(TEXT("%d %s, costs nothing"),R.Left,R.Left == 1 ? TEXT("try") : TEXT("tries")),At+FVector2f(238,48),330,EFont::Bold,21,Cream);
+	// In one look: what there is to win, how long it takes and that it costs nothing.
+	const auto& All = Tide::CoursesOn(Game.Map);
+	const Tide::Wheels Car = RealCar && Game.Hired() >= 0 ? RealCar(Game.Towers[Game.Hired()].Star) : Tide::OwnWheels();
+	const auto Gold = [&](int I) { return Tide::Lap(All[size_t(I)],Car)*Tide::Derby::Pars[0]*Game.Tune.Parole; };
+	FString Top, Under;
+	if (R.Best == Tide::Medal::None && All.size() >= 3)
+	{
+		Top = FString::Printf(TEXT("Race for %s, %s or %s"),SpoilShort[int(R.Prize[0])],SpoilShort[int(R.Prize[1])],SpoilShort[int(R.Prize[2])]);
+		const float A = Gold(0), B = Gold(1), C = Gold(2);
+		Under = FString::Printf(TEXT("%d to %d seconds, %d free %s"),FMath::RoundToInt(FMath::Min3(A,B,C)),FMath::CeilToInt(FMath::Max3(A,B,C)),R.Left,R.Left == 1 ? TEXT("try") : TEXT("tries"));
+	}
+	else
+	{
+		Top = FString::Printf(TEXT("Race again for %s"),R.Best == Tide::Medal::Bronze ? TEXT("silver or gold") : TEXT("gold"));
+		Under = FString::Printf(TEXT("Gold is %s s, %d more %s"),*Seconds(R.Par[0]),R.Left,R.Left == 1 ? TEXT("try") : TEXT("tries"));
+	}
+	Fitted(P,Top,At+FVector2f(312,12),460,EFont::Sign,32,Cream);
+	Fitted(P,Under,At+FVector2f(312,51),460,EFont::Bold,22,Cream);
 }
 
 void FTideBoard::RaceCards(SMenuScreens& M, FPainter& P)
@@ -216,12 +234,19 @@ void FTideBoard::RaceHud(SMenuScreens& M, FPainter& P)
 		// How it went, until the camera is back above the island.
 		const int Metal = int(R.Last);
 		const float In = FMath::Clamp((3.2f-RaceOver)*3,0.f,1.f), Out = FMath::Clamp(RaceOver*3,0.f,1.f);
-		const FPainter F = P.Faded(Out);
+		// First how well it went. On the way up that fades, and what it brought is left, big and in the middle.
+		const float Up = Metal ? FMath::SmoothStep(0.f,1.f,(1.7f-RaceOver)*2.5f) : 0.f;
+		const FPainter F = P.Faded(Out*(1-Up));
 		Medal(F,{Mid,300},70*(1+.25f*FMath::Sin(In*PI)),Metal);
 		F.Text(Metal ? FString::Printf(TEXT("%s!"),MetalNames[Metal]) : R.Took > 0 ? FString(TEXT("Just too slow")) : FString(TEXT("Out of time")),{Mid,390},EFont::Black,92,Metal ? Mustard : Cream,EAlign::Center,10);
 		if (R.Took > 0) F.Text(FString::Printf(TEXT("%s s%s"),*Seconds(R.Took),bRecord ? TEXT("   Your best ever!") : TEXT("")),{Mid,500},EFont::Black,48,Cream,EAlign::Center,7);
 		if (R.Took > 0 && Metal < 3) F.Text(FString::Printf(TEXT("%s is %s s away"),MetalNames[Metal+1],*Seconds(R.Took-R.Par[2-Metal])),{Mid,566},EFont::ExtraBold,32,Cream,EAlign::Center,5);
-		if (Metal) F.Text(Won(R),{Mid,620},EFont::Sign,42,Mustard,EAlign::Center,6);
+		else if (Metal == 3) F.Text(TEXT("Even the gates are clapping"),{Mid,566},EFont::ExtraBold,32,Cream,EAlign::Center,5);
+		if (Metal)
+		{
+			const FPainter Prize = P.Faded(Out);
+			Prize.Text(Won(R),{Mid,620-220*Up},EFont::Sign,48+24*Up,Mustard,EAlign::Center,7);
+		}
 	}
 	// The island from above, the way, and where the car is.
 	const FVector2f At(24,1080-250), Size(372,226);

@@ -11,8 +11,8 @@ namespace Tide
 			{ "Full throttle", "Every tower works at double speed for 6 seconds", 58 }, { "What's in that bag?", "Knocks down everyone on the island, hardest on the strongest", 60 } },
 		{ "DJ Coconut", "driver-dj-coconut", "Throws coconuts to the beat. Towers near him work faster.", 250, 215, .55f, 20, Blow, true,
 			{ "Drop the beat", "Everyone in reach has to dance", 25 }, { "Encore", "Every other tower's ability is ready again", 55 } },
-		{ "Captain Crumbs", "driver-captain-crumbs", "His seagull pecks at three at a time. Finds a little XP after every wave.", 300, 250, 1, 8, Wind, true,
-			{ "Snack time", "Everyone beaten in the next 10 seconds pays 2 XP more", 65 }, { "Seagull swarm", "Gulls hit everyone and bring flyers down", 60 } },
+		{ "Captain Crumbs", "driver-captain-crumbs", "His seagull pecks at three at a time. Finds a little XP after every wave.", 300, 220, 1, 8, Wind, true,
+			{ "Snack time", "Everyone beaten in the next 10 seconds pays 1 XP more", 65 }, { "Seagull swarm", "Gulls hit everyone and bring flyers down", 60 } },
 		{ "Professor Puddle", "driver-professor-puddle", "Blows bubbles that soak a whole group.", 240, 205, 1.1f, 12, Water, true,
 			{ "Bubble trouble", "Puts the strongest ten in bubbles", 40 }, { "Pop quiz", "Waves roll up every road and wash off all armour", 45 } },
 		{ "Pinchy", "driver-pinchy", "Pinches one at a time. Every sixth pinch hurts five times as much.", 280, 210, .5f, 25, Spine, true,
@@ -645,6 +645,9 @@ namespace Tide
 		if (State != Phase::Running) return;
 		// A suitcase with a tower in it opens as soon as the driver gets there.
 		for (auto& F : Towers) if (F.bPacked && Distance(F.Pos,T.Pos) < DriveWide+52) { F.bPacked = false; F.Asleep = 0; EffectAt(Cue::Freed,F.Pos,F.Pos,F.Type,.8f); }
+		// Two reasons to take the wheel and not only to click: a dazed tower wakes up when somebody roars past, and a row of surfers falls harder and harder.
+		if ((T.RowFor -= Dt) <= 0) T.Row = 0;
+		if (T.bWheel && Tune.bHonks && std::abs(T.Pace) >= 120) for (auto& F : Towers) if (F.Star < 0 && !F.bPacked && F.Asleep > .3f && Distance(F.Pos,T.Pos) < DriveWide+52) { F.Asleep = 0; EffectAt(Cue::Freed,F.Pos,F.Pos,F.Type,.8f); }
 		if (std::abs(T.Pace) < 120) return;
 		const float Fast = std::abs(T.Pace)/DriveFast;
 		for (Unit& U : Pack)
@@ -652,7 +655,8 @@ namespace Tide
 			if (U.Hit > 0 || U.Away() || U.Aloft() || Distance(U.Pos,T.Pos) > DriveWide + (U.Boss() ? 30 : 0)) continue;
 			U.Hit = .8f; U.Shown = 1.e6f;
 			Grip = 5;
-			const float RamHit = DriveHurts*Fast*Tune.Ram*(Won(Prize::Bumper) ? 2.f : 1.f)*(Has(Tune.Shop,CarBench,Gain::Ram) ? 1.5f : 1.f)*std::pow(1.16f,float(T.Level-1))*T.Strong*Tune.Damage*(Race.Power == Spoils::Wheels ? 1+.2f*float(Race.Much) : 1.f);
+			if (T.bWheel) { ++T.Row; T.RowFor = 1.8f; }
+			const float RamHit = DriveHurts*Fast*Tune.Ram*(Won(Prize::Bumper) ? 2.f : 1.f)*(Has(Tune.Shop,CarBench,Gain::Ram) ? 1.5f : 1.f)*std::pow(1.16f,float(T.Level-1))*T.Strong*Tune.Damage*(1+Tune.Skittles*float(std::clamp(T.Row-2,0,4)))*(Race.Power == Spoils::Wheels ? 1+.2f*float(Race.Much) : 1.f);
 			Hurt(&T,U,bAnyTalent ? TalentRamHarm(T) : Blow,RamHit);
 			Grip = 1;
 			if (U.Health <= 0) { ++Book.Rammed; if (U.Boss()) ++Book.Toppled; }
@@ -689,7 +693,7 @@ namespace Tide
 		{
 		case 0: EffectAt(Cue::Blast,C,C,Kinds,.3f,85); for (Unit* U : Near(C,85)) { Hurt(&T,*U,Blow,P); Push(*U,14); } break;
 		case 1: Hurt(&T,First,Blow,P*1.4f); for (Unit* U : Near(C,45)) if (U != &First) Hurt(&T,*U,Blow,P*.7f); break;
-		case 2: for (size_t I = 0; I < std::min<size_t>(3,Aimed.size()); ++I) { Shoot(Aimed[I]->Pos); Aimed[I]->Shown = 1.e6f; Hurt(&T,*Aimed[I],Wind,P*1.6f); } break;
+		case 2: for (size_t I = 0; I < std::min<size_t>(3,Aimed.size()); ++I) { Shoot(Aimed[I]->Pos); Aimed[I]->Shown = 1.e6f; Hurt(&T,*Aimed[I],Wind,P); } break;
 		case 3: EffectAt(Cue::Blast,C,C,Kinds,.4f,80); for (Unit* U : Near(C,80)) { U->Wet = 5; U->Shown = 1.e6f; Hurt(&T,*U,Water,P*1.3f); } Hold(First,.6f); break;
 		case 4: Hurt(&T,First,Spine,P*(T.Shots%6 == 0 ? 5.f : 1.3f)); break;
 		case 5: EffectAt(Cue::Blast,C,C,Kinds,.3f,95); for (Unit* U : Near(C,95)) { Chill(*U,2.5f,.4f); Hurt(&T,*U,Cold,P); } break;
@@ -721,7 +725,7 @@ namespace Tide
 		case 2: for (Unit* U : In) { Pin(*U,4); Weaken(*U,4,.35f); } break;
 		case 3: for (auto& F : Towers) if (F.Star < 0) F.Ready = 0; break;
 		case 4: Feast = 10; break;
-		case 5: for (Unit* U : All) { if (U->Is(Flies)) U->Low = 6; U->Shown = 1.e6f; Hurt(&T,*U,Wind,28*M); } break;
+		case 5: for (Unit* U : All) { if (U->Is(Flies)) U->Low = 6; U->Shown = 1.e6f; Hurt(&T,*U,Wind,18*M); } break;
 		case 6:
 		{
 			auto Rich = All;
