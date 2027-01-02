@@ -13,7 +13,7 @@ namespace
 	bool ShowTrip(UWorld* World) { return FGameModes::InMenu("RoadTrip") || OnTrip(World); }
 
 	/** Every enemy, event and boss can be called here, and how hard they are. */
-	FTunePageMaker FoesPage(TEXT("Road Trip enemies"), 47, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker FoesPage(TEXT("Survival enemies"), 47, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;

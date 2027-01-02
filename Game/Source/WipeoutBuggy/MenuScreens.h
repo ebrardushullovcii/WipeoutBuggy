@@ -25,7 +25,7 @@ struct FMenuRaceCar;
 /** The page with all upgrades, in MenuBook.cpp. */
 #define WB_UPGRADE_BOOK 1
 
-enum class EMenu : uint8 { None, Title, Map, Hard, Ride, Towers, Garage, Settings, Pause, Result, Meet, Book, Together, Modes, Defense, Races };
+enum class EMenu : uint8 { None, Title, Map, Hard, Ride, Towers, Garage, Settings, Pause, Result, Meet, Book, Together, Defense, Races };
 
 /** Other parts of the game hang themselves in here. Until they do, the menus say "coming soon". */
 struct FMenuHooks
@@ -69,7 +69,7 @@ public:
 	/** Tower Defense in its own level: the page lies over the real island, and the world goes on. */
 	bool ShowsIsland() const;
 	/** Full pictures: the world behind them isn't drawn at all. */
-	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || Page == EMenu::Together || Page == EMenu::Modes || Page == EMenu::Races || (Page == EMenu::Defense && !ShowsIsland()) || IsPrep() || ((Page == EMenu::Settings || Page == EMenu::Book) && From != EMenu::Pause && From != EMenu::None); }
+	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || Page == EMenu::Together || Page == EMenu::Races || (Page == EMenu::Defense && !ShowsIsland()) || IsPrep() || ((Page == EMenu::Settings || Page == EMenu::Book) && From != EMenu::Pause && From != EMenu::None); }
 	/** The phone's picture page during a round: the round stands still beside it, and every change has to show there at once. */
 	bool ShowsPicture() const { return Page == EMenu::Settings && Tabs == 3 && !CoversWorld() && FPhoneHeat::On() && Fingers::Used(); }
 	/** True while the loading/settle cover or arrival transition is still up. */
@@ -333,7 +333,7 @@ private:
 	void LeaveSavedRound(FName ToRace);
 
 	// ---- a round that waits
-	float ContinuePlank(Sign::FPainter& P, float Y);
+	float ContinuePlank(Sign::FPainter& P, float Y, float Wide = WaitingWide);
 	void BeginDefense();
 	void ExplainForfeit(FAsk& Q) const;
 	/** The first tower that comes with the tutorial, as part of a sentence. Empty when this save has had it. */

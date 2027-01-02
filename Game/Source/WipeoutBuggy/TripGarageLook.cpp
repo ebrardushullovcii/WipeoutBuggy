@@ -283,7 +283,12 @@ void FTripPages::PaintSide(const FPainter& P, ARoadTrip& Trip, const FTripTile& 
 	}
 	if (MoreHigh > 0.f) { Low -= MoreHigh; More(Box + FVector2f(42, Low), Words); Low -= 8.f; }
 
-	const float Dots1 = C.Most ? 32.f : 0.f, Need = FMath::Min(LineCount(C.What, Words, Font(EFont::Bold, 28)) * 34.f, 210.f);
+	// Every paragraph counts, with the room between two of them. For a long text the picture gets smaller before the letters do.
+	TArray<FString> Parts;
+	C.What.ParseIntoArray(Parts, TEXT("\n"));
+	float Need = FMath::Max(Parts.Num() - 1, 0) * 13.f;
+	for (const FString& Part : Parts) Need += LineCount(Part, Words, Font(EFont::Bold, 28)) * 34.f;
+	const float Dots1 = C.Most ? 32.f : 0.f;
 	const float Pic = FMath::Clamp(Low - 20.f - 70.f - Dots1 - Need - 12.f, 130.f, 330.f);
 	const FVector2f Mid(Box.X + Wide * .5f, Box.Y + 24.f + Pic * .5f);
 	const float Sway = FGameSettings::Live.bCalm ? 0.f : 3.f * FMath::Sin(float(FMath::Fmod(Now, 1000.)) * 1.7f);

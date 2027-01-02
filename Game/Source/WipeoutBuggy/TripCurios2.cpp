@@ -782,7 +782,7 @@ float TripCurios2::WeaponMore(const ARoadTrip& Trip, const FSurfer& S)
 
 namespace
 {
-	FTunePageMaker Souvenirs2(TEXT("Road Trip souvenirs 2"), 49, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker Souvenirs2(TEXT("Survival souvenirs 2"), 49, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;

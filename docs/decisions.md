@@ -10,6 +10,11 @@ What's decided about the game, and what's still open. Read this before you chang
 
 ## Decided by the owner
 
+### Four modes and their names · 2 January 2027
+
+- **The player picks between four modes on the title:** **Wipeout** (the normal game), **Survival** (Road Trip until now), **Tower Defense** and **Races**. Decided after seeing the Race club's sign beside Play.
+- The names stand in `data/modes.csv` and nowhere else. Code, files and saves keep their old words.
+
 ### Races leave the main game · 2 January 2027
 
 - **Maps unlock without a race, and you only race in the Race club.** Everything players earned stays. This replaces "only winning the race opens the next map" of 23 December.
@@ -389,7 +394,8 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 
 ### The menus of Tower Defense and Road Trip · 2 January 2027
 
-- **Play on the title still leads straight to the main game's maps.** "More ways to play" leads to "Where to?", a page with a postcard for each way to play. Both modes are offered to everybody from the start.
+- **All four modes have a sign on the title itself,** with Wipeout on the big one. Nobody has to open a page first, and all are offered to everybody from the start.
+- **The hardest level of Survival is called Storm,** like the one of Tower Defense, because "Wipeout" is the name of a mode now.
 - **Both modes use the main game's signs, colors and plan for a page,** so all three feel like one game. See [mode-menus.md](mode-menus.md).
 - **Free play in Tower Defense has its own sign** beside the start button, once somebody has played a first game.
 
