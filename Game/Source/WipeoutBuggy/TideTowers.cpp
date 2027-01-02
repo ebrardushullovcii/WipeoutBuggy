@@ -69,7 +69,7 @@ namespace Tide
 			{ { "Brighter bulb", "Burns hotter" }, { "Follow spot", "A second beam" }, { "Magnifying glass", "Gets hotter the longer it stays on one" },
 			  { "Sunburn", "Burning surfers set fire to each other" }, { "Second eye", "Four beams" }, { "High Noon", "A small sun. Everyone in reach burns" } },
 			{ { "Binoculars", "Towers nearby reach farther" }, { "Signal flags", "Towers nearby see hidden surfers" }, { "Caught in the light", "Lit surfers take more damage from everything" },
-			  { "High beams", "Lights up a whole group" }, { "Foghorn", "Ability: towers nearby fire at double speed", 35 }, { "All-Seeing Eye", "Every tower reaches farther and sees everything" } } },
+			  { "High beams", "Lights up a whole group" }, { "Foghorn", "Ability: towers nearby fire at double speed", 35 }, { "All-Seeing Eye", "Every tower reaches farther and sees hidden surfers" } } },
 		{ // Lifeguard
 			{ { "Double shift", "A third lifeguard" }, { "Tough swim caps", "They hold on longer" }, { "Muscle Beach", "Strong enough for the big ones" },
 			  { "Belly flop", "Every tackle splashes everyone around" }, { "Beach closed", "Six lifeguards who go farther" }, { "The Big Hunk", "Ability: carry off an armful and wrestle a boss", 35 } },
