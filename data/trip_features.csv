@@ -18,3 +18,9 @@ LapHeadStart,Early charge,Start endless lap 1 with a full driver special and ful
 LapVeto,Toss a lap prize,Every new endless lap gives an extra swap and toss
 LapTwinBounty,Double trouble pay,Beating both bosses of a pair drops a golden chest and fills your boost
 LapSouvenir,Trophy shelf,Every endless lap trophy in the album gives +2% boss damage
+DealDiscount,Regular customer,Paying with parts costs 5% less health and elite bets stake 5 less gas money
+DealInsurance,Fine print,Curses from shady upgrades hit a quarter softer
+DealGrace,Extra minutes,Elite bets give 6 extra seconds on the clock
+DealBossLoot,Early bird,Waking a boss early also drops bonus gas money when he falls
+DealPayout,House edge,Double trouble pays an extra 25% XP and gas money
+DealShopper,Loyalty card,Chop shop takes 3% less max health

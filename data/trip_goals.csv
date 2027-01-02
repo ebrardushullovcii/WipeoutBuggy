@@ -226,3 +226,13 @@ LapPrizes20,Collector of big toys,LapPrizes,Total,20,Money,1500,LapPrizes5,False
 LapShelf3,Small shelf,LapTrophies,Total,3,Feature,LapSouvenir,LapFirst,False,False,Win 3 different endless lap trophies
 LapShelf6,Crowded shelf,LapTrophies,Total,6,Money,2500,LapShelf3,False,False,Win 6 different endless lap trophies
 LapTour3,Scenic overtime,LapRoutes,Total,3,Money,1000,LapFirst,False,False,Finish an endless lap on 3 different routes
+FirstDeal,Shaking hands,Deals,Total,1,Money,100,None,False,False,Take a deal at the roadside
+RegularCustomer,Regular customer,Deals,Total,3,Feature,DealDiscount,FirstDeal,False,False,Take 3 deals at the roadside
+FinePrint,Read the fine print,DealCurses,Trip,2,Feature,DealInsurance,None,False,False,Take 2 shady upgrades in one trip
+BountyHunter,Easy money,DealBetsWon,Total,3,Feature,DealGrace,None,False,False,Win 3 elite bets at the roadside
+EarlyBird,No waiting around,DealBossesWon,Total,3,Feature,DealBossLoot,None,False,False,Wake 3 bosses early and beat them
+CrowdSurfing,Bring them all,DealRushesWon,Total,3,Feature,DealPayout,None,False,False,Survive 3 double trouble deals
+LightWeight,Weight reduction,DealSwaps,Total,4,Feature,DealShopper,None,False,False,Visit the chop shop 4 times
+BloodMoney,Plenty to spare,DealBlood,Total,5,Money,300,None,False,False,Pay with parts of the car for 5 golden chests
+DealMaker,Art of the deal,Deals,Trip,4,Money,500,FirstDeal,False,False,Take 4 deals in one trip
+HighRoller,Never say no,Deals,Total,25,Money,1200,RegularCustomer,False,False,Take 25 deals at the roadside

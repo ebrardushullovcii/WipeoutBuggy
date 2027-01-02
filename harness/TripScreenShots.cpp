@@ -15,6 +15,7 @@
 #include "SignKit.h"
 #include "TripBook.h"
 #include "TripDares.h"
+#include "TripDeals.h"
 #include "TripExtras.h"
 #include "TripLadders.h"
 #include "TripLaps.h"
@@ -104,6 +105,13 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out)
 		T->Choose(0);
 		T->Meta.End(*T);
 		T->bWonTrip = bWasWon; TheTripLaps().Leave();
+		// Deals at the roadside: an offer sign on the road, and active deal timers with curses.
+		TripDeals::ClearNow(*T); TripDeals::OfferNow(*T, "BloodChest", true); Save(*Screen, "deal-offer");
+		TripDeals::AcceptNow(*T); TripDeals::OfferNow(*T, "CursedCard", true); TripDeals::AcceptNow(*T);
+		TripDeals::OfferNow(*T, "EliteBet", true); TripDeals::AcceptNow(*T);
+		TripDeals::OfferNow(*T, "RushHour", true); TripDeals::AcceptNow(*T);
+		TripDeals::OfferNow(*T, "EarlyBoss", true); Save(*Screen, "deal-active");
+		TripDeals::ClearNow(*T);
 	}
 	T->SaveTrip(); T->bAtFinish = true; Save(*Screen, "end-won"); T->bAtFinish = false;
 	{ const auto Was = T->Phase; T->Phase = ERoundPhase::Lost; Save(*Screen, "end-wreck", "wipeout"); T->Phase = Was; }
