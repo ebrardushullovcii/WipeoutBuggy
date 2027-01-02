@@ -194,9 +194,10 @@ void ARoadTrip::Close()
 
 void ARoadTrip::SaveTrip()
 {
+	if (bSaved) return;
 	if (bBegan) FTripSave::Forget();
 	Meta.End(*this);
-	if (Test || Film || FSafeFile::IsTest()) return;
+	if (Test || Film || FSafeFile::IsTest()) { bSaved = true; return; }
 	FSafeFile Book(TEXT("RoadTrip"), false);
 	FSafeFile::EFound Found;
 	auto SavedTrip = Book.Load(Found);
@@ -237,6 +238,15 @@ void ARoadTrip::Tick(float Dt)
 	AActor::Tick(Dt);
 	if (!Ground || bStopping) return;
 
+	const auto FinishNow = [&]
+	{
+		bPauseTrip = false;
+		if (Chests && Chests->IsPicking()) { Meta.Close(); Chests->Close(); bLevelPick = false; SelectedCard = 0; Wanted = ETripPick::None; }
+		SaveTrip();
+		UGameplayStatics::SetGamePaused(this, true);
+		LastWords = !IsOver() && bAtFinish ? 1.5f : 3.3f; // after the first bar of the winning tune, or the sad one
+	};
+
 	const float Safe = FMath::Clamp(Dt, 0.f, .05f);
 	const FTripTest::FTimed Whole(FTripTest::All);
 	{ const FTripTest::FTimed Timed(FTripTest::Ground); Ground->Follow(Buggy->GetActorLocation()); }
@@ -245,6 +255,7 @@ void ARoadTrip::Tick(float Dt)
 	else if (FTripPages::bFirst) { FTripPages::bFirst = false; Pages.Open(*this); }
 	if (Walk) Walk->Step(*this, Dt);
 	if (Journey.IsBetween()) { Journey.Between(*this, FMath::Min(float(FApp::GetDeltaTime()), .05f)); Quiet(0.f); return; }
+	if ((IsOver() || bAtFinish) && (!bSaved || !GetWorld()->IsPaused() || bPauseTrip || (Chests && Chests->IsPicking()))) FinishNow();
 	if (GetWorld()->IsPaused() || IsOver()) { Quiet(FMath::Min(float(FApp::GetDeltaTime()), .05f)); return; }
 	// Like a round: only a slow picture is cut up. At 60 pictures a second every one used to be one step or two by chance, and the crowd trembled.
 	const int32 Steps = Safe > .034f ? FMath::CeilToInt(Safe * 60.f) : 1;
@@ -262,12 +273,7 @@ void ARoadTrip::Tick(float Dt)
 	{ const FTripTest::FTimed Timed(FTripTest::Rest); Effects->Draw(); Sounds->Follow(Safe); }
 	FaceBoss(Safe);
 	Beat.Hide(*Surfers);
-	if (IsOver() || bAtFinish)
-	{
-		SaveTrip();
-		UGameplayStatics::SetGamePaused(this, true);
-		LastWords = bAtFinish ? 1.5f : 3.3f; // after the first bar of the winning tune, or the sad one
-	}
+	if (IsOver() || bAtFinish) FinishNow();
 }
 
 /** While the world stands still. Weapons stop humming and the music steps back, as in a round, and at the end the driver has the last word. */
@@ -275,7 +281,7 @@ void ARoadTrip::Quiet(float RealDt)
 {
 	if (Sounds) Sounds->Follow(RealDt);
 	if (LastWords <= 0.f || (LastWords -= RealDt) > 0.f || !FGameSettings::Live.bTalk) return;
-	if (UDriverVoice* Voice = GetWorld()->GetSubsystem<UDriverVoice>()) Voice->Now(bAtFinish ? EDriverLine::Win : EDriverLine::Lose);
+	if (UDriverVoice* Voice = GetWorld()->GetSubsystem<UDriverVoice>()) Voice->Now(!IsOver() && bAtFinish ? EDriverLine::Win : EDriverLine::Lose);
 }
 
 FName ARoadTrip::SoundPlace() const

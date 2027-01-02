@@ -937,6 +937,49 @@ namespace
 			S.TearDown();
 		}
 
+		// Regression 2: Lethal damage outside TravelStep (or while paused/picking cards/at finish) must pause, save, and clear stale pause/chest states
+		{
+			ResetTripSettings();
+			FTripSave::Forget();
+			FTripBook::Get().Forget();
+			FTripBook::Get().OpenAll();
+			FTripSession S;
+			bool bOk = S.Open(TEXT("-TripSeed=4"), 4);
+			for (int32 i = 0; bOk && i < 15; ++i) bOk = S.Step(1.f / 60.f, true);
+			// Case A: lethal hit right before Tick (outside TravelStep)
+			if (bOk)
+			{
+				S.T->HurtCar(1e7f, TEXT("Trip RegressDeath"), nullptr);
+				bOk = S.T->IsOver() && S.Step(1.f / 60.f, true) && FStage::World->IsPaused() && S.T->bSaved && !S.T->bPauseTrip;
+			}
+			// Pressing Esc on Wrecked must NOT unpause a dead car
+			if (bOk)
+			{
+				S.Tap(EKeys::Escape);
+				bOk = S.Step(1.f / 60.f, true) && FStage::World->IsPaused() && S.T->IsOver();
+			}
+			S.TearDown();
+
+			// Case B: lethal hit while Pause is open and cards are picking and bAtFinish is set
+			FTripSession S2;
+			if (bOk) bOk = S2.Open(TEXT("-TripSeed=10"), 10);
+			for (int32 i = 0; bOk && i < 15; ++i) bOk = S2.Step(1.f / 60.f, true);
+			if (bOk)
+			{
+				S2.T->Xp += S2.T->Need();
+				bOk = S2.Step(1.f / 60.f, true) && S2.T->IsPicking();
+			}
+			if (bOk)
+			{
+				S2.T->bPauseTrip = true;
+				S2.T->bAtFinish = true;
+				S2.T->HurtCar(1e7f, TEXT("Trip RegressBoth"), nullptr);
+				bOk = S2.Step(1.f / 60.f, true) && FStage::World->IsPaused() && S2.T->bSaved && !S2.T->bPauseTrip && !S2.T->IsPicking();
+			}
+			Say(bOk, "bug2: lethal damage outside TravelStep pauses, saves, and clears pause/chest pick cleanly");
+			S2.TearDown();
+		}
+
 		std::printf("%d failed\n", Failed);
 		return Failed ? 1 : 0;
 	}
