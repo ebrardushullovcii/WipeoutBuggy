@@ -22,6 +22,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Fingers.h"
 #include "Finds.h"
 #include "FirstHour.h"
 #include "GameFirst.h"
@@ -75,6 +76,7 @@
 #include "TowerSquares.h"
 #include "Endless.h"
 #include "TowerSale.h"
+#include "TouchControls.h"
 #include "RoundTest.h"
 #include "TunePanel.h"
 #include "Tutorial.h"
@@ -6345,6 +6347,32 @@ namespace
 		Expect(!FPhoneApp::HasPad() && FGameSettings::HiddenOnPhone("vib"), "pad disconnect pretend clears HasPad and hides Vibration row");
 		FPhoneApp::PretendPad = -1;
 	}
+
+	/** Holding 3 fingers to open F1 and lifting them over the F1 panel must not deadlock touch input. */
+	static void TestPhoneThreeFingerF1(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("phone_three_f1");
+		UTunePanel* Tune = NewTunePanel(Repo, Dir + "/DrivingTune.json");
+		APlayerController* PC = NewObject<APlayerController>();
+		Fingers::Reset();
+		Expect(!Fingers::Three(*PC, 0, ETouchType::Began), "1 finger should not trigger 3-finger gesture");
+		Expect(!Fingers::Three(*PC, 1, ETouchType::Began), "2 fingers should not trigger 3-finger gesture");
+		Expect(Fingers::Three(*PC, 2, ETouchType::Began), "3 fingers landing together should arm F1 gesture");
+		FApp::Now_ += 1.2;
+		Expect(Fingers::Three(*PC, 2, ETouchType::Moved), "3-finger hold triggers F1 on that event");
+		// Even if F1 opened under the fingers and Ended never arrived for 0/1/2, the next touch must NOT be trapped.
+		Expect(!Fingers::Three(*PC, 0, ETouchType::Began), "single touch after 3-finger F1 open must not be deadlocked");
+		Expect(!Fingers::Three(*PC, 0, ETouchType::Ended), "lifting single touch must stay clear");
+
+		// Lifting a finger over F1 that F1 did not capture must not be swallowed (game needs ETouchType::Ended).
+		Tune->bOpen = true;
+		Tune->Page = 0;
+		SAssignNew(Tune->Panel, STuneView, Tune);
+		Tune->Panel->Spots.Add({ ETunePart::Panel, 0, FVector2f(-10.f, -10.f), FVector2f(200.f, 200.f) });
+		Tune->Hand.Index = INDEX_NONE;
+		Expect(Tune->Finger(ETouchType::Moved, 1, FVector2D::ZeroVector), "unowned Moved over F1 panel stays absorbed");
+		Expect(!Tune->Finger(ETouchType::Ended, 1, FVector2D::ZeroVector), "unowned Ended over F1 panel must not be swallowed");
+	}
 }
 
 int TestSaves(const std::string& Repo, const std::string& Maps, const std::string& OnlyCase)
@@ -6601,6 +6629,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "continue_towers_multiwave_exact_match", true, TestContinueTowersMultiWaveExactMatch },
 		{ "start_fresh_clears_pending_times_and_waiting_round", true, TestStartFreshClearsPendingTimesAndWaitingRound },
 		{ "phone_good_app", false, TestPhoneGoodApp },
+		{ "phone_three_finger_f1", false, TestPhoneThreeFingerF1 },
 	};
 
 	int32 Passed = 0, Failed = 0, Skipped = 0, Elsewhere = 0;

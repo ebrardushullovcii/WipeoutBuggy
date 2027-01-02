@@ -63,7 +63,7 @@ namespace Fingers
 		// Once per hold. A finger never lies so still that no news comes from it.
 		if (ThreeSince < 1e9 && FPlatformTime::Seconds() - ThreeSince > 1.)
 		{
-			ThreeSince = 1e18;
+			Reset();
 			OpenF1(&Who);
 		}
 		return true;

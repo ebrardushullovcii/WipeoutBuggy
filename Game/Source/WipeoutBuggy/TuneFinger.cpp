@@ -200,7 +200,7 @@ bool UTunePanel::Finger(ETouchType::Type Type, int32 Index, const FVector2D& At)
 		if (S.Part == ETunePart::Less || S.Part == ETunePart::More) { Panel->Held = S; NextStep = Now + .45; } // held down it goes on by itself
 		return true;
 	}
-	if (Index != Hand.Index) return Panel->Find(At).Part != ETunePart::None;
+	if (Index != Hand.Index) return Type != ETouchType::Ended && Panel->Find(At).Part != ETunePart::None;
 	FPhoneHeat::Busy();
 	TArray<FTuneLine>& Lines = Pages[Page].Lines;
 	const int32 Line = Hand.Spot.Index;
