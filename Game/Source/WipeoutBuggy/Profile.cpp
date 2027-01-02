@@ -19,6 +19,8 @@
 #include "SaveWriter.h"
 #include "TankHats.h"
 #include "Newcomers.h"
+#include "CloudSaves.h"
+#include "Trophies.h"
 
 namespace
 {
@@ -151,11 +153,50 @@ void UProfile::Initialize(FSubsystemCollectionBase& Collection)
 	FSafeFile::EFound Found;
 	FSaveWriter::Get().Wait(); // whatever the last one still had on its way
 	Raw = File->Load(Found, CheckProfile);
+	// What other computers have done comes in before anybody reads it. See CloudSaves.h.
+	FCloudSaves& Cloud = FCloudSaves::Get();
+	const bool bCame = Cloud.Join(Raw.ToSharedRef());
 	ReadAll();
 	SavedPayouts = Payouts();
+	if (File->bFromNewer) Notice = TEXT("Your saved game comes from a newer version of the game. A copy of it is in the save folder.");
+	else if (!Cloud.Notice.IsEmpty()) Notice = Cloud.Notice;
 	if (Found == FSafeFile::EFound::Backup) { Notice = TEXT("Your saved game was damaged. We went back to the last good one."); Save(); }
 	else if (Found == FSafeFile::EFound::Partial) Notice = TEXT("Your saved game was damaged. We kept the parts we could read. The original is in the save folder.");
 	else if (Found == FSafeFile::EFound::Lost) Notice = TEXT("Your saved game was damaged and has no good copy. The damaged files are still in the save folder.");
+	if (bCame && Found != FSafeFile::EFound::Backup) Save(); // Backup has saved already
+	else { FTrophies::Get().ProfileSaved(*this); Cloud.Post(Raw.ToSharedRef()); }
+}
+
+bool UProfile::TakeInCloud()
+{
+	FCloudSaves& Cloud = FCloudSaves::Get();
+	if (!Cloud.IsOn()) return false;
+	FSaveWriter::Get().Wait();
+	Hear();
+	Save(); // what is only in memory goes into Raw first
+	const bool bCame = Cloud.Join(Raw.ToSharedRef());
+	if (!Cloud.Notice.IsEmpty()) Notice = Cloud.Notice;
+	if (!bCame) return false;
+	const FMenuPick Was = Choice;
+	ReadAll();
+	Choice = Was; Fix();
+	Save();
+	return true;
+}
+
+double UProfile::CostOf(const FJsonObject& Root)
+{
+	double Sum = 0.;
+	const TSharedPtr<FJsonObject>* Is = nullptr;
+	if (Root.TryGetObjectField(TEXT("garage"), Is) && *Is)
+		for (const FDataRow& R : FGameData::Get().Table("garage_upgrades").Rows)
+			if (R.Int("Level") <= Whole(Look(*Is, *R.Text("Car")), *R.Text("Part"), MostLevels)) Sum += R.Int("Cost");
+	const TArray<TSharedPtr<FJsonValue>>* Cars = nullptr;
+	FString S;
+	if (Root.TryGetObjectField(TEXT("unlocked"), Is) && *Is && (*Is)->TryGetArrayField(TEXT("cars"), Cars))
+		for (const TSharedPtr<FJsonValue>& V : *Cars)
+			if (V && V->TryGetString(S) && S.Len() < NAME_SIZE && !FGameData::Get().Table("secret_cars").Find(FName(*S))) Sum += FMath::Max(PriceOf(FName(*S)), 0);
+	return Sum;
 }
 
 // ---------------------------------------------------------------- the file
@@ -295,6 +336,8 @@ void UProfile::Deinitialize()
 	if (bUnsaved) Save();
 	RetryTimes();
 	FTankHats::RetrySave();
+	FTrophies::Get().Keep(false);
+	FCloudSaves::Get().Post(Raw.ToSharedRef());
 	Super::Deinitialize();
 }
 
@@ -363,9 +406,11 @@ void UProfile::Save(bool bWritesBeside)
 	bWroteBeside = bWritesBeside && FSaveWriter::bBeside;
 	SinceTry = 0.f;
 	FSaveWriter::Get().Give(*File, MoveTemp(ForFile));
+	FTrophies::Get().ProfileSaved(*this);
 	if (bWroteBeside) return;
 	FSaveWriter::Get().Wait();
 	Hear();
+	if (!bUnsaved) FCloudSaves::Get().Post(Root);
 }
 
 float UProfile::RaceTime(FName Track) const
@@ -873,7 +918,7 @@ void UProfile::Choose(const FMenuPick& L, bool bRememberTowers)
 
 // ---------------------------------------------------------------- trying things out
 
-void UProfile::KeepCopy() { if (!bCopied) { bCopied = true; FSaveWriter::Get().Wait(); File->SetAside(TEXT("before-f1")); } }
+void UProfile::KeepCopy() { FTrophies::Get().NextIsF1(); if (!bCopied) { bCopied = true; FSaveWriter::Get().Wait(); File->SetAside(TEXT("before-f1")); } }
 
 int32 UProfile::InFile(const TCHAR* Field) const { const TSharedPtr<FJsonObject> O = Look(Raw, Field); return O ? O->Values.Num() : 0; }
 
@@ -936,7 +981,9 @@ void UProfile::StartFresh()
 	FRaceResume::Get().Clear();
 	FTankHats::ForgetAll();
 	FNewcomers::ForgetAll();
-	Raw = MakeShared<FJsonObject>();
+	const TSharedRef<FJsonObject> New = MakeShared<FJsonObject>();
+	FCloudSaves::Get().StartOver(*Raw, *New); // so the cloud doesn't bring everything right back
+	Raw = New;
 	ReadAll();
 	Save();
 }

@@ -11,6 +11,8 @@
 #include "Settle.h"
 #include "SignKit.h"
 #include "TitleCar.h"
+#include "Stores.h"
+#include "Trophies.h"
 #include "UObject/StrongObjectPtr.h"
 #include "Input/Events.h"
 #include "InputCoreTypes.h"
@@ -25,7 +27,7 @@ struct FMenuRaceCar;
 /** The page with all upgrades, in MenuBook.cpp. */
 #define WB_UPGRADE_BOOK 1
 
-enum class EMenu : uint8 { None, Title, Map, Hard, Ride, Towers, Garage, Settings, Pause, Result, Meet, Book, Defense, Races };
+enum class EMenu : uint8 { None, Title, Map, Hard, Ride, Towers, Garage, Settings, Pause, Result, Meet, Book, Defense, Races, Trophies };
 
 /** Other parts of the game hang themselves in here. Until they do, the menus say "coming soon". */
 struct FMenuHooks
@@ -69,7 +71,7 @@ public:
 	/** Tower Defense in its own level: the page lies over the real island, and the world goes on. */
 	bool ShowsIsland() const;
 	/** Full pictures: the world behind them isn't drawn at all. */
-	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || Page == EMenu::Races || (Page == EMenu::Defense && !ShowsIsland()) || IsPrep() || ((Page == EMenu::Settings || Page == EMenu::Book) && From != EMenu::Pause && From != EMenu::None); }
+	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || Page == EMenu::Races || Page == EMenu::Trophies || (Page == EMenu::Defense && !ShowsIsland()) || IsPrep() || ((Page == EMenu::Settings || Page == EMenu::Book) && From != EMenu::Pause && From != EMenu::None); }
 	/** The phone's picture page during a round: the round stands still beside it, and every change has to show there at once. */
 	bool ShowsPicture() const { return Page == EMenu::Settings && Tabs == 3 && !CoversWorld() && FPhoneHeat::On() && Fingers::Used(); }
 	/** True while the loading/settle cover or arrival transition is still up. */
@@ -131,6 +133,8 @@ public:
 	bool CanWait() const;
 	/** Everything that can be merged, leveled, built or bought. Which of its pages, or -1 for the usual one. */
 	void OpenBook(int32 Part = -1);
+	/** What is earned, what isn't yet, and the leaderboards. In MenuTrophies.cpp. */
+	void OpenTrophies();
 
 private:
 	friend class AMenuTest;
@@ -311,6 +315,26 @@ private:
 	TSharedPtr<struct FRaceClubPage> ClubPage;
 	/** The club's race that somebody is picking a car for. Empty when Racing is the one between two maps. */
 	TOptional<FRaceStart> ClubRace;
+
+	// ---- achievements, leaderboards and the cloud
+	void Trophies(Sign::FPainter& P);
+	void PhoneTrophies(Sign::FPainter& P);
+	void TrophyCard(Sign::FPainter& P, const FTrophy& T, FVector2f At, FVector2f Size);
+	void BoardLine(Sign::FPainter& P, const FBoard& B, FVector2f At, FVector2f Size);
+	void BoardSign(Sign::FPainter& P, FVector2f At, FVector2f Size);
+	void Boards(Sign::FPainter& P, float X0, float Bottom);
+	void LeaveTrophies();
+	void TurnTrophies(int32 Way);
+	void ShowTrophies(int32 Tab, int32 Part = 0);
+	void WatchCloud();
+	FTrophyWatch TrophyEyes;
+	int32 TrophyTab = 0, TrophyPart = 0;
+	/** The leaderboard on the big sign, the one that was asked for, and how that went: 1 on its way, 2 there, 3 no answer. */
+	FName BoardShown, BoardAsked, BoardLooked;
+	int32 BoardState = 0;
+	double BoardLookedAt = 0, BoardAgain = 0;
+	bool bBoardFriends = false;
+	TArray<FStoreRow> BoardRows;
 
 	// ---- pause and the end
 	void Pause(Sign::FPainter& P);

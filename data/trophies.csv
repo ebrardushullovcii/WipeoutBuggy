@@ -1,0 +1,91 @@
+Name,DisplayName,Mode,Group,Stat,Amount,Points,Hidden,Icon,What
+FirstWave,Lifeguard on Duty,Main,Start,WavesCleared,1,5,False,personal-wave,Clear your first wave
+FirstTower,Some Assembly Required,Main,Start,TowersBuilt,1,5,False,tower-lifeguard,Build your first tower
+FirstFlip,Objects in Mirror Are Upside Down,Main,Start,Flips,1,5,False,air-time,Land a flip
+FirstUpgrade,It Makes a Noise Now,Main,Start,GarageLevels,1,5,False,part-engine,Buy your first upgrade in the garage
+FirstLoss,Learning Experience,Main,Start,RoundsLost,1,5,False,tank-face-crying,Lose a round. The tank forgives you
+FirstSuper,"Two Bad Ideas, One Good One",Main,Start,SuperWeapons,1,5,False,sharknado,Merge your first super weapon
+FirstRace,Left Lane Enthusiast,Main,Start,RacesWon,1,5,False,car-dragster,Win your first race
+SecondDriver,Carpool,Main,Start,DriversOwned,2,5,False,driver-nana-nitro,Get a second driver
+WinCoast,Beach Property,Main,MapWins,Won_Coast,1,10,False,big-tank,Win on Sunbreak Cay
+WinRedwater,Dry Humor,Main,MapWins,Won_Redwater,1,10,False,cactus-hug,Win in Redwater
+WinDam,Nobody Pulled the Plug,Main,MapWins,Won_Dam,1,10,False,tsunami,Win at the giant dam
+WinShip,Still Floating,Main,MapWins,Won_Ship,1,10,False,car-swan-boat,Win on Unsinkable 7
+WinCorn,All Ears,Main,MapWins,Won_Corn,1,10,False,popcorn,Win in Crop Circle County
+WinAirport,Nothing to Declare,Main,MapWins,Won_Airport,1,10,False,car-lost-luggage,Win at Lost Luggage International
+WinSki,All Downhill from Here,Main,MapWins,Won_Ski,1,10,False,curling,Win at Off-Piste
+WinMoon,One Small Bump for a Buggy,Main,MapWins,Won_Moon,1,10,False,enemy-boss-planet-gouda,Win on Moon Beach
+HardOnce,Factor Zero,Main,MapWins,MapsWonHard,1,10,False,sunscreen-slick,Win a map on Hard
+HardAll,Third-Degree Sunburn,Main,MapWins,MapsWonHard,All,40,False,fire-tornado,Win every map on Hard
+StarsHalf,Two-Star Hotel,Main,MapWins,Stars,16,10,False,xp-star,Earn 16 stars
+StarsAll,Would Stay Again,Main,MapWins,Stars,All,40,False,golden-duck,Earn every star on every map
+RacesAll,Traffic Was Terrible,Main,MapWins,RacesWon,All,20,False,part-tires,Win every race
+CleanTank,Not a Drop Spilled,Main,Skill,CleanWins,1,20,False,tank-face-calm,Win a full round without a scratch on the tank
+FewTowers,Less Is More,Main,Skill,SmallWins,1,20,False,tower-ramp,Win a full round after building 3 towers at most
+AirTime,Frequent Flyer Smiles,Main,Skill,LongestAir,4,10,False,leap-of-shame,Stay in the air for 4 seconds in one jump
+TwentyFlips,Motion Sickness Bag,Main,Skill,FlipsInRound,20,10,False,bounce,Land 20 flips in one round
+RamRound,No Brakes Required,Main,Skill,RamsInRound,500,10,False,part-armor,Ram 500 surfers in one round
+BigCrowd,Personal Space,Main,Skill,BiggestCrowd,1500,10,False,enemy-carrier,"Have 1,500 surfers on the map at the same time"
+BossLanding,Boss on Your Bumper,Main,Skill,BossLandings,1,10,False,belly-flop,Land on a boss
+FourTricks,Show-Offs,Main,Skill,EvolvedAtOnce,4,10,False,show-off,Have 4 evolved weapons on your car at the same time
+RaceStyle,Points for Presentation,Main,Skill,StyleInRace,10,10,False,disco-ball,Score 10 style hits in a race you finish
+Endless5,Unpaid Overtime,Main,Skill,BestEndless,5,10,False,longer-lasting,Clear 5 extra waves in Endless
+Endless10,We Live Here Now,Main,Skill,BestEndless,10,20,False,king-of-the-sandcastle,Clear 10 extra waves in Endless
+Endless20,Please Go Home,Main,Skill,BestEndless,20,30,False,last-stand,Clear 20 extra waves in Endless
+CarsFive,Parking Problem,Main,Collection,CarsOwned,5,10,False,car-tow-truck,Own 5 cars
+CarsAll,No Room for the Car,Main,Collection,ShopCars,All,20,False,car-monster-truck,Own every car from the garage
+DriversAll,Full Minibus,Main,Collection,DriversOwned,All,20,False,driver-dj-coconut,Bring every driver on board
+CarFinished,Warranty Void,Main,Collection,FinishedCars,1,10,False,repair,Upgrade everything on one car
+HatsThree,Hat Trick,Main,Collection,Hats,3,10,False,tank-face-worried,Win 3 hats for the water tank
+HatsAll,One Head Too Few,Main,Collection,Hats,All,20,False,tower-bad-hair-day,Win every hat for the water tank
+SupersAll,Mad Scientist's License,Main,Collection,SuperWeapons,All,20,False,nuclear-ducks,Have every super weapon once
+MergesOne,Renovation,Main,Collection,MergedTowers,1,10,False,tower-slushie-machine,Merge two towers in Endless
+MergesAll,Urban Planning,Main,Collection,MergedTowers,All,30,False,tower-frankenfridge,Have every merged tower once
+GuestList,Guest List,Main,Collection,EnemiesMet,All,10,False,enemy-surfer,Meet every special kind of surfer
+Kills100k,Beach Closed,Main,LongHaul,Kills,100000,10,False,beach-ball,"Beat 100,000 surfers"
+Kills5M,Population: You,Main,LongHaul,Kills,5000000,30,False,enemy-boss-surfer-king,"Beat 5,000,000 surfers"
+Rounds50,Season Ticket,Main,LongHaul,Rounds,50,10,False,popsicle,Play 50 rounds
+DriftHour,The Long Way Around,Main,LongHaul,DriftSeconds,3600,10,False,tornado-drift,Drift for an hour in total
+FarDrive,"Oil Change, Please",Main,LongHaul,Kilometres,1000,20,False,part-suspension,"Drive 1,000 km in total"
+CartFound,Ten Items or Less,Main,Secret,ShoppingCarts,1,10,True,shopping-cart-wheel,Put the shopping cart back together
+CartRace,Express Checkout,Main,Secret,CartRaces,1,10,True,car-shopping-cart,Win a race in the shopping cart
+SeaDives,Not a Boat,Main,Secret,SeaDives,25,5,True,wet-socks,Drive into the sea 25 times
+IdleWave,Management Material,Main,Secret,IdleWaves,1,5,True,driver-kevin-the-intern,Do nothing for a whole wave and survive it
+WaveOneLoss,Speed Run,Main,Secret,FirstWaveLosses,1,5,True,wheel-of-misfortune,Lose the round in the very first wave
+LastWaveLoss,You Had One Job,Main,Secret,LastWaveLosses,1,5,True,grudge,Lose the round in the very last wave
+HonkFifty,They Can Hear You,Main,Secret,Honks,50,5,True,loud-speakers,Honk 50 times
+LastPlace,Scenic Route,Main,Secret,LastPlaces,1,5,True,slip-and-slide,Finish a race in last place
+TideFirst,Low Tide,TowerDefense,Islands,TideIslands,1,5,False,tower-decoy,Hold your first island
+TideFive,Island Hopping,TowerDefense,Islands,TideIslands,5,5,False,inflatable-flamingo,Hold 5 islands
+TideAll,The Whole Archipelago,TowerDefense,Islands,TideIslands,All,10,False,hot-air-balloon,Hold every island
+StormOne,Umbrella Optional,TowerDefense,Islands,TideStorms,1,5,False,thundercloud,Hold an island on Storm
+StormAll,Weather Permitting,TowerDefense,Islands,TideStorms,All,20,False,storm-grid,Hold every island on Storm
+TideStars60,Three Out of Three Lifeguards,TowerDefense,Islands,TideStars,60,5,False,xp-star,Earn 60 stars in Tower Defense
+TideStarsAll,Clear Night Sky,TowerDefense,Islands,TideStars,All,20,False,disco-ball,Earn every star in Tower Defense
+FirstJob,Odd Jobs,TowerDefense,Islands,TideJobs,1,5,False,repair,Do a job on an island
+JobsAll,Employee of the Decade,TowerDefense,Islands,TideJobs,All,15,False,tower-wacky-walter,Do every job on every island
+Medals10,Heavy Shirt,TowerDefense,Islands,TideMedals,10,5,False,golden-duck,Earn 10 medals in Tower Defense
+DayOne,Tide of the Day,TowerDefense,Islands,TideDays,1,5,False,popsicle,Win a game of the day
+DayWeek,No Day at the Beach,TowerDefense,Islands,TideDayStreak,7,5,False,sunscreen-slick,Win the game of the day 7 days in a row
+MergeOne,Load-Bearing Glue,TowerDefense,Islands,TideMerges,1,5,False,tower-frankenfridge,Glue two towers together
+MergeAll,Glued to the Job,TowerDefense,Islands,TideMerges,All,10,False,tower-flume-of-doom,Build every glued tower
+LegendOne,Tower With a Capital T,TowerDefense,Islands,TideLegends,1,5,False,king-of-the-sandcastle,Turn a tower into a legend
+GnormanMet,Gnome Man Is an Island,TowerDefense,Islands,TideGnorman,1,5,True,tower-gnorman,Find Gnorman
+TripFirst,Are We There Yet?,RoadTrip,Roads,TripTrips,1,5,False,car-ice-cream-truck,Go on your first road trip
+TripWin,We Are There,RoadTrip,Roads,TripWins,1,5,False,drive-in,Finish a road trip
+TripWins10,Frequent Driver Program,RoadTrip,Roads,TripWins,10,5,False,car-stretch-limo,Finish 10 road trips
+RoutesAll,Every Exit,RoadTrip,Roads,TripRoutes,All,10,False,tower-speed-trap,Finish every route
+HardestOne,No Refunds on Gas,RoadTrip,Roads,TripHardest,1,10,False,frost-exhaust,Finish a route on the hardest level
+HardestAll,The Road Gives Up,RoadTrip,Roads,TripHardest,All,20,False,fire-trail,Finish every route on the hardest level
+TripKills1M,Roadside Assistance,RoadTrip,Roads,TripKills,1000000,5,False,enemy-small,"Beat 1,000,000 surfers on road trips"
+TripKills10M,Traffic Report,RoadTrip,Roads,TripKills,10000000,10,False,ghost-army,"Beat 10,000,000 surfers on road trips"
+TripFar,Are We Still in the Same Country?,RoadTrip,Roads,TripKilometres,1000,5,False,part-suspension,"Drive 1,000 km on road trips"
+TripBossOne,Roadblock Removed,RoadTrip,Roads,TripBosses,1,5,False,enemy-boss-van,Beat a boss on the road
+TripBosses100,Hundred-Boss Pileup,RoadTrip,Roads,TripBosses,100,10,False,enemy-boss-big-brenda,Beat 100 bosses on the road
+Challenges25,Bucket List,RoadTrip,Roads,TripChallenges,25,5,False,water-balloon,Complete 25 challenges in Survival
+Challenges100,Bigger Bucket,RoadTrip,Roads,TripChallenges,100,5,False,big-tank,Complete 100 challenges in Survival
+ChallengesAll,Nothing Left to Tow,RoadTrip,Roads,TripChallenges,All,20,False,car-runaway-piano,Complete every challenge in Survival
+DareOne,Hold My Popsicle,RoadTrip,Roads,TripDares,1,5,False,boomerang-surfboard,Win a dare
+DaresAll,Insurance Hung Up,RoadTrip,Roads,TripDares,All,15,False,chain-reaction,Win every dare
+AlbumAll,Wish You Were Here,RoadTrip,Roads,TripAlbum,All,10,False,show-off,Fill the whole album
+TripLong,I Said No Bathroom Breaks,RoadTrip,Roads,TripMinutes,25,5,False,longer-lasting,Last 25 minutes on one road trip

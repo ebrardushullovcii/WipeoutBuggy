@@ -1,4 +1,5 @@
 #include "TideBoard.h"
+#include "ModeTrophies.h"
 #include "TideArt.h"
 #include "TideLegends.h"
 #include "TideTalents.h"
@@ -129,6 +130,7 @@ void FTideBoard::Write()
 		}
 	NoteShows(*Data);
 	bSaved = Scores.Save(Data);
+	FModeTrophies::Saved();
 }
 
 void FTideBoard::Keep()

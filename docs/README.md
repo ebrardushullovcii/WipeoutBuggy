@@ -16,6 +16,7 @@
 | [moments.md](moments.md) | Open any moment of a round in the real game and photograph it. Built by agents on 23 December, not compiled yet |
 | [play-log.md](play-log.md) | The F3 key for problems, the record of every round you play, and how agents read both |
 | [for-friends.md](for-friends.md) | The zip for friends: how to make it, licenses and what is unclear about them, and what the PC checks |
+| [store-features.md](store-features.md) | Achievements, leaderboards and cloud saves: how they work, how to add one, and what Steam and Apple allow. [stores/README.md](../stores/README.md) has the steps for both stores |
 | [studio-tools.md](studio-tools.md) | Which studio tools we have, and which are ideas for later |
 | [cloud-guide.md](cloud-guide.md) | Who works on which computer, how work gets handed over, rules for models, Blender in the cloud |
 
