@@ -15,7 +15,7 @@ namespace Tide
 		{ "Beach rent", "roof-tower", { "Each tower past the sixth costs 12 XP a wave.", "Each tower past the sixth costs 24 XP a wave.", "Each tower past the sixth costs 36 XP a wave." }, "Few towers, but big ones" },
 		{ "Good glue", "life-ring-8", { "Swim rings hold for 43% of the road.", "Swim rings hold for 56% of the road.", "Swim rings hold for 69% of the road." }, "Build close to the tank, or ram them" },
 		{ "Prima donna", "disco-ball", { "Your best tower sleeps for the first 12 seconds of a wave.", "Your best tower sleeps for the first 24 seconds of a wave.", "Your best tower sleeps for the first 36 seconds of a wave." }, "Max Volume wakes it, a second star helps" },
-		{ "Kite fever", "enemy-flyer", { "Every fourth plain surfer brings a kite.", "Every third plain surfer brings a kite.", "Every second plain surfer brings a kite." }, "Towers that reach up, and a fan" },
+		{ "Kite fever", "enemy-flyer", { "Every fourth plain surfer comes by kite.", "Every third plain surfer comes by kite.", "Every second plain surfer comes by kite." }, "Towers that reach up, and a fan" },
 		{ "Cardboard season", "enemy-sneak", { "Every fourth surfer hides in a box.", "Every third surfer hides in a box.", "Every second surfer hides in a box." }, "A lighthouse, and urchins" },
 		{ "Tin hats", "tinfoil-hat", { "Everybody wears a little armour.", "Everybody wears proper armour.", "Everybody wears a lot of armour." }, "Big hits, spines and heat" },
 		{ "Lazy day", "sun-hat", { "Abilities take half as long again, the Backwash needs 8 more.", "Abilities take twice as long, the Backwash needs 16 more.", "Abilities take far longer, the Backwash needs 24 more." }, "Towers that work without a button" },
@@ -56,7 +56,7 @@ namespace Tide
 	{
 		if (!Endless || Wave <= Last() || Special.Count) return 1;
 		const float N = float(Wave-Last());
-		return std::exp(Slopes[Level].First*N + Slopes[Level].Then*N*N);
+		return std::min(std::exp(Slopes[Level].First*N + Slopes[Level].Then*N*N), 1e20f); // far on it would be more than a number can hold, and nobody could be beaten
 	}
 	bool Match::DealBargain()
 	{
@@ -109,8 +109,14 @@ namespace Tide
 	float Match::Shrugs(int What) const
 	{
 		constexpr float Through[CurseTop+1] = { 1, .6f, .4f, .25f };
-		const auto Only = [What](int Of) { return (What & Of) != 0 && (What & ~Of) == 0; };
-		return Only(Water | Cold) ? Through[More.Rank(Curse::Raincoats)] : Only(Shock) ? Through[More.Rank(Curse::Boots)] : Only(Blow | Spine) ? Through[More.Rank(Curse::Helmets)] : 1.f;
+		// A hit of two kinds is half of each.
+		float Sum = 0; int Of = 0;
+		for (const int One : { Water, Cold, Shock, Blow, Spine, Heat, Wind }) if (What & One)
+		{
+			++Of;
+			Sum += (One & (Water | Cold)) ? Through[More.Rank(Curse::Raincoats)] : One == Shock ? Through[More.Rank(Curse::Boots)] : (One & (Blow | Spine)) ? Through[More.Rank(Curse::Helmets)] : 1.f;
+		}
+		return Of ? Sum / float(Of) : 1.f;
 	}
 	/** The tower with the most wipeouts sleeps in, unless somebody keeps it awake. */
 	void Match::Sulk()
@@ -130,7 +136,13 @@ namespace Tide
 		if (Fog) for (auto& T : Towers) T.Far *= 1 - .11f*float(Fog);
 		if (!Union) return;
 		int Of[Kinds] = {};
-		for (auto& T : Towers) if (T.Star < 0 && ++Of[T.Type] > 4-Union) T.Fast *= .5f;
+		for (auto& T : Towers) if (T.Star < 0)
+		{
+			// A merged one belongs to both of its unions.
+			bool bMany = ++Of[T.Type] > 4-Union;
+			if (T.Merge >= 0 && T.Mate.Type != T.Type) bMany |= ++Of[T.Mate.Type] > 4-Union;
+			if (bMany) T.Fast *= .5f;
+		}
 	}
 	int Match::Rent() const { return More.Rank(Curse::Rent) * 12 * std::max(0,Built()-6); }
 }

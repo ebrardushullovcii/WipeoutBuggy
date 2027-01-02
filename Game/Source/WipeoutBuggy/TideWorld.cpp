@@ -240,7 +240,8 @@ struct FTideSight : FTideEye
 		{
 			const float U = 1 - X.Life / X.Total;
 			const FVector2f At = Spot(X.To, 300);
-			if (X.What == Tide::Cue::Pop) P.Text(FString::Printf(TEXT("+%d"), Tide::Visitors[X.Type].Bounty), At - FVector2f(0, 44 * U), EFont::Black, 25, Mustard.CopyWithNewOpacity(1 - U * U), EAlign::Center, 3);
+			if (X.What == Tide::Cue::Pop && X.Size <= 0) continue;
+			if (X.What == Tide::Cue::Pop) P.Text(FString::Printf(TEXT("+%d"), int(X.Size)), At - FVector2f(0, 44 * U), EFont::Black, 25, Mustard.CopyWithNewOpacity(1 - U * U), EAlign::Center, 3);
 			else if (X.What == Tide::Cue::Leak) P.Text(FString::Printf(TEXT("-%d"), int(X.Size)), At - FVector2f(0, 60 + 40 * U), EFont::Black, 44, Sign::Red.CopyWithNewOpacity(1 - U), EAlign::Center, 4);
 			else if (X.What == Tide::Cue::Save) P.Text(TEXT("Saved!"), At - FVector2f(0, 60 + 45 * U), EFont::Black, 29, Cream.CopyWithNewOpacity(1 - U), EAlign::Center, 4);
 		}
@@ -406,7 +407,7 @@ void ATideWorld::Tick(float Dt)
 			else
 			{
 				if (ShownWalk != ShownGround || !C->Stage()) { ShownWalk = ShownGround; ShownTime = Walk->Time; C->Clear(); C->Setup(Walk, Tide::Cm, [this](Tide::Point P) { return Tide::Place(P, Height(P)); }); Next(); }
-				C->Show(Walk->Time - ShownTime);
+				C->Show(float(Walk->Time - ShownTime));
 				ShownTime = Walk->Time;
 				C->Ghost(-1, {}, false);
 			}
@@ -416,7 +417,7 @@ void ATideWorld::Tick(float Dt)
 		{
 			if (ShownGame != FTideBoard::Games || ShownWalk >= 0 || !C->Stage()) { ShownWalk = -1; ShownGame = FTideBoard::Games; ShownTime = B->Game.Time; C->Clear(); C->Setup(&B->Game, Tide::Cm, [this](Tide::Point P) { return Tide::Place(P, Height(P)); }); }
 			// After the last hit the game stands still, but whoever flies through the air has to land.
-			C->Show(B->Game.Finished() && B->Ended < 0 ? FMath::Min(Dt, .1f) : B->Game.Time - ShownTime);
+			C->Show(B->Game.Finished() && B->Ended < 0 ? FMath::Min(Dt, .1f) : float(B->Game.Time - ShownTime));
 			ShownTime = B->Game.Time;
 			const Tide::Point At = B->Aimed();
 			const bool bShows = B->Tool >= 0 && !B->Game.Finished() && At.X >= 64 && At.X < 1430 && At.Y > 116 && At.Y < 969;
@@ -458,9 +459,9 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 	const FTideBoard* Live_ = FTideBoard::Live;
 	const TOptional<FBox2f> Room = Live_ && bPicking && Live_->View == FTideBoard::EView::Maker && Live_->Maker ? Live_->Maker->Room() : TOptional<FBox2f>();
 	const float Side = Room.IsSet() ? Room->Max.X : 0.f;
-	if (Want != Framed || Tall != FramedTall || Side != FramedSide || bPicking != bPicked || FramedFor != Shown)
+	if (Want != Framed || Tall != FramedTall || Side != FramedSide || bPicking != bPicked || FramedFor != Shown || FramedGround != ShownGround)
 	{
-		Framed = Want; FramedTall = Tall; FramedSide = Side; bPicked = bPicking; FramedFor = Shown;
+		Framed = Want; FramedTall = Tall; FramedSide = Side; bPicked = bPicking; FramedFor = Shown; FramedGround = ShownGround;
 		// The room between the bar at the top and the towers at the bottom, or the islands' names, as parts of half a screen.
 		// On a screen narrower than 16:9 the panels keep to the upper 1080, and more sea shows below them.
 		// While choosing, the island stands between the signs on the left and the ones on the right, so that none of its road is behind them.

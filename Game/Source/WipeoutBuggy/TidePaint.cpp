@@ -198,7 +198,7 @@ void FTideBoard::Board(const FPainter& P) const
 {
 	const Tide::Island& Isle = Tide::Islands[Game.Map];
 	const Tide::Look& Look = Isle.Paint;
-	const float T = Game.Time;
+	const float T = float(Game.Time);
 	// The sea goes on to both sides, for screens wider than the board.
 	P.Fill({-900,0},{3720,1080},Hex(Look.Sea));
 	for (int J = 0; J < 150; ++J)
@@ -316,7 +316,7 @@ void FTideBoard::Board(const FPainter& P) const
 /** Shots, blasts, prizes and the wave that sweeps the roads. */
 void FTideBoard::Flying(const FPainter& P, bool bLow, bool bHigh) const
 {
-	const float T = Game.Time;
+	const float T = float(Game.Time);
 	for (const auto& FX : Game.Effects)
 	{
 		const float U = 1-FX.Life/FX.Total;
@@ -331,7 +331,7 @@ void FTideBoard::Flying(const FPainter& P, bool bLow, bool bHigh) const
 			const FVector2f C = B+FVector2f(Way*70*U,-150*U+130*U*U);
 			for (int J = 0; J < 6; ++J) P.Circle(B+FVector2f(FMath::Cos(J*1.047f),FMath::Sin(J*1.047f))*(14+46*U),13*(1-U),Hex(0xFFFFFF,.75f*(1-U)));
 			P.Image(RiderArt(FX.Type),C-FVector2f(Size,Size)*.5f,{Size,Size},FLinearColor(1,1,1,1-U*U),Way*420*U);
-			P.Text(FString::Printf(TEXT("+%d"),Tide::Visitors[FX.Type].Bounty),B-FVector2f(0,46+44*U),EFont::Black,27,Mustard.CopyWithNewOpacity(1-U*U),EAlign::Center,3);
+			if (FX.Size > 0) P.Text(FString::Printf(TEXT("+%d"),int(FX.Size)),B-FVector2f(0,46+44*U),EFont::Black,27,Mustard.CopyWithNewOpacity(1-U*U),EAlign::Center,3);
 			continue;
 		}
 		if (FX.What == Tide::Cue::Blast || (FX.What == Tide::Cue::Horn && FX.Size > 0) || (FX.What == Tide::Cue::Merge && FX.Size > 0))
@@ -375,7 +375,7 @@ void FTideBoard::Flying(const FPainter& P, bool bLow, bool bHigh) const
 
 void FTideBoard::Things(const FPainter& P) const
 {
-	const float T = Game.Time;
+	const float T = float(Game.Time);
 	if (const Tide::Course* C = Game.Race.Driving() ? &Game.Race.Track : Shown())
 		for (int I = 0; I < int(C->Gates.size()); ++I)
 		{
@@ -383,7 +383,7 @@ void FTideBoard::Things(const FPainter& P) const
 			const FLinearColor Paint = !Game.Race.Driving() || I > Game.Race.Next ? Cream : I == Game.Race.Next ? Mustard : Green;
 			P.Line({ A, B },Ink,13); P.Line({ A, B },Paint,7); P.Circle(A,11,Paint,4,Ink); P.Circle(B,11,Paint,4,Ink);
 		}
-	if (Game.Hoop.Lit()) P.Circle(V(Game.Hoop.Pos),40+4*FMath::Sin(T*5),Teal.CopyWithNewOpacity(.35f),6,Teal);
+	if (Game.Hoop.Lit()) Ring(P,V(Game.Hoop.Pos),40+4*FMath::Sin(T*5),Teal,6);
 	for (const Tide::Parcel& X : Game.Parcels) if (X.Landed()) { P.Circle(V(X.Pos),34+3*FMath::Sin(T*5),Mustard,5,Ink); P.Star(V(X.Pos),20,Cream); }
 	for (const Tide::Thing& X : Game.Things)
 	{
@@ -452,7 +452,7 @@ void FTideBoard::Things(const FPainter& P) const
 
 void FTideBoard::Riders(const FPainter& Sheet) const
 {
-	const float T = Game.Time;
+	const float T = float(Game.Time);
 	// Hands of a chain, under everybody.
 	const Tide::Unit* Before = nullptr;
 	for (const auto& U : Game.Pack) if (U.Type == Tide::Chain && U.Linked)
@@ -517,7 +517,7 @@ void FTideBoard::Little(const FPainter& P, int Which, FVector2f At, float Size, 
 
 void FTideBoard::Choose(SMenuScreens& M, FPainter& P, float X)
 {
-	if (Drawn() && View == EView::Islands) View = EView::Maker; // back from a game there
+	if (Drawn() && View == EView::Islands) { View = EView::Maker; if (Maker) Maker->Recognise(); } // back from a game there, which may be an older one that went on
 	if (View == EView::Maker) { MakerPage(M,P,X); return; }
 	if (bRules) { Rules(M,P,X); return; }
 	if (View == EView::Souvenirs) { ShowShelf(M,P,X); return; }
@@ -543,13 +543,13 @@ void FTideBoard::Panel(SMenuScreens& M, FPainter& P, float X)
 	if (Page == 2)
 	{
 		P.Text(TEXT("Heroes"),{Left+210,22},EFont::Sign,45,Mustard,EAlign::Center);
-		P.Text(Game.Wave ? TEXT("Yours is out there already") : TEXT("Who drives for you today?"),{Left+210,72},EFont::Bold,22,Cream,EAlign::Center);
+		P.Text(!Game.Fresh() ? TEXT("Yours is out there already") : TEXT("Who drives for you today?"),{Left+210,72},EFont::Bold,22,Cream,EAlign::Center);
 		for (int I = 0; I < Tide::Heroes; ++I)
 		{
 			const Tide::Hero& H = Tide::Cast[I];
 			const FVector2f Pos(Left+21,122+I*88), Size(377,80);
 			const FName Id(*FString::Printf(TEXT("Hero%d"),I));
-			const bool bKnown = Known(I), bHere = Game.Hired() >= 0 && Game.Towers[Game.Hired()].Star == I, Can = bKnown && (bHere || !Game.Wave);
+			const bool bKnown = Known(I), bHere = Game.Hired() >= 0 && Game.Towers[Game.Hired()].Star == I, Can = bKnown && (bHere || Game.Fresh());
 			if (M.On(Id)) P.FocusRing(Pos,Size);
 			P.Plate(bHere ? EPlate::Mustard : Can ? EPlate::Cream : EPlate::Off,Pos,Size);
 			P.Standing(UTF8_TO_TCHAR(H.Art),Pos+FVector2f(12,6),{84,70},bKnown ? FLinearColor::White : FLinearColor(.12f,.14f,.19f));
@@ -576,7 +576,7 @@ void FTideBoard::Panel(SMenuScreens& M, FPainter& P, float X)
 		P.Standing(Art(Type),Pos+FVector2f(23,8),{135,101},Allowed ? FLinearColor::White : FLinearColor(.2f,.22f,.27f));
 		const FLinearColor C = Can ? Ink : Cream;
 		Fitted(P,UTF8_TO_TCHAR(K.Name),Pos+FVector2f(90,111),146,EFont::Sign,21,C);
-		if (Allowed) for (int Side = 0; Side < 2; ++Side) TowerSigns::Draw(P,Tide::Guides[Type].Sign[Side],Pos+FVector2f(Side ? 161 : 21,24),14);
+		if (Allowed) for (int Side = 0; Side < 2; ++Side) TideArt::Mark(P,Tide::Guides[Type].Sign[Side],Pos+FVector2f(Side ? 161 : 21,24),14);
 		if (M.On(Id)) Hovered = Type;
 		P.Text(Allowed ? FString::Printf(TEXT("%d XP"),Game.Cost(Type)) : FString(Open(Type) ? TEXT("Day off") : TEXT("Later")),Pos+FVector2f(90,138),EFont::Black,25,C,EAlign::Center);
 		M.Add(Id,Pos,Size,[this,&M,Type] { Pick(Type); Grabbed = M.MouseAt; },true);
@@ -654,7 +654,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	const bool bHurries = !bPaused && Game.CanHurry();
 	const FString Go = bHurries ? FString::Printf(TEXT("Send wave %d now"),Game.Wave+1) : Ready && Riddle >= 0 ? FString(TEXT("Let them come")) : Ready ? FString::Printf(TEXT("Start wave %d"),Game.Wave+1) : bPaused ? FString(TEXT("Resume")) : Game.Endless || Game.Wave > Game.Last() ? FString::Printf(TEXT("Pause   wave %d"),Game.Wave) : FString::Printf(TEXT("Pause   %d / %d"),Game.Wave,Game.Last());
 	// The very first steps come before anything else there is to say, with a ring around what to press.
-	const int First = Game.Wave || bWheel || Tool >= 0 || Toast > 0 || Over ? 0 : Bare() ? 1 : Ready && Selected < 0 ? 2 : 0;
+	const int First = !Game.Fresh() || bWheel || Tool >= 0 || Toast > 0 || Over ? 0 : Bare() ? 1 : Ready && Selected < 0 ? 2 : 0;
 	const float Beat = 5*float(FMath::Sin(M.Now*5));
 	if (First == 2) P.FocusRing({(bLow ? End-352 : X+1030)-Beat,19-Beat},{(bLow ? 352 : 419)+2*Beat,78+2*Beat});
 	if (!bWheel || Ready || bPaused) Bar("Send",bLow ? End-352 : 1030,bLow ? 352 : 419,First == 1 ? EPlate::Navy : EPlate::Mustard,Go,[this,&M] { Launch(M); });
@@ -689,7 +689,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		// Who is new, where it covers nothing. A tap puts it away.
 		const Tide::Visitor& W = Tide::Visitors[Card];
 		P.Image(RiderArt(Card),{LX+17,LY+6},{76,76});
-		const FString Who = FString(Met & (1u << Card) ? TEXT("") : TEXT("New: ")) + UTF8_TO_TCHAR(W.Name);
+		const FString Who = FString(Met >> Card & 1 ? TEXT("") : TEXT("New: ")) + UTF8_TO_TCHAR(W.Name);
 		Fitted(P,Who,{LX+106,LY+25},236,EFont::Sign,30,Mustard,EAlign::Left);
 		const FString Tip = UTF8_TO_TCHAR(W.Tip);
 		P.Wrapped(Tip,{LX+359,LY+(Measure(Tip,Font(EFont::Bold,25)).X > 620 ? 12.f : 28.f)},632,EFont::Bold,25,Cream,1.03f);
@@ -763,9 +763,10 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		else M.Button(P,"Horn",Game.Charge>=Game.SeaAt()?EPlate::Mustard:EPlate::Teal,Sea,SeaBox,Game.Charge>=Game.SeaAt()?TEXT("Backwash!"):FString::Printf(TEXT("Backwash  %d/%d"),Game.Charge,Game.SeaAt()),bLow ? 25 : 29,[this] { Backwash(); },nullptr,true);
 		if (bLow && Game.Hired() >= 0) WheelButton(M,P,Sea-FVector2f(0,84),SeaBox);
 		// What was won so far. Pointing at one says what it does.
-		for (int I = 0, N = 0; I < Tide::Prizes; ++I) if (Game.Taken >> I & 1)
+		// At the wheel the small map is there.
+		if (!bWheel) for (int I = 0, N = 0; I < Tide::Prizes; ++I) if (Game.Taken >> I & 1)
 		{
-			const FVector2f At((bLow ? 22.f : X+28)+N++*58,bWheel ? Rim-46 : 182);
+			const FVector2f At((bLow ? 22.f : X+28)+N++*58,182);
 			P.Circle(At+FVector2f(26,26),26,Navy,3,Cream);
 			P.Image(UTF8_TO_TCHAR(Tide::Rewards[I].Art),At+FVector2f(5,5),{42,42});
 			if (M.MouseAt.X >= At.X && M.MouseAt.X < At.X+52 && M.MouseAt.Y >= At.Y && M.MouseAt.Y < At.Y+52)

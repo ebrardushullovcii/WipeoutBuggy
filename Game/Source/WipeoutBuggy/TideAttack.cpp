@@ -249,7 +249,7 @@ namespace Tide
 	// What towers give their neighbours. Two of the same kind don't add up, different kinds do.
 	void Match::Support()
 	{
-		for (auto& T : Towers) { T.Fast = Won(Prize::Overtime) ? 1.1f : 1; T.Cheap = Won(Prize::Sale) ? .9f : 1; T.bTip = false; T.Strong = (Owns(Gift::FlipFlop) ? 1.03f : 1) * (Won(Prize::Heavy) ? 1.12f : 1); T.Far = (Owns(Gift::Tire) ? 1.025f : 1) * (Won(Prize::Arms) ? 1.1f : 1); T.Sight = T.High = T.Steady = false; if (T.On(ForFar)) T.Far *= 1 + Bonus[ForFar]*Tune.Squares; T.Far *= View(T.Pos); if (Halved(T.Type)) T.Cheap *= .5f; }
+		for (auto& T : Towers) { T.Fast = Won(Prize::Overtime) ? 1.1f : 1; T.Cheap = Won(Prize::Sale) ? .9f : 1; T.bTip = false; T.Strong = (Owns(Gift::FlipFlop) ? 1.03f : 1) * (Won(Prize::Heavy) ? 1.12f : 1); T.Far = (Owns(Gift::Tire) ? 1.025f : 1) * (Won(Prize::Arms) ? 1.1f : 1); T.Sight = T.High = T.Steady = false; if (T.On(ForFar)) T.Far *= 1 + Bonus[ForFar]*Tune.Squares; T.Far *= View(T.Pos); if (Halved(T.Type) || (T.Merge >= 0 && Halved(T.Mate.Type))) T.Cheap *= .5f; }
 		for (auto& T : Towers) if (T.Star < 0)
 		{
 			// What the workshop did for this kind, and for its partner after merging.
@@ -914,11 +914,11 @@ namespace Tide
 			case 1: U->Armour = 0; U->Wet = 5; U->Shown = 1.e6f; Push(*U,R.Push,true); Hurt(&T,*U,Water|Wind,Hit); break;
 			case 2: EffectAt(Cue::Shot,T.Pos,U->Pos,Zap,.2f); Hold(*U,R.Hold); Hurt(&T,*U,Shock,Hit); break;
 			case 3: Gather(*U); U->Wet = 8; Hold(*U,R.Hold,true); Hurt(&T,*U,Water|Blow,Hit); break;
-			case 4: Hold(*U,R.Hold,true); Hurt(&T,*U,Cold|Wind,Hit*(U->Is(Flies) ? 1.6f : 1.f)); break;
+			case 4: U->Shown = 1.e6f; Hold(*U,R.Hold,true); Hurt(&T,*U,Cold|Wind,Hit*(U->Is(Flies) ? 1.6f : 1.f)); break;
 			case 5: break;
 			case 6: Hold(*U,R.Hold,true); Weaken(*U,5,.4f); Hurt(&T,*U,Cold,Hit); break;
-			case 7: if (U->Is(Flies)) U->Low = 5; Gather(*U); Hold(*U,R.Hold); Hurt(&T,*U,Shock|Wind,Hit*(1+.06f*std::min(12.f,float(In.size())))); break;
-			case 8: Hold(*U,R.Hold,true); Hurt(&T,*U,Blow|Wind,Hit); Push(*U,R.Push,true); break;
+			case 7: if (U->Is(Flies)) U->Low = 5; U->Shown = 1.e6f; Gather(*U); Hold(*U,R.Hold); Hurt(&T,*U,Shock|Wind,Hit*(1+.06f*std::min(12.f,float(In.size())))); break;
+			case 8: U->Shown = 1.e6f; Hold(*U,R.Hold,true); Hurt(&T,*U,Blow|Wind,Hit); Push(*U,R.Push,true); break;
 			case 9: if (U->Is(Flies)) U->Low = 4; Gather(*U); if (!U->Purse) U->Purse = 1; Hold(*U,R.Hold); Hurt(&T,*U,Shock,Hit); break;
 			case 10: U->Wet = 6; Hold(*U,R.Hold,true); Hurt(&T,*U,Water|Blow,Hit); if (Which <= 8 || U->Is(Large) || U->Boss()) Push(*U,R.Push,true); break;
 			case 11: if (U->Aloft()) break; Hold(*U,R.Hold,true); U->Shown = 1.e6f; Weaken(*U,4,.2f); Hurt(&T,*U,Heat|Blow,Hit); if (++Fines <= 8) Coins += int(std::lround(Pay())); break;
@@ -968,17 +968,17 @@ namespace Tide
 			Unit* Top = nullptr;
 			for (Unit* U : All) if (W.Type == Shirt && U->Is(Stays)) continue; else if (!Top || (U->Boss() != Top->Boss() ? U->Boss() : U->Health > Top->Health)) Top = U;
 			EffectAt(Cue::Horn,T.Pos,T.Pos,W.Type,.8f,Reach);
-			const auto Sweep = [&](Item What, float Size, float Hit, float Pace, int Most)
+			const auto Sweep = [&](Item What, float Size, float Hit, float Pace, int Most, int Rung = 6)
 			{
 				for (int R = 0; R < int(Roads.size()); ++R) for (int I = 0; I < Most; ++I)
-					Lay(T,What,R,Roads[R].Length-20-I*150,12,Size,Hit,Pace,1000,6);
+					Lay(T,What,R,Roads[R].Length-20-I*150,12,Size,Hit,Pace,1000,Rung);
 			};
 			switch (W.Type*2 + Way)
 			{
 			case Cannon*2: Sweep(Item::Wave,95,34*M,620,3); break;
 			case Ice*2: for (Unit* U : All) { U->Held = std::max(U->Held,U->Boss() ? 1.2f : 4.5f); Hurt(&T,*U,Cold,18*M); } break;
 			case Ice*2+1: if (Top) { Top->Held = std::max(Top->Held,4.f); Top->Iced = 2; Hurt(&T,*Top,Cold,190*M); EffectAt(Cue::Blast,Top->Pos,Top->Pos,Ice,.6f,120); } break;
-			case Fan*2: for (Unit* U : Near(T.Pos,Reach*1.4f)) { if (U->Is(Flies)) U->Low = 5; Hurt(&T,*U,Wind,45*M); Push(*U,900,true); } break;
+			case Fan*2: for (Unit* U : Near(T.Pos,Reach*1.4f)) { if (U->Is(Flies)) U->Low = 5; U->Shown = 1.e6f; Hurt(&T,*U,Wind,45*M); Push(*U,900,true); } break;
 			case Fan*2+1: for (auto& F : Towers) if (Distance(F.Pos,T.Pos) <= Reach*1.3f) F.Hurry = std::max(F.Hurry,10.f); break;
 			case Zap*2: for (Unit* U : All) { EffectAt(Cue::Shot,U->Pos-Point{0,260},U->Pos,Zap,.3f); Hurt(&T,*U,Shock,62*M); } break;
 			case Zap*2+1: if (Top)
@@ -1016,7 +1016,8 @@ namespace Tide
 				const float At = Top->Along; const int Lane = Top->Way;
 				Hurt(&T,*Top,Blow,150*M);
 				for (Unit& U : Pack) if (&U != Top && U.Way == Lane && U.Along < At && !U.Away()) Hurt(&T,U,Blow,55*M);
-				if (!Top->Is(Stays)) Top->Along *= Top->Boss() ? .6f : 0.f;
+				// Who was sent back again and again stands firmer, so nobody can hold a wave for ever.
+				if (!Top->Is(Stays)) { Top->Along *= 1 - (Top->Boss() ? .4f : 1.f) / (1 + Top->Tired*.5f); Top->Tired += 1.5f; }
 			} break;
 			case Light*2+1: for (auto& F : Towers) if (Distance(F.Pos,T.Pos) <= Reach) { F.Hurry = std::max(F.Hurry,6.f); F.Wait = F.Mate.Wait = 0; } break;
 			case Guard*2:
@@ -1026,9 +1027,9 @@ namespace Tide
 				break;
 			}
 			case Volume*2: T.Loud = 8; Support(); break;
-			case Urchin*2: Sweep(Item::Urchin,40,7*M,260,4); break;
+			case Urchin*2: Sweep(Item::Urchin,40,7*M,260,4,W.B); break;
 			case Urchin*2+1: if (Top) { Top->Armour = 0; Hurt(&T,*Top,Spine,185*M); Hold(*Top,2,true); EffectAt(Cue::Blast,Top->Pos,Top->Pos,Urchin,.6f,70); } break;
-			case Shirt*2: for (Unit* U : In) if (!U->Boss() && !U->Is(Stays)) { U->Side = U->SideFull = 7.f/float(1+U->Worn); U->SideHit = 26*M; U->Team = 1; U->Burner = T.Id; U->Beat = 0; } break;
+			case Shirt*2: for (Unit* U : In) if (!U->Boss() && !U->Is(Stays) && (!U->Is(Large) || W.B >= 4)) { U->Side = U->SideFull = 7.f/float(1+U->Worn); U->SideHit = 26*M; U->Team = 1|2|(W.B >= 5 ? 4 : 0); U->Burner = T.Id; U->Beat = 0; } break;
 			case Shirt*2+1: if (Top) { Top->Side = Top->SideFull = Top->Boss() ? 5.f : 10.f; Top->SideHit = 110*M; Top->Team = 1|4; Top->Burner = T.Id; Top->Beat = 0; } break;
 			case Signpost*2: for (Unit* U : In) if (!U->Is(Stays)) { U->Held = std::max(U->Held,U->Boss() ? 1.f : 5.f); Weaken(*U,6,.5f); } break;
 			case Signpost*2+1: Sweep(Item::Bus,95,30*M,430,3); break;

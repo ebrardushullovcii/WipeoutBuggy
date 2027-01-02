@@ -41,7 +41,7 @@ bool AMenuTest::FillTideModes()
 			{ TEXT("send"), 900.f, [this] { Press(EKeys::SpaceBar); }, [Board] { return Board() && Board()->Game.WaveAge > 9.f; }, false, true },
 			{ TEXT("breach"), .8f, [Board] { if (auto* D = Board()) { D->Game.Charge = D->Game.SeaAt(); D->Game.Life -= D->Game.Full / 3; } }, [Board] { return Board() && Board()->Breached == Board()->Game.Wave; } },
 			// A merged tower right in front of the tank, and somebody at the tank: it turns see-through.
-			{ TEXT("hidden"), 2.5f, [Board] { if (auto* D = Board()) { Tide::Match& G = D->Game; const Tide::Point Tank = G.Roads[0].At(G.Roads[0].Length); for (auto& S : G.Towers) if (S.Merge >= 0) { S.Pos = { Tank.X + 10, Tank.Y + 95 }; break; } int Some = 0; for (auto& U : G.Pack) if (!U.Away() && U.Way == 0 && Some++ < 3) { U.Along = G.Roads[0].Length - 60.f * Some; U.Held = 60.f; } } }, [Board] { return Board() && Board()->Game.State == Tide::Phase::Running; } },
+			{ TEXT("hidden"), 2.5f, [Board] { if (auto* D = Board()) { Tide::Match& G = D->Game; const Tide::Point Tank = G.Roads[0].At(G.Roads[0].Length); for (auto& S : G.Towers) if (S.Merge >= 0) { S.Pos = { Tank.X + 4, Tank.Y + 48 }; break; } int Some = 0; for (auto& U : G.Pack) if (!U.Away() && U.Way == 0 && Some++ < 3) { U.Along = G.Roads[0].Length - 60.f * Some; U.Held = 60.f; } } }, [Board] { return Board() && Board()->Game.State == Tide::Phase::Running; } },
 			{ TEXT("waits"), 3.f, [this, Board] { if (auto* D = Board()) D->bSetup = true; Menu->Spots.Focus("Continue"); }, Big(false) },
 			{ TEXT("elsewhere"), 3.f, [this] { Menu->Spots.Focus("StartTide"); if (auto* D = FTideBoard::Live) { D->PickedOver = D->Kept; D->Island = 1; } }, Big(true) }
 		};

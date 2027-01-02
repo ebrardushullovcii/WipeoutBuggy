@@ -121,8 +121,8 @@ private:
 	/** The towers the low plants have made room for. */
 	TMap<unsigned, FVector2D> Stood;
 	uint32 ShownGame = 0;
-	float ShownTime = 0;
-	int32 FramedFor = -1;
+	double ShownTime = 0;
+	int32 FramedFor = -1, FramedGround = -1;
 	/** The mouse wheel brings the camera nearer to what is under the mouse, and back. */
 	void Approach(FTideBoard& Board);
 	/** Down behind the car while the player drives, and up again. 0 is above the island, 1 behind the car. */

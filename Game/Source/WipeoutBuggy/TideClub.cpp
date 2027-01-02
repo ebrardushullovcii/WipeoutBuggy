@@ -93,7 +93,7 @@ void FTideBoard::JobHud(SMenuScreens& M, Sign::FPainter& P)
 		const FVector2f At(Undone.Num() && Game.State == Tide::Phase::Ready ? 224.f : 20.f, 112);
 		M.Button(P, "Jobs", bJobs ? EPlate::Mustard : EPlate::Navy, At, { 176, 58 }, FString::Printf(TEXT("Jobs  %d/%d"), Done, Tide::JobsEach), 24, [this] { bJobs = !bJobs; }, nullptr, true);
 		// Before the first wave they are there without being asked, until something is in the hand.
-		if (bJobs || (!Game.Wave && Tool < 0 && Selected < 0 && Game.Built() == 0 && Crew >= Tide::Kinds)) ShowJobs(M, P, { 20, 246 }, true);
+		if (bJobs || (Game.Fresh() && Tool < 0 && Selected < 0 && Game.Built() == 0 && Crew >= Tide::Kinds)) ShowJobs(M, P, { 20, 246 }, true);
 	}
 	if (JobFor <= 0) return;
 	const float In = FMath::Min(1.f, (4.5f - JobFor) * 4), Out = FMath::Min(1.f, JobFor * 2);
@@ -127,12 +127,15 @@ void FTideBoard::UseHelper(SMenuScreens& M, int Which)
 	const FName Id(*FString::Printf(TEXT("Helper%d"), Which));
 	if (Shared() || Bag[Which] <= 0 || !Game.Help(Tide::Helper(Which))) { M.Shake(Id); return; }
 	--Bag[Which];
+	if (Game.State == Tide::Phase::Running) ++BagNow[Which];
 	bBag = false;
 	Undone.Reset(); // or the last step back would bring what it gave, and not the helper
 	FTideSound::Helps(M, Which);
 	Tell(FString::Printf(TEXT("%s!  %s"), UTF8_TO_TCHAR(Tide::Bag[Which].Name), UTF8_TO_TCHAR(Tide::Bag[Which].Line)));
 	Write(); Keep();
 }
+
+void FTideBoard::BagBack() { for (int I = 0; I < Tide::Helpers; ++I) { Bag[I] = FMath::Min(Bag[I] + BagNow[I],int(Tide::MostInBag)); BagNow[I] = 0; } }
 
 void FTideBoard::OpenBag(SMenuScreens& M, bool bOpen)
 {
@@ -190,7 +193,7 @@ void FTideBoard::FreeHud(SMenuScreens& M, Sign::FPainter& P)
 	using namespace Sign;
 	using namespace TideArt;
 	if (!bPlayful || bWheel) return;
-	const FVector2f Box(20, 182);
+	const FVector2f Box(20, 182.f + (Game.Taken ? 62.f : 0.f) + (Game.More.bCursed ? 62.f : 0.f)); // below the prizes and the curses
 	if (Game.State == Tide::Phase::Running)
 	{
 		M.Button(P, "FreeStop", EPlate::Navy, Box, { 232, 58 }, TEXT("End the wave"), 24, [this] { Game.Skip(Game.Wave); bPaused = false; }, nullptr, true);

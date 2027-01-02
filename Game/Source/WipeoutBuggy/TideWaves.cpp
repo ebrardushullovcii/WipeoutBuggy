@@ -273,7 +273,7 @@ namespace Tide
 			for (Group& G : S.Groups)
 			{
 				const bool bBoss = G.Type >= Van;
-				G.Count = bBoss ? G.Count + Times : std::min(80, int(G.Count * (1 + .25f * Times)));
+				G.Count = bBoss ? G.Count + std::min(Times, 10) : std::min(80, int(G.Count * (1 + .25f * Times)));
 				G.Gap = bBoss ? G.Gap : std::max(.28f, G.Gap / (1 + .25f * Times));
 			}
 			Close(S);

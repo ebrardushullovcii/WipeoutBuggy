@@ -202,7 +202,7 @@ void ATideIslandShow::Tick(float Dt)
 		const float Pace = B->bPaused ? 0.f : B->bWheel ? 1.f : float(FMath::Max(B->Speed, 1));
 		if (!B->bSetup && !G.Finished())
 		{
-			Clock += Dt * Pace;
+			Clock = FMath::Fmod(Clock + Dt * Pace, 7200.f);
 			if (G.State == Tide::Phase::Ready && G.Stirs(G.Wave + 1) && Told != G.Wave && !G.Choosing())
 			{
 				Told = G.Wave;
@@ -234,7 +234,7 @@ void ATideIslandShow::River(int32 Map, float To, float Dt)
 		const Tide::Point A = Pools[I-1].At, D = Pools[I].At - A; const float Far = Tide::Distance(Pools[I-1].At, Pools[I].At); if (Far > 90.f) break;
 		for (float S = 0; S < Far; S += 13.f) Line.Add(A + D * (S / Far));
 	}
-	const float High = Land()->Height({ 265, 490 });
+	const Tide::Point Bank = Map == Tide::Homemade && !Pools.empty() ? Pools[Pools.size()/2].At : Tide::Point{ 265, 490 }; const float High = Land()->Height({ Bank.X, Bank.Y });
 	Stream("River", Line, [&](int32) { return 46.f + 12.f * Rising; }, [](int32) { return 1.f; }, 2.f + 5.f * Rising, FMath::Lerp(FMath::Lerp(ATideLand::Level, High, .4f), High + 8.f, FMath::SmoothStep(0.f, 1.f, Rising)));
 }
 
@@ -289,7 +289,7 @@ void ATideIslandShow::Warn(const FTideBoard& B, float Dt)
 	switch (E.What)
 	{
 	case Happens::BigWave: for (float A = 0; A < G.Road.Length; A += 40.f) if (const Tide::Point P = G.Road.At(A); P.Y > E.Path.back().Y) Fx->Disc(Place(P, .25f), 460.f, TideIslandShowLocal::Red, Glow); break;
-	case Happens::Flood: for (float A = 0; A < G.Road.Length; A += 34.f) if (const Tide::Point P = G.Road.At(A); Tide::ToPool(G.Map, P) < 1.2f) Fx->Disc(Place(P, .3f), 430.f, TideIslandShowLocal::Red, Glow); break;
+	case Happens::Flood: for (const Tide::Trail& Lane : G.Roads) for (float A = 0; A < Lane.Length; A += 34.f) if (const Tide::Point P = Lane.At(A); Tide::ToPool(G.Map, P) < 1.2f) Fx->Disc(Place(P, .3f), 430.f, TideIslandShowLocal::Red, Glow); break;
 	case Happens::Castle: Fx->Disc(Place(G.Road.At(G.Road.Length * .42f), .3f), E.Wide * 12.f, TideIslandShowLocal::Red, Glow); break;
 	case Happens::Shortcut: { const Tide::Gap Gap = Tide::ShortCut(G.Road); for (const float A : { Gap.From, Gap.To }) Fx->Disc(Place(G.Road.At(A), .3f), 620.f, TideIslandShowLocal::Red, Glow * 1.3f); break; }
 	case Happens::Winds: { const int32 Road_ = FMath::Max(bNext ? G.Chosen(G.Wave + 1) : G.Act.Road, 0); Road(G.Roads[Road_], 60, G.Roads[Road_].Length - 120, TideIslandShowLocal::Red, Glow); break; }
@@ -347,12 +347,16 @@ void ATideIslandShow::Play(const FTideBoard& B, float Dt)
 	}
 	case Happens::Flood:
 		if (bNew) Noise("CannonFlood");
-		Stream("Flood", G.Road, 0, G.Road.Length, [&](float S) { return FMath::Min3((1.9f - Tide::ToPool(G.Map, G.Road.At(S))) * 1.2f, A.Age * .8f, (E.Lasts - A.Age) * .8f); }, 4.f);
-		for (float S = 0; S < G.Road.Length; S += 30.f) if (const Tide::Point P = G.Road.At(S); Tide::ToPool(G.Map, P) < 1.4f)
+		for (int32 L = 0; L < int32(G.Roads.size()); ++L)
+		{
+		const Tide::Trail& Lane = G.Roads[L];
+		Stream(FName("Flood", L), Lane, 0, Lane.Length, [&](float S) { return FMath::Min3((1.9f - Tide::ToPool(G.Map, Lane.At(S))) * 1.2f, A.Age * .8f, (E.Lasts - A.Age) * .8f); }, 4.f);
+		for (float S = 0; S < Lane.Length; S += 30.f) if (const Tide::Point P = Lane.At(S); Tide::ToPool(G.Map, P) < 1.4f)
 		{
 			if (Dice.FRand() < Dt * 2.2f) Bubbles(P, 30, 1.7f);
-			const float Share = FMath::Frac(Clock * .45f + S * .0013f); const Tide::Point Side = G.Road.Side(S);
+			const float Share = FMath::Frac(Clock * .45f + S * .0013f); const Tide::Point Side = Lane.Side(S);
 			if (int32(S / 30.f) % 3 == 0) { FFxWave W; W.At = Place(P, -.6f) + FVector(-Side.Y, Side.X, 0) * (Share - .5f) * 1100.f; W.Yaw = FMath::RadiansToDegrees(FMath::Atan2(Side.X, -Side.Y)); W.Size = 2.6f * Big; W.Rise = FMath::Sin(Share * PI); Fx->Wave(W); }
+		}
 		}
 		break;
 	case Happens::Sandstorm:

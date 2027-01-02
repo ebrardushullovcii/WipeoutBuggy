@@ -72,7 +72,7 @@ namespace Tide
 		{
 			{
 				{ "Sideways scuttle", "part-tires", "Drives faster; rams pierce armour and charge big pinches." },
-				{ "Ambush claw", "cactus-hug", "Without driving: every fourth pinch is big and breaks boss moves." }
+				{ "Ambush claw", "cactus-hug", "Without driving: more big pinches, and they break boss moves." }
 			},
 			{
 				{ "Clean clip", "hot-potato", "Big pinches finish surfers under a quarter health." },
@@ -125,14 +125,14 @@ namespace Tide
 			},
 			{
 				{ "Lead boots", "part-suspension", "Heavy feet holds surfers still and cools down sooner." },
-				{ "Hard landing", "grudge", "Zero gravity halves armour, breaks stunts and doubles bosses." }
+				{ "Hard landing", "grudge", "Zero gravity halves armour, stops boss moves and hits bosses harder." }
 			}
 		},
 		// 8: Kevin the intern
 		{
 			{
 				{ "Coffee run", "snacks", "Drives faster and every crate pays bonus XP or Backwash." },
-				{ "Shadowing", "show-off", "Without driving: helps the nearest tower and copies its sight." }
+				{ "Shadowing", "show-off", "Without driving: helps the nearest tower and sees what it sees." }
 			},
 			{
 				{ "Borrowed notes", "lucky", "Every fifth shot adds a trick borrowed from another hero." },
@@ -441,6 +441,7 @@ namespace Tide
 				const float WasGrip = Grip; Grip = 3;
 				Hurt(&T, First, Spine, P * 3.7f);
 				Grip = WasGrip;
+				if (First.Plan && First.Health > 0) Break(First);
 				EffectAt(Cue::Blast, C, C, Kinds, .25f, 45);
 			}
 			else if (T.Talent[0] == 1 && bParked && bNormalBig && First.Plan && First.Health > 0)
@@ -449,6 +450,7 @@ namespace Tide
 				const float WasGrip = Grip; Grip = 3;
 				Hurt(&T, First, Spine, P * .5f);
 				Grip = WasGrip;
+				if (First.Plan && First.Health > 0) Break(First);
 			}
 			if (T.Talent[1] == 0 && (bNormalBig || bAmbushBig) && !First.Away())
 			{

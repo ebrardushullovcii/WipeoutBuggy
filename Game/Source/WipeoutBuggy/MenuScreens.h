@@ -44,6 +44,8 @@ struct FMenuHooks
 class SMenuScreens : public SLeafWidget
 {
 public:
+	/** The window or the gamepad is gone: a wave or a race on an island stands still until somebody is back. */
+	void HoldDefense();
 	/** What a freshly loaded map opens with. A race sets it before it leads back here, and then it's the title again. */
 	static inline EMenu FirstPage = EMenu::Title;
 	/** For tests on a computer without a graphics card: only the menus are drawn. */

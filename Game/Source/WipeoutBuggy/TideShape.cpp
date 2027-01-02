@@ -95,9 +95,12 @@ namespace Tide
 		// No kinks: every metre is the middle of the thirteen around it. Where roads meet or cross, both get the same height first, again and again until it holds.
 		struct Pair { size_t W, I, V, J; };
 		std::vector<Pair> Meet;
+		// Looking for a place on a road takes its time, and there are millions of pairs.
+		std::vector<std::vector<Point>> At(Roads.size());
+		for (size_t W = 0; W < Roads.size(); ++W) for (size_t I = 0; I < Climb[W].size(); ++I) At[W].push_back(Roads[W].At(I / Metre));
 		for (size_t W = 0; W < Roads.size(); ++W) for (size_t V = W; V < Roads.size(); ++V)
 			for (size_t I = 0; I < Climb[W].size(); ++I) for (size_t J = V == W ? I + 30 : 0; J < Climb[V].size(); ++J)
-				if (Distance(Roads[W].At(I / Metre), Roads[V].At(J / Metre)) * Metre < 2.5f) Meet.push_back({ W, I, V, J });
+				if (Distance(At[W][I], At[V][J]) * Metre < 2.5f) Meet.push_back({ W, I, V, J });
 		for (int Turn = 0; Turn < (Meet.empty() ? 1 : 12); ++Turn)
 		{
 			for (const Pair& M : Meet) Climb[M.W][M.I] = Climb[M.V][M.J] = (Climb[M.W][M.I] + Climb[M.V][M.J]) * .5f;

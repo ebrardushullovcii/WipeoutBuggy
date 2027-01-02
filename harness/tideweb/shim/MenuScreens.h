@@ -9,6 +9,7 @@ enum class EMenu : uint8 { None, Title, Map, Hard, Ride, Towers, Garage, Setting
 class SMenuScreens
 {
 public:
+	void HoldDefense();
 	struct FAsk
 	{
 		FString Title, Text, Lose, Keep, Yes, No;

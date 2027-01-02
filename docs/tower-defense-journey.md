@@ -6,6 +6,8 @@
 - **On the way** lies a shop (two prizes and something useful), a garage (mend the tank or train the driver), or something that happens. There are twenty of those, each with two answers. The page says how often each goes well and what it brings then, so it's a bet and never a guess. Nobody loses the last life on the road.
 - **Winning opens a harder journey,** ten steps in all. Each keeps the rules of those before it: tougher bosses, a smaller tank, dearer shops, more health, weaker repairs, stronger curses, one more wave everywhere, more bad luck, less XP, and two bosses who come along with the king.
 - **It's fair:** nothing from the workshop, the souvenirs or the beach bag helps, and every tower can be built. A usual game that waits stays as it is meanwhile, because an island of the journey is saved in a file of its own. It can be left between two waves and goes on right there.
+- **Every island you hold leaves a shell for the workshop,** on a lost journey too. F1 help doesn't count.
+- **The first journey leaves time to build:** "No breaks" only comes from the fourth island on.
 - **Extension Cord isn't on the map.** With so few waves there's no time to lay cables: four of five average robots lost the journey there.
 
 ## How hard it is

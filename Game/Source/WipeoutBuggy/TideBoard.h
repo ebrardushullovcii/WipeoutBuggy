@@ -141,7 +141,7 @@ struct FTideBoard
 	void Breaking();
 	bool Flashing(float Seconds) const { return Breached == Game.Wave && Breached > 0 && Game.State == Tide::Phase::Running && FMath::Fmod(Seconds,.5f) < .28f; }
 	/** The riders this player has met, one bit each, and whose card is up. */
-	uint32 Met = 0;
+	uint64 Met = 0;
 	int Card = -1;
 	float CardLeft = 0;
 	void Introduce(float Dt);
@@ -360,6 +360,8 @@ struct FTideBoard
 	float FreshFor = 0;
 	bool Open(int Type) const;
 	void Meet();
+	/** Whether a new tower comes after this wave: after the first three, and then after every second one, so that there is time to try each. */
+	static bool NewAfter(int Number) { return Number <= 3 || Number % 2; }
 	/** The game before each of the last purchases. Until the wave begins they can be taken back. */
 	TArray<Tide::Match> Undone;
 	void Remember(const Tide::Match& Was);
@@ -398,6 +400,13 @@ struct FTideBoard
 	bool bJobs = false;
 	/** The beach bag: how many of each helper there are, whether it is open, and what the last game put in. */
 	int Bag[Tide::Helpers] = {};
+	/** What was taken out of the bag in this wave. It is used up once the wave is over, and comes back with everything else when it starts again. */
+	int BagNow[Tide::Helpers] = {};
+	void BagBack();
+	void Wait();
+	/** A gamepad goes through the buttons around the island, until the stick moves again. */
+	bool bButtons = false;
+	void Leave(SMenuScreens& M);
 	bool bBag = false;
 	TArray<int> Brought;
 	int InBag() const { int N = 0; for (const int B : Bag) N += B; return N; }
@@ -423,6 +432,7 @@ struct FTideBoard
 	void ShowJobs(SMenuScreens& M, const Sign::FPainter& P, FVector2f At, bool bLive) const;
 	void JobHud(SMenuScreens& M, Sign::FPainter& P);
 	void ShowShop(SMenuScreens& M, Sign::FPainter& P, float X);
+	void BuyBench(SMenuScreens& M, int B, FName Id);
 	static void ClubTuning(class FTunePage& P);
 	/** Storm is for islands that were won on Hard. */
 	bool Dares(int Which, int Hardness) const { return Hardness < 3 || bAll || Best[Which][2] > 0; }

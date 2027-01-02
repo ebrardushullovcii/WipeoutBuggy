@@ -410,7 +410,7 @@ namespace Tide
 		for (size_t I = 0; I < Pack.size(); ++I) Settle(Pack[I],Start[I],Dt);
 		for (Unit& U : Pack)
 		{
-			if (U.Health <= 0) { if (Fall(U)) { EffectAt(Cue::Pop,U.Pos,U.Pos,U.Type,.39f); U.Lost = 2; } }
+			if (U.Health <= 0) { const int Had = Coins; if (Fall(U)) { EffectAt(Cue::Pop,U.Pos,U.Pos,U.Type,.39f,float(Coins-Had)); U.Lost = 2; } } // and what it really paid
 			else if (U.Along >= Roads[U.Way].Length && !Gulp(U) && !Rescue(U))
 			{
 				// Every hit on a boss counts: he takes only as many lives as he has health left.

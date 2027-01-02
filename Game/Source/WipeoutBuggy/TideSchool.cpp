@@ -5,22 +5,23 @@
 
 namespace TideSchoolLocal
 {
-	enum ELesson { Put, Arrivals, Tapped, Better, Car, Steering, Signs, Flood, Trick, Glue, Box, Saving, Lessons };
+	enum ELesson { Put, Arrivals, Tapped, Better, Car, Steering, Signs, Flood, Trick, Glue, Box, Saving, Rich, Lessons };
 	struct FLesson { const TCHAR* Title; const TCHAR* Line; float For; };
 	// For is how many seconds it stays at most. Doing it ends it sooner, and then it never comes back.
 	const FLesson School[Lessons] = {
 		{ TEXT("Put it where the ring is"), TEXT("The more road it reaches, the longer it can shoot"), 60 },
 		{ TEXT("Stop them before the tank"), TEXT("Everyone who gets there drinks a life, big ones more"), 9 },
-		{ TEXT("Make your tower better"), TEXT("Click the one with the ring, there's enough XP"), 40 },
+		{ TEXT("Make your tower better"), TEXT("Pick the one with the ring, there's enough XP"), 40 },
 		{ TEXT("Pick one of two paths"), TEXT("Yellow bars show what changes. One path goes to 6, the other to 2"), 40 },
 		{ TEXT("Your driver can hit them too"), TEXT("Right-click the road, and the car goes straight through the crowd"), 14 },
 		{ TEXT("Or take the wheel yourself"), TEXT("Press Drive, and again when you want to build"), 14 },
 		{ TEXT("Coloured places help a tower"), TEXT("Each sign says what it gives: put the right tower on it"), 12 },
 		{ TEXT("The Backwash is full"), TEXT("It washes everybody back towards the sea. Keep it for a bad moment"), 12 },
 		{ TEXT("A tower has an ability now"), TEXT("Press its picture on the left when the road is full"), 14 },
-		{ TEXT("Two towers can become one"), TEXT("Click one and press Merge. It shows what they become"), 16 },
-		{ TEXT("Drive over the crate"), TEXT("Click it, or take the wheel. It doesn't stay for long"), 12 },
-		{ TEXT("Let a tower save up by itself"), TEXT("Click a later number on its card, and it buys every step on the way"), 14 },
+		{ TEXT("Two towers can become one"), TEXT("Pick one and press Merge. It shows what they become"), 16 },
+		{ TEXT("Drive over the crate"), TEXT("Pick it up, or take the wheel. It doesn't stay for long"), 12 },
+		{ TEXT("Let a tower save up by itself"), TEXT("Pick a later number on its card, and it buys every step on the way"), 14 },
+		{ TEXT("You have a lot of XP left"), TEXT("This one catches the most. Make it better, or build another"), 14 },
 	};
 	constexpr int All = (1 << Lessons) - 1;
 }
@@ -54,6 +55,7 @@ void FTideBoard::Learn(float Dt)
 	for (const auto& T : Game.Towers) { bPlans |= T.Goal[0] || T.Goal[1]; bSpecial |= T.Under != 0; }
 	if (bPlans) Done(Saving);
 	if (bSpecial) Done(Signs);
+	if (Lesson == Rich && (Game.Valid(Selected) || Tool >= 0)) Done(Rich);
 
 	// What could be said right now, the most useful first.
 	Pupil = -1;
@@ -62,7 +64,7 @@ void FTideBoard::Learn(float Dt)
 	const bool bHands = !bWheel && Tool < 0;
 	Could(Put, Tool >= 0 && Tool < Tide::Kinds && !Game.Built() && Eye);
 	Could(Arrivals, bRuns && Game.WaveAge > 2 && Game.Pack.size() > 0);
-	if (bReady && Game.Wave > 0 && bHands && Selected < 0)
+	if (bReady && !Game.Fresh() && bHands && Selected < 0)
 		for (int I = 0; I < int(Game.Towers.size()) && Pupil < 0; ++I)
 			if (const auto& T = Game.Towers[I]; T.Star < 0) for (int Side = 0; Side < 2; ++Side) if (!T.Next(Side).Locked && Game.Afford(T.Price(Side))) Pupil = I;
 	Could(Tapped, Pupil >= 0);
@@ -77,6 +79,12 @@ void FTideBoard::Learn(float Dt)
 	if (Now < 0 && !Knows(Glue) && bReady && bHands && Game.Coins >= Game.Glue())
 		for (int I = 0; I < int(Game.Towers.size()) && Now < 0; ++I) for (int J = I + 1; J < int(Game.Towers.size()); ++J) if (Game.RecipeFor(I, J) >= 0) { Pupil = I; Now = Glue; break; }
 	Could(Saving, bReady && bHands && Game.Wave >= 6 && Game.Valid(Selected) && Game.Towers[Selected].Star < 0);
+
+	// Whoever stops buying early on loses late, with thousands of XP in the pocket. The ring goes to the tower that did the most.
+	if (Now < 0 && !Knows(Rich) && bReady && bHands && Selected < 0 && Game.Wave >= 6 && Game.Coins >= 500)
+		for (int I = Pupil = -1; ++I < int(Game.Towers.size());)
+			if (const auto& T = Game.Towers[I]; T.Star < 0 && (Pupil < 0 || T.Dealt > Game.Towers[Pupil].Dealt))
+				for (int Side = 0; Side < 2; ++Side) if (!T.Next(Side).Locked && Game.Afford(T.Price(Side))) { Pupil = I; Now = Rich; }
 
 	if (Lesson >= 0 && Now != Lesson && !(Lesson == Arrivals && bRuns)) Lesson = -1;
 	if (Lesson < 0 && Now >= 0 && Breath <= 0) { Lesson = Now; if (Lasts[Now] <= 0) Lasts[Now] = School[Now].For; }
@@ -136,7 +144,7 @@ bool FTideBoard::Teach(SMenuScreens& M, Sign::FPainter& P, FVector2f At)
 	switch (Lesson)
 	{
 	case Put: OnGround(Good, 44); break;
-	case Tapped: case Glue: if (Game.Valid(Pupil)) OnGround(Game.Towers[Pupil].Pos, 52); break;
+	case Tapped: case Glue: case Rich: if (Game.Valid(Pupil)) OnGround(Game.Towers[Pupil].Pos, 52); break;
 	case Box: if (!Game.Parcels.empty()) OnGround(Game.Parcels[0].Pos, 46); break;
 	case Flood: if (Below()) Around({ M.W - 320, Rim - 86 }, { 300, 72 }); break;
 	case Steering: if (Below()) Around({ M.W - 320, Rim - 170 }, { 300, 72 }); break;

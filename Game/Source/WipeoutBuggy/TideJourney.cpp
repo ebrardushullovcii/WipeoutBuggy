@@ -131,8 +131,11 @@ namespace Tide
 					S.Boss = R.Of(Chiefs[Col]);
 					// The first islands are easy to read. Later ones always have something.
 					S.Sign = bLast ? 0 : Col == 0 ? (L == 1 ? 0 : 1 + R(StopRules-1)) : 1 + R(StopRules-1);
-					for (int Again = 0; Again < 20 && S.Sign && ((Signs[S.Sign].Hex == int(Curse::Rent) && Col < 2) || (Signs[S.Sign].Play == 8 && Col > 4)); ++Again) S.Sign = 1 + R(StopRules-1);
+					// A first journey leaves time between the waves on its first three islands.
+					const auto Hurried = [&](int Sign) { return Step == 0 && Col < 3 && Signs[Sign].Play == 3; };
+					for (int Again = 0; Again < 20 && S.Sign && (Hurried(S.Sign) || (Signs[S.Sign].Hex == int(Curse::Rent) && Col < 2) || (Signs[S.Sign].Play == 8 && Col > 4)); ++Again) S.Sign = 1 + R(StopRules-1);
 					for (int O = 0; O < L; ++O) if (S.Sign && C[size_t(Col)][size_t(O)].Sign == S.Sign) S.Sign = 1 + (S.Sign % (StopRules-1));
+					if (Hurried(S.Sign)) ++S.Sign;
 					S.Rank = std::min(CurseTop, (Col >= 4 ? 2 : 1) + (Step >= 6 ? 1 : 0));
 					const int G = R(10);
 					S.Gets = bLast ? Bounty::Cash : G < 5 ? Bounty::Prize : G < 7 ? Bounty::Cash : G < 9 ? Bounty::Lesson : Bounty::Lives;

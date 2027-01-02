@@ -33,6 +33,8 @@ static void Sound(const Draft& D, const std::string& Who)
 	Shape S; S.Lay(Homemade);
 	for (const auto& C : S.Climb) for (const float H : C) if (!std::isfinite(H) || H < -5 || H > 60) { Must(false, Who + ": a height of " + std::to_string(H)); break; }
 	Match G; G.Begin(Homemade, D.Get(Dial::Hard));
+	Must(G.Fresh(), Who + ": nothing has come yet, whatever wave it begins with"); ++G.Wave; Must(!G.Fresh(), Who + ": and after the first one it has"); --G.Wave;
+	if (!D.bSquares) { Draft Missed = D; Missed.bProven = true; Must(!Mark(Missed, { -500, -500 }, 0) && !Missed.bSquares && Missed.Squares.empty() && Missed.bProven, Who + ": a press beside the island changes nothing"); }
 	Must(G.Life == D.Get(Dial::Lives), Who + ": lives"); Must(G.Wave == D.Get(Dial::First) - 1, Who + ": first wave"); Must(G.Coins >= 0, Who + ": coins");
 	for (size_t Q = 0; Q < I.Squares.size(); ++Q) if (!D.bSquares) Must(G.Free(int(Q)), Who + ": nobody can build on a square");
 	for (int W = OwnFirst; W <= OwnWaves + 30; W += W > 60 ? 7 : 1)

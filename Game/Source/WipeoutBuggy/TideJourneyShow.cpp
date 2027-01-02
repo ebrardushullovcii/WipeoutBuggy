@@ -10,6 +10,7 @@
 using namespace Sign;
 using TideArt::RiderArt;
 
+namespace TideClubLocal { void Shell(const Sign::FPainter& P, FVector2f C, float R); }
 namespace TideJourneyLocal
 {
 	using FStage = Tide::Journey::Stage;
@@ -186,6 +187,7 @@ void FTideBoard::EndStop(SMenuScreens& M)
 	AtWheel(M,false); Forget();
 	if (bPretend) bTourHelped = true;
 	Tour.Finish(Game);
+	if (Game.State == Tide::Phase::Won && !bTourHelped) ++EventShells; // every island that was held leaves something for the workshop, also on a lost journey
 	if (Tour.Now == TideJourneyLocal::FStage::Won && !bTourHelped) ToursWon = FMath::Max(ToursWon,Tour.Step+1);
 	Write();
 	if (Game.State == Tide::Phase::Won) M.Sound(TEXT("unlock_new")); else Play(M,TEXT("tank_burst"),1,.8f);
@@ -445,7 +447,7 @@ void FTideBoard::TourVisit(SMenuScreens& M, FPainter& P, FVector2f At, FVector2f
 			case Tide::Ware::EarlyStart: Art = TEXT("shop-head-start"); Name = TEXT("Express ferry"); Line = FString::Printf(TEXT("You land on the next island with %d%% more XP"),O.Much); break;
 			case Tide::Ware::QuietDay: Art = TEXT("no-speed-limit"); Name = TEXT("A word with the mayor"); Line = TEXT("The next island has no tricks"); break;
 			}
-			TourCard(M,P,Id(I),At+FVector2f(float(I)*(Wide+Gap),224),{Wide,Size.Y-224},Art,Name,Line,bGone ? FString(TEXT("Yours")) : FString::Printf(TEXT("%d dollars"),O.Price),Tour.Cash >= O.Price,bGone,[this,&M,I] { if (Tour.Buy(I)) { FTideSound::Travels(M,FTideSound::EStep::Buys); Write(); } });
+			TourCard(M,P,Id(I),At+FVector2f(float(I)*(Wide+Gap),224),{Wide,Size.Y-224},Art,Name,Line,bGone ? FString(TEXT("Yours")) : FString::Printf(TEXT("%d dollars"),O.Price),Tour.Cash >= O.Price,bGone,[this,&M,I] { if (Tour.Buy(I)) { FTideSound::Travels(M,FTideSound::EStep::Buys); Write(); M.Spots.Focus("TourGo"); } });
 		}
 		return;
 	}
@@ -623,6 +625,14 @@ void FTideBoard::TourResult(SMenuScreens& M, FPainter& P)
 	const int Next = bWon ? FMath::Min(Tour.Step+1,Tide::HardSteps) : Tour.Step;
 	MenuKit::Fitted(P,bNew ? TEXT("A harder journey opens") : bWon ? TEXT("The king waves goodbye") : TEXT("So close to the king?"),{Box.X+280,Box.Y+28},492,EFont::Sign,36,Mustard,EAlign::Center);
 	P.Wrapped(bNew ? FString::Printf(TEXT("%s. %s"),UTF8_TO_TCHAR(Tide::Hards[Next].Name),UTF8_TO_TCHAR(Tide::Hards[Next].Line)) : bWon ? FString(bTourHelped ? TEXT("With a little help from F1, so it doesn't count.") : TEXT("There's nothing harder than this. Well done.")) : TourAdvice(),{Box.X+34,Box.Y+92},492,EFont::Bold,29,Cream,1.14f,EAlign::Center);
+	if (const int Brought_ = bTourHelped ? 0 : Tour.Done; Brought_ > 0 && M.H-Y-150 > 330)
+	{
+		const float Low = Box.Y+M.H-Y-150;
+		P.Fill({Box.X+40,Low-146},{480,4},Hex(0x0E1B28,.6f));
+		TideClubLocal::Shell(P,{Box.X+104,Low-82},38);
+		MenuKit::Fitted(P,Brought_ == 1 ? FString(TEXT("1 shell for the workshop")) : FString::Printf(TEXT("%d shells for the workshop"),Brought_),{Box.X+164,Low-116},360,EFont::Sign,32,Mustard);
+		MenuKit::Fitted(P,TEXT("One for each island you held"),{Box.X+164,Low-72},360,EFont::Bold,26,Cream);
+	}
 	const FKeyName Key = FGameSettings::Get().Hint(EAct::Accept);
 	M.Button(P,"TourAgain",EPlate::Mustard,{M.W-590,M.H-134},{560,104},TEXT("Another journey"),42,[this,&M,Next,bNew,bWon] { bOnTour = false; if (!bWon || bNew) TourStep = Next; Write(); M.PageAt = M.Now; M.Sound(TEXT("ui_click"),3); M.Spots.Focus("SetOut"); },&Key,false);
 }

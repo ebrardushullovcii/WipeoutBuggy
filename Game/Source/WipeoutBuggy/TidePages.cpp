@@ -56,6 +56,16 @@ void FTideBoard::ShellPurse(const Sign::FPainter& P, float Right) const
 }
 
 // ---------------------------------------------------------------- the workshop
+void FTideBoard::BuyBench(SMenuScreens& M, int B, FName Id)
+{
+	const int Had = Tide::Bought(Shop,B);
+	if (Had >= Tide::BenchSteps || ShellsLeft() < Tide::BenchCost[Had]) { M.Shake(Id); return; }
+	Shop = Tide::With(Shop,B,Had+1);
+	TidePagesLocal::Lift[B].Speed = 7;
+	Play(M,TEXT("tower_upgrade"),3,.7f);
+	Write();
+}
+
 void FTideBoard::ShowShop(SMenuScreens& M, Sign::FPainter& P, float X)
 {
 	using namespace Sign;
@@ -91,15 +101,7 @@ void FTideBoard::ShowShop(SMenuScreens& M, Sign::FPainter& P, float X)
 			TideClubLocal::Shell(Q,{Wide-36,Tall-35},15);
 		}
 		P.Layer = Q.Layer;
-		M.Add(Id,At,Size,[this,&M,B,Id]
-		{
-			const int Had = Tide::Bought(Shop,B);
-			if (Had >= Tide::BenchSteps || ShellsLeft() < Tide::BenchCost[Had]) { M.Shake(Id); return; }
-			Shop = Tide::With(Shop,B,Had+1);
-			Lift[B].Speed = 7;
-			Play(M,TEXT("tower_upgrade"),3,.7f);
-			Write();
-		},true);
+		M.Add(Id,At,Size,[this,&M,B,Id] { if (bTouch) Bench = B; else BuyBench(M,B,Id); },true); // a finger has to be able to read first, and buys with the sign
 	}
 
 	// ---- the one that is chosen
@@ -126,13 +128,15 @@ void FTideBoard::ShowShop(SMenuScreens& M, Sign::FPainter& P, float X)
 		P.Text(FString::FromInt(Tide::BenchCost[I]),A+FVector2f(446,14),EFont::Black,34,bNext ? Mustard : Hex(0x8FA3B5),EAlign::Right);
 		TideClubLocal::Shell(P,A+FVector2f(470,35),16);
 	}
-	// What a press on its card does, in the place where every page has its big sign.
+	// The same as a press on its card, in the place where every page has its big sign.
 	const FKeyName Key = FGameSettings::Get().Hint(EAct::Accept);
-	const FVector2f Go(M.W-590,M.H-134), Large(560,104);
+	const FVector2f Go(M.W-590+M.ShakeOf("ShopBuy"),M.H-134), Large(560,104);
+	M.Add("ShopBuy",Go,Large,[this,&M] { BuyBench(M,Bench,"ShopBuy"); },true);
+	if (M.On("ShopBuy")) P.FocusRing(Go,Large);
 	P.Plate(bCan ? EPlate::Mustard : bFull ? EPlate::Teal : EPlate::Off,Go,Large);
-	const float KW = bCan ? FPainter::KeyWidth(Key,P.bPad)+18 : 0;
+	const float KW = bCan && !bTouch ? FPainter::KeyWidth(Key,P.bPad)+18 : 0;
 	MenuKit::Fitted(P,bFull ? FString(TEXT("All three done")) : bCan ? FString::Printf(TEXT("Build for %d shells"),Tide::BenchCost[Has]) : FString::Printf(TEXT("%d more shell%s"),Tide::BenchCost[Has]-Left,Tide::BenchCost[Has]-Left == 1 ? TEXT("") : TEXT("s")),Go+FVector2f((560-KW)*.5f,28),500-KW,EFont::Sign,36,bCan ? Ink : Cream,EAlign::Center);
-	if (bCan) P.Key(Key,Go+FVector2f(560-KW-12,31));
+	if (KW > 0) P.Key(Key,Go+FVector2f(560-KW-12,31));
 
 	M.Button(P,"ShopReset",Shop ? EPlate::Cream : EPlate::Off,{34,M.H-116},{330,76},TEXT("Take it all back"),26,[this,&M]
 	{
@@ -256,7 +260,9 @@ void FTideBoard::ShowEnd(SMenuScreens& M, Sign::FPainter& P, float X)
 	const FPainter S = P.Group({Mid-500,Top-14+Y},{1000,196},1,Turn,{.5f,-1.1f});
 	S.Rope(120,0); S.Rope(862,0); S.Plate(bProud ? EPlate::Rivets : EPlate::Red,{0,0},{1000,196});
 	MenuKit::Fitted(S,Event.On() ? *EndOfShow().ToUpper() : bWon ? (Island == Tide::Throne ? TEXT("THE KING BOWS OUT!") : TEXT("TANK YOU VERY MUCH!")) : TEXT("THE TANK WENT SURFING!"),{500,26},910,EFont::Sign,80,bProud ? Mustard : Cream,EAlign::Center);
-	MenuKit::Fitted(S,Event.On() ? EventNews : bWon ? WonLine() : Game.Endless ? FString::Printf(TEXT("%s held for %d waves"),UTF8_TO_TCHAR(Tide::Islands[Island].Name),FMath::Max(Game.Wave-1,0)) : FString::Printf(TEXT("%s held for %d of %d waves"),UTF8_TO_TCHAR(Tide::Islands[Island].Name),FMath::Max(Game.Wave-1,0),Tide::WavesOn(Island,Level)),{500,130},910,EFont::Bold,33,Cream,EAlign::Center);
+	// A drawn island may begin at a later wave, and only the ones played count.
+	const int Skipped = Drawn() ? Tide::OwnFirst-1 : 0, Lasted = FMath::Max(Game.Wave-1-Skipped,0);
+	MenuKit::Fitted(S,Event.On() ? EventNews : bWon ? WonLine() : Game.Endless ? FString::Printf(TEXT("%s held for %d waves"),UTF8_TO_TCHAR(Tide::Islands[Island].Name),Lasted) : FString::Printf(TEXT("%s held for %d of %d waves"),UTF8_TO_TCHAR(Tide::Islands[Island].Name),Lasted,Tide::WavesOn(Island,Level)-Skipped),{500,130},910,EFont::Bold,33,Cream,EAlign::Center);
 	P.Layer = S.Layer;
 
 	// ---- what happened, on the left
@@ -268,7 +274,7 @@ void FTideBoard::ShowEnd(SMenuScreens& M, Sign::FPainter& P, float X)
 		const FPainter Q = P.Faded(L);
 		Q.Plate(EPlate::Navy,A,Large);
 		float Line = A.Y+(bTop ? 76.f : 30.f);
-		const TPair<FString,FString> Numbers[] = { { FString::FromInt(Game.Wave), TEXT("waves") }, { Number(Game.Popped), Game.Popped == 1 ? TEXT("wipeout") : TEXT("wipeouts") }, { FString::FromInt(Game.Life), Game.Life == 1 ? TEXT("life left") : TEXT("lives left") } };
+		const TPair<FString,FString> Numbers[] = { { FString::FromInt(Event.On() ? Game.Wave : bWon ? Game.Wave-Skipped : Lasted), TEXT("waves") }, { Number(Game.Popped), Game.Popped == 1 ? TEXT("wipeout") : TEXT("wipeouts") }, { FString::FromInt(Game.Life), Game.Life == 1 ? TEXT("life left") : TEXT("lives left") } };
 		for (int I = 0; I < 3; ++I)
 		{
 			const float C = A.X+Large.X*(.5f+(I-1)*.32f);

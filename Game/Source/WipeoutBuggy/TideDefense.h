@@ -300,7 +300,8 @@ namespace Tide
 		Ledger Book;
 		Phase State = Phase::Ready;
 		int Map = 0, Level = 1, Wave = 0, Life = TankLife, Coins = 240, Popped = 0, Saved = 0, Charge = 0, Sent = 0;
-		float Time = 0, Surge = -1, WaveAge = 0, Rushed = 0, Curtain = 0;
+		double Time = 0; // at three times the speed a float would stumble after some hours
+		float Surge = -1, WaveAge = 0, Rushed = 0, Curtain = 0;
 		/** Which of Twists, and what the lucky dip draws from. */
 		int Play = 0;
 		unsigned Banned = 0;
@@ -373,7 +374,7 @@ namespace Tide
 		bool Take(int Which);
 		/** What the Backwash and merging need in this game. */
 		int SeaAt() const;
-		int Glue() const { return Won(Prize::Glue) ? MergeCost/2 : MergeCost; }
+		int Glue() const { return MergeCost / (Won(Prize::Glue) ? 2 : 1) / (Halved(-2) ? 2 : 1); } // in a closing sale everything is half price
 		bool Owns(Gift G) const { return (Tune.Gifts >> int(G) & 1) != 0; }
 		/** Somebody in the next wave whom no tower here can hit yet, or -1. */
 		int Blind() const;
@@ -423,6 +424,8 @@ namespace Tide
 		/** Every tower hurries after an ability, with that prize. */
 		void Clap();
 		/** Puts a hero on the island, for free: you come with a driver. Only one a game, but until the first wave another one may take over. */
+		/** Before the first wave. A drawn island may begin at a later one. */
+		bool Fresh() const;
 		int Hire(int Which, Point P);
 		/** Next hero talent tier waiting to be picked (0..2 for levels 3, 6, 9), or -1. */
 		int TalentWaiting() const;

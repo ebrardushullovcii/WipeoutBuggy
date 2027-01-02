@@ -398,6 +398,8 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 - **New things open one at a time.** The first game opens the workshop and the book, the first win opens the journey and the puzzles, the second opens the events and your own islands. Whoever used one of them before keeps it.
 - **You can see a defeat coming.** Once a wave has taken a fifth of your lives, the curbs on the way out turn red and the water in the goal sloshes.
 - **A trick that needs somebody to hit waits** until somebody is there, and isn't used up for nothing.
+- **New towers leave time to try them:** one after each of the first three waves, then one after every second.
+- **A merged tower counts as both of its halves:** for sales, for unions, and a hit of two kinds is half of each for raincoats, rubber boots and helmets.
 
 ### Edge arrows · 29 December 2026
 
