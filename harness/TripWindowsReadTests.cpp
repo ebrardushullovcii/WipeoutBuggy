@@ -36,23 +36,11 @@ static FTripMore WinRead("winread", [](FTripCheck& Say)
 
 			ARoadTrip* T2 = Say.Open(8);
 			T2->Visit(Park);
-			T2->Toys.Used = 1;
-			Say.World->Step(1.f / 60.f); // SetupForCurrentLand runs here, then Toys case sees Used=1 vs stale ToysWere=6
+			TheTripSecrets().Start(*T2);
 			const FTripSecretSpot Spot = TripSecrets::Current();
 			if (Spot.bActive && Spot.Points.Num())
 			{
-				// Re-test cleanly from a fresh Visit(Park) with car already at Points[0] on the first step:
-				T2->Meta.Leave();
-				T1 = Say.Open(7);
-				T1->Visit(Park);
-				Say.Drive(T1, .05f);
-				T1->Toys.Used = 6;
-				Say.World->Step(1.f / 60.f);
-				T1->Meta.Leave();
-
-				T2 = Say.Open(8);
 				T2->Car()->PlaceAt(Spot.Points[0] + FVector(0., 0., 40.), FVector::ForwardVector);
-				T2->Visit(Park);
 				for (int32 i = 1; i <= 6 && !TripSecrets::Current().bSolved; ++i)
 				{
 					T2->Toys.Used = i;
@@ -84,8 +72,8 @@ static FTripMore WinRead("winread", [](FTripCheck& Say)
 		Book.OpenAll();
 		const FName Driver = "NanaNitro";
 		Book.Pick("Driver", Driver);
-		Book.SetNote(FName(*(TEXT("Rank.Miles.") + Driver.ToString())), 5000.f);
-		Book.SetNote(FName(*(TEXT("Rank.Special.") + Driver.ToString())), 1.f);
+		TripLadders::SetRank(Driver, 7);
+		Book.SetNote(FName(*(TEXT("LadderSpecial.") + Driver.ToString())), 1.f);
 		ARoadTrip* T = Say.Open(12);
 		Say.Drive(T, .1f);
 		T->Meta.Special.Charge = 1.f;
