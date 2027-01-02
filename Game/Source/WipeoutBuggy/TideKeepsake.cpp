@@ -10,12 +10,12 @@ namespace TideKeepsakeLocal
 	const FPair Pairs[] = {
 		{ Tide::Crab, { { TEXT("Sublet_Sign"), TEXT("Still"), 820.f }, { TEXT("LeftBoot"), TEXT("Still"), 640.f, 1, 60.f } } }, // property, always moving
 		{ Tide::Guard, { { TEXT("GuardMuscle"), TEXT("Flex"), 620.f }, {} } }, // muscle beach; the ring of the second path is drawn by FTideMarks
-		{ Tide::Urchin, { { TEXT("Urchin_Yellow"), TEXT(""), 250.f, 3 }, { TEXT("Urchin_Sister"), TEXT("Sister_Idle"), 480.f } } }, // a bigger class, a big sister
-		{ Tide::Shirt, { { TEXT("Shirt_Roll"), TEXT("Still"), 260.f, 3 }, { TEXT("DiscoStar"), TEXT("Star_Party"), 480.f } } }, // a bigger squad, a star signing
+		{ Tide::Urchin, { { TEXT("Urchin_Yellow"), TEXT(""), 330.f, 3 }, { TEXT("Urchin_Sister"), TEXT("Sister_Idle"), 620.f } } }, // a bigger class, a big sister
+		{ Tide::Shirt, { { TEXT("Shirt_Roll"), TEXT("Still"), 260.f, 3 }, { TEXT("GoldCrown"), TEXT("GC_Kick"), 340.f, 1, 0.f, 0.f } } }, // a bigger squad, a star signing
 		{ Tide::Signpost, { { TEXT("Flamingo"), TEXT("Flamingo_Idle"), 560.f }, { TEXT("Bus"), TEXT("Drive"), 380.f, 1, 60.f } } }, // something to look at on the scenic route, the rush hour
 		{ Tide::Whirlpool, { { TEXT("BathDuck"), TEXT(""), 420.f }, { TEXT("OldBathtub"), TEXT("Still"), 380.f, 1, 40.f } } },
 		{ Tide::Ramp, { { TEXT("Score_7"), TEXT("Score_Pop"), 520.f, 1, 0.f, .6f }, { TEXT("Pin"), TEXT("Pin_Wobble"), 420.f, 3, 0.f, 0.f } } }, // judges for the stunts, pins for the bowling
-		{ Tide::Volume, { { TEXT("SpeakerTower_A"), TEXT("Tower_A_Beat"), 620.f }, { TEXT("MusicBlender"), TEXT(""), 520.f } } } }; // louder, and a mixtape
+		{ Tide::Volume, { { TEXT("SpeakerTower_A"), TEXT("Tower_A_Beat"), 620.f }, { TEXT("MusicBlender"), TEXT(""), 680.f } } } }; // louder, and a mixtape
 }
 
 /** They come from the disk ahead of time, so the first upgrade shows at once. */
