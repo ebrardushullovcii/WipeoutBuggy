@@ -539,7 +539,7 @@ void ATideWorld::Rings(const FTideBoard& B)
 
 static FTunePageMaker TideWorldPage(TEXT("Tower Defense: view"), 73, [](FTunePage& P, UTunePanel&)
 {
-	P.Group = ETuneGroup::Rounds;
+	P.Group = ETuneGroup::Modes;
 	P.Number(TEXT("How steeply the camera looks down"), TEXT("degrees"), "TidePitch", 1, 30, 85, 0, [] { return double(ATideWorld::Pitch); }, [](double V) { ATideWorld::Pitch = float(V); }).Starts(40);
 	P.Number(TEXT("How wide the camera sees"), TEXT("degrees"), "TideFov", 1, 8, 70, 0, [] { return double(ATideWorld::Fov); }, [](double V) { ATideWorld::Fov = float(V); }).Starts(36);
 	P.Number(TEXT("How near the island is"), TEXT("%"), "TideNear", 5, 40, 250, 0, [] { return ATideWorld::Near * 100.; }, [](double V) { ATideWorld::Near = float(V * .01); }).Starts(100);
