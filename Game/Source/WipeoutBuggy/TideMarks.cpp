@@ -123,7 +123,7 @@ void FTideMarks::Stage(const Tide::Structure& S, const FVector& Foot, double Top
 	const bool bMerged = S.Merge >= 0;
 	const FLinearColor Color = Of(S), Second = bMerged ? Towers[FMath::Clamp(S.Mate.Type, 0, Tide::Kinds - 1)] : Color;
 	const int32 Most = bMerged ? FMath::Max(FMath::Max(S.A, S.B), FMath::Max(S.Mate.A, S.Mate.B)) : FMath::Max(S.A, S.B);
-	const float Wide = (bMerged ? 1340.f : 1130.f) * (1.f + .12f * Pop);
+	const float Wide = (bMerged ? 1340.f : S.bLegend ? 1480.f : 1130.f) * (1.f + .12f * Pop);
 	const auto Drum = [&](const FLinearColor& C, float Across, float From, float To, float Glow = 0.f)
 	{
 		Pool(EShape::Cylinder, C, Glow).Add(FTransform(FQuat::Identity, Foot + FVector(0, 0, (From + To) * .5f), FVector(Across / 100.f, Across / 100.f, (To - From) / 100.f)));
@@ -136,6 +136,16 @@ void FTideMarks::Stage(const Tide::Structure& S, const FVector& Foot, double Top
 		Drum(Most >= 3 ? TideGold : TideCream, Wide * .97f, 40.f, 95.f, Most >= 6 ? .25f : 0.f);
 		Drum(Color, Wide * .88f, 95.f, 130.f);
 		if (bMerged) Drum(Second, Wide * .97f, -20.f, 42.f);
+		if (S.bLegend)
+		{
+			// A wide golden step around it, with lamps that run in a circle.
+			Drum(TideGold, Wide * 1.16f, -60.f, 28.f, .2f);
+			for (int32 i = 0; i < 12; ++i)
+			{
+				const float A = i * PI / 6.f, Lit = FMath::Square(.5f + .5f * FMath::Sin(Clock * 4.f - i * PI / 3.f));
+				Pool(EShape::Sphere, TideCream, .9f).Add(FTransform(FQuat::Identity, Foot + FVector(FMath::Cos(A), FMath::Sin(A), 0) * (Wide * .54f) + FVector(0, 0, 55.f), FVector(.55f + .5f * Lit)));
+			}
+		}
 	}
 	if (!bCrowns) return;
 	// One flag for each side that got to its third step: left is the first path, right the second.
@@ -157,7 +167,15 @@ void FTideMarks::Stage(const Tide::Structure& S, const FVector& Foot, double Top
 	}
 	if (Most < 6) return;
 	// The last step: a gold crown over its head, turning.
-	const float Turn = Clock * 50.f, R = 215.f * (1.f + .6f * Pop);
+	const float Turn = Clock * 50.f, R = (S.bLegend ? 330.f : 215.f) * (1.f + .6f * Pop);
+	// Gold sparks fly around a legend, up and down.
+	if (S.bLegend) for (int32 i = 0; i < 8; ++i)
+	{
+		const float A = FMath::DegreesToRadians(-Clock * 70.f + i * 45.f);
+		const FVector At = Foot + FVector(FMath::Cos(A) * Wide * .6f, FMath::Sin(A) * Wide * .6f, 700.f + 420.f * FMath::Sin(Clock * 1.3f + i * PI * .5f));
+		Pool(EShape::Sphere, TideGold, .8f).Add(FTransform(FQuat::Identity, At, FVector(.75f + .2f * FMath::Sin(Clock * 6.f + i))));
+		Pool(EShape::Sphere, Color, .8f).Add(FTransform(FQuat::Identity, At + FVector(FMath::Sin(A), -FMath::Cos(A), 0) * 90.f, FVector(.42f)));
+	}
 	const FVector Head(Foot.X, Foot.Y, Top + 230.f + 35.f * FMath::Sin(Clock * 2.2f + S.Id));
 	Pool(EShape::Cylinder, TideGold, .25f).Add(FTransform(FRotator(0, Turn, 0), Head, FVector(R * .02f, R * .02f, .8f)));
 	for (int32 i = 0; i < 6; ++i)

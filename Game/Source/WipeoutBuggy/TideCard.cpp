@@ -1,6 +1,7 @@
 // What a tower does and what an upgrade changes: the tray, the card over it, the card beside a tower and the wave board.
 // Made like build mode in today's rounds (BuildBoard.cpp, BuildCompare.cpp), with the same signs, so whoever knows those knows these.
 #include "TideArt.h"
+#include "TideLegends.h"
 #include "GameSettings.h"
 #include "TowerSigns.h"
 #include "TunePanel.h"
@@ -285,14 +286,16 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 	const Tide::Rung* Power = bHero ? nullptr : Game.Ability(Selected);
 	TArray<int> With;
 	bool bNow = false;
-	if (!bBoth && !bHero)
+	if (!bBoth && !bHero && !T.bLegend)
 	{
 		for (int I = 0; I < int(Game.Towers.size()); ++I) bNow |= Game.RecipeFor(Selected,I) >= 0;
 		for (const Tide::Recipe& R : Tide::Recipes) if (R.A == T.Type || R.B == T.Type) if (const int Mate = R.A == T.Type ? R.B : R.A; Open(Mate)) With.AddUnique(Mate);
 	}
-	const FVector2f Size(575,(bHero ? 452.f : 553.f)+(Power ? 62.f : 0.f)+(With.IsEmpty() ? 0.f : 62.f));
+	const bool bLegend = T.bLegend, bMay = !bBoth && !bHero && !bLegend && T.Top() >= Tide::Steps && !(Game.Legends >> T.Type & 1);
+	bGives = bMay && M.On("Ascend");
+	const FVector2f Size(575,(bHero || bLegend ? 452.f : 553.f)+(Power ? 62.f : 0.f)+(bMay ? 82.f : With.IsEmpty() ? 0.f : 62.f));
 	const float X = Eye && !bThrough ? 0.f : (M.W-1920)*.5f;
-	const FVector2f Foot = (Eye ? Eye->Spot(T.Pos) : FVector2f(T.Pos.X,T.Pos.Y))+FVector2f(X,0);
+	const FVector2f Foot = Eye ? Eye->Spot(T.Pos) : FVector2f(T.Pos.X+X,T.Pos.Y);
 	bool bBoss = false;
 	for (const auto& U : Game.Pack) bBoss |= U.Boss() && U.Health > 0;
 	const float Top = Eye && bBoss ? FMath::Min(192.f,FMath::Max(112.f,Low-Size.Y-8)) : 112.f; // his health stays in view
@@ -304,10 +307,10 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 	CardEnd = At+Size;
 	const float Edge = bCardLeft ? At.X+Size.X : At.X, Dir = bCardLeft ? 1.f : -1.f, Tip = FMath::Clamp(Foot.Y-40,At.Y+50,At.Y+Size.Y-50);
 	if (FMath::Abs(Foot.X-Edge) > 60) { P.Shape({ {Edge-Dir*8,Tip-26}, {Edge+Dir*38,Tip}, {Edge-Dir*8,Tip+26} },Ink); P.Shape({ {Edge-Dir*12,Tip-19}, {Edge+Dir*28,Tip}, {Edge-Dir*12,Tip+19} },Navy); }
+	if (bLegend) P.Fill(At-FVector2f(5,5),Size+FVector2f(10,10),Mustard,24);
 	P.Plate(EPlate::Navy,At,Size);
 	M.Add("CardBack",At,Size,[] {},true);
-	const FString Name = bHero ? FString(UTF8_TO_TCHAR(Tide::Cast[T.Star].Name)) : FString(UTF8_TO_TCHAR(bBoth ? Tide::Recipes[T.Merge].Name : Tide::Kits[T.Type].Name));
-	Fitted(P,Name,At+FVector2f(24,15),268,EFont::Sign,29,Mustard,EAlign::Left);
+	Fitted(P,NameOf(T),At+FVector2f(24,15),268,EFont::Sign,29,Mustard,EAlign::Left);
 	int Rank = 1, Many = 0;
 	for (const auto& O : Game.Towers) { ++Many; Rank += O.Dealt > T.Dealt; }
 	if (T.Dealt > 0) Fitted(P,FString::Printf(TEXT("#%d of %d   %s out"),Rank,Many,*Number(T.Kills)),At+FVector2f(494,20),190,EFont::Black,21,Foam,EAlign::Right);
@@ -322,7 +325,7 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 		P.Standing(UTF8_TO_TCHAR(H.Art),At+FVector2f(16,Down),{120,112});
 		P.Text(T.Needs() ? FString::Printf(TEXT("Level %d"),T.Level) : FString::Printf(TEXT("Level %d, the top"),T.Level),At+FVector2f(148,Down),EFont::ExtraBold,25,Cream);
 		if (T.Needs()) P.Bar(At+FVector2f(300,Down+7),{250,18},float(T.Learned)/T.Needs(),Mustard);
-		P.Wrapped(UTF8_TO_TCHAR(H.Line),At+FVector2f(148,Down+36),402,EFont::Bold,23,Cream,1.08f);
+		P.Wrapped(DoesOf(T),At+FVector2f(148,Down+36),402,EFont::Bold,23,Cream,1.08f);
 		for (int Slot = 0; Slot < 2; ++Slot)
 		{
 			const Tide::Rung& Trick = Slot ? Tide::Cast[T.Role].Second : Tide::Cast[T.Role].First;
@@ -340,9 +343,10 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 		}
 		Down += 318;
 	}
+	else if (bLegend) { Legend(P,At,Size); Down += 318; }
 	else
 	{
-		Fitted(P,UTF8_TO_TCHAR((bBoth ? Tide::Recipes[T.Merge].Line : Tide::Guides[T.Type].Does)),At+FVector2f(24,55),512,EFont::Bold,21,Cream,EAlign::Left);
+		Fitted(P,bGives ? FString(UTF8_TO_TCHAR(Tide::LegendTable[T.Type].Line)) : DoesOf(T),At+FVector2f(24,55),512,EFont::Bold,21,Cream,EAlign::Left);
 		Down = 86;
 		for (int Path = 0; Path < 2; ++Path)
 		{
@@ -412,7 +416,36 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 		M.Add("Power",Pos,Box,[this,&M] { Unleash(M,Selected); },true);
 		Down += 62;
 	}
-	if (!With.IsEmpty())
+	if (bMay)
+	{
+		// The last thing a tower can become. What it takes stands on the button, and pointing at it marks the two that would go.
+		const Tide::LegendInfo& Crown = Tide::LegendTable[T.Type];
+		int Ready = 0;
+		const bool bOther = T.A >= Tide::Steps;
+		for (int I = 0; I < int(Game.Towers.size()); ++I) if (const auto& O = Game.Towers[I]; I != Selected && O.Type == T.Type && O.Star < 0 && O.Merge < 0 && !O.bLegend && (bOther ? O.B : O.A) >= Tide::LegendSacrificeStep) ++Ready;
+		const bool bCan = Game.CanLegend(Selected), bWide = With.IsEmpty();
+		const FVector2f Pos = At+FVector2f(bWide ? 22 : 222,Down), Box(bWide ? 531 : 331,74);
+		if (M.On("Ascend")) P.FocusRing(Pos,Box);
+		P.Plate(bCan ? EPlate::Mustard : EPlate::Off,Pos,Box);
+		const FLinearColor C = bCan ? Ink : Cream;
+		P.Star(Pos+FVector2f(27,26),14,bCan ? Cream : Mustard);
+		Fitted(P,UTF8_TO_TCHAR(Crown.Name),Pos+FVector2f(48,9),Box.X-160,EFont::Sign,25,C,EAlign::Left);
+		P.Text(FString::Printf(TEXT("%d XP"),Crown.Cost),Pos+FVector2f(Box.X-14,10),EFont::Black,23,C,EAlign::Right);
+		Fitted(P,Ready >= Tide::LegendSacrificeCount ? FString(TEXT("Takes two of its kind with it")) : FString::Printf(TEXT("%d of 2 more with %s at %d"),Ready,UTF8_TO_TCHAR((bOther ? Tide::Kits[T.Type].Right : Tide::Kits[T.Type].Left)),Tide::LegendSacrificeStep),Pos+FVector2f(16,42),Box.X-30,EFont::ExtraBold,20,C,EAlign::Left);
+		M.Add("Ascend",Pos,Box,[this,&M] { Ascend(M); },true);
+		if (!With.IsEmpty())
+		{
+			const FVector2f Side = At+FVector2f(22,Down), Half(190,74);
+			if (M.On("Fuse")) P.FocusRing(Side,Half);
+			const bool bGold = bMerge || bNow;
+			P.Plate(bGold ? EPlate::Mustard : EPlate::Off,Side,Half);
+			Fitted(P,bMerge ? FString(TEXT("Cancel merge")) : FString::Printf(TEXT("Merge  %d XP"),Game.Glue()),Side+FVector2f(95,9),166,EFont::Sign,23,bGold ? Ink : Cream);
+			Fitted(P,bMerge ? TEXT("Click a partner") : bNow ? TEXT("Partner is ready") : TEXT("No partner near"),Side+FVector2f(95,42),166,EFont::ExtraBold,20,bGold ? Ink : Cream);
+			M.Add("Fuse",Side,Half,[this] { Merge(); },true);
+		}
+		Down += 82;
+	}
+	else if (!With.IsEmpty())
 	{
 		const FVector2f Pos = At+FVector2f(22,Down), Box(531,54);
 		if (M.On("Fuse")) P.FocusRing(Pos,Box);
@@ -434,8 +467,38 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 	const FKeyName AimKey{ TEXT("T"), TEXT("RS") };
 	const bool bAims = T.Star >= 0 || T.Merge >= 0 || (T.Type != Tide::Volume && (T.Type != Tide::Bank || T.B > 0)); // nobody to aim at otherwise
 	if (bAims) M.Button(P,"Aim",EPlate::Teal,At+FVector2f(22,Down+2),{280,54},Aims[int(T.Prefer)],22,[this] { Aim(); },bTouch ? nullptr : &AimKey,true);
-	if (bHero) Fitted(P,TEXT("Right click: drive there"),At+FVector2f(433,Down+16),236,EFont::ExtraBold,20,Cream);
+	if (bHero) Fitted(P,bTouch ? TEXT("Tap the ground: drive there") : TEXT("Right click: drive there"),At+FVector2f(433,Down+16),236,EFont::ExtraBold,20,Cream);
 	else if (!Game.Rule().Pure) M.Button(P,"Sell",EPlate::Red,At+FVector2f(312,Down+2),{241,54},FString::Printf(TEXT("Sell  +%d XP"),T.Paid*3/4),23,[this] { Sell(); },nullptr,true);
+}
+
+FString FTideBoard::NameOf(const Tide::Structure& T)
+{
+	return UTF8_TO_TCHAR((T.Star >= 0 ? Tide::Cast[T.Star].Name : T.Merge >= 0 ? Tide::Recipes[T.Merge].Name : T.bLegend ? Tide::LegendTable[T.Type].Name : Tide::Kits[T.Type].Name));
+}
+
+FString FTideBoard::DoesOf(const Tide::Structure& T)
+{
+	// The intern says who he is today.
+	if (T.Star >= 0 && T.Role >= 0 && T.Role != T.Star) return FString::Printf(TEXT("Today: %s. %s"),UTF8_TO_TCHAR(Tide::Cast[T.Role].Name),UTF8_TO_TCHAR(Tide::Cast[T.Role].Line));
+	return UTF8_TO_TCHAR((T.Star >= 0 ? Tide::Cast[T.Star].Line : T.Merge >= 0 ? Tide::Recipes[T.Merge].Line : T.bLegend ? Tide::LegendTable[T.Type].Line : Tide::Guides[T.Type].Does));
+}
+
+/** The card of a legend. Nothing is left to buy, so it shows what it does, when it does it again and what it has done. */
+void FTideBoard::Legend(const FPainter& P, FVector2f At, FVector2f Size) const
+{
+	const Tide::Structure& T = Game.Towers[Selected];
+	const Tide::LegendInfo& L = Tide::LegendTable[T.Type];
+	const FVector2f C = At+FVector2f(132,204);
+	P.Circle(C,104,Mustard.CopyWithNewOpacity(.2f));
+	for (int I = 0; I < 6; ++I) { const float A = Game.Time*.5f+I*PI/3; P.Star(C+FVector2f(FMath::Cos(A),FMath::Sin(A))*108,11,Mustard,Game.Time*40); }
+	P.Standing(Art(T.Type,T.A,T.B),C-FVector2f(98,110),{196,210});
+	const FVector2f R = At+FVector2f(262,70);
+	Fitted(P,FString::Printf(TEXT("Legendary %s"),UTF8_TO_TCHAR(Tide::Kits[T.Type].Name)),R,288,EFont::ExtraBold,22,Foam,EAlign::Left);
+	P.Wrapped(UTF8_TO_TCHAR(L.Line),R+FVector2f(0,36),288,EFont::Bold,24,Cream,1.1f);
+	P.Text(TEXT("Its great trick"),R+FVector2f(0,158),EFont::ExtraBold,21,Mustard);
+	P.Bar(R+FVector2f(0,188),{288,20},1-FMath::Clamp(T.Special/L.Every,0.f,1.f),Mustard);
+	P.Text(FString::Printf(TEXT("Every %d seconds, by itself"),FMath::RoundToInt(L.Every)),R+FVector2f(0,214),EFont::Bold,20,Cream);
+	P.Text(FString::Printf(TEXT("%s damage so far"),*FText::AsNumber(int(T.Dealt)).ToString()),At+FVector2f(Size.X*.5f,340),EFont::Black,26,Cream,EAlign::Center);
 }
 
 /** Who comes next, how many, and which kind of tower beats them. The signs are the ones on the towers. */
@@ -518,7 +581,9 @@ void FTideBoard::Tags(const FPainter& P) const
 	Labels.Reset();
 	for (int I = 0; I < int(Game.Towers.size()); ++I) Order.Add(I);
 	// Names first, and the tower in front before the one behind.
-	Order.StableSort([this](int A, int B) { const auto& L = Game.Towers[A]; const auto& R = Game.Towers[B]; return (L.Merge >= 0) != (R.Merge >= 0) ? L.Merge >= 0 : L.Pos.Y > R.Pos.Y; });
+	Order.StableSort([this](int A, int B) { const auto& L = Game.Towers[A]; const auto& R = Game.Towers[B]; const bool bLeft = L.Merge >= 0 || L.bLegend, bRight = R.Merge >= 0 || R.bLegend; return bLeft != bRight ? bLeft : L.Pos.Y > R.Pos.Y; });
+	TArray<int> Goes; // the two a legend would take
+	if (bGives && Game.Valid(Selected)) for (const int I : Game.LegendSacrifices(Selected)) Goes.Add(I);
 	for (const int N : Order)
 	{
 		const Tide::Structure& A = Game.Towers[N];
@@ -530,16 +595,17 @@ void FTideBoard::Tags(const FPainter& P) const
 			const float Up = FMath::Frac(Game.Time*.6f+J*.333f);
 			P.Text(TEXT("z"),At+FVector2f(16+22*Up+6*FMath::Sin(Up*9),-62-62*Up),EFont::Sign,24+17*Up,Cream.CopyWithNewOpacity(1-Up),EAlign::Center,4);
 		}
-		const bool bNamed = A.Merge >= 0;
-		const FString Words = bNamed ? FString(UTF8_TO_TCHAR(Tide::Recipes[A.Merge].Name)) : FMath::Max(A.Goal[0],A.Goal[1]) > 0 ? FString::Printf(TEXT("%d > %d"),A.A+A.B,FMath::Max(A.Goal[0],A.A)+FMath::Max(A.Goal[1],A.B)) : FString::FromInt(A.Star >= 0 ? A.Level : A.A+A.B);
+		const bool bNamed = A.Merge >= 0 || A.bLegend;
+		const FString Words = bNamed ? NameOf(A) : FMath::Max(A.Goal[0],A.Goal[1]) > 0 ? FString::Printf(TEXT("%d > %d"),A.A+A.B,FMath::Max(A.Goal[0],A.A)+FMath::Max(A.Goal[1],A.B)) : FString::FromInt(A.Star >= 0 ? A.Level : A.A+A.B);
 		const float Px = bNamed ? 20 : 19, Text = Measure(Words,Font(bNamed ? EFont::Sign : EFont::Black,Px)).X, Wide = Text+(bNamed ? 24 : 42);
 		FVector2f Tag = At+FVector2f(-Wide*.5f,24);
 		// Side by side they would cover each other, so the later one steps down.
 		for (int Try = 0; Try < 4; ++Try) for (const FBox2f& B : Taken) if (Tag.X < B.Max.X && Tag.X+Wide > B.Min.X && Tag.Y < B.Max.Y && Tag.Y+28 > B.Min.Y) Tag.Y = B.Max.Y+2;
 		Taken.Add(FBox2f(Tag,Tag+FVector2f(Wide,28)));
 		Labels.Add(N,Taken.Last());
-		P.Fill(Tag-FVector2f(2,2),{Wide+4,32},Ink,12);
-		P.Fill(Tag,{Wide,28},bNamed ? Shade(A.Merge) : N == Selected ? Teal : Navy,10);
+		const float Hem = A.bLegend ? 4.f : 2.f;
+		P.Fill(Tag-FVector2f(Hem,Hem),{Wide+2*Hem,28+2*Hem},A.bLegend ? Mustard : Ink,12);
+		P.Fill(Tag,{Wide,28},A.bLegend ? Hex(0x8A5A08) : bNamed ? Shade(A.Merge) : N == Selected ? Teal : Navy,10);
 		if (bNamed) P.Text(Words,Tag+FVector2f(Wide*.5f,-1),EFont::Sign,Px,Cream,EAlign::Center,3);
 		else
 		{
@@ -547,6 +613,7 @@ void FTideBoard::Tags(const FPainter& P) const
 			else Mark(P,Tide::Guides[A.Type].Sign[A.Lead()],Tag+FVector2f(14,14),11);
 			P.Text(Words,Tag+FVector2f(29,2),EFont::Black,Px,A.Star >= 0 ? Mustard : Cream);
 		}
+		if (Goes.Contains(N)) { const FVector2f Over = At-FVector2f(0,70+6*FMath::Sin(Game.Time*7)); P.Circle(Over,21,Hex(0xF24A22),4,Ink); P.Text(TEXT("X"),Over-FVector2f(0,16),EFont::Black,27,Cream,EAlign::Center); }
 		if (Tally > 0 && Game.State == Tide::Phase::Ready)
 		{
 			const int* Had = Began.Find(A.Id);
@@ -556,12 +623,12 @@ void FTideBoard::Tags(const FPainter& P) const
 	}
 	if (!Game.Valid(Over3D) || Over3D == Selected) return;
 	const Tide::Structure& T = Game.Towers[Over3D];
-	const FString Name = T.Star >= 0 ? FString(UTF8_TO_TCHAR(Tide::Cast[T.Star].Name)) : FString(UTF8_TO_TCHAR((T.Merge >= 0 ? Tide::Recipes[T.Merge].Name : Tide::Kits[T.Type].Name)));
-	const FString Does = UTF8_TO_TCHAR((T.Star >= 0 ? Tide::Cast[T.Star].Line : T.Merge >= 0 ? Tide::Recipes[T.Merge].Line : Tide::Guides[T.Type].Does));
+	const FString Name = NameOf(T), Does = DoesOf(T);
 	const FString Out = T.Kills ? FString::Printf(TEXT("%d out"),T.Kills) : FString();
 	const float Wide = FMath::Clamp(FMath::Max(Measure(Does,Font(EFont::Bold,23)).X,Measure(Name,Font(EFont::Sign,29)).X+(Out.Len() ? 130.f : 0.f))+44,260.f,720.f);
 	const FVector2f Foot = Eye->Spot(T.Pos);
-	const FVector2f At(FMath::Clamp(Foot.X-Wide*.5f,14.f,FMath::Max(14.f,SheetWide-Wide-14)),Foot.Y+62 > Rim-200 ? Foot.Y-250 : Foot.Y+62);
+	const float First = Below() ? 14.f : (SheetWide-1920)*.5f+14, Final = Below() ? SheetWide-14 : (SheetWide-1920)*.5f+1470; // the browser has the towers' panel on the right
+	const FVector2f At(FMath::Clamp(Foot.X-Wide*.5f,First,FMath::Max(First,Final-Wide)),Foot.Y+62 > Rim-200 ? Foot.Y-250 : Foot.Y+62);
 	P.Plate(EPlate::Navy,At,{Wide,92});
 	Fitted(P,Name,At+FVector2f(22,12),Wide-(Out.Len() ? 160 : 44),EFont::Sign,29,Mustard,EAlign::Left);
 	if (Out.Len()) P.Text(Out,At+FVector2f(Wide-22,15),EFont::Black,25,Foam,EAlign::Right);

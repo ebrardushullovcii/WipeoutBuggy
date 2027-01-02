@@ -26,7 +26,8 @@ if [ "${TIDE_SANITIZE:-0}" = "1" ]; then
 fi
 
 echo "==> [1/3] Building pure C++20 rules + towers + stay ($JOBS jobs)..."
-PURE_SRCS=(Defense Towers Rules Attack Riders Heroes Islands Career Waves Events Shape)
+# The rules are all files that need nothing of Unreal, so a new one is in by itself.
+PURE_SRCS=($(grep -LE '#include "([A-SU-Z]|Tide(Board|Art|World|Crew|Marks|Land|Looks|IslandShow|Lens)\.h|Tune|Tower)' "$S"/Tide*.cpp | sed 's|.*/Tide||; s|\.cpp$||'))
 build_pure_list() {
 	for f in "${PURE_SRCS[@]}"; do
 		if [ ! -f "$B/pure/Tide$f.o" ] || [ "$S/Tide$f.cpp" -nt "$B/pure/Tide$f.o" ] || [ "$S/TideDefense.h" -nt "$B/pure/Tide$f.o" ] || [ "$S/TideCareer.h" -nt "$B/pure/Tide$f.o" ]; then
@@ -72,7 +73,7 @@ done
 
 CXX_BOARD="${CXX_BOARD:-clang++}"
 BOARD_FLAGS="-std=c++20 -fms-extensions -O2 -ffp-contract=off -fno-exceptions -fno-math-errno -DWITH_EDITOR=0 -DUE_TEST_WINDOWS=0 -DUE_BUILD_SHIPPING=0 -DWB_HARNESS=1 -w -isystem $H/engine -isystem $B/board/inc -I$B/board/src"
-BOARD_TIDE=(TideDefense TideTowers TideRules TideAttack TideRiders TideHeroes TideIslands TideCareer TideWaves TideEvents TideShape TideBoard TideBook TideCard TideClub TidePaint TideSchool TideShelf TideWheel TowerSignsDraw)
+BOARD_TIDE=("${PURE_SRCS[@]/#/Tide}" TideBoard TideBook TideCard TideClub TidePaint TideSchool TideShelf TideWheel TowerSignsDraw)
 
 build_engine_list() {
 	for src in "$H"/engine/*.cpp; do
@@ -87,7 +88,7 @@ build_board_list() {
 	for f in "${BOARD_TIDE[@]}"; do
 		src="$B/board/src/$f.cpp"
 		obj="$B/board/$f.o"
-		if [ ! -f "$obj" ] || [ "$S/$f.cpp" -nt "$obj" ]; then
+		if [ ! -f "$obj" ] || [ "$S/$f.cpp" -nt "$obj" ] || [ "$S/TideBoard.h" -nt "$obj" ] || [ "$S/TideDefense.h" -nt "$obj" ]; then
 			printf '%s\0%s\0' "$src" "$obj"
 		fi
 	done

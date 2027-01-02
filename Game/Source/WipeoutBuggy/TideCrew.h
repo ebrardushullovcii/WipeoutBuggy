@@ -43,7 +43,7 @@ public:
 
 	static void Tuning(FTunePage& P);
 	/** Seen from up there a surfer of his real size is a dot, so everybody is drawn this many times as big. */
-	static inline float SurferSize = 4.4f, BossSize = 1.5f, KiteSize = .45f, CrowdSize = .6f, Spread = 10.f, TowerSize = 1.38f, MergedSize = .95f, CarSize = 3.f, HeroGround = .5f, EngineLoud = 1.f, TankSize = .55f, GnomeSize = 8.f, GnomeHides = 5.f;
+	static inline float SurferSize = 4.4f, BossSize = 1.5f, KiteSize = .45f, CrowdSize = .6f, Spread = 10.f, TowerSize = 1.38f, MergedSize = .95f, LegendSize = 1.28f, CarSize = 3.f, HeroGround = .5f, EngineLoud = 1.f, TankSize = .55f, GnomeSize = 8.f, GnomeHides = 5.f;
 	/** How fine the models are: at 100 they look like they do from as far away as it takes to look this big in a round. */
 	static inline float Fine = 150.f;
 	/** Splashes, sparks and shots, compared to a round. Up there they'd be a few pixels. */
@@ -88,7 +88,7 @@ private:
 		double High = 0, Rise = 0, Ground = 0;
 		float Aloft = 0.f;
 		FQuat Slope = FQuat::Identity;
-		bool bAsleep = false;
+		bool bAsleep = false, bLegend = false;
 		/** Above 0 right after an upgrade. */
 		float Pop = 0.f;
 		/** 1 the moment it fires: it rears up and settles. */

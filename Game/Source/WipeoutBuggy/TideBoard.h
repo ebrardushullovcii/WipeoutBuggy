@@ -90,6 +90,15 @@ struct FTideBoard
 	void Place(SMenuScreens& M);
 	void Buy(SMenuScreens& M, int Path);
 	void Merge();
+	/** Makes the chosen tower a legend, for two others of its kind. */
+	void Ascend(SMenuScreens& M);
+	/** The mouse is on that button, so the two that would go are marked. */
+	bool bGives = false;
+	/** When a legend was heard last. */
+	TMap<unsigned, FVector2f> Acts;
+	static FString NameOf(const Tide::Structure& T);
+	static FString DoesOf(const Tide::Structure& T);
+	void Legend(const Sign::FPainter& P, FVector2f At, FVector2f Size) const;
 	void Sell();
 	void Launch(SMenuScreens& M);
 	void Back(SMenuScreens& M);
@@ -267,7 +276,7 @@ struct FTideBoard
 	int Labelled(FVector2f Mouse) const { for (const auto& L : Labels) if (L.Value.IsInsideOrOn(Mouse)) return Game.Valid(L.Key) ? L.Key : -1; return -1; }
 	// TideBook.cpp: who came and how often they were beaten, and which towers were merged.
 	int Toll[Tide::Riders] = {}, Chapter = 0, Entry = 0;
-	uint32 Glued = 0;
+	uint32 Glued = 0, Crowned = 0;
 	/** Gnorman was found on his island, and may be placed once in every game. */
 	bool bGnorman = false;
 	void Meet(SMenuScreens& M);
