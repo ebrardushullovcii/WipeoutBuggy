@@ -12,8 +12,8 @@ namespace Tide
 			{ "Drop the beat", "Everyone in reach has to dance", 25 }, { "Encore", "Every other tower's ability is ready again", 55 } },
 		{ "Captain Crumbs", "driver-captain-crumbs", "His seagull pecks at three at a time. Finds a little XP after every wave.", 300, 250, 1, 8, Wind, true,
 			{ "Snack time", "Everyone beaten in the next 10 seconds pays 2 XP more", 65 }, { "Seagull swarm", "Gulls hit everyone and bring flyers down", 60 } },
-		{ "Professor Puddle", "driver-professor-puddle", "Blows bubbles that soak a whole group.", 240, 215, 1.1f, 13, Water, true,
-			{ "Bubble trouble", "Puts the strongest ten in bubbles", 40 }, { "Pop quiz", "Waves roll up every path and wash off all armour", 55 } },
+		{ "Professor Puddle", "driver-professor-puddle", "Blows bubbles that soak a whole group.", 240, 205, 1.1f, 12, Water, true,
+			{ "Bubble trouble", "Puts the strongest ten in bubbles", 40 }, { "Pop quiz", "Waves roll up every path and wash off all armour", 45 } },
 		{ "Pinchy", "driver-pinchy", "Pinches one at a time. Every sixth pinch hurts five times as much.", 280, 210, .5f, 29, Spine, true,
 			{ "Big pinch", "One terrible pinch for the strongest", 25 }, { "Snip snap", "Twenty pinches all over the island", 50 } },
 		{ "Brrnard", "driver-brrnard", "His breath slows everyone in front of him.", 240, 205, 1, 26, Cold, true,
@@ -359,7 +359,7 @@ namespace Tide
 			for (size_t I = 0; I < std::min<size_t>(10,Rich.size()); ++I) { Rich[I]->Wet = 8; Pin(*Rich[I],5); EffectAt(Cue::Blast,Rich[I]->Pos,Rich[I]->Pos,Kinds,.6f,45); }
 			break;
 		}
-		case 7: for (Unit* U : All) U->Armour = 0; Everywhere(Item::Wave,12,90,24*M,520,1000,3); break;
+		case 7: for (Unit* U : All) U->Armour = 0; Everywhere(Item::Wave,12,90,30*M,520,1000,3); break;
 		case 8: if (Top) { EffectAt(Cue::Blast,Top->Pos,Top->Pos,Kinds,.5f,60); Hurt(&T,*Top,Spine,150*M); } break;
 		case 9:
 		{
