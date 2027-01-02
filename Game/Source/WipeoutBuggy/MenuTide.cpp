@@ -609,10 +609,9 @@ void AMenuTest::FillTideFilm()
 			FParse::Value(FCommandLine::Get(), TEXT("TideWave="), Wave);
 			FParse::Value(FCommandLine::Get(), TEXT("TidePictures="), Pictures);
 			// A good crew can finish the wave meanwhile, and then the prizes wait for somebody to choose.
-			const auto Prize = [this, Board] { if (auto* D = Board(); D && D->Game.Choosing()) D->TakePrize(*Menu, 0); };
-			const auto Hunt = [Board, Prize]
+			Always = [this, Board] { if (auto* D = Board(); D && D->Game.Choosing()) D->TakePrize(*Menu, 0); };
+			const auto Hunt = [Board]
 			{
-				Prize();
 				FTideBoard* D = Board();
 				const int H = D ? D->Game.Hired() : -1;
 				if (H < 0) return;
@@ -642,7 +641,7 @@ void AMenuTest::FillTideFilm()
 			for (int32 I = 0; I < Pictures; ++I) Stops.Add({ TEXT("drive"), .27f, Hunt, Drives });
 			Stops.Add({ TEXT("sign"), .1f, [Board] { if (auto* D = Board()) { D->Guest = Tide::Van; D->Entering = 2.4f; } }, Drives }); // what a boss is called, small and away from the car
 			Stops.Add({ TEXT("up"), .3f, [this] { Press(EKeys::B); }, [Board] { return Board() && !Board()->bWheel; } });
-			Stops.Add({ TEXT("above"), .8f, Prize, Yes });
+			Stops.Add({ TEXT("above"), .8f, [] {}, Yes });
 			// A crate falls, lies there, and the driver fetches it.
 			Stops.Add({ TEXT("falls"), .45f, [Board] { if (auto* D = Board()) { D->Game.Parcels.clear(); D->Game.Drop(); } }, [Board] { return Board() && Board()->Game.Parcels.size() == 1; } });
 			Stops.Add({ TEXT("lies"), 90.f, [] {}, [Board] { return Board() && !Board()->Game.Parcels.empty() && Board()->Game.Parcels[0].Age > 1.6f; }, true, true });
