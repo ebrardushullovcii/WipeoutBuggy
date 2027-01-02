@@ -131,7 +131,7 @@ namespace Tide
 	int Rent(int Step) { constexpr int Each[Steps+1] = { 20, 26, 30, 44, 56, 72, 92 }; return Each[Step]; }
 
 	const Recipe Recipes[Merges] = {
-		{ Cannon, Ice, "Slushie Machine", "slushie-machine", "Blue slush floods the path. Everyone is stuck in it.", 8, 0, 100, 1.2f, 0, .5f },
+		{ Cannon, Ice, "Slushie Machine", "slushie-machine", "Blue slush floods the path. Everyone is stuck in it.", 6.5f, 0, 135, 1.5f, 0, .5f },
 		{ Cannon, Fan, "Car Wash", "car-wash", "Giant brushes sweep the path back and scrub off armour.", 5.5f, 0, 170, 0, 170, 0 },
 		{ Cannon, Zap, "Eel of Fortune", "eel-of-fortune", "Spins its wheel and shocks every wet surfer on the island.", 7, Anywhere, 75, .3f, 0, 0 },
 		{ Cannon, Decoy, "Dunk Tank", "dunk-tank", "They line up to dunk it and get dunked themselves.", 4.5f, 155, 175, 2.2f, 0, 0 },
