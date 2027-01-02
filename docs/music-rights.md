@@ -60,6 +60,7 @@ The owner asked that Astra, an AI agent that can hear, judges the songs. It hear
 ## Before the game is sold
 
 1. **Render the own songs before the import,** see [art/sound](../art/sound/README.md#the-games-own-songs). On a phone nothing else could play.
-2. **Delete what an older import left behind:** `Content/Art/Sound/music_*_new_*` and `music_title_new`. The next import of the sounds does it.
-3. **On the phone, show the license inside the app.** There's no folder "Licenses" next to an app, so the credits page needs a page with the texts.
-4. **Fill in Steam's form about AI** with the draft in [sound-and-music.md](research/sound-and-music.md#8-rules-for-ai-made-sound).
+2. **Delete what an older import left behind:** `Content/Art/Sound/music_*_new_*` and `music_title_new`. The next import of the sounds does it, and nothing brings them back into that copy of the project. So let it run on a copy of `Game/Content` first and look at the lines that start with "deleted": they may name only those 76 sounds.
+3. **Ask `python Game/Tools/check_songs.py`,** first without a folder and then with the finished build. `make_store.py` does it too and makes nothing while it finds something.
+4. **On the phone, show the license inside the app.** There's no folder "Licenses" next to an app, so the credits page needs a page with the texts.
+5. **Fill in Steam's form about AI** with the draft in [sound-and-music.md](research/sound-and-music.md#8-rules-for-ai-made-sound).
