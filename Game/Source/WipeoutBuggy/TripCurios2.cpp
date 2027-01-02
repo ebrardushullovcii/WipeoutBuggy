@@ -609,7 +609,7 @@ struct FTripCurios2 : FTripExtra
 		FHas& X = N.X;
 		X.A += N.Dt;
 		const bool bRed = X.A > 14.f;
-		if (bRed && !X.N) { X.N = 1; N.Trip.Noise("BumperBell", N.At, .9f, .8f); N.Fx.Ring(N.At, 2600.f, Stop, .6f); Done(N, TEXT("Red! Stop and fire"), Stop); }
+		if (bRed && !X.N) { X.N = 1; N.Trip.Noise("BumperBell", N.At, .9f, .8f); N.Fx.Ring(N.At, 2600.f, Stop, .6f); Done(N); }
 		if (X.A > 18.f) { X.A = 0.f; X.N = 0; X.B = 0.f; N.Trip.Noise("BumperBell", N.At, .9f, 1.3f); N.Fx.Ring(N.At, 2600.f, Go, .5f); return; }
 		if (!bRed) return;
 		X.B = N.M.Speed < 6.f ? 1.f : 0.f;
@@ -733,7 +733,7 @@ struct FTripCurios2 : FTripExtra
 		const auto Pill = [&](const FString& Text, const FLinearColor& Color)
 		{
 			const float Long = FMath::Min(float(Measure(Text, Font(EFont::ExtraBold, 23.f)).X), 400.f) + 34.f;
-			const FVector2f At(W - 28.f - Long, Y);
+			const FVector2f At(W - 118.f - Long, Y); // the arrows to exits and thieves run along the edge
 			P.Fill(At, { Long, 40.f }, Ink.CopyWithNewOpacity(.78f), 11.f);
 			P.Text(Text, At + FVector2f(17.f, 8.f), EFont::ExtraBold, Fit(Text, EFont::ExtraBold, 23, 400.f), Color);
 			Y -= 46.f;
