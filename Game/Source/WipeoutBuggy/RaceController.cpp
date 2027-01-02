@@ -136,7 +136,7 @@ void ARaceController::ReleaseControls()
 	PageFinger = INDEX_NONE;
 	if (Touch) Touch->LetGo();
 	Looked = FVector2f::ZeroVector;
-	if (Panel) Panel->SettingsInput(EKeys::LeftMouseButton, IE_Released);
+	if (Panel) { Panel->SettingsInput(EKeys::LeftMouseButton, IE_Released); Panel->LetGo(); }
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
 	FlushPressedKeys();
 	FWorldOff::Update(GetWorld());
@@ -275,11 +275,12 @@ bool ARaceController::InputTouch(const FTouchId TouchId, const ETouchType::Type 
 	const int32 Index = TouchId.GetIndex();
 	const FVector2f Pixels(At);
 	bPadNow = false;
-	if (Fingers::Three(*this, Index, Type)) { Touch->LetGo(); PageFinger = INDEX_NONE; return true; }
+	if (Fingers::Three(*this, Index, Type)) { Touch->LetGo(); Panel->LetGo(); PageFinger = INDEX_NONE; return true; }
 	if (const UTunePanel* Tune = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Tune && Tune->IsOpen())
 	{
 		if (bStopped || Panel->IsModal() || Touch->IsArranging()) return true;
 	}
+	if (Touch->IsArranging()) { PageFinger = INDEX_NONE; Touch->ArrangeFinger(Index, Type, Pixels); return true; }
 	if (Touch->Finger(Index, Type, Pixels)) return true;
 	if (Type == ETouchType::Began && PageFinger == INDEX_NONE && Panel->IsModal()) PageFinger = Index;
 	if (PageFinger != Index) return true;

@@ -100,6 +100,7 @@ namespace
 			TEXT("/Game/Art/Materials/M_Disc.M_Disc"),
 			TEXT("/Game/Art/Materials/M_Drop.M_Drop"),
 			TEXT("/Game/Art/Materials/MPC_Water.MPC_Water"),
+			TEXT("/Game/Art/Materials/MPC_TreeFade.MPC_TreeFade"),
 			TEXT("/Game/Art/Props/MPC_Holes.MPC_Holes"),
 			TEXT("/Game/Art/Props/Fin_GreatWave.Fin_GreatWave"),
 			TEXT("/Game/Art/Water/Sea.Sea"),
