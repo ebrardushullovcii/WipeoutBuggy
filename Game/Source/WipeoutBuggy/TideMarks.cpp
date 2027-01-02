@@ -183,7 +183,7 @@ void FTideMarks::Stage(const Tide::Structure& S, const FVector& Foot, double Top
 	}
 	for (int32 Side = 0; Side < 2; ++Side)
 	{
-		if (Steps[Side] < 1 || bFromTheCar || (Flags < .5f && Pop < .05f)) continue; // from the road they would only be in the way
+		if (Steps[Side] < 1 || bFromTheCar || (Flags < .5f && Pop < .5f)) continue; // from the road they would only be in the way
 		const float Left = Side ? 1.f : -1.f, Cut = Pop < .05f ? Flags : 1.f, High = (Steps[Side] < 3 ? 560.f + 170.f * Steps[Side] : 900.f + 130.f * FMath::Min(Steps[Side], 6)) * (.4f + .6f * Cut);
 		const FVector At = Foot + FVector(-Wide * .1f, 0, 0) + FVector(0, Left * Wide * .46f, 0);
 		Pool(EShape::Cylinder, TideCream).Add(FTransform(FQuat::Identity, At + FVector(0, 0, High * .5f), FVector(.34f, .34f, High / 100.f)));
