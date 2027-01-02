@@ -19,6 +19,7 @@
 #include "Profile.h"
 #include "Misc/App.h"
 #include "Misc/CoreDelegates.h"
+#include "RaceClub.h"
 #include "RaceData.h"
 #include "RaceDirector.h"
 #include "ShaderPrep.h"
@@ -187,9 +188,30 @@ void ARaceController::Stop(bool bOn, bool bAskAgain)
 	FlushPressedKeys();
 }
 
+int32 ARaceController::AgainLeft() const
+{
+	const UProfile* Mine = UProfile::Get(this);
+	const ARaceDirector* Race = GetRace();
+	if (FRaceClub::Now.For != ERaceFor::Cup || !Mine || !Race || Race->IsTest()) return 99;
+	const FRaceCupRun Cup = FRaceClub::Run(*Mine);
+	return Cup.IsOn() && Cup.Again > 0 ? Cup.Again : -1;
+}
+
 void ARaceController::Again()
 {
 	PadRumble::Stop(this);
+	if (AgainLeft() < 99)
+	{
+		// Before GO nothing has happened yet, so that costs nothing.
+		UProfile* Mine = UProfile::Get(this);
+		const ARaceDirector* Race = GetRace();
+		if (Race->GetPhase() != ERacePhase::Count && !FRaceClub::DriveAgain(*Mine, Race->HasSettled()))
+		{
+			if (Race->GetSound()) Race->GetSound()->Say("ui_denied");
+			return;
+		}
+	}
+	if (Panel) Panel->ForgetClub();
 	bPadGone = bStopped = false; Resume = 0.f;
 	SetPause(false);
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
@@ -197,34 +219,20 @@ void ARaceController::Again()
 	if (ARaceDirector* Race = GetRace()) { if (Race->GetSound()) Race->GetSound()->Hold(false); Race->Restart(); }
 }
 
-void ARaceController::GoOn()
+void ARaceController::GoClub(const FRaceStart& Race)
 {
 	PadRumble::Stop(this);
 	FRaceResume::Get().Clear();
-	const FName To = GetRace() ? GetRace()->Course().OpensMap : NAME_None;
 	SetPause(false);
-	if (UProfile* Mine = UProfile::Get(this); Mine && Mine->CanUse("Map", To))
-	{
-		// Arrival picks this map. Only remember it once the player accepts replacing any waiting round.
-		if (ADriveMap::Travel(GetWorld(), To, true)) return;
-	}
-	Leave();
-}
-
-void ARaceController::GoRace(FName Race)
-{
-	PadRumble::Stop(this);
-	if (!FApp::IsUnattended()) FRaceResume::Get().Keep(Race);
-	SetPause(false);
-	UGameplayStatics::OpenLevel(this, FName(*FRaceData::Get().Track(Race).Level()));
+	FRaceClub::Next = Race;
+	UGameplayStatics::OpenLevel(this, FName(*Race.Setup.Level()));
 }
 
 void ARaceController::Leave(bool bGarage)
 {
 	PadRumble::Stop(this);
 	FRaceResume::Get().Clear();
-	if (GetRace()) SMenuScreens::LastRace = GetRace()->Course().Name;
-	SMenuScreens::FirstPage = bGarage ? EMenu::Garage : EMenu::Map;
+	SMenuScreens::FirstPage = bGarage ? EMenu::Garage : EMenu::Races;
 	SetPause(false);
 	UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/Coast"));
 }
@@ -278,19 +286,25 @@ bool ARaceController::InputKey(const FInputKeyEventArgs& Args)
 	if (Held.Eats(Args, Panel && Panel->IsModal(), true)) return true;
 	// Sticks still have to reach the engine, or the page could not ask where they are.
 	if (Panel && Panel->SettingsInput(Args.Key, Args.Event)) return Args.Key.IsAxis1D() || Args.Key.IsAxis2D() ? Super::InputKey(Args) : true;
-	if (bDown && Panel)
+	if (Panel && Panel->IsModal())
 	{
-		const FKey K = Panel->IsModal() ? FGameSettings::Get().PageKey(Args.Key) : Args.Key;
-		if (Panel->IsModal())
+		if (bDown)
 		{
+			const FKey K = FGameSettings::Get().PageKey(Args.Key);
 			if (K == EKeys::LeftMouseButton) { Panel->Click(); return true; }
 			const FVector2f Way = K == EKeys::Up || K == EKeys::W || K == EKeys::Gamepad_DPad_Up ? FVector2f(0, -1) : K == EKeys::Down || K == EKeys::S || K == EKeys::Gamepad_DPad_Down ? FVector2f(0, 1)
 				: K == EKeys::Left || K == EKeys::A || K == EKeys::Gamepad_DPad_Left ? FVector2f(-1, 0) : K == EKeys::Right || K == EKeys::D || K == EKeys::Gamepad_DPad_Right ? FVector2f(1, 0) : FVector2f::ZeroVector;
 			if (!Way.IsZero()) { Panel->Step(Way); return true; }
-			if (Panel->Press(K)) return true;
+			Panel->Press(K);
 		}
-		else if ((K == EKeys::Escape || K == EKeys::Gamepad_Special_Right) && Resume <= 0.f) { Stop(true); return true; }
-		else if (const FGameSettings& Set = FGameSettings::Get(); Resume <= 0.f && (Set.Uses(EAct::Camera, K)))
+		// Sticks still have to reach the engine, or the menu could not ask where they are.
+		return Args.Key.IsAxis1D() || Args.Key.IsAxis2D() ? Super::InputKey(Args) : true;
+	}
+	if (bDown && Panel)
+	{
+		const FKey K = Args.Key;
+		if ((K == EKeys::Escape || K == EKeys::Gamepad_Special_Right) && Resume <= 0.f) { Stop(true); return true; }
+		if (const FGameSettings& Set = FGameSettings::Get(); Resume <= 0.f && (!GetRace() || GetRace()->GetPhase() != ERacePhase::Done) && Set.Uses(EAct::Camera, K))
 		{
 			if (const ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) FDriveCamera::Next(*Car);
 			return true;

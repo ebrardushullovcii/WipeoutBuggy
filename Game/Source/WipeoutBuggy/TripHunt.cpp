@@ -4,6 +4,7 @@
 #include "FxField.h"
 #include "LootField.h"
 #include "TripGround.h"
+#include "TripLaps.h"
 #include "TripSettings.h"
 #include "TripVacation.h"
 #include "TripTables.h"
@@ -69,7 +70,7 @@ float ARoadTrip::Heat() const
 {
 	const float Goal = FMath::Max(TripSettings::GoalSeconds, 60.f), X = News.RoundSeconds / Goal * 20.f;
 	if (X <= 5.f) return .8f * X;
-	return X <= 20.f ? 4.f + .57f * (X - 5.f) : 12.55f + .6f * (News.RoundSeconds - Goal) / 60.f;
+	return X <= 20.f ? 4.f + .57f * (X - 5.f) : 12.55f + TripLaps::LateHeat * (News.RoundSeconds - Goal) / 60.f;
 }
 
 float ARoadTrip::BossTime(int32 Turn) const
@@ -363,7 +364,7 @@ void ARoadTrip::Hunt(float Dt)
 		Say(FString(TEXT("Boss down   /   ")) + Fixed);
 		BossFalls(Moment.Name, bWonTrip || BossCount > TripSettings::BossGoal ? FString(Fixed) : FString::Printf(TEXT("%s. That was boss %d of %d"), Fixed, BossCount, TripSettings::BossGoal));
 	}
-	const int32 Cards = FMath::CountBits(uint64(SeenZones));
+	const int32 Cards = FMath::CountBits64(uint64(SeenZones));
 	if (!bWonTrip && !TripVacation::HoldsTheKing() && Moment.HoldLeft <= 0.f && Time >= TripSettings::GoalSeconds && BossCount >= TripSettings::BossGoal &&
 		Cards >= FMath::Min(TripSettings::CardsGoal, Land->AllZones().Num()))
 	{

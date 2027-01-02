@@ -1,4 +1,8 @@
 #include "MenuScreens.h"
+#include "MenuRaceClub.h"
+#include "Passport.h"
+#include "PassportGifts.h"
+#include "RoundOfWeek.h"
 #include "PhoneApp.h"
 #include "PhoneHeat.h"
 #include "PhoneQuickStart.h"
@@ -42,9 +46,8 @@ namespace
 void SMenuScreens::Construct(const FArguments&, ARoundController* InOwner)
 {
 	Owner = InOwner;
-	Profile = UProfile::Get(InOwner);
+	Newest = Profile = UProfile::Get(InOwner);
 	Pick = Me().Loadout();
-	ShownRace = LastRace; LastRace = NAME_None;
 	ShownPoints = Me().Points();
 	Now = Sign::Clock(FSlateApplication::Get().GetCurrentTime());
 	SetCanTick(true);
@@ -104,6 +107,7 @@ void SMenuScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 	Paper.RemoveAll([](const FBit& B) { return B.Age > 1.1f; });
 	if (bAsking && Asked.Seconds > 0.f && Now - AskedAt > Asked.Seconds) Answer(false);
 	if (bListening && Now - ListenAt > 5.0) { bListening = false; Spots.Focus(Before); }
+	if (Page == EMenu::Title) FMenuWay::Tick(*this);
 	if (Page == EMenu::Title && bGoing && Now - GoAt > PlayTime) { bGoing = false; Open(EMenu::Map); }
 	// What moves by itself on a page: the title's car, a page that just opened, points that count up, confetti.
 	if (FPhoneHeat::On() && IsOpen() && (Now - PageAt < (Page == EMenu::Result ? 3. : .8) || Page == EMenu::Meet || (Page == EMenu::Title && !FGameSettings::Live.bCalm) || bGoing || bArriving || !LeaveTo.IsNone() || Settle.IsUp()
@@ -127,6 +131,7 @@ void SMenuScreens::PayResult()
 	LastStar = 0;
 	Last = UProfile::Read(*Round, Round->MapName());
 	Pay = Round->FromMoment() ? NoPay() : Round->IsEndless() ? Me().FinishEndless(Round->MapName(), Round->DifficultyName(), Round->ExtraCleared()) : Me().FinishRound(Last, Round);
+	if (!Round->FromMoment()) RoundOfWeek::Ended(*Round, Last);
 }
 
 void SMenuScreens::Watch(float RealDt)
@@ -151,6 +156,8 @@ void SMenuScreens::Watch(float RealDt)
 	}
 	Me().TryAgain(RealDt);
 	Goals.Watch(*Round, Me(), World->IsPaused() || Round->bSettling ? 0.f : RealDt * World->GetWorldSettings()->GetEffectiveTimeDilation());
+	TrophyEyes.Watch(*Round, World->IsPaused() || Round->bSettling ? 0.f : RealDt * World->GetWorldSettings()->GetEffectiveTimeDilation(), CoversWorld());
+	WatchCloud();
 	if (Round->IsOver())
 	{
 		if (!bPaidOut) PayResult();
@@ -202,19 +209,17 @@ void SMenuScreens::Open(EMenu To)
 	Sliders.Reset(); Arrows.Reset();
 	const EMenu Was = Page;
 	if (bAsking && Asked.Seconds > 0.f) Answer(false);
-	// Garage from the results goes back to this race. A practice report may have taken us to a locked course.
-	if (Was == EMenu::None && To == EMenu::Garage && !ShownRace.IsNone() && WhyClosed(ShownRace).IsEmpty()) Racing = ShownRace;
 	// Somebody new goes first.
-	if ((To == EMenu::Result || To == EMenu::Map || To == EMenu::Ride || To == EMenu::Garage) && Me().NewDrivers().Num()) { AfterMeet = To; To = EMenu::Meet; }
+	if ((To == EMenu::Result || To == EMenu::Map || To == EMenu::Ride || To == EMenu::Garage || To == EMenu::Races) && Me().NewDrivers().Num()) { AfterMeet = To; To = EMenu::Meet; }
 	if (To == EMenu::Garage && Was != EMenu::Ride && Was != EMenu::Meet && Was != EMenu::Garage)
-		GarageFrom = Was == EMenu::Towers ? EMenu::Towers : Was == EMenu::Map || (Was == EMenu::None && !ShownRace.IsNone()) ? EMenu::Map : EMenu::Title;
-	if (To == EMenu::Defense && !Defense) Defense = MakeShared<FTideBoard>();
+		GarageFrom = Was == EMenu::Towers ? EMenu::Towers : Was == EMenu::Map ? EMenu::Map : EMenu::Title;
+	if (To == EMenu::Defense && !Defense) { Defense = MakeShared<FTideBoard>(); if (FTideBoard::bOpensDay) { FTideBoard::bOpensDay = false; Defense->View = FTideBoard::EView::Today; } }
 	if (To != EMenu::Defense && Defense) Defense.Reset();
 	Page = To; PageAt = Now; StepKey = FKey();
 	// The pages around a round are about a car the player has. A round that goes on from its file may have driven another one, switched in from the F1 menu,
 	// and the garage would sell upgrades for a car that isn't theirs.
 	if ((IsPrep() || To == EMenu::Result) && !Me().CanUse("Car", Pick.Car)) Pick.Car = Me().CanUse("Car", Me().Loadout().Car) ? Me().Loadout().Car : FName("Buggy");
-	if (To == EMenu::Modes || To == EMenu::Defense) Spots.Focus(NAME_None);
+	if (To == EMenu::Defense) Spots.Focus(NAME_None);
 	if (To == EMenu::Meet) { MeetStep = 0; MeetShown = NAME_None; Spots.Focus("Take"); }
 	bAsking = bCredits = bListening = bDragging = bGoing = false;
 	FingerSlider = NAME_None;
@@ -222,12 +227,14 @@ void SMenuScreens::Open(EMenu To)
 	Me().Notice = To == EMenu::Title ? Me().Notice : FString();
 	if (To == EMenu::Garage && Was != EMenu::Garage) FPhoneQuickStart::NoteGarageOpenBegin();
 	else if (Was == EMenu::Garage && To != EMenu::Garage && To != EMenu::Ride) FPhoneQuickStart::NoteGarageBackBegin();
-	if (To == EMenu::Map) { bPointing = false; Racing = NAME_None; RaceTimes.Reset(); bFollow = true; Spots.Focus(ShownRace.IsNone() ? FName(*FString::Printf(TEXT("Map%d"), ShownMap)) : RaceSpot(ShownRace)); FPhoneQuickStart::PrewarmMap(Pick.Map, Pick.Car, Pick.Towers); }
+	if (To == EMenu::Map || To == EMenu::Title || To == EMenu::Races) ClubRace.Reset();
+	if (To == EMenu::Races) { Racing = NAME_None; OpenRaceClub(); }
+	if (To == EMenu::Map) { bPointing = false; Racing = NAME_None; Spots.Focus(FName(*FString::Printf(TEXT("Map%d"), ShownMap))); FPhoneQuickStart::PrewarmMap(Pick.Map, Pick.Car, Pick.Towers); }
 	else if (To == EMenu::Hard) Spots.Focus(LastLevel());
 	else if (To == EMenu::Ride) { bCarInfo = false; ShownDriver = FMath::Max(FChallenges::Everyone().Find(Pick.Driver), 0); Spots.Focus(FName(*FString::Printf(TEXT("Driver%d"), ShownDriver))); }
 	else if (To == EMenu::Towers) Spots.Focus("Go");
 	else if (To == EMenu::Garage) { const FGarageOffer O = Me().Cheapest(Pick.Car); Spots.Focus(O.Level ? O.Part : FName("Engine")); }
-	else if (To == EMenu::Title) { ShownRace = Racing = NAME_None; Pick = Me().Loadout(); ShowMap(Pick.Map); Spots.Focus(HasContinue() ? FName("Continue") : FName("Play")); if (!bSeen) { Sound(TEXT("title_logo")); BlinkAt = Now + 3.0; } }
+	else if (To == EMenu::Title) { Racing = NAME_None; Pick = Me().Loadout(); ShowMap(Pick.Map); Spots.Focus(!FMenuWay::LastTaken().IsNone() ? FMenuWay::LastTaken() : HasContinue() ? FName("Continue") : FName("Play")); if (!bSeen) { Sound(TEXT("title_logo")); BlinkAt = Now + 3.0; } }
 	else if (To == EMenu::Pause) Spots.Focus("Resume");
 	else if (To == EMenu::Result) Spots.Focus("First");
 	if (Was == EMenu::Title && To != EMenu::Title) bSeen = true;
@@ -263,13 +270,11 @@ bool SMenuScreens::Press(const FKey& Raw, bool bRepeat)
 	const bool bLeft = K == EKeys::Q || K == EKeys::Gamepad_LeftShoulder, bRight = K == EKeys::E || K == EKeys::Gamepad_RightShoulder;
 	switch (Page)
 	{
-	case EMenu::Modes:
-		if (bBack) { Open(EMenu::Title); Spots.Focus("Modes"); return true; }
-		break;
 	case EMenu::Defense:
 		if (Defense && Defense->Press(*this, K)) return true;
 		break;
 	case EMenu::Title:
+		if (FMenuWay::Leaving()) return true;
 		if (K == EKeys::H || K == EKeys::Gamepad_FaceButton_Top) { Honk(); return true; }
 		if (bBack) { Ask({ TEXT("Leaving already?"), TEXT("The surfers will think they won."), TEXT(""), TEXT(""), TEXT("Quit"), TEXT("Stay"), EPlate::Red, [this] { UKismetSystemLibrary::QuitGame(Round, Owner.Get(), EQuitPreference::Quit, false); } }); return true; }
 		break;
@@ -279,9 +284,14 @@ bool SMenuScreens::Press(const FKey& Raw, bool bRepeat)
 		// The Menu button takes the main action, even when the duck is on a tile.
 		if (K == EKeys::Gamepad_Special_Right)
 		{
-			if (Page == EMenu::Map && ShownRace.IsNone() && Spots.MiddleOf("Hard0").X >= 0.f) Spots.Focus(LastLevel());
+			if (Page == EMenu::Map && Spots.MiddleOf("Hard0").X >= 0.f) Spots.Focus(LastLevel());
 			Next(); return true;
 		}
+		break;
+	case EMenu::Races:
+		if (ClubPage && ClubPage->Press(bBack, bLeft ? -1 : bRight ? 1 : 0)) return true;
+		if (bBack) { Sound(TEXT("ui_back"), 2); Open(EMenu::Title); return true; }
+		if (K == EKeys::Gamepad_Special_Right) { Spots.Focus("Go"); Spots.Act(); return true; }
 		break;
 	case EMenu::Settings:
 		if (bLeft || bRight) { TurnSettings((Tabs + (bRight ? 1 : 4)) % 5); return true; }
@@ -292,10 +302,21 @@ bool SMenuScreens::Press(const FKey& Raw, bool bRepeat)
 		if (bLeft || bRight) { TurnBook(bRight ? 1 : -1); return true; }
 		if (bBack || K == EKeys::Gamepad_Special_Right) { LeaveBook(); return true; }
 		break;
+	case EMenu::Trophies:
+		if (bLeft || bRight) { TurnTrophies(bRight ? 1 : -1); return true; }
+		if (bBack || K == EKeys::Gamepad_Special_Right) { LeaveTrophies(); return true; }
+		break;
+	case EMenu::Passport:
+		if (bLeft || bRight) { TurnGifts(bRight ? 1 : -1); return true; }
+		if (bBack || K == EKeys::Gamepad_Special_Right) { LeavePassport("Passport"); return true; }
+		break;
+	case EMenu::Today:
+		if (bBack || K == EKeys::Gamepad_Special_Right) { LeavePassport("Today"); return true; }
+		break;
 	case EMenu::Pause:
 		if (bBack || K == EKeys::Gamepad_Special_Right) { Resume(); return true; }
 		// Enter, Space and A choose here, whatever else the player gave them to do.
-		if (!FGameSettings::IsPageKey(K) && FGameSettings::Get().Uses(EAct::Build, K) && !Round->IsPicking()) { Open(EMenu::None); Round->SetBuilding(true); return true; }
+		if (!FGameSettings::IsPageKey(K) && FGameSettings::Get().Uses(EAct::Build, Raw) && !Round->IsPicking()) { Open(EMenu::None); Round->SetBuilding(true); return true; }
 		break;
 	case EMenu::Meet:
 		if (bBack) { Spots.Focus("Later"); if (Spots.Is("Later")) Spots.Act(); return true; }
@@ -317,13 +338,13 @@ void SMenuScreens::Step(FVector2f D)
 	if (bListening || bGoing) return;
 	if (Page == EMenu::Defense && Defense && !Defense->bSetup && !Defense->Game.Finished() && !bAsking) { Defense->Step(D); return; }
 	if (Page == EMenu::Hard && !bAsking) { if (D.X != 0.f) StepHard(D.X > 0.f ? 1 : -1); return; }
+	if (Page == EMenu::Races && !bAsking && ClubPage && ClubPage->Step(D)) return;
 	if (Page == EMenu::Map && !bAsking)
 	{
 		bPointing = false;
-		if (D.X != 0.f && StepColumn(D.X > 0.f ? 1 : -1)) return;
 		if (D.X < 0.f && (On("Hard0") || On("Hard1") || On("Hard2") || On("Compare")))
 		{
-			Spots.Focus(FName(*FString::Printf(TEXT("Map%d"), ShownMap))); bFollow = true; Hop(); return;
+			Spots.Focus(FName(*FString::Printf(TEXT("Map%d"), ShownMap))); Hop(); return;
 		}
 	}
 	if (Page == EMenu::Settings && !bAsking && D.X != 0.f) if (const FSettingRow* R = RowHere()) { Change(*R, D.X > 0 ? 1 : -1); return; }
@@ -615,7 +636,6 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	switch (Page)
 	{
 	case EMenu::Title: My->Title(P); FPhoneQuickStart::NoteTitlePainted(); FPhoneQuickStart::NoteGarageBackPainted(); break;
-	case EMenu::Modes: FMenuWay::Paint(*My, P); break;
 	case EMenu::Defense: if (Defense) Defense->Paint(*My, P); break;
 	case EMenu::Map: if (Fingers::Used()) My->PhoneMap(P); else My->Map(P); FPhoneQuickStart::NoteGarageBackPainted(); break;
 	case EMenu::Hard: My->HowHard(P); break;
@@ -627,6 +647,10 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	case EMenu::Result: if (Fingers::Used()) My->PhoneResult(P); else My->Result(P); break;
 	case EMenu::Meet: My->Meet(P); break;
 	case EMenu::Book: My->Book(P); break;
+	case EMenu::Races: My->RaceClub(P); break;
+	case EMenu::Trophies: My->Trophies(P); break;
+	case EMenu::Passport: My->Passport(P); break;
+	case EMenu::Today: My->Today(P); break;
 	default: break;
 	}
 	if (bUnder && Fingers::Has()) { My->PhoneSheetFor(true); P.Geo = PhonePainter(All).Geo; ++P.Layer; }
@@ -644,7 +668,9 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 		P.Text(S, { W * .5f, Y + 17 }, EFont::Bold, 28, Cream, EAlign::Center);
 	}
 	My->Bits(P);
-	Wash(P, Washed(), LeaveTo);
+	// Tower Defense opens behind the postcard that led there, or under water with its own name on it.
+	if (!ShowsIsland() || !LeaveTo.IsNone()) Wash(P, Washed(), LeaveTo);
+	else if (!FMenuWay::Arrives(P, "TowerDefense", W, H, Washed())) Wash(P, Washed(), ADriveMap::NameOf(Owner->GetWorld()));
 	if (!bGoing && LeaveTo.IsNone()) Spots.DrawDuck(P, Dt, FGameSettings::Live.bCalm ? 0.0 : Now);
 	return P.Layer + 1;
 }
@@ -658,16 +684,18 @@ UWorld* SMenuScreens::World() const { return Owner.IsValid() ? Owner->GetWorld()
 
 bool SMenuScreens::IsNew() const { return Me().Rounds() == 0 && Me().Points() == 0; }
 
-/** Play opens on the last map. Point to its race if the next map is still locked. */
+/** The map that the last one has opened, while nobody has won there yet. */
+FName SMenuScreens::NextMap(FName Map) const
+{
+	for (const FDataRow& R : FGameData::Get().Table("unlocks").Rows)
+		if (const FName To = R.Name("Unlocks"); R.Name("Kind") == "Map" && R.Name("OpensWith") == Map && Me().CanUse("Map", To) && !Me().HasWon(To)) return To;
+	return NAME_None;
+}
+
+/** Play opens on the last map. Once that is won, the sign names the new one. */
 FString SMenuScreens::UpNext() const
 {
-	for (const FDataRow& Unlock : FGameData::Get().Table("unlocks").Rows)
-	{
-		if (Unlock.Name("Kind") != "Race" || Unlock.Name("OpensWith") != Pick.Map) continue;
-		const FName To = Unlock.Name("Unlocks");
-		if (!Me().Owns("Map", To) && Me().IsRaceOpen(To) && FMenuHooks::Races(To))
-			return TEXT("Races: ") + FRaceData::Get().Track(RaceTo(To)).Title;
-	}
+	if (const FName To = NextMap(Pick.Map); !To.IsNone()) return TEXT("New: ") + MapTitle(To);
 	const FDifficultyInfo* D = FGameData::Get().Difficulties.Find(Pick.Difficulty);
 	return TEXT("Last: ") + MapTitle(Pick.Map) + (D ? TEXT(", ") + D->DisplayName : FString());
 }
@@ -676,14 +704,14 @@ void SMenuScreens::Honk()
 {
 	if (Now - HonkAt < .5 || bGoing) return;
 	HonkAt = Now;
-	HonkWord = FMath::RandRange(0, 2);
 	TitleCar.Honk();
-	Sound(TEXT("title_honk"), 3, HonkWord + 1);
+	HonkSays = PassportGifts::Honk(World());
 }
 
 void SMenuScreens::Play()
 {
 	if (bGoing) return;
+	FMenuWay::Forget();
 	// Never in front of a round that waits: whoever has one knows the game, and there is room for one.
 	if (Me().OffersTutorial() && !HasContinue()) { OfferTutorial(); return; }
 	DriveOff();
@@ -739,12 +767,12 @@ void SMenuScreens::Title(FPainter& P)
 		else Car.Image(TEXT("title-car"), { 0, 0 }, CarSize * Z);
 		P.Layer = Car.Layer;
 	}
+	TitleGuest(P, Pic, Z);
 	if (const float T = Now - HonkAt; T < .8f)
 	{
-		static const TCHAR* Words[] = { TEXT("HONK!"), TEXT("QUACK!"), TEXT("HONK HONK!") };
 		float Angle; const float S = Slam(T / .3f, Angle);
 		const FPainter Q = P.Group({ W - 1000, H - 570 }, { 440, 100 }, S, Angle - 8.f);
-		Q.Text(Words[HonkWord], { 220, 0 }, EFont::Sign, 84, Mustard, EAlign::Center, 7, 6);
+		Q.Text(HonkSays, { 220, 0 }, EFont::Sign, 84, Mustard, EAlign::Center, 7, 6);
 		P.Layer = Q.Layer;
 	}
 
@@ -772,36 +800,31 @@ void SMenuScreens::Title(FPainter& P)
 		FPainter Q = P.Faded(Rise);
 		const bool bWaits = HasContinue();
 		const bool bFirst = !bWaits && (IsNew() || Me().OffersTutorial());
-		float Y = 452.f + (1.f - Rise) * 60.f;
+		// The four ways to play hang below each other, with the usual game on the big sign. Everything else is smaller and below them.
 		const float Wide = WaitingWide;
-		const float Small = 210.f, Rest = Wide - Small - 20.f;
-		const bool bWays = FMenuWay::Offered();
-		const auto Ways = [&](float X, float At, float Size) { return Plank(Q, "Modes", X, At, Size, TEXT("More ways to play"), [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Modes); }, false, EPlate::Teal); };
+		float Y = 436.f + (1.f - Rise) * 60.f;
+		const FString Usual = FMenuWay::NameOf("Maps"), Under = Me().OffersTutorial() ? FString(TEXT("Tutorial or maps")) : bFirst ? FString(TEXT("Choose a map")) : UpNext();
 		if (bWaits)
 		{
-			const float Row = ContinuePlank(Q, Y);
-			Y = Plank(Q, "Play", 58, Row, bWays ? Small : Wide, TEXT("Play"), [this] { Play(); });
-			if (bWays) Ways(58 + Small + 20, Row, Rest);
+			constexpr float New = 196.f;
+			Plank(Q, "Play", 58 + Wide - New, Y, New, TEXT("Maps"), [this] { Play(); }, true, EPlate::Mustard, TEXT("A new round"));
+			ContinuePlank(Q, Y, Wide - New - 20.f);
 		}
-		else Y = Plank(Q, "Play", 58, Y, Wide, TEXT("Play"), [this] { Play(); }, true, EPlate::Mustard, Me().OffersTutorial() ? FString(TEXT("Tutorial or maps")) : bFirst ? FString(TEXT("Choose a map")) : UpNext());
-		const auto Tutorial = [&](float X, float At, float Size) { return Plank(Q, "Tutorial", X, At, Size, TEXT("Tutorial"), [this] { StartTutorial(); }, false, bFirst && !bWays ? EPlate::Teal : EPlate::Navy); };
-		if (bFirst) Y = Tutorial(58, Y, Wide);
-		if (bWays && !bWaits) Y = Ways(58, Y, Wide);
-		// With one more sign on the ropes, two of them share a row.
-		const bool bShare = bWaits || bWays;
-		const float GarageY = Y, GarageWide = bFirst && bShare ? Rest : Wide;
-		Y = Plank(Q, "Garage", 58, Y, GarageWide, TEXT("Garage"), [this] { GarageDoor(); });
+		else Plank(Q, "Play", 58, Y, Wide, Usual, [this] { Play(); }, true, EPlate::Mustard, Under);
+		Y = FMenuWay::Signs(*this, Q, 58, Y + 144.f, Wide, 98.f);
+		const auto Small = [&](FName Id, float X, float Size, const TCHAR* Text, TFunction<void()> Act, EPlate Kind = EPlate::Navy) { Button(Q, Id, Kind, { 58 + X, Y }, { Size, 58 }, Text, 25, MoveTemp(Act), nullptr, true); };
 		const FString N = Number(Me().Points());
-		const float Right = 32.f + GarageWide, NW = Q.Text(N, { Right, GarageY + 21 }, EFont::Black, 32, Cream, EAlign::Right);
-		Bolt(Q, { Right - NW - 46, GarageY + 22 }, 36);
-		const auto Books = [&](float X, float At, float Size) { return Plank(Q, "Book", X, At, Size, TEXT("All upgrades"), [this] { OpenBook(); }); };
-		if (!bShare) { Y = Books(58, Y, Wide); if (!bFirst) Y = Tutorial(58, Y, Wide); }
-		else if (bFirst) Books(58 + Rest + 20, GarageY, Small);
-		else { const float Row = Y; Y = Books(58, Row, Rest); Tutorial(58 + Rest + 20, Row, Small); }
-		Plank(Q, "Settings", 58, Y, Wide - 172, TEXT("Settings"), [this] { OpenSettings(); });
-		Plank(Q, "Quit", 58 + Wide - 152, Y, 152, TEXT("Quit"), [this] { Press(EKeys::Escape); });
-		if (!bWays || !On("Modes")) DriverBadge(Q); // the postcards take its place
-		if (bWays && On("Modes")) FMenuWay::Preview(*this, Q);
+		const float NW = Measure(N, Font(EFont::Black, 27)).X, Garage = FMath::Clamp(206.f + NW, 250.f, 316.f);
+		Small("Garage", 0, Garage, TEXT(""), [this] { GarageDoor(); });
+		Q.Text(TEXT("Garage"), { 58 + 22, Y + 13 }, EFont::Sign, 25, Cream);
+		Q.Text(N, { 58 + Garage - 20, Y + 12 }, EFont::Black, 27, Cream, EAlign::Right);
+		Bolt(Q, { 58 + Garage - 20 - NW - 36, Y + 14 }, 30);
+		Small("Book", Garage + 12, Wide - Garage - 12, TEXT("All upgrades"), [this] { OpenBook(); });
+		Y += 68.f;
+		Small("Tutorial", 0, 184, TEXT("Tutorial"), [this] { StartTutorial(); }, bFirst ? EPlate::Teal : EPlate::Navy);
+		Small("Settings", 196, 196, TEXT("Settings"), [this] { OpenSettings(); });
+		Small("Quit", 404, Wide - 404, TEXT("Quit"), [this] { Press(EKeys::Escape); });
+		if (!FMenuWay::Card(*this, Q) && !FMenuWay::Leaving()) DriverBadge(Q); // the postcard takes its place
 		if (On("Tutorial"))
 		{
 			const FString Words = FTutorial::OfferText(Me().StartPoints(), TutorialGift());
@@ -814,6 +837,16 @@ void SMenuScreens::Title(FPainter& P)
 	const float KW = P.Key(KeyHonk, { 58, H - 68 });
 	const float HonkW = Fingers::Used() ? 0.f : P.Text(TEXT("Honk"), { 72 + KW, H - 66 }, EFont::ExtraBold, 26, Cream, EAlign::Left, 4);
 	if (Rise > 0.f && !bGoing && !Fingers::Used()) Button(P, "Credits", EPlate::Navy, { 72 + KW + HonkW + 30, H - 72 }, { 150, 50 }, TEXT("Credits"), 21, [this] { bCredits = true; Spots.ForgetButtons(); Spots.Focus("CloseCredits"); Sound(TEXT("ui_click"), 3); }, nullptr, true);
+	if (Rise > 0.f && !bGoing && !Fingers::Used())
+	{
+		const FTrophies& Mine = FTrophies::Get();
+		Button(P, "Trophies", EPlate::Teal, { 72 + KW + HonkW + 196, H - 72 }, { 290, 50 }, FString::Printf(TEXT("Achievements %d/%d"), Mine.HowMany(), FTrophies::All().Num()), 21, [this] { OpenTrophies(); }, nullptr, true);
+		const float Next = 72 + KW + HonkW + 196 + 290 + 14;
+		const int32 Gifts = PassportGifts::Waiting();
+		const FPassportCount Has = ::Passport::Count();
+		Button(P, "Passport", Gifts ? EPlate::Mustard : EPlate::Teal, { Next, H - 72 }, { 232, 50 }, Gifts ? FString(TEXT("Pick a gift!")) : FString::Printf(TEXT("Passport %d/%d"), Has.OnPage(), Has.PerPage), 21, [this] { OpenPassport(); }, nullptr, true);
+		Button(P, "Today", ::Passport::DidToday() ? EPlate::Navy : EPlate::Teal, { Next + 246, H - 72 }, { 148, 50 }, TEXT("Today"), 21, [this] { OpenToday(); }, nullptr, true);
+	}
 #if !defined(WB_HARNESS)
 	// The title uses the local build date, without the diagnostic time or commit.
 	static const FString Release = []
@@ -840,6 +873,7 @@ void SMenuScreens::Title(FPainter& P)
 		P.Plate(EPlate::Cream, { W - 60 - TW - 60, 34 }, { TW + 60, Measure(Me().Notice, Font(EFont::Bold, 28)).X > 1000 ? 106.f : 72.f });
 		P.Wrapped(Me().Notice, { W - 90 - TW, 52 }, 1004, EFont::Bold, 28, Ink);
 	}
+	if (FMenuWay::Leaving()) { Spots.Begin(); FMenuWay::OnTheWay(*this, P); return; }
 	if (bGoing)
 	{
 		// Water washes over the screen, and the map is behind it.

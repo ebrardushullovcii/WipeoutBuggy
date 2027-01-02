@@ -96,7 +96,7 @@ namespace
 	const FStopInfo* KindOf(FName N) { return Named(StopKinds(), N); }
 
 	bool Has(FName Feature) { return FTripBook::Get().IsOpenAlways("Feature", Feature); }
-	const TCHAR* LevelNames[] = { TEXT("Easy"), TEXT("Medium"), TEXT("Hard"), TEXT("Wipeout") };
+	const TCHAR* LevelNames[] = { TEXT("Easy"), TEXT("Medium"), TEXT("Hard"), TEXT("Storm") };
 	constexpr int32 MostStamps = 4, FirstSpare = 2;
 	FName StampKey(FName Vacation) { return FName(*(TEXT("Stamp.") + Vacation.ToString())); }
 
@@ -773,7 +773,7 @@ FTripExtra& TheTripVacation() { static FTripVacation Only; return Only; }
 
 namespace
 {
-	FTunePageMaker VacationsPage(TEXT("Road Trip vacations"), 50, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker VacationsPage(TEXT("Survival vacations"), 50, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		P.Choice(TEXT("Pack for this one now (Enter)"), NAME_None, [] { TArray<FString> All; for (const FVacationInfo& V : Vacations()) All.Add(V.Title); return All; }, [] { return TestVacation; }, [](int32 I) { TestVacation = I; }).Starts(0)

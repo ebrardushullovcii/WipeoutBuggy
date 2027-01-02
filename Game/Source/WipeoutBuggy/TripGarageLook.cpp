@@ -8,10 +8,14 @@
 #include "RoadTrip.h"
 #include "TripAlbum.h"
 #include "TripExtras.h"
+#include "TripRecipes.h"
 #include "TripRoute.h"
+#include "TripBossPhotos.h"
+#include "TripScrapbook.h"
 #include "TripScreens.h"
 #include "TripSets.h"
 #include "TripSigns.h"
+#include "TripTrims.h"
 
 using namespace TripSigns;
 
@@ -120,6 +124,8 @@ void FTripPages::PaintTabs(const FPainter& P, float W)
 			case Badges: if (const FTripSet* Set = FTripSets::Find(Picked(Book.Badges()))) { S.Icon = FLootScreen::Icon(Set->Members[0]); S.Color = Set->Color; S.bDisc = true; } break;
 			case Goals: { int32 Done = 0, All = 0; for (const FTripGoal& G : Book.Goals()) { Done += G.bDone; ++All; } S.Line = FString::Printf(TEXT("%d of %d done"), Done, All); break; }
 			case Shop: case Ranks: case Album: if (const FTripTilePage* Tiles = TilesOf(EPage(k))) S.Line = Tiles->Line(); break;
+			case Trims: S.Line = FString::Printf(TEXT("%d of %d"), TripTrims::Owned(), TripTrims::All().Num()); break;
+			case Scrapbook: S.Line = FString::Printf(TEXT("%d of %d found"), TripScrapbook::LettersAnswered() + TripScrapbook::PlatesFound() + TripRecipes::Found() + TripBossPhotos::Taken(), TripScrapbook::Letters().Num() + TripScrapbook::Plates().Num() * TripScrapbook::PlateLevels + TripRecipes::All().Num() + TripBossPhotos::Most()); break;
 			default: S.Line = TripGarage::Pages[k].About; break;
 			}
 		}
@@ -283,7 +289,12 @@ void FTripPages::PaintSide(const FPainter& P, ARoadTrip& Trip, const FTripTile& 
 	}
 	if (MoreHigh > 0.f) { Low -= MoreHigh; More(Box + FVector2f(42, Low), Words); Low -= 8.f; }
 
-	const float Dots1 = C.Most ? 32.f : 0.f, Need = FMath::Min(LineCount(C.What, Words, Font(EFont::Bold, 28)) * 34.f, 210.f);
+	// Every paragraph counts, with the room between two of them. For a long text the picture gets smaller before the letters do.
+	TArray<FString> Parts;
+	C.What.ParseIntoArray(Parts, TEXT("\n"));
+	float Need = FMath::Max(Parts.Num() - 1, 0) * 13.f;
+	for (const FString& Part : Parts) Need += LineCount(Part, Words, Font(EFont::Bold, 28)) * 34.f;
+	const float Dots1 = C.Most ? 32.f : 0.f;
 	const float Pic = FMath::Clamp(Low - 20.f - 70.f - Dots1 - Need - 12.f, 130.f, 330.f);
 	const FVector2f Mid(Box.X + Wide * .5f, Box.Y + 24.f + Pic * .5f);
 	const float Sway = FGameSettings::Live.bCalm ? 0.f : 3.f * FMath::Sin(float(FMath::Fmod(Now, 1000.)) * 1.7f);
@@ -291,8 +302,9 @@ void FTripPages::PaintSide(const FPainter& P, ARoadTrip& Trip, const FTripTile& 
 	if (bHas) P.Fan(Mid, Pic * .5f - 4.f, 9, FGameSettings::Live.bCalm ? 0.f : float(FMath::Fmod(Now * 5., 360.)), Hex(0x1B9A97, .8f));
 	const float Long = C.bCar ? FMath::Min(Pic * 1.7f, Wide - 60.f) : Pic * .94f;
 	const FPainter Q = P.Group(Mid - FVector2f(Long, Pic * .94f) * .5f, { Long, Pic * .94f }, Grow, C.bCar ? 0.f : Sway);
-	Face(Q, C, { 0, C.bCar ? Sway : 0.f }, { Long, Pic * .94f });
-	P.Layer = Q.Layer;
+	FPainter Stand = P;
+	if (Page == Trims && bModel && Model.DrawPair(Stand, Mid + FVector2f(0, Pic * .5f), { Wide - 36.f, Pic })) P.Layer = Stand.Layer;
+	else { Face(Q, C, { 0, C.bCar ? Sway : 0.f }, { Long, Pic * .94f }); P.Layer = Q.Layer; }
 	float Y = 24.f + Pic + 6.f;
 	MenuKit::Fitted(P, C.bHidden ? FString(TEXT("???")) : C.Title, Box + FVector2f(Wide * .5f, Y), Words, EFont::Sign, 46, Mustard, EAlign::Center);
 	Y += 66.f;

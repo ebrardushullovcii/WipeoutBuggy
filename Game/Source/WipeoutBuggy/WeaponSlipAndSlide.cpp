@@ -458,7 +458,8 @@ private:
 		if (T < NextShow || Tiles.Num() < 2 * Stretch || !Car() || Now() - Pumped > 0.5 || Bobs.Num() >= MostEmpty) return;
 		NextShow = T + Dice().FRandRange(3.f, 6.f);
 		const FTile& P = Tiles[Tiles.Num() - 2 * Stretch];
-		for (int32 i = Tiles.Num() - 2 * Stretch + 1; i < Tiles.Num(); ++i) if (Tiles[i].bFirst || P.Melts >= 0.0) return;
+		if (P.Melts >= 0.0) return;
+		for (int32 i = Tiles.Num() - 2 * Stretch + 1; i < Tiles.Num(); ++i) if (Tiles[i].bFirst || Tiles[i].Melts >= 0.0) return;
 		FBob B;
 		B.bEmpty = true; B.Place = P.No; B.Goal = Tiles.Last().No; B.Speed = RaceSpeed; B.Side = Dice().FRand() < 0.5f ? Beside : -Beside;
 		B.Dir = P.Dir; B.Yaw = YawAlong(P.Dir); B.At = P.At + Aside(P.Dir) * B.Side;

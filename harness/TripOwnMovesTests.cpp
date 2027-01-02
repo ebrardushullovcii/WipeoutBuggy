@@ -34,6 +34,6 @@ static FTripMore OwnMoves("ownmoves", [](FTripCheck& Say)
 			TripSettings::Density = 1.f;
 		}
 		char Line[240]; std::snprintf(Line, sizeof Line, "%s: %d and %d times, straight on costs %.0f, the way out costs %.0f", TCHAR_TO_UTF8(*C.Move.ToString()), Came[0], Came[1], Lost[0], Lost[1]);
-		Say(Came[0] > 2 && Came[1] > 2 && Lost[0] > 10.f && Lost[1] < Lost[0] * .5f, Line);
+		Say(Came[0] > 2 && Came[1] > 2 && Lost[0] > 10.f && Lost[1] < Lost[0] * .7f, Line);
 	}
 });

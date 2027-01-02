@@ -20,17 +20,17 @@ Surfers want to break open your giant water tank to make the ultimate wave. You 
 
 1. Beat a map.
 2. Stay for endless as long as you like. Every map has it.
-3. Win the race to the next map.
+3. The win opens the next map. Races wait in the [Race club](race-club.md).
 4. The next map unlocks, and you can replay any map you've unlocked.
 5. The last map for now is the giant dam, where you fight the surfer king riding the ultimate wave.
 
-**Three maps to start with:** the hilly coast, the red canyon and the giant dam, with a race between each of them. More maps and races follow later, so adding one should only take its files and its rows in the tables.
+**Three maps to start with:** the hilly coast, the red canyon and the giant dam. Every later map brings a race course. More maps and courses follow later, so adding one should only take its files and its rows in the tables.
 
 **You keep:** map progress, garage points, car upgrades from the garage, and unlocked cars, drivers and towers.
 
 **You lose when a round ends:** the towers you built, and the weapons and effects you found.
 
-**How things get unlocked:** every map has four stars, for winning on easy, medium and hard, and for surviving five waves of endless. Stars open the five extra towers. A win on a map opens the race to the next one, on any difficulty, and you have to win that race. Cars cost garage points, and drivers come from challenges. The details are in the [proposals](proposals.md#f--how-everything-gets-unlocked).
+**How things get unlocked:** every map has four stars, for winning on easy, medium and hard, and for surviving five waves of endless. Stars open the five extra towers. A win on a map opens the next one, on any difficulty. Cars cost garage points, and drivers come from challenges. The details are in the [proposals](proposals.md#f--how-everything-gets-unlocked).
 
 ## Playing a map
 
@@ -386,7 +386,7 @@ The best loot appears during waves and disappears after a while, so getting it i
 
 ## Races
 
-A race is its own level between two maps. Beat the surfer gang to the next water tank to unlock that map.
+A race is its own level, driven in the [Race club](race-club.md). Its course leads from one water tank to the next, and the surfer gang wants to be there first.
 
 - **Ways to fight:** ram them off the road, land on them, use pickups, or drop parts of the track on them. They can hurt you too.
 - **Rivals:** seven racers of three types. Rocket surfboards are fast and easy to knock around, flamingo karts are all-rounders, and shark boats are heavy and ram you back.

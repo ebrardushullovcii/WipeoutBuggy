@@ -169,6 +169,8 @@ namespace
 #include "SurprisesCues.inl"
 #include "FreshBossCues.inl"
 #include "TripCues.inl"
+			// ---- what cars and drivers do on a Road Trip, with the sounds of the weapons and races they come from
+			{ "BoltStun", { { TEXT("bolt_stun") } } }, { "LinkZap", { { TEXT("link_zap") } } }, { "MonsterTruckLand", { { TEXT("monster_truck_land") } } }, { "MonsterTruckWeight", { { TEXT("monster_truck_weight") } } }, { "SurferVoiceIcecream", { { TEXT("surfer_voice_icecream") } } }, { "RaceCrowdCheer", { { TEXT("race_crowd_cheer") } } }, { "FrostSneeze", { { TEXT("frost_sneeze") } } }, { "FrostBreak", { { TEXT("frost_break") } } }, { "UfoGrab", { { TEXT("ufo_grab") } } },
 			// ---- the enemies with a job of their own
 			{ "MumDress", { { TEXT("worrier_dresses") } } }, { "MumSpit", { { TEXT("worrier_spits") } } }, { "MumAttack", { { TEXT("worrier_swings") } } }, { "MumDown", { { TEXT("worrier_down") } } },
 			{ "ComberScoop", { { TEXT("comber_scoop") } } }, { "ComberFull", { { TEXT("comber_full") } } }, { "ComberBursts", { { TEXT("comber_bursts") } } },
@@ -844,13 +846,15 @@ void USoundBoard::Follow(float Dt)
 		for (const FSurfer& S : Round->Crowd()->Surfers) Near += !S.bDead && FVector::DistSquared2D(S.Pos, C) < FMath::Square(6000.0);
 	}
 	static const FName CrowdFar(TEXT("crowd_far")), CrowdBig(TEXT("crowd_big")), CarCritical(TEXT("car_critical")), CarCritLoop(TEXT("car_critical_loop")), TankAlarmLoop(TEXT("tank_alarm_loop"));
-	const bool bLive = !Round->IsOver() && !bBuild;
+	const bool bStill = Round->GetWorld()->IsPaused();
+	const bool bLive = !Round->IsOver() && !bBuild && !bStill;
 	Loop(CrowdFar, bLive ? FMath::Clamp((Near - 5) / 35.f, 0.f, 1.f) : 0.f, Dt, 1.f);
 	Loop(CrowdBig, bLive ? FMath::Clamp((Near - 40) / 110.f, 0.f, 1.f) : 0.f, Dt, 1.f);
 	Surroundings(1.f, Dt);
-	const bool bLow = bLive && Round->CarHealth() <= Round->CarMax() * .3f;
+	const bool bWeakCar = !Round->IsOver() && Round->CarHealth() <= Round->CarMax() * .3f;
+	const bool bLow = bLive && bWeakCar;
 	if (bLow && !bCrit) Start(CarCritical, nullptr, 1.f);
-	bCrit = bLow;
+	bCrit = bWeakCar;
 	Loop(CarCritLoop, bLow ? 1.f : 0.f, Dt);
 	float Alarm = 0.f;
 	if (bLive && Round->GetPhase() == ERoundPhase::Fighting && Round->TankLook() == 2)
@@ -860,7 +864,6 @@ void USoundBoard::Follow(float Dt)
 	}
 	Loop(TankAlarmLoop, Alarm, Dt);
 	// Weapons and the closest chest say what should hum. The world is quiet while it stands still.
-	const bool bStill = Round->GetWorld()->IsPaused();
 	if (Round->Arms()) for (const TPair<FName, float>& L : Round->Arms()->Loops) Loop(L.Key, bStill || Round->IsOver() ? 0.f : L.Value, Dt, 5.f);
 	if (Round->Items()) for (const TPair<FName, float>& L : Round->Items()->Loops) Loop(L.Key, bStill || Round->IsOver() ? 0.f : L.Value, Dt, 5.f);
 	const bool bFights = bLive && !bStill && Round->GetPhase() == ERoundPhase::Fighting;

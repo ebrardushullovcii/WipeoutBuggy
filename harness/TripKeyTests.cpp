@@ -1,5 +1,7 @@
 // Do the keys work in Road Trip as they do in a round? play tripkeys <repo>: presses them through the game's own controller, on the road, in the pause and at the cards.
 // Prints one line for each check and returns 1 if one failed.
+#include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
+#include "PadRumble.h"
 #include "Stage.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -56,6 +58,17 @@ int TestTripKeys(const std::string& Repo)
 	Tap(EKeys::Escape); Step(.2f); for (int i = 0; i < 4; ++i) { Tap(EKeys::Down); Step(.05f); } Tap(EKeys::Enter); Step(.1f);
 	Say(ARoadTrip::In(W) == T && T->Pages.WantsMouse(*T), "Start over asks first"); Tap(EKeys::Escape); Step(.1f); Say(T->Pages.WantsMouse(*T), "Esc takes the question back, not the pause");
 	Tap(EKeys::Escape); Step(.2f); Say(!T->Pages.WantsMouse(*T), "and then the pause");
+
+	// The pad shakes as it does in a round: with the player's own strength, and never while a page is open.
+	PadRumble::ResetState();
+	FBuggyLanding Hard; Hard.Impact = 12.f;
+	Car->OnLanded.Broadcast(Hard, 0.f); Say(PadRumble::State().Pulses == 0, "a landing leaves the pad alone while somebody plays with keys");
+	Tap(EKeys::Gamepad_LeftThumbstick); Car->OnLanded.Broadcast(Hard, 0.f);
+	Say(PadRumble::State().bActive && PadRumble::State().LastKind == PadRumble::EKind::Landing, "a hard landing shakes the pad");
+	T->News.CarHit += 1.; Step(.02f); Say(PadRumble::State().LastKind == PadRumble::EKind::Hit, "so does a hit");
+	IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().Broadcast(EInputDeviceConnectionState::Disconnected, {}, {});
+	Step(.1f); Say(T->Pages.WantsMouse(*T) && !PadRumble::State().bActive, "a pad that goes away stops the trip and its own shaking");
+	Tap(EKeys::Escape); Step(.2f); Say(!T->Pages.WantsMouse(*T), "and the keys drive on");
 
 	Key(EKeys::W, true); Step(.2f); T->Xp += T->Need(); for (int i = 0; i < 600 && !T->IsPicking(); ++i) Step(1.f / 60.f);
 	Say(T->IsPicking(), "a level brings cards"); const int32 Was = T->Meta.Dealt;

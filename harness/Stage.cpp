@@ -135,7 +135,7 @@ UWorld* FStage::Open(const FString& Switches, uint64 Seed)
 	SeedRandom(Seed); bQuit = false; QuitCode = 0; FCommandLine::Set(Switches + TEXT(" ") + FString(More ? More : "") + FString::Printf(TEXT(" -DataDir=%s/data"), *FString(RepoDir.c_str())));
 	UGameInstance* Game = NewObject<UGameInstance>(); UWorld* W = World = NewObject<UWorld>(Game, FName(*MapName)); Game->World_ = W; W->Game_ = Game; W->Map_ = MapName; W->PersistentLevel = NewObject<ULevel>(W); GEngine->GameUserSettings = UGameUserSettings::GetGameUserSettings();
 	ULocalPlayer* Player = Game->Player_ = NewObject<ULocalPlayer>(Game); W->Settings_ = W->SpawnActor<AWorldSettings>(); FCoreUObjectDelegates::PreLoadMap.Broadcast(MapName);
-	for (UClass* C : AllClasses_()) if (C->Make && C->CppName != "UGameInstanceSubsystem" && C->IsChildOf(UGameInstanceSubsystem::StaticClass()) && static_cast<USubsystem*>(C->GetDefaultObject())->ShouldCreateSubsystem(Game)) Game->Sub_(C);
+	for (UClass* C : std::vector<UClass*>(AllClasses_().begin(), AllClasses_().end())) if (C->Make && C->CppName != "UGameInstanceSubsystem" && C->IsChildOf(UGameInstanceSubsystem::StaticClass()) && static_cast<USubsystem*>(C->GetDefaultObject())->ShouldCreateSubsystem(Game)) Game->Sub_(C);
 	for (UClass* C : AllClasses_()) if (C->Make && C->CppName != "UWorldSubsystem" && C->IsChildOf(UWorldSubsystem::StaticClass()) && static_cast<USubsystem*>(C->GetDefaultObject())->ShouldCreateSubsystem(W)) { auto* S = static_cast<UWorldSubsystem*>(NewObject_(C, W, NAME_None, RF_NoFlags)); W->Subs_.push_back(S); FSubsystemCollectionBase B; S->Initialize(B); S->PostInitialize(); }
 
 	// ---- the level, like make_map() in Game/Tools/build_content.py

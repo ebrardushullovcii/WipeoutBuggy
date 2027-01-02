@@ -1,7 +1,10 @@
 // The menus under a finger: how big a page is on a phone, what a finger does, and the title. The map page and the towers are in MenuPrep.cpp. See MenuScreens.h and Fingers.h.
 #include "MenuScreens.h"
+#include "MenuRaceClub.h"
 #include "MenuWay.h"
 #include "Fingers.h"
+#include "Passport.h"
+#include "PassportGifts.h"
 #include "Phone.h"
 #include "PhoneSheet.h"
 #include "PhoneApp.h"
@@ -40,7 +43,7 @@ void SMenuScreens::PhoneSheetFor(bool bTop)
 	switch (Page)
 	{
 	case EMenu::Title: PhoneSheet(800, 1300); break;
-	case EMenu::Map: case EMenu::Towers: case EMenu::Ride: case EMenu::Garage: PhoneSheet(820, 1500); break;
+	case EMenu::Map: case EMenu::Towers: case EMenu::Ride: case EMenu::Garage: case EMenu::Trophies: case EMenu::Passport: case EMenu::Today: PhoneSheet(820, 1500); break;
 	case EMenu::Pause: PhoneSheet(800, 1400); break;
 	case EMenu::Settings: PhoneSheet(820, 1400); break;
 	case EMenu::Result: PhoneSheet(800, 1400); break;
@@ -104,8 +107,7 @@ void SMenuScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 	}
 	if (bFingerMoved && !bAsking && ListOf.IsNone())
 	{
-		if (Page == EMenu::Map) MapScroll -= (Pixels.X - FingerWas.X) / (Unit * Fit);
-		if (Page == EMenu::Settings || Page == EMenu::Book) RowScroll -= (Pixels.Y - FingerWas.Y) / (Unit * Fit);
+		if (Page == EMenu::Settings || Page == EMenu::Book || Page == EMenu::Trophies) RowScroll -= (Pixels.Y - FingerWas.Y) / (Unit * Fit);
 	}
 	FingerWas = Pixels;
 	if (Type != ETouchType::Ended) return;
@@ -144,10 +146,11 @@ void SMenuScreens::PhoneTitle(FPainter& P)
 {
 	const bool bWaits = HasContinue();
 	const bool bFirst = !bWaits && (IsNew() || Me().OffersTutorial());
+	// The other ways to play beside the big sign.
+	FMenuWay::Signs(*this, P, 644, 292, 440, 132);
 	Grid = FGrid{ { 14, 292 }, 600, 104, 0 };
-	if (bWaits) { ContinuePlank(P, 0); Plank(P, "Play", 0, 0, 0, TEXT("Play"), [this] { Play(); }); }
-	else Plank(P, "Play", 0, 0, 0, TEXT("Play"), [this] { Play(); }, true, EPlate::Mustard, Me().OffersTutorial() ? FString(TEXT("Tutorial or maps")) : bFirst ? FString(TEXT("Choose a map")) : UpNext());
-	if (FMenuWay::Offered()) Plank(P, "Modes", 0, 0, 0, TEXT("More ways to play"), [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Modes); }, false, EPlate::Teal);
+	if (bWaits) { ContinuePlank(P, 0); Plank(P, "Play", 0, 0, 0, TEXT("Maps"), [this] { Play(); }); }
+	else Plank(P, "Play", 0, 0, 0, FMenuWay::NameOf("Maps"), [this] { Play(); }, true, EPlate::Mustard, Me().OffersTutorial() ? FString(TEXT("Tutorial or maps")) : bFirst ? FString(TEXT("Choose a map")) : UpNext());
 	Plank(P, "Garage", 0, 0, 0, TEXT("Garage"), [this] { GarageDoor(); });
 	Plank(P, "Book", 0, 0, 0, TEXT("All upgrades"), [this] { OpenBook(); });
 	Plank(P, "Tutorial", 0, 0, 0, TEXT("Tutorial"), [this] { StartTutorial(); }, false, bFirst ? EPlate::Teal : EPlate::Navy);
@@ -155,6 +158,10 @@ void SMenuScreens::PhoneTitle(FPainter& P)
 	Grid.Reset();
 	DriverBadge(P);
 	Button(P, "F1", EPlate::Teal, { W - 214, H - 250 }, { 200, 84 }, TEXT("F1 menu"), 30, [this] { Fingers::OpenF1(Owner.Get()); }, nullptr, true);
+	Button(P, "Trophies", EPlate::Teal, { W - 214, H - 350 }, { 200, 84 }, TEXT("Achievements"), 24, [this] { OpenTrophies(); }, nullptr, true);
+	const bool bGift = PassportGifts::Waiting() > 0;
+	Button(P, "Passport", bGift ? EPlate::Mustard : EPlate::Teal, { W - 428, H - 350 }, { 200, 84 }, bGift ? TEXT("Pick a gift!") : TEXT("Passport"), 27, [this] { OpenPassport(); }, nullptr, true);
+	Button(P, "Today", ::Passport::DidToday() ? EPlate::Navy : EPlate::Teal, { W - 428, H - 250 }, { 200, 84 }, TEXT("Today"), 30, [this] { OpenToday(); }, nullptr, true);
 	Button(P, "Credits", EPlate::Navy, { W - 214, H - 150 }, { 200, 84 }, TEXT("Credits"), 28, [this] { bCredits = true; Spots.ForgetButtons(); Spots.Focus("CloseCredits"); Sound(TEXT("ui_click"), 3); }, nullptr, true);
 }
 
@@ -287,28 +294,22 @@ void SMenuScreens::PhoneResult(FPainter& P)
 	struct FChoice { FName Id; EPlate Kind; FString Text, Under; TFunction<void()> Act; };
 	TArray<FChoice> All;
 	const FName Here = Round->MapName();
-	const auto Again = [this] { if (Last.bShort) StartTutorial(); else StartRound(); };
+	const auto Again = [this] { PlaySame(); };
 	const FGarageOffer Offer = Me().Cheapest(Pick.Car);
 	const FString Shop = Me().CanAfford(Pick.Car) > 0 && Offer.Level ? FString::Printf(TEXT("You can afford %s %d"), *FSpelled::Of(Offer.Part), Offer.Level) : FString();
 	if (bShort)
 	{
 		const FMenuPick& Own = Me().Loadout();
 		All.Add({ "First", EPlate::Mustard, TEXT("Play ") + MapInWords(Own.Map), FGameData::Get().LevelName(Own.Difficulty), [this] { StartOwnRound(); } });
-		All.Add({ "Second", EPlate::Teal, TEXT("All maps"), FString(), [this] { Pick = Me().Loadout(); ShowMap(Pick.Map); ShownRace = NAME_None; Sound(TEXT("ui_click"), 3); Open(EMenu::Map); } });
+		All.Add({ "Second", EPlate::Teal, TEXT("All maps"), FString(), [this] { Pick = Me().Loadout(); ShowMap(Pick.Map); Sound(TEXT("ui_click"), 3); Open(EMenu::Map); } });
 	}
 	else if (bWon)
 	{
-		// The map after this one: its race first, and once that is won the map itself.
-		FName Race, Map;
+		// The map after this one
+		FName Map;
 		for (const FDataRow& R : FGameData::Get().Table("unlocks").Rows)
-		{
-			const FName To = R.Name("Unlocks");
-			if (R.Name("Kind") != "Race" || R.Name("OpensWith") != Here) continue;
-			if (Me().CanUse("Map", To)) { if (Map.IsNone()) Map = To; }
-			else if (Race.IsNone() && FMenuHooks::Races(To) && Me().IsRaceOpen(To)) Race = To;
-		}
-		if (!Race.IsNone()) All.Add({ "First", EPlate::Mustard, TEXT("Next map"), TEXT("Race to ") + MapInWords(Race), [this, Race] { Open(EMenu::None); FMenuHooks::Race(Round->GetWorld(), Race); } });
-		else if (!Map.IsNone()) All.Add({ "First", EPlate::Mustard, TEXT("Next map"), MapTitle(Map), [this, Map] { PickMap(Map); ShowMap(Map); StartRound(); } });
+			if (const FName To = R.Name("Unlocks"); Map.IsNone() && R.Name("Kind") == "Map" && R.Name("OpensWith") == Here && Me().CanUse("Map", To)) Map = To;
+		if (!Map.IsNone()) All.Add({ "First", EPlate::Mustard, TEXT("Next map"), MapTitle(Map), [this, Map] { PickMap(Map); ShowMap(Map); StartRound(); } });
 		All.Add({ All.Num() ? FName("Second") : FName("First"), All.Num() ? EPlate::Teal : EPlate::Mustard, TEXT("Again"), TEXT("A new round on ") + Hard, Again });
 		if (!bEndless) All.Add({ "Endless", EPlate::Navy, TEXT("Go on in Endless"), TEXT("Keep everything, your win is safe"), [this] { Stay(); } });
 	}

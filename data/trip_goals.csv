@@ -292,7 +292,7 @@ StampEight,Passport control knows you,Stamps,Total,8,Feature,SideTrip,StampFour,
 StampSixteen,Half the passport,Stamps,Total,16,Feature,LatePass,StampEight,False,False,Collect 16 stamps
 StampTwentyFour,No pages left,Stamps,Total,24,Feature,KeepTwo,StampSixteen,False,False,Collect 24 stamps
 StampAll,Never went to work again,Stamps,Total,32,Money,12000,StampTwentyFour,False,False,Collect all 32 stamps
-StampHard,Vacation from hell,StampTop,Trip,4,Money,2500,StampFour,False,False,Get the wipeout stamp of any vacation
+StampHard,Vacation from hell,StampTop,Trip,4,Money,2500,StampFour,False,False,Get the storm stamp of any vacation
 CleanVacation,Perfect weather,CleanVacations,Total,1,Money,800,StampOne,False,False,Finish a vacation without losing a spare day
 Hoarder,Trunk full of junk,Keepsakes,Trip,9,Money,900,StampOne,False,False,Come home with 9 keepsakes
 SecretPark,Human pinball,SecretPark,Total,1,Card,GoldenTicket,None,True,False,Solve the secret of Lunatic Park
@@ -353,3 +353,21 @@ GoodBusLine,Exact change only,With@BusLine,Total,15000,Skill,BusLine,MissedItAga
 GreatBusLine,End of the line,With@BusLine,Total,120000,Skill3,BusLine,GoodBusLine,False,False,"Beat 120,000 surfers with the bus line"
 GoodCraterMice,Hard hats on,With@CraterMice,Total,20000,Skill,CraterMice,WhoDugThat,False,False,"Beat 20,000 surfers with the crater mice"
 GreatCraterMice,Whack away,With@CraterMice,Total,150000,Skill3,CraterMice,GoodCraterMice,False,False,"Beat 150,000 surfers with the crater mice"
+MapMaker,Who needs a map,Wins,Total,3,Feature,OwnRoute,None,False,False,Finish 3 trips
+OwnOne,It was on no map,OwnRoutes,Total,1,Money,500,MapMaker,False,False,Finish a route of your own
+OwnTen,Road builder,OwnRoutes,Total,10,Money,2500,OwnOne,False,False,Finish 10 routes of your own
+OwnHard,Asked for it,OwnBad,Total,5,Money,1500,OwnOne,False,False,Finish 5 own routes with a bad rule
+OwnSix,No stop twice,OwnSix,Total,1,Money,900,OwnOne,False,False,Finish an own route with six different lands
+OwnFriend,A friend said so,OwnFriend,Total,1,Money,700,OwnOne,False,False,Finish a route from somebody else's code
+LooksPlain,Looks a bit plain,Bosses,Total,5,Feature,Trimmings,None,False,False,Beat 5 bosses
+DressTen,Cannot leave it alone,Trims,Total,10,Money,1000,LooksPlain,False,False,Buy 10 things for the car
+MumCalls,Mum has seen the pictures,Trims,Total,20,Trim,AirShip,DressTen,False,False,Buy 20 things for the car
+AllTheGeese,Nothing left to hang on it,Trims,Total,40,Trim,HornGeese,MumCalls,False,False,Buy 40 things for the car
+DressedUp,Dressed for the occasion,DressedUp,Total,5,Trim,TowDancer,LooksPlain,False,False,"Finish 5 trips with something on the antenna, in the air and on a string"
+KingOnTop,A king on top,WonHard,Total,1,Trim,TopCrabKing,None,False,False,Finish a trip on hard
+TheCrown,Long way to the top,WonWipeout,Total,1,Trim,TopCrown,KingOnTop,False,False,Finish a trip on storm
+CrownsForAll,Out of a job,Bosses,Total,120,Trim,FallCrowns,None,False,False,Beat 120 bosses
+PhotoOne,Say cheese and run,Photos,Total,1,Money,300,None,False,False,Take a photo of a boss for the scrapbook
+PhotoTen,Boss paparazzi,Photos,Total,10,Money,1500,PhotoOne,False,False,Take 10 photos of bosses
+PhotoTwenty,They know your face now,Photos,Total,20,Trim,TowFans,PhotoTen,False,False,Take 20 photos of bosses
+PhotoAll,Full album,Photos,Total,39,Trim,TowBand,PhotoTwenty,False,False,Take all 39 photos of bosses

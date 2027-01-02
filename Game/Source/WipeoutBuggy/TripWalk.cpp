@@ -14,7 +14,9 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "RoadTrip.h"
+#include "TripBook.h"
 #include "TripGround.h"
+#include "TripTrims.h"
 #include "UnrealClient.h"
 
 /** The part in front of the trip and the one after it. The way between them belongs to FTripWalk. */
@@ -30,8 +32,11 @@ void AMenuTest::FillTrip()
 	}
 	FTripWalk::Leg = 1;
 	Stops = {
-		{ TEXT("title"), 2.f, [] {}, [this, Title] { return Title() && Menu->Spots.MiddleOf("Modes").X > 0; } },
-		{ TEXT("modes"), 1.3f, Go("Modes"), [this] { return Menu->Spots.MiddleOf("RoadTrip").X > 0; } },
+		{ TEXT("title"), 2.f, [] {}, [this, Title] { return Title() && Menu->Spots.MiddleOf("RoadTrip").X > 0; } },
+		// Each sign drops its own postcard in at the right.
+		{ TEXT("title_races"), 2.f, [this] { Point("Races"); }, [this, Title] { return Title() && Menu->On("Races"); } },
+		{ TEXT("title_defense"), 2.f, [this] { Point("TowerDefense"); }, [this, Title] { return Title() && Menu->On("TowerDefense"); } },
+		{ TEXT("title_survival"), 2.f, [this] { Point("RoadTrip"); }, [this, Title] { return Title() && Menu->On("RoadTrip"); } },
 		// The level changes in the middle of this one, so nobody gets to ask. Whoever does is still in the menu.
 		{ TEXT("no_trip"), 120.f, Go("RoadTrip"), [] { return false; } } };
 }
@@ -57,15 +62,41 @@ TSharedPtr<FTripWalk> FTripWalk::Begin(ARoadTrip& Trip)
 	const auto Garage = [T] { return T->Pages.IsOpen(); };
 	W->Stops = {
 		{ TEXT("garage"), 1.f, [] {}, Garage },
-		{ TEXT("drivers"), .4f, Key(EKeys::E), Garage },
-		{ TEXT("weapons"), .4f, Key(EKeys::E), Garage },
-		{ TEXT("shop"), .4f, Key(EKeys::E), Garage },
 		{ TEXT("off"), 1.f, Key(EKeys::SpaceBar), Driving },
 		{ TEXT("first_people"), 7.f, [] {}, [Driving, OnLand] { return Driving() && OnLand(); } },
 		{ TEXT("cards_come"), 40.f, [W] { W->bHold = true; }, Cards, true, false },
 		{ TEXT("cards"), 1.2f, [] {}, Cards }, // they have to fly in first
 		// The cards take no key in their first moment. After that the test takes whatever comes.
 		{ TEXT("card_taken"), 6.f, [W, Key] { Key(EKeys::Right)(); W->bHold = false; }, [T, Cards] { return !Cards() && T->Rank > 1; }, true } };
+	// Every page of the garage in turn, and back to the first one.
+	for (int32 i = 1; i <= FTripPages::Count; ++i) W->Stops.Insert({ FString::Printf(TEXT("garage_%d"), i), .8f, Key(EKeys::E), Garage }, i);
+	FString Apart;
+	if (FParse::Param(Line, TEXT("TripStuff")) && FParse::Value(Line, TEXT("ProfileDir="), Apart)) // never with somebody's own save
+	{
+		// The garage with the things for the car, each on the real car behind the page, and then a drive with one of each kind.
+		FTripBook::Get().OpenAll();
+		TArray<FStop> Look;
+		static const FName Things[] = { "TopCob", "AirGull", "TowShark", "TowDucklings" };
+		for (const FName Called : Things)
+		{
+			const TripTrims::FTrim* Thing = TripTrims::Find(Called);
+			if (!Thing) { ++Failed; continue; }
+			int32 Before = 0;
+			for (const TripTrims::FTrim& Other : TripTrims::All()) { if (Other.Name == Called) break; Before += Other.Kind == Thing->Kind; }
+			Look.Add({ TEXT("stuff_") + Called.ToString(), 1.6f, [T, Before, Kind = int32(Thing->Kind)]
+				{
+					if (T->Pages.Page != FTripPages::Trims) T->Pages.Open(*T, FTripPages::Trims);
+					T->Pages.Filter = Kind;
+					T->Pages.Selected = Before;
+				}, [T] { return T->Pages.IsOpen() && T->Pages.bModel; } });
+		}
+		Look.Add({ TEXT("stuff_on"), .2f, [T]
+			{
+				for (const FName Called : { Things[0], Things[1], Things[3] }) if (const TripTrims::FTrim* Thing = TripTrims::Find(Called)) TripTrims::Try[int32(Thing->Kind)] = Called;
+				T->Pages.Open(*T);
+			}, Garage, false, false });
+		W->Stops.Insert(Look, 1);
+	}
 	FParse::Value(Line, TEXT("TripLands="), Lands);
 	float Fight = 10.f; FParse::Value(Line, TEXT("TripFight="), Fight);
 	TArray<FString> Picked;
@@ -134,6 +165,8 @@ void FTripWalk::Step(ARoadTrip& Trip, float Dt)
 			if (Age < S.Seconds && !(S.bUntil && bGood)) return;
 			// Cards that just opened are in front of what this stop wants to show.
 			if (Trip.Loot()->IsPicking() && !bHold && Age < S.Seconds + 10.f) return;
+			// A page's pictures come in the background, which takes a while on a slow computer.
+			if (Trip.Pages.IsOpen() && IsAsyncLoading() && Age < S.Seconds + 60.f) return;
 			Failed += !bGood;
 			const FVector P = Trip.Car()->GetActorLocation();
 			UE_LOG(LogTemp, Display, TEXT("MENU: trip %-20s %s   land %d, %.0f s, level %d, %d here, %.0f km/h, %.1f m above the ground"), *S.Name, bGood ? TEXT("ok") : TEXT("FAILED"), Trip.ZoneIndex, Trip.News.RoundSeconds,

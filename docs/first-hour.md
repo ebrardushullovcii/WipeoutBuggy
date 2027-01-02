@@ -31,8 +31,8 @@ On Easy, with the times the harness measured. The short round's time is the figh
 | Time | Today | With the switch on |
 |---|---|---|
 | 0:07 | In the middle of the first round | **The short round is won:** 180 points, enough for four garage levels, and the Decoy tower |
-| 0:24 | First win: 610 points, the Decoy and the race | |
-| 0:31 | | First win on the whole coast: 610 points, the race and the ramp tower |
+| 0:24 | First win: 860 points, the Decoy and the next map | |
+| 0:31 | | First win on the whole coast: 860 points, the next map and the ramp tower |
 | 0:40 | After the race: Redwater | After the race: Redwater. 1,070 to 1,110 points before stickers or spending |
 | 1:04 | Redwater won: two towers and the next race | Redwater won: one tower and the next race. 1,680 to 1,720 points before stickers or spending, **enough for the motorcycle and about eight garage levels** |
 | First car | 1,800 points for the monster truck. About 1:15 for somebody who never buys a garage level, 2:40 otherwise | The same prices. The motorcycle comes first at 1,200 |
@@ -46,7 +46,7 @@ On Medium, where an average player loses the first two rounds:
 | 3 | Won: the race and three towers at once | Lost, nothing new |
 | 4 | | Won: the race and one tower |
 
-Later bursts get spread the same way. The win that brings four stars' worth today, five things and two drivers at once, brings the race and two of them, and the other two after the next round.
+Later bursts get spread the same way. The win that brings four stars' worth today, five things and two drivers at once, brings the next map and two of them, and the other two after the next round.
 
 ## How it works
 
@@ -101,7 +101,7 @@ The result's two cards say what happens to the car and the towers. **Go on in En
 
 - For a new start, towers and tower spots don't follow the stars directly. After each round the game hands over what the stars have earned, in the order of their stars, **two at most** (`FirstHourMostPerRound`). What's left comes after the next rounds, won or lost.
 - **The first two rounds always bring one** (`FirstHourGiftRounds`), and the tutorial counts as one of them, played or skipped: if nothing was earned, the next tower in line comes early.
-- **A race that opens never waits,** because it's the way to the next map. It comes on top of the two towers/spots per round so winning on Easy doesn't pile up waiting towers.
+- **The next map never waits,** because it's the way on. It comes on top of the two towers/spots per round so winning on Easy doesn't pile up waiting towers.
 - Extra waves after a win share the round's two with that win, even after closing the game and continuing later.
 - The stars and the F1 actions "Stars" and "Win Sunbreak Cay" hand over everything at once, so trying things out doesn't wait.
 - **Drivers aren't touched.** They come from what a player does, and have their own screen.

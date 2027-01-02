@@ -238,7 +238,7 @@ const TArray<TripSound::FMoment>& TripSound::Weapons()
 namespace
 {
 	int32 Which = 0, WhichWeapon = 0;
-	FTunePageMaker Page(TEXT("Road Trip sound"), 48, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker Page(TEXT("Survival sound"), 48, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::More;
 		UTunePanel* Me = &Panel;
@@ -248,8 +248,8 @@ namespace
 		P.Number(TEXT("Cards of a new level open"), TEXT("%"), "TripLevelCards", 5, 0, 150, 0, [] { return TripSound::Level * 100.; }, [](double V) { TripSound::Level = float(V) * .01f; }).Starts(100).EveryCar();
 		P.Number(TEXT("What was heard again and again gets quieter by"), TEXT("%"), "TripTired", 5, 0, 90, 0, [] { return TripSound::Tired * 100.; }, [](double V) { TripSound::Tired = float(V) * .01f; }).Starts(55).EveryCar();
 		P.Choice(TEXT("Hear a moment (Enter)"), "TripHear", [] { TArray<FString> Names; for (const TripSound::FMoment& One : TripSound::Moments()) Names.Add(One.Label); return Names; }, [] { return Which; }, [](int32 V) { Which = V; }).Starts(0)
-			.OnEnter([Me] { if (ARoadTrip* T = ARoadTrip::In(Me->World())) { if (TripSound::Moments().IsValidIndex(Which)) T->Noise2D(TripSound::Moments()[Which].Sound); } else Me->Say(TEXT("Start a Road Trip first")); });
-		P.Choice(TEXT("Hear a weapon of Road Trip (Enter)"), "TripHearWeapon", [] { TArray<FString> Names; for (const TripSound::FMoment& One : TripSound::Weapons()) Names.Add(One.Label); return Names; }, [] { return WhichWeapon; }, [](int32 V) { WhichWeapon = V; }).Starts(0)
-			.OnEnter([Me] { if (ARoadTrip* T = ARoadTrip::In(Me->World())) { if (TripSound::Weapons().IsValidIndex(WhichWeapon)) T->Noise2D(TripSound::Weapons()[WhichWeapon].Sound); } else Me->Say(TEXT("Start a Road Trip first")); });
+			.OnEnter([Me] { if (ARoadTrip* T = ARoadTrip::In(Me->World())) { if (TripSound::Moments().IsValidIndex(Which)) T->Noise2D(TripSound::Moments()[Which].Sound); } else Me->Say(TEXT("Start a trip first")); });
+		P.Choice(TEXT("Hear a weapon of Survival (Enter)"), "TripHearWeapon", [] { TArray<FString> Names; for (const TripSound::FMoment& One : TripSound::Weapons()) Names.Add(One.Label); return Names; }, [] { return WhichWeapon; }, [](int32 V) { WhichWeapon = V; }).Starts(0)
+			.OnEnter([Me] { if (ARoadTrip* T = ARoadTrip::In(Me->World())) { if (TripSound::Weapons().IsValidIndex(WhichWeapon)) T->Noise2D(TripSound::Weapons()[WhichWeapon].Sound); } else Me->Say(TEXT("Start a trip first")); });
 	});
 }

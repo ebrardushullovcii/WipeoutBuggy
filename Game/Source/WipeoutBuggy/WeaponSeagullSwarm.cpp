@@ -77,7 +77,8 @@ public:
 	virtual bool Fire(const FShot& W) override
 	{
 		if (IsOn() && !W.bEvolved) return FireEvolved(FTricks::Stronger(W));
-		TArray<FSurfer*> All = Near(CarAt(), W.Reach, W);
+		const FVector Origin = CarAt();
+		TArray<FSurfer*> All = Near(FVector(Origin.X, Origin.Y, Floor(FVector2f(Origin.X, Origin.Y), Origin.Z)), W.Reach, W);
 		// Whoever is running after his board has enough to do.
 		if (W.bEvolved) All.RemoveAll([this](const FSurfer* S) { return Gulls.ContainsByPredicate([S](const FGull& G) { return G.Owner == S->Id; }); });
 		if (All.IsEmpty()) return false;
