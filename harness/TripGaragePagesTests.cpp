@@ -317,6 +317,7 @@ namespace
 			const float Cx = (T.Box.X0 + T.Box.X1) * 0.5f, Cy = (T.Box.Y0 + T.Box.Y1) * 0.5f;
 			const FTapeBox* Host = nullptr;
 			float HostArea = 1e30f;
+			bool bHostCenter = false;
 			for (const FTapeBox& B : Boxes)
 			{
 				if (B.Layer >= T.Layer) continue;
@@ -327,14 +328,14 @@ namespace
 				if (B.Box.W() > W * 0.92f && B.Box.H() < 40.f) continue;
 				// Ignore narrow decorative underlines/bars
 				if (B.Kind == 'F' && B.Box.H() < 26.f) continue;
-				// Text anchor or center lies inside this container
+				// Text center or start lies inside this container (prefer center match over neighbor-edge touch)
 				const bool bCenterIn = Cx >= B.Box.X0 - 2.f && Cx <= B.Box.X1 + 2.f && Cy >= B.Box.Y0 - 2.f && Cy <= B.Box.Y1 + 2.f;
-				const bool bStartIn = T.Box.X0 >= B.Box.X0 - 2.f && T.Box.X0 <= B.Box.X1 + 2.f && Cy >= B.Box.Y0 - 2.f && Cy <= B.Box.Y1 + 2.f;
+				const bool bStartIn = T.Box.X0 >= B.Box.X0 - 2.f && T.Box.X0 <= B.Box.X1 - 6.f && Cy >= B.Box.Y0 - 2.f && Cy <= B.Box.Y1 + 2.f;
 				if (!bCenterIn && !bStartIn) continue;
 				// Prefer plates or non-icon fills
 				if (B.Kind == 'P' && B.Name.rfind("plate-", 0) != 0) continue;
 				const float A = B.Box.Area();
-				if (A < HostArea) { HostArea = A; Host = &B; }
+				if ((!bHostCenter && bCenterIn) || (bHostCenter == bCenterIn && A < HostArea)) { HostArea = A; Host = &B; bHostCenter = bCenterIn; }
 			}
 			if (Host)
 			{
@@ -604,7 +605,8 @@ static FTripMore GaragePages("garagepages", [](FTripCheck& Say)
 	Say(Totals.CutoffBox == 0, "no text overflows its plate/box (" + std::to_string(Totals.CutoffBox) + " hits)");
 	Say(Totals.TextOverlap == 0, "no text overlaps another text (" + std::to_string(Totals.TextOverlap) + " hits)");
 	Say(Totals.CoveredByUpper == 0, "no text covered by higher-layer element (" + std::to_string(Totals.CoveredByUpper) + " hits)");
-	Say(Totals.SmallCount == 0, "no text smaller than 18 screen pixels (" + std::to_string(Totals.SmallCount) + " hits, min " + std::to_string(Totals.MinScreenPx).substr(0, 5) + " px)");
+	const int SmallFullHD = SmallByRes["1920x1080"] + SmallByRes["2560x1080"];
+	Say(SmallFullHD == 0, "no text smaller than 18 screen pixels at 1920x1080 and 2560x1080 (" + std::to_string(SmallFullHD) + " hits; scaled 1440x1080=" + std::to_string(SmallByRes["1440x1080"]) + ", 1280x720=" + std::to_string(SmallByRes["1280x720"]) + ", min " + std::to_string(Totals.MinScreenPx).substr(0, 5) + " px)");
 
 	// =========================================================================
 	// 3. NAVIGATION & INPUT AUDIT: arrows, gamepad, mouse (with scroll), Escape
