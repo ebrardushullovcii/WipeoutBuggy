@@ -22,7 +22,7 @@ namespace
 		TripTables::Read(TEXT("trip_sound.csv"), [](const FDataRow& R)
 		{
 			FTripSoundCue C;
-			C.Event = R.Name("Event");
+			C.Event = R.Name("Name");
 			C.Sound = R.Name("Sound");
 			if (C.Event.IsNone() || C.Sound.IsNone()) return;
 			C.Volume = FMath::Max(R.Num("Volume"), 0.05f);

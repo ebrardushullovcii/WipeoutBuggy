@@ -1,4 +1,4 @@
-Event,Sound,Volume,Pitch,MinGap,MaxPerMin,Category,Duck
+Name,Sound,Volume,Pitch,MinGap,MaxPerMin,Category,Duck
 CardMove,ui_hop,0.85,1.0,0.05,0,Menu,0
 CardHold,sublet_keys,0.75,1.15,0.1,0,Menu,0
 CardReroll,loot_open,0.9,1.08,0.15,0,Menu,0
