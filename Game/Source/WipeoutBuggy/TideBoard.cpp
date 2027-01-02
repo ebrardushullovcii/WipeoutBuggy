@@ -145,6 +145,7 @@ void FTideBoard::Write()
 		}
 	NoteShows(*Data); NoteTour(*Data);
 	bSaved = Scores.Save(Data);
+	bTolled = false;
 	FModeTrophies::Saved();
 }
 
@@ -154,7 +155,7 @@ void FTideBoard::Keep()
 	if (bSetup || Riddle >= 0 || Game.State != Tide::Phase::Ready || (!Game.Wave && Bare())) return;
 	Kept = FString::Printf(TEXT("%s%s|%d|%d|%d|%d|%d|%d|%d|%d|%d"),Drawn() ? TEXT("*") : TEXT(""),*FString(UTF8_TO_TCHAR(Tide::Islands[Island].Name)).Replace(TEXT("|"),TEXT("")).Replace(TEXT("#"),TEXT("")),Level,Game.Wave,Game.Life,Game.Coins,Game.Popped,Game.Charge,Game.Endless ? 1 : 0,Game.Play,int(Seed));
 	for (const Tide::Structure& T : Game.Towers)
-		Kept += FString::Printf(TEXT("|%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d"),T.Type,T.A,T.B,int(T.Pos.X),int(T.Pos.Y),T.Paid,T.Merge,T.Mate.Type,T.Mate.A,T.Mate.B,int(T.Prefer),T.Kills,int(T.Dealt),T.Star,T.Role,T.Level,T.Learned,int(T.Under),T.Goal[0],T.Goal[1],T.bLegend ? 1 : 0,T.Talent[0],T.Talent[1],T.Talent[2]);
+		Kept += FString::Printf(TEXT("|%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%lld,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d"),T.Type,T.A,T.B,int(T.Pos.X),int(T.Pos.Y),T.Paid,T.Merge,T.Mate.Type,T.Mate.A,T.Mate.B,int(T.Prefer),T.Kills,(long long)(T.Dealt),T.Star,T.Role,T.Level,T.Learned,int(T.Under),T.Goal[0],T.Goal[1],T.bLegend ? 1 : 0,T.Talent[0],T.Talent[1],T.Talent[2]);
 	// Last the day it belongs to, the souvenirs and whether the life ring is gone.
 	const bool bSits = Game.Gnome.Is == Tide::Angler::Sitting;
 	Kept += FString::Printf(TEXT("|%d,%d,%d,%d,%d,%d,%d,%d,%d"),Day,int(Gifts),Game.Spent ? 1 : 0,bHelped ? 1 : 0,int(Game.Taken),bSits ? int(Game.Gnome.Pos.X) : -1,int(Game.Gnome.Pos.Y),Game.Gnome.Again,int(Game.Legends));
@@ -165,7 +166,11 @@ void FTideBoard::Keep()
 	const TSharedRef<FJsonObject> Data = MakeShared<FJsonObject>();
 	Data->SetStringField(TEXT("Game"),Kept);
 	(bTouring ? Camp : Shelved).Save(Data);
+	bKeptMine = true;
+	NoteTolls();
 }
+
+void FTideBoard::NoteTolls() { if (bTolled && !bPretend) Write(); }
 
 // Everything newer has a name, so that nobody counts on a place in the line: "#bag=3,0". A value may hold anything but # and |.
 void FTideBoard::Also(const TCHAR* Key, const FString& Value) { Kept += FString::Printf(TEXT("#%s=%s"),Key,*Value); }
@@ -263,6 +268,7 @@ bool FTideBoard::Resume()
 	Day = bExtra ? FCString::Atoi(*Extra[0]) : -1;
 	Ticket = TicketOf(Also(TEXT("show")));
 	Begin(Which,FMath::Clamp(N(1),0,Tide::Levels-1),FMath::Clamp(N(8),0,Tide::Twisted-1),unsigned(N(9)),bExtra ? FCString::Atoi(*Extra[1]) : 0);
+	bKeptMine = true;
 	Game.Odd.bTrust = true; // whoever stood there may stand there again, until ResumeMore
 	bHelped = bExtra && FCString::Atoi(*Extra[3]) != 0;
 	Game.Spent = bExtra && FCString::Atoi(*Extra[2]) != 0;
@@ -288,7 +294,7 @@ bool FTideBoard::Resume()
 			{
 				Tide::Structure& T = Game.Towers[H];
 				if (Game.Rolls(Spot)) T.Pos = T.Goto = Spot;
-				T.Role = FMath::Clamp(K(14),0,Tide::Heroes-1); T.Level = FMath::Clamp(K(15),1,Tide::TopLevel); T.Learned = K(16); if (Of.Num() > 17) T.Under = unsigned(K(17)); T.Kills = K(11); T.Dealt = float(K(12));
+				T.Role = FMath::Clamp(K(14),0,Tide::Heroes-1); T.Level = FMath::Clamp(K(15),1,Tide::TopLevel); T.Learned = K(16); if (Of.Num() > 17) T.Under = unsigned(K(17)); T.Kills = K(11); T.Dealt = double(FCString::Atoi64(*Of[12]));
 				if (Of.Num() > 23) for (int Tier = 0; Tier < Tide::TalentTiers; ++Tier) Game.PickTalent(Tier,K(21+Tier));
 			}
 			continue;
@@ -304,7 +310,7 @@ bool FTideBoard::Resume()
 		if (Of.Num() > 17) T.Under = unsigned(K(17));
 		if (Of.Num() > 19) { T.Goal[0] = Step(K(18)); T.Goal[1] = Step(K(19)); }
 		T.bLegend = Of.Num() > 20 && K(20) != 0;
-		T.Prefer = Tide::Aim(FMath::Clamp(K(10),0,3)); T.Kills = K(11); T.Dealt = float(K(12));
+		T.Prefer = Tide::Aim(FMath::Clamp(K(10),0,3)); T.Kills = K(11); T.Dealt = double(FCString::Atoi64(*Of[12]));
 	}
 	for (int I = 0; I < Pairs.Num(); ++I) { Tide::Structure& T = Game.Towers[Pairs[I].Key]; T.Merge = Merges[I]; T.Mate = Pairs[I].Value; }
 	Game.Legends = bExtra ? unsigned(FCString::Atoi(*Extra[8])) & ((1u << Tide::Kinds)-1) : 0;
@@ -342,7 +348,7 @@ void FTideBoard::Unleash(SMenuScreens& M, int Index, int Slot)
 	if (Index < 0) if (const int H = Game.Hired(); H >= 0 && Game.Ability(H,1) && Game.Towers[H].Again <= 0) { Index = H; Slot = 1; }
 	const Tide::Rung* R = Game.Ability(Index,Slot);
 	if (!R) { Refuse(TEXT("No ability is ready")); return; }
-	if (!Game.Use(Index,Slot)) { Tell(Game.State != Tide::Phase::Running ? TEXT("Save it for the wave") : TEXT("Not ready yet")); M.Sound(TEXT("ui_denied"),2); return; }
+	if (!Game.Use(Index,Slot)) { Tell(Game.State != Tide::Phase::Running ? TEXT("Save it for the wave") : (Slot ? Game.Towers[Index].Again : Game.Towers[Index].Ready) <= 0 && Game.Towers[Index].Asleep <= 0 ? TEXT("Nobody to hit yet") : TEXT("Not ready yet")); M.Sound(TEXT("ui_denied"),2); return; }
 	const Tide::Structure& Who = Game.Towers[Index];
 	const int At = int(R - &Tide::Rungs[0][0][0]) / Tide::Steps;
 	if (Who.Star >= 0) FTideSound::HeroAbility(M,Who,Slot); else FTideSound::Ability(M,At);
@@ -507,6 +513,7 @@ void FTideBoard::Begin(int Which, int Difficulty, int Rule, unsigned Luck, int C
 	}
 	Fetch();
 	Bowled = 0; BowledFor = Spoke = 0; Greets = Game.Towers.empty() ? -1 : Game.Towers[0].Star;
+	bKeptMine = false; // what is still on the shelf is another game
 	Lost.Reset(); bHelped = bPretend = bPlayful = false; Undone.Reset(); Began.Reset(); Tally = FreshFor = 0; Fresh = -1; CardOf = 0;
 	FMemory::Memzero(Leaks);
 	Plants.Reset();
@@ -598,7 +605,15 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	if (bWheel || bRaces) Drive(M,Dt);
 	const double Pacing = Slowed();
 	const bool bTries = Game.Tries();
+	const unsigned Picked_ = Game.Valid(Selected) ? Game.Towers[Selected].Id : 0;
 	Game.Advance(double(Dt)*Pace*Pacing);
+	// An ice floe takes its towers along, and then the others have another place in the list.
+	if (Picked_ && (!Game.Valid(Selected) || Game.Towers[Selected].Id != Picked_))
+	{
+		Selected = -1;
+		for (int I = 0; I < int(Game.Towers.size()); ++I) if (Game.Towers[I].Id == Picked_) Selected = I;
+		if (Selected < 0) bMerge = false;
+	}
 	RaceStep(M,Dt);
 	if (bPlayful && bTries && Game.State == Tide::Phase::Ready) --Game.Wave; // only surfers to try, so it is still the same wave
 	Bosses(M,Dt); if (Event.On()) WatchShow(M);
@@ -609,13 +624,14 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	if (Game.Finished()) AtWheel(M,false);
 	if (Game.State == Tide::Phase::Won)
 	{
-		Save(); Forget(); M.Sound(TEXT("unlock_new")); M.Spots.Focus(Following() >= 0 ? "Onward" : "Again");
+		Save(); NoteTolls(); if (bKeptMine) Forget(); M.Sound(TEXT("unlock_new")); M.Spots.Focus(Following() >= 0 ? "Onward" : "Again");
 	}
 	else if (Game.State == Tide::Phase::Lost)
 	{
 		// The usual game may try the wave again. Special rules, the game of the day and an endless one are over.
-		Lost = Game.Endless || Game.Play || Shared() ? FString() : Kept;
-		Save(); Forget(); Play(M,TEXT("tank_burst"),1,.8f); M.Spots.Focus(Lost.Len() ? "Retry" : "Again");
+		// Who loses before anything was kept leaves the other game on the shelf alone.
+		Lost = !bKeptMine || Game.Endless || Game.Play || Shared() ? FString() : Kept;
+		Save(); NoteTolls(); if (bKeptMine) Forget(); Play(M,TEXT("tank_burst"),1,.8f); M.Spots.Focus(Lost.Len() ? "Retry" : "Again");
 	}
 	else if (Was == Tide::Phase::Running && Game.Wave != Number) Tell(FString::Printf(TEXT("Wave %d joins in!"),Game.Wave));
 	else if (Was == Tide::Phase::Running && Game.State == Tide::Phase::Ready)
@@ -792,12 +808,20 @@ TArray<int> FTideBoard::Partners() const
 	return All;
 }
 
+/** New in the book, and written down at once: whoever stops in the middle of a game keeps it. In free play nothing counts. */
+void FTideBoard::Discover(unsigned& Of, int Which)
+{
+	if (bPretend || (Of >> Which & 1)) return;
+	Of |= 1u << Which;
+	Write();
+}
+
 void FTideBoard::FuseWith(int Partner)
 {
 	const Tide::Match Was = Game;
 	const int I = Game.Fuse(Selected,Partner);
 	if (I < 0) { Refuse(!Game.Afford(Game.Glue()) ? FString::Printf(TEXT("Merging costs %d XP"),Game.Glue()) : FString(TEXT("Pick one of its partners"))); return; }
-	Remember(Was); Selected = I; bMerge = false; Glued |= 1u << Game.Towers[I].Merge;
+	Remember(Was); Selected = I; bMerge = false; Discover(Glued,Game.Towers[I].Merge);
 	Tell(UTF8_TO_TCHAR(Tide::Recipes[Game.Towers[I].Merge].Name)); Keep();
 }
 
@@ -834,7 +858,7 @@ void FTideBoard::Ascend(SMenuScreens& M)
 		M.Sound(TEXT("ui_denied"),2);
 		return;
 	}
-	Remember(Was); Selected = I; bMerge = bGives = false; Crowned |= 1u << Kind;
+	Remember(Was); Selected = I; bMerge = bGives = false; Discover(Crowned,Kind);
 	Tell(FString::Printf(TEXT("A legend: %s!"),UTF8_TO_TCHAR(Tide::LegendTable[Kind].Name)));
 	FTideSound::Crowned(M,Kind); Keep();
 }

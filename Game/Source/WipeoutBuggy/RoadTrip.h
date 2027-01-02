@@ -274,6 +274,7 @@ private:
 	FString Forecast;
 	bool bWasBoosting = false;
 	FName Pocket;
+	int32 LevelCost = 0; // of the level whose cards are up, for a trip that is left in front of them
 	int32 Need() const;
 	/** How much more the big ones take by now. */
 	float ToughNow() const;

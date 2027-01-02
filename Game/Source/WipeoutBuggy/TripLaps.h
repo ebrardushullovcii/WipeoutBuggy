@@ -59,6 +59,8 @@ namespace TripLaps
 	void Deal(ARoadTrip& Trip, TArray<FTripCard>& Deck);
 	/** Applies the chosen lap-only prize. */
 	void Take(ARoadTrip& Trip, const FTripCard& Card);
+	/** One of the prizes that are owed was taken. */
+	void Paid();
 	/** Heading for the lap prize card screen. */
 	FString Heading();
 	/** Draws the new lap twist and own-records board on the lap prize screen. */

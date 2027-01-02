@@ -16,6 +16,7 @@
 #include "RaceDirector.h"
 #include "RaceData.h"
 #include "RoundSave.h"
+#include "SaveSteps.h"
 #include "SaveWriter.h"
 #include "TankHats.h"
 #include "Newcomers.h"
@@ -176,7 +177,13 @@ bool UProfile::TakeInCloud()
 	Save(); // what is only in memory goes into Raw first
 	const bool bCame = Cloud.Join(Raw.ToSharedRef());
 	if (!Cloud.Notice.IsEmpty()) Notice = Cloud.Notice;
-	if (!bCame) return false;
+	if (!bCame)
+	{
+		// The letter can still have brought achievements, or a trip and an island that earn some.
+		FTrophies::Get().Look();
+		FTrophies::Get().Keep(false);
+		return false;
+	}
 	const FMenuPick Was = Choice;
 	ReadAll();
 	Choice = Was; Fix();
@@ -204,6 +211,7 @@ double UProfile::CostOf(const FJsonObject& Root)
 void UProfile::ReadAll()
 {
 	Bank = Whole(Raw, TEXT("points"));
+	PlayedElsewhere = FCloudSaves::PlayedElsewhere(*Raw); // or a round that waits here would count as paid
 	Garage.Reset(); Open.Reset(); Records.Reset(); RacesWon.Reset(); PendingTimes.Reset(); Album.Reset(); Challenges.Reset(); Welcome.Reset(); Extras.Reset();
 	const auto Names = [](const TSharedPtr<FJsonObject>& Of, const TCHAR* Field, TSet<FName>& Into)
 	{
@@ -357,7 +365,7 @@ void UProfile::Save(bool bWritesBeside)
 	const double From = FPlatformTime::Seconds();
 	++Changes;
 	const TSharedRef<FJsonObject> Root = Raw.ToSharedRef();
-	Root->SetNumberField(TEXT("version"), FMath::Max(Whole(Raw, TEXT("version")), 1));
+	Root->SetNumberField(TEXT("version"), FMath::Max(Whole(Raw, TEXT("version")), FSaveSteps::Now(TEXT("Profile"))));
 	Root->SetNumberField(TEXT("points"), Bank);
 	const TSharedRef<FJsonObject> Owned = Child(Root, TEXT("unlocked"));
 	for (const TPair<FName, TSet<FName>>& O : Open) WriteProfileNames(Owned, FieldOf(O.Key), O.Value.Array());
@@ -401,6 +409,8 @@ void UProfile::Save(bool bWritesBeside)
 	else Root->RemoveField(TEXT("firstHour"));
 	if (BuildLessons) Root->SetNumberField(TEXT("buildLessons"), BuildLessons); else Root->RemoveField(TEXT("buildLessons"));
 	if (bFinishSeen) Root->SetBoolField(TEXT("finishTipSeen"), true); else Root->RemoveField(TEXT("finishTipSeen"));
+	// Whose part is whose has to be in the file too, or after a crash the next meeting counts it twice.
+	if (FCloudSaves& Cloud = FCloudSaves::Get(); Cloud.IsOn()) FCloudSaves::Stamp(*Root, Cloud.Device());
 	FString ForFile = FSafeFile::MakeText(Root);
 	TextMs = float((FPlatformTime::Seconds() - From) * 1000.0);
 	bWroteBeside = bWritesBeside && FSaveWriter::bBeside;
@@ -875,7 +885,11 @@ FPay UProfile::FinishRace(FName Race, bool bWon, int32 StyleHits, FName Record, 
 	if (bWon && bPlain) RacesWon.Add(Race);
 	if (!Record.IsNone() && SecondsTaken > 0.f && SecondsTaken <= 86400.f) PendingTimes.Add(Record, SecondsTaken);
 	Save();
-	if (!bUnsaved) RetryTimes();
+	if (!bUnsaved)
+	{
+		RetryTimes();
+		FCloudSaves::Get().Post(Raw.ToSharedRef()); // the letter reads the best time from its own file, and that one is only written now
+	}
 	return Pay;
 }
 

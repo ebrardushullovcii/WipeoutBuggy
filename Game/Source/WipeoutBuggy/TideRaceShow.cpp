@@ -87,7 +87,7 @@ void FTideBoard::RaceStep(SMenuScreens& M, float Dt)
 	if (bWheel && !R.bTowed) { bWheel = false; Game.Park(); }
 	Play(M,R.Last == Tide::Medal::None ? TEXT("race_finish_lose") : TEXT("race_finish_win"),0,.8f);
 	const int Map = Game.Map, K = FMath::Clamp(R.Which,0,Tide::CoursesEach-1);
-	if (R.Took > 0 && !bRobot)
+	if (R.Took > 0 && !bRobot && !bPretend) // in free play nothing counts
 	{
 		const int Time = FMath::RoundToInt(R.Took*100);
 		bRecord = !Fastest[Map][K] || Time < Fastest[Map][K];

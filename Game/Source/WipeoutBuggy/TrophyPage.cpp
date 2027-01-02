@@ -76,6 +76,7 @@ namespace TrophyPage
 			UProfile* F = UProfile::Get(Me->World());
 			if (!F || !M || M->Current() != EMenu::Title) { Me->Say(TEXT("Only on the title")); return; }
 			if (!FCloudSaves::Get().IsOn()) { Me->Say(TEXT("There is no cloud here. \"Pretend there's a store\" on the Achievements page makes one"), 3.f); return; }
+			if (FStores::IsPretend()) F->KeepCopy(); // those points are made up
 			Me->Say(F->TakeInCloud() ? TEXT("Something new came in") : TEXT("Nothing new"));
 		});
 		P.Action(TEXT("Pretend another device has won a race and 500 points"), [Me]

@@ -8,6 +8,7 @@
 #include "GameModes.h"
 #include "LootField.h"
 #include "RoadTrip.h"
+#include "TripSave.h"
 #include "SignKit.h"
 #include "TripBook.h"
 #include "TripExtras.h"
@@ -463,6 +464,7 @@ struct FTripSecrets : FTripExtra
 		{
 			Book.SetNote(NoteSolved(D.Zone), 1.f);
 			Trip.Upgrades().Count("Secrets", 1.f);
+			FTripSave::Soon();
 		}
 		CountZoneGoal(Trip, D.Zone);
 
@@ -881,6 +883,7 @@ struct FTripSecrets : FTripExtra
 		FString SavedZone;
 		if (!From.TryGetStringField(TEXT("zone"), SavedZone) || SavedZone.IsEmpty()) return;
 		SetupForCurrentLand(Trip, false);
+		SeenThisTrip.Add(Zone); // this visit was counted before the break
 		if (Zone != FName(*SavedZone) || !Active) return;
 		double V = 0.;
 		if (From.TryGetNumberField(TEXT("step"), V)) StepIdx = int32(V);

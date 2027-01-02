@@ -10,6 +10,7 @@
 #include "RaceSound.h"
 #include "RaceTrack.h"
 #include "SignKit.h"
+#include "Trophies.h"
 
 void ARaceDirector::Give(const FRaceSetup& To)
 {
@@ -94,13 +95,16 @@ void ARaceDirector::EndSetup()
 	for (const int32 Id : Final) Names.Add(Racers[Id].bPlayer ? FName("You") : Racers[Id].Row.Name);
 	const bool bCounts = !bTrial || bClean;
 	bSettled = bCounts;
+	FTrophyWatch::RaceEnds(*this, bOtherNumbers); // before anything is counted
 	const FRaceClubPay Club = bCounts ? FRaceClub::Settle(*Mine, FRaceClub::Now, Names, bHome, Me.Time, Record) : FRaceClubPay();
 	for (const FRaceClubPay::FLine& L : Club.Lines) ResultLines.Add({ L.Text, L.Points, L.Plain });
 	Total += Club.Points;
-	if (!bHome && !Me.bGone) { Mine->Keep(); GaragePoints = Total; return; }
+	if (!bHome && !Me.bGone) { Mine->Keep(); FTrophies::Get().Look(); FTrophies::Get().Keep(); FTrophies::Get().Spoil(false); GaragePoints = Total; return; }
 
 	const bool bBeat = bWon && Setup.Rivals > 0;
 	const FPay Paid = Mine->FinishRace(Course2, bBeat, StyleHits, bNewBest && !bTrial ? Record : NAME_None, BestTime, Setup.IsPlain());
+	if (bHome) FTrophyWatch::RaceEnded(Course2, Me.Car ? Me.Car->Model().Name : NAME_None, bBeat, Setup.Rivals > 1 && Place == Racers.Num(), StyleHits, Me.Time, bNewBest && !bTrial);
+	else { FTrophies::Get().Look(); FTrophies::Get().Keep(); FTrophies::Get().Spoil(false); }
 	const auto Pay = [](const TCHAR* Name) { return FMath::RoundToInt(FGameData::Get().Table("garage_points").Get(Name).Num("Points")); };
 	if (Paid.bFirstWin) Line(TEXT("First win here"), Pay(TEXT("RaceFirstWin")));
 	if (bBeat) Line(TEXT("Winning and finishing"), Pay(TEXT("RaceWin")) + Pay(TEXT("RaceFinish"))); else Line(Me.bGone ? TEXT("Getting wet") : TEXT("Finishing at all"), Pay(TEXT("RaceFinish")));

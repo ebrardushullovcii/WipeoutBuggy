@@ -255,7 +255,7 @@ bool FCloudSaves::Merge(FJsonObject& Mine, const FJsonObject& Theirs, const FStr
 	// The last choice and the towers for each map are habits of this computer. A new one starts with those of the other.
 	if (const FObj Last = At(Theirs, TEXT("lastChoice")); Last && bEmpty) Mine.SetObjectField(TEXT("lastChoice"), CopyOf(*Last));
 	if (const FObj Teams = At(Theirs, TEXT("towersByMap")))
-		for (const FString& Map : Keys(Teams)) if (const TSharedRef<FJsonObject> Mine_ = Open(Mine, TEXT("towersByMap")); !Mine_->HasField(Map)) Mine_->SetField(Map, Teams->TryGetField(Map));
+		for (const FString& Map : Keys(Teams)) if (const TSharedRef<FJsonObject> Mine_ = Open(Mine, TEXT("towersByMap")); !Mine_->HasField(Map)) { Mine_->SetField(Map, Teams->TryGetField(Map)); Did(true); }
 
 	Did(MergeClub(Mine, Theirs));
 
@@ -304,7 +304,7 @@ void FCloudSaves::KeepDevice()
 {
 	FSafeFile File(TEXT("ThisDevice"), FSafeFile::IsTest());
 	const TSharedRef<FJsonObject> O = MakeShared<FJsonObject>();
-	O->SetNumberField(TEXT("version"), 1);
+	O->SetNumberField(TEXT("version"), FSaveSteps::Now(TEXT("ThisDevice")));
 	O->SetStringField(TEXT("device"), Id);
 	O->SetStringField(TEXT("machine"), Machine);
 	if (RefusedEra) O->SetNumberField(TEXT("refusedEra"), RefusedEra);

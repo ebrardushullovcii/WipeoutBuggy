@@ -83,7 +83,7 @@ namespace Tide
 	void Robot::Act()
 	{
 		for (int Tier = Game.TalentWaiting(); Tier >= 0; Tier = Game.TalentWaiting()) if (!Game.PickTalent(Tier, int(Dice() % TalentChoices))) break;
-		if (Game.Pack.size() >= 8 && Game.Charge == 30) Game.Ring();
+		if (Game.Pack.size() >= 8 && Game.Charge >= Game.SeaAt()) Game.Ring();
 		for (int I = 0; I < int(Game.Towers.size()); ++I) for (int Slot = 0; Slot < 2; ++Slot)
 		{
 			const Structure& T = Game.Towers[size_t(I)];

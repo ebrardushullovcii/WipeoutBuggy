@@ -321,6 +321,7 @@ void ARoadTrip::TravelStep(float Dt)
 	News.RoundSeconds = float(News.ExactSeconds += Dt);
 	WaveNow = 1 + int32(News.RoundSeconds / 60.f);
 	if (!bBegan && News.RoundSeconds > 1.f) { bBegan = true; FTripSave::PayOut(); }
+	FTripSave::KeepIfSoon(*this);
 	NoticeLeft -= Dt;
 	Surfers->PassTime(Dt);
 	ChangeLand(Dt);

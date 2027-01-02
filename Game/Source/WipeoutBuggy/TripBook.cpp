@@ -237,7 +237,7 @@ void FTripBook::Save() const
 
 void FTripBook::Forget()
 {
-	Totals.Reset(); Bests.Reset(); Done.Reset(); Tricks.Reset(); CarBest.Reset(); CarWins.Reset(); Bought.Reset(); Paid.Reset(); Home.Reset(); Unseen.Reset(); Notes.Reset(); bOldHand = false; Purse = 0.f; New.Reset(); Had.Reset(); NewRecords.Reset(); Added.Reset();
+	Totals.Reset(); Bests.Reset(); Done.Reset(); Tricks.Reset(); CarBest.Reset(); CarWins.Reset(); Bought.Reset(); Paid.Reset(); Home.Reset(); Unseen.Reset(); Notes.Reset(); bOldHand = false; Purse = 0.f; New.Reset(); Had.Reset(); NewRecords.Reset(); Added.Reset(); Running.Reset(); Won = 0.f;
 	PickedCar = PickedDriver = PickedWeapon = PickedBadge = PickedRoute = PickedLevel = NAME_None;
 	Save();
 }
@@ -438,7 +438,13 @@ void FTripBook::Finish(const TMap<FName, float>& Trip, FName Car, FName Driver, 
 	Save();
 }
 
-void FTripBook::LearnedTrick(FName Weapon) { Tricks.Add(Weapon); }
+void FTripBook::LearnedTrick(FName Weapon)
+{
+	// At once: a trip that is left and goes on later doesn't learn it a second time.
+	if (Tricks.Contains(Weapon)) return;
+	Tricks.Add(Weapon);
+	Save();
+}
 
 // ---------------------------------------------------------------- before a trip
 
