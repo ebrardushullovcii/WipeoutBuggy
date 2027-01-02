@@ -108,6 +108,9 @@ void FTideMarks::Count(int32 Many, float Dt)
 	const float Full = FMath::Clamp((Many - 7) / 9.f, 0.f, 1.f) * Thins, Want = 1.f - .22f * Full;
 	Roomy = FMath::Abs(Roomy - Want) < .004f ? Want : FMath::FInterpTo(Roomy, Want, Dt, 3.f);
 	Flags = FMath::FInterpTo(Flags, FMath::Max(1.f - .8f * Full, 0.f), Dt, 6.f);
+	// A whole team at once is a saved game, and nobody has just been upgraded.
+	if (Many > Before + 3) { Flags = FMath::Max(1.f - .8f * Full, 0.f); Roomy = Want; Calm = 2.f; }
+	Before = Many; Calm = FMath::Max(Calm - Dt, 0.f);
 }
 
 void FTideMarks::Stage(const Tide::Structure& S, const FVector& Foot, double Top, float Size, float Clock, float Pop)
@@ -164,7 +167,7 @@ void FTideMarks::Stage(const Tide::Structure& S, const FVector& Foot, double Top
 	}
 	for (int32 Side = 0; Side < 2; ++Side)
 	{
-		if (Steps[Side] < 1 || bFromTheCar || (Flags < .5f && Pop < .5f)) continue; // from the road they would only be in the way
+		if (Steps[Side] < 1 || bFromTheCar || (Flags < .5f && (Pop < .5f || Calm > 0.f))) continue; // from the road they would only be in the way
 		const float Left = Side ? 1.f : -1.f, Cut = Pop < .05f ? Flags : 1.f, High = (Steps[Side] < 3 ? 560.f + 170.f * Steps[Side] : 900.f + 130.f * FMath::Min(Steps[Side], 6)) * (.4f + .6f * Cut);
 		const FVector At = Foot + FVector(-Wide * .1f, 0, 0) + FVector(0, Left * Wide * .46f, 0);
 		Pool(EShape::Cylinder, TideCream).Add(FTransform(FQuat::Identity, At + FVector(0, 0, High * .5f), FVector(.34f, .34f, High / 100.f)));

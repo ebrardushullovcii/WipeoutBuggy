@@ -97,5 +97,6 @@ private:
 	float WasStrong = -1.f, WasBright = -1.f, WasLifted = -1.f;
 	/** How big everything is with so many towers, and how big the flags. */
 	static inline float Roomy = 1.f;
-	float Flags = 1.f;
+	float Flags = 1.f, Calm = 0.f;
+	int32 Before = 0;
 };
