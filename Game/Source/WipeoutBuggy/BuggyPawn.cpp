@@ -560,12 +560,13 @@ void ABuggyPawn::ResetState(bool bForRound)
 	bHeld = false; bHasDriven = false; bBoostOn = bBoostHeld = false;
 	Safe.Reset();
 	BounceRest = 0.f;
-	SafeTimer = StuckTime = LyingTime = HardTime = HopRest = 0.f; Wedged.Reset();
+	SafeTimer = StuckTime = LyingTime = HardTime = HopRest = 0.f; GotNowhere.Reset(); Wedged.Reset();
 	LastRecovery = -100.f;
 	Hops = 0;
 	Recoveries = Dips = TotalHops = 0;
 	Touched.Reset(); CamBlock.Reset(); Troubles.Reset(); Caught = PutBack::FTroubles();
 	CamKick = CamDuck = 0.f; CamCeiling = 1e9f;
+	BoostKick = KickLeft = 0.f; BoostRest = 9.f;
 	Size = WantSize;
 	bFlopSound = false;
 	bSurfing = false; Surfed = Swing = SurfLift = 0.f;
@@ -1134,7 +1135,7 @@ void ABuggyPawn::MoveParts(float Dt)
 	JawSpeed += (-JawOpen * 190.f - JawSpeed * 9.f) * Dt;
 	JawOpen = FMath::Clamp(JawOpen + JawSpeed * Dt, 0.f, 16.f);
 	if (JawOpen <= 0.f) JawSpeed = FMath::Max(JawSpeed, 0.f);
-	const float Puff = State.bBoosting ? 55.f : FMath::Abs(GetInput().Throttle) * (16.f + 9.f * FMath::Sin(CamClock * 31.f));
+	const float Puff = State.bBoosting ? 55.f : FMath::Abs(Used.Throttle) * (16.f + 9.f * FMath::Sin(CamClock * 31.f));
 	FlapOpen = FMath::FInterpTo(FlapOpen, Puff, Dt, 14.f);
 
 	for (const FPart& P : Parts)
@@ -1342,7 +1343,7 @@ void ABuggyPawn::MakeEffects(float Dt)
 void ABuggyPawn::MakeNoise(float Dt)
 {
 	const UBuggyTuning& T = Tuning();
-	const FBuggyInput In = GetInput();
+	const FBuggyInput& In = Used;
 	const float Speed = State.Velocity.Size() * 0.01f;
 	// Three fake gears, so the note climbs and drops as you speed up.
 	// Electricity, pedals and a very polite automatic have no gears you could hear.
