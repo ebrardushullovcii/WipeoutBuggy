@@ -1,13 +1,15 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "TripFolk.h"
+#include "TripSecondHalf.h"
 
 class ARoadTrip;
 struct FBuggyLanding;
 struct FSurfer;
 
 /** What somebody in Road Trip does besides running at the car. */
-enum class ETripJob : uint8 { None, Link, Ring, Run, Roll, Bull, Throw, Kite, Hitch, Steal, Dress, Hide };
+enum class ETripJob : uint8 { None, Link, Ring, Run, Roll, Bull, Throw, Kite, Hitch, Steal, Dress, Hide, Build, Float, Fly, Sing, Pair };
 /** What makes an elite special. Each has a colour of its own on the ground. */
 enum class ETripTwist : uint8 { None, Swift, Giant, Splitter, Drummer, Thrower, Slammer, Bomber, Anchor, Num };
 
@@ -34,6 +36,12 @@ struct FTripDanger
 	bool bDone = false;
 	/** Only throws the car up. It shows in another color, and nobody has to run from it. */
 	bool bToy = false;
+	/** Comes after the car for the first part of its warning and then stays where it is. */
+	bool bFollows = false;
+	/** A red light: it stays with the car and only hits who is still driving when it ends. Whoever stands or flies gets a push when it turns green. */
+	bool bStill = false;
+	/** Driving faster than this is driving, in cm/s. */
+	static constexpr float Stands = 450.f;
 	/** 0 when it shows up, 1 when it hits. */
 	float Share(double Clock) const { return FMath::Clamp(float((Clock - Born) / FMath::Max(Lands - Born, .01)), 0.f, 1.f); }
 	/** Where a front is by now, in cm from At. */
@@ -104,6 +112,7 @@ struct FTripBoss
 	TArray<TArray<FName>> Acts;
 	bool bDives = false;
 	FVector2f Aim = FVector2f::ZeroVector, Way = FVector2f::ZeroVector;
+	FTripBossSecondHalf SecondHalf;
 };
 
 /** One row of data/trip_minutes.csv and of data/trip_bosses.csv. */
@@ -202,8 +211,9 @@ struct FTripFoes
 	int32 BossesAlive() const { return Alive.Num(); }
 	const TArray<FTripBoss>& BossesHere() const { return Alive; }
 	/** The trip goes on in another land: whoever was here is gone, with everything they were up to. */
-	void LeaveLand() { Groups.Reset(); Mates.Reset(); Sends = NAME_None; PlannedMinute = -1; Show = FTripLandMove(); Blasts.Reset(); Minds.Reset(); Lines.Reset(); Alive.Reset(); Dangers.Reset(); Later.Reset(); Working.Reset(); Queue.Reset(); Jumping = JumpingNow = Around = AroundNow = Aboard = 0; DrumUntil = 0; HitFrom = FVector2f::ZeroVector; }
+	void LeaveLand() { Folk.Leave(); Groups.Reset(); Mates.Reset(); Sends = NAME_None; PlannedMinute = -1; Show = FTripLandMove(); Blasts.Reset(); Minds.Reset(); Lines.Reset(); Alive.Reset(); Dangers.Reset(); Later.Reset(); Working.Reset(); Queue.Reset(); Jumping = JumpingNow = Around = AroundNow = Aboard = 0; DrumUntil = 0; HitFrom = FVector2f::ZeroVector; }
 
+	FTripFolk Folk;
 	TArray<FTripMinute> Minutes;
 	TArray<FTripBossInfo> Bosses;
 	/** What is about to hit, for the drawing and for test drivers. */
@@ -230,7 +240,9 @@ private:
 	float ToldAnchor = -100.f;
 	void MoveShow(ARoadTrip& Trip, float Dt);
 	friend class FTripShows;
+	friend struct FTripFolk;
 	friend struct FTripSave;
+	friend struct FTripSecondHalf;
 	friend struct FTripLaps;
 	TMap<int32, FTripMind> Minds;
 	TMap<int32, FTripLine> Lines;
@@ -286,6 +298,8 @@ private:
 	static bool Stands(FName Act);
 	void Beat(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, int32 i);
 	bool Pattern(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, float Dt);
+	void Blow(ARoadTrip& Trip, const FTripBoss& B, float Time, float Dt);
+	void Reel(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, float Time, float Dt);
 	void Opens(ARoadTrip& Trip, FSurfer& S, FTripBoss& B);
 	void Rammed(ARoadTrip& Trip, FSurfer& S, FTripBoss& B);
 	void Fight(ARoadTrip& Trip, FTripBoss& B, float Dt);

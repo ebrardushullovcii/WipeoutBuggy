@@ -30,9 +30,15 @@ public:
 	void PauseForWindow(const TCHAR* Why = TEXT("was put away in F1"));
 	void PhoneLeaves(bool bGone);
 	void PhoneSaves();
+	/** Nothing waits under Continue any more. Practice from a report leaves it as it is. */
+	void ForgetResume();
 	bool UsingGamepad() const { return bPadNow; }
 	/** The pause menu is open. */
 	bool IsStopped() const { return bStopped; }
+	/** The buttons for thumbs, for the page that moves them. */
+	STouchControls* Thumbs() const { return Touch.Get(); }
+	/** The race screens widget (pause, settings, result). */
+	SRaceScreens* Screens() const { return Panel.Get(); }
 	bool LostPad() const { return bPadGone; }
 	/** Somebody drives, so the mouse and the right stick may turn the view. */
 	bool MayLook() const;

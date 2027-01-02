@@ -88,6 +88,8 @@ public:
 	static inline TSet<FName> Pretend;
 	bool CanUse(FName Kind, FName Name) const { return InGame(Kind, Name) && Owns(Kind, Name); }
 	void Unlock(FName Kind, FName Name);
+	/** The same for what was earned in another mode. Nobody paid for it, so it must never count as points that were spent. */
+	void UnlockFree(FName Kind, FName Name);
 	/** How far a driver's challenge is: a total, or the best round so far. Keep() writes it down. */
 	float Challenge(FName Driver) const { return Challenges.FindRef(Driver); }
 	void SetChallenge(FName Driver, float To) { Challenges.Add(Driver, To); }

@@ -1,6 +1,8 @@
 #include "RoundScreens.h"
 #include "PhonePace.h"
+#include "PhoneHeat.h"
 #include "Fingers.h"
+#include "WorldOff.h"
 #include "TowerSquares.h"
 #include "FlyerFacts.h"
 #include "NameSpelling.h"
@@ -209,7 +211,7 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 		BuildFraming::Wider = Wide / HudScale / FMath::Max(W, 1.f);
 	}
 	if (!Round || !Round->Car()) return;
-	if (!Round->IsPicking()) Loot.Reset();
+	if (!Round->IsPicking()) Loot.Reset(); else FWorldOff::Busy(.3); // chest cards stay lively at 60 fps
 	const FBuggyState& S = Round->Car()->GetState();
 	ShownBoost = FMath::FInterpTo(ShownBoost, S.Boost, Dt, 12.f);
 	const float Xp = Round->Xp;
@@ -1382,6 +1384,7 @@ SignRoom::FArrows SRoundScreens::MakeRoom() const
 	Room.K = Room.bFew ? FCalmScreen::Size : 1.f;
 	if (HasCall() && !IsArrival()) Room.Call = 34.f + FMath::Max(Measure(CallText(), Font(EFont::Sign, 68, 7)).X, Measure(Round->News.TrickWorth, Font(EFont::Black, 40, 5)).X) * CallSize + 20.f;
 	Room.Learned = LearnedWide;
+	if (Fingers::Used()) { const float Px = FMath::Max(Owner->ViewScale(), .01f); Room.SafeLeft = Fingers::Safe().Left / Px; Room.SafeRight = Fingers::Safe().Right / Px; }
 	// The things to throw stand on the loadout. With few signs they come and go, and sit lower while the weapons take less room, see DriveCalm.
 	if (Round->Items() && AItemThrower::bInGame && !FSpeedLab::bHideHudItems && (!Room.bFew || Signs.Shown(FCalmScreen::Throws) > .01f)) 
 	{
@@ -1694,7 +1697,7 @@ void SRoundScreens::Edges(const FPainter& P) const
 const TCHAR* SRoundScreens::EnemyIcon(FName Enemy)
 {
 	static const TMap<FName, const TCHAR*> Icons = { { "SmallSurfer", TEXT("enemy-small") }, { "TowerBreaker", TEXT("enemy-breaker") }, { "CarHunter", TEXT("enemy-hunter") }, { "KiteSurfer", TEXT("enemy-flyer") }, { "CrowdCarrier", TEXT("enemy-carrier") }, { "SurfVan", TEXT("enemy-boss-van") }, { "BoardGiant", TEXT("enemy-boss") }, { "KiteCaptain", TEXT("enemy-boss-kite-captain") }, { "SharkRider", TEXT("enemy-boss-shark-rider") }, { "SurferKing", TEXT("enemy-boss-surfer-king") },
-		{ "PlanetGouda", TEXT("enemy-boss-planet-gouda") }, { "LordThermidor", TEXT("enemy-boss-lord-thermidor") }, { "CuckooKlaus", TEXT("enemy-boss-cuckoo-klaus") }, { "BigBrenda", TEXT("enemy-boss-big-brenda") }, { "ExcessBaggage", TEXT("enemy-boss-excess-baggage") },
+		{ "RedLightFred", TEXT("enemy-boss-red-light-fred") }, { "Lefty", TEXT("enemy-boss-lefty") }, { "RiggedRita", TEXT("enemy-boss-rigged-rita") }, { "PlanetGouda", TEXT("enemy-boss-planet-gouda") }, { "LordThermidor", TEXT("enemy-boss-lord-thermidor") }, { "CuckooKlaus", TEXT("enemy-boss-cuckoo-klaus") }, { "BigBrenda", TEXT("enemy-boss-big-brenda") }, { "ExcessBaggage", TEXT("enemy-boss-excess-baggage") },
 		{ "RubberSurfer", TEXT("enemy-rubber") }, { "SurferLeader", TEXT("enemy-leader") }, { "ChainSurfer", TEXT("enemy-chain") }, { "SurferNoodles", TEXT("enemy-noodles") }, { "SurferKitchen", TEXT("enemy-tough") }, { "WorriedMum", TEXT("enemy-mum") }, { "MelonDad", TEXT("enemy-melon-dad") }, { "Twins", TEXT("enemy-twins") }, { "Builder", TEXT("enemy-builder") }, { "Lullaby", TEXT("enemy-lullaby") }, { "Beachcomber", TEXT("enemy-beachcomber") }, { "Sneak", TEXT("enemy-sneak") }, { "Hitchhiker", TEXT("enemy-hitchhiker") }, { "TireRoller", TEXT("enemy-tire-roller") }, { "BalloonSeller", TEXT("enemy-balloon-seller") } };
 	const TCHAR* const* I = Icons.Find(Enemy);
 	if (!I) return TEXT("enemy-surfer");
@@ -3549,6 +3552,8 @@ FVector2f SRoundScreens::PickPoint(FVector2f Pixels) const { return (Pixels / FM
 void SRoundScreens::PickFinger(ETouchType::Type Type, FVector2f Pixels)
 {
 	if (!Owner.IsValid()) return;
+	FWorldOff::Busy(1.5);
+	FPhoneHeat::Busy(1.5);
 	bMouse = true; MousePx = Pixels;
 	if (Type == ETouchType::Began) { PickTouched = Pixels; bPickMoved = false; Spots.Hover(PickPoint(Pixels)); return; }
 	if (FVector2f::Distance(Pixels, PickTouched) > 30.f * Owner->ViewScale()) bPickMoved = true;

@@ -1,10 +1,10 @@
 // -TideLand=0: shows one island of Tower Defense by itself and takes pictures of it.
 //
-//   <any map> -game -TideLand=<island, or several as 0+3+7> [-TideShots=play+low+close] [-TideWait=90] [-TideTag=name] [-TideHour=0..1]
+//   <any map> -game -TideLand=<island, or several as 0+3+7> [-TideShots=play+card+low+close] [-TideWait=90] [-TideTag=name] [-TideHour=0..1]
 //
 //   <any map> -game -TideModels=<Maps/Corn/Meshes/Cow+Map/Tuff_00+...> [-TideWait=40] [-TideTag=name]   the models side by side, 24 to a picture, and how big they are in the log
 //
-// Only the map's light and sky stay. -TideLand=-1 keeps the map itself, to compare with. Pictures go to Saved/TideLand. play is the view of the game, low and close go nearer, coast looks along the beach, top straight down.
+// Only the map's light and sky stay. -TideLand=-1 keeps the map itself, to compare with. Pictures go to Saved/TideLand. play is the view of the game, low and close go nearer, coast looks along the beach, away to the horizon, top straight down.
 #include "CoreMinimal.h"
 
 #if !defined(WB_HARNESS) && !UE_BUILD_SHIPPING
@@ -32,6 +32,7 @@
 #include "Misc/DelayedAutoRegister.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "TideIslandShow.h"
 #include "TideLand.h"
 #include "UnrealClient.h"
 
@@ -42,12 +43,14 @@ namespace TideLandTestLocal
 	static const FView Views[] =
 	{
 		{ TEXT("play"), { 900, 545 }, -52, 0, 400, 30 },
+		{ TEXT("card"), { 742, 535 }, -52, 0, 432, 30 }, // the whole island for its postcard, cut to 560 x 352: art/screens/islands
 		{ TEXT("view"), { 740, 560 }, -38, 0, 262, 40 }, // the lower camera, with real perspective
 		{ TEXT("low"), { 330, 640 }, -34, 25, 75, 40 },
 		{ TEXT("close"), { 380, 380 }, -30, -35, 36, 45 },
 		{ TEXT("coast"), { 240, 960 }, -14, 60, 40, 55 },
 		{ TEXT("north"), { 430, 200 }, -28, 0, 62, 45 },
 		{ TEXT("start"), { 80, 350 }, -30, -30, 85, 45 },
+		{ TEXT("away"), { 740, 500 }, -9, 0, 130, 75 }, // what the driver sees on the horizon
 		{ TEXT("top"), { 740, 545 }, -89.9f, 0, 330, 30 },
 		{ TEXT("bare"), { 900, 545 }, -52, 0, 400, 30 }, // no plants and three times the finds, set while it runs like the F1 menu does
 	};
@@ -107,7 +110,7 @@ namespace TideLandTestLocal
 			UE_LOG(LogTemp, Display, TEXT("Tide: %d.%d %s is %.1f x %.1f x %.1f m, from %.1f %.1f %.1f, %d triangles"), Page, I % 24, *Models[I], Size.X * .01, Size.Y * .01, Size.Z * .01, B.Min.X * .01, B.Min.Y * .01, B.Min.Z * .01, Mesh->GetNumTriangles(0));
 			AActor* A = World->SpawnActor<AActor>(); const FVector C = B.GetCenter(); const int32 K = I % 24;
 			auto* Many = NewObject<UInstancedStaticMeshComponent>(A); A->SetRootComponent(Many); Many->SetMobility(EComponentMobility::Movable); Many->SetStaticMesh(Mesh); Many->SetNumCustomDataFloats(4); Many->RegisterComponent();
-			Many->AddInstance(FTransform::Identity); Many->SetCustomDataValue(0, 2, 1.f, true); // without it the weapons' models are see-through
+			Many->AddInstance(FTransform::Identity); ATideLand::Pose(*Many, 0, FPaths::GetCleanFilename(Models[I])); // without it the weapons' models are see-through
 			A->SetActorScale3D(FVector(Scale));
 			A->SetActorLocation(FVector((3 - K / 6) * 560., (K % 6 - 2.5) * 500., 0) - FVector(C.X, C.Y, B.Min.Z) * Scale);
 			Stand.Add(A);
@@ -130,8 +133,16 @@ namespace TideLandTestLocal
 			Cam->GetCameraComponent()->bConstrainAspectRatio = false;
 			Waited = 0;
 		}
+		// The menu pauses the game, and what shows an island's rule has to change with the island all the same.
+		for (TActorIterator<ATideIslandShow> It(World); It; ++It) It->SetTickableWhenPaused(true);
 		if (Player->GetViewTarget() != Cam.Get()) Player->SetViewTarget(Cam.Get());
-		if (UGameViewportClient* View = World->GetGameViewport()) View->bDisableWorldRendering = false; // the menu switches it off
+		if (UGameViewportClient* View = World->GetGameViewport())
+		{
+			// The menu switches the world off every frame, so it comes back right before each picture is drawn.
+			static bool bBack = false;
+			if (!bBack) View->OnBeginDraw().AddWeakLambda(View, [View] { View->bDisableWorldRendering = false; });
+			bBack = true;
+		}
 		if (Todo.IsEmpty())
 		{
 			if (++Waited < 3) return; // the last picture is still being written

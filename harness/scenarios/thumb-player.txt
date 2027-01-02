@@ -1,0 +1,44 @@
+# Paired keyboard vs two-thumb iPhone comparison (uses real STouchControls via -faketouches).
+# Full 8-map Easy/Medium/Hard paired benchmark runner:
+#   python3 harness/thumb_bench.py --difficulties Easy,Medium,Hard --arms keyboard,thumb --seeds-per-map 25 -j 4
+# Sensitivity check (clumsier & better thumb on Medium across all 8 maps):
+#   python3 harness/thumb_bench.py --difficulties Medium --arms keyboard,thumb,thumb_clumsy,thumb_good --seeds-per-map 25 -j 4
+
+name: Thumbs vs keyboard
+map: Coast
+difficulty: Medium
+waves: all
+car: Buggy
+driver: NanaNitro
+garage: 0
+bring: WaterCannon Freezer GiantFan LightningTower
+fps: 60
+player: average
+item: Grandpa
+item: Goat
+rounds: 4
+seed: 1001
+
+[Coast_Keyboard]
+thumbs: off
+
+[Coast_Thumb_Normal]
+thumbs: normal
+
+[Coast_Thumb_Clumsy]
+thumbs: clumsy
+
+[Coast_Thumb_Good]
+thumbs: good
+
+[Dam_Ramp_Keyboard]
+map: Dam
+garage: 1
+bring: WaterCannon Freezer GiantFan LightningTower RampTower
+thumbs: off
+
+[Dam_Ramp_Thumb_Normal]
+map: Dam
+garage: 1
+bring: WaterCannon Freezer GiantFan LightningTower RampTower
+thumbs: normal

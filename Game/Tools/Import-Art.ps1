@@ -13,7 +13,7 @@
   .\Import-Art.ps1 -Only screens   # only pictures for screens and menus, and sounds. Needs no Blender
   .\Import-Art.ps1 -Only effects   # splashes, sand, fire and lightning: the picture strips. Needs no Blender
   .\Import-Art.ps1 -Only tide      # the level of Tower Defense: light and sky, and the paints of its merged towers, about two minutes. Needs no Blender, but ArtCache\map from an earlier import
-  .\Import-Art.ps1 -Only modes     # everything Tower Defense and Road Trip need on top of the main game: pictures, both levels and their paints. Needs no Blender, but ArtCache\map from an earlier import
+  .\Import-Art.ps1 -Only modes     # everything Tower Defense and Road Trip need on top of the main game: pictures, songs, both levels and their paints. Needs Python for the songs and no Blender, but ArtCache\map from an earlier import
   .\Import-Art.ps1 -Only look      # materials, light and level, without exporting or importing meshes
 #>
 param(
@@ -153,7 +153,28 @@ if ($Only -in 'all', 'map', 'plants') {
 $jobs | ForEach-Object { Wait-Tool $_ }
 }
 
-$stages = @{ all = 'materials,plants,car,cars,driver,drivers,meshes,crowd,enemies,round,haze,screens,trip_pictures,trip_models,sounds,effects,map,tide,tidemerged'; modes = 'screens,trip_pictures,trip_models,sounds,tide,tidemerged'; tide = 'tide,tidemerged'; round = 'crowd,enemies,round,haze,screens,sounds'; screens = 'screens,sounds'; effects = 'effects'; map = 'materials,plants,meshes,map'; plants = 'materials,plants,map'; car = 'car'; cars = 'cars,driver'; driver = 'driver'; drivers = 'drivers'; look = 'materials,map' }[$Only]
+if ($Only -in 'all', 'modes') {
+  # The modes' songs and the game's own songs for maps and menus aren't in Git. A list beside them says how they sound now, so older ones are made again. Another processor may round differently, that's why a note remembers what was already made.
+  $music = Join-Path $Art 'sound\music'
+  foreach ($set in @{ List = 'mode-songs'; From = 'tide', 'trip', 'trip_lands' }, @{ List = 'own-songs'; From = 'recorded', 'own_songs' }) {
+    $list = Join-Path $music "$($set.List).sha256"; $note = Join-Path $cache "$($set.List).txt"
+    $now = (Get-FileHash $list).Hash
+    $songs = @(Get-Content $list | Where-Object { $_ } | ForEach-Object { $sum, $name = $_ -split '\s+', 2; [pscustomobject]@{ Sum = $sum; File = Join-Path $music $name.TrimStart('*') } })
+    $gone = @($songs | Where-Object { -not (Test-Path $_.File) })
+    if (-not $gone -and (Test-Path $note) -and (Get-Content $note -Raw).Trim() -eq $now) { continue }
+    if ($gone -or ($songs | Where-Object { (Get-FileHash $_.File).Hash -ne $_.Sum })) {
+      Write-Host "Making the songs of $($set.List)..."
+      $workers = $env:WORKERS; $env:WORKERS = '4'
+      try { foreach ($song in $set.From) { & $(if ($env:WB_PYTHON) { $env:WB_PYTHON } else { 'python' }) -X utf8 (Join-Path $Art "sound\source\$song.py"); if ($LASTEXITCODE) { throw "$song.py failed. The songs need Python with numpy, scipy and numba (WB_PYTHON says which one), and recorded.py fetches its instruments once, 330 MB." } } }
+      finally { $env:WORKERS = $workers }
+      $gone = @($songs | Where-Object { -not (Test-Path $_.File) })
+      if ($gone) { throw "These songs are still missing: $($gone.File -join ', ')" }
+    }
+    Set-Content $note $now
+  }
+}
+
+$stages = @{ all = 'materials,plants,car,cars,driver,drivers,meshes,crowd,enemies,round,haze,screens,trip_pictures,trip_models,trip_lands,sounds,effects,map,tide,tidemerged,tidemarks'; modes = 'screens,trip_pictures,trip_models,trip_lands,sounds,tide,tidemerged,tidemarks'; tide = 'tide,tidemerged'; round = 'crowd,enemies,round,haze,screens,sounds'; screens = 'screens,sounds'; effects = 'effects'; map = 'materials,plants,meshes,map'; plants = 'materials,plants,map'; car = 'car'; cars = 'cars,driver'; driver = 'driver'; drivers = 'drivers'; look = 'materials,map' }[$Only]
 # Generated copies of the driver point at each other, so start those from nothing.
 foreach ($pair in @('driver', 'Driver'), @('drivers', 'Drivers')) {
   $old = Join-Path $Game "Content\Art\$($pair[1])"
@@ -169,5 +190,13 @@ if ($Only -in 'all', 'modes') {
   Wait-Tool (Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" @($Project, "-ExecutePythonScript=$(Join-Path $PSScriptRoot 'build_blank.py')", '-ini:Engine:[/Script/EngineSettings.GameMapsSettings]:EditorStartupMap=/Engine/Maps/Entry', '-unattended', '-nosplash', '-RenderOffscreen', '-nosound', "-abslog=$log") 'build-blank')
   # An older level may still lie there, so the log has to be clean too.
   if (-not (Test-Path (Join-Path $Game 'Content\Maps\Blank.umap')) -or (Select-String -LiteralPath $log -Pattern 'LogPython: Error' -Quiet)) { throw "Road Trip's level wasn't built. See $log" }
+  # Trees between the camera and the car fade. That needs the materials from before to know how, so content from an older import learns it here.
+  if ($Only -eq 'modes' -and -not (Test-Path (Join-Path $Game 'Content\Art\Materials\MPC_TreeFade.uasset'))) { Build-Alone 'build_tree_fade.py' 'TreeFade' 'tree fade' }
+  # Towers in the modes wear the same joined paints, and a thinned copy of them for when one stands in front of the car.
+  if (Test-Path (Join-Path $Game 'Content\Art\TowerSkins')) {
+    $skins = $env:WB_SKINS; $env:WB_SKINS = 'paints'
+    try { Build-Alone 'build_tower_skins.py' 'TowerSkins' 'tower skins' } finally { $env:WB_SKINS = $skins }
+    & (Join-Path $PSScriptRoot 'Import-TowerFade.ps1') -Engine $Engine
+  } else { Write-Host "No joined towers here yet, so their paints were left alone. Tools\build_tower_skins.py makes them." }
 }
 Write-Host 'Done.'

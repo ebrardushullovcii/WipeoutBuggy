@@ -5,7 +5,7 @@
 #include "TideLand.generated.h"
 
 class ASea;
-namespace TideGround { struct FKind; }
+namespace TideGround { struct FKind; struct FHome; }
 class UInstancedStaticMeshComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
@@ -38,26 +38,40 @@ public:
 	float Height(FVector2D Board) const;
 	/** Height at which something stands there. On a steep bank that's its upper edge, and MakeRoom puts stone below it. */
 	float Stand(FVector2D Board) const;
-	/** Low plants within this many cm make room for a tower, or come back when it's gone. */
-	void MakeRoom(FVector2D Board, float Radius, bool bRoom);
+	/** Low plants within this many cm make room for a tower, or come back when it's gone. A tower on a steep bank also gets stone under it. */
+	void MakeRoom(FVector2D Board, float Radius, bool bRoom, bool bStone = true);
+
+	/** Boats and birds come, with what F1 says about them. */
+	void Enliven();
 
 	static constexpr float Unit = 12.f; // cm for one unit of the board
 	/** The water's height in cm. */
 	static constexpr float Level = -150.f;
+	/** Makes sure that a car can stand on the ground now. Otherwise that comes a few pictures after the island shows. */
+	void Firm();
 	static FVector2D ToWorld(FVector2D Board) { return FVector2D(-(Board.Y - 540.) * Unit, (Board.X - 740.) * Unit); }
+	/** The weapons' models bend by one shared table of movements. This sets one of them to its own first picture, or its points end up somewhere else. Name is the mesh, as in Props/Arcade. */
+	static void Pose(UInstancedStaticMeshComponent& C, int32 Index, const FString& Name, bool bLast = true);
 	static FVector2D ToBoard(FVector2D World) { return FVector2D(World.Y / Unit + 740., 540. - World.X / Unit); }
 
 	/** For the F1 test menu, 1 is how it was made. How many plants there are, and how many things lie on the beach. */
 	static inline float Plants = 1.f;
 	static inline float Finds = 1.f;
 	static inline float Strokes = 1.f;
+	/** How many small scenes stand on open lawns, and how strong the patterns painted on the ground are. */
+	static inline float Scenes = 1.f;
+	static inline float Patterns = 1.f;
+	static inline float Walls = 1.f;
+	/** The sea next to how each island has it. */
+	static inline float SeaWaves = 1.f, SeaClear = 1.f, SeaGlow = 1.f;
+	void Wash();
 	/** How high the hills are on islands that have any, 1 is how they were made. 0 is the flat island. */
 	static inline float Hills = 1.f;
 	/** Builds the island that's standing once more, with these values. */
 	static void Again();
 
 private:
-	struct FSpot { float In = 0, Road = 1e6f, Along = 0, Side = 0, Pool = 1e6f, Lift = 0; int32 Way = 0; bool bOver = false; };
+	struct FSpot { float In = 0, Road = 1e6f, Along = 0, Side = 0, Pool = 1e6f, Kept = 1e6f, Lift = 0; int32 Way = 0; bool bOver = false; };
 	/** Where a place is: how far inside the shore, how far from the road and so on, all in metres. */
 	FSpot Look(FVector2D World) const;
 	/** Whether this island has hills, and how many metres they lift a place. */
@@ -72,6 +86,7 @@ private:
 	float Hour = 0.f;
 	FLinearColor Tint = FLinearColor::White, Gained = FLinearColor::White;
 	UPROPERTY() TObjectPtr<class ATideIslandShow> Events;
+	UPROPERTY() TObjectPtr<class ATideLife> Life;
 	void BuildGround();
 	void BuildBridges();
 	void BuildStage();
@@ -83,6 +98,17 @@ private:
 	FString Name(const TideGround::FKind& Kind);
 	void Grow();
 	void Furnish();
+	/** Small scenes in the biggest open places. */
+	void Liven();
+	void House(const TideGround::FHome& Home, FVector2D World, float Yaw);
+	/** A mesh by its name, from Content/Art or cut for this island. */
+	UStaticMesh* Model(const FString& Name);
+	UPROPERTY() TMap<FString, TObjectPtr<UStaticMesh>> Cuts;
+	/** Works out a new model's shape for cars and the camera on the side. Whatever wears the model gets solid a few pictures later. */
+	void Harden(UStaticMesh* Made);
+	/** For everything that wears such a model, before it's registered. */
+	void Solid(class UStaticMeshComponent& C);
+	TMap<class UBodySetup*, TArray<TWeakObjectPtr<UStaticMeshComponent>>> Soon;
 	void Fill();
 	/** Takes a mesh by its name and stands it there. Size 1 is the size on the big maps. */
 	void Put(const FString& Mesh, FVector2D World, float Yaw, float Size, float Sink = 0.f, bool bLean = false, float Up = MAX_flt);
@@ -99,7 +125,7 @@ private:
 	TMap<FString, TArray<FTransform>> Waiting;
 	/** Meshes that make room for towers. */
 	TSet<FString> Soft;
-	struct FLow { TWeakObjectPtr<UInstancedStaticMeshComponent> In; int32 Index; FTransform At; };
+	struct FLow { TWeakObjectPtr<UInstancedStaticMeshComponent> In; int32 Index; FTransform At; float Wide = 0.f; };
 	TArray<FLow> Lows;
 	/** Where towers stand, so that nothing grows through them when the island is built again. */
 	TMap<FVector2D, float> Rooms;

@@ -5,6 +5,7 @@
 #include "MenuScreens.h"
 #include "MenuKit.h"
 #include "TideBoard.h"
+#include "TideMakerShow.h"
 #include "TunePanel.h"
 #include "GameModes.h"
 #include "TideScene.h"
@@ -38,6 +39,16 @@ namespace
 	void Place(const FWebGeo& G) { static FWebGeo Last; static size_t At = 0; if (Ink_.size() > At && !FMemory::Memcmp(&G, &Last, sizeof G)) { return; } Last = G; Put({ 0, G.A, G.B, G.C, G.D, G.X, G.Y }); At = Ink_.size() - 1; }
 	SMenuScreens* Menu = nullptr;
 	bool bPad = false;
+}
+
+// The browser keeps its clipboard to itself, so codes only go from one page to another here.
+namespace TideClip
+{
+	static FString Ours;
+	void Copy(const FString& Text) { Ours = Text; }
+	FString Paste() { return Ours; }
+	bool Shift() { return false; }
+	bool Ctrl() { return false; }
 }
 
 // ---------------------------------------------------------------- the painter
@@ -287,6 +298,7 @@ void SMenuScreens::Step(FVector2f D)
 }
 bool SMenuScreens::Press(const FKey& K)
 {
+	if (Defense && !bAsking && Defense->Makes(*this, K, false)) return true;
 	if (K == EKeys::Left) { Step({ -1, 0 }); return true; } if (K == EKeys::Right) { Step({ 1, 0 }); return true; } if (K == EKeys::Up) { Step({ 0, -1 }); return true; } if (K == EKeys::Down) { Step({ 0, 1 }); return true; }
 	if (bAsking) { if (K == EKeys::Escape) Answer(false); else if (K == EKeys::Enter || K == EKeys::SpaceBar) Spots.Act(); return true; }
 	if (Defense->Press(*this, K)) return true;
@@ -348,6 +360,8 @@ OUT void tide_key(const char* Name) { Menu->Press(FKey(FName(FString(UTF8_TO_TCH
 OUT void tide_touch(int On) { FTideBoard::bTouch = On; }
 /** The mouse or a finger, in design pixels. */
 OUT void tide_move(float X, float Y) { Menu->MouseAt = { X, Y }; if (!Menu->bAsking) Menu->Defense->PointAt(*Menu); const FName Was = Menu->Spots.Current; if (Menu->Spots.Hover(Menu->MouseAt) && Was != Menu->Spots.Current) Menu->Hop(); }
+/** The button or the finger goes up: whoever draws a road on the workbench lets go of it. */
+OUT void tide_up(float X, float Y) { Menu->MouseAt = { X, Y }; if (!Menu->bAsking) { Menu->Defense->PointAt(*Menu); Menu->Defense->LetGo(*Menu); } }
 OUT void tide_click(float X, float Y) { Menu->MouseAt = { X, Y }; if (!Menu->bAsking) Menu->Defense->PointAt(*Menu); if (Menu->Spots.Hover(Menu->MouseAt)) Menu->Spots.Act(); }
 /** What is under this place, by its name. */
 OUT const char* tide_under(float X, float Y) { const FName Was = Menu->Spots.Current; const bool bHit = Menu->Spots.Hover({ X, Y }); Said = bHit ? Utf(Menu->Spots.Current.ToString()) : ""; Menu->Spots.Focus(Was); return Said.c_str(); }

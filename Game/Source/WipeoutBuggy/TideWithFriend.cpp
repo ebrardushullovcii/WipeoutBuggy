@@ -121,6 +121,7 @@ void FTideBoard::Meanwhile(SMenuScreens& M, float Dt)
 		const Tide::Match Theirs = Game;
 		Day = -1;
 		Begin(Theirs.Map,Theirs.Level,Theirs.Play,0,0);
+		Event = Tide::Contest(); Day = Riddle = -1; RaceOver = 0; bCourses = false; // whatever was played here before
 		Game = Theirs; bPretend = true; FriendPhase = Game.State;
 		if (const int H = Own(); H >= 0) { Greets = Game.Towers[H].Star; Sign::PictureStart(TideArt::ArtOf(Game.Towers[H])); }
 		if (News == ENews::CameIn) { Tell(TEXT("You're in! Build together from the same XP")); M.Sound(TEXT("unlock_new")); }

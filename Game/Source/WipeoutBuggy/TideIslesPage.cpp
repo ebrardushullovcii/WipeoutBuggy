@@ -5,6 +5,7 @@
 #include "GameSettings.h"
 #include "TideCareer.h"
 #include "MenuKit.h"
+#include "TideMakerShow.h"
 
 namespace TideClubLocal { void Shell(const Sign::FPainter& P, FVector2f C, float R); FString Words(const std::string& S); }
 
@@ -21,6 +22,7 @@ namespace TideIslesLocal
 
 FString FTideBoard::Photo(int Which)
 {
+	if (Which == Tide::Homemade) Which = Tide::DressOf(Tide::Installed().Look); // it looks like that one
 	return TEXT("place-") + FString(UTF8_TO_TCHAR(Tide::Islands[Which].Name)).ToLower().Replace(TEXT(" "),TEXT("-")).Replace(TEXT("'"),TEXT(""));
 }
 
@@ -93,11 +95,13 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 	const bool bOpen = Unlocked(Shown);
 	const FVector2f Box(W-590,118), In = Box+FVector2f(34,22);
 	const FString Line = UTF8_TO_TCHAR(Isle.Line);
-	const float Says = LineCount(Line,492,Font(EFont::Bold,28))*33.f;
+	const FString Law = UTF8_TO_TCHAR(Tide::CustomOf(Shown).Line); // some islands have a rule of their own
+	const float Joke = LineCount(Line,492,Font(EFont::Bold,28))*33.f, Says = Joke+(Law.IsEmpty() ? 0.f : LineCount(Law,492,Font(EFont::ExtraBold,28))*33.f+8);
 	const bool bRule = bOpen && !bNew;
 	R.Plate(EPlate::Rivets,Box,{560,96+Says+(bOpen ? 232.f : 78.f)+(bRule ? 78.f : 0.f)});
 	MenuKit::Fitted(R,UTF8_TO_TCHAR(Isle.Name),In,492,EFont::Sign,54,Mustard);
 	R.Wrapped(Line,In+FVector2f(0,74),492,EFont::Bold,28,Cream,1.18f);
+	if (!Law.IsEmpty()) R.Wrapped(Law,In+FVector2f(0,82+Joke),492,EFont::ExtraBold,28,Foam,1.18f);
 	float Y = In.Y+80+Says;
 	if (!bOpen)
 	{
@@ -107,7 +111,7 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 	else
 	{
 		for (int D = 0; D < Tide::Levels; ++D) if (!Dares(Island,D) && Level == D) Level = 2;
-		const TPair<FString,FString> Facts[] = { { FString::FromInt(Tide::WavesOn(Island,Level)), TEXT("waves") }, { FString::FromInt(Tide::Grades[Level].Lives), TEXT("lives") }, { Farthest[Island][Level] > 0 ? FString::FromInt(Farthest[Island][Level]) : FString(), TEXT("waves at best") } };
+		const TPair<FString,FString> Facts[] = { { FString::FromInt(Tide::WavesOn(Island,Level)), TEXT("waves") }, { FString::FromInt(Tide::Grades[Level].Lives), TEXT("lives") }, HighScore[Island] > 0 ? TPair<FString,FString>{ Number(HighScore[Island]), TEXT("best score") } : TPair<FString,FString>{ Farthest[Island][Level] > 0 ? FString::FromInt(Farthest[Island][Level]) : FString(), TEXT("waves at best") } };
 		float X = In.X;
 		for (const auto& F : Facts) if (!F.Key.IsEmpty()) { X += R.Text(F.Key,{X,Y},EFont::Black,36)+8; X += R.Text(F.Value,{X,Y+6},EFont::ExtraBold,27)+28; }
 		Y += 56;
@@ -190,7 +194,7 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 				// What to do in one line, and below it how hard it has to be: a sentence over two lines runs into the next job.
 				Tide::Job What = J; What.Level = 0;
 				const float Wide = bDone ? 456 : 392;
-				const bool bTwo = J.Level > 0 && Each >= 44;
+				const bool bTwo = J.Level > 0 && Each >= 40;
 				MenuKit::Fitted(R,TideClubLocal::Words(Tide::Asks(bTwo ? What : J)),A+FVector2f(40,Each*.5f-(bTwo ? 22 : 16)),Wide,EFont::Bold,25,bDone ? Green : Cream);
 				if (bTwo) R.Text(J.Level == 1 ? TEXT("Medium or up") : J.Level == 2 ? TEXT("Hard or Storm") : TEXT("Only in a Storm"),A+FVector2f(40,Each*.5f+4),EFont::Bold,19,Hex(0x9FB2C0));
 				if (!bDone) { R.Text(FString::FromInt(Tide::ShellsJob),A+FVector2f(462,Each*.5f-17),EFont::Black,26,Mustard,EAlign::Right); TideClubLocal::Shell(R,A+FVector2f(479,Each*.5f),12); }
@@ -204,35 +208,44 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 	M.Button(P,"Back",EPlate::Cream,{30,30},{240,66},TEXT("Back"),26,[this,&M] { Back(M); },&Back_,true,true);
 	bool bCan = false;
 	for (int B = 0; B < Tide::Benches; ++B) bCan |= Tide::Bought(Shop,B) < Tide::BenchSteps && ShellsLeft() >= Tide::BenchCost[Tide::Bought(Shop,B)];
-	const bool bDone = Beaten(Today());
 	struct FPlace { const TCHAR* Id; FString Title, Under, Art; EView To; FName First; bool bCalls; };
+	const FString Solved_ = FString::Printf(TEXT("%d of %d solved"),PuzzlesWon(),int(Tide::Puzzles.size()));
 	const FPlace Places[] =
 	{
-		{ TEXT("Today"), TEXT("Game of the day"), bDone ? FString(TEXT("Won! Another one tomorrow")) : DaysWon ? FString::Printf(TEXT("%d won so far"),DaysWon) : FString(TEXT("The same for everybody")), FString(), EView::Today, "StartDay", !bDone },
-		{ TEXT("Workshop"), TEXT("Workshop"), FString::Printf(TEXT("%d shells to spend"),ShellsLeft()), FString(), EView::Workshop, "Bench0", bCan },
+		{ TEXT("Today"), TEXT("Events"), EventLine(), FString(), EView::Today, "EventDay", !Beaten(Today()) },
+		{ TEXT("Journey"), TEXT("The journey"), TourLine(), TEXT("secret-map"), EView::Journey, bOnTour ? FName(Tour.Over() ? "TourAgain" : "TourGo") : FName("SetOut"), bOnTour && !Tour.Over() },
+		{ TEXT("Puzzles"), TEXT("Puzzles"), Solved_, TEXT("dominoes"), EView::Puzzles, FName(*FString::Printf(TEXT("Puzzle%d"),Puzzling)), false },
+		{ TEXT("Workshop"), TEXT("Workshop"), FString::Printf(TEXT("%d shell%s to spend"),ShellsLeft(),ShellsLeft() == 1 ? TEXT("") : TEXT("s")), FString(), EView::Workshop, "Bench0", bCan },
 		{ TEXT("Souvenirs"), TEXT("Souvenirs"), FString::Printf(TEXT("%d of %d found"),FMath::CountBits64(uint64(Tide::Earned(AllStars()))),Tide::Souvenirs), UTF8_TO_TCHAR(Tide::Shelf[0].Art), EView::Souvenirs, "Back", false },
 		{ TEXT("Book"), TEXT("The book"), TEXT("Surfers, towers, legends"), TEXT("enemy-surfer"), EView::Book, "Page0", false },
+		{ TEXT("Maker"), TEXT("Your islands"), TEXT("Draw one, or paste one"), FString(), EView::Maker, "Maker", false },
 		{ TEXT("Friend"), TEXT("With a friend"), TEXT("Two cars, one island"), TEXT("tank-face-calm"), EView::Friend, "OpenTide", false },
 	};
-	const int Planks = UE_ARRAY_COUNT(Places) - (bThrough ? 1 : 0); // a browser page can't reach another one
-	// Somebody new may have come only to play with a friend.
-	const int Alone = bNew ? bThrough ? Planks : Planks-1 : 0;
-	for (int I = 0; I < Planks-Alone; ++I)
+	// As many as fit between the title and the islands, and a little closer together when there are many.
+	int Row = 0;
+	// A browser page can't reach another one. And somebody new may have come only to play with a friend.
+	const auto Hides = [this,bNew](EView To) { return To == EView::Friend ? bThrough : bNew || (To == EView::Puzzles && Tide::Puzzles.empty()); };
+	int Rows = 0;
+	for (const FPlace& Of : Places) Rows += !Hides(Of.To);
+	const float Apart = FMath::Min(103.f,(M.H-436)/float(FMath::Max(Rows,1))), Less = (103-Apart)*.5f;
+	for (const FPlace& Of : Places)
 	{
-		const FPlace& Of = Places[I+Alone];
+		if (Hides(Of.To)) continue;
+		const int I = Row++;
 		const FName Id(Of.Id);
-		const FVector2f At(34,128+I*FMath::Min(112.f,(H-330.f-128.f)/Planks)), Size(344,90);
+		const FVector2f At(34,126+float(I)*Apart), Size(344,Apart-15);
 		const bool bOn = M.On(Id);
-		const FPainter Q = P.Group(At-FVector2f(0,620*(1-Come(.03f*FMath::Max(3-I,0),.4f))),Size,bOn ? 1.04f : 1.f,I%2 ? .7f : -.8f);
-		MenuKit::Ropes(Q,50,294,I ? -30.f : -34.f,6);
+		const FPainter Q = P.Group(At-FVector2f(0,620*(1-Come(.03f*(4-I),.4f))),Size,bOn ? 1.04f : 1.f,I%2 ? .7f : -.8f);
+		MenuKit::Ropes(Q,50,294,I ? -21.f : -34.f,6);
 		if (bOn) Q.FocusRing({0,0},Size);
 		Q.Plate(EPlate::Navy,{0,0},Size);
-		if (Of.To == EView::Today) { Q.Circle({52,45},30,Teal,4,Ink); Q.Star({52,45},20,Mustard); }
-		else if (Of.Art.IsEmpty()) TideClubLocal::Shell(Q,{52,45},24); else Q.Standing(Of.Art,{20,13},{64,62});
-		MenuKit::Fitted(Q,Of.Title,{100,11},222,EFont::Sign,29,Mustard);
-		MenuKit::Fitted(Q,Of.Under,{100,51},222,EFont::ExtraBold,23,Cream);
+		if (Of.To == EView::Today) Q.Standing(TideArt::RiderArt(Tide::GiantOn(ThisWeek()).Boss),{6,-22-Less},{92,104}); // this week's giant looks over the plank
+		else if (Of.To == EView::Maker) { Q.Circle({52,45-Less},31,WaterLight,4,Ink); Q.Circle({52,45-Less},22,Hex(0xF2D08A)); Q.Circle({52,45-Less},15,Green); }
+		else if (Of.Art.IsEmpty()) TideClubLocal::Shell(Q,{52,45-Less},24); else Q.Standing(Of.Art,{20,13-Less},{64,62});
+		MenuKit::Fitted(Q,Of.Title,{100,11-Less},222,EFont::Sign,29,Mustard);
+		MenuKit::Fitted(Q,Of.Under,{100,51-Less*2.f},222,EFont::ExtraBold,23,Cream);
 		if (Of.bCalls) { Q.Circle({Size.X-8,8},15+1.5f*FMath::Sin(float(FMath::Fmod(M.Now,100.))*4),Red,3,Cream); Q.Text(TEXT("!"),{Size.X-8,-9},EFont::Black,26,Cream,EAlign::Center); }
 		P.Layer = Q.Layer;
-		M.Add(Id,At,Size,[this,&M,To = Of.To,Sits = Of.First] { View = To; M.PageAt = M.Now; M.Sound(TEXT("ui_click"),3); M.Spots.Focus(Sits); },true);
+		M.Add(Id,At,Size,[this,&M,To = Of.To,Sits = Of.First] { if (To == EView::Maker) { M.PageAt = M.Now; OpenMaker(M); return; } View = To; M.PageAt = M.Now; M.Sound(TEXT("ui_click"),3); M.Spots.Focus(Sits); },true);
 	}
 }

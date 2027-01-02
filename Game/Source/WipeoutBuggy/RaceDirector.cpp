@@ -319,7 +319,7 @@ void ARaceDirector::DressPlayer()
 	const int32 Stage = bSetup && Setup.bFullCar ? 2 : Panel ? Panel->PickedCar() : 1;
 	const bool bGarage = Mine && Stage == 1;
 	const TMap<FName, int32> Bought = bGarage && !(Barefoot::bOn && FRaceClub::Now.For == ERaceFor::Cup) ? Mine->Levels(Which) : TMap<FName, int32>();
-	FRaceClub::bShoes = false;
+	FRaceClub::bShoes = Stage > 1; // a finished car from F1
 	for (const TPair<FName, int32>& L : Bought) FRaceClub::bShoes |= L.Value > 0;
 	RaceLevels = Net ? Net->MyLevels() : bGarage ? FCarStart::Levels(Bought) : FCarModel::Levels(Stage);
 	// Online the car is the one that everybody else calculates with, without changes from F1.

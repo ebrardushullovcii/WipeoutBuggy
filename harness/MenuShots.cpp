@@ -15,6 +15,7 @@
 #include "TideBoard.h"
 #include "RaceLink.h"
 #include "TideFriends.h"
+#include "TideMakerShow.h"
 #include "Trophies.h"
 #include <filesystem>
 #include <fstream>
@@ -34,7 +35,7 @@ int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::st
 			FSlateTape::Pictures[Front + F.path().stem().string()] = { fs::absolute(F.path()).string(), H[18] * 256 + H[19], H[22] * 256 + H[23] };
 		}
 	};
-	for (const char* D : { "screens/img/props", "screens/img/icons", "screens/unreal", "screens/unreal/icons", "screens/unreal/towers" }) Look(Art + D, "");
+	for (const char* D : { "screens/img/props", "screens/img/icons", "screens/unreal", "screens/unreal/icons", "screens/unreal/towers", "tank-hats/icons" }) Look(Art + D, "");
 	Look(Art + "screens/img/drivers", "driver-"); Look(Art + "screens/cars", "car-");
 	// Photos: the list beside this run says which file each one is and how big, since a jpg doesn't say it so easily.
 	{ std::ifstream In(Out + "/photos.txt"); std::string Name, File; int W, H; while (In >> Name >> File >> W >> H) FSlateTape::Pictures[Name] = { File, W, H }; }
@@ -84,7 +85,7 @@ int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::st
 		Menu->OpenToday(); Each("today");
 	};
 	if (Only == "phone") { Pages([&](const std::string& N) { Save("phone-" + N, 1.f, { 2556, 1179 }); }); Menu->Open(EMenu::Title); Menu->Spots.Focus("Races"); }
-	if (Only == "phone") { Save("phone-title", 1.f, { 2556, 1179 }); Menu->Spots.Act(); Save("phone-leaving", 1.f, { 2556, 1179 }); printf("%d of %d buttons out of reach\n", Lost, Walked); return Lost > 0; } // the filter "phone" plays with a finger from the start
+	if (Only == "phone") { Save("phone-title", 1.f, { 2556, 1179 }); Save("phone-title-169", 1.f, { 1920, 1080 }); Save("phone-title-43", 1.f, { 1440, 1080 }); Menu->Spots.Act(); Save("phone-leaving", 1.f, { 2556, 1179 }); printf("%d of %d buttons out of reach\n", Lost, Walked); return Lost > 0; } // the filter "phone" plays with a finger from the start
 	Pages(Sizes);
 	for (const FPassportGift& Who : PassportGifts::All()) if (Who.Kind == EGift::Title) { PassportGifts::Try[int32(EGift::Title)] = Who.Name; Menu->Open(EMenu::Title); Save("guest-" + std::string(TCHAR_TO_UTF8(*Who.Name.ToString())), 1.f); }
 	PassportGifts::Try[int32(EGift::Title)] = NAME_None;
@@ -97,6 +98,7 @@ int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::st
 	for (int i = 0; i < 7; ++i) { B.Best[i][0] = 3; B.Best[i][1] = i % 3 + 1; B.Farthest[i][1] = 20; } B.Best[0][2] = 2; B.Gifted = 30; B.JobsDone[1] = 5; B.Medals[0] = 22; B.Toll[0] = 400; B.Toll[1] = 90; B.Toll[3] = 20; B.Crew = Tide::Kinds;
 	B.Island = 1; B.Level = 1;
 	Sizes("tide-islands");
+	Menu->Spots.Focus("StartTide"); B.Island = 3; Save("tide-islands-cactus"); B.Island = 1; // a description over two lines leaves the jobs the least room
 	Menu->PageAt = Menu->Now; Save("tide-islands-arriving", .2f);
 	using EView = FTideBoard::EView;
 	for (const auto& [View, Name] : { std::pair<EView, const char*>{ EView::Workshop, "tide-workshop" }, { EView::Souvenirs, "tide-souvenirs" }, { EView::Today, "tide-today" }, { EView::Book, "tide-book" } }) { B.View = View; Menu->PageAt = Menu->Now; Save(Name); }
@@ -118,10 +120,49 @@ int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::st
 	B.View = EView::Islands; B.Island = 0; B.bRules = true; Save("tide-rules"); B.bRules = false;
 	B.bPretend = true; B.Begin(0, 1); Save("tide-game"); B.Game.Coins = 90000; for (const auto& [K, At, N] : { std::tuple<int, Tide::Point, int>{ 0, { 700, 330 }, 812 }, { 1, { 520, 620 }, 377 }, { 3, { 940, 560 }, 291 } }) if (B.Game.Build(K, At)) B.Game.Towers.back().Kills = N; B.NewJobs = 5; B.ShellsBefore = B.ShellsEarned() - 4; B.Game.Wave = 20; B.Game.Popped = 1480; B.Game.State = Tide::Phase::Won; B.Ended = 0; Save("tide-won", 3.f);
 	B.Begin(0, 1); B.Game.Wave = 13; B.Game.Popped = 801; B.Game.Life = 0; B.Game.State = Tide::Phase::Lost; B.Ended = 0; Save("tide-lost", 3.f);
+	// Islands of their own: the workbench, the page with all of them, a friend's, and how a game there ends.
+	B.bSetup = true; B.bPretend = false; B.Island = 0; B.OpenMaker(*Menu); FTideMaker& T = *B.Maker;
+	for (int i = 0; i < 5; ++i) { T.Tab = FTideMaker::ETab(i); Save("own-bench-" + std::to_string(i)); }
+	for (const int i : { 1, 2, 3, 5, 6, 7 }) { T.Mine.Add(Tide::Pattern(i)); T.Mine.Last().bProven = i == 3; }
+	T.Mine[2].Knob[int(Tide::Dial::Lives)] = 0; T.Mine[2].bNonstop = T.Mine[2].bBoxes = true; T.Mine[2].By = "Somebody";
+	T.Back(*Menu); Menu->Spots.Focus("Mine2"); Sizes("own-islands");
+	Menu->Spots.Focus("Share"); Menu->Spots.Act(); Sizes("own-share"); Menu->Spots.Focus("Done"); Menu->Spots.Act();
+	Menu->Spots.Focus("PasteCode"); Menu->Spots.Act(); Save("own-friend");
+	for (const bool bWon : { true, false }) { B.Begin(Tide::Homemade, 0); B.Game.Wave = 13; B.Game.Popped = 801; B.Game.Life = bWon ? 7 : 0; B.Game.State = bWon ? Tide::Phase::Won : Tide::Phase::Lost; B.Ended = 0; Save(bWon ? "own-won" : "own-lost", 3.f); }
+	// After the last wave: three bargains, a fight with a row of curses, and what it was worth.
+	B.Begin(1, 1); B.bPretend = true; B.Game.Skip(B.Game.Last() + 1); B.Game.Wave = B.Game.Last(); B.Game.State = Tide::Phase::Won; B.Game.GoOn(); B.Ended = 0; Save("tide-bargains");
+	B.Game.Take(1); for (const auto& [C, Rank] : { std::pair<Tide::Curse, int>{ Tide::Curse::Union, 3 }, { Tide::Curse::Kites, 2 }, { Tide::Curse::Boxes, 1 }, { Tide::Curse::Rings, 2 } }) B.Game.Hex(C, Rank);
+	B.Game.Wave += 23; B.Game.More.Bargains = 5; B.Game.More.Carried = 90; Save("tide-cursed"); B.Game.Popped = 9120; B.Game.Life = 0; B.Game.State = Tide::Phase::Lost; B.Ended = 0; Save("tide-endless-over", 3.f);
 	// Back on the title, as somebody who has been everywhere: what is there for today only.
 	printf("tower defense today: %s, and for somebody new: %s\n", TCHAR_TO_UTF8(*B.DayWaits()), FTideBoard().DayWaits().IsEmpty() ? "nothing" : "something"); // a test reads no saves, so its sign stays plain here
 	 FRaceClub::SetMark(Menu->Me(), TEXT("met"), 1);
-	for (const char* Name : { "Races" }) { Menu->Open(EMenu::Title); Menu->Spots.Focus(Name); Save(std::string("title-today-") + Name); }
+	// The journey: who drives, the map, everything that lies between two islands, and how it ends.
+	B.Game.Life = 20; B.bSetup = true; B.View = EView::Journey; B.ToursWon = 3; B.TourStep = 2; B.Driver = 1; Menu->PageAt = Menu->Now; Save("tour-start");
+	B.Tour = Tide::SetOut(7, 0, 1); B.bOnTour = true; B.Tour.Cash = 130; Sizes("tour-map");
+	for (int I = 0; I < 3; ++I) { int L = 0; while (!(B.Tour.Open() >> L & 1)) ++L; B.Tour.Path.push_back(L); ++B.Tour.Done; } B.Tour.Level = 8; B.Tour.Lives = 13; B.Tour.Taken = 0x8A51; Save("tour-halfway");
+	{
+		int L = 0; while (!(B.Tour.Open() >> L & 1)) ++L;
+		const Tide::Journey Was = B.Tour;
+		// Seeds are tried until the next island has what the picture is about.
+		for (const auto& [Before, Name] : { std::pair<Tide::Way, const char*>{ Tide::Way::Shop, "tour-shop" }, { Tide::Way::Repair, "tour-repair" }, { Tide::Way::Event, "tour-event" } })
+			for (unsigned Seed = 7; Seed < 400; ++Seed) { B.Tour = Was; B.Tour.Seed = Seed; if (B.Tour.At(3, L).Before != Before) continue; B.Tour.Path.push_back(L); B.Tour.Now = Tide::Journey::Stage::Visit; if (Before == Tide::Way::Shop) { B.Tour.Buy(0); B.Tour.Cash = 32; } Menu->PageAt = Menu->Now; Save(Name); break; }
+		B.Tour.Answer(0); if (B.Tour.Answered < 0) B.Tour.Answer(1); Save("tour-answered");
+		B.Tour.Leave(); B.Land(*Menu); B.Game.Wave = B.Game.Last(); B.Game.Popped = 420; B.Game.State = Tide::Phase::Won; B.bPretend = false; B.EndStop(*Menu); B.Ended = 0; Save("tour-held", 3.f);
+		B.bSetup = true; B.Tour.Path = { 0, 1, 1, 2, 1, 1, 1 }; B.Tour.Done = 7; B.Tour.Waves = 68; B.Tour.Popped = 8127; B.Tour.Now = Tide::Journey::Stage::Won; Save("tour-won"); Menu->PageAt = Menu->Now - 5; Save("tour-won", 2.f);
+		B.Tour.Path.resize(5); B.Tour.Done = 4; B.Tour.Now = Tide::Journey::Stage::Lost; Save("tour-lost", 2.f);
+		B.bOnTour = false; B.View = EView::Islands;
+	}
+	// Puzzles: the list, one to solve, and one that is solved.
+	if (!Tide::Puzzles.empty())
+	{
+		for (int I = 0; I < 17; ++I) B.Solved.Add(uint8(I % 5 == 3 ? 0 : 1 + I % 3));
+		B.View = EView::Puzzles; B.Puzzling = 17; Menu->PageAt = Menu->Now; Sizes("puzzle-list");
+		B.StartPuzzle(*Menu, 17); Save("puzzle-empty"); B.bHint = true; B.Tried = Tide::Puzzles[17].Best; B.PlanPuzzle(); Save("puzzle-built");
+		B.Spare = B.Game.Coins; B.Game.State = Tide::Phase::Won; B.Ended = 0; Save("puzzle-solved", 3.f);
+		B.Back(*Menu); B.View = EView::Islands;
+	}
 	printf("%d of %d buttons out of reach\n", Lost, Walked);
+	// Last, because leaving Tower Defense throws the board away that B stands for.
+	for (const char* Name : { "Races" }) { Menu->Open(EMenu::Title); Menu->Spots.Focus(Name); Save(std::string("title-today-") + Name); }
 	return Lost ? 1 : 0;
 }

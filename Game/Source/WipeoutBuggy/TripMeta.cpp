@@ -10,7 +10,9 @@
 #include "TripExtras.h"
 #include "TripGround.h"
 #include "TripLaps.h"
+#include "TripRecipes.h"
 #include "TripSettings.h"
+#include "TripVacation.h"
 #include "TripTables.h"
 #include "TunePanel.h"
 #include "Engine/GameInstance.h"
@@ -41,6 +43,8 @@ namespace
 FName FTripMeta::Car() { return FTripBook::Get().Car(); }
 FName FTripMeta::Driver() { return FTripBook::Get().Driver(); }
 
+int32 FTripMeta::FirstLevel(FName Gun, int32 Rank) const { return FMath::Min(Rank + FMath::RoundToInt(Shop.FindRef("GunLevel")) + Skills.FindRef(Gun), 4); }
+
 void FTripMeta::Start(ARoadTrip& Trip)
 {
 	*this = FTripMeta();
@@ -62,9 +66,8 @@ void FTripMeta::Start(ARoadTrip& Trip)
 		if (Gun.IsNone() && R.Name("Weapon") != "None") Gun = R.Name("Weapon");
 	});
 	if (!Gun.IsNone() && Gun != Trip.CarInfo.StartingWeapon) Trip.Weapons->Start(Gun);
-	GunRank = FMath::Min(GunRank + FMath::RoundToInt(Shop.FindRef("GunLevel")), 4);
-	if (const TArray<FCarried>& Has = Trip.Weapons->Load.Weapons; Has.Num()) GunRank = FMath::Min(GunRank + Skills.FindRef(Has[0].Name), 4);
-	if (Trip.Weapons->Load.Weapons.Num()) Trip.Weapons->Load.Weapons[0].Level = GunRank; // some cars have a first weapon that needs a hand to be any good
+	GunRankHere = GunRank;
+	if (TArray<FCarried>& Has = Trip.Weapons->Load.Weapons; Has.Num()) Has[0].Level = FirstLevel(Has[0].Name, GunRank); // some cars have a first weapon that needs a hand to be any good
 	if (const FTripPart* P = TripCards::Find(FirstStunt)) Add(Stunted, P->Name, FMath::Min(1 + FMath::RoundToInt(Shop.FindRef("StuntLevel")), StuntLevels));
 	Line(TEXT("trip_drivers.csv"), Trip.DriverName(), [&](const FDataRow& R) { if (const FTripPart* P = TripCards::Find(R.Name("Souvenir"))) Add(Souvenirs, P->Name, 1); });
 	if (const int32 Spares = FMath::Max(FMath::RoundToInt(Shop.FindRef("SecondSpare")), int32(TripSettings::bFirstSpare && Book.IsBeginner()))) Add(Souvenirs, "SecondSpare", Spares);
@@ -101,7 +104,8 @@ void FTripMeta::End(ARoadTrip& Trip)
 	const FName Route = Trip.Journey.Route.Name, Level = Trip.Journey.Level.Name;
 	// A dare brings its own rules, so it opens no routes.
 	if (TripDares::FOver Dare; !TripDares::Is(Dare)) Best(FName(*FString::Printf(TEXT("Bosses@%s@%s"), *Route.ToString(), *Level.ToString())), float(Trip.BossCount));
-	if (Trip.bWonTrip)
+	const bool bWon = Trip.bWonTrip && !TripVacation::IsStop(TripDares::Running()); // the king at the end of a vacation gives a stamp
+	if (bWon)
 	{
 		Counted.FindOrAdd("Wins") = 1.f;
 		Counted.FindOrAdd(FName(*FString::Printf(TEXT("Route@%s"), *Route.ToString()))) = 1.f;
@@ -113,10 +117,12 @@ void FTripMeta::End(ARoadTrip& Trip)
 	TripExtras::End(Trip);
 	// What only the end of a trip decides, such as the first win, counts right away and is on the page of the end.
 	for (FTripGoal Goal; FTripBook::Get().Look(Counted, Goal);) {}
-	FTripBook::Get().Finish(Counted, Trip.Setup.Car, Trip.DriverName(), Trip.bWonTrip);
+	FTripBook::Get().Finish(Counted, Trip.Setup.Car, Trip.DriverName(), bWon);
 }
 
 // ---------------------------------------------------------------- numbers
+
+FName FTripMeta::OnRoad(const ARoadTrip& Trip) { return Trip.Setup.Car; }
 
 void FTripMeta::AddUp(ARoadTrip& Trip)
 {
@@ -269,7 +275,7 @@ void FTripMeta::Step(ARoadTrip& Trip, float Dt)
 		if (FTripGoal Goal; FTripBook::Get().Look(Counted, Goal))
 		{
 			Trip.Say(Goal.Title + (TripSettings::bChallenges ? TEXT("!   /   ") + Goal.Opens : FString(TEXT("!   /   Challenge done"))), true);
-			Trip.Noise2D("Trick");
+			Trip.Noise2D("TripGoal");
 			Trip.Effects->Confetti(At + FVector(0, 0, 150), 40);
 		}
 	}
@@ -286,6 +292,7 @@ void FTripMeta::Deliver(ARoadTrip& Trip)
 	const FVector2f P = Trip.Ahead(30.f, 0.f);
 	Trip.Chests->Drop(FVector(P.X, P.Y, Trip.FloorAt(P)), false, 0.f, true);
 	Trip.Say(TEXT("Your mail order is here!   /   Sign for it with the bumper"), true);
+	Trip.Noise2D("TripMail");
 }
 
 // ---------------------------------------------------------------- cards
@@ -321,6 +328,7 @@ FTripCard FTripMeta::Card(const ARoadTrip& Trip, const FOffer& O) const
 	}
 	else if (!O.Evolves.IsNone() && O.bEffect) C.GoesWith = TEXT("Gives ") + TripCards::Title(Load, O.Evolves) + TEXT(" its trick");
 	else if (!O.Evolves.IsNone() && !O.Key.IsNone()) C.GoesWith = (Load.EffectLevel(O.Key) ? TEXT("Trick at level 5, with ") : TEXT("Its trick needs ")) + TripCards::Title(Load, O.Key);
+	if (const FString Recipe = O.From || O.bEffect ? FString() : TripRecipes::ForCard(O.Name); !Recipe.IsEmpty()) C.Detail = Recipe;
 	return C;
 }
 
@@ -332,6 +340,7 @@ FTripCard FTripMeta::Card(const FTripPart& P) const
 	if (P.Kind == ETripCard::Stunt) { C.From = Stunt(P.Name); C.Level = C.From + 1; C.Detail = C.From ? FString::Printf(TEXT("%s, level %d"), *Word, C.Level) : FString(TEXT("New stunt")); if (C.From) C.What = P.What + TEXT(". Now bigger and stronger"); }
 	else if (P.Kind == ETripCard::Souvenir) { C.From = Souvenir(P.Name); C.Level = C.From + 1; C.Detail = C.From ? FString::Printf(TEXT("%s, your %s"), *Word, *Nth(C.Level)) : Word; }
 	else C.Detail = Word;
+	if (const FString Recipe = TripRecipes::ForCard(P.Name); !Recipe.IsEmpty()) C.Detail = Recipe;
 	return C;
 }
 
@@ -416,7 +425,7 @@ void FTripMeta::DealLevel(ARoadTrip& Trip, TConstArrayView<FName> NotThese)
 			Instead(Card(Trip, O), Deck.Num() - 1);
 		}
 	}
-	Trip.Pocket = NAME_None;
+	FromPocket = Trip.Pocket; Trip.Pocket = NAME_None;
 	// When the car is full: souvenirs to choose from and small things, neither with an end, so a level is never for nothing.
 	if (Deck.Num() < 3)
 	{
@@ -522,7 +531,7 @@ void FTripMeta::Deal(ARoadTrip& Trip, ETripPick What)
 void FTripMeta::Apply(ARoadTrip& Trip, const FTripCard& C)
 {
 	Taken.Add(FString::Printf(TEXT("%d %s %d"), int32(Trip.News.RoundSeconds), *C.Name.ToString(), C.Level));
-	if (C.Kind == ETripCard::Lap) { TripLaps::Take(Trip, C); return; }
+	if (C.Kind == ETripCard::Lap) { TripLaps::Paid(); TripLaps::Take(Trip, C); return; }
 	if (C.Kind != ETripCard::Gold) Have(C.Name);
 	if (C.Kind == ETripCard::Gold) { GiveGold(Trip, C.Name, C.Way); return; }
 	if (C.Kind == ETripCard::Weapon || C.Kind == ETripCard::Effect)

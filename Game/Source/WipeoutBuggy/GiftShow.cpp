@@ -10,6 +10,7 @@
 #include "Misc/App.h"
 #include "PassportGifts.h"
 #include "RaceDirector.h"
+#include "RoadTrip.h"
 #include "RoundGame.h"
 #include "Surprises.h"
 
@@ -71,6 +72,7 @@ bool AGiftShow::HasWon()
 		const FRacer* Me = It->GetPlayer();
 		return Me && !It->IsTest() && It->GetPhase() == ERacePhase::Done && Me->bFinished && Me->Place == 1;
 	}
+	if (TActorIterator<ARoundGame> It(GetWorld()); It) if (const ARoadTrip* Trip = Cast<ARoadTrip>(*It)) return Trip->HasWon();
 	if (TActorIterator<ARoundGame> It(GetWorld()); It) return It->HasSetup() && !It->bQuiet && !It->FromMoment() && It->GetPhase() == ERoundPhase::Won;
 	return false;
 }
@@ -88,12 +90,16 @@ void AGiftShow::Tick(float)
 			if (const FKey K = Set.KeyOf(EAct::Horn, D); K.IsValid() && PC->WasInputKeyJustPressed(K)) { Honk(GetWorld()); break; }
 
 	const bool bNow = Car && HasWon();
-	if (bNow && !bWon) Celebrate();
+	// A trip that goes on after its win was celebrated back then.
+	if (bNow && !bWon && bLooked) Celebrate();
+	bLooked |= Car != nullptr;
 	if (Car && !bNow && bWon) Age = -1.f; // the next game begins
 	bWon = bNow;
 
 	const FPassportGift* Up = Car ? PassportGifts::Worn(EGift::Roof) : nullptr;
-	if (!Up && Age < 0.f && Worn.IsNone()) return;
+	// After a show the last figures are still to be taken away, and the last sparks still have to fall.
+	Rest = Up || Age >= 0.f ? 4.f : Rest - Dt;
+	if (Rest <= 0.f) return;
 	if (!bSet) { bSet = true; Plays.Setup(this); }
 	Plays.Begin();
 	Worn = Up ? Up->Name : NAME_None;
@@ -124,7 +130,8 @@ void AGiftShow::DrawRoof(const ABuggyPawn& Car)
 				}
 	}
 	const FVector At = T.TransformPosition(Foot);
-	float Tall = G->Tall * RoofSize;
+	// The sizes in the table are true to life. From twelve metres behind, that is a speck.
+	float Tall = G->Tall * 1.6f * RoofSize;
 	// The road ahead stays free, like with Dustin: its head ends below the line from the camera to the road twelve metres ahead.
 	const FVector Eye = Car.CameraSpot(), Ahead = Car.GetActorLocation() + Car.GetActorForwardVector().GetSafeNormal2D() * 1200., Line = Ahead - Eye;
 	const double Far = Line.SizeSquared2D(), Along = (At.X - Eye.X) * Line.X + (At.Y - Eye.Y) * Line.Y;
@@ -181,11 +188,12 @@ void AGiftShow::DrawShow(float Dt)
 	if (G->Piece == "Confetti") { if (bBeat) for (int32 i = 0; i < 3; ++i) Fx->Confetti(Around(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(100.f, 520.f), FMath::FRandRange(320.f, 620.f)), bCalm ? 8 : 26); }
 	else if (G->Piece == "Fireworks")
 	{
-		if (bBeat)
+		// Low and in front of the car: the sparks fly up by themselves, and higher up they leave the picture.
+		if (bBeat) for (int32 i = 0; i < 2; ++i)
 		{
-			const FVector At = Around(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(300.f, 900.f), FMath::FRandRange(600.f, 1100.f));
-			Fx->Burst(At, bCalm ? 12 : 34, 2.4f, Any(), Any(), 2.f, 320.f);
-			Fx->Ring(At - FVector(0, 0, 500.f * K), 260.f * K, Any(), .5f);
+			const FVector At = Around(Facing + FMath::FRandRange(-75.f, 75.f), FMath::FRandRange(450.f, 1100.f), FMath::FRandRange(150.f, 420.f));
+			Fx->Burst(At, bCalm ? 10 : 30, 1.5f, Any(), Any(), 2.f, 320.f);
+			if (i == 0) Fx->Ring(At, 200.f * K, Any(), .5f);
 		}
 	}
 	else if (G->Piece == "Fountains")

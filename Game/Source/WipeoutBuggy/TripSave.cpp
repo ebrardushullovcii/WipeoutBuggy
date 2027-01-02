@@ -10,6 +10,7 @@
 #include "TripDares.h"
 #include "TripExtras.h"
 #include "TripGround.h"
+#include "TripLadders.h"
 
 namespace
 {
@@ -27,6 +28,8 @@ namespace
 			int32 Is = 0;
 			if (Read->TryGetNumberField(TEXT("kind"), Is) && Is == Kind) Held = Read;
 		}
+		/** Once, for the next trip: FTripSave::GoOnFrom. */
+		TSharedPtr<FJsonObject> Next;
 		static FGoing& Get() { static FGoing Only; return Only; }
 	};
 
@@ -137,6 +140,9 @@ TSharedRef<FJsonObject> FTripSave::Picture(const ARoadTrip& R)
 	const FTripMeta& M = R.Meta;
 	const FTripJourney& J = R.Journey;
 	const TArray<FLandZone>& Zones = R.Land->AllZones();
+	// Left in front of cards: what they were for comes again, so nobody loses a level or a chest.
+	const ETripPick Up = R.Chests->IsPicking() ? R.Wanted : ETripPick::None;
+	const bool bLevelUp = Up == ETripPick::Level && R.Rank > 1;
 	O.SetNumberField(TEXT("kind"), Kind);
 	O.SetNumberField(TEXT("seed"), R.RoundSeed); O.SetNumberField(TEXT("moves"), R.Moves);
 	::Put(O, TEXT("car"), R.Setup.Car); ::Put(O, TEXT("driver"), R.Setup.Driver);
@@ -149,7 +155,7 @@ TSharedRef<FJsonObject> FTripSave::Picture(const ARoadTrip& R)
 	O.SetNumberField(TEXT("seenLands"), R.SeenZones);
 	// The clock and the numbers
 	O.SetNumberField(TEXT("seconds"), R.News.ExactSeconds);
-	O.SetNumberField(TEXT("rank"), R.Rank); O.SetNumberField(TEXT("xp"), R.Xp); O.SetNumberField(TEXT("travelXp"), R.TravelXp);
+	O.SetNumberField(TEXT("rank"), R.Rank - bLevelUp); O.SetNumberField(TEXT("xp"), R.Xp + (bLevelUp ? R.LevelCost : 0)); ::Put(O, TEXT("pocket"), bLevelUp && R.Pocket.IsNone() ? R.Meta.FromPocket : R.Pocket); O.SetNumberField(TEXT("travelXp"), R.TravelXp);
 	O.SetNumberField(TEXT("health"), R.Health / FMath::Max(R.MaxHealth, 1.f));
 	O.SetNumberField(TEXT("bosses"), R.BossCount); O.SetNumberField(TEXT("lastBoss"), R.LastBoss); O.SetBoolField(TEXT("won"), R.bWonTrip);
 	O.SetNumberField(TEXT("kills"), R.News.Kills); O.SetNumberField(TEXT("rammed"), R.News.Rammed); O.SetNumberField(TEXT("earned"), R.News.XpEarned);
@@ -158,6 +164,8 @@ TSharedRef<FJsonObject> FTripSave::Picture(const ARoadTrip& R)
 	// What lies there and nobody has opened yet (an open chest screen was already applied when the lid opened).
 	int32 Plain = FMath::Max(R.Chests->Incoming, 0), Gold = 0;
 	for (const FChest& C : R.Chests->Boxes) if (!C.bLeaving) ++(C.bGold ? Gold : Plain);
+	// A merge asks before the chest is dealt.
+	if (Up == ETripPick::Chest && M.About() == ETripPick::Merge) ++(R.Chests->IsGold() ? Gold : Plain);
 	O.SetNumberField(TEXT("opened"), R.Chests->Opened); O.SetNumberField(TEXT("chests"), Plain); O.SetNumberField(TEXT("goldChests"), Gold);
 	// The car
 	const FLoadout& Load = R.Weapons->Load;
@@ -181,13 +189,14 @@ TSharedRef<FJsonObject> FTripSave::Picture(const ARoadTrip& R)
 	O.SetNumberField(TEXT("special"), M.Special.Charge); O.SetNumberField(TEXT("specials"), M.Special.Used);
 	TripExtras::Keep(O);
 	O.SetNumberField(TEXT("jobs"), R.Jobs.Done); O.SetNumberField(TEXT("jobsFailed"), R.Jobs.Failed);
-	// Who has been here, and how far it is after the win. A boss who is here right now comes again.
+	// Who has been here, and how far it is after the win. A boss who is here right now comes again unless already in his second half.
 	TArray<FName> Met = R.Foes.Met;
-	for (const FTripBoss& B : R.Foes.Alive) if (const FSurfer* S = R.Surfers->Find(B.Id)) Met.Remove(S->Info->Name);
+	for (const FTripBoss& B : R.Foes.Alive) if (const FSurfer* S = R.Surfers->Find(B.Id)) if (!B.SecondHalf.bActive) Met.Remove(S->Info->Name);
 	::Put(O, TEXT("met"), Met); ::Put(O, TEXT("coming"), R.Foes.Coming);
 	::Put(O, TEXT("minutes"), R.Foes.Played.Array()); ::Put(O, TEXT("told"), Sorted(R.Foes.Told));
 	PutMap(O, TEXT("curses"), R.Foes.Curses); PutMap(O, TEXT("cursesIn"), R.Foes.CurseIn);
 	O.SetNumberField(TEXT("wonAt"), R.Foes.WonAt); O.SetNumberField(TEXT("lateMinutes"), R.Foes.LateMinutes);
+	FTripSecondHalf::Keep(R, O);
 	return Out;
 }
 
@@ -199,6 +208,8 @@ bool FTripSave::Keep(const ARoadTrip& R)
 	return G.File.Save(G.Held.ToSharedRef());
 }
 
+void FTripSave::KeepIfSoon(const ARoadTrip& R) { if (bSoon && R.News.RoundSeconds >= 20.f && !R.Journey.IsBetween()) { bSoon = false; Keep(R); } }
+
 bool FTripSave::Has()
 {
 	const TSharedPtr<FJsonObject>& O = FGoing::Get().Held;
@@ -207,8 +218,11 @@ bool FTripSave::Has()
 	return D.Table(TEXT("cars")).Find(Word(*O, TEXT("car"))) && D.Table(TEXT("drivers")).Find(Word(*O, TEXT("driver"))) && TripRoutes::Route(Word(*O, TEXT("route"))).Name == Word(*O, TEXT("route"));
 }
 
+void FTripSave::GoOnFrom(const TSharedRef<FJsonObject>& From) { PayOut(); FGoing::Get().Next = From; }
+
 TSharedPtr<FJsonObject> FTripSave::Take()
 {
+	if (const TSharedPtr<FJsonObject> Next = MoveTemp(FGoing::Get().Next)) { FGoing::Get().Next.Reset(); bGoesOn = false; return Next; }
 	const bool bWants = bGoesOn && Has();
 	bGoesOn = false;
 	return bWants ? FGoing::Get().Held : nullptr;
@@ -227,8 +241,10 @@ void FTripSave::PayOut()
 	const TSharedPtr<FJsonObject> O = FGoing::Get().Held;
 	if (!O) return;
 	FTripBook& Book = FTripBook::Get();
-	Book.Resume(Map<float>(*O, TEXT("paid")));
-	Book.Finish(Map<float>(*O, TEXT("counted")), Word(*O, TEXT("car")), Word(*O, TEXT("driver")), Flag(*O, TEXT("won")));
+	const TMap<FName, float> Counted = Map<float>(*O, TEXT("counted")), Before = Map<float>(*O, TEXT("paid"));
+	Book.Resume(Before);
+	TripLadders::Settle(); // the steps of the ladders are paid with this
+	Book.Finish(Counted, Word(*O, TEXT("car")), Word(*O, TEXT("driver")), Flag(*O, TEXT("won")));
 	Book.Begin();
 	Forget();
 }
@@ -275,7 +291,7 @@ void FTripSave::Put(ARoadTrip& R, const FJsonObject& O)
 	R.LastMinute = int32(N.RoundSeconds / 60.f);
 	N.Kills = Whole(O, TEXT("kills")); N.Rammed = Whole(O, TEXT("rammed")); N.XpEarned = Num(O, TEXT("earned")); N.DropsTaken = Whole(O, TEXT("stars")); N.Peak = Whole(O, TEXT("peak"));
 	N.DoneBy = Map<float>(O, TEXT("doneBy"));
-	R.Rank = FMath::Max(Whole(O, TEXT("rank"), 1), 1); R.TravelXp = Num(O, TEXT("travelXp"));
+	R.Rank = FMath::Max(Whole(O, TEXT("rank"), 1), 1); R.TravelXp = Num(O, TEXT("travelXp")); R.Pocket = Word(O, TEXT("pocket"));
 	R.BossCount = Whole(O, TEXT("bosses")); R.LastBoss = Num(O, TEXT("lastBoss")); R.bWonTrip = Flag(O, TEXT("won"));
 	R.SeenZones = Whole(O, TEXT("seenLands"));
 	R.NextRow = N.RoundSeconds + 12.f; R.NextPrize = N.RoundSeconds + 15.f;
@@ -291,7 +307,7 @@ void FTripSave::Put(ARoadTrip& R, const FJsonObject& O)
 	if (Guns.Num()) Load.Weapons = Guns;
 	Load.Effects = Carried(O, TEXT("effects"), [&Load](FName E) { return Load.Effect(E) ? FMath::RoundToInt(FGameData::Get().Rule("EffectMaxLevel")) : 0; });
 	for (TArray<FCarried>* List : { &Load.Weapons, &Load.Effects }) for (FCarried& C : *List) C.Since = Load.Clock - 60.;
-	Load.Merged.Append(Words(O, TEXT("merged"))); Load.ThrownOut.Append(Words(O, TEXT("thrownOut")));
+	Load.Merged.Append(Words(O, TEXT("merged"))); Load.ThrownOut = TSet<FName>(); Load.ThrownOut.Append(Words(O, TEXT("thrownOut"))); // all of them: what stayed out of the trunk is in there as well
 	Rows(O, TEXT("own"), [&Load](const FJsonObject& Row)
 	{
 		FOwnPower P;
@@ -336,5 +352,6 @@ void FTripSave::Put(ARoadTrip& R, const FJsonObject& O)
 	};
 	Box(FMath::Min(Whole(O, TEXT("chests")), 6), -7.f, false);
 	Box(FMath::Min(Whole(O, TEXT("goldChests")), 4), 7.f, true);
+	FTripSecondHalf::Resume(R, O);
 	R.bBegan = true;
 }

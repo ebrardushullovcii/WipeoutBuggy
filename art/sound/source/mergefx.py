@@ -273,9 +273,9 @@ def _(r, i):
     return x
 
 
-# ================================================================ Sharknado: shark moat
+# ================================================================ Shark-go-round: shark moat
 
-@fx("moat_loop", S, "Sharknado: the tank has a moat. Fins cut through the grass, round and round.", 1, -28, 1, loop=True, prio="high", note="In 3D on the tank while sharks are there. From 3 sharks volume 0.5, from 24 volume 1.0")
+@fx("moat_loop", S, "Shark-go-round: the tank has a moat. Fins cut through the grass, round and round.", 1, -28, 1, loop=True, prio="high", note="In 3D on the tank while sharks are there. From 3 sharks volume 0.5, from 24 volume 1.0")
 def _(r, i):
     d = 8.0
     t = tline(d)
@@ -288,7 +288,7 @@ def _(r, i):
     return x
 
 
-@fx("moat_bite", S, "Sharknado: a shark jumps out of the lawn and bites.", 8, -24, 3, 120, 8, often=True, real=((.4, 1.1), (300, 2700), (.05, .5), (.03, .9), "a very wet door that slams"), note="On each bite, the jaws snap at 0.18 s", hits=(.18,))
+@fx("moat_bite", S, "Shark-go-round: a shark jumps out of the lawn and bites.", 8, -24, 3, 120, 8, often=True, real=((.4, 1.1), (300, 2700), (.05, .5), (.03, .9), "a very wet door that slams"), note="On each bite, the jaws snap at 0.18 s", hits=(.18,))
 def _(r, i):
     x = np.zeros(secs(.9))
     f = 2 ** ((i * 3 % 8) / 10 - .35)

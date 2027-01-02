@@ -29,6 +29,8 @@ public:
 	/** From the match's 1920 by 1080 places to the world, with the height of the ground there. */
 	using FPlace = TFunction<FVector(Tide::Point)>;
 	/** Once an island stands. Unit is how many cm one step on the board is. */
+	/** Everything a match can show, for FRoundArt::Stage: the towers as they are built and the drivers in their cars. What comes later is asked for in AskNext. */
+	static void ArtOf(TArray<FString>& Things);
 	void Setup(const Tide::Match* InMatch, float InUnit, FPlace InPlace);
 	/** After every Match::Advance. Dt is how much the match has moved on, so nothing at all while it's paused. */
 	void Show(float Dt);
@@ -65,15 +67,32 @@ public:
 	/** 0 to 1, for the camera: how much the ground shakes right now. */
 	float Rumble = 0.f;
 	/** The driver's car, for the camera behind it: where, which way, how fast in cm/s. False without one. */
-	/** Towers between this camera and the driver's car turn see-through, and solid again. Without a camera all of them are solid. */
-	void Veil(const FVector* From, float Dt);
+	/** Towers between this camera and the driver's car turn see-through, and solid again. Without a camera all of them are solid. Slim is how near to the line of sight they have to be: the real car of a race is smaller and passes them closely. */
+	void Veil(const FVector* From, float Dt, double Slim = 1.);
 	bool Car(FVector& At, float& Yaw, float& Speed) const;
+	/** The real car of a race is out there, so the one from the board stays out of the picture. And which car and driver somebody is. See TideRaceWorld.h. */
+	static inline bool bHeroAway = false;
+	/** Discs, beams and sparks, for whoever else draws on the island. */
+	class AFxField* Glitter() const;
+	static FName CarOf(int32 Star);
+	static FName DriverOf(int32 Star);
 	static inline bool bWipeouts = true, bTowerShots = true;
+	/** What level 6 and the top level look like on a driver's car. */
+	static inline bool bRanks = true;
+	/** Wide towers stand a little back from the road. */
+	static inline bool bStepAside = true;
+	/** One small thing for each path, until the tower itself shows it. See TideKeepsake.cpp. */
+	static inline bool bKeepsakes = true;
 	/** Somebody of their own on top of every legendary tower, and a big trick that nothing else does. */
 	static inline bool bLegendShow = true;
 	static inline float LegendMascot = 1.f;
 	/** Everybody flinches in the way of the tower that hits them, and bosses stagger. */
 	static inline bool bFlinch = true;
+	/** What a hit leaves on a surfer for a moment. See TideAftermath.cpp. */
+	static inline bool bAftermath = true;
+	static inline float AftermathSeconds = 1.3f, AftermathSize = 1.f;
+	/** Bosses burst each time another quarter of their health is gone. */
+	static inline bool bBossActs = true;
 	/** How much the beaten fly off in the way of the tower that got them, 0 to 1 and more. */
 	static inline float WipeStyle = 1.f;
 	/** What a driver has learned rides along on, behind and above the car, this many times as big. */
@@ -105,6 +124,11 @@ private:
 		float Pop = 0.f;
 		/** 1 the moment it fires: it rears up and settles. */
 		float Recoil = 0.f, Traced = 0.f;
+		/** How far it stands back from the road, and for which of its looks that was worked out. See StepAside. */
+		FVector Place = FVector::ZeroVector, Aside = FVector::ZeroVector, AsideTo = FVector::ZeroVector;
+		int32 AsideLooks = -1, Level = -1;
+		float AsideWait = 0.f;
+		bool bAsideNew = true;
 		/** When a legend did its big trick, in which picture, and how many of its hits have been shown. */
 		double Tricked = -100.;
 		uint64 TrickFrame = 0;
@@ -129,19 +153,33 @@ private:
 		FVector Push = FVector::ZeroVector;
 		/** A boss: the health of the last picture, how much has gone lately, and how much it staggers right now. */
 		float Was = 0.f, Taken = 0.f, Stagger = 0.f, StaggerRest = 0.f;
+		/** A boss with less than half of its health left. */
+		bool bFurious = false;
+		/** How many quarters of its health a boss had lost in the last picture. */
+		int32 Act = -1;
+		/** Which kind of tower left something on them, for how long already, and how much of it is there. */
+		int32 Left = -1;
+		float LeftFor = 0.f, LeftShare = 0.f;
 	};
 	FSurfer* SurferOf(FRiderShown& R) const;
+	/** How high its head is above the ground. Bosses are everything from a van to a king on a wave, so it's where they would wear a party hat. */
+	float Crest(const FSurfer& S, bool bBoss) const;
+	void ShowAct(const Tide::Unit& U, const FSurfer& S, int32 Act);
 	void MakeRoads();
 	void SetTowers();
+	void AskNext(const Tide::Structure& S);
 	ATowerActor* Raise(FName Name, const FVector& Where, int32 A, int32 B);
 	static void Grow(ATowerActor& T, FName Name, int32 A, int32 B);
 	static void Enlarge(ATowerActor& T, float Recoil = 0.f, float Big = 1.f);
 	/** From the tower to whoever it hits, in the tower's color. */
-	struct FTracer { FVector From, To; int32 Type = 0; float Time = 0.f, Flight = .2f; bool bBig = false; };
+	struct FTracer { FVector From, To; int32 Type = 0; float Time = 0.f, Flight = .2f; /* how far up the better of its two sides is */ int32 Step = 0; };
 	TArray<FTracer> Tracers;
 	void Trace(const Tide::Effect& E);
 	void DrawTracers(float Dt);
 	void Fell(ATowerActor* T);
+	static FLinearColor HeroColorOf(int32 Who);
+	void DrawRank(const Tide::Structure& S, FTowerShown& Shown, float Dt);
+	void StepAside(const Tide::Structure& S, FTowerShown& Shown, const ATowerActor& T, float Dt);
 	void SetHero(const Tide::Structure& S, FTowerShown& Shown, float Dt);
 	void DrawThings();
 	/** The crates from the sky: the very ones from the rounds, with their column of light. */
@@ -154,12 +192,17 @@ private:
 	FTidePlays Plays;
 	/** Legendary towers, see TideLegendShow.cpp. */
 	void DrawLegend(const Tide::Structure& S, FTowerShown& Shown, const FVector& Foot, double Top);
+	/** What a merged tower's big trick looks like where it hits. See TideMergeShow.cpp. */
+	void MergeTrick(const Tide::Effect& E);
 	void LegendTrick(const Tide::Structure& S, FTowerShown& Shown);
 	bool LegendCue(const Tide::Effect& E, const Tide::Structure& S, FTowerShown& Shown);
 	void DrawParade();
 	/** See TideTalentShow.cpp. */
 	void DrawTalents(const Tide::Structure& S, FTowerShown& Shown);
 	void Feel(const Tide::Effect& E);
+	void NeedAftermath();
+	void Aftermath(FRiderShown& R, FSurfer& S, float Dt);
+	void DrawAftermath(float Dt);
 	bool Flinches(const Tide::Unit& U, FRiderShown& R, FSurfer& S, float Dt);
 	void Flavour(FSurfer& S, const FRiderShown& R, const FVector2f& Dir, const FRandomStream& Luck);
 	uint64 Flavoured = 0;
@@ -179,6 +222,9 @@ private:
 	/** Puts a boss on the hook where the line has them. */
 	void Hang(const Tide::Unit& U, FSurfer& S) const;
 	void DrawStages(float Dt);
+	void NeedKeepsakes();
+	bool bKeepsakesAsked = false;
+	void DrawKeepsakes(const Tide::Structure& S, const FVector& Foot, float Pop);
 	FTideMarks Marks;
 	void SetRiders(float Dt);
 	void Fight(float Dt);

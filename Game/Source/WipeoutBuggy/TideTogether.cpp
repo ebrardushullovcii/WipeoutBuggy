@@ -40,8 +40,10 @@ namespace Tide
 
 	int Standing(const Match& G, Point P)
 	{
-		for (size_t I = 0; I < G.Towers.size(); ++I) if (G.Towers[I].Star < 0 && DistSq(G.Towers[I].Pos,P) < .25f) return int(I);
-		return -1;
+		// On a turntable it has moved a little by the time the order arrives. Two towers are never this close to each other.
+		int Best = -1; float Near = 40*40;
+		for (size_t I = 0; I < G.Towers.size(); ++I) if (G.Towers[I].Star < 0) if (const float D = DistSq(G.Towers[I].Pos,P); D < Near) { Near = D; Best = int(I); }
+		return Best;
 	}
 	bool Undoes(const Order& O)
 	{
@@ -49,15 +51,19 @@ namespace Tide
 	}
 	std::vector<float> Numbers(const Rules& R)
 	{
-		return { R.Boldness, R.Speed, R.Damage, R.Income, R.Health, R.Through, R.Slips, R.Squares, R.Ram, R.Parcels, R.Invincible ? 1.f : 0.f, float(R.Events), ForTwo };
+		return { R.Boldness, R.Speed, R.Damage, R.Income, R.Health, R.Through, R.Slips, R.Squares, R.Ram, R.Parcels, R.Invincible ? 1.f : 0.f, float(R.Events), ForTwo, R.Rings, R.Skittles, R.bHonks ? 1.f : 0.f };
 	}
 	Rules FromNumbers(const std::vector<float>& N)
 	{
 		Rules R;
+		R.Races = 0; // one would drive and the other one watch
 		float* const Into[] = { &R.Boldness, &R.Speed, &R.Damage, &R.Income, &R.Health, &R.Through, &R.Slips, &R.Squares, &R.Ram, &R.Parcels };
-		if (N.size() != std::size(Into)+3) return R;
+		if (N.size() != std::size(Into)+6) return R;
 		for (size_t I = 0; I < std::size(Into); ++I) if (std::isfinite(N[I])) *Into[I] = std::clamp(N[I],0.f,100.f);
 		R.Invincible = N[10] > .5f; R.Events = N[11] > 1.5f ? 2 : N[11] > .5f ? 1 : 0;
+		if (std::isfinite(N[13])) R.Rings = std::clamp(N[13],0.f,100.f);
+		if (std::isfinite(N[14])) R.Skittles = std::clamp(N[14],0.f,100.f);
+		R.bHonks = N[15] > .5f;
 		return R;
 	}
 
@@ -88,8 +94,8 @@ namespace Tide
 			// The other one is still choosing what to learn.
 			for (int S = 0; S < G.Seats; ++S) if (G.TalentWaiting(S) >= 0) return -1;
 			return G.Choosing() ? -1 : Yes(G.Send());
-		case Order::Endless: if (G.State != Phase::Won) return -1; G.Endless = true; G.State = Phase::Ready; return 0;
-		case Order::Tune: G.Tune = FromNumbers(O.Numbers); if (O.Numbers.size() == 13 && std::isfinite(O.Numbers[12])) ForTwo = std::clamp(O.Numbers[12],.1f,10.f); return 0;
+		case Order::Endless: if (G.State != Phase::Won) return -1; G.GoOn(); return 0;
+		case Order::Tune: G.Tune = FromNumbers(O.Numbers); if (O.Numbers.size() == 16 && std::isfinite(O.Numbers[12])) ForTwo = std::clamp(O.Numbers[12],.1f,10.f); return 0;
 		case Order::Join: return Yes(G.Join(O.A));
 		case Order::Leave: G.Leave(O.A); return 0;
 		default: return -1;
@@ -146,7 +152,7 @@ namespace Tide
 			Pick(X,T.Star,Heroes,-1); Pick(X,T.Role,Heroes,-1); Pick(X,T.Seat,2); All(X,T.Level,T.Learned);
 			Many(X,T.Turns,4000,[&X](Point& P) { Is(X,P); });
 			Is(X,T.Goto);
-			All(X,T.Heading,T.Pace,T.bDrives,T.bWheel,T.bBoost,T.Gas,T.Turn,T.Fuel,T.Course,T.Bump,T.Again,T.TalentClock);
+			All(X,T.Heading,T.Pace,T.bDrives,T.bWheel,T.bBoost,T.Gas,T.Turn,T.Fuel,T.Course,T.Bump,T.Again,T.TalentClock,T.TalentCool,T.Row,T.RowFor);
 			for (int& N : T.Talent) Pick(X,N,2,-1);
 			All(X,T.Dealt,T.Fast,T.Strong,T.Far,T.Cheap,T.bTip,T.Sight,T.High,T.Steady,T.Under,T.Goal[0],T.Goal[1],T.Spare);
 		}
@@ -164,7 +170,7 @@ namespace Tide
 	template<class S> static void WalkRules(S& X, Rules& R)
 	{
 		All(X,R.Boldness,R.Speed,R.Damage,R.Income,R.Health,R.Through,R.Slips,R.Squares,R.Ram,R.Parcels,R.Invincible,R.Gifts);
-		unsigned Low = unsigned(R.Shop), High = unsigned(R.Shop >> 32); All(X,Low,High,R.Events); R.Shop = Low | static_cast<unsigned long long>(High) << 32;
+		unsigned Low = unsigned(R.Shop), High = unsigned(R.Shop >> 32); All(X,Low,High,R.Events,R.Races,R.Rings,R.Skittles,R.bHonks); R.Shop = Low | static_cast<unsigned long long>(High) << 32;
 	}
 
 	struct Walker
@@ -181,7 +187,13 @@ namespace Tide
 			Extras& E = G.More;
 			All(X,E.Shift,E.Health,E.Bosses,E.Pay,E.bNoPrizes,E.bNoCrates,E.bNoSea,E.bNoEvents,E.bNoSelling,E.bNoBag,E.bCursed,E.Bargains,E.Carried);
 			for (unsigned char& R : E.Ranks) { X.Is(R); if (R > CurseTop) { R = 0; X.bBad = true; } }
-			for (int& O : E.Offered) Pick(X,O,Curses,-1);
+			for (int& C : E.Offered) Pick(X,C,Curses,-1);
+			Oddity& O = G.Odd;
+			All(X,O.Angle,O.Owes,O.Pace,O.Tidy); for (float& W : O.Work) X.Is(W);
+			All(X,O.Broken,O.Ray,O.bLit,O.Seen,O.Again,O.bTrust);
+			if (O.Broken < 0 || O.Broken > 8 || std::abs(O.Angle) > 1000 || std::abs(O.Owes) > 1000) X.bBad = true;
+			Cheer& H = G.Hoop;
+			Is(X,H.Pos); All(X,H.Left,H.Wait,H.Row,H.Dice);
 			Ledger& B = G.Book;
 			All(X,B.Leaked,B.Most,B.Seas,B.Tallest,B.Rammed,B.Toppled,B.Crates,B.Merged,B.Richest,B.Bosses,B.Used,B.Clock);
 			Pick(X,G.State,int(Phase::Lost)+1);
@@ -237,7 +249,7 @@ namespace Tide
 			for (const Structure& T : G.Towers) if ((T.Star >= 0) != (T.Type == Kinds) || (T.Star >= 0 && T.Role < 0) || (T.Merge >= 0 && (T.Type < 0 || T.Mate.Type < 0 || T.Mate.Type >= Kinds)) || T.Type < 0) X.bBad = true;
 		}
 	};
-	static constexpr uint8_t Version = 1;
+	static constexpr uint8_t Version = 2;
 
 	std::vector<uint8_t> Snapshot::Take(const Match& G)
 	{

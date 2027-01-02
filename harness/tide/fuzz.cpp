@@ -9,8 +9,10 @@
 // Usage:
 //   /tmp/fuzz [games=2000] [base_seed=1] [--det-all]
 //   /tmp/fuzz one <seed>
+//   /tmp/fuzz drawn [games] [base_seed]      the same on islands that players draw: surprises, and codes with broken letters
 //   /tmp/fuzz regress
 #include "TideCareer.h"
+#include "TideMaker.h"
 #include "TideTalents.h"
 #include <algorithm>
 #include <atomic>
@@ -114,7 +116,7 @@ namespace
 		if (G.Full <= 0 || G.Life > G.Full) return Bad("lives out of bounds: " + std::to_string(G.Life) + "/" + std::to_string(G.Full));
 		if (G.Coins < -G.Credit()) return Bad("XP below allowed credit: coins=" + std::to_string(G.Coins) + " credit=" + std::to_string(G.Credit()));
 		if (G.Charge < 0 || G.Charge > G.SeaAt()) return Bad("Backwash charge out of range: " + std::to_string(G.Charge) + "/" + std::to_string(G.SeaAt()));
-		if (G.Saved < 0) return Bad("negative Saved wave reward: " + std::to_string(G.Saved));
+		if (G.Saved < 0 && !(G.More.bCursed && G.More.Rank(Curse::Rent) > 0)) return Bad("negative Saved wave reward: " + std::to_string(G.Saved));
 
 		// 2. Tower invariants
 		int HeroCount = 0;
@@ -184,7 +186,7 @@ namespace
 				return Bad("non-finite unit field on type " + std::to_string(U.Type));
 			if (U.Along < 0.f) return Bad("negative unit Along: " + std::to_string(U.Along));
 			if (U.Max <= 0.f) return Bad("non-positive unit Max HP");
-			if (U.Age > 240.f) return Bad("stuck unit (Age=" + std::to_string(U.Age) + " type=" + Visitors[U.Type].Name + " along=" + std::to_string(U.Along) + "/" + std::to_string(G.Roads[U.Way].Length) + ")");
+			if (U.Age > 240.f && !U.Titan) return Bad("stuck unit (Age=" + std::to_string(U.Age) + " type=" + Visitors[U.Type].Name + " along=" + std::to_string(U.Along) + "/" + std::to_string(G.Roads[U.Way].Length) + ")");
 		}
 
 		// 4. Things & Effects
@@ -234,7 +236,7 @@ namespace
 		}
 
 		// 6. Wave timeout (nobody stuck)
-		if (G.State == Phase::Running && G.WaveAge > 300.f)
+		if (G.State == Phase::Running && G.WaveAge > (G.Fair.Giant() ? 480.f : 300.f))
 			return Bad("wave stuck past 300s (pack=" + std::to_string(G.Pack.size()) + " sent=" + std::to_string(G.Sent) + "/" + std::to_string(G.Total()) + ")");
 
 		return { false, {} };
@@ -492,13 +494,13 @@ namespace
 		Phase EndState = Phase::Ready;
 	};
 
-	GameOutcome RunOneGame(unsigned Seed, bool CheckCratesEveryStep)
+	GameOutcome RunOneGame(unsigned Seed, bool CheckCratesEveryStep, bool Drawn = false)
 	{
 		std::mt19937 Rng(Seed);
-		const int Map = int((Seed - 1) % Maps);
-		const int Level = int(((Seed - 1) / Maps) % Levels);
+		const int Map = Drawn ? Homemade : int((Seed - 1) % Maps);
+		const int Level = Drawn ? Installed().Get(Dial::Hard) : int(((Seed - 1) / Maps) % Levels);
 		// Cover Play=0 ("Just play") half the time and all 12 twists the other half.
-		const int Play = (Rng() % 2 == 0) ? 0 : int(1 + (Rng() % (Twisted - 1)));
+		const int Play = Drawn ? Twisted : (Rng() % 2 == 0) ? 0 : int(1 + (Rng() % (Twisted - 1)));
 
 		Match G;
 		// Mix souvenirs & workshop upgrades deterministically per seed.
@@ -509,7 +511,10 @@ namespace
 			for (int B = 0; B < Benches; ++B) W = With(W, B, int(Rng() % 4));
 			G.Tune.Shop = W;
 		}
-		G.Begin(Map, Level, Play, Seed);
+		// Every fifth game is a boss of the week or a time trial.
+		const Contest Event = Seed % 10 == 3 ? GiantOn(int(Seed / 10 % 500), Seed % 20 == 3) : Seed % 10 == 8 ? TrialOn(int(Seed / 10 % 500)) : Contest();
+		if (Event.On()) { G.Begin(Event.Map, 1, 0, Event.Seed); G.Enter(Event); }
+		else G.Begin(Map, Level, Play, Seed);
 
 		// Usually hire a hero (testing all 9 heroes) and sometimes test starting without one briefly.
 		if (Rng() % 10 != 0) G.Hire(int(Rng() % Heroes), G.Door());
@@ -520,7 +525,16 @@ namespace
 		// Play through the entire game (all waves until Won or Lost, or +3 endless waves on 10% of seeds).
 		const bool GoEndless = (Rng() % 10 == 0);
 		int MaxWaves = G.Last() + (GoEndless ? 3 : 0);
-		if (GoEndless) G.Endless = true;
+		if (GoEndless && Rng() % 2 && !Event.On())
+		{
+			// Far behind the last wave, where nobody may pass or get stuck, with a handful of curses and a choice on the way.
+			G.Tune.Invincible = true; G.Coins = 60000;
+			G.Skip(G.Last()+1); G.Wave = G.Last(); G.State = Phase::Won; G.GoOn();
+			for (int K = int(Rng() % 7); K > 0; --K) G.Hex(Curse(Rng() % Curses), 1 + int(Rng() % CurseTop));
+			G.Wave += 5 * int(Rng() % 12);
+			MaxWaves = G.Wave + 6;
+		}
+		else if (GoEndless) G.Endless = true;
 
 		int SafetyWaves = 0;
 		while (!G.Finished() && G.Wave < MaxWaves && ++SafetyWaves <= MaxWaves + 5)
@@ -556,7 +570,7 @@ namespace
 			int LastWave = G.Wave;
 			size_t LastParcels = 0, LastTowers = G.Towers.size();
 			Point LastCheckedCar = { -1e9f, -1e9f };
-			while (G.State == Phase::Running && ++Chunks <= 1300)
+			while (G.State == Phase::Running && ++Chunks <= (G.Fair.Giant() ? 2100 : 1300)) // a giant goes round until he is beaten or the tank is empty
 			{
 				if (G.Wave != LastWave)
 				{
@@ -589,9 +603,12 @@ namespace
 				if (auto F = CheckInvariants(G, "mid-wave step", CheckC); F.Failed)
 					return { true, F.Why, 0, G.Wave, G.State };
 			}
-			// In a game whose waves come by themselves, the last endless wave is left while it still runs.
-			if (G.State == Phase::Running && Chunks > 1300)
-				return { true, "wave exceeded 1300 chunks without finishing", 0, G.Wave, G.State };
+			// Without breaks the last endless wave is left while it still runs.
+			if (G.State == Phase::Running && Chunks > (G.Fair.Giant() ? 2100 : 1300))
+			{
+				char Line[160]; std::snprintf(Line, sizeof(Line), "wave takes too long: last wave %d, %d still there, %d life left, the first one got to %.0f", G.Last(), int(G.Pack.size()), G.Life, G.Pack.empty() ? 0.f : G.Pack[0].Far);
+				return { true, std::string(Line), 0, G.Wave, G.State };
+			}
 		}
 
 		// After game ends, try illegal actions (must be rejected cleanly and keep invariants).
@@ -851,8 +868,39 @@ namespace
 	}
 }
 
+// Any island a code can describe. Half are surprises, half are a code with a few letters changed, if it still loads.
+static Draft AnyDrawn(unsigned Seed)
+{
+	std::mt19937 Rng(Seed * 2654435761u);
+	Draft D = Surprise(Seed);
+	// Every number somewhere in its range, which no sane person would do.
+	if (Rng() % 2) for (int K = 0; K < Dials; ++K) if (Rng() % 3 == 0) D.Knob[K] = int(Rng() % DialOf(Dial(K)).Values.size());
+	if (Rng() % 3 == 0) D.Towers = unsigned(Rng());
+	D.bNonstop = Rng() % 4 == 0; D.bPure = Rng() % 5 == 0; D.bBoxes = Rng() % 3 != 0; D.bApart = Rng() % 6 == 0;
+	Mend(D);
+	Draft Back;
+	return ReadCode(WriteCode(D), Back) == Reading::Good ? Back : Surprise(Seed);
+}
+// The island is one for the whole program, so these games come one after the other.
+static int RunDrawn(int Games, unsigned First)
+{
+	int Fails = 0, Won = 0;
+	for (int K = 0; K < Games; ++K)
+	{
+		const unsigned Seed = First + unsigned(K);
+		Install(AnyDrawn(Seed));
+		const GameOutcome A = RunOneGame(Seed, false, true);
+		Won += A.EndState == Phase::Won;
+		if (A.Failed) { if (++Fails < 25) std::fprintf(stderr, "FAIL drawn seed=%u wave %d: %s\n", Seed, A.WavesReached, A.Why.c_str()); continue; }
+		if (K % 4 == 0 && RunOneGame(Seed, false, true).FinalHash != A.FinalHash) { ++Fails; std::fprintf(stderr, "NONDETERMINISTIC drawn seed=%u\n", Seed); }
+	}
+	std::printf("Drawn islands: %d/%d games passed, %d of them won\n", Games - Fails, Games, Won);
+	return Fails ? 1 : 0;
+}
+
 int main(int Argc, char** Argv)
 {
+	if (Argc >= 2 && std::string(Argv[1]) == "drawn") return RunDrawn(Argc >= 3 ? std::atoi(Argv[2]) : 60, Argc >= 4 ? unsigned(std::strtoul(Argv[3], nullptr, 10)) : 1u);
 	if (Argc >= 2 && std::string(Argv[1]) == "one")
 	{
 		const unsigned Seed = Argc >= 3 ? unsigned(std::strtoul(Argv[2], nullptr, 10)) : 1u;

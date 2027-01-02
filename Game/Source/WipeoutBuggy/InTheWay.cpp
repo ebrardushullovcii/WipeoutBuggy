@@ -10,10 +10,12 @@
 #include "EngineUtils.h"
 #include "MapActors.h"
 #include "Materials/Material.h"
+#include "PhysicsEngine/BodySetup.h"
 #include "RoundGame.h"
 #include "TowerAct.h"
 #include "TowerActor.h"
 #include "TowerArt.h"
+#include "TreeFade.h"
 #include "UObject/UObjectIterator.h"
 
 namespace
@@ -139,12 +141,15 @@ void UInTheWay::Mark()
 			C->SetCollisionObjectType(ECC_WorldDynamic);
 			C->SetCollisionResponseToAllChannels(ECR_Ignore);
 			C->SetCollisionResponseToChannel(ECC_Camera, ECR_Block);
+			// Map pieces without a wall start with this set, and then no look ever finds them, whatever is switched on below.
+			C->bDisableCollision = false;
 			C->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 		}
 		else
 		{
 			C->ComponentTags.Remove(Fades); C->ComponentTags.Remove(Light);
 			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			C->bDisableCollision = true;
 		}
 	}
 }
@@ -152,6 +157,28 @@ void UInTheWay::Mark()
 void UInTheWay::Apply()
 {
 	for (TObjectIterator<UInTheWay> It; It; ++It) if (It->GetWorld() && It->GetWorld()->IsGameWorld()) It->Mark();
+}
+
+bool UInTheWay::CountFindable(const UWorld* World, int32& OutTotal, int32& OutFindable)
+{
+	OutTotal = OutFindable = 0;
+	const UInTheWay* Me = bPieces && World ? World->GetSubsystem<UInTheWay>() : nullptr;
+	if (!Me) return false;
+	for (const TWeakObjectPtr<UInstancedStaticMeshComponent>& Held : Me->Pieces)
+	{
+		UInstancedStaticMeshComponent* C = Held.Get();
+		if (!C || !C->GetStaticMesh()) continue;
+		++OutTotal;
+		if (C->bDisableCollision || C->GetCollisionEnabled() != ECollisionEnabled::QueryOnly) continue;
+#if !defined(WB_HARNESS)
+		const UBodySetup* Setup = C->GetBodySetup();
+		const FBodyInstance* Body = C->GetBodyInstance(NAME_None, true, 0);
+		if (!C->IsPhysicsStateCreated() || !Setup || Setup->bNeverNeedsCookedCollisionData || !Body || !Body->IsValidBodyInstance() || Body->GetResponseToChannel(ECC_Camera) != ECR_Block)
+			continue;
+#endif
+		++OutFindable;
+	}
+	return true;
 }
 
 void UInTheWay::LookPast(const UWorld* World, FCollisionQueryParams& Q)
@@ -180,6 +207,7 @@ void UInTheWay::Follow(float Dt)
 	const ABuggyPawn* Car = Round.IsValid() ? Round->Car() : nullptr;
 	const float Least = FMath::Clamp(Car && Car->View.bAiming ? FMath::Max(TowerSeen, SeenAiming) : TowerSeen, 0.05f, 1.f);
 	const bool bBuilds = Round.IsValid() && Round->IsBuilding();
+	if (bBuilds) FTreeFade::HoldSolid(GetWorld(), Dt);
 	for (int32 i = Small.Num() - 1; i >= 0; --i)
 	{
 		FSmall& S = Small[i];

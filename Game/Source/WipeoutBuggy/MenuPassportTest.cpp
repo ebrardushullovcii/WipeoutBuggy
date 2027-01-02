@@ -30,6 +30,6 @@ void AMenuTest::FillPassport()
 		{ TEXT("gnome"), 1.5f, [] { PassportGifts::Try[int32(EGift::Roof)] = "Gnome"; }, [] { return true; } },
 		{ TEXT("flamingo"), 1.5f, [] { PassportGifts::Try[int32(EGift::Roof)] = "Flamingo"; }, [] { return true; } } };
 	for (const FPassportGift& G : PassportGifts::All())
-		if (G.Kind == EGift::Show) Stops.Add({ G.Name.ToString(), 4.f, [this, Which = G.Name] { PassportGifts::Try[int32(EGift::Show)] = Which; if (AGiftShow* S = AGiftShow::Make(GetWorld())) S->Celebrate(); }, [this] { const AGiftShow* S = AGiftShow::Get(GetWorld()); return S && S->IsCelebrating(); } });
+		if (G.Kind == EGift::Show) Stops.Add({ G.Name.ToString(), 240.f, [this, Which = G.Name] { PassportGifts::Try[int32(EGift::Show)] = Which; if (AGiftShow* S = AGiftShow::Make(GetWorld())) S->Celebrate(); }, [this] { const AGiftShow* S = AGiftShow::Get(GetWorld()); return S && S->SecondsIn() > 3.f; }, true, true });
 	Stops.Add({ TEXT("end"), .2f, [] { RoundOfWeek::Later = 0; for (FName& N : PassportGifts::Try) N = NAME_None; }, [] { return true; }, false });
 }

@@ -4,8 +4,10 @@
 #include "Challenges.h"
 #include "Fingers.h"
 #include "PhoneHeat.h"
+#include "WorldOff.h"
 #include "Components/AudioComponent.h"
 #include "GameSettings.h"
+#include "FingerSettings.h"
 #include "Profile.h"
 #include "RaceClub.h"
 #include "Settle.h"
@@ -73,9 +75,11 @@ public:
 	/** Full pictures: the world behind them isn't drawn at all. */
 	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || Page == EMenu::Together || Page == EMenu::Races || Page == EMenu::Trophies || Page == EMenu::Passport || Page == EMenu::Today || (Page == EMenu::Defense && !ShowsIsland()) || IsPrep() || ((Page == EMenu::Settings || Page == EMenu::Book) && From != EMenu::Pause && From != EMenu::None); }
 	/** The phone's picture page during a round: the round stands still beside it, and every change has to show there at once. */
-	bool ShowsPicture() const { return Page == EMenu::Settings && Tabs == 3 && !CoversWorld() && FPhoneHeat::On() && Fingers::Used(); }
+	bool ShowsPicture() const { return Page == EMenu::Settings && Thumb.ShowsPicture(); }
 	/** True while the loading/settle cover or arrival transition is still up. */
 	bool IsSettling() const { return Settle.IsUp() || bArriving; }
+	/** True when the most recent completed round was a win. */
+	bool WonLast() const { return Last.bWon; }
 	EMenu Current() const { return Page; }
 	UWorld* World() const;
 
@@ -142,17 +146,23 @@ public:
 	void OpenToday();
 	/** This week's round, the same for everybody. */
 	void StartWeek();
+	/** The question about flashing lights was answered on this computer. */
+	static constexpr const TCHAR* FlashHint = TEXT("Flashes");
+	/** F1 and its own test: it comes even where a robot plays. */
+	static inline bool bFlashesAnyway = false;
 
 private:
 	friend class AMenuTest;
 	friend class ARaceTest;
 	friend struct FTogetherTest;
 	friend struct FFriendTest;
+	friend class FFingerSettingsTest;
 	friend struct FUpgradeBook;
 	friend struct FRaceClubPage;
 	friend struct FClubShots;
 	friend struct FTideBoard;
 	friend struct FTogether;
+	friend struct FTideMaker;
 	friend struct FMenuWay;
 	friend struct FBarefootSwitch;
 	friend struct FTodayGames;
@@ -180,11 +190,6 @@ private:
 	void PhoneTitle(Sign::FPainter& P);
 	void PhoneMap(Sign::FPainter& P);
 	void PhoneTowers(Sign::FPainter& P);
-	void PhoneSettings(Sign::FPainter& P);
-	/** The same for the picture: presets, the frames per second, and every single thing with all its steps side by side. From the pause it leaves room for the game beside it. */
-	void PhonePicturePage(Sign::FPainter& P);
-	/** Every setting as it was when the page was opened. */
-	TMap<FName, int32> SettingsWere;
 	void PhoneRide(Sign::FPainter& P);
 	FString StarsSay();
 	/** How many there are on the pages. For tests. */
@@ -195,6 +200,10 @@ private:
 	void PhoneGarage(Sign::FPainter& P);
 	/** The end of a round: what happened on the left, and on the right big buttons for what comes next. */
 	void PhoneResult(Sign::FPainter& P);
+	/** Tells FWorldOff whether the current menu or chest overlay covers the 3D world. */
+	void CoverWorld();
+	/** True while something on the open menu page is animating or a finger is touching it. */
+	bool Moves() const;
 	/** A list goes on past the edge: a button with an arrow that says so, and moves it. Way: 0 right, 1 down, 2 left, 3 up. Strip: from where and how wide it has a dark strip for itself, so it never lies on something to tap. */
 	void PhoneMore(Sign::FPainter& P, FName Id, FVector2f At, FVector2f Size, int32 Way, float& Scroll, float By, FVector2f Strip = FVector2f::ZeroVector);
 	FDelegateHandle Deactivates, Leaves;
@@ -206,8 +215,8 @@ private:
 	FMargin Around = FMargin(0.f);
 	bool bFinger = false, bFingerMoved = false;
 	/** What had the ring before the finger came down. Scrolling gives it back. */
-	FName FingerFocus, FingerSlider;
-	/** The same for the settings, upwards. */
+	FName FingerFocus;
+	/** How far the book of upgrades is pushed upwards. */
 	float RowScroll = 0.f;
 
 	// ---- pieces
@@ -244,6 +253,8 @@ private:
 	void Play();
 	void DriveOff();
 	void OfferTutorial();
+	/** Once on every computer, before anything else on the title: the game flashes, and there is a calmer way to play it. */
+	void WarnOfFlashes();
 	const TCHAR* TitleVehicle() const;
 	void DriverBadge(Sign::FPainter& P);
 	bool IsNew() const;
@@ -471,6 +482,9 @@ private:
 	// settings
 	int32 Tabs = 0;
 	FName SettingsBy = "Settings";
+	/** The same pages for fingers, which a race shows as well. */
+	FFingerSettings Thumb{ Spots, Tabs };
+	bool HasThumb() const { return Page == EMenu::Settings && Fingers::Used(); }
 	bool bDragging = false, bListening = false;
 	int32 ListenDevice = 0;
 	EButtonGroup ButtonGroup = EButtonGroup::Drive;
@@ -480,7 +494,6 @@ private:
 	FVector2f MouseAt = FVector2f::ZeroVector;
 	struct FSlider { const FSettingRow* Row; FVector2f At, Size; };
 	TArray<FSlider> Sliders;
-	float SliderBottom = 1e9f;
 	struct FArrow { const FSettingRow* Row; int32 Way; FVector2f At, Size; };
 	TArray<FArrow> Arrows;
 

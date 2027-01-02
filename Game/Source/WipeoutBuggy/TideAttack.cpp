@@ -80,8 +80,9 @@ namespace Tide
 		const bool bSight = T.Sight || W.Type == Light;
 		const float Sky = W.Type == Fan && W.B >= 3 ? Reach*1.8f : Reach;
 		const float Reach2 = Reach * Reach, Sky2 = Sky * Sky;
+		const bool bMaze = CustomOf(Map).What == Quirk::Maze;
 		for (Unit& U : Pack)
-			if (Can(T,W,U) && (!U.Unseen() || bSight) && DistSq(T.Pos,U.Pos) <= (U.Aloft() ? Sky2 : Reach2)) Found.push_back(&U);
+			if (Can(T,W,U) && (!U.Unseen() || bSight) && DistSq(T.Pos,U.Pos) <= (U.Aloft() ? Sky2 : Reach2) && !(bMaze && !U.Aloft() && Hidden(T.Pos,U.Pos))) Found.push_back(&U);
 		if (Found.size() <= 1) return Found;
 		const auto Left = [this](const Unit* U) { return Roads[U->Way].Length - U->Along; };
 		const auto Before = [&](const Unit* L, const Unit* R)
@@ -116,7 +117,7 @@ namespace Tide
 			for (float S = 30; S < RoadRef.Length-40; S += 27, ++Idx)
 			{
 				const Point P = bCached && Idx < RoadRef.Spots.size() ? RoadRef.Spots[Idx] : RoadRef.At(S);
-				if (DistSq(P,T.Pos) > ReachSq || Distance(P,T.Pos) > Reach) continue;
+				if (DistSq(P,T.Pos) > ReachSq || Distance(P,T.Pos) > Reach || Hidden(T.Pos,P)) continue;
 				bool bFree = true;
 				for (const Thing& X : Things) if (X.Pace == 0 && DistSq(X.Pos,P) < FreeSq && Distance(X.Pos,P) < 25) { bFree = false; break; }
 				if (bFree && Roll() * float(++Seen) < 1) { Way = R; Along = S; }
@@ -165,6 +166,7 @@ namespace Tide
 		const float Meant = Power;
 		if (U.Type == Gouda && U.Ring > 0) { if (!Quiet) --U.Ring; Power *= .12f; }
 		if (U.Floats) Power *= Tune.Through;
+		if (U.Titan) Power = Thick(U,What,Power);
 		if (U.Type == Balloon) Power = std::min(Power, U.Max/(U.Low > 0 ? 3 : 6)); // two at a time once he is down
 		const float Took = std::min(U.Health, Power);
 		U.Health -= Power;
@@ -245,7 +247,7 @@ namespace Tide
 	// What towers give their neighbours. Two of the same kind don't add up, different kinds do.
 	void Match::Support()
 	{
-		for (auto& T : Towers) { T.Fast = Won(Prize::Overtime) ? 1.1f : 1; T.Cheap = Won(Prize::Sale) ? .9f : 1; T.bTip = false; T.Strong = (Owns(Gift::FlipFlop) ? 1.03f : 1) * (Won(Prize::Heavy) ? 1.12f : 1); T.Far = (Owns(Gift::Tire) ? 1.025f : 1) * (Won(Prize::Arms) ? 1.1f : 1); T.Sight = T.High = T.Steady = false; if (T.On(ForFar)) T.Far *= 1 + Bonus[ForFar]*Tune.Squares; }
+		for (auto& T : Towers) { T.Fast = Won(Prize::Overtime) ? 1.1f : 1; T.Cheap = Won(Prize::Sale) ? .9f : 1; T.bTip = false; T.Strong = (Owns(Gift::FlipFlop) ? 1.03f : 1) * (Won(Prize::Heavy) ? 1.12f : 1); T.Far = (Owns(Gift::Tire) ? 1.025f : 1) * (Won(Prize::Arms) ? 1.1f : 1); T.Sight = T.High = T.Steady = false; if (T.On(ForFar)) T.Far *= 1 + Bonus[ForFar]*Tune.Squares; T.Far *= View(T.Pos); if (Halved(T.Type)) T.Cheap *= .5f; }
 		for (auto& T : Towers) if (T.Star < 0)
 		{
 			// What the workshop did for this kind, and for its partner after merging.
@@ -930,13 +932,25 @@ namespace Tide
 	void Match::Clap() { if (Won(Prize::Applause)) for (auto& F : Towers) F.Hurry = std::max(F.Hurry,7.f); }
 	bool Match::Use(int Index, int Slot)
 	{
-		if (State != Phase::Running || !Ability(Index,Slot) || (Slot ? Towers[Index].Again : Towers[Index].Ready) > 0 || Towers[Index].Asleep > 0) return false;
+		if (State != Phase::Running || More.bFixed || !Ability(Index,Slot) || (Slot ? Towers[Index].Again : Towers[Index].Ready) > 0 || Towers[Index].Asleep > 0) return false;
 		Structure& T = Towers[Index];
 		if (T.Star >= 0)
 		{
 			const bool bDid = Encore(T,Slot);
 			if (bDid) Clap();
 			return bDid;
+		}
+		// Whatever needs somebody to hit waits until somebody is there, and doesn't cost the whole wait for nothing.
+		if (Near(T.Pos,Anywhere).empty())
+		{
+			bool bHelps = false;
+			for (const Arm* W : Arms(T))
+			{
+				int Way = -1;
+				for (int P = 0; P < 2; ++P) for (int I = 0; I < (P ? W->B : W->A); ++I) if (Rungs[W->Type][P][I].Cool > 0) Way = W->Type*2 + P;
+				for (const int Of : { Cannon*2, Fan*2+1, Light*2+1, Volume*2, Urchin*2, Signpost*2+1 }) bHelps |= Way == Of;
+			}
+			if (!bHelps) return false;
 		}
 		float Cool = 0;
 		const float WasGrip = Grip; Grip = 3;
@@ -950,7 +964,7 @@ namespace Tide
 			Cool = std::max(Cool, Rungs[W.Type][Way][Rank].Cool);
 			const auto All = Near(T.Pos,Anywhere), In = Near(T.Pos,Reach);
 			Unit* Top = nullptr;
-			for (Unit* U : All) if (!Top || (U->Boss() != Top->Boss() ? U->Boss() : U->Health > Top->Health)) Top = U;
+			for (Unit* U : All) if (W.Type == Shirt && U->Is(Stays)) continue; else if (!Top || (U->Boss() != Top->Boss() ? U->Boss() : U->Health > Top->Health)) Top = U;
 			EffectAt(Cue::Horn,T.Pos,T.Pos,W.Type,.8f,Reach);
 			const auto Sweep = [&](Item What, float Size, float Hit, float Pace, int Most)
 			{
@@ -1000,7 +1014,7 @@ namespace Tide
 				const float At = Top->Along; const int Lane = Top->Way;
 				Hurt(&T,*Top,Blow,150*M);
 				for (Unit& U : Pack) if (&U != Top && U.Way == Lane && U.Along < At && !U.Away()) Hurt(&T,U,Blow,55*M);
-				Top->Along *= Top->Boss() ? .6f : 0.f;
+				if (!Top->Is(Stays)) Top->Along *= Top->Boss() ? .6f : 0.f;
 			} break;
 			case Light*2+1: for (auto& F : Towers) if (Distance(F.Pos,T.Pos) <= Reach) { F.Hurry = std::max(F.Hurry,6.f); F.Wait = F.Mate.Wait = 0; } break;
 			case Guard*2:
@@ -1045,7 +1059,7 @@ namespace Tide
 					bGift |= W->A >= 6;
 				}
 			}
-			if (T.Star >= 0) { Teach(T,40+5*Deep()); if (T.Role == 2) Paid += int(float(3+T.Level/2)*Pay()); if (bAnyTalent) TalentEvening(T); }
+			if (T.Star >= 0) { Teach(T,int(float(40+5*Deep())*More.Wits)); if (T.Role == 2) Paid += int(float(1+T.Level/4)*Pay()); if (bAnyTalent) TalentEvening(T); }
 			if (bQuiet)
 			{
 				T.Special = T.Asleep = T.Hurry = T.Loud = 0; T.bPacked = false; T.Caught = 0;

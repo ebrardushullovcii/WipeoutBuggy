@@ -132,6 +132,7 @@ void ARoundGame::BeginPlay()
 	for (TActorIterator<ATankActor> It(GetWorld()); It; ++It) WaterTank = *It;
 	Sounds = NewObject<USoundBoard>(this);
 	{ const FLoadBook::FStep Its(TEXT("sounds")); Sounds->Setup(this); }
+	FGameData::bTripArms = false; // what only Road Trip has stays there, even after a trip that never ended properly
 	FGameData::Reload();
 	Roads.Load(ADriveMap::NameOf(GetWorld()));
 	// Squares can be turned: each has a marker in the level with its name on it.
@@ -373,7 +374,7 @@ int32 ARoundGame::MainRoad(int32 OfWave) const
 	const bool bSoon = OfWave <= WaveNow + 1;
 	const int32* Before = MainRoads.Find(OfWave - 1);
 	const int32 Last = Before ? *Before : OfWave > From && !bSoon ? MainRoad(OfWave - 1) : INDEX_NONE;
-	FRandomStream Luck(RoundSeed + 77 + OfWave * 131);
+	FRandomStream Luck(int32(uint32(RoundSeed) + 77u + uint32(OfWave) * 131u));
 	int32 Is = Last == INDEX_NONE || Last >= Open ? Luck.RandRange(0, Open - 1) : (Last + Luck.RandRange(1, Open - 1)) % Open;
 	if (bSoon) MainRoads.Add(OfWave, Is);
 	return Is;
@@ -647,7 +648,7 @@ void ARoundGame::Tick(float Dt)
 		// Clamp to MaxPhysicsDeltaTime (0.05 s) so fight simulation stays in lockstep with car physics on hitches/pauses,
 		// and cut frames above 34 ms into <= 1/60 s substeps so waves, towers and weapons never take giant leaps.
 		const int32 Steps = SafeDt > 0.034f ? FMath::CeilToInt(SafeDt / (1.f / 60.f)) : 1;
-		const float SafeReal = FMath::Min(float(FApp::GetDeltaTime()), 0.05f);
+		const float SafeReal = FPhonePace::IsPacing() ? FMath::Min(FPhonePace::StepRealDt(), 0.05f) : FMath::Min(float(FApp::GetDeltaTime()), 0.05f);
 		for (int32 i = 0; i < Steps && !bLooting; ++i) Fight(SafeDt / Steps, SafeReal / Steps);
 	}
 	if (bPrepare && Beat.IsGliding() && Beat.StepCount() == BeforeFight
@@ -691,7 +692,9 @@ void ARoundGame::Tick(float Dt)
 		}
 	}
 	else if (LastPausedCamRound.Get() == this) LastPausedCamRound.Reset();
-	if (!bQuietPause || bBuilding != bLastPausedBuilding || Serial != LastPausedSerial || bBuildCamMoved)
+	const UTunePanel* TunePanel = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
+	const bool bTuneOpen = TunePanel && TunePanel->IsOpen();
+	if (!bQuietPause || bTuneOpen || bBuilding != bLastPausedBuilding || Serial != LastPausedSerial || bBuildCamMoved)
 	{
 		PausedDrawFrames = 0;
 		bLastPausedBuilding = bBuilding;
@@ -1226,8 +1229,9 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 		// The gulls fetch a star at the victim's position themselves. Keep that handoff
 		// and the rider's automatic pickup intact. Only a stranded loose star may move.
 		const bool bBird = From.IsCar() && (From.Weapon == "SeagullSwarm" || From.Weapon == "CrabBombers");
-		const FVector Star = bBird && !bFollow && FVector::DistSquared(Down, S.Pos) > 1.
-			? FXpDrop::BirdLanding(Surfers->Grid, Down, (CarInfo.PickupRadius + Weapons->Power().PickupRadius) * 100.f) : Down;
+		const float StarReach = (CarInfo.PickupRadius + Weapons->Power().PickupRadius) * 100.f;
+		const FVector Star = bBird && !bFollow && FVector::DistSquared(Down, S.Pos) > 1. ? FXpDrop::BirdLanding(Surfers->Grid, Down, StarReach)
+			: !bBird && !bFollow ? Chests->StarLanding(Down, StarReach) : Down;
 		Drops.Add({ Star, S.Info->DropXp * StarXp() * FMath::Max(Chance, 1.f), 0.f, bFollow ? 0.f : -1.f, Star });
 	}
 	// A mark guarantees a drop, whoever landed the last hit. A leader or boss never pays twice.
@@ -1248,7 +1252,7 @@ void ARoundGame::ShowBeaten(FSurfer& S, int32 Boxes)
 {
 	Effects->Splash(S.Pos + FVector(0, 0, 60), 0.45f, EFxLook::Water, S.Vel);
 	static const TMap<FName, FName> Ends = { { "SmallSurfer", "SmallDown" }, { "TowerBreaker", "BreakerDown" }, { "CarHunter", "GooseDown" }, { "KiteSurfer", "KiteDown" }, { "CrowdCarrier", "CarrierBurst" }, { "SurfVan", "VanDown" }, { "BoardGiant", "TinyDown" }, { "KiteCaptain", "CaptainDown" }, { "SharkRider", "SharkDown" }, { "SurferKing", "KingDown" },
-		{ "LordThermidor", "ThermidorBeaten" }, { "BigBrenda", "BrendaBeaten" }, { "ExcessBaggage", "BaggageBeaten" }, { "CuckooKlaus", "KlausBeaten" }, { "PlanetGouda", "GoudaBeaten" } };
+		{ "LordThermidor", "ThermidorBeaten" }, { "BigBrenda", "BrendaBeaten" }, { "ExcessBaggage", "BaggageBeaten" }, { "CuckooKlaus", "KlausBeaten" }, { "PlanetGouda", "GoudaBeaten" }, { "RiggedRita", "RitaBeaten" }, { "RedLightFred", "FredBeaten" }, { "Lefty", "LeftyBeaten" } };
 	const FName* End = Ends.Find(S.Info->Name);
 	const bool bToldLater = S.Info->Name == "SurferKing" && USoundBoard::bOwnEnd; // the dam's long ending has the king's own sound
 	if (S.Info->Name == "SurferLeader")

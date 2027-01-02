@@ -8,7 +8,7 @@ struct FTripDare;
 /** The trip of the day, the long one of the week and surprise trips: made of a number, so they are the same for everybody. TripDaily.cpp and data/trip_days.csv. */
 namespace TripDaily
 {
-	// ---- F1, page "Road Trip days"
+	// ---- F1, page "Survival days"
 	/** Plays another day than today. */
 	inline int32 DaysLater = 0;
 

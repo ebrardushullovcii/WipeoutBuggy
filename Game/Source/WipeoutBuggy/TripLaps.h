@@ -28,7 +28,9 @@ namespace TripLaps
 
 	inline bool bEnabled = true;
 	/** Minutes per lap (default 5). */
-	inline float LapMinutes = 5.f;
+	inline float LapMinutes = 4.f;
+	/** How much later a minute after the win makes the crowd. Before the win it's .57. */
+	inline float LateHeat = .4f;
 	/** Extra lap danger scaling (default 1). */
 	inline float LapBite = 1.f;
 	/** Show the lap counter and records board on screen. */
@@ -57,6 +59,8 @@ namespace TripLaps
 	void Deal(ARoadTrip& Trip, TArray<FTripCard>& Deck);
 	/** Applies the chosen lap-only prize. */
 	void Take(ARoadTrip& Trip, const FTripCard& Card);
+	/** One of the prizes that are owed was taken. */
+	void Paid();
 	/** Heading for the lap prize card screen. */
 	FString Heading();
 	/** Draws the new lap twist and own-records board on the lap prize screen. */

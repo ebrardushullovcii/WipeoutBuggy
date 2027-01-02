@@ -1,4 +1,5 @@
 #include "RaceScreens.h"
+#include "PhoneScreen.h"
 #include "Misc/CoreDelegates.h"
 #include "FrameCost.h"
 #include "SpeedSwitches.h"
@@ -14,6 +15,7 @@
 #include "Fingers.h"
 #include "TouchControls.h"
 #include "MenuScreens.h"
+#include "PhoneHeat.h"
 #include "RaceController.h"
 #include "RaceDirector.h"
 #include "RaceFlight.h"
@@ -21,6 +23,9 @@
 #include "RaceSound.h"
 #include "RaceTrack.h"
 #include "ShaderPrep.h"
+#include "PhoneHeat.h"
+#include "WorldOff.h"
+#include "Engine/World.h"
 
 using namespace Sign;
 
@@ -60,6 +65,12 @@ void SRaceScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 	W = Geo.GetLocalSize().X; H = Geo.GetLocalSize().Y;
 	if (Me) ShownBoost = FMath::FInterpTo(ShownBoost, Me->State().Boost, Dt, 12.f);
 	if (Me && Race->GetTrack()) Watch();
+	if (Owner.IsValid() && FWorldOff::Enabled())
+	{
+		FWorldOff::Update(Owner->GetWorld());
+		const bool bDone = Race && Race->GetPhase() == ERacePhase::Done && Race->GetDoneAge() > ResultTakesKeys;
+		if (!FWorldOff::Is() || (bDone && Race->GetDoneAge() < 4.f) || Settings.IsOpen()) FWorldOff::Busy(.3);
+	}
 }
 
 void SRaceScreens::Watch()
@@ -135,18 +146,24 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 		FShaderPrep::Paint(P, { W * .5f, H * .5f + 80 });
 	}
 	if (FGameSettings::Live.bFrames && !IsModal())
-		P.Text(FString::FromInt(FMath::RoundToInt(1.f / FMath::Max(FrameTime, .001f))), { W * .5f, H - 34 }, EFont::Black, 22, Cream, EAlign::Center, 3.f);
+		P.Text(FPhoneScreen::Counter(FrameTime), { W * .5f, H - 34 }, EFont::Black, 22, Cream, EAlign::Center, 3.f);
 	const bool bResult = Race->GetPhase() == ERacePhase::Done && Race->GetDoneAge() > 1.2f, bStopped = Owner.IsValid() && Owner->IsStopped();
 	Sheet = FPhoneSheet();
 	if (Fingers::Used() && (Settings.IsOpen() || bStopped || bResult))
 	{
 		int32 VX = 0, VY = 0; if (Owner.IsValid()) Owner->GetViewportSize(VX, VY);
-		Sheet = FPhoneSheet({ W, H }, VY / 1080.f, Settings.IsOpen() ? 860.f : bStopped || ClubSheet ? 820.f : 1000.f, Settings.IsOpen() ? 1660.f : 1400.f);
+		if (Settings.IsOpen())
+		{
+			Settings.PaintPhone(P, { W, H }, VY / 1080.f, Sheet, Dt);
+			Spots.End();
+			return P.Layer + 1;
+		}
+		Sheet = FPhoneSheet({ W, H }, VY / 1080.f, bStopped || ClubSheet ? 820.f : 1000.f, 1400.f);
 		SRaceScreens* Self = const_cast<SRaceScreens*>(this);
 		const FVector2f Full(W, H);
 		FPainter Q = Sheet.Painter(P);
 		Self->W = Sheet.Size.X; Self->H = Sheet.Size.Y;
-		if (Settings.IsOpen()) Settings.Paint(Q, W, H, Dt); else if (bStopped) Pause(Q); else if (FRaceNet::Now()) ResultTogether(Q); else Result(Q);
+		if (bStopped) Pause(Q); else if (FRaceNet::Now()) ResultTogether(Q); else Result(Q);
 		Self->W = Full.X; Self->H = Full.Y;
 		FPhoneSheet::Done();
 		Spots.End();
@@ -615,7 +632,9 @@ void SRaceScreens::Edges(const FPainter& P) const
 			const float Half = FMath::Max(96.f * By, E.Tag.IsEmpty() ? 0.f : Measure(E.Tag, Font(EFont::Black, TagPx)).X * By * .5f) + 8.f, Tall = 120.f * By;
 			X = FMath::Clamp(X, Safe.Left * Unit + Half, W - Safe.Right * Unit - Half);
 			Y = FMath::Min(Y, H - Safe.Bottom * Unit - Tall);
-			for (const FBox2f& Box : STouchControls::Covered())
+			TArray<FBox2f> Thumbs = STouchControls::Covered();
+			Thumbs.Append(STouchControls::CoveredByHint());
+			for (const FBox2f& Box : Thumbs)
 			{
 				const FBox2f There(Box.Min * Unit, Box.Max * Unit);
 				if (Y + Tall < There.Min.Y || Y - Tall > There.Max.Y || X + Half < There.Min.X || X - Half > There.Max.X) continue;
@@ -693,18 +712,21 @@ void SRaceScreens::Pause(const FPainter& P) const
 		P.Text(bOnline ? FString(TEXT("A Tank Chaser drives your car home.")) : Again == 99 || Race->GetPhase() == ERacePhase::Count ? FString(TEXT("This race won't count.")) : bLeave ? FString(TEXT("The cup waits for you at the club.")) : Again < 0 ? FString(TEXT("No second tries left in this cup.")) : FString::Printf(TEXT("That's one of your %d second tries in this cup."), Again), At + FVector2f(380, 108), EFont::Bold, 31, Cream, EAlign::Center);
 		Buttons = { { "Resume", TEXT("Cancel"), EPlate::Mustard, [Self] { Self->PausePage(EAsk::Nothing); } }, bLeave ? FButton{ "Leave", TEXT("Back to the club"), EPlate::Red, [C] { C->Leave(); } } : FButton{ "Leave", TEXT("Race again"), EPlate::Red, [C] { C->Again(); } } };
 	}
-	else Buttons = { { "Resume", TEXT("Keep racing"), EPlate::Mustard, [C] { C->Stop(false); } }, { "Settings", TEXT("Settings"), EPlate::Navy, [Self, C] { Self->Settings.Open(C); } }, { "Again", TEXT("Race again"), EPlate::Teal, [Self] { Self->PausePage(EAsk::Again); } }, { "Leave", TEXT("Leave race"), EPlate::Navy, [Self] { Self->PausePage(EAsk::Leave); } } };
+	else Buttons = { { "Resume", TEXT("Keep racing"), EPlate::Mustard, [C] { C->Stop(false); } }, { "Settings", TEXT("Settings"), EPlate::Navy, [Self, C] { Self->Settings.Open(C); } }, { "Picture", TEXT("Picture"), EPlate::Navy, [Self, C] { Self->Settings.Open(C, FFingerSettings::PicturePage); } }, { "Again", TEXT("Race again"), EPlate::Teal, [Self] { Self->PausePage(EAsk::Again); } }, { "Leave", TEXT("Leave race"), EPlate::Navy, [Self] { Self->PausePage(EAsk::Leave); } } };
 	if (bOnline) Buttons.RemoveAll([](const FButton& B) { return B.Id == "Again"; });
 	const bool bTouch = Fingers::Used();
 	float Y = bAsk ? 538.f : bTouch ? 230.f : 280.f;
 	for (const FButton& B : Buttons)
 	{
-		const FVector2f At(W * .5f - 260, Y), Size(520, bTouch ? 112 : 100);
+		// On a phone the picture has a button of its own, beside the settings, like in a round.
+		const bool bPicture = bTouch && FPhoneHeat::On() && !bAsk, bHalf = bPicture && (B.Id == "Settings" || B.Id == "Picture");
+		if (B.Id == "Picture" && !bPicture) continue;
+		const FVector2f At(W * .5f - 260 + (bHalf && B.Id == "Picture" ? 266 : 0), Y), Size(bHalf ? 254 : 520, bTouch ? 112 : 100);
 		if (Spots.Is(B.Id)) P.FocusRing(At, Size);
 		P.Plate(B.Kind, At, Size);
-		P.Text(B.Text, At + FVector2f(260, 27), EFont::Sign, 38, B.Kind == EPlate::Mustard ? Ink : Cream, EAlign::Center);
+		P.Text(B.Text, At + FVector2f(Size.X * .5f, 27), EFont::Sign, 38, B.Kind == EPlate::Mustard ? Ink : Cream, EAlign::Center);
 		Spots.Add({ B.Id, At, Size, B.Act });
-		Y += 128;
+		if (!bHalf || B.Id == "Picture") Y += 128;
 	}
 	if (!bAsk && !bTouch) Controls(P, { W * .5f + 310, 240 }, .9f);
 	if (!bAsk && bTouch)
@@ -825,7 +847,7 @@ void SRaceScreens::Result(const FPainter& P) const
 		S.Image(Face(*Race, X), C - FVector2f(44, 44), { 88, 88 });
 		S.Circle(C + FVector2f(-42, -32), 20, Mustard, 3, Ink);
 		S.Text(FString::FromInt(Heads[k] + 1), C + FVector2f(-42, -53), EFont::Sign, 26, Ink, EAlign::Center);
-		S.Text(X.Row.Title, C + FVector2f(0, 58), EFont::ExtraBold, 24, Cream, EAlign::Center);
+		S.Text(X.Row.Title, C + FVector2f(0, 58), EFont::ExtraBold, Fingers::Used() ? 27 : 24, Cream, EAlign::Center);
 	}
 	L += 150;
 	for (const FRaceResultLine& R : Race->GetResultLines())
@@ -897,19 +919,28 @@ bool SRaceScreens::Press(const FKey& K)
 	return false;
 }
 
+FVector2f SRaceScreens::PixelsOf(FName Id) const
+{
+	int32 X = 0, Y = 0; if (Owner.IsValid()) Owner->GetViewportSize(X, Y);
+	const FVector2f Middle = Settings.IsOpen() ? Settings.MiddleOf(Id) : Spots.MiddleOf(Id);
+	return Middle.X < 0.f ? Middle : (Middle * Sheet.Fit + Sheet.At) * (Y / 1080.f);
+}
+
 void SRaceScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 {
 	if (!Owner.IsValid()) return;
+	FWorldOff::Busy(1.5);
+	FPhoneHeat::Busy(1.5);
 	if (Type == ETouchType::Began) { FingerFrom = Pixels; bFingerMoved = false; }
 	int32 X = 0, Y = 0; Owner->GetViewportSize(X, Y);
 	bFingerMoved |= FVector2f::Distance(Pixels, FingerFrom) > Y * .02f;
-	MouseMoved(Pixels * (1080.f / FMath::Max(Y, 1)));
+	const FVector2f At = Sheet.Point(Pixels * (1080.f / FMath::Max(Y, 1)));
+	if (!Settings.IsOpen()) MouseMoved(Pixels * (1080.f / FMath::Max(Y, 1)));
 	if (Settings.IsOpen())
 	{
-		// Nothing scrolls there, so a press counts at once and sliders follow the finger.
-		if (Type == ETouchType::Began) SettingsInput(EKeys::LeftMouseButton, IE_Pressed); else if (Type == ETouchType::Ended) SettingsInput(EKeys::LeftMouseButton, IE_Released);
+		Settings.Finger(Type, At, 1.f / FMath::Max(Sheet.Fit, .01f));
 		bFingerMoved = true; // the page behind it must not hear the rest of this finger
 		return;
 	}
-	if (Type == ETouchType::Ended && !bFingerMoved) { if (Spots.Hover(MouseAt)) Fingers::Tick(); if (!SettingsInput(EKeys::LeftMouseButton, IE_Pressed)) Click(); SettingsInput(EKeys::LeftMouseButton, IE_Released); }
+	if (Type == ETouchType::Ended && !bFingerMoved) { if (Spots.Hover(MouseAt)) { Fingers::Tick(); Spots.Act(); } }
 }

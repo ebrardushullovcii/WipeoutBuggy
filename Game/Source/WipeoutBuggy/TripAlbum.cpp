@@ -1,6 +1,7 @@
 // The album: everything there is to find on trips, and what is still missing. It reads what trips have counted, so nothing has to be written down twice.
 // Also the cards that stay at home.
 #include "TripAlbum.h"
+#include "TripPacking.h"
 #include "Challenges.h"
 #include "GameData.h"
 #include "LootScreen.h"
@@ -12,6 +13,7 @@
 #include "TripLaps.h"
 #include "TripSettings.h"
 #include "TripTables.h"
+#include "TripTrims.h"
 
 namespace
 {
@@ -21,7 +23,7 @@ namespace
 	/** The weapons and effects a trip can offer, without those that need towers. */
 	void EachOf(const TCHAR* Table, bool bSupers, TFunctionRef<void(FName, const FDataRow&)> Do)
 	{
-		for (const FDataRow& R : FGameData::Get().Table(Table).Rows)
+		for (const FDataRow& R : FGameData::Get().TripTable(Table).Rows)
 		{
 			const FName Name(*R.Cells[0]);
 			if ((!R.Columns->Contains("Ready") || R.Flag("Ready")) && !TripCards::NeedsTowers(Name) && (R.Columns->Contains("Kind") && R.Text("Kind") == TEXT("Super")) == bSupers) Do(Name, R);
@@ -131,7 +133,18 @@ namespace
 	{
 		virtual TArray<FString> Filters() const override { return { TEXT("All"), TEXT("Weapons"), TEXT("Effects"), TEXT("Stunts"), TEXT("Souvenirs"), TEXT("Rules") }; }
 		virtual int32 Columns() const override { return 7; }
-		virtual FString Verb(const FTripTile& T) const override { return T.bOpen ? TEXT("Leave at home") : TEXT("Take along again"); }
+		virtual FString Verb(const FTripTile& T) const override { return !T.bOpen ? TEXT("Take along again") : T.bPicked || !CanPin(T.Name) ? TEXT("Leave at home") : TEXT("Always take along"); }
+
+		/** Only where a trip doesn't take all of a kind, and while there is a pin left. */
+		static bool CanPin(FName Card)
+		{
+			const TArray<FMine> Cards = Mine();
+			const FMine* It = Cards.FindByPredicate([Card](const FMine& M) { return M.Name == Card; });
+			if (!It || TripPacking::Pinned(It->Kind) >= TripPacking::Pins) return false;
+			const int32 Most = TripPacking::Most(It->Kind);
+			int32 N = 0; for (const FMine& M : Cards) N += M.Kind == It->Kind && !FTripBook::Get().StaysHome(M.Name);
+			return Most > 0 && N > Most;
+		}
 
 		virtual TArray<FTripTile> Tiles(int32 Filter) const override
 		{
@@ -142,9 +155,9 @@ namespace
 				if (Filter > 0 && Filter < UE_ARRAY_COUNT(Kinds) && M.Kind != Kinds[Filter]) continue;
 				FTripTile T;
 				T.Name = M.Name; T.Title = M.Title; T.Icon = FLootScreen::Icon(M.Name);
-				T.bOpen = !FTripBook::Get().StaysHome(M.Name); T.bPicked = false;
-				T.Note = T.bOpen ? FString() : FString(TEXT("At home"));
-				T.What = T.bOpen ? M.What : M.What + TEXT(". It stays at home and never turns up");
+				T.bOpen = !FTripBook::Get().StaysHome(M.Name); T.bPicked = T.bOpen && TripPacking::IsPinned(M.Name);
+				T.Note = !T.bOpen ? FString(TEXT("At home")) : T.bPicked ? FString(TEXT("Always")) : FString();
+				T.What = !T.bOpen ? M.What + TEXT(". It stays at home and never turns up") : T.bPicked ? M.What + TEXT(". It always comes along") : M.What;
 				T.bNew = FTripBook::Get().IsNew("Card", M.Name);
 				Out.Add(T);
 			}
@@ -153,14 +166,22 @@ namespace
 
 		virtual bool Take(ARoadTrip& Trip, const FTripTile& T) override
 		{
-			return FTripBook::Get().LeaveHome(T.Name, T.bOpen);
+			// Enter goes around: comes along when there is room, always comes along, stays at home.
+			const TArray<FMine> Cards = Mine();
+			const FMine* It = Cards.FindByPredicate([&T](const FMine& M) { return M.Name == T.Name; });
+			if (!It) return false;
+			if (T.bOpen && !T.bPicked && CanPin(T.Name)) return TripPacking::Pin(T.Name, It->Kind, true);
+			if (!FTripBook::Get().LeaveHome(T.Name, T.bOpen)) return T.bPicked && TripPacking::Pin(T.Name, It->Kind, false);
+			if (T.bPicked) TripPacking::Pin(T.Name, It->Kind, false);
+			return true;
 		}
 
 		virtual FString Line() const override
 		{
 			int32 N = 0, At = 0;
 			for (const FMine& M : Mine()) { ++N; At += FTripBook::Get().StaysHome(M.Name); }
-			return FString::Printf(TEXT("%d of %d cards come along, and 8 of a kind always do"), N - At, N);
+			if (TripPacking::Weapons <= 0 && TripPacking::Effects <= 0) return FString::Printf(TEXT("%d of %d cards come along, and 8 of a kind always do"), N - At, N);
+			return FString::Printf(TEXT("Every trip packs %d weapons and %d effects that go together. %d pinned, %d at home"), TripPacking::Weapons, TripPacking::Effects, TripPacking::Pinned(ETripCard::Weapon) + TripPacking::Pinned(ETripCard::Effect), At);
 		}
 	};
 }
@@ -178,17 +199,14 @@ FTripTile TripAlbum::TileOf(FName Kind, FName Name)
 	}
 	if (Kind == "Feature") { TripTables::Read(TEXT("trip_features.csv"), [&](const FDataRow& R) { if (FName(*R.Cells[0]) == Name) T.What = R.Text("What"); }); T.Color = Sign::Hex(0x2F7DB8); return T; }
 	if (Kind == "Look") { T.Icon = TEXT("air-freshener"); T.What = TEXT("Something for the car to wear. It is on the page of secrets"); T.Color = Sign::Hex(0xD4A024); return T; }
+	if (Kind == "Trim") { if (const TripTrims::FTrim* X = TripTrims::Find(Name)) { T.Icon = X->Icon; T.What = X->What; } T.Color = Sign::Hex(0x1A7F8C); T.bDisc = true; return T; }
 	if (Kind == "Trophy") { if (TripDares::Trophy(Name, T.Title, T.What)) T.Icon = TripDares::Icon(Name); else if (TripLaps::Trophy(Name, T.Title, T.What)) T.Icon = TripLaps::IconOf(Name); T.Color = Sign::Hex(0xB8860B); return T; }
-	if (Kind == "Ware") { TripTables::Read(TEXT("trip_shop.csv"), [&](const FDataRow& R) { if (FName(*R.Cells[0]) == Name) T.What = R.Text("What"); }); T.Icon = TEXT("shop-") + FLootScreen::Icon(Name); T.Color = Sign::Hex(0x2E8B57); return T; }
+	if (Kind == "Ware") { TripTables::Read(TEXT("trip_shop.csv"), [&](const FDataRow& R) { if (FName(*R.Cells[0]) == Name) { T.What = R.Text("What"); T.Icon = R.Text("Icon"); } }); T.Color = Sign::Hex(0x2E8B57); return T; }
 	if (Kind == "Target") { T.Icon = SRoundScreens::EnemyIcon(Name); T.What = FString::Printf(TEXT("You know this one. Everything hits %d%% harder"), FMath::RoundToInt(FTripBook::TargetMore * 100.f)); return T; }
 	if (Kind == "Local") { T.Icon = TEXT("trip-") + Name.ToString().ToLower(); T.What = FString::Printf(TEXT("You know your way around. %d%% more XP and money here"), FMath::RoundToInt(FTripBook::LocalMore * 100.f)); return T; }
 	if (Kind == "Skill" || Kind == "Skill3") { T.Icon = FLootScreen::Icon(Name); T.What = Kind == "Skill" ? TEXT("Comes at level 2 whenever it is new on a trip") : TEXT("Comes at level 3 whenever it is new on a trip"); return T; }
 	if (Kind == "Badge") { T.What = TEXT("Wear it and start every trip with one card of this set"); T.Color = Sign::Hex(0xB23A48); return T; }
-	if (Kind == "Ware") { TripTables::Read(TEXT("trip_shop.csv"), [&](const FDataRow& R) { if (FName(*R.Cells[0]) == Name) { T.What = R.Text("What"); T.Icon = R.Text("Icon"); } }); return T; }
-	if (Kind == "Target") { T.Icon = SRoundScreens::EnemyIcon(Name); T.What = FString::Printf(TEXT("You know how they move by now. Weapons hit them %d%% harder"), FMath::RoundToInt(FTripBook::TargetMore * 100.f)); return T; }
-	if (Kind == "Local") { T.Icon = TEXT("trip-") + Name.ToString().ToLower(); T.What = FString::Printf(TEXT("People wave at you here. %d%% more XP and money in this land"), FMath::RoundToInt(FTripBook::LocalMore * 100.f)); return T; }
 	T.Icon = FLootScreen::Icon(Name);
-	if (Kind == "Skill" || Kind == "Skill3") { T.What = Kind == "Skill" ? TEXT("You know how to use it now. It starts at level 2 when it comes onto the car") : TEXT("Nobody is better with it. It starts at level 3 when it comes onto the car"); return T; }
 	if (const FTripPart* P = TripCards::Find(Name)) { T.What = P->What; return T; }
 	for (const TCHAR* Table : { TEXT("weapons"), TEXT("effects") }) if (const FDataRow* R = FGameData::Get().Table(Table).Find(Name)) { T.What = R->Text("What"); return T; }
 	return T;

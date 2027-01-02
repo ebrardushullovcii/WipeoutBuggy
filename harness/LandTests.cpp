@@ -20,7 +20,7 @@ namespace
 	void Formula(int Seed, int Main)
 	{
 		const TArray<FLandZone> Zones = FEndlessLand::ReadZones(false); const auto Land = MakeShared<FEndlessLand>(Seed, Zones, Main); const FEndlessLand Again(Seed, Zones, Main); const FLandScenery Scene(Land);
-		FRandomStream Dice(Seed); double Jump = 0, Steep = 0, Differs = 0; int Cliffs = 0, Same = 0; TArray<int> Seen; Seen.SetNumZeroed(Zones.Num()); TArray<double> Low, High, Worst; Low.Init(1e9, Zones.Num()); High.Init(-1e9, Zones.Num()); Worst.SetNumZeroed(Zones.Num());
+		FRandomStream Dice(Seed); std::string Worst1; double Jump = 0, Steep = 0, Differs = 0; int Cliffs = 0, Same = 0; TArray<int> Seen; Seen.SetNumZeroed(Zones.Num()); TArray<double> Low, High, Worst; Low.Init(1e9, Zones.Num()); High.Init(-1e9, Zones.Num()); Worst.SetNumZeroed(Zones.Num());
 		constexpr int N = 40000;
 		for (int i = 0; i < N; ++i)
 		{
@@ -28,11 +28,11 @@ namespace
 			const double Far = i % 4 ? 300000. : 6000000.; const FVector2D P(Dice.FRandRange(-1.f, 1.f) * Far, Dice.FRandRange(-1.f, 1.f) * Far); const double A = Dice.FRand() * 6.2831853;
 			const FLandMix Mix = Land->MixAt(P); const float H = Land->Height(P); Differs = FMath::Max(Differs, double(FMath::Abs(H - Again.Height(P)))); ++Seen[Mix.Main];
 			// Two places a hand apart: a jump there would be a wall nobody drew. 
-			Jump = FMath::Max(Jump, double(FMath::Abs(Land->Height(P + FVector2D(std::cos(A), std::sin(A)) * 10.) - H)));
+			if (const double Step = FMath::Abs(Land->Height(P + FVector2D(std::cos(A), std::sin(A)) * 10.) - H); Step > Jump) { Jump = Step; const int32 Yard = Land->YardOf(Mix.Patch); Worst1 = Text("%s, %.0f m from its sight (%s), road %.1f, edge %.0f", ToUtf8(*Zones[Mix.Main].Name.ToString()).c_str(), Mix.ToMiddle, Yard < 0 ? "-" : ToUtf8(*Zones[Mix.Main].Yards[Yard].Sight.ToString()).c_str(), Land->RoadAt(P), Mix.ToEdge); }
 			const FVector Up = Land->Normal(P); const double Slope = FMath::RadiansToDegrees(std::acos(FMath::Clamp(Up.Z, -1., 1.))); Steep = FMath::Max(Steep, Slope); Cliffs += Slope > 42.; Worst[Mix.Main] = FMath::Max(Worst[Mix.Main], Slope); if (Mix.Num == 1) { Low[Mix.Main] = FMath::Min(Low[Mix.Main], H * .01); High[Mix.Main] = FMath::Max(High[Mix.Main], H * .01); }
 			float Sum = 0; for (int k = 0; k < Mix.Num; ++k) Sum += Mix.Share[k]; if (FMath::Abs(Sum - 1.f) > 1e-4f) ++Same;
 		}
-		Say(Differs == 0, "the same seed is the same land", Text("seed %d", Seed)); Say(Jump < 14., "no steps in the ground", Text("at most %.1f cm over 10 cm", Jump)); Say(!Same, "shares add up", Text("%d places don't", Same));
+		Say(Differs == 0, "the same seed is the same land", Text("seed %d", Seed)); Say(Jump < 14., "no steps in the ground", Text("at most %.1f cm over 10 cm in ", Jump) + Worst1); Say(!Same, "shares add up", Text("%d places don't", Same));
 		Say(Cliffs < N / 100, "slopes a car can climb", Text("steepest %.0f degrees, %.2f %% above 42", Steep, 100. * Cliffs / N));
 		// Mostly the land the leg leads through, and only what fits it in between.
 		std::string L; bool bFits = true; for (int i = 0; i < Zones.Num(); ++i) { if (!Seen[i]) continue; L += Text("%s %d%% %.0f..%.0f m %.0f deg  ", ToUtf8(*Zones[i].Name.ToString()).c_str(), 100 * Seen[i] / N, Low[i], High[i], Worst[i]); bFits &= i == Main || Zones[Main].Fits.Contains(Zones[i].Name); }

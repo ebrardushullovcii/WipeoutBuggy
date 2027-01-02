@@ -32,14 +32,17 @@ FMenuPick RoundOfWeek::Pick(int32 Which)
 	return P;
 }
 
-bool RoundOfWeek::Is(const ARoundGame& Round)
+int32 RoundOfWeek::WeekOf(const ARoundGame& Round)
 {
-	if (!Round.HasSetup() || Round.bQuiet || Round.FromMoment()) return false;
+	if (!Round.HasSetup() || Round.bQuiet || Round.FromMoment()) return -1;
 	const FRoundSetup& S = Round.GetSetup();
-	for (const TPair<FName, int32>& L : S.Levels) if (L.Value) return false;
-	const FMenuPick P = Pick();
-	return S.Map == P.Map && S.Difficulty == P.Difficulty && S.Car == P.Car && S.Driver == P.Driver && S.Towers == P.Towers;
+	for (const TPair<FName, int32>& L : S.Levels) if (L.Value) return -1;
+	// One that began before Sunday's midnight still counts for its own week.
+	for (const int32 W : { Week(), Week() - 1 })
+		if (const FMenuPick P = Pick(W); S.Map == P.Map && S.Difficulty == P.Difficulty && S.Car == P.Car && S.Driver == P.Driver && S.Towers == P.Towers) return W;
+	return -1;
 }
+bool RoundOfWeek::Is(const ARoundGame& Round) { return WeekOf(Round) >= 0; }
 
 bool RoundOfWeek::Done() { return FTrophies::Get().BestOf("WeekWon") >= Week(); }
 int32 RoundOfWeek::BestWave() { const double B = FTrophies::Get().BestOf("WeekWave"); return int32(B / 1000.) == Week() ? int32(B) % 1000 : 0; }
@@ -47,11 +50,12 @@ int32 RoundOfWeek::Won() { return FMath::RoundToInt(FTrophies::Get().Counted("We
 
 void RoundOfWeek::Ended(const ARoundGame& Round, const FRoundResult& How)
 {
-	if (Later || !Is(Round)) return;
+	const int32 Its = Later ? -1 : WeekOf(Round);
+	if (Its < 0) return;
 	FTrophies& Mine = FTrophies::Get();
-	Mine.Best("WeekWave", Week() * 1000. + FMath::Clamp(How.Cleared, 0, 999));
-	if (!How.bWon || Done() || Mine.IsSpoiled()) return;
-	Mine.Best("WeekWon", Week());
+	Mine.Best("WeekWave", Its * 1000. + FMath::Clamp(How.Cleared, 0, 999));
+	if (!How.bWon || Mine.BestOf("WeekWon") >= Its || Mine.IsSpoiled()) return;
+	Mine.Best("WeekWon", Its);
 	Mine.Add("WeeksWon", 1.);
 	Passport::DayDone("Wipeout");
 	Mine.Keep();
@@ -68,6 +72,6 @@ static FTunePageMaker WeekTune(TEXT("Round of the week"), 53, [](FTunePage& P, U
 		const ARoundController* C = Me->GetWorld() ? Cast<ARoundController>(Me->GetWorld()->GetFirstPlayerController()) : nullptr;
 		if (C && C->Menu() && C->Menu()->Current() == EMenu::Title) C->Menu()->StartWeek(); else Me->Say(TEXT("Go to the title first"));
 	}, [] { const FMenuPick W = Pick(); return FString::Printf(TEXT("%s with %s in the %s"), *W.Map.ToString(), *W.Driver.ToString(), *W.Car.ToString()); });
-	P.Action(TEXT("Its towers"), [] {}, [] { FString All; for (const FName T : Pick().Towers) { const FDataRow* Row = FGameData::Get().Table("towers").Find(T); All += (All.IsEmpty() ? TEXT("") : TEXT(", ")) + (Row ? Row->Text("DisplayName") : T.ToString()); } return All; });
-	P.Action(TEXT("This week so far"), [] {}, [] { return Done() ? FString(TEXT("won")) : BestWave() ? FString::Printf(TEXT("%d waves"), BestWave()) : FString(TEXT("not tried yet")); });
+	P.Action(TEXT("Its towers"), [] {}, [] { FString All; for (const FName T : Pick().Towers) { const FDataRow* Row = FGameData::Get().Table("towers").Find(T); All += (All.IsEmpty() ? TEXT("") : TEXT(", ")) + (Row ? Row->Text("DisplayName") : T.ToString()); } return All; }).Looks();
+	P.Action(TEXT("This week so far"), [] {}, [] { return Done() ? FString(TEXT("won")) : BestWave() ? FString::Printf(TEXT("%d waves"), BestWave()) : FString(TEXT("not tried yet")); }).Looks();
 });

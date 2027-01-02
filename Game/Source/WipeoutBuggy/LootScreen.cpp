@@ -1,4 +1,5 @@
 #include "LootScreen.h"
+#include "WorldOff.h"
 #include "Fingers.h"
 #include "GameSettings.h"
 #include "Arsenal.h"
@@ -700,7 +701,7 @@ FPainter FLootScreen::Behind(const FPainter& P, ARoundGame& Round, float Soft, f
 	const bool bComes = IsChoosing();
 	// The chest that ran away lies there itself, so it stays easy to see and no other one looks up from below.
 	const bool bCaught = ASurprises::Header(Round) != nullptr;
-	if (Round.Car()) Round.Car()->SetBlur(bCaught ? Soft * .3f : Soft);
+	if (Round.Car()) Round.Car()->SetBlur(FWorldOff::HasStill() ? 0.f : (bCaught ? Soft * .3f : Soft));
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, (bCaught ? .2f : .38f) * Soft));
 	const FPainter S = P.Faded(Soft);
 	if (bCaught) return S;

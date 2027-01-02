@@ -20,12 +20,16 @@
 #include "EngineSound.h"
 #include "Misc/App.h"
 #include "NewCarLooks.h"
+#include "PropArt.h"
 #include "UObject/StrongObjectPtr.h"
 #include "UnrealClient.h"
 
 struct FMenuVehicle
 {
 	FName Car, Driver;
+	FTitleCar::FDress Dress;
+	/** What the dress puts on the car. Its models belong to the car. */
+	TUniquePtr<FPropArt> Props;
 	struct FShot
 	{
 		TStrongObjectPtr<UTexture2D> Picture;
@@ -41,6 +45,7 @@ struct FMenuVehicle
 
 	void Clear()
 	{
+		Props.Reset();
 		if (ABuggyPawn* Pawn = Sitting.Get()) Pawn->Destroy();
 		Sitting.Reset();
 		Frames = 0;
@@ -102,6 +107,12 @@ struct FMenuVehicle
 		ABuggyPawn* Model = Make(World, Car, Driver, FTransform(FVector(0, 0, 16000)));
 		if (!Model) return;
 		Sitting = Model;
+		if (Dress.Wear)
+		{
+			Props = MakeUnique<FPropArt>();
+			Props->Setup(Model, TEXT("props.json"), true);
+			Dress.Wear(*Model, *Props);
+		}
 		for (UActorComponent* C : Model->GetComponents())
 			if (UPrimitiveComponent* Part = Cast<UPrimitiveComponent>(C)) Part->SetVisibleInSceneCaptureOnly(true);
 		FFirstLook::Wear(*Model, 2.f);
@@ -147,9 +158,9 @@ struct FMenuVehicle
 		Lens->ShowFlags.SetFog(false);
 		Lens->ShowFlags.SetMotionBlur(false);
 		Lens->FOVAngle = 34.f;
-		const FRotator View(bSide ? -6 : -10, bSide ? 95 : 149, 0);
-		const float Distance = FMath::Max(850.f, Shape.Box.X * 4.8f);
-		Lens->SetWorldLocationAndRotation(Stand.GetLocation() + FVector(0, 0, 38) - View.Vector() * Distance, View);
+		const FRotator View = bSide ? FRotator(-6, 95, 0) : Dress.View;
+		const float Distance = FMath::Max(850.f, Shape.Box.X * 4.8f) * Dress.Farther;
+		Lens->SetWorldLocationAndRotation(Stand.GetLocation() + Dress.Middle - View.Vector() * Distance, View);
 		Lens->TextureTarget = NewObject<UTextureRenderTarget2D>(Lens);
 		Lens->TextureTarget->InitCustomFormat(W, H, PF_FloatRGBA, true);
 		Lens->TextureTarget->UpdateResourceImmediate(true);
@@ -274,6 +285,20 @@ void FTitleCar::Prepare(UWorld* World, FName Car, FName Driver, bool bSide)
 	FMenuVehicle::FShot& Shot = bSide ? Pair->Side : Pair->Front;
 	if (!Shot.bTried) Pair->Photograph(World, bSide, Shot);
 	else { Pair->Clear(); FPhoneQuickStart::NoteGaragePortraitDone(0.0); }
+#endif
+}
+
+void FTitleCar::Prepare(UWorld* World, FName Car, FName Driver, const FDress& Dress)
+{
+#if !defined(WB_HARNESS)
+	if (World && !World->bIsTearingDown && FApp::CanEverRender() && (!Pair || Pair->Dress.Key != Dress.Key || Pair->Car != Car || Pair->Driver != Driver))
+	{
+		// One of its own, because those the cache keeps are of cars that wear nothing.
+		if (Pair) Pair->Clear();
+		Pair = MakeShared<FMenuVehicle>();
+		Pair->Car = Car; Pair->Driver = Driver; Pair->Dress = Dress;
+	}
+	Prepare(World, Car, Driver, false);
 #endif
 }
 

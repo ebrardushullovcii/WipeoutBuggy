@@ -83,7 +83,7 @@ function Export-BigMoves([string]$Blender, [string]$Art, [switch]$ForTowers) {
 # What bake_crowd.py needs to know about every boss whose .glb lies next to his .blend: his kind, and one look per damage step. With $Cache only those who aren't in the crowd there yet, or have a newer file.
 function Get-BossLooks([string]$Art, [string]$Cache) {
   $bosses = @('SurfVan', 'Van', 'surf-van'), @('BoardGiant', 'Giant', 'board-giant'), @('KiteCaptain', 'Captain', 'kite-captain'), @('SharkRider', 'Shark', 'shark-rider'), @('SurferKing', 'King', 'surfer-king\surfer-king'),
-    @('LordThermidor', 'Thermidor', 'lord-thermidor\lord-thermidor'), @('BigBrenda', 'Brenda', 'big-brenda\big-brenda'), @('ExcessBaggage', 'Baggage', 'excess-baggage\excess-baggage'), @('CuckooKlaus', 'Klaus', 'cuckoo-klaus\cuckoo-klaus'), @('PlanetGouda', 'Gouda', 'planet-gouda\planet-gouda')
+    @('LordThermidor', 'Thermidor', 'lord-thermidor\lord-thermidor'), @('BigBrenda', 'Brenda', 'big-brenda\big-brenda'), @('ExcessBaggage', 'Baggage', 'excess-baggage\excess-baggage'), @('CuckooKlaus', 'Klaus', 'cuckoo-klaus\cuckoo-klaus'), @('PlanetGouda', 'Gouda', 'planet-gouda\planet-gouda'), @('RiggedRita', 'Rita', '..\road-trip\new-lands\bosses\rita'), @('RedLightFred', 'Fred', '..\road-trip\new-lands\bosses\fred'), @('Lefty', 'Lefty', '..\road-trip\new-lands\bosses\lefty')
   foreach ($b in $bosses) {
     $g = Join-Path $Art "bosses\$($b[2]).glb"
     if (-not (Test-Path $g)) { continue }
@@ -95,6 +95,18 @@ function Get-BossLooks([string]$Art, [string]$Cache) {
     $steps = @('0', '1', '2', '3') + @(if ($b[0] -eq 'ExcessBaggage') { '0D1', '1D1', '2D1' })
     for ($i = 0; $i -lt $steps.Count; $i++) { "$($b[0]):$($b[1])$i=$g#*$($steps[$i])" }
   }
+}
+
+# Runs one of the scripts that build on content that is already there, in an editor that can draw. It has to say "WB: OK <what>", and an old log never counts.
+function Build-Alone([string]$Script, [string]$Name, [string]$What) {
+  $log = Join-Path $Game "Saved\Logs\$Name.log"
+  if (Test-Path $log) { Remove-Item $log }
+  $p = Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" @($Project, "-ExecutePythonScript=$(Join-Path $PSScriptRoot $Script)", '-ini:Engine:[/Script/EngineSettings.GameMapsSettings]:EditorStartupMap=/Engine/Maps/Entry', '-unattended', '-nosplash', '-RenderOffscreen', '-nosound', "-abslog=$log") $Name
+  $p.Process.WaitForExit()
+  if (-not (Test-Path $log)) { throw "Unreal didn't start. See $($p.Log)" }
+  $lines = @(Get-Content $log | Select-String 'WB:|LogPython: Error' | ForEach-Object { $_.Line })
+  $lines
+  if (-not ($lines -match "WB: OK $What")) { throw "Not finished. See $log" }
 }
 
 # Runs build_content.py in Unreal for the given stages. Every single stage has to report that it's done, and an old log never counts.

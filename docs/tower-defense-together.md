@@ -25,6 +25,7 @@ Tower Defense also gains the most: two heads share one plan, one can build while
 - **When somebody leaves,** the other one keeps the island and plays on. It doesn't matter who opened it, and somebody else can come in with the same code.
 - **After the end** whoever opened the island picks the next one or the same again, and the friend comes along.
 - **Nothing counts:** no stars, shells, jobs, souvenirs or book pages, and every tower is there from the start. A game of your own that waits to be continued stays as it is. Whether two should earn something together is the owner's choice.
+- **Newer rules for two:** the rings on the road belong to whoever gets there first, either car clears junk, and a prize with a curse counts for both. Races between the waves are left out, because one would drive while the other one waits. Events, the journey, puzzles and drawn islands stay for playing alone.
 
 **Alone nothing changes.** The same 2,496 games, played by robots before and after, came out the same to the last number.
 

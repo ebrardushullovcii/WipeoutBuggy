@@ -1,6 +1,8 @@
 // The race club's page: cups, time trials, duels, the race of the day, any race you like, and the card with everything you did. See RaceClub.h and docs/race-club.md.
 #include "MenuRaceClub.h"
 #include "Barefoot.h"
+#include "CarModels.h"
+#include "GameData.h"
 #include "Fingers.h"
 #include "Kismet/GameplayStatics.h"
 #include "MenuScreens.h"
@@ -255,8 +257,10 @@ void FRaceClubPage::PaintCups(FPainter& P)
 	const FVector2f At(Left + ListWide + 24, TopY), Size(W - 30 - At.X, H - 30 - TopY), In = At + FVector2f(34, 24);
 	const float Room = Size.X - 68;
 	P.Plate(EPlate::Rivets, At, Size);
-	Fit(P, C.Title, In, Room, EFont::Sign, 56, Mustard);
-	Barefoot::Button(Menu, P, { In.X + (bWaits && !Run.IsOver() ? 290.f : 0.f), H - 30 - 30 - 84 }, { 300, 72 }, "Races", C.Name, true);
+	// During a cup "Give up" is below, so the switch goes up beside the title.
+	const bool bUp = bWaits && !Run.IsOver();
+	Fit(P, C.Title, In, Room - (bUp ? 324.f : 0.f), EFont::Sign, 56, Mustard);
+	Barefoot::Button(Menu, P, bUp ? FVector2f(In.X + Room - 300.f, In.Y) : FVector2f(In.X, H - 30 - 30 - 84), { 300, 72 }, "Races", C.Name, !bUp);
 	if (bWaits)
 	{
 		const bool bOver = Run.IsOver();

@@ -236,8 +236,9 @@ int TestRaceClub(const std::string& Repo, const std::string& Maps, const std::st
 		const FRaceCupRun Again = FRaceClub::Run(*Me); Check(Again.Done == 2 && Again.Cup == "OddCup" && FRaceClub::Standings(Again)[0].Who == "You", TEXT("a cup in the middle comes back from the save"));
 	}
 	M->Open(EMenu::Races); Save(*M, "70-cup-waits"); M->ClubPage->Show(FRaceClubPage::Trials); Save(*M, "71-trials"); M->ClubPage->Show(FRaceClubPage::Duels); Save(*M, "72-duels"); M->ClubPage->Show(FRaceClubPage::Card); Save(*M, "73-card"); M->Open(EMenu::Title); Save(*M, "74-title");
-	DrawTogether(*M, [&](const char* Name) { Save(*M, Name); });
-	FStage::Wanted = "SaltRush";
+	FStage::Wanted = NAME_None;
+	DrawTogether(*M, [&](const char* Name) { Look(*M); Save(*M, Name); });
+	Check(FStage::Wanted.ToString().Contains(TEXT("SaltRush")), TEXT("starting with friends opens the course"));
 	if (ARaceDirector* Race = OpenRace(W))
 	{
 		const TSharedPtr<SRaceScreens> Screen = Signs(Cast<ARaceController>(W->GetFirstPlayerController()));

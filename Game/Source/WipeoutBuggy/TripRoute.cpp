@@ -1,5 +1,6 @@
 // Routes, levels and exits of Road Trip: what a trip is made of from the first stretch to the king.
 #include "TripRoute.h"
+#include "TripOwnRoute.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "FxField.h"
@@ -52,6 +53,7 @@ const TArray<FTripLevel>& TripRoutes::Levels()
 
 const FTripRoute& TripRoutes::Route(FName Name)
 {
+	if (const FTripRoute* Own = TripOwnRoute::Find(Name)) return *Own;
 	const FTripRoute* Found = All().FindByPredicate([Name](const FTripRoute& R) { return R.Name == Name; });
 	return Found ? *Found : All()[0];
 }
@@ -138,6 +140,7 @@ void FTripJourney::Open(ARoadTrip& Trip)
 		TArray<int32> Can, Old;
 		const bool bLast = !Trip.bWonTrip && Trip.BossCount == TripSettings::BossGoal - 1;
 		if (bLast) Can = { ZoneNamed(Trip, Route.End), ZoneNamed(Trip, Route.End) };
+		else if (!Trip.bWonTrip && Route.Order.IsValidIndex(Trip.BossCount) && ZoneNamed(Trip, Route.Order[Trip.BossCount]) >= 0) Can = { ZoneNamed(Trip, Route.Order[Trip.BossCount]) };
 		else
 		{
 			TArray<FName> From = Route.Lands;
@@ -156,7 +159,7 @@ void FTripJourney::Open(ARoadTrip& Trip)
 		Exits.SetNum(2);
 		for (int32 i = 0; i < 2; ++i) { Exits[i].Zone = Can[FMath::Min(i, Can.Num() - 1)]; Exits[i].Perk = (i == 1) == bSwap ? One : Two; }
 		Trip.Say(bLast ? FString(TEXT("The last exit   /   The king waits behind it")) : FString(TEXT("Two exits   /   Drive through one to go on")), true);
-		Trip.Noise2D("Trick");
+		if (bLast) Trip.Noise2D("TripLastExit");
 	}
 	OpenFor = 0.f;
 	Trip.Exits.Open(Trip, Exits[0].Zone, Exits[1].Zone, PerkTitle(Exits[0].Perk).ToUpper(), PerkTitle(Exits[1].Perk).ToUpper());
@@ -171,7 +174,6 @@ void FTripJourney::Take(ARoadTrip& Trip, int32 Exit)
 	Next = Exits[Exit];
 	Close(Trip);
 	Cover = 0.f; Leave = -1.f; bMoved = false; StretchNow = FMath::Max(Trip.BossCount, Lands.Num());
-	Trip.Noise2D("RoundStart");
 	UGameplayStatics::SetGamePaused(&Trip, true);
 }
 

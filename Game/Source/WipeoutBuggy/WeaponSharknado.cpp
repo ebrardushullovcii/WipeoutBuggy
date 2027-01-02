@@ -151,5 +151,5 @@ private:
 	}
 };
 
-static TWeaponAct<FSharknadoAct> Sharknado(TEXT("Sharknado"), TEXT("Sharknadoes"));
+static TWeaponAct<FSharknadoAct> Sharknado(TEXT("Sharknado"), TEXT("Shark-go-rounds"));
 static FMergeEffect SharkMoat(TEXT("Sharknado"), TEXT("sharks swim around the tank"));

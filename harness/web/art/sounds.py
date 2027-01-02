@@ -6,10 +6,11 @@ import csv, json, os, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 repo, out = map(os.path.abspath, sys.argv[1:3]); art = os.path.join(repo, 'art', 'sound')
 GROUPS = {'Super weapons', 'Mini evolutions', 'Enemies', 'Weapons', 'Things to find', 'Car tricks', 'Surfers', 'Boss: surfer king', 'Boss: shark rider', 'Boss: surf van', 'Boss: board giant', 'Loot', 'XP and waves', 'Buggy', 'Car effects', 'Menus', 'Background', 'Road items'}
-MUSIC = ['music_battle_1_groove', 'music_battle_2_drive', 'music_battle_3_tune', 'music_battle_4_wild', 'music_battle_5_boss', 'music_title', 'music_win', 'music_lose']
+# The two road songs stand in for the lands' own, which would be another 25 MB. sound.js knows that.
+MUSIC = [f'music_trip{b}_{n}' for b in ('', '_b') for n in ('1_groove', '2_drive', '3_tune', '4_wild', '5_boss')] + ['music_trip_garage', 'music_trip_win', 'music_trip_lose']
 jobs = []
 for r in csv.DictReader(open(os.path.join(art, 'sounds.csv'), encoding='utf-8')):
-    if r['Group'] not in GROUPS and r['Name'] not in MUSIC: continue
+    if r['Group'] not in GROUPS and not r['Group'].startswith(('Road Trip', 'Boss: ')) and r['Name'] not in MUSIC: continue
     n = int(r['Versions'] or 1)
     for v in range(1, (min(n, 3) if n < 6 or r['Name'][:3] != 'xp_' else n) + 1):
         f = f"{r['Name']}_{v:02d}" if n > 1 else r['Name']; p = os.path.join(art, r['Folder'], f + '.wav')

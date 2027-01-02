@@ -41,8 +41,8 @@ namespace Tide
 		// 2: Captain Crumbs
 		{
 			{
-				{ "Gull courier", "chest", "His gull swoops out to grab crates within double reach." },
-				{ "Breadcrumb trail", "snacks", "Rammed surfers weaken and pay 1 XP more when beaten." }
+				{ "Gull courier", "chest", "His gull swoops out to grab crates, even a little beyond his reach." },
+				{ "Breadcrumb trail", "snacks", "Rammed surfers weaken. Every second one pays 1 XP more when beaten." }
 			},
 			{
 				{ "Swoop and steal", "golden-duck", "Gull pecks pop swim rings and chip off surfer armour." },
@@ -193,6 +193,7 @@ namespace Tide
 	{
 		if (!T.HasAnyTalent()) return;
 		if (T.TalentClock > 0) T.TalentClock = std::max(0.f, T.TalentClock - Dt);
+		if (T.TalentCool > 0) T.TalentCool = std::max(0.f, T.TalentCool - Dt);
 		if (State != Phase::Running) return;
 
 		// Kevin L6-1 (Read the manual): driving shakes off hitchhikers quickly via normal throw-off.
@@ -254,9 +255,9 @@ namespace Tide
 	{
 		if (!T.HasAnyTalent()) return;
 		// Nana L3-0 (Heavy shopping): drops a heavy bag stunning nearby surfers (1.4s cooldown).
-		if (T.Star == 0 && T.Talent[0] == 0 && T.TalentClock <= 0)
+		if (T.Star == 0 && T.Talent[0] == 0 && T.TalentCool <= 0)
 		{
-			T.TalentClock = 1.4f;
+			T.TalentCool = 1.4f;
 			EffectAt(Cue::Blast, T.Pos, T.Pos, Kinds, .35f, 80);
 			for (Unit* F : Near(T.Pos, 80))
 			{
@@ -274,7 +275,7 @@ namespace Tide
 		if (T.Star == 2 && T.Talent[0] == 1)
 		{
 			Weaken(U, 4.f, .15f);
-			if (Pay() > 0 && U.Purse == 0) U.Purse = 1;
+			if (Pay() > 0 && U.Purse == 0 && U.Id % 2 == 0) U.Purse = 1; // every second one: all of them made him the only driver worth taking
 		}
 		// Pinchy L3-0 (Sideways scuttle): ramming counts toward his big-pinch cadence.
 		if (T.Star == 4 && T.Talent[0] == 0) ++T.Shots;
@@ -300,7 +301,7 @@ namespace Tide
 
 	float Match::TalentCrateReach(const Structure& T) const
 	{
-		if (T.Star == 2 && T.Talent[0] == 0) return T.Reach() * 1.8f;
+		if (T.Star == 2 && T.Talent[0] == 0) return T.Reach() * 1.3f;
 		return DriveWide + 24.f;
 	}
 
@@ -386,19 +387,19 @@ namespace Tide
 				for (size_t I = 0; I < std::min<size_t>(3, Aimed.size()); ++I)
 				{
 					Aimed[I]->Floats = false;
-					Aimed[I]->Armour = std::max(0.f, Aimed[I]->Armour - 3.f);
+					Aimed[I]->Armour = std::max(0.f, Aimed[I]->Armour - 2.f);
 				}
 			}
 			else if (T.Talent[1] == 1)
 			{
 				// Flock call: peck 2 extra targets (up to 5 total) and deal bonus to flyers.
 				for (size_t I = 0; I < std::min<size_t>(3, Aimed.size()); ++I)
-					if (Aimed[I]->Is(Flies)) Hurt(&T, *Aimed[I], Wind, P * .9f);
+					if (Aimed[I]->Is(Flies)) Hurt(&T, *Aimed[I], Wind, P * .6f);
 				for (size_t I = 3; I < std::min<size_t>(5, Aimed.size()); ++I)
 				{
 					EffectAt(Cue::Shot, T.Pos, Aimed[I]->Pos, Kinds, .25f);
 					Aimed[I]->Shown = 1.e6f;
-					Hurt(&T, *Aimed[I], Wind, P * (Aimed[I]->Is(Flies) ? 2.2f : 1.1f));
+					Hurt(&T, *Aimed[I], Wind, P * (Aimed[I]->Is(Flies) ? 1.6f : .8f));
 				}
 			}
 		}
@@ -453,7 +454,7 @@ namespace Tide
 			{
 				// Clean clip: finish non-bosses under 25% health; extra spine bite on bosses.
 				if (!First.Boss() && !First.Floats && First.Health > 0 && First.Health < First.Max * .25f)
-					Hurt(&T, First, Spine, First.Health + 1.f);
+					Hurt(&T, First, Spine, First.Health * 40.f + 1.f); // no pan and no helmet helps against it
 				else if (First.Boss() && First.Health > 0)
 					Hurt(&T, First, Spine, P * 1.0f);
 			}
@@ -591,7 +592,7 @@ namespace Tide
 		{
 			if (T.Talent[2] == 0 && Slot == 0)
 			{
-				if (!Rule().Pure) Drop();
+				if (!Rule().Pure && !More.bNoCrates) Drop();
 				T.TalentClock = 10.f;
 				Support();
 			}
@@ -808,6 +809,7 @@ namespace Tide
 			T.Role = (T.Role + 1) % (Heroes - 1);
 			T.Ready *= .5f;
 			T.Again *= .5f;
+			Support();
 		}
 	}
 }
