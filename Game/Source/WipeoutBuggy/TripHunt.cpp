@@ -209,7 +209,7 @@ bool FTripFoes::Event(ARoadTrip& Trip, FName What)
 		if (TripSettings::bGroups) for (int32 i = 0, Rows = 2 + Now / 3; i < Rows && Room(); ++i) SendGroup(Trip, "SmallSurfer", Trip.Ahead(40.f, (i - (Rows - 1) * .5f) * 13.f), 20 + Now, true);
 		else for (int32 i = 0, Many = 40 + 8 * Now; i < Many && Room(); ++i)
 			Trip.Send("SmallSurfer", Trip.Ahead(34.f + Trip.Dice.FRandRange(0.f, 14.f), Trip.Dice.FRandRange(-24.f, 24.f)));
-		Trip.Say(TEXT("School's out!"));
+		Trip.Say(TEXT("School's out!")); Trip.Noise2D("TripGang");
 	}
 	else if (What == "Stampede")
 	{
@@ -243,7 +243,7 @@ bool FTripFoes::Event(ARoadTrip& Trip, FName What)
 			Who.Add(S.Id);
 		}
 		L.Who = MoveTemp(Who);
-		Trip.Say(TEXT("They're holding hands!   /   Boost through or go around"));
+		Trip.Say(TEXT("They're holding hands!   /   Boost through or go around")); Trip.Noise2D("TripGang");
 	}
 	else if (What == "Ring")
 	{
@@ -257,7 +257,7 @@ bool FTripFoes::Event(ARoadTrip& Trip, FName What)
 			FSurfer& S = Trip.Send(Row || (Now > 3 && i % 3 == 0) ? "SurferNoodles" : "Surfer", Middle + FVector2f(FMath::Cos(A), FMath::Sin(A)) * (Radius + Row * 260.f));
 			Give(S, ETripJob::Ring).Aim = Middle;
 		}
-		Trip.Say(TEXT("Surrounded!   /   Find the gap"));
+		Trip.Say(TEXT("Surrounded!   /   Find the gap")); Trip.Noise2D("TripGang");
 	}
 	else return StartShow(Trip, What);
 	return true;
@@ -287,7 +287,7 @@ void ARoadTrip::CrossKind(int32 Kind)
 			Rider.SoftUntil = Surfers->Clock() + 3.8;
 			Rider.bRodeToCar = true;
 		}
-		Say(TEXT("Crossing wave   /   Aim for the gap or jump it"));
+		Say(TEXT("Crossing wave   /   Aim for the gap or jump it")); Noise2D("TripGang");
 	}
 	else if (Kind == 1)
 	{
@@ -302,7 +302,7 @@ void ARoadTrip::CrossKind(int32 Kind)
 			Linked.StopUntil = Surfers->Clock() + 2.8;
 			Linked.StopClip = ESurferClip::Cheer;
 		}
-		Say(TEXT("Human wall   /   Boost straight through"));
+		Say(TEXT("Human wall   /   Boost straight through")); Noise2D("TripGang");
 	}
 	else
 	{
@@ -318,7 +318,7 @@ void ARoadTrip::CrossKind(int32 Kind)
 			const float R = 7.f * FMath::Sqrt(Dice.FRand()), A = Dice.FRand() * 2.f * UE_PI;
 			Send(i % 9 == 8 && WaveNow > 2 ? "CarHunter" : "Surfer", Ahead(Far + R * FMath::Cos(A), (i % 2 ? 1.f : -1.f) * 17.f + R * FMath::Sin(A)));
 		}
-		Say(TEXT("They're closing in from both sides"));
+		Say(TEXT("They're closing in from both sides")); Noise2D("TripGang");
 	}
 }
 

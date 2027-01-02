@@ -206,7 +206,7 @@ void FTripStunts::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 		if ((Bombs[i].Left -= Dt) > 0.f) continue;
 		const FBomb Bomb = Bombs[i];
 		Bombs.RemoveAtSwap(i);
-		Bang(Trip, Meta, Bomb.At, By(Bomb.Level, 4.2f, 5.f, 6.f), By(Bomb.Level, 26.f, 46.f, 80.f), By(Bomb.Level, .3f, .42f, .55f), "FlipBombs", Water, 520.f);
+		Bang(Trip, Meta, Bomb.At, By(Bomb.Level, 4.2f, 5.f, 6.f), By(Bomb.Level, 26.f, 46.f, 80.f), By(Bomb.Level, .3f, .42f, .55f), "FlipBombs", Water, 520.f); Trip.Noise("TripFlipBomb", Bomb.At);
 	}
 	SinceHop += Dt * (bAir ? 0.f : 1.f);
 	if (SinceHop > 2.6f) { Hops = 0; HopDamage = FMath::Max(0.f, HopDamage - Dt * .5f); }
@@ -328,7 +328,7 @@ void FTripStunts::Landed(ARoadTrip& Trip, FTripMeta& Meta, const FBuggyLanding& 
 	{
 		HopDamage = FMath::Min(HopDamage + By(L, .16f, .24f, .34f), By(L, .8f, 1.4f, 2.2f));
 		// The hop itself also shakes whoever stands close.
-		Bang(Trip, Meta, Trip.Car()->GetActorLocation(), By(L, 5.f, 6.f, 7.f), By(L, 12.f, 22.f, 38.f), By(L, .18f, .25f, .34f), "BunnyHop", Dust, 500.f);
+		Bang(Trip, Meta, Trip.Car()->GetActorLocation(), By(L, 5.f, 6.f, 7.f), By(L, 12.f, 22.f, 38.f), By(L, .18f, .25f, .34f), "BunnyHop", Dust, 500.f); Trip.Noise("TripHop", Trip.Car()->GetActorLocation(), 1.f, 1.f + .06f * FMath::Min(Hops - 1, 6));
 		Trip.Car()->AddBoost(.05f * L);
 	}
 }

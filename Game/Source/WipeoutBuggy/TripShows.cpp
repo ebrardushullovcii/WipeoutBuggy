@@ -204,13 +204,13 @@ void FTripShows::Roll(ARoadTrip& Trip, FLive& L, const FTripShow& S, float Dt)
 		Car.Toss(FVector(V.X, V.Y, 2050.f));
 		Car.AddBoost(.5f);
 		Trip.TakeStars(10, 0);
-		Trip.Say(TEXT("Up the ice ramp!"), true);
+		Trip.Say(TEXT("Up the ice ramp!"), true); Trip.Noise2D("TripIceRamp");
 		return;
 	}
 	if (L.bCar || FMath::Abs(Along) > Deep + 150.f || FMath::Abs(Across) > Half + 100.f) return;
 	const bool bOver = S.Kind == FTripShow::EKind::Solid ? Up > S.Tall * 100.f : Car.GetState().GroundedWheels == 0 && Up > 170.f;
 	L.bCar = true;
-	if (bOver) { Trip.Say(TEXT("Right over it!"), true); Trip.TakeStars(5, 0); Car.AddBoost(.3f); return; }
+	if (bOver) { Trip.Say(TEXT("Right over it!"), true); Trip.Noise2D("TripOver"); Trip.TakeStars(5, 0); Car.AddBoost(.3f); return; }
 	Trip.Enemies().Hit(Trip, S.HurtsCar * TripSettings::ShowCar, S.Name, Flat(P) - L.Way * 300.f, 0.f);
 	// Pushed along, and a little up. That's a way to travel, too.
 	const FVector2f Push = S.Kind == FTripShow::EKind::Solid ? (L.Way * .7f + Side * (Across < 0.f ? -.8f : .8f)) : L.Way;
