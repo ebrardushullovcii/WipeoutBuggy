@@ -8,6 +8,8 @@ On this branch the mode is in the menu for everybody (`Ready` in `data/modes.csv
 
 - **Nine routes** (`data/trip_routes.csv`), each with six stretches, its own rule and a last land where the king waits. Eight open by surviving in their land, the ninth by all of them. Easy, medium, hard and wipeout are in `data/trip_levels.csv`. Wipeout is for cars with much of the shop in them.
 - **Two exits after every boss.** Each leads to another land and brings something: a repair, gas money, a chest, more XP with more surfers. Driving through the gate shows the whole road so far. Whoever drives past both stays in the land until the next boss.
+- **Ten weapons and twelve merges of its own**, like an angry goose, a loan shark and a night bus. They are in [road-trip-weapons.md](road-trip-weapons.md), with what opens them.
+- **Weighing weapons was wrong** until 2 January: free cards did much of the damage, and it was the crowd of the first minute. Weights from before that need another look.
 - **Jobs on the road** (`data/trip_jobs.csv`): 20 of 8 kinds, from deliveries and ring races to a driving test. They wait at the roadside with a marker, and driving there starts them.
 - **A trip that is left waits.** `TripSave` keeps the car, cards, land, bosses and clock in a file of its own when a trip is left or the game closes. The start page offers to go on or begin again, and a trip that is given up is paid out. The surfers and loot on the road aren't kept.
 - **Driving is as quick as in a round.** The whole land counted as deep sand or mud, so the car did 37 km/h on the beach instead of 48. It loses only 30% of what that used to cost now. `play feel` compares the two.

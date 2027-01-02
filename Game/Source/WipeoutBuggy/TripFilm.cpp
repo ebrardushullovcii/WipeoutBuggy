@@ -288,15 +288,15 @@ void FTripFilm::Arms(ARoadTrip& Trip, float Dt)
 	ActTime += Dt;
 	Driver.Drive(Trip, Dt);
 	bool bSoon = false;
-	const float First = Act ? 7.f : 14.f; // the first one waits until the crowd is there
+	const float Begins = Act ? 7.f : 14.f; // the first one waits until the crowd is there
 	for (int32 i = 0; i < 6; ++i)
 	{
-		const float At = First + i * 0.5f;
-		bSoon |= ActTime > At - .2f && ActTime < At + .1f;
-		if (Was < At && ActTime >= At) FScreenshotRequest::RequestScreenshot(Folder / FString::Printf(TEXT("%s-%d.png"), *Now[0], i + 1), true, false);
+		const float Snap = Begins + i * 0.5f;
+		bSoon |= ActTime > Snap - .2f && ActTime < Snap + .1f;
+		if (Was < Snap && ActTime >= Snap) FScreenshotRequest::RequestScreenshot(Folder / FString::Printf(TEXT("%s-%d.png"), *Now[0], i + 1), true, false);
 	}
 	if (UGameViewportClient* View = Trip.GetWorld()->GetGameViewport()) View->bDisableWorldRendering = !bSoon;
-	if (ActTime > First + 3.f) { ActShots = 0; ++Act; }
+	if (ActTime > Begins + 3.f) { ActShots = 0; ++Act; }
 }
 
 void FTripFilm::LateFight(ARoadTrip& Trip, float Dt)

@@ -101,6 +101,14 @@ protected:
 		}
 		return Out;
 	}
+	/** Whether the camera looks there. What happens behind it is half as much fun, so these weapons rather pick somebody you see. */
+	bool InView(const FVector& At) const
+	{
+		const FTransform Cam = Car()->CameraPlace();
+		const FVector To = At - Cam.GetLocation();
+		const double Ahead2 = To | Cam.GetRotation().GetForwardVector();
+		return Ahead2 > 300. && FMath::Abs(To | Cam.GetRotation().GetRightVector()) < Ahead2 * 0.85 && Ahead2 < 5500.;
+	}
 	/** The toughest in reach, a boss first. Taken says who doesn't count. */
 	FSurfer* Toughest(const FVector2f& At, float Range, const FShot& W, TFunctionRef<bool(const FSurfer&)> Taken) const
 	{
@@ -108,7 +116,7 @@ protected:
 		for (FSurfer* S : Near(At, Range, W))
 		{
 			if (S->bDead || Taken(*S)) continue;
-			const float Worth = S->Health * (S->Info->bBoss ? 100.f : 1.f) * (1.f + 0.2f * Dice().FRand());
+			const float Worth = S->Health * (S->Info->bBoss ? 100.f : 1.f) * (InView(S->Pos) ? 3.f : 1.f) * (1.f + 0.2f * Dice().FRand());
 			if (Worth > Most) { Most = Worth; Best = S; }
 		}
 		return Best;
@@ -116,9 +124,28 @@ protected:
 	/** Out of a few tries the place with the most people around it. */
 	FVector Thickest(float Range, float Wide, const FShot& W, int32 Tries = 10, float Soon = 0.f) const
 	{
-		FSurfer* S = Choose(Near(CarFlat(), Range, W), Tries, [this, Wide](const FSurfer& O) { return float(Around(O.Flat(), Wide)) + (O.Info->bBoss ? 12.f : 0.f); });
+		FSurfer* S = Choose(Near(CarFlat(), Range, W), Tries, [this, Wide](const FSurfer& O) { return float(Around(O.Flat(), Wide)) * (InView(O.Pos) ? 1.8f : 1.f) + (O.Info->bBoss ? 12.f : 0.f); });
 		return S ? Meet(*S, Soon) : FVector::ZeroVector;
 	}
+
+	/** Something big comes down or goes off. False if that ended the round. */
+	bool Blast(const FVector& At, float Wide, float Damage, const FShot& W, const FLinearColor& Color, float Out = 720.f, float Up = 680.f)
+	{
+		Fx().Ring(At, Wide, Color, 0.4f); Fx().Burst(At + Skyward(70), 10, 1.f, Color, Froth, 0.3f); Fx().Foam(At, FMath::Clamp(Wide / 500.f, 0.5f, 1.4f));
+		return Smack(At, Wide, Damage, W, [&](const FSurfer& S) { return Away(S, At, Out, Up); });
+	}
+	/** Everybody around slides a bit closer. For things that suck, every few tenths of a second. */
+	void Tug(const FVector& At, float Wide, float Metres, const FShot& W)
+	{
+		for (FSurfer* S : Near(At, Wide, W))
+		{
+			const FVector D = At - S->Pos;
+			if (S->bDead || TooHeavy(*S) || Crowd().InAir(*S) || S->Mood == ESurferMood::Held || D.SizeSquared2D() < FMath::Square(160.)) continue;
+			Crowd().Push(*S, FMath::Min(Metres, float(D.Size2D()) / 100.f - 1.f), FVector2f(float(D.GetSafeNormal2D().X), float(D.GetSafeNormal2D().Y)));
+		}
+	}
+	/** True every so many seconds. */
+	static bool Every(float& Left, float Dt, float Seconds) { if ((Left -= Dt) > 0.f) return false; Left += FMath::Max(Seconds, 0.02f); return true; }
 
 	// ---- showing
 	FVector Grounded(const FVector& At, float Up = 0.f) const { return FVector(At.X, At.Y, Floor(FVector2f(At.X, At.Y), At.Z) + Up); }

@@ -34,6 +34,7 @@ What's decided and what's a suggestion stands at the top of each one.
 | [tower-defense.md](tower-defense.md) | The mode without a car, seen from above: how to play it, its code, counting and tests. Hidden until it's ready |
 | [road-trip-state.md](road-trip-state.md) | Where Road Trip stands: what works, how hard it is, what is open and how to check it |
 | [road-trip-garage.md](road-trip-garage.md) | Everything between two Road Trips: challenges, the garage, and how to add a piece of your own |
+| [road-trip-weapons.md](road-trip-weapons.md) | The ten weapons and twelve merges only Road Trip has: what they do, what opens them, how to weigh them and how to build one |
 | [road-trip-enemies.md](road-trip-enemies.md) | What you fight in Road Trip: themes, events, elites, bosses and the endless part, and where to change them |
 | [Testing both new modes on a PC](../Game/Tools/modes-pc/README.md) | Tower Defense and Road Trip on hold: how to run their test in the shared line, and what reading the script showed |
 | [enemies-off-road.md](enemies-off-road.md) | How surfers leave the roads, with new tower ranges |

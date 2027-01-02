@@ -16,7 +16,7 @@ class FLoanSharkAct : public FTripArmAct
 		FVector At = FVector::ZeroVector;
 		float Tall = 1.f;
 		bool bBitten = false;
-		FPropMemo Paper, Shark;
+		FPropMemo Paper, Shark, Over;
 	};
 	TArray<FDebt> Debts;
 	FPropMemo Carried;
@@ -86,7 +86,9 @@ public:
 				// The contract is wrapped around them, and turns faster the sooner it's due.
 				const float Hurry = 1.f - FMath::Clamp(D.Left / D.Long, 0.f, 1.f), New = FMath::Min((D.Long - D.Left) / 0.25f, 1.f);
 				Put("Contract", FTransform(FRotator(0, Clock() * (90.f + 500.f * Hurry * Hurry), 0), D.At + Skyward(95.f * D.Tall), FVector(D.Tall * 1.15f * FMath::Lerp(2.2f, 1.f, New))), NAME_None, 0.f, &D.Paper);
-				Fx().Disc(Grounded(D.At, 12.f), 130.f * D.Tall, Fiery, 0.2f + 0.3f * Hurry);
+				Fx().Disc(Grounded(D.At, 12.f), 150.f * D.Tall, Fiery, 0.3f + 0.4f * Hurry);
+				// A second one over the head, where it can be read in any crowd.
+				if (Papers <= 8) Put("Contract", FTransform(FPropArt::Facing(YawAlong(CarAt() - D.At)), D.At + Skyward(250.f * D.Tall + 14.f * FMath::Sin(Clock() * 7.f)), FVector(1.7f + 0.5f * Hurry)), NAME_None, 0.f, &D.Over, 1.f, 0.25f * Hurry);
 			}
 			if (D.Walk >= 0.f && ++Sharks <= SharksSeen)
 			{
@@ -138,6 +140,9 @@ private:
 		Say("shark_bite", D.At, 1.f, 0.75f); Say("pinball_bumper", D.At, 0.9f);
 		Fx().Burst(D.At + Skyward(110), 10, 0.9f, Sun, FLinearColor(0.5f, 0.2f, 1.f), 1.2f);
 		Fx().Ring(D.At, D.W.Radius, Sun, 0.3f); Shake(D.At, 0.15f);
+		// The money goes home.
+		for (int32 k = 1; k <= 5; ++k) Fx().Burst(FMath::Lerp(D.At + Skyward(130), PartSpot(), k / 6.0) + Skyward(160.f * FMath::Sin(k / 6.f * PI)), 3, 0.7f, Sun, FLinearColor(1.f, 0.9f, 0.3f), 0.5f);
+		FWeaponStage::Ray(Fx(), D.At + Skyward(130), PartSpot(), 60.f, Sun, 0.5f);
 		const int32 Was = Life;
 		if (FSurfer* S = Who(D.Id); S && !S->bDead)
 		{

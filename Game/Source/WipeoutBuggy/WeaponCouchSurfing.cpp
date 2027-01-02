@@ -118,13 +118,13 @@ public:
 			if (!C.bOut) continue;
 			const FVector Mid = C.At + Skyward(72.f * Big);
 			const float Hop = FMath::Abs(FMath::Sin(Clock() * 13.f)) * FMath::Min(float(C.Way.Size()) / 260.f, 14.f);
-			Rope(From, Mid + Toward(C.Yaw) * 70. * Big, 35.f, 9.f, FLinearColor(0.93f, 0.8f, 0.5f), 5);
+			Rope(From, Mid + Toward(C.Yaw) * 70. * Big, 35.f, 17.f, FLinearColor(1.f, 0.72f, 0.16f), 5, 0.f, 0.25f);
 			Put("Sofa", FTransform(FPropArt::Facing(C.Yaw) * FQuat(FVector::RightVector, FMath::DegreesToRadians(C.Lean)), Mid + Skyward(Hop), FVector(Big)), NAME_None, 0.f, &C.Memo);
 			// What a fast one leaves in the sand shows how wide it hits.
-			if (const float Speed = float(C.Way.Size()); Speed > 900.f)
+			if (const float Speed = float(C.Way.Size()); Speed > 500.f)
 			{
 				const FVector Way = C.Way.GetSafeNormal2D(), Side(-Way.Y, Way.X, 0);
-				Fx().Band(Grounded(C.At - Way * FMath::Min(Speed * 0.22f, 750.f), 9.f), Grounded(C.At, 9.f), Side, Last.Radius * 2.f, IsOn() ? Sun : Pinky, FMath::Min(Speed / 9000.f, 0.3f));
+				Fx().Band(Grounded(C.At - Way * FMath::Clamp(Speed * 0.3f, 320.f, 900.f), 9.f), Grounded(C.At, 9.f), Side, Last.Radius * 2.f, IsOn() ? Sun : Pinky, FMath::Clamp(Speed / 5000.f, 0.22f, 0.5f));
 			}
 			From = Mid;
 		}
@@ -132,7 +132,7 @@ public:
 	}
 
 private:
-	static float Size(const FShot& W) { return 0.8f * Grown(W, 0.75f); }
+	static float Size(const FShot& W) { return 1.05f * Grown(W, 0.75f); }
 	bool IsGuest(int32 Id) const { for (const FGuest& G : Guests) if (G.Id == Id) return true; return false; }
 	int32 GuestsOn(int32 Couch) const { int32 N = 0; for (const FGuest& G : Guests) N += G.Couch == Couch; return N; }
 	int32 FreeSeat(int32 Couch) const
