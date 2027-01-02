@@ -104,6 +104,7 @@ void SMenuScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 	Paper.RemoveAll([](const FBit& B) { return B.Age > 1.1f; });
 	if (bAsking && Asked.Seconds > 0.f && Now - AskedAt > Asked.Seconds) Answer(false);
 	if (bListening && Now - ListenAt > 5.0) { bListening = false; Spots.Focus(Before); }
+	if (Page == EMenu::Modes) FMenuWay::Tick(*this);
 	if (Page == EMenu::Title && bGoing && Now - GoAt > PlayTime) { bGoing = false; Open(EMenu::Map); }
 	// What moves by itself on a page: the title's car, a page that just opened, points that count up, confetti.
 	if (FPhoneHeat::On() && IsOpen() && (Now - PageAt < (Page == EMenu::Result ? 3. : .8) || Page == EMenu::Meet || (Page == EMenu::Title && !FGameSettings::Live.bCalm) || bGoing || bArriving || !LeaveTo.IsNone() || Settle.IsUp()
@@ -266,6 +267,7 @@ bool SMenuScreens::Press(const FKey& Raw, bool bRepeat)
 	switch (Page)
 	{
 	case EMenu::Modes:
+		if (FMenuWay::Leaving()) return true;
 		if (bBack) { Open(EMenu::Title); Spots.Focus("Modes"); return true; }
 		break;
 	case EMenu::Defense:
@@ -651,7 +653,9 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 		P.Text(S, { W * .5f, Y + 17 }, EFont::Bold, 28, Cream, EAlign::Center);
 	}
 	My->Bits(P);
-	Wash(P, Washed(), LeaveTo);
+	// Tower Defense opens behind the postcard that led there, or under water with its own name on it.
+	if (!ShowsIsland() || !LeaveTo.IsNone()) Wash(P, Washed(), LeaveTo);
+	else if (!FMenuWay::Arrives(P, "TowerDefense", W, H, Washed())) Wash(P, Washed(), ADriveMap::NameOf(Owner->GetWorld()));
 	if (!bGoing && LeaveTo.IsNone()) Spots.DrawDuck(P, Dt, FGameSettings::Live.bCalm ? 0.0 : Now);
 	return P.Layer + 1;
 }

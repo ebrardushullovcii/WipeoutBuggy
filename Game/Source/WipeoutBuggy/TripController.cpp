@@ -60,7 +60,7 @@ bool ATripController::InputKey(const FInputKeyEventArgs& Args)
 	Held.NoteInput(Args, bPadNow);
 	if (K == EKeys::MouseX) Looked.X += Args.AmountDepressed; else if (K == EKeys::MouseY) Looked.Y += Args.AmountDepressed;
 	ARoadTrip* Trip = ARoadTrip::In(GetWorld());
-	if (!Trip || !Trip->Loot()) return Super::InputKey(Args);
+	if (!Trip || !Trip->Loot() || Trip->bSettling) return Super::InputKey(Args);
 	const bool bPage = Trip->Pages.WantsMouse(*Trip);
 	if (Held.Eats(Args, bPage, false)) return true;
 	if (Trip->Pages.Settings.Input(K, Args.Event)) return K.IsAxis1D() || K.IsAxis2D() ? Super::InputKey(Args) : true;
