@@ -22,7 +22,7 @@ struct FLandModel
 		/** Flowers in thick beds along the roads, all kinds of a land mixed in one. PerTile of its first line is how many beds. */
 		Bed
 	};
-	enum class EWhere : uint8 { Any, Dry, Shore, Level, Lane, Field, Verge, Belt, Grass, Road };
+	enum class EWhere : uint8 { Any, Dry, Shore, Level, Lane, Field, Verge, Belt, Grass, Road, Plaza, Lawn };
 	FName Name, Prize;
 	FString DisplayName;
 	int32 Zone = 0;

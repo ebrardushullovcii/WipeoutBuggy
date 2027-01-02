@@ -15,7 +15,9 @@ enum class ELandPattern : uint8
 	/** Square fields with lanes between them, and crop circles. */
 	Fields,
 	/** Groomed snow. */
-	Pistes
+	Pistes,
+	/** An amusement park at night: plazas with straight paths between them, and roads that are roller coasters. See EndlessLandNew.cpp. */
+	Park
 };
 
 /** How the ground lies around a sight. Its middle, 34 m to every side, is always level: that's where you hold your ground. */
@@ -168,8 +170,8 @@ public:
 	/** Metres to the middle of the nearest groomed run. */
 	float RedGround(double X, double Y) const;
 	double PisteAt(double X, double Y) const;
-	/** The same runs are roads in the other lands, and the red running track on the ship. So a road goes on from land to land. Only the airport has belts and runways instead. */
-	static bool HasRoad(const FLandZone& Z) { return Z.Pattern != ELandPattern::Airfield; }
+	/** The same runs are roads in the other lands: a red running track on the ship, a taxiway at the airport. So a road goes on from land to land. */
+	static bool HasRoad(const FLandZone& Z) { return Z.Pattern <= ELandPattern::Park; }
 	/** Metres to the middle of the nearest road, with a sign for its two sides. 90 where there is none. */
 	double RoadAt(const FVector2D& At) const { const FLandMix Mix = MixAt(At); return HasRoad(Zones[Mix.Main]) ? RoadLine(Mix, At.X / 100., At.Y / 100.) : 90.; }
 	/** The same with the round road about every sight and the way that leads there. */
@@ -179,6 +181,10 @@ public:
 	static constexpr float RoadWide = 13.f;
 	/** How far inside a swimming pool of the ship's deck a place is. Below 0 it's outside. This one is in metres. */
 	double DeckPool(double X, double Y) const;
+	/** How far the nearest plaza of the park is, and where its middle is. In metres. */
+	static double Plaza(double X, double Y, FVector2D& Middle);
+	/** Is this on a path or a plaza of the amusement park, in metres? */
+	static bool OnPath(double X, double Y);
 	/** Where the middle of a patch is, in cm. The start's own patch has its sight beside the start instead. */
 	FVector2D Middle(FIntPoint Patch) const;
 	int32 ZoneOf(FIntPoint Patch) const { return KindOf(Patch.X, Patch.Y); }
@@ -215,6 +221,10 @@ private:
 	int32 KindOf(int32 CellX, int32 CellY) const;
 	/** One zone's own height in metres. */
 	float ZoneHeight(const FLandZone& Z, int32 Index, double X, double Y) const;
+	/** What the lands in EndlessLandNew.cpp add to their height, their lines and their paint. */
+	float NewHeight(const FLandZone& Z, int32 Index, double X, double Y, float H) const;
+	void NewLook(const FLandZone& Z, double X, double Y, FLandLook& L) const;
+	bool NewPaint(const FLandZone& Z, double X, double Y, FLinearColor& C) const;
 
 	/** What is worked out once for every patch: its middle in metres, how it is turned and the end of its way to the road. */
 	struct FYardAt { uint32 Land = 0; FIntPoint Patch = FIntPoint(MAX_int32, MAX_int32); FVector2D Middle, Along, Road; bool bRoad = false; EYardForm Form = EYardForm::Flat; float High = 0.f; };

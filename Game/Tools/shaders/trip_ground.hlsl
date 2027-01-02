@@ -67,6 +67,18 @@ float Dull = 0;
 		bool bBack = fmod(abs(floor(Q.y / 96)), 2) > .5;
 		float Run = (bBack ? Q.x : -Q.x) + T * Belts;                                 // the belt's own metres
 		float OnWay = Trip.In(Way - 16.5, Px2.x) * On, OnBelt = Trip.In(Side - 9, Px2.y) * On;
+		// Taxiways, where other lands have roads: lilac tar, a dashed line in the middle and two along each edge.
+		[branch] if (Off < 11)
+		{
+			float W = max(Px1, .02), Lane = Trip.In(Off - 7.2, W) * On * saturate(Roads), Edge2 = smoothstep(9.4, 7, Off) * On * saturate(Roads);
+			float3 Tar2 = lerp(float3(.155, .13, .195), float3(.33, .285, .385), saturate(A.r * .7 + B.r * .5 + (Broad.g - .5) * .8 - .1));
+			// The dashes need metres along the road. It mostly runs along Y, and where it turns they only get longer.
+			float Dash2 = Trip.In(abs(frac(Q.y / 11) - .5) * 11 - 2.6, W);
+			float Lines2 = max(Trip.In(Off - .17, W) * Dash2, max(Trip.In(abs(Off - 6.3) - .15, W), Trip.In(abs(Off - 5.75) - .09, W) * Trip.In(abs(frac(Q.y / 9) - .5) * 9 - 3.6, W)));
+			Tar2 = lerp(Tar2, float3(.85, .53, .12), Lines2 * (.75 + .25 * B.g));
+			C = lerp(C, float3(.17, .10, .07), Edge2 * (1 - Lane) * .7);
+			C = lerp(C, Tar2, Lane); R = lerp(R, .8, Lane); Mottle *= 1 - Lane * .7;
+		}
 		[branch] if (OnWay > 0)
 		{
 			float Worn = smoothstep(.36, .5, A.r * .6 + B.r * .4), Skid = smoothstep(.55, .75, Noise.Sample(NoiseSampler, float2(Q.x * .9, Q.y * .035) / 8).r) * Trip.In(abs(Way - 6) - 3.4, 2);
@@ -95,8 +107,8 @@ float Dull = 0;
 	{
 		float On = (1 - smoothstep(.25, .6, Own)) * (1 - smoothstep(.2, .5, Air.y)) * (1 - Trip.In(-Corn, 1));
 		// Every land its own earth: red on the beach, brown between the fields, pale sand under the dam. Broad light and dark patches, like on the maps.
-		float Pale = saturate((Air.x + 20) * .1), Patch = saturate(Broad.g * 1.9 - .45);
-		float3 Dark = lerp(float3(.40, .135, .034), float3(.40, .26, .095), Pale), Light = lerp(float3(.66, .345, .115), float3(.70, .53, .26), Pale);
+		float Pale = saturate((Air.x + 20) * .1), Patch = saturate(Broad.g * 1.9 - .45), Half = saturate(Pale * 2), Rest2 = saturate(Pale * 2 - 1);
+		float3 Dark = lerp(lerp(float3(.40, .135, .034), float3(.135, .040, .022), Half), float3(.40, .26, .095), Rest2), Light = lerp(lerp(float3(.66, .345, .115), float3(.30, .105, .046), Half), float3(.70, .53, .26), Rest2);
 		float3 Dirt = lerp(Dark, Light, saturate(Patch + (Close4.g - .5) * .5));
 		Dirt = lerp(Dirt, Dark * .8, Ruts * .42);
 		Dirt = lerp(Dirt, Light * 1.15, Gravel * .5);

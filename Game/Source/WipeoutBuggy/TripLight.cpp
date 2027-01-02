@@ -204,8 +204,10 @@ void FTripLight::Follow(const FVector& Car, float Dt)
 	const float Dark = FMath::Clamp((S.Night - .3f) / .6f, 0.f, 1.f);
 	for (int32 i = 0; i < Night.Num(); ++i) if (UStaticMeshComponent* C = Night[i].Get())
 	{
-		if (C->IsVisible() != Dark > 0.f) C->SetVisibility(Dark > 0.f);
-		if (Dark <= 0.f) continue;
+		// Earth only hangs over the moon.
+		const bool bShow = Dark > 0.f && (i == 0 || Land->AllZones()[Land->MixAt(FVector2D(Car)).Main].Name == "Moon");
+		if (C->IsVisible() != bShow) C->SetVisibility(bShow);
+		if (!bShow) continue;
 		// Where they hang over the real moon, always as far from the car as from its middle.
 		C->SetWorldLocation(FVector(Car.X, Car.Y, 0.) + (i == 0 ? FVector(0., 0., 2400.) : FVector(58300., -131000., 46300. - 90000. * (1.f - Dark) * (1.f - Dark))));
 	}

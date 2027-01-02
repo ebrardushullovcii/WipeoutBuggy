@@ -215,6 +215,7 @@ float FEndlessLand::ZoneHeight(const FLandZone& Z, int32 Index, double X, double
 		const float D = float(FVector2D(X - Hump.X, Y - Hump.Y).Size()) / KickerRadius;
 		if (D < 1.f) H += Z.Kickers * (1.f - D * D);
 	}
+	if (Z.Pattern > ELandPattern::Pistes) H = NewHeight(Z, Index, X, Y, H);
 	return H;
 }
 
@@ -259,7 +260,7 @@ const FEndlessLand::FYardAt& FEndlessLand::YardAt(FIntPoint Patch) const
 double FEndlessLand::RoadLine(const FLandMix& Mix, double X, double Y) const
 {
 	const double Road = PisteAt(X, Y);
-	if (Mix.Patch == FIntPoint(0, 0)) return Road;
+	if (Mix.Patch == FIntPoint(0, 0) || Zones[Mix.Main].Yards.IsEmpty()) return Road;
 	const FYardAt& Yard = YardAt(Mix.Patch);
 	const FVector2D P = FVector2D(X, Y) - Yard.Middle;
 	const double Far = P.Size();
@@ -514,7 +515,7 @@ FLandLook FEndlessLand::LookAt(const FLandMix& Mix, const FVector2D& At, float H
 		case ELandPattern::Planks: L.SnowDeck.Y += Share; L.PoolAirport.X = FMath::Clamp(DeckPool(X, Y), -20., 20.); break;
 		case ELandPattern::Airfield: L.PoolAirport.Y += Share; break;
 		case ELandPattern::Fields: if (Share > .55f) L.Piste.Y = FieldEdge(At, false); break;
-		default: break;
+		default: NewLook(Z, X, Y, L); break;
 		}
 		if (Z.Pool > -99.f && Z.Pattern != ELandPattern::Pistes)
 		{
@@ -601,7 +602,7 @@ FLinearColor FEndlessLand::Paint(const FLandMix& Mix, const FVector2D& At, float
 			if (FMath::Abs(Run) < .16f) C = FMath::Lerp(C, (int32(FMath::FloorToDouble(X / 3.)) & 1) ? FLinearColor(.55f, .74f, .95f) : FLinearColor(.80f, .90f, 1.f), .75f);
 			break;
 		}
-		default: break;
+		default: if (bPatterns && NewPaint(Z, X, Y, C)) Rock = 0.f; break;
 		}
 		C = FMath::Lerp(C, Z.Steep, Rock);
 		if (Z.Pool > -99.f && (bPatterns || Z.Pattern == ELandPattern::Pistes))

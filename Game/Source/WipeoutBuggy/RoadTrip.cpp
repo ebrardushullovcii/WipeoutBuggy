@@ -161,6 +161,7 @@ void ARoadTrip::BeginPlay()
 	SavedTrip->TryGetNumberField(TEXT("Best"), Record);
 	Foes.Start(*this);
 	Shows.Start(*this);
+	Toys.Start(*this);
 	Meta.Start(*this);
 	Journey.Begin(*this);
 	if (Going) FTripSave::Put(*this, *Going);
@@ -309,6 +310,7 @@ void ARoadTrip::TravelStep(float Dt)
 	Jobs.Step(*this, Dt);
 	{ const FTripTest::FTimed Timed(FTripTest::People); Foes.Step(*this, Dt); }
 	{ const FTripTest::FTimed Timed(FTripTest::Shows); Shows.Step(*this, Dt); }
+	Toys.Step(*this, Dt);
 	Exits.Step(*this, Dt);
 	PlainForBoss();
 	{ const FWeaponShow::FScope Mine("Stunt", 1.f); Meta.Step(*this, Dt); }

@@ -26,6 +26,8 @@ namespace
 			[Me] { const ARoadTrip* R = ARoadTrip::In(Me->World()); return R ? R->PlaceName() : FString(); }).Live();
 		P.Number(TEXT("Roads show"), TEXT("%"), "TripRoads", 10, 0, 100, 0,
 			[] { return TripSettings::Roads * 100.; }, [](double V) { TripSettings::Roads = float(V) / 100.f; }).Starts(100).EveryCar();
+		P.Number(TEXT("Lamps along the park's paths"), TEXT("x"), "TripLamps", .1, 0, 4, 1,
+			[] { return TripSettings::Lamps; }, [](double V) { TripSettings::Lamps = float(V); }).Starts(1).EveryCar();
 		P.Switch(TEXT("Houses and rocks are solid"), "TripSolid",
 			[] { return bSolid; }, [Again](bool b) { bSolid = b; Again(); }).Starts(1).EveryCar();
 		P.Number(TEXT("Boost for each tree or sign you flatten"), TEXT("%"), "TripKnock", 1, 0, 50, 0,
@@ -54,7 +56,8 @@ namespace
 			[] { return ShowCar; }, [](double V) { ShowCar = float(V); }).Starts(1).EveryCar();
 		static const TPair<const TCHAR*, const TCHAR*> Shows[] = { { TEXT("TidalWave"), TEXT("Now: tidal wave") }, { TEXT("CheeseRain"), TEXT("Now: popcorn from space") }, { TEXT("WhyLever"), TEXT("Now: everybody floats") },
 			{ TEXT("FlashFlood"), TEXT("Now: flash flood") }, { TEXT("Geysers"), TEXT("Now: geysers") }, { TEXT("DuckFlood"), TEXT("Now: the sluice and its ducks") }, { TEXT("IceCube"), TEXT("Now: the ice cube") },
-			{ TEXT("Combine"), TEXT("Now: the combine") }, { TEXT("Flight9"), TEXT("Now: Flight 9 lands") }, { TEXT("Avalanche"), TEXT("Now: avalanche") }, { TEXT("SnowHead"), TEXT("Now: the snowman's head") } };
+			{ TEXT("Combine"), TEXT("Now: the combine") }, { TEXT("Flight9"), TEXT("Now: Flight 9 lands") }, { TEXT("Avalanche"), TEXT("Now: avalanche") }, { TEXT("SnowHead"), TEXT("Now: the snowman's head") },
+			{ TEXT("LooseWheel"), TEXT("Now: the loose Ferris wheel") }, { TEXT("Fireworks"), TEXT("Now: the grand finale of the fireworks") } };
 		for (const auto& Show : Shows)
 		{
 			const FName Which(Show.Key);

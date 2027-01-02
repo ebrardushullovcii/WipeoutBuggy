@@ -613,7 +613,9 @@ def make_sounds():
     say('sounds', len(files), 'files,', len(todo), 'new')
 
 
-ROUND_STAGES = (('crowd', make_crowd), ('round', make_round), ('screens', make_screens), ('trip_pictures', make_trip_pictures), ('trip_models', make_trip_models), ('sounds', make_sounds))
+exec(compile(open(os.path.join(ROOT, 'Tools', 'build_trip_lands.py'), encoding='utf8').read(), 'build_trip_lands.py', 'exec'))
+
+ROUND_STAGES = (('crowd', make_crowd), ('round', make_round), ('screens', make_screens), ('trip_pictures', make_trip_pictures), ('trip_models', make_trip_models), ('trip_lands', make_trip_lands), ('sounds', make_sounds))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_weapons.py'), encoding='utf8').read(), 'build_weapons.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_finds.py'), encoding='utf8').read(), 'build_finds.py', 'exec'))
 exec(compile(open(os.path.join(ROOT, 'Tools', 'build_tricks.py'), encoding='utf8').read(), 'build_tricks.py', 'exec'))
