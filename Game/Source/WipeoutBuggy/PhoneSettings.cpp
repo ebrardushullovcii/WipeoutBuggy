@@ -1,33 +1,92 @@
-#include "CoreMinimal.h"
+#include "PhoneSettings.h"
+#include "Fingers.h"
+#include "PhoneHeat.h"
+#include "TuneMenu.h"
 
-/**
- * Allows the Mac measurement harness to revert the iOS RHI sync CVar override
- * added in Game/Config/IOS/IOSDeviceProfiles.ini from a single build by passing -NoPhoneSettings.
- *
- * Complete no-op on PC, Mac editor, and the headless harness.
- */
-#if PLATFORM_IOS && !defined(WB_HARNESS)
+#if !defined(WB_HARNESS)
 #include "HAL/IConsoleManager.h"
 #include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/Parse.h"
+#endif
 
 namespace PhoneSettingsLocal
 {
-	static void ApplyOverrideIfRequested()
+	static void SetIntCVar(const TCHAR* Name, int32 Value)
 	{
-		if (!FParse::Param(FCommandLine::Get(), TEXT("NoPhoneSettings"))) return;
-		if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(TEXT("r.GTSyncType")))
-			Var->Set(1, ECVF_SetByCommandline);
-		UE_LOG(LogTemp, Display, TEXT("PhoneSettings: disabled by -NoPhoneSettings (restored r.GTSyncType=1)"));
+#if !defined(WB_HARNESS)
+		if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(Name))
+		{
+			Var->Set(Value, ECVF_SetByCode);
+		}
+#else
+		(void)Name;
+		(void)Value;
+#endif
+	}
+
+	static bool PhoneActive()
+	{
+		return FPhoneHeat::On() || Fingers::Has();
+	}
+
+#if !defined(WB_HARNESS)
+	static void ApplyOnStart()
+	{
+		const TCHAR* Cmd = FCommandLine::Get();
+		const bool bNoAll = FParse::Param(Cmd, TEXT("NoPhoneSettings"));
+#if PLATFORM_IOS
+		if (bNoAll)
+		{
+			if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(TEXT("r.GTSyncType")))
+				Var->Set(1, ECVF_SetByCommandline);
+			UE_LOG(LogTemp, Display, TEXT("PhoneSettings: disabled by -NoPhoneSettings (restored r.GTSyncType=1)"));
+		}
+#endif
+		if (!PhoneActive()) return;
+		if (bNoAll || FParse::Param(Cmd, TEXT("NoPhoneEyeAdaptation")))
+		{
+			FPhoneSettings::bNoEyeAdaptation = false;
+			if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(TEXT("r.EyeAdaptationQuality")))
+				Var->Set(2, ECVF_SetByCommandline);
+			UE_LOG(LogTemp, Display, TEXT("PhoneSettings: restored r.EyeAdaptationQuality=2"));
+		}
+		else
+		{
+			SetIntCVar(TEXT("r.EyeAdaptationQuality"), FPhoneSettings::WantedEyeAdaptation());
+		}
 	}
 
 	static struct FStart
 	{
 		FStart()
 		{
-			FCoreDelegates::OnPostEngineInit.AddStatic(&ApplyOverrideIfRequested);
+			FCoreDelegates::OnPostEngineInit.AddStatic(&ApplyOnStart);
 		}
 	} Start;
-}
 #endif
+
+	static FTunePageMaker Page(TEXT("Phone settings"), 14, [](FTunePage& P, UTunePanel&)
+	{
+		P.Group = ETuneGroup::Picture;
+		P.Switch(TEXT("Skip auto-exposure on phone (EyeAdaptationQuality=0)"), "PhoneNoEyeAdapt",
+			[] { return FPhoneSettings::bNoEyeAdaptation; },
+			[](bool b) { FPhoneSettings::SetNoEyeAdaptation(b); })
+			.Starts(1.0).EveryCar();
+	}, [](UWorld*) { return PhoneActive(); });
+}
+
+void FPhoneSettings::SetNoEyeAdaptation(bool bOn)
+{
+	bNoEyeAdaptation = bOn;
+	if (PhoneSettingsLocal::PhoneActive())
+	{
+		PhoneSettingsLocal::SetIntCVar(TEXT("r.EyeAdaptationQuality"), WantedEyeAdaptation());
+	}
+}
+
+void FPhoneSettings::ApplyAll()
+{
+	if (!PhoneSettingsLocal::PhoneActive()) return;
+	PhoneSettingsLocal::SetIntCVar(TEXT("r.EyeAdaptationQuality"), WantedEyeAdaptation());
+}

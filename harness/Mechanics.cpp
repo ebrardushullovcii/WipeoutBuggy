@@ -39,6 +39,7 @@
 #include "NewCarLooks.h"
 #include "PhoneCpu.h"
 #include "PhoneHeat.h"
+#include "PhoneSettings.h"
 #include "PhoneUnseen.h"
 #include "WorldOff.h"
 #include "Profile.h"
@@ -4900,6 +4901,15 @@ namespace
 		Expect(!FWorldOff::Is() && !FWorldOff::HasStill() && !VP->bDisableWorldRendering, "Reset restores live world rendering");
 	}
 
+	static void TestPhoneEyeAdaptationSwitch()
+	{
+		Expect(FPhoneSettings::bNoEyeAdaptation && FPhoneSettings::WantedEyeAdaptation() == 0, "EyeAdaptation starts off (0) on phone");
+		FPhoneSettings::SetNoEyeAdaptation(false);
+		Expect(!FPhoneSettings::bNoEyeAdaptation && FPhoneSettings::WantedEyeAdaptation() == 2, "turning switch off restores EyeAdaptationQuality=2");
+		FPhoneSettings::SetNoEyeAdaptation(true);
+		Expect(FPhoneSettings::bNoEyeAdaptation && FPhoneSettings::WantedEyeAdaptation() == 0, "turning switch back on restores EyeAdaptationQuality=0");
+	}
+
 	static bool RunInChild(const FCase& C)
 	{
 		std::fflush(stdout);
@@ -5026,6 +5036,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "prepare_crowd", TestPreparedCrowd },
 		{ "surfer_in_one_pool_only", TestSurferInOnePoolOnly },
 		{ "world_off_still_switch", TestWorldOffStillSwitch },
+		{ "phone_eye_adaptation_switch", TestPhoneEyeAdaptationSwitch },
 	};
 
 	// With --case=<name> only that one runs, for the time while it is being repaired.
