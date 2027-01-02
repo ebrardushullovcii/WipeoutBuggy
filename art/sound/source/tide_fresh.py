@@ -23,7 +23,7 @@ def toot(n, d, v=1.0):
 
 @fx("tide_wave_go", T, "A wave is coming: two beats on a bucket, and a toy trumpet that isn't afraid of anything.", 7, -17.5, 1, 500, 0, prio="high", real=((.6, 1.6), (250, 2800), (0, .9), (.03, 1.3), "a guard of the sandcastle, aged six"), note="Instead of wave_start, once a wave")
 def _(r, i):
-    x = np.zeros(secs(1.5)); call = (((67, .11), (67, .11), (74, .38)), ((71, .11), (74, .11), (79, .38)), ((64, .14), (71, .14), (69, .09), (71, .30)), ((74, .10), (71, .10), (74, .10), (79, .32)), ((67, .2), (71, .1), (74, .34)), ((76, .11), (74, .11), (71, .11), (74, .30)), ((62, .1), (67, .1), (71, .1), (74, .36)))[i]
+    x = np.zeros(secs(1.5)); call = (((67, .11), (67, .11), (74, .38)), ((71, .11), (74, .11), (79, .15)), ((64, .14), (71, .14), (69, .09), (71, .30)), ((74, .10), (71, .10), (74, .10), (79, .14)), ((67, .2), (71, .1), (74, .34)), ((76, .11), (74, .11), (71, .11), (74, .30)), ((62, .1), (67, .1), (71, .1), (74, .36)))[i]
     for at, v in ((0, .8), (.10, .5), (.20, 1.0)): add(x, tin(r, i, v, (1, 1.1, .92, 1.05, .96, 1.14, .9)[i]), at)
     at = .22
     for m, l in call: add(x, toot(m, l, .6), at); add(x, toot(m - 12, l, .25), at); at += l + .015
@@ -36,8 +36,9 @@ def _(r, i):
     x = np.zeros(secs(1.8)); ns = ((67, 71, 74, 79), (79, 74, 76, 79), (64, 69, 71, 79), (72, 76, 74, 79), (71, 69, 71, 74, 79), (74, 78, 76, 79), (67, 74, 71, 79, 83))[i]; step = (.10, .12, .11, .13, .085, .12, .09)[i]
     for k, m in enumerate(ns): at = .02 + step * k + .04 * (k == len(ns) - 1); add(x, marimba(m, .55), at, .9); add(x, vibes(m, .8), at, .3)
     end = .06 + step * (len(ns) - 1); add(x, marimba(ns[-1] - 12, .6), end, .6); add(x, tin(r, i, .5, 1.1), end)
-    add(x, lp(people(r, .8, 3 + i % 3, lambda q: q.uniform(0, .10), .85, 1.3), 3000), end + .05, .32)
-    if i % 3 == 1: add(x, lp(whistle([(0, 900), (.12, 1400), (.3, 1000)], .3, .05, .01, r), 3200), end + .14, .22)
+    if i % 3 != 1: add(x, lp(people(r, .8, 3 + i % 3, lambda q: q.uniform(0, .10), .85, 1.3), 3000), end + .05, .32)
+    else: add(x, _thunk(r, .25, 1.1), end, .6)                     # nobody cheers every time
+    if i == 6: add(x, lp(whistle([(0, 900), (.12, 1400), (.3, 1000)], .3, .05, .01, r), 3200), end + .14, .22)
     return x
 
 
@@ -58,12 +59,13 @@ def _(r, i):
     return x
 
 
-@fx("tide_bargain", T, "Three prizes and three curses are on the table: a rubber stamp, a smile, and a door that closes behind you.", 4, -19, 1, 1500, 0, prio="high", real=((.7, 1.9), (200, 2600), (0, 1.1), (.05, 1.6), "a salesman in a beach hut"), note="When the bargains after the last wave open")
+@fx("tide_bargain", T, "Three prizes and three curses are on the table: a paper, three notes that promise a lot, and then a key turns or somebody says aha.", 4, -19, 1, 1500, 0, prio="high", real=((.7, 1.9), (200, 2600), (0, 1.1), (.05, 1.6), "a salesman in a beach hut"), note="When the bargains after the last wave open")
 def _(r, i):
     x = np.zeros(secs(1.8)); ns = ((64, 67, 70), (62, 65, 71), (64, 70, 75), (59, 65, 68))[i]
-    add(x, creak(r, .34, [(0, 45 + 6 * i), (.34, 85 + 9 * i)]), 0, .7); add(x, _thunk(r, .4, 1.0), .36, .7)
-    for k, m in enumerate(ns): add(x, vibes(m, 1.2), .46 + .13 * k, .6); add(x, marimba(m, .6), .46 + .13 * k, .6)
-    add(x, say(r, [(0, "e"), (.1, "e"), (.28, "u")], [(0, 150 + 20 * i), (.1, 190 + 20 * i), (.28, 130 + 20 * i)], [(0, 0), (.03, 1), (.2, .7), (.28, 0)], .28, .9, .2), .95, .7)
+    add(x, bp(white(r, secs(.16)), 600, 2300, 1) * env([(0, 0), (.06, 1), (.16, 0)], .16), .02, .6); add(x, _thunk(r, .2, 1.5), .19, .6)   # a paper over the table
+    for k, m in enumerate(ns): add(x, vibes(m + 12 * (k < 2), 1.2), .26 + (.13, .11, .15, .12)[i] * k, .6); add(x, marimba(m + 12 * (k < 2), .6), .26 + (.13, .11, .15, .12)[i] * k, .6)
+    if i % 2 == 0: f = (150, 0, 120)[i]; add(x, say(r, [(0, "@"), (.1, "a"), (.34, "a")], [(0, f), (.12, f * 1.35), (.34, f * .9)], [(0, 0), (.03, .8), (.12, 1), (.34, 0)], .34, .8, .25), .82, .75)   # aha
+    else: add(x, _thunk(r, .5, .8), .84, 1.0); add(x, click(r, 620), .84, .8); add(x, click(r, 480), .95, .7)                                                                           # the lock
     return x
 
 
@@ -71,9 +73,10 @@ def _curse(r, i):
     """What each curse sounds like, in the order of Tide::Hexes."""
     x = np.zeros(secs(1.6))
     if i == 0:                                                     # union rules: the whistle for the break
-        add(x, whistle([(0, 2100), (.45, 2050)], .45, .06, .02, r), .1, .5); add(x, _thunk(r, .3, 1.5), .6, .9); add(x, _thunk(r, .3, 1.3), .78, .7)
-    elif i == 1:                                                   # sea fog: a horn somewhere
-        t = tline(1.1); add(x, lp(np.tanh(2 * np.sin(TAU * 98 * t) + np.sin(TAU * 147 * t)), 900, 2) * env([(0, 0), (.12, 1), (.85, .9), (1.1, 0)], 1.1), .05, .9); add(x, bp(pink(r, secs(1.3), -1), 300, 1500) * env([(0, 0), (.5, 1), (1.3, 0)], 1.3), 0, .4)
+        add(x, lp(whistle([(0, 1500), (.24, 1450)], .24, .07, .10, r), 2300), .1, .5); add(x, bp(white(r, secs(.28)), 900, 2200, 1) * env([(0, 0), (.04, 1), (.28, 0)], .28), .1, .35); add(x, _thunk(r, .3, 1.5), .6, .9); add(x, _thunk(r, .3, 1.3), .78, .7)
+    elif i == 1:                                                   # sea fog: two notes of a horn, very far out
+        for at, f, d in ((.05, 131, .55), (.66, 98, .85)): q = tline(d); add(x, lp(sum(np.sin(TAU * f * h * q + h) / h for h in range(1, 7)), 620, 1) * env([(0, 0), (.09, 1), (d - .12, .9), (d, 0)], d), at, .8); add(x, lp(sum(np.sin(TAU * f * h * q) / h for h in (1, 2, 3)), 400, 1) * env([(0, 0), (.09, 1), (d, 0)], d), at + .22, .2)
+        add(x, bp(pink(r, secs(1.5), -1), 300, 1100) * env([(0, 0), (.5, 1), (1.5, 0)], 1.5), 0, .18)
     elif i == 2:                                                   # raincoats: a zip, and drops that roll off
         for k in range(30): add(x, click(r, 900 + 30 * k), .05 + .011 * k, .45)
         for k in range(8): add(x, _pop(r, r.uniform(1.6, 2.6)), .5 + .09 * k + r.uniform(0, .04), .35)
@@ -99,10 +102,11 @@ def _curse(r, i):
     elif i == 10:                                                  # cardboard season: somebody in a box tiptoes
         for k in range(5): add(x, bp(white(r, secs(.09)), 250, 1500, 1) * np.exp(-tline(.09) / .025), .05 + .17 * k, .9); add(x, _thunk(r, .12, 1.9), .05 + .17 * k, .35)
         add(x, squeak(r, [(0, 600), (.1, 800), (.2, 640)], .2, .3, 1000), 1.0, .35)
-    elif i == 11:                                                  # tin hats
-        for k in range(6): f = r.uniform(600, 1100); add(x, modes([f, f * 1.47, f * 2.2], [.20, .14, .08], [1, .6, .4], .4, .0007), .06 + .1 * k, .55)
-    elif i == 12:                                                  # lazy day: a hammock, and a long breath out
-        add(x, creak(r, .5, [(0, 40), (.25, 62), (.5, 38)]), .05, .8); add(x, creak(r, .5, [(0, 38), (.25, 58), (.5, 35)]), .65, .7); add(x, say(r, [(0, "a"), (.7, "o")], [(0, 190), (.7, 105)], [(0, 0), (.1, 1), (.7, 0)], .7, .9, .6), .4, .7)
+    elif i == 11:                                                  # tin hats: a lid that turns on the floor and takes its time
+        at, g = .05, .17
+        for k in range(15): add(x, modes(np.array([690, 1130, 1790, 2510]) * (1 + .03 * (k % 2)), [.09, .07, .05, .03], [1, .8, .6, .4], .16, .0005), at, .8 * (1 - k / 22)); at += g; g = max(.028, g * .84)
+    elif i == 12:                                                  # lazy day: a yawn, and somebody falls into a hammock
+        add(x, say(r, [(0, "a"), (.45, "a"), (1.0, "u")], [(0, 150), (.35, 235), (1.0, 95)], [(0, 0), (.3, 1), (.7, .7), (1.0, 0)], 1.0, .85, .5), .04, 1.0); add(x, _thunk(r, .35, 1.1), 1.05, .7); add(x, bp(white(r, secs(.3)), 250, 1300, 1) * env([(0, 0), (.06, 1), (.3, 0)], .3), 1.05, .5)
     elif i == 13:                                                  # stowaways: a suitcase giggles
         add(x, click(r, 800), .05, .7); add(x, click(r, 950), .16, .7)
         for k in range(7): f = r.uniform(520, 760); add(x, say(r, [(0, "i"), (.07, "i")], [(0, f), (.07, f * .85)], [(0, 0), (.01, 1), (.05, .6), (.07, 0)], .07, 1.5, .25), .3 + .1 * k, .7)
@@ -114,5 +118,5 @@ def _curse(r, i):
     return x
 
 
-@fx("tide_curse", T, "You take a prize, and the curse that comes with it says what it is. One for each of the fifteen, in the order of Tide::Hexes.", 15, -18.5, 1, 1500, 0, prio="high", real=((.6, 1.7), (120, 2800), (0, 1.5), (.03, 1.5), "small print that can talk"), note="Union rules, sea fog, raincoats, rubber boots, helmets, strong coffee, beach rent, good glue, prima donna, kite fever, cardboard season, tin hats, lazy day, stowaways, downhill")
+@fx("tide_curse", T, "You take a prize, and the curse that comes with it says what it is. One for each of the fifteen, in the order of Tide::Hexes.", 15, -18.5, 1, 1500, 0, prio="high", real=((.6, 1.7), (120, 2800), (0, 1.5), (.02, 1.5), "small print that can talk"), note="Union rules, sea fog, raincoats, rubber boots, helmets, strong coffee, beach rent, good glue, prima donna, kite fever, cardboard season, tin hats, lazy day, stowaways, downhill")
 def _(r, i): return _curse(r, i)
