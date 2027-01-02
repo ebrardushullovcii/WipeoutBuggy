@@ -1,4 +1,5 @@
 #include "MenuScreens.h"
+#include "PaceTest.h"
 #include "PhoneApp.h"
 #include "PhoneHeat.h"
 #include "PhoneQuickStart.h"
@@ -167,7 +168,7 @@ void SMenuScreens::Watch(float RealDt)
 	FNonstop::bOn = FGameSettings::Live.bNonstop;
 	if (Round->IsPaused() != (Mood > 0)) Round->SetPaused(Mood > 0);
 	Round->Mood = Mood;
-	if (UGameViewportClient* V = World->GetGameViewport()) V->bDisableWorldRendering = CoversWorld() || bBlind || (FPhoneHeat::On() && (Page == EMenu::Settings || Page == EMenu::Book) && !ShowsPicture()); // a phone draws nothing behind a full page
+	if (UGameViewportClient* V = World->GetGameViewport()) V->bDisableWorldRendering = CoversWorld() || bBlind || FPaceTest::bBlind || (FPhoneHeat::On() && (Page == EMenu::Settings || Page == EMenu::Book) && !ShowsPicture()); // a phone draws nothing behind a full page
 
 	const bool bWorld = !CoversWorld();
 	if (bWorld && !bWorldShown) { bWorldShown = true; Settle.Begin(true); }
@@ -646,7 +647,9 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 		P.Text(S, { W * .5f, Y + 17 }, EFont::Bold, 28, Cream, EAlign::Center);
 	}
 	My->Bits(P);
-	Wash(P, Washed(), LeaveTo);
+	// Tower Defense opens behind the postcard that led there, or under water with its own name on it.
+	if (!ShowsIsland() || !LeaveTo.IsNone()) Wash(P, Washed(), LeaveTo);
+	else if (!FMenuWay::Arrives(P, "TowerDefense", W, H, Washed())) Wash(P, Washed(), ADriveMap::NameOf(Owner->GetWorld()));
 	if (!bGoing && LeaveTo.IsNone()) Spots.DrawDuck(P, Dt, FGameSettings::Live.bCalm ? 0.0 : Now);
 	return P.Layer + 1;
 }
@@ -778,6 +781,8 @@ void SMenuScreens::Title(FPainter& P)
 		const float Wide = WaitingWide;
 		const float Small = 210.f, Rest = Wide - Small - 20.f;
 		const bool bWays = FMenuWay::Offered();
+		// Their postcards come in the background while the title is up, so they're there when somebody opens "Where to?".
+		if (bWays) for (const FMenuDoor* D : FMenuWay::Doors()) Sign::Picture(D->Picture);
 		const auto Ways = [&](float X, float At, float Size) { return Plank(Q, "Modes", X, At, Size, TEXT("More ways to play"), [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Modes); }, false, EPlate::Teal); };
 		if (bWaits)
 		{

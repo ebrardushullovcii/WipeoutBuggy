@@ -1,4 +1,5 @@
 #include "TripScreens.h"
+#include "DriverVoice.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Challenges.h"
@@ -212,7 +213,13 @@ bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 		{
 			// A locked car that can be paid for is bought first.
 			if (Page == Cars && !All[Selected].bOpen && !Book.Buy(FName(*(TEXT("Car.") + All[Selected].Name.ToString())))) { Trip.Noise2D("Denied"); return true; }
-			if (Book.Pick(Page == Cars ? "Car" : Page == Drivers ? "Driver" : Page == Badges ? "Badge" : "Weapon", All[Selected].Name)) Trip.Noise2D(Page == Cars ? "TripPickCar" : Page == Drivers ? "TripPickDriver" : Page == Badges ? "TripPickBadge" : "TripPickWeapon");
+			if (Book.Pick(Page == Cars ? "Car" : Page == Drivers ? "Driver" : Page == Badges ? "Badge" : "Weapon", All[Selected].Name))
+			{
+				// Cars and drivers say hello, like in the main game's garage.
+				if (Page == Cars) TripSigns::Say(&Trip, *FString::Printf(TEXT("pick_car_%02d"), Selected % 10 + 1));
+				else if (Page != Drivers) Trip.Noise2D(Page == Badges ? "TripPickBadge" : "TripPickWeapon");
+				else if (!UDriverVoice::Hello(&Trip, All[Selected].Name)) TripSigns::Say(&Trip, *FString::Printf(TEXT("pick_driver_%02d"), Selected % 10 + 1));
+			}
 		}
 		else Drive(Trip);
 	}

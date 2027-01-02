@@ -10,6 +10,7 @@
 #include "TripSigns.h"
 #include "Challenges.h"
 #include "MenuKit.h"
+#include "MenuWay.h"
 #include "ShaderPrep.h"
 #include "TripGarageLook.h"
 
@@ -307,20 +308,24 @@ void FTripPages::PaintWaiting(const FPainter& P, ARoadTrip& Trip, float W, float
 	Button(P, Spots, "Back", EPlate::Cream, { 30, 24 }, { 240, 66 }, TEXT("Back"), 26, [this, Mine] { Say(Mine, TEXT("ui_back"), 2); Leave(*Mine); }, &Key, true);
 }
 
-void FTripPages::Arriving(const FPainter& P, const ARoadTrip& R, float W, float H, float Shown)
+void FTripPages::Arriving(const FPainter& P, const ARoadTrip& R, float InW, float InH, float Shown)
 {
-	if (Shown <= 0.f || !R.Land) return;
-	const TArray<FLandZone>& Zones = R.Land->AllZones();
-	const FLandZone& In = Zones[FMath::Clamp(R.ZoneIndex, 0, Zones.Num() - 1)];
-	const FPainter Q = P.Faded(Shown);
-	Q.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28));
-	Cover(Q, PictureOf(In.Name), { 0, 0 }, { W, H }, FLinearColor(.72f, .76f, .82f));
-	Q.Fill({ 0, H - 330.f }, { W, 330.f }, Hex(0x0E1B28, .82f));
-	const FString Name = In.DisplayName.ToUpper();
-	Q.Text(TEXT("Next stop"), { W * .5f, H - 620.f }, EFont::Bold, 40, Cream, EAlign::Center, 4);
-	Q.Text(Name, { W * .5f, H - 560.f }, EFont::Sign, Fit(Name, EFont::Sign, 130, W - 200.f), Mustard, EAlign::Center, 9, 6);
-	FShaderPrep::Paint(Q, { W * .5f, H - 250.f });
-	P.Layer = Q.Layer;
+	if (!R.Land) return;
+	// In the size of the menus, because from "Where to?" the postcard simply stays.
+	const float K = FMath::Min(InW / 1920.f, 1.f), W = InW / K, H = InH / K;
+	const FPainter Card = P.Group({ 0, 0 }, { W, H }, K, 0.f, { 0, 0 });
+	if (!FMenuWay::Arrives(Card, "RoadTrip", W, H, Shown) && Shown > 0.f)
+	{
+		const TArray<FLandZone>& Zones = R.Land->AllZones();
+		const FLandZone& In = Zones[FMath::Clamp(R.ZoneIndex, 0, Zones.Num() - 1)];
+		const FPainter Q = Card.Faded(Shown);
+		Q.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28));
+		Cover(Q, PictureOf(In.Name), { 0, 0 }, { W, H });
+		FMenuWay::Words(Q, "RoadTrip", In.DisplayName, W, H, 1.f);
+		FShaderPrep::Paint(Q, { W * .5f, H * .5f - 60.f });
+		Card.Layer = Q.Layer;
+	}
+	P.Layer = Card.Layer;
 }
 
 void FTripPages::Between(const FPainter& P, const ARoadTrip& R, float W, float H) const

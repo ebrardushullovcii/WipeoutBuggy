@@ -9,11 +9,13 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "TowerActor.h"
+#include "FrameCost.h"
 #include "GameSettings.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
 #include "Materials/MaterialInterface.h"
 #include "PadRumble.h"
+#include "RoundArt.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "SignKit.h"
@@ -283,6 +285,7 @@ double ATideWorld::Height(Tide::Point At) const
 void ATideWorld::Tick(float Dt)
 {
 	Super::Tick(Dt);
+	const FFrameCost::FScope Cost(FFrameCost::Rest);
 	FTideBoard* B = FTideBoard::Live;
 	if (!B) return;
 	const int32 Which = B->bSetup ? B->Island : B->Game.Map;
@@ -298,7 +301,13 @@ void ATideWorld::Tick(float Dt)
 	Pass(*B, Dt, false);
 	Shine(false);
 #if TIDE_CREW
-	if (!Crew) if (const ARoundController* C = FTideSight::Hand(*this); C && C->GetRound()) Crew = GetWorld()->SpawnActor<ATideCrew>();
+	if (!Crew) if (const ARoundController* C = FTideSight::Hand(*this); C && C->GetRound())
+	{
+		Crew = GetWorld()->SpawnActor<ATideCrew>();
+		TArray<FString> Things;
+		ATideCrew::ArtOf(Things);
+		FRoundArt::Stage(*C->GetRound(), Things);
+	}
 	if (ATideCrew* C = Cast<ATideCrew>(Crew))
 	{
 		if (B->bSetup)
@@ -353,7 +362,8 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 		Framed = Want; FramedTall = Tall; bPicked = bPicking; FramedFor = Shown;
 		// The room between the bar at the top and the towers at the bottom, or the islands' names, as parts of half a screen.
 		// On a screen narrower than 16:9 the panels keep to the upper 1080, and more sea shows below them.
-		const float X0 = (Wide - 1920) * .5f + 20, X1 = X0 + 1880, Y0 = 108, Y1 = bPicking ? 640 : 950;
+		// While choosing, the island stands between the signs on the left and the ones on the right, so that none of its road is behind them.
+		const float X0 = bPicking ? 410 : (Wide - 1920) * .5f + 20, X1 = bPicking ? FMath::Max(Wide - 620, X0 + 500) : X0 + 1880, Y0 = 108, Y1 = bPicking ? 740 : 950;
 		const FVector2D Low(X0 / Wide * 2 - 1, 1 - Y1 / Tall * 2), High(X1 / Wide * 2 - 1, 1 - Y0 / Tall * 2);
 		const double V = FMath::Tan(FMath::DegreesToRadians(Fov * .5)) * Tall / 1080, H = V * Wide / Tall;
 		const FRotator Turn(-Pitch, 0, 0);
