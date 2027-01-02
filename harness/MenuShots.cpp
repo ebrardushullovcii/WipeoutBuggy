@@ -41,11 +41,22 @@ int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::st
 	APlayerController* C = W->GetFirstPlayerController(); C->GetLocalPlayer()->ViewportClient = NewObject<UGameViewportClient>(W);
 	ARoundController* PC = Cast<ARoundController>(C); if (!G || !PC) return 1;
 	const TSharedRef<SMenuScreens> Menu = SNew(SMenuScreens, PC); PC->Menus = Menu; G->bQuiet = false;
+	// Every button has to be within reach of arrows and a stick, from wherever the page starts.
+	int Lost = 0, Walked = 0;
+	const auto Walk = [&](const std::string& Name)
+	{
+		Sign::FSpots Spots = Menu->Spots; if (!Spots.All.Num()) return;
+		if (!Spots.Get()) Spots.Current = Spots.All[0].Id;
+		TArray<FName> Seen = { Spots.Current };
+		for (int i = 0; i < Seen.Num(); ++i) for (const FVector2f D : { FVector2f(1, 0), FVector2f(-1, 0), FVector2f(0, 1), FVector2f(0, -1) }) { Spots.Current = Seen[i]; Spots.Step(D); Seen.AddUnique(Spots.Current); }
+		for (const auto& S : Spots.All) if (++Walked; !Seen.Contains(S.Id)) { ++Lost; printf("out of reach on %s: %s\n", Name.c_str(), TCHAR_TO_UTF8(*S.Id.ToString())); }
+	};
 	const auto Save = [&](const std::string& Name, float Seconds = 2.f, FVector2D Sheet = FVector2D(1920, 1080))
 	{
 		if (!Only.empty() && Name.find(Only) == std::string::npos) return;
 		FSlateTape Tape; FSlateTape::On = &Tape; const FGeometry Geo = FGeometry::MakeRoot(FVector2f(Sheet), FSlateLayoutTransform(1.f)); FSlateWindowElementList List;
 		for (int i = 0; i < int(Seconds * 60); ++i) { FApp::Now_ += 1. / 60.; Menu->Tick(Geo, FApp::Now_, 1.f / 60.f); Tape.Items.clear(); Menu->OnPaint(FPaintArgs(), Geo, FSlateRect(0, 0, Sheet.X, Sheet.Y), List, 0, FWidgetStyle(), true); }
+		Walk(Name);
 		std::ofstream F(Out + "/" + Name + ".html"); F << "<meta charset=utf-8><style>body{margin:0}"; const char* Faces[] = { "Sign", "BowlbyOne-Regular", "Bold", "BarlowSemiCondensed-Bold", "ExtraBold", "BarlowSemiCondensed-ExtraBold", "Black", "BarlowSemiCondensed-Black" };
 		for (int i = 0; i < 8; i += 2) F << "@font-face{font-family:" << Faces[i] << ";src:url(" << Art << "screens/fonts/" << Faces[i + 1] << ".ttf)}";
 		F << "</style>" << Tape.Page(std::string(), int(Sheet.X)); FSlateTape::On = nullptr;
@@ -70,5 +81,6 @@ int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::st
 	B.View = EView::Islands; B.Island = 0; B.bRules = true; Save("tide-rules"); B.bRules = false;
 	B.bPretend = true; B.Begin(0, 1); Save("tide-game"); B.Game.Coins = 90000; for (const auto& [K, At, N] : { std::tuple<int, Tide::Point, int>{ 0, { 700, 330 }, 812 }, { 1, { 520, 620 }, 377 }, { 3, { 940, 560 }, 291 } }) if (B.Game.Build(K, At)) B.Game.Towers.back().Kills = N; B.NewJobs = 5; B.ShellsBefore = B.ShellsEarned() - 4; B.Game.Wave = 20; B.Game.Popped = 1480; B.Game.State = Tide::Phase::Won; B.Ended = 0; Save("tide-won", 3.f);
 	B.Begin(0, 1); B.Game.Wave = 13; B.Game.Popped = 801; B.Game.Life = 0; B.Game.State = Tide::Phase::Lost; B.Ended = 0; Save("tide-lost", 3.f);
-	return 0;
+	printf("%d of %d buttons out of reach\n", Lost, Walked);
+	return Lost ? 1 : 0;
 }

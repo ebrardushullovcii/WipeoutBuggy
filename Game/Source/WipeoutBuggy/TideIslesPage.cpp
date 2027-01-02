@@ -69,8 +69,8 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 		if (M.On(Id)) Q.FocusRing({0,0},Size);
 		MenuKit::Postcard(Q,Size,126,Photo(I),1.02f+.06f*Up,{.5f,.5f},bHere,bOpen);
 		if (!bOpen) M.Lock(Q,{118,76},60);
-		MenuKit::Fitted(Q,UTF8_TO_TCHAR(Tide::Islands[I].Name),{118,148},198,EFont::Sign,24,Ink,EAlign::Center);
-		if (bOpen) MenuKit::Stars(Q,{118,189},10,Best[I][Level],3,false);
+		MenuKit::Fitted(Q,UTF8_TO_TCHAR(Tide::Islands[I].Name),{118,145},198,EFont::Sign,24,Ink,EAlign::Center);
+		if (bOpen) MenuKit::Stars(Q,{118,192},10,Best[I][Level],3,false);
 		else MenuKit::Fitted(Q,FString::Printf(TEXT("Win %d more"),FMath::Max(Tide::Islands[I].Opens-Won,1)),{118,177},198,EFont::ExtraBold,22,Ink,EAlign::Center);
 		P.Layer = Q.Layer;
 		M.Add(Id,At,Size,[this,I,&M,bOpen,Id] { if (!bOpen) { Peeked = I; M.Shake(Id); return; } Peeked = -1; if (Island == I && !M.bPointing) M.Spots.Focus("StartTide"); Island = Followed = I; M.Sound(TEXT("ui_click"),3); },false,.8f);
@@ -142,7 +142,7 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 	const FString Old = Waiting();
 	const FKeyName Key = FGameSettings::Get().Hint(EAct::Accept);
 	const auto Start = [this,&M] { Day = -1; Begin(Island,Level,Twist); M.Sound(TEXT("ui_click"),3); };
-	const float GoY = Old.IsEmpty() ? H-146 : H-226;
+	float GoY = Old.IsEmpty() ? H-146 : H-226;
 	if (Old.IsEmpty()) M.Button(P,"StartTide",EPlate::Mustard,{W-590,H-134},{560,104},TEXT("Defend the tank"),42,Start,&Key,false);
 	else
 	{
@@ -157,10 +157,17 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 		M.Add("Continue",At,Size,[this,&M] { M.Sound(TEXT("ui_click"),3); if (!Resume()) M.Shake("Continue"); },true);
 	}
 
+	// Every tower, as much money as it takes, and nothing that counts: between what there is to do here and the big sign.
+	if (bRule && Old.IsEmpty() && GoY-Y > 260)
+	{
+		GoY -= 78;
+		M.Button(P,"FreePlay",EPlate::Teal,{W-590,GoY},{560,62},TEXT("Free play: try anything"),28,[this,&M] { StartFree(); M.Sound(TEXT("ui_click"),3); },nullptr,true);
+	}
+
 	// ---- the jobs here, as far as there is room between the two
 	if (bRule)
 	{
-		const float Top = Y+18, Room = GoY-Top-14, Each = FMath::Min((Room-60)/Tide::JobsEach,50.f);
+		const float Top = Y+30, Room = GoY-Top-14, Each = FMath::Min((Room-60)/Tide::JobsEach,50.f);
 		if (Each >= 30)
 		{
 			P.Plate(EPlate::Navy,{W-590,Top},{560,60+Each*Tide::JobsEach+8});
@@ -172,7 +179,12 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 				const FVector2f A(In.X,Top+56+I*Each);
 				P.Circle(A+FVector2f(14,Each*.5f),14,bDone ? Green : Ink,3,Cream);
 				if (bDone) P.Piece(TEXT("check"),A+FVector2f(3,Each*.5f-11),{22,22});
-				MenuKit::Fitted(P,TideClubLocal::Words(Tide::Asks(J)),A+FVector2f(40,Each*.5f-16),bDone ? 456 : 392,EFont::Bold,25,bDone ? Green : Cream);
+				// A long one takes two lines: on one it gets too small to read.
+				const FString Asks = TideClubLocal::Words(Tide::Asks(J));
+				const float Wide = bDone ? 456 : 392;
+				const int32 Lines = Each >= 44 ? LineCount(Asks,Wide,Font(EFont::Bold,25)) : 1;
+				if (Lines == 2) P.Wrapped(Asks,A+FVector2f(40,Each*.5f-24),Wide,EFont::Bold,22,bDone ? Green : Cream,1.f);
+				else MenuKit::Fitted(P,Asks,A+FVector2f(40,Each*.5f-16),Wide,EFont::Bold,25,bDone ? Green : Cream);
 				if (!bDone) { P.Text(FString::FromInt(Tide::ShellsJob),A+FVector2f(462,Each*.5f-17),EFont::Black,26,Mustard,EAlign::Right); TideClubLocal::Shell(P,A+FVector2f(479,Each*.5f),12); }
 			}
 		}
