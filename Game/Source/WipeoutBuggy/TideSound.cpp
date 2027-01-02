@@ -23,7 +23,8 @@ namespace TideSoundLocal
 	/** What TideIslandShow plays. It names events, and these are the sounds behind them, in as many versions as there are. */
 	const FLine Shows[] = { { TEXT("tower_alarm"), 0, 1 }, { TEXT("bubble_blow"), 0, 1 }, { TEXT("van_horn"), 0, 1 }, { TEXT("pinball_bounce"), 0, 1 }, { TEXT("disco_end"), 0, 1 }, { TEXT("tornado_end"), 0, 1 }, { TEXT("tsunami_wave"), 0, 1 }, { TEXT("king_wave"), 0, 1 }, { TEXT("tire_tank"), 0, 1 }, { TEXT("tire_falls"), 0, 1 },
 		{ TEXT("bumper_boing"), 0, 1 }, { TEXT("cannon_flood"), 0, 1 }, { TEXT("tornado_start"), 0, 1 }, { TEXT("kite_captain_switch"), 0, 1 }, { TEXT("swan_honk"), 0, 1 }, { TEXT("wheelie_down"), 0, 1 }, { TEXT("king_wave_break"), 0, 1 }, { TEXT("tsunami_ride"), 0, 1 }, { TEXT("whale_fall"), 0, 1 }, { TEXT("whale_flop"), 0, 1 },
-		{ TEXT("ramp_ooh"), 0, 1 }, { TEXT("ramp_launch"), 0, 1 }, { TEXT("fan_gust"), 0, 1 }, { TEXT("disco_start"), 0, 1 }, { TEXT("speaker_beat"), 0, 1 }, { TEXT("gnorman_too_small"), 0, 1 } };
+		{ TEXT("ramp_ooh"), 0, 1 }, { TEXT("ramp_launch"), 0, 1 }, { TEXT("fan_gust"), 0, 1 }, { TEXT("disco_start"), 0, 1 }, { TEXT("speaker_beat"), 0, 1 }, { TEXT("gnorman_too_small"), 0, 1 },
+		{ TEXT("tide_far"), 0, 1 }, { TEXT("tide_turn_go"), 0, 1 }, { TEXT("tide_turn_stop"), 0, 1 }, { TEXT("tide_tidy"), 0, 1 }, { TEXT("tide_plug"), 0, 1 }, { TEXT("tide_floe_crack"), 0, 1 }, { TEXT("tide_floe_off"), 0, 1 }, { TEXT("tide_half_price"), 0, 1 }, { TEXT("tide_fork"), 0, 1 } };
 
 	// ---------------------------------------------------------------- underneath: shots and whoever falls
 
