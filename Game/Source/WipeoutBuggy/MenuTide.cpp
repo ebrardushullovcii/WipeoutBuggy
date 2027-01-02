@@ -6,6 +6,7 @@
 #endif
 #include "GameModes.h"
 #include "MapMusic.h"
+#include "ModeMusic.h"
 #include "RoundController.h"
 #include "TideBoard.h"
 #include "TideCareer.h"
@@ -29,6 +30,9 @@ static TMap<FString, TStrongObjectPtr<USoundWave>> Heard;
 
 void FTideBoard::Play(SMenuScreens& M, const TCHAR* Name, int32 Versions, float Volume)
 {
+	// Until the import has brought them, a game ends with the main game's tunes.
+	const FString End = (Name == FStringView(TEXT("music_tide_win")) ? FModeMusic::Tune(FModeMusic::ETune::TideWin) : Name == FStringView(TEXT("music_tide_lose")) ? FModeMusic::Tune(FModeMusic::ETune::TideLose) : FName()).ToString();
+	if (FCString::Strncmp(Name, TEXT("music_tide"), 10) == 0) Name = *End;
 	// Twenty towers would drown everything, so each sound has to wait a moment before it comes again.
 	static TMap<FString, double> Last;
 	double& Then = Last.FindOrAdd(Name, -1.);
@@ -63,7 +67,7 @@ namespace
 	TStrongObjectPtr<UAudioComponent> Band_[FTideBoard::Parts], Sea_;
 	FName Around_;
 	int32 Piece_ = -1;
-	/** Each island sounds like the map it looks like. Turned ones start with that map's second song, so no two sound the same. */
+	/** Each island sounds like the map it looks like. Turned ones start with the second songs, so no two sound the same. */
 	struct FTune { FName Place; bool bTurned; };
 	const FTune Tunes_[Tide::Maps] = { { "Coast", false }, { "Ship", false }, { "Corn", false }, { "Redwater", false }, { "Airport", false }, { "Coast", true }, { "Dam", true },
 		{ "Ski", false }, { "Ship", true }, { "Dam", false }, { "Moon", false }, { "Redwater", true }, { "Airport", true }, { "Corn", true } };
@@ -76,6 +80,15 @@ FTideBoard::~FTideBoard()
 	if (Live == this) Live = nullptr;
 	Silence();
 	Heard.Empty();
+}
+
+int32 FTideBoard::Song() const
+{
+	if (FMapMusic::OnlyPiece > 0) return FMapMusic::OnlyPiece - 1;
+	const FTune& Tune = Tunes_[FMath::Clamp(Island, 0, Tide::Maps - 1)];
+	bool bKing = false;
+	for (const auto& Some : Game.Next().Coming) bKing |= Some.Type == Tide::King;
+	return FModeMusic::TidePiece(Tune.Place, Game.Wave + int32(Game.State == Tide::Phase::Ready) + 2 * int32(Tune.bTurned), bKing);
 }
 
 void FTideBoard::Band()
@@ -99,7 +112,7 @@ void FTideBoard::Band()
 	float Aloud = 0; for (int I = 1; I < Parts; ++I) Aloud = FMath::Max(Aloud, Mixed[I]);
 	if (Aloud <= 0.f || Piece_ < 0)
 	{
-		int32 Piece = FMapMusic::PieceFor(Tune.Place, Game.Wave + 1 + int32(Tune.bTurned), false);
+		int32 Piece = Song();
 		for (int32 Try = 0; !Tone(FMapMusic::Layer(Piece, 0)) && Try < 3; ++Try) Piece = FMapMusic::Instead(Tune.Place, Piece);
 		if (Piece != Piece_)
 		{
@@ -112,7 +125,7 @@ void FTideBoard::Band()
 	{
 		// All start in the same moment and stay in step. One that isn't wanted is only too quiet to hear.
 		if (!Band_[I])
-			if (USoundWave* S = Tone(I ? FMapMusic::Layer(Piece_, I - 1) : FName("music_build")))
+			if (USoundWave* S = Tone(I ? FMapMusic::Layer(Piece_, I - 1) : FModeMusic::Tune(FModeMusic::ETune::TideBuild)))
 				if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(World, S, .0001f, 1.f, 0.f, nullptr, true, false)) { C->bIsUISound = true; Band_[I].Reset(C); }
 		if (Band_[I]) Band_[I]->SetVolumeMultiplier(FMath::Max(Mixed[I] * Tunes * FTideSound::Song() * FGameSettings::Live.Music, .0001f));
 	}
@@ -482,6 +495,9 @@ bool AMenuTest::FillTideLegends()
 		{ TEXT("bag"), 2.f, [this, Board] { if (auto* D = Board()) { D->Selected = -1; for (int& Has : D->Bag) Has = 2; } Press(EKeys::V); }, [Board] { return Board() && Board()->InBag() == 12 && Board()->bBag; } },
 		{ TEXT("picnic"), 1.5f, [this] { Point("Helper0"); Press(EKeys::Enter); }, [Board] { return Board() && Board()->Bag[0] == 1 && Board()->Game.Helped == 1 && Board()->Game.Coins > 300; } },
 		{ TEXT("sand"), 1.5f, [this, Board] { if (auto* D = Board()) { D->UseHelper(*Menu, 4); D->Keep(); D->Resume(); } }, [Board] { return Board() && Board()->Game.Helped == 2 && Board()->Game.Bags == Tide::Sandbags; } },
+		// Merging with the mouse, the partner hidden behind the card: the page says what comes out, and its button does it.
+		{ TEXT("glue"), 1.5f, [this, Board] { if (auto* D = Board()) { auto& G = D->Game; G.Coins = 9000; const int Kinds[] = { Tide::Ice, Tide::Zap, Tide::Cannon }; const Tide::Point Spots[] = { { 560, 366 }, { 660, 372 }, { 420, 350 } }; for (int N = 0; N < 3; ++N) if (const int I = G.Build(Kinds[N], Spots[N]); I >= 0) { for (int K = 0; K < 3; ++K) G.Upgrade(I, 0); D->Selected = I; } G.Coins = 400; } Press(EKeys::M); }, [Board] { return Board() && Board()->bMerge && Board()->Partners().Num() > 0; } },
+		{ TEXT("glued"), 1.5f, [Tap] { Tap("Glue0"); }, [Chosen, Board] { return Chosen() && Chosen()->Merge >= 0 && !Board()->bMerge && Board()->Game.Coins < 400; } },
 		// Free play: every tower is there, a boss comes, and his wave ends by hand.
 		{ TEXT("free"), 2.f, [Board] { if (auto* D = Board()) { D->StartFree(); D->Crew = 1; D->Guinea = Tide::King; } }, [Board] { return Board() && Board()->bPlayful && Board()->Open(Tide::Bank) && Board()->Game.Coins == 99999; } },
 		{ TEXT("king"), 4.f, [Tap] { Tap("FreeWave3"); Tap("FreeSend"); }, [Board] { return Board() && Board()->Game.Tries() && Board()->Game.Wave == 11; } },

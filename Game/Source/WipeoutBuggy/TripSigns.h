@@ -70,6 +70,14 @@ namespace TripSigns
 		P.Star(Mid, Size * .28f, Kind == ETripCard::Keep ? Cream : Mustard);
 	}
 
+	/** Gas money: a coin with a can of gas on it. */
+	inline void Gas(const FPainter& P, FVector2f Mid, float R)
+	{
+		P.Circle(Mid, R, Hex(0xC9820C), R * .13f, Ink);
+		P.Circle(Mid, R * .8f, Mustard);
+		P.Standing(TEXT("jerry-can"), Mid - FVector2f(R, R) * .62f, { R * 1.24f, R * 1.24f });
+	}
+
 	/** Small round lights: this many of so many. */
 	inline void Dots(const FPainter& P, FVector2f At, int32 On, int32 Of, float R = 6.5f) { for (int32 i = 0; i < Of; ++i) P.Circle(At + FVector2f(i * R * 2.9f, 0.f), R, i < On ? Mustard : Empty, 2.f, Ink); }
 

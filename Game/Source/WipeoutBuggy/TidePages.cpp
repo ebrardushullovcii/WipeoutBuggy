@@ -41,6 +41,9 @@ void FTideBoard::Frame(SMenuScreens& M, Sign::FPainter& P, const FString& Title,
 	using namespace Sign;
 	Scenery(M,P,Which,true,.34f);
 	MenuKit::ShadeDown(P,{0,0},{M.W,150},.5f,0);
+	// The whole page comes up a little as it opens.
+	const float Come = MenuKit::Come(float(M.Now-M.PageAt),0,.28f,FGameSettings::Live.bCalm);
+	if (Come < 1) P.Geo = P.Group({0,46*(1-Come)},{M.W,M.H}).Geo;
 	P.Text(Title,{M.W*.5f,22},EFont::Sign,52,Mustard,EAlign::Center,6);
 	const FKeyName Key = FGameSettings::Get().Hint(EAct::Back);
 	M.Button(P,"Back",EPlate::Cream,{30,30},{240,66},TEXT("Back"),26,[this,&M] { Back(M); },&Key,true,true);

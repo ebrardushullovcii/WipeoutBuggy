@@ -37,6 +37,7 @@ namespace Sign
 	FLinearColor Hex(uint32 Rgb, float Alpha) { FLinearColor C = FLinearColor::FromSRGBColor(FColor((Rgb >> 16) & 255, (Rgb >> 8) & 255, Rgb & 255)); C.A = Alpha; return C; }
 	FSlateFontInfo Font(EFont Face, float Px, float OutlinePx) { FSlateFontInfo F; F.Size = Px; F.TypefaceFontName = FName(*FString::FromInt(int32(Face))); F.OutlineSettings.OutlineSize = FMath::RoundToInt(OutlinePx); return F; }
 	FVector2f Measure(const FString& Text, const FSlateFontInfo& F) { return { float(Text.Len()) * F.Size * .55f, F.Size * 1.2f }; }
+	FVector2f PictureStart(const FString&) { return FVector2f::ZeroVector; }
 	FVector2f PictureSize(const FString&) { return { 64.f, 64.f }; }
 	bool HasPicture(const FString&) { return true; }
 	FString Number(int32 N) { return FString::FromInt(N); }
