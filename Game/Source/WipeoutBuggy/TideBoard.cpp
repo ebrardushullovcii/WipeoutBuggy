@@ -82,6 +82,7 @@ FTideBoard::FTideBoard()
 void FTideBoard::Save()
 {
 	Brought.Reset();
+	if (Game.State == Tide::Phase::Won) BagUsed();
 	if (bPretend) { Newest = -1; bOpened = false; bSaved = true; return; }
 	if (Drawn()) { Newest = -1; bOpened = false; bSaved = true; if (Maker && Game.State == Tide::Phase::Won) Maker->Won(); return; }
 	const bool bWon = Game.State == Tide::Phase::Won;
@@ -121,7 +122,7 @@ void FTideBoard::Write()
 	Data->SetNumberField(TEXT("Glued"),double(Glued));
 	if (Crowned) Data->SetNumberField(TEXT("Crowned"),double(Crowned));
 	if (Gifted) Data->SetNumberField(TEXT("Gifted"),Gifted);
-	for (int I = 0; I < Tide::Helpers; ++I) if (Bag[I]) Data->SetNumberField(FString::Printf(TEXT("Bag%d"),I),Bag[I]);
+	for (int I = 0; I < Tide::Helpers; ++I) if (const int Has = FMath::Min(Bag[I] + BagNow[I],int(Tide::MostInBag))) Data->SetNumberField(FString::Printf(TEXT("Bag%d"),I),Has);
 	for (int I = 0; I < Tide::Maps; ++I) if (JobsDone[I]) Data->SetNumberField(ScoreKey(I,0,TEXT("jobs")),double(JobsDone[I]));
 	Data->SetNumberField(TEXT("Driver"),Driver);
 	Data->SetBoolField(TEXT("Drove"),bDrove);
@@ -146,6 +147,7 @@ void FTideBoard::Keep()
 {
 	// Only between waves: whoever comes back starts the wave they left.
 	if (bSetup || Game.State != Tide::Phase::Ready || (!Game.Wave && Bare())) return;
+	BagUsed();
 	Kept = FString::Printf(TEXT("%s%s|%d|%d|%d|%d|%d|%d|%d|%d|%d"),Drawn() ? TEXT("*") : TEXT(""),*FString(UTF8_TO_TCHAR(Tide::Islands[Island].Name)).Replace(TEXT("|"),TEXT("")).Replace(TEXT("#"),TEXT("")),Level,Game.Wave,Game.Life,Game.Coins,Game.Popped,Game.Charge,Game.Endless ? 1 : 0,Game.Play,int(Seed));
 	for (const Tide::Structure& T : Game.Towers)
 		Kept += FString::Printf(TEXT("|%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%lld,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d"),T.Type,T.A,T.B,int(T.Pos.X),int(T.Pos.Y),T.Paid,T.Merge,T.Mate.Type,T.Mate.A,T.Mate.B,int(T.Prefer),T.Kills,(long long)(T.Dealt),T.Star,T.Role,T.Level,T.Learned,int(T.Under),T.Goal[0],T.Goal[1],T.bLegend ? 1 : 0,T.Talent[0],T.Talent[1],T.Talent[2]);
@@ -425,6 +427,7 @@ void FTideBoard::GoOn(SMenuScreens& M)
 void FTideBoard::TryAgain(SMenuScreens& M)
 {
 	Kept = Lost;
+	BagBack();
 	if (!Resume()) return;
 	bHelped = true;
 	// With a little air, or the same wave would only end the same way.
@@ -479,6 +482,7 @@ void FTideBoard::Fetch() const
 void FTideBoard::Begin(int Which, int Difficulty, int Rule, unsigned Luck, int Carry)
 {
 	// An event is only for the game that was started for it.
+	BagUsed();
 	Event = MoveTemp(Ticket); Ticket = Tide::Contest(); EventNews.Reset();
 	Seed = Luck ? Luck : unsigned(FMath::RandRange(1,1000000));
 	// An island somebody drew is the same for everybody: its own level, and no souvenirs or workshop.
@@ -869,7 +873,7 @@ void FTideBoard::Back(SMenuScreens& M)
 	Ask.Title = TEXT("Leave now?");
 	Ask.Text = Game.State == Tide::Phase::Ready ? TEXT("You can continue this game later.") : TEXT("You can continue later, from the start of this wave.");
 	Ask.Yes = TEXT("Leave"); Ask.No = TEXT("Keep playing");
-	Ask.OnYes = [this,&M,Next] { bSetup = true; M.Spots.Focus(Next); };
+	Ask.OnYes = [this,&M,Next] { BagBack(); bSetup = true; M.Spots.Focus(Next); };
 	M.Ask(MoveTemp(Ask));
 }
 

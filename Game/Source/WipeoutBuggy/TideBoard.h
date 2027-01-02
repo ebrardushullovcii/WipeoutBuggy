@@ -327,6 +327,11 @@ struct FTideBoard
 	bool bJobs = false;
 	/** The beach bag: how many of each helper there are, whether it is open, and what the last game put in. */
 	int Bag[Tide::Helpers] = {};
+	/** What came out of it in the wave that runs. Whoever leaves starts that wave again and gets it back. */
+	int BagNow[Tide::Helpers] = {};
+	void BagBack();
+	/** The wave it helped in is over. */
+	void BagUsed();
 	bool bBag = false;
 	TArray<int> Brought;
 	int InBag() const { int N = 0; for (const int B : Bag) N += B; return N; }

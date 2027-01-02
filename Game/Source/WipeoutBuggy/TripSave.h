@@ -14,6 +14,8 @@ struct FTripSave
 {
 	// ---- F1, page "Survival route"
 	static inline bool bOn = true;
+	/** A trip of fewer seconds is not worth keeping. */
+	static constexpr float Shortest = 20.f;
 
 	/** One is waiting that this version can play. */
 	static bool Has();

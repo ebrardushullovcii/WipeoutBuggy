@@ -18,7 +18,7 @@
 namespace
 {
 	const FLinearColor Honey(1.f, .72f, .08f), Royal(1.f, .82f, .15f), Blaze(1.f, .42f, .05f), Cherry(1.f, .3f, .4f), Deep(.16f, .36f, .62f), Glassy(.7f, .95f, 1.f), Fuel(.75f, .35f, 1.f), Loud(1.f, .55f, .2f), Night(.1f, .06f, .2f),
-		Tin(.72f, .78f, .84f), Clown(1.f, .3f, .65f), Wet(.25f, .72f, 1.f), Cone(1.f, .45f, .1f), Brass(1.f, .76f, .28f), Cookie(.95f, .75f, .42f), Mint(.35f, 1.f, .6f), Bone(.95f, .93f, .86f), Stop(1.f, .12f, .1f), Go(.2f, 1.f, .35f), Asphalt(.05f, .05f, .07f), Wind(.85f, .95f, 1.f);
+		Tin(.72f, .78f, .84f), Clown(1.f, .3f, .65f), Wet(.25f, .72f, 1.f), Cone(1.f, .45f, .1f), Brass(1.f, .76f, .28f), Cookie(.95f, .75f, .42f), Mint(.35f, 1.f, .6f), Bone(.95f, .93f, .86f), CurioStopRed(1.f, .12f, .1f), Go(.2f, 1.f, .35f), Asphalt(.05f, .05f, .07f), Wind(.85f, .95f, 1.f);
 
 	FVector Floor(const ARoadTrip& Trip, const FVector2f& P, float Up = 30.f) { return FVector(P.X, P.Y, Trip.FloorAt(P) + Up); }
 	FVector2f Beside(const FVector2f& W) { return FVector2f(-W.Y, W.X); }
@@ -108,7 +108,7 @@ struct FTripCurios2 : FTripExtra
 		++TripCurios2::Bad.FindOrAdd(N.Who);
 		const float Most = N.Trip.CarHealth() - N.Trip.CarMax() * .05f, Want = Share * TripCurios2::Price * N.Trip.CarMax() / FMath::Max(N.Trip.Journey.Level.Hits, .1f);
 		if (Most > 0.f && Want > 0.f) N.Trip.HurtCar(FMath::Min(Want, Most * .5f / FMath::Max(N.Trip.Journey.Level.Hits, .1f)), N.Who.ToString());
-		if (Line) { Call = Line; CallOf = N.Who; CallColor = Stop; CallLeft = 2.4f; }
+		if (Line) { Call = Line; CallOf = N.Who; CallColor = CurioStopRed; CallLeft = 2.4f; }
 	}
 	static void Stun(FNow& N, FSurfer& S, float Seconds, ESurferClip Clip)
 	{
@@ -172,12 +172,12 @@ struct FTripCurios2 : FTripExtra
 		X.N = FMath::Min(X.N + N.M.Kills, 400); X.T = FMath::Max(X.T - N.Dt * TripCurios2::Pace, 0.f);
 		if (X.A > 0.f)
 		{
-			N.Fx.WarningDisc(Floor(N.Trip, X.At, 20.f), 560.f, Stop, .8f);
+			N.Fx.WarningDisc(Floor(N.Trip, X.At, 20.f), 560.f, CurioStopRed, .8f);
 			if ((X.A -= N.Dt) <= 0.f)
 			{
 				const bool bHome = FVector2f::Distance(X.At, N.C) < 560.f;
-				Bang(N, X.At, 6.f, 40.f, .4f, Stop);
-				N.Fx.Burst(Floor(N.Trip, X.At, 100.f), 20, 1.3f, Stop, Royal, 1.f);
+				Bang(N, X.At, 6.f, 40.f, .4f, CurioStopRed);
+				N.Fx.Burst(Floor(N.Trip, X.At, 100.f), 20, 1.3f, CurioStopRed, Royal, 1.f);
 				N.Trip.Noise("DecoyRocketLand", Floor(N.Trip, X.At), 1.f);
 				if (bHome) Costs(N, .07f, TEXT("That one was yours!"));
 			}
@@ -208,7 +208,7 @@ struct FTripCurios2 : FTripExtra
 			X.N = Chests + 1; X.A = 1.f; X.B = 0.f;
 		}
 		X.A = FMath::Max(X.A - N.Dt / 60.f, 0.f);
-		if (X.A <= 0.f && X.B == 0.f) { X.B = 1.f; ++TripCurios2::Bad.FindOrAdd(N.Who); N.Fx.Splash(N.At, .8f, EFxLook::Snow); Call = TEXT("The sundae has melted"); CallOf = N.Who; CallColor = Stop; CallLeft = 2.4f; }
+		if (X.A <= 0.f && X.B == 0.f) { X.B = 1.f; ++TripCurios2::Bad.FindOrAdd(N.Who); N.Fx.Splash(N.At, .8f, EFxLook::Snow); Call = TEXT("The sundae has melted"); CallOf = N.Who; CallColor = CurioStopRed; CallLeft = 2.4f; }
 		if (Every(N, X.T, .25f)) N.Fx.Puff(N.At + FVector(0, 0, 150), 40.f + 70.f * X.A, X.A > .3f ? Cherry : Bone, .4f, .7f);
 	}
 
@@ -534,7 +534,7 @@ struct FTripCurios2 : FTripExtra
 	{
 		FHas& X = N.X;
 		X.A = N.M.Speed < 4.f && !N.M.bAir ? X.A + N.Dt : 0.f;
-		if (X.A > 2.f) N.Fx.WarningDisc(Floor(N.Trip, N.C, 20.f), 420.f, Stop, FMath::Min((X.A - 2.f) * .5f, .9f));
+		if (X.A > 2.f) N.Fx.WarningDisc(Floor(N.Trip, N.C, 20.f), 420.f, CurioStopRed, FMath::Min((X.A - 2.f) * .5f, .9f));
 		if (X.A > 3.f) { X.B += N.Dt; if (X.B >= 1.f) { X.B = 0.f; N.Trip.Noise("InspectionWhistle", N.At, .9f); Costs(N, .03f, TEXT("No parking here!")); } return; }
 		if (N.M.Pace < .8f) return;
 		N.Trip.HealCar(N.Trip.CarMax() * .007f * N.Dt * TripCurios2::Power);
@@ -609,7 +609,7 @@ struct FTripCurios2 : FTripExtra
 		FHas& X = N.X;
 		X.A += N.Dt;
 		const bool bRed = X.A > 14.f;
-		if (bRed && !X.N) { X.N = 1; N.Trip.Noise("BumperBell", N.At, .9f, .8f); N.Fx.Ring(N.At, 2600.f, Stop, .6f); Done(N); }
+		if (bRed && !X.N) { X.N = 1; N.Trip.Noise("BumperBell", N.At, .9f, .8f); N.Fx.Ring(N.At, 2600.f, CurioStopRed, .6f); Done(N); }
 		if (X.A > 18.f) { X.A = 0.f; X.N = 0; X.B = 0.f; N.Trip.Noise("BumperBell", N.At, .9f, 1.3f); N.Fx.Ring(N.At, 2600.f, Go, .5f); return; }
 		if (!bRed) return;
 		X.B = N.M.Speed < 6.f ? 1.f : 0.f;
@@ -624,7 +624,7 @@ struct FTripCurios2 : FTripExtra
 		X.T = 60.f;
 		N.Trip.HealCar(N.Trip.CarMax() * .25f);
 		Bang(N, N.C, 19.f, 70.f, .7f, Wet, 1300.f);
-		for (const float S : { -1.f, 1.f }) { const FVector2f B = Beside(N.Way) * (900.f * S); N.Fx.Band(Floor(N.Trip, N.C + B - N.Way * 1500.f, 25.f), Floor(N.Trip, N.C + B + N.Way * 2500.f, 25.f), FVector(N.Way.Y, -N.Way.X, 0.), 90.f, S > 0.f ? Wet : Stop, .9f); }
+		for (const float S : { -1.f, 1.f }) { const FVector2f B = Beside(N.Way) * (900.f * S); N.Fx.Band(Floor(N.Trip, N.C + B - N.Way * 1500.f, 25.f), Floor(N.Trip, N.C + B + N.Way * 2500.f, 25.f), FVector(N.Way.Y, -N.Way.X, 0.), 90.f, S > 0.f ? Wet : CurioStopRed, .9f); }
 		N.Trip.Noise("WhistlerRepair", N.At, 1.f);
 		Done(N, TEXT("Make way! Repaired"), Wet);
 	}
@@ -740,8 +740,8 @@ struct FTripCurios2 : FTripExtra
 		};
 		if (CallLeft > 0.f && Call.Len()) Pill(Call, CallColor);
 		if (const FHas* X = Has.Find("GlassDuck"); X && X->A > 0.f) Pill(FString::Printf(TEXT("Glass duck: %d s"), FMath::CeilToInt(X->A)), Glassy);
-		if (const FHas* X = Has.Find("SundaeDash")) Pill(X->A > 0.f ? FString::Printf(TEXT("Sundae: %d%%"), FMath::CeilToInt(X->A * 100.f)) : FString(TEXT("Sundae: melted")), X->A > .3f ? Cherry : Stop);
-		if (const FHas* X = Has.Find("TrafficLight"); X && X->A > 14.f) Pill(FString::Printf(TEXT("Red: %d s"), FMath::CeilToInt(18.f - X->A)), Stop);
+		if (const FHas* X = Has.Find("SundaeDash")) Pill(X->A > 0.f ? FString::Printf(TEXT("Sundae: %d%%"), FMath::CeilToInt(X->A * 100.f)) : FString(TEXT("Sundae: melted")), X->A > .3f ? Cherry : CurioStopRed);
+		if (const FHas* X = Has.Find("TrafficLight"); X && X->A > 14.f) Pill(FString::Printf(TEXT("Red: %d s"), FMath::CeilToInt(18.f - X->A)), CurioStopRed);
 		if (const FHas* X = Has.Find("HolidayTraffic"); X && X->A > 0.f) Pill(FString::Printf(TEXT("Double XP: %d s"), FMath::CeilToInt(X->A)), Loud);
 		if (const FHas* X = Has.Find("Crosswind"); X && X->N) Pill(TEXT("Wind from behind"), Wind);
 	}

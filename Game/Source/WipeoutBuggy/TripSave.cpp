@@ -151,7 +151,7 @@ TSharedRef<FJsonObject> FTripSave::Picture(const ARoadTrip& R)
 	// The way so far
 	::Put(O, TEXT("lands"), J.Lands);
 	O.SetNumberField(TEXT("stretch"), J.StretchNow); O.SetBoolField(TEXT("crowded"), J.bCrowded);
-	O.SetBoolField(TEXT("exits"), J.Exits.Num() > 0 || J.OpenIn >= 0.f);
+	O.SetBoolField(TEXT("exits"), J.Exits.Num() > 0 || J.OpenIn >= 0.f || (J.IsBetween() && !J.bMoved));
 	O.SetNumberField(TEXT("seenLands"), R.SeenZones);
 	// The clock and the numbers
 	O.SetNumberField(TEXT("seconds"), R.News.ExactSeconds);
@@ -164,6 +164,13 @@ TSharedRef<FJsonObject> FTripSave::Picture(const ARoadTrip& R)
 	// What lies there and nobody has opened yet (an open chest screen was already applied when the lid opened).
 	int32 Plain = FMath::Max(R.Chests->Incoming, 0), Gold = 0;
 	for (const FChest& C : R.Chests->Boxes) if (!C.bLeaving) ++(C.bGold ? Gold : Plain);
+	// On the way to the next land: what comes along, and what the exit had promised.
+	if (J.IsBetween() && J.bMoved)
+	{
+		Plain += FMath::Min(J.Chests, 6); Gold += FMath::Min(J.GoldChests, 4) + (J.Next.Perk == ETripPerk::Chest);
+		if (J.Next.Perk == ETripPerk::Repair) O.SetNumberField(TEXT("health"), 1.);
+		if (J.Next.Perk == ETripPerk::Stars) O.SetNumberField(TEXT("xp"), FMath::Max(R.Xp, R.Need()));
+	}
 	// A merge asks before the chest is dealt.
 	if (Up == ETripPick::Chest && M.About() == ETripPick::Merge) ++(R.Chests->IsGold() ? Gold : Plain);
 	O.SetNumberField(TEXT("opened"), R.Chests->Opened); O.SetNumberField(TEXT("chests"), Plain); O.SetNumberField(TEXT("goldChests"), Gold);
@@ -202,13 +209,13 @@ TSharedRef<FJsonObject> FTripSave::Picture(const ARoadTrip& R)
 
 bool FTripSave::Keep(const ARoadTrip& R)
 {
-	if (!bOn || !R.Land || !R.Weapons || !R.Chests || !R.Surfers || R.News.RoundSeconds < 20.f || R.IsOver() || R.bAtFinish) return false;
+	if (!bOn || !R.Land || !R.Weapons || !R.Chests || !R.Surfers || R.News.RoundSeconds < Shortest || R.IsOver() || R.bAtFinish) return false;
 	FGoing& G = FGoing::Get();
 	G.Held = Picture(R);
 	return G.File.Save(G.Held.ToSharedRef());
 }
 
-void FTripSave::KeepIfSoon(const ARoadTrip& R) { if (bSoon && R.News.RoundSeconds >= 20.f && !R.Journey.IsBetween()) { bSoon = false; Keep(R); } }
+void FTripSave::KeepIfSoon(const ARoadTrip& R) { if (bSoon && R.News.RoundSeconds >= Shortest && !R.Journey.IsBetween()) { bSoon = false; Keep(R); } }
 
 bool FTripSave::Has()
 {

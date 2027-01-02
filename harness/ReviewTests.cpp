@@ -62,6 +62,24 @@ static FTripMore Trips("review", [](FTripCheck& Say)
 	TripDares::Want(NAME_None); TripVacation::GoHome();
 });
 
+/** What lies around comes along even when somebody leaves between two lands. */
+static FTripMore Between("between", [](FTripCheck& Say)
+{
+	FTripBook& Book = FTripBook::Get(); Book.OpenAll(); FTripSave::Forget(); TripDares::Want(NAME_None);
+	ARoadTrip* T = Say.Open(); Say.Drive(T, 30.f);
+	FTripJourney& J = T->Journey; J.Exits.SetNum(2); for (FTripExit& E : J.Exits) { E.Zone = (T->Land->MainLand() + 1) % T->Land->AllZones().Num(); E.Perk = ETripPerk::Chest; }
+	T->Chests->Boxes.Reset(); T->Chests->Incoming = 0; T->Chests->DropGold(T->Car()->GetActorLocation() + FVector(9000, 0, 0));
+	J.Take(*T, 0);
+	const auto Left = [&]() { double N = 0; FTripSave::Picture(*T)->TryGetNumberField(TEXT("goldChests"), N); return int(N); };
+	bool bExits = false; FTripSave::Picture(*T)->TryGetBoolField(TEXT("exits"), bExits);
+	Say(Left() == 1 && bExits, "a golden chest lies there, and the exits come again");
+	for (int i = 0; i < 200 && !J.bMoved; ++i) Say.World->Step(1.f / 60.f);
+	Say(J.IsBetween() && J.bMoved && T->Chests->Boxes.IsEmpty() && Left() == 2, "between two lands it is kept with the one the exit promised");
+	for (int i = 0; i < 900 && J.IsBetween(); ++i) Say.World->Step(1.f / 60.f);
+	Say(!J.IsBetween() && Left() == 2, "and on the other side there are still two");
+	FTripSave::Forget();
+});
+
 static FTripMore Boards("tideboard", [](FTripCheck& Say)
 {
 	Say.Open();
@@ -84,5 +102,15 @@ static FTripMore Boards("tideboard", [](FTripCheck& Say)
 	// An egg that lands in the water can be hit.
 	B.Begin(0, 0); B.Game.Send(); B.Game.Spawn(Tide::Egg, 1.f, 0);
 	Say(B.Game.Pack.back().Along > Tide::Shoreline, "an egg never lies where no tower can hit it");
+	// What came out of the bag in a wave goes back into it when the wave starts again, and is used up once the wave is over.
+	const auto Disk = [&B](int I) { return B.Bag[I] + B.BagNow[I]; }; // what Write() puts into the file, a test has none
+	const auto Use = [&]() { B.Begin(0, 0); Towers(2); B.Keep(); for (int& Has : B.Bag) Has = 2; B.Write(); B.Game.Send(); Run(.5f); for (int I = 0; I < Tide::Helpers; ++I) { B.UseHelper(*Menus, I); if (B.Bag[I] == 1) return I; } return 0; };
+	int Used = Use(); Say(B.Bag[Used] == 1 && Disk(Used) == 2, "a helper comes out of the bag, and whoever closes the game now still has it");
+	B.Back(*Menus); Say(Menus->bAsking, "leaving asks"); Menus->Asked.OnYes(); Menus->bAsking = false;
+	Say(B.bSetup && B.Bag[Used] == 2 && Disk(Used) == 2, "after leaving it is back in the bag");
+	Used = Use(); B.Game.Life = 0; Run(.5f); Say(B.Lost.Len() > 0, "a lost wave can be tried again"); B.TryAgain(*Menus);
+	Say(B.Bag[Used] == 2 && Disk(Used) == 2, "and then the helper is back too");
+	Used = Use(); B.Game.Life = 0; Run(.5f); B.Begin(0, 0); Say(B.Bag[Used] == 1 && Disk(Used) == 1, "another game instead uses it up");
+	Used = Use(); B.Game.State = Tide::Phase::Won; B.Save(); Say(B.Bag[Used] == 1 && Disk(Used) == 1, "so does winning");
 	FTideBoard::Live = nullptr;
 });
