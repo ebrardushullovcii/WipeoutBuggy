@@ -32,6 +32,7 @@ What's decided and what's a suggestion stands at the top of each one.
 | [new-towers.md](new-towers.md) | Five more towers, with [models](new-towers/models.md) |
 | [tower-spots.md](tower-spots.md) | Bringing up to eight kinds of towers: how spots open, what changed in the menus, and what it does to balance and speed |
 | [tower-defense.md](tower-defense.md) | The mode without a car, seen from above: how to play it, its code, counting and tests. Hidden until it's ready |
+| [tower-defense-own-islands.md](tower-defense-own-islands.md) | Tower defense: the workbench where players draw their own islands, the codes friends paste in, and how tough a drawn island gets |
 | [road-trip-state.md](road-trip-state.md) | Where Road Trip stands since it was paused: what is broken, what is open and where to start again |
 | [road-trip-enemies.md](road-trip-enemies.md) | What you fight in Road Trip: themes, events, elites, bosses and the endless part, and where to change them |
 | [Testing both new modes on a PC](../Game/Tools/modes-pc/README.md) | Tower Defense and Road Trip on hold: how to run their test in the shared line, and what reading the script showed |
