@@ -614,6 +614,8 @@ bool AMenuTest::FillTideMoments()
 		FParse::Value(FCommandLine::Get(), TEXT("TideFrom="), From);
 		FParse::Value(FCommandLine::Get(), TEXT("TideTo="), To);
 		FTideBoard::bAll = true;
+		// Nobody is here to pick talents and prizes.
+		Always = [this, Board] { if (auto* D = Board(); D && !D->bSetup) { for (int K = 0; K < 3; ++K) D->Game.PickTalent(K, 0); if (D->Game.Choosing()) D->TakePrize(*Menu, 0); } };
 		for (int32 I = From; I <= To; ++I) if (Tide::CustomOf(I).What != Tide::Quirk::None)
 		{
 			const Tide::Custom& C = Tide::CustomOf(I);
