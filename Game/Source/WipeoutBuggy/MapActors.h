@@ -69,7 +69,7 @@ public:
 
 private:
 	float Cooldown = 0.f;
-	float Burst = 0.f, Debt = 0.f;
+	float Burst = 0.f, Debt = 0.f, SleepAccum = 0.f;
 	UPROPERTY() TObjectPtr<class ASea> Sea;
 	UPROPERTY() TObjectPtr<class UPuffField> Smoke;
 	void Puff(int32 Count, float Power);

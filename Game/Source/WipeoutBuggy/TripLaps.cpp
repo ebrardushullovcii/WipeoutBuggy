@@ -878,7 +878,7 @@ namespace
 {
 	FTunePageMaker LapsPage(TEXT("Road Trip laps"), 49, [](FTunePage& P, UTunePanel& Panel)
 	{
-		P.Group = ETuneGroup::Rounds;
+		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
 		const auto Trip = [Me] { return ARoadTrip::In(Me->World()); };
 		const auto OnTrip = [](UWorld* World) { return ARoadTrip::In(World) != nullptr; };

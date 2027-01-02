@@ -1,6 +1,8 @@
 #pragma once
 
 // The islands of the overhead game: their roads, water, looks and waves. No Unreal in here, so the counting tool can use it too.
+#include <cmath>
+#include <cstdint>
 #include <vector>
 
 namespace Tide
@@ -12,15 +14,23 @@ namespace Tide
 		Point operator-(Point B) const { return { X-B.X, Y-B.Y }; }
 		Point operator*(float V) const { return { X*V, Y*V }; }
 	};
-	float Distance(Point A, Point B);
+	inline float DistSq(Point A, Point B) { const float X = A.X - B.X, Y = A.Y - B.Y; return X * X + Y * Y; }
+	inline float Distance(Point A, Point B) { const Point D = A - B; return std::sqrt(D.X * D.X + D.Y * D.Y); }
 
 	/** One road with rounded bends. The last point is the tank. */
 	struct Trail
 	{
+		static constexpr int Buckets = 128;
 		std::vector<Point> Nodes;
 		std::vector<float> Lengths;
+		std::vector<Point> SegDelta;
+		std::vector<float> SegLenSq;
+		std::vector<Point> Spots;
 		float Length = 0;
+		float BucketStep = 0;
+		uint16_t Bucket[Buckets + 1] = {};
 		void Layout(int Map, int Road = 0);
+		void Lay(const std::vector<Point>& Corners);
 		Point At(float Along) const;
 		/** Sideways from the middle of the road, one unit long. */
 		Point Side(float Along) const;
@@ -56,11 +66,19 @@ namespace Tide
 		/** Empty is the usual island, a rounded rectangle from 79,118 to 1402,970. Roads that leave the land are bridges. */
 		std::vector<Strip> Land = {};
 		std::vector<Square> Squares = {};
+		/** Something big stands there, and nobody builds or drives on it. */
+		std::vector<Pool> Stands = {};
 	};
-	constexpr int Maps = 12;
-	extern const Island Islands[Maps];
+	constexpr int Maps = 14;
+	/** The island a player has drawn comes right after the last one, and TideMaker.cpp fills its place in each table. Nothing that loops over Maps knows about it. */
+	constexpr int Homemade = Maps, Places = Maps + 1;
+	extern const Island (&Islands)[Places];
+	/** How many waves that one has in all, and the wave it starts with. */
+	extern int OwnWaves, OwnFirst;
+	Island& Drawn();
 	/** How far a place is inside the island's shore, negative in the sea. */
 	float Inland(int Map, Point P);
+	float InlandOf(const std::vector<Strip>& Land, Point P);
 
 	/** In a wave: whichever boss the island has for it. */
 	constexpr int Local = -2;
@@ -77,13 +95,21 @@ namespace Tide
 		struct Some { int Type, Count; };
 		std::vector<Some> Coming = {};
 	};
-	/** Easy, Medium and Hard. After the last wave a player may go on for as long as they last. */
+	/** Easy, Medium, Hard and Storm, which opens on an island won on Hard. After the last wave a player may go on for as long as they last. */
 	struct Grade { int Waves, Lives, Coins; float Health, Pace, Late = 0; };
-	constexpr int Levels = 3;
-	constexpr Grade Grades[Levels] = { { 20, 30, 280, .35f, .9f, .05f }, { 30, 20, 240, .5f, 1.f, .02f }, { 40, 20, 200, .57f, 1.1f } };
-	constexpr int Written = 40;
+	constexpr int Levels = 4;
+	constexpr Grade Grades[Levels] = { { 20, 30, 280, .35f, .9f, .05f }, { 30, 20, 240, .62f, 1.f, .046f }, { 40, 20, 200, .75f, 1.1f, .031f }, { 50, 15, 200, .83f, 1.15f, .037f } };
+	constexpr int Written = 50;
+	/** The Surfer king's own island always comes last and has its own thirty waves, on every level. */
+	constexpr int Throne = Maps - 1;
+	constexpr bool IsThrone(int Map) { return Map == Throne; }
+	inline int WavesOn(int Map, int Level) { return Map == Homemade ? OwnWaves : IsThrone(Map) ? 30 : Grades[Level].Waves; }
 	/** Wave 1 is the first. Past the written ones a formula makes them, the same ones every time. Bosses are the island's own. */
 	const Set& WaveAt(int Number, int Map);
+	/** Number is the wave's, as everywhere. The first two are for TideMaker.cpp, which has the third. */
+	Set PlainWave(int Number);
+	void CloseWave(Set& S);
+	const Set& DrawnWave(int Number);
 	/** How much more health riders have in this wave than in the first. */
 	float Growth(int Number, bool bBoss);
 }

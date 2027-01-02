@@ -245,7 +245,7 @@ void FTripShows::Spots(ARoadTrip& Trip, FLive& L, const FTripShow& S)
 		if (S.Name == "WhyLever") { Trip.Fx()->Ring(Ground + FVector(0., 0., 80.), Wide, FLinearColor(1.f, .85f, .25f), 1.1f); continue; }
 		NewBurst(Trip, S, Ground, int32(&P - L.Spots.GetData()));
 		Trip.Fx()->Splash(Ground, S.Kind == FTripShow::EKind::Burst ? 1.7f : 1.2f, S.Kind == FTripShow::EKind::Burst ? EFxLook::Water : EFxLook::Heat);
-		if (S.Kind == FTripShow::EKind::Fall && FVector2f::Distance(Flat(At), P.At) < 4500.f) Trip.Noise("SnowballHit", Ground, .7f);
+		if (S.Kind == FTripShow::EKind::Fall && FVector2f::Distance(Flat(At), P.At) < 4500.f) Trip.Noise("TripPopcornLands", Ground);
 	}
 }
 

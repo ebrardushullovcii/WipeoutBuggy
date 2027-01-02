@@ -9,12 +9,14 @@ On this branch the mode is in the menu for everybody (`Ready` in `data/modes.csv
 - **Lands that no map has** ([the models and how to make more](../art/road-trip/new-lands/README.md)). Lunatic Park is an amusement park at night: bumpers, trampolines and a loose Ferris wheel, and every clean landing sets off fireworks. Its boss is Rigged Rita, a claw machine whose claw follows the car. It has its own route, **Night shift**, minute themes, jobs, a secret and two challenges.
 - **Ten routes** (`data/trip_routes.csv`), each with six stretches, its own rule and a last land where the king waits. Each opens by surviving in its land, and **Around the world** by surviving in every one of them. Easy, medium, hard and wipeout are in `data/trip_levels.csv`. Wipeout is for cars with much of the shop in them.
 - **Two exits after every boss.** Each leads to another land and brings something: a repair, gas money, a chest, more XP with more surfers. Driving through the gate shows the whole road so far. Whoever drives past both stays in the land until the next boss.
+- **Ten weapons and twelve merges of its own**, like an angry goose, a loan shark and a night bus. They are in [road-trip-weapons.md](road-trip-weapons.md), with what opens them.
+- **Weighing weapons was wrong** until 2 January: free cards did much of the damage, and it was the crowd of the first minute. Weights from before that need another look.
 - **Jobs on the road** (`data/trip_jobs.csv`): 20 of 8 kinds, from deliveries and ring races to a driving test. They wait at the roadside with a marker, and driving there starts them.
 - **A trip that is left waits.** `TripSave` keeps the car, cards, land, bosses and clock in a file of its own when a trip is left or the game closes. The start page offers to go on or begin again, and a trip that is given up is paid out. The surfers and loot on the road aren't kept.
 - **Driving is as quick as in a round.** The whole land counted as deep sand or mud, so the car did 37 km/h on the beach instead of 48. It loses only 30% of what that used to cost now. `play feel` compares the two.
 - **A light under the car** that gets brighter in a crowd, and **a crowd that turns its own noise down** when it stands around the car, so that hits, damage and stars stand out.
 - **The freeze at the first chest is gone.** The web page asked for the unlocks before the game knew where its tables are. The list of cards then stayed empty for good: a chest without a card held the trip still, and stunts, souvenirs and rules were missing the whole time. Empty tables are read again now, and a chest with nothing in it gives a level's cards.
-- **Sound like a round.** Every land plays its own map's music, weapons go quiet while cards or the pause are up, and the driver has the first and the last word.
+- **Sound like a round.** Every land has a song of its own, which takes turns with two road songs and the map's piece, and the king on the last exit brings another one, weapons go quiet while cards or the pause are up, the garage has its own lazy funk, and the driver has the first and the last word. Every moment has a sound of its own in `TripCues.inl`: a boss comes with his own, each of his moves warns with its own, and one bell means ram him now. `TripSound.cpp` keeps crowd and weapons below that, at about 20 sounds a second.
 - **Hits.** Driving into a crowd shakes the car, more for a whole row. A streak of hits is called out at 10, 25, 50, 100, 200, 400 and 800 and pays XP and some boost. Stars that come right after each other climb a scale. After the cards nothing hurts for 0.8 seconds, and whoever stood at the car stumbles back.
 - **The crowd no longer trembles** at 60 pictures a second.
 - **Bosses.** The surfer king is about half his old size (`Size` in `data/trip_bosses.csv`). Without rams even the strongest car needs about 75 seconds for a boss and almost four minutes for the king, and every ram shortens that (`BossLasts`). The camera looks up by up to 14 degrees at tall ones. His health follows what the car can do, so weak weapons don't mean a fight of five minutes. He no longer gets tired by himself. A boss who simply stands on the car counts like his big moves now: together they take about a third of the car within 14 seconds at most. Extra tornadoes draw at most three thin jets, so Sharknado doesn't wash out the picture.
@@ -31,6 +33,7 @@ On this branch the mode is in the menu for everybody (`Ready` in `data/modes.csv
 - **First weapons.** In six-minute drives with each one on the same Buggy, those that hit one at a time or rarely fell behind: Seagull swarm beat 309 surfers in the first minute, the Squirt gun 510. Slow first weapons fire faster until level 5 now, a gull's bite also hits those beside it (482), and Ghost cars hit the crowd 2.5 times as hard. Over 8 trips each on medium without the shop, the Popcorn harvester won 6, the Dragster 6, the Flying saucer 7 and the Lost luggage 3. `TRIP_WEAPON=Name TRIP_RANK=1` in front of `play builds` picks the first weapon and its level.
 - **What there is to do between trips** is in [road-trip-garage.md](road-trip-garage.md). A new player starts with 33 of the cards and earns the rest with over 230 challenges. The garage has three parts: Drive, Grow and Collect. There is a shop with 48 things, a ladder for every car and driver, 40 dares with a trophy each, extra luggage for more pay and an album. A board at the end of each trip shows everything it opened. Of the 40 dares an average robot wins 31 at least half of the time in four tries. Two more are won every time by one who turns circles or drifts. The rest are meant to be hard or need somebody who goes looking (`harness/dare_count.py`).
 - **A new trip every day.** A trip of the day and one of the week with medals, endless surprise trips, ten harder detours on every route, ten endless laps with twists and trophies, and deals at the roadside. How they work is in [road-trip-garage.md](road-trip-garage.md).
+- **The scrapbook**, for what takes many trips. 45 license plates: one for every car on medium, hard and wipeout, and the best one hangs at the back of the car. 60 letters: every driver writes four, one at a time, and wants something done while driving with them. After the fourth the driver sends parcels on later trips. 36 recipes (`data/trip_recipes.csv`): a weapon or stunt and a souvenir that do something new together. Carrying both finds one. The scrapbook has a hint for each, and a card that would complete one smells like a recipe.
 - **Between trips, before that.** `data/trip_awards.csv` adds a goal for every route on every level, every car, every set and every super weapon, 130 with the others. Carrying six of a set wins its badge, and every trip can start with one card of that set. The garage shows the next three goals. `play builds .. career 4 10` drives four players who start from nothing and take every new route. The newest count is under "How hard it is".
 - **Effects near the car** are calmer within 6 metres of it. In Unreal pictures from minute 13 the car stays easy to see.
 
@@ -38,20 +41,27 @@ On this branch the mode is in the menu for everybody (`Ready` in `data/modes.csv
 
 ## How hard it is
 
-**Newest count, 2 January,** with the small pool at the start, the ladders, the dares and tougher levels. Eight players from nothing, 195 trips in total: two beginners, two average drivers who take any card, two average ones who choose, and two good ones. They took every new route first, drove a dare about every fourth trip and went to easy after three wrecks in a row.
+**Newest count, 2 January,** of 11 players from nothing, 268 trips in total: beginners, average drivers and good ones. They took every new route first, drove a dare about every fourth trip and went to easy after three wrecks in a row.
 
-| Trips | Won on medium | Nothing new to try |
+| Trips | Won on medium |
+|---|---|
+| 1 to 5 | 22 of 43 |
+| 6 to 12 | 18 of 41 |
+| 13 and later | 39 of 64 |
+
+- **Other levels in the same count,** with the numbers of that time: easy 13 of 13, hard 13 of 24, wipeout 9 of 18, dares 45 of 62. So easy was too soft, and wipeout was no harder than hard.
+- **New things per trip:** 28 on the first one, about 14 on the next, 7 to 9 up to trip 20 and 5 after that. Only 11 of 268 trips brought nothing new. A trip takes 14 minutes and brings about 1,250 gas money, later 1,700. Everything in the shop costs about 86,000, and 12,000 more for each car.
+
+**The levels after that count.** With the whole shop bought, 37 of 37 trips on hard and wipeout were won. So easy, hard and wipeout got new numbers (`data/trip_levels.csv`), tried with 6 to 10 trips each, which is few:
+
+| Level | Tried | Won |
 |---|---|---|
-| 1 to 5 | 13 of 32 | 2 of 40 |
-| 6 to 12 | 4 of 20 | 3 of 56 |
-| 13 to 25 | 33 of 61 | 7 of 99 |
+| Easy, without the shop | a bit softer than now | 11 of 11 |
+| Easy, without the shop | a bit harder than now | 8 of 12 |
+| Hard, whole shop | harder than now | 12 of 12 |
+| Wipeout, whole shop | as now | 2 of 6 by an average driver, all by a good one |
 
-- **Why the levels got tougher.** With a small pool a car is full and its weapons learn their tricks sooner, so 26 of 32 first trips on medium were won. Hard and wipeout went up with medium.
-- **Hard and wipeout with the shop** are only roughly known: 5 of 6 on hard and 1 of 5 on wipeout, with medium a little harder than now.
-- **Easy** was still lost 25 of 35 times by those who had just wrecked three times. With much softer numbers all of 11 were won, and it sits between the two now. That last step isn't counted yet.
-- **The shop lasts.** The best earner had made about 27,000 gas money after 25 trips, and everything for all cars costs about 86,000, plus 12,000 for each car.
-
-`play builds .. career 8 25` does this again. What follows was counted before.
+Hard is meant for a car with some of the shop in it and wipeout for one with all of it. Both still need a count over whole careers. `play builds .. career 8 25` does that, and `harness/trip_count.py` counts one level alone. What follows was counted before.
 
 Test drives without anything from the shop. The coast road on all three levels is in [road-trip-enemies.md](road-trip-enemies.md): an average driver wins about half of the trips on medium, all on easy and two of 16 on hard. The other routes on medium, 16 trips each:
 

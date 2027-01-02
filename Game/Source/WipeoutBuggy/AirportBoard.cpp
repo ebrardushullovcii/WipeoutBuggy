@@ -21,6 +21,8 @@ namespace AirportBoard
 		C->SetWorldSize(Size);
 		C->SetTextRenderColor(Color);
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		C->SetGenerateOverlapEvents(false);
+		C->SetCanEverAffectNavigation(false);
 		C->SetCastShadow(false);
 		C->RegisterComponent();
 		On->AddInstanceComponent(C);

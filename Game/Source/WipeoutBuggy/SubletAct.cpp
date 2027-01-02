@@ -1,5 +1,6 @@
 // Sublet, the hermit crab and estate agent. The only tower that leaves its square: he walks to the enemies, hits them, and goes home when nobody is left. Follows docs/new-towers.md.
 #include "SubletAct.h"
+#include "MovingWater.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "FxField.h"
@@ -36,7 +37,6 @@ namespace
 	const FVector Chimneys[] = { FVector(385, -155, 230), FVector(562, -275, 230), FVector(552, -275, 230), FVector(435, -25, 0), FVector(462, -140, 230) };
 	const FVector Shutters[] = { FVector(0, 282, 510), FVector(0, 325, 495), FVector(0, 482, 765), FVector(0, 355, 415), FVector(0, 355, 325) };
 	const FVector Shutter[] = { FVector(1, 1, 1), FVector(1.25, 1, .96), FVector(1.62, 1, 1.45), FVector(1.42, 1, 1.22), FVector(1.62, 1, .98) };
-	const TCHAR* const Legs[] = { TEXT("L1"), TEXT("L2"), TEXT("L3"), TEXT("R1"), TEXT("R2"), TEXT("R3") };
 	const FName Struts[] = { "M3_Strut_FL", "M3_Strut_FR", "M3_Strut_BL", "M3_Strut_BR" };
 	const FName Bodies[] = { "Flatmate_Teapot", "Flatmate_Boot", "Flatmate_Bucket" }, Seats[] = { "M5_Mate_Teapot", "M5_Mate_Boot", "M5_Mate_Bucket" };
 	const TCHAR* const MoveNames[] = { TEXT("slam"), TEXT("sit"), TEXT("rise"), TEXT("settle"), TEXT("throw_pot_L"), TEXT("throw_pot_R"), TEXT("check_in"), TEXT("ship"), TEXT("knocked_out"), TEXT("revive") };
@@ -269,8 +269,12 @@ private:
 	/** The version of a move that goes with his home. Some exist only once. */
 	FName For(FName Name) const
 	{
+		const TPair<FName, int32> Key(Name, int32(Lives));
+		if (const FName* Cached = ForCache.Find(Key)) return *Cached;
 		const FName Own(*(Name.ToString() + TEXT("_") + Endings[Lives]));
-		return AllMoves() && AllMoves()->Find(Own) ? Own : Name;
+		const FName Result = AllMoves() && AllMoves()->Find(Own) ? Own : Name;
+		ForCache.Add(Key, Result);
+		return Result;
 	}
 	/** How much room he needs at home. */
 	float Blocks() const { return Lives == Van ? 480.f : 420.f; }
@@ -287,11 +291,22 @@ private:
 		}
 		return C->Ground(P, FromZ);
 	}
+	/** Read-only visual ground height (doesn't mutate ACrowd::Heights from Shape()). */
+	float VisualFloor(const FVector2f& P, float FromZ) const
+	{
+		if (T.Site && T.Site->Base > 0.f)
+		{
+			const FVector In = Home.InverseTransformPosition(FVector(P.X, P.Y, Home.GetLocation().Z));
+			if (FMath::Abs(In.X) < FSublet::Foot && FMath::Abs(In.Y) < FSublet::Foot) return float(Home.GetLocation().Z);
+		}
+		if (C->Grid.IsLoaded()) return FMath::Max(C->Grid.HeightAt(P), AMovingWater::SwimZ);
+		return C->Ground(P, FromZ);
+	}
 	/** How far the ground under a point of him is above the ground in his middle. */
 	float Rise(const FVector& Mine) const
 	{
 		const FVector P = T.GetActorTransform().TransformPosition(Mine);
-		return Firm > 0.f ? FMath::Clamp(Floor(FVector2f(float(P.X), float(P.Y)), float(P.Z)) - float(T.GetActorLocation().Z), -100.f, 200.f) * Firm : 0.f;
+		return Firm > 0.f ? FMath::Clamp(VisualFloor(FVector2f(float(P.X), float(P.Y)), float(P.Z)) - float(T.GetActorLocation().Z), -100.f, 200.f) * Firm : 0.f;
 	}
 	/** A part as it stands on the tower, with everything it hangs on. */
 	FTransform Whole(int32 I) const { FTransform Out = Pose[I]; for (int32 P = T.Pieces[I].Parent; P != INDEX_NONE; P = T.Pieces[P].Parent) Out = Out * Pose[P]; return Out; }
@@ -299,8 +314,11 @@ private:
 	/** Puts one foot on the ground: the thigh and the shin turn until the ankle is where it should be, and the knee stays on its side. */
 	void Plant(int32 Leg, float Dt)
 	{
-		const FString Which = Legs[Leg];
-		const int32 Thigh = Piece(FName(*(TEXT("HC_Thigh_") + Which))), Shin = Piece(FName(*(TEXT("HC_Shin_") + Which))), Foot = Piece(FName(*(TEXT("HC_Foot_") + Which))), Shoe = Piece(FName(*(TEXT("M1_Shoe_") + Which)));
+		static const FName ThighNames[6] = { "HC_Thigh_L1", "HC_Thigh_L2", "HC_Thigh_L3", "HC_Thigh_R1", "HC_Thigh_R2", "HC_Thigh_R3" };
+		static const FName ShinNames[6] = { "HC_Shin_L1", "HC_Shin_L2", "HC_Shin_L3", "HC_Shin_R1", "HC_Shin_R2", "HC_Shin_R3" };
+		static const FName FootNames[6] = { "HC_Foot_L1", "HC_Foot_L2", "HC_Foot_L3", "HC_Foot_R1", "HC_Foot_R2", "HC_Foot_R3" };
+		static const FName ShoeNames[6] = { "M1_Shoe_L1", "M1_Shoe_L2", "M1_Shoe_L3", "M1_Shoe_R1", "M1_Shoe_R2", "M1_Shoe_R3" };
+		const int32 Thigh = Piece(ThighNames[Leg]), Shin = Piece(ShinNames[Leg]), Foot = Piece(FootNames[Leg]), Shoe = Piece(ShoeNames[Leg]);
 		if (Thigh == INDEX_NONE || Shin == INDEX_NONE || Foot == INDEX_NONE) return;
 		const FTransform Top = Whole(Thigh), Mid = Whole(Shin), End3 = Whole(Foot);
 		const FVector Hip = Top.GetLocation(), Knee = Mid.GetLocation(), Ankle = End3.GetLocation();
@@ -503,8 +521,11 @@ private:
 
 	/** The revolving door is on the ground while he sits. */
 	FVector Lobby() const { return T.GetActorLocation() + T.GetActorRightVector() * 200. + FVector(0, 0, 30); }
-	/** The end of the laundry chute, high up on his right. */
-	FVector Chute() const { const int32 I = Piece("P6_Chute"); return I == INDEX_NONE ? T.GetActorLocation() + FVector(0, 0, 1300) : T.PieceWorldTransform(I).TransformPosition(FVector(-880, 210, 1080)); }
+	/** The end of the laundry chute, high up on his right. Uses static rest pose so checkout never depends on visual animation throttling. */
+	FVector Chute() const
+	{
+		return Piece("P6_Chute") == INDEX_NONE ? T.GetActorLocation() + FVector(0, 0, 1300) : RestSpot("P6_Chute", FVector(-880, 210, 1080));
+	}
 
 	void Welcome()
 	{
@@ -655,6 +676,7 @@ private:
 	TMap<int32, double> NotNow, Rolled;
 	TArray<FGuest> Guests;
 	TArray<FMate> Mates;
+	mutable TMap<TPair<FName, int32>, FName> ForCache;
 };
 
 TArray<FString> FSublet::Moves()

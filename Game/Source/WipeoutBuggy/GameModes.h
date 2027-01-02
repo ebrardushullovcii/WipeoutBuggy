@@ -12,7 +12,7 @@ struct FModeInfo
 	FString Title, Line;
 	/** The level in /Game/Maps it plays in. None for a mode that needs no level of its own. */
 	FName Level;
-	/** Off: the menu leaves it out, unless F1 shows unfinished modes. */
+	/** Off: the menu leaves it out. */
 	bool bReady = false;
 };
 
@@ -32,13 +32,11 @@ struct FGameModes
 	static const TArray<FModeInfo>& All();
 	/** Null for a name the table doesn't have. */
 	static const FModeInfo* Find(FName Mode);
-	/** What the menu offers now: ready ones, or all with the F1 switch, and only those whose code is there. */
+	/** What the menu offers now: the ready ones, and only those whose code is there. */
 	static TArray<const FModeInfo*> Shown();
 	/** False if there is no such mode, if nobody has said how it starts, or if it can't start here. Then nothing has changed. */
 	static bool Start(UWorld* World, FName Mode);
 
-	/** F1: the menu also offers modes that aren't finished. */
-	static inline bool bShowUnfinished = false;
 	/** The menu has it, so F1 shows its pages too. */
-	static bool InMenu(FName Mode) { const FModeInfo* M = Find(Mode); return M && (M->bReady || bShowUnfinished); }
+	static bool InMenu(FName Mode) { const FModeInfo* M = Find(Mode); return M && M->bReady; }
 };

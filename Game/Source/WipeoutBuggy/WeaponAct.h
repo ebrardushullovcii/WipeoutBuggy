@@ -122,12 +122,14 @@ protected:
 	/** A surfer by Id, or null if that one is gone. Keep Ids, never pointers: the list moves. */
 	FSurfer* Who(int32 Id) const;
 	/** Everybody around a point that this weapon can hit, at any height. For picking a target. */
-	TArray<FSurfer*> Near(const FVector2f& At, float Radius, const FShot& W) const;
+	AArsenal::FNearList Near(const FVector2f& At, float Radius, const FShot& W) const;
 	/** The same for a point in space, for hitting: whoever stands on the bridge above or in the gorge below is left out. Flyers count, they are always a bit higher. */
-	TArray<FSurfer*> Near(const FVector& At, float Radius, const FShot& W) const;
+	AArsenal::FNearList Near(const FVector& At, float Radius, const FShot& W) const;
 	/** The one with the highest score, out of that many looked at. This is how a weapon gets its own taste. */
-	FSurfer* Choose(const TArray<FSurfer*>& List, int32 Tries, TFunctionRef<float(const FSurfer&)> Score) const;
-	FSurfer* Any(const TArray<FSurfer*>& List) const;
+	FSurfer* Choose(TConstArrayView<FSurfer*> List, int32 Tries, TFunctionRef<float(const FSurfer&)> Score) const;
+	FSurfer* Choose(const AArsenal::FNearList& List, int32 Tries, TFunctionRef<float(const FSurfer&)> Score) const;
+	FSurfer* Any(TConstArrayView<FSurfer*> List) const;
+	FSurfer* Any(const AArsenal::FNearList& List) const;
 	int32 Around(const FVector2f& At, float Radius) const;
 	/** Where a surfer will be after so many seconds. */
 	FVector Lead(const FSurfer& S, float Seconds) const;
@@ -155,6 +157,8 @@ protected:
 	/** Where the part sits on the car right now, and a point on it. */
 	FTransform PartPlace(bool bRight = false) const;
 	FVector PartPoint(FName Name, const FVector& Or) const;
+	/** Where another weapon's part would sit on this car, for parts that have no place of their own. */
+	FTransform PlaceOf(FName Other) const;
 	void Shake(const FVector& From, float Power) const;
 	void Say(FName Sound, const FVector& At, float Volume = 1.f, float Pitch = 1.f) const;
 	void Hum(FName Loop, const FVector& At, float Volume = 1.f) const;

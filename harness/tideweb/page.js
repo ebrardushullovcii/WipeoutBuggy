@@ -63,7 +63,7 @@ const pN = M._malloc(16);
 // ---- the window. Upright phones get the picture turned, so nobody has to unlock anything.
 let W = 1920, H = 1080, K = 1, turned = false, ratio = 1, wide = 0, high = 0;
 function fit() {
-	wide = innerWidth; high = innerHeight; turned = high > wide * 1.05 && matchMedia('(pointer: coarse)').matches; ratio = Math.min(devicePixelRatio || 1, 2);
+	wide = innerWidth; high = innerHeight; turned = high > wide * 1.05 && matchMedia('(pointer: coarse)').matches; document.body.classList.toggle('turned', turned); ratio = Math.min(devicePixelRatio || 1, 2);
 	canvas.width = Math.round(wide * ratio); canvas.height = Math.round(high * ratio); canvas.style.width = wide + 'px'; canvas.style.height = high + 'px';
 	const a = turned ? high : wide, b = turned ? wide : high; K = Math.min(a / 1920, b / 1080); W = a / K; H = b / K;
 }
@@ -90,7 +90,7 @@ function draw(at, n) {
 		case 1: g.fillStyle = col(i + 6); roundRect(D[i + 1], D[i + 2], D[i + 3], D[i + 4], D[i + 5]); g.globalAlpha = 1; i += 10; break;
 		case 2: {
 			const id = D[i + 1], name = words[id], x = D[i + 2], y = D[i + 3], w = D[i + 4], h = D[i + 5], turn = D[i + 6], r = D[i + 7], q = D[i + 8], b = D[i + 9]; g.globalAlpha = D[i + 10]; i += 11;
-			if (name.startsWith('isle')) { const p = isle(name); if (p) g.drawImage(p, x, y, w, h); g.globalAlpha = 1; break; }
+			if (name.startsWith('isle')) { const p = isle(name); if (p) { if (y > 0) { const sy = Math.min(p.height, Math.ceil(y * p.height / h)); g.save(); g.translate(0, y); g.scale(1, -1); g.drawImage(p, 0, 0, p.width, sy, x, 0, w, y + 1); g.restore(); } if (x > 0) { const sx = Math.min(p.width, Math.ceil(x * p.width / w)), rx = W - (x + w); g.save(); g.translate(x, 0); g.scale(-1, 1); g.drawImage(p, 0, 0, sx, p.height, 0, y, x + 1, h); g.restore(); if (rx > 0) { g.save(); g.translate(x + w, 0); g.scale(-1, 1); g.drawImage(p, p.width - sx, 0, sx, p.height, -rx - 1, y, rx + 1, h); g.restore(); } } g.drawImage(p, x, y, w, h); } g.globalAlpha = 1; break; }
 			if (name.endsWith('~soft')) { g.drawImage(blurred(name.slice(0, -5)), x, y, w, h); g.globalAlpha = 1; break; }
 			const a = art(name); if (!a) { g.globalAlpha = 1; break; }
 			if (turn) { g.save(); g.translate(x + w / 2, y + h / 2); g.rotate(turn); g.translate(-x - w / 2, -y - h / 2); }
@@ -104,6 +104,12 @@ function draw(at, n) {
 		}
 		case 4: { const k = D[i + 1]; g.fillStyle = col(i + 2); g.beginPath(); for (let j = 0; j < k; ++j) g.lineTo(D[i + 6 + j * 2], D[i + 7 + j * 2]); g.fill(); g.globalAlpha = 1; i += 6 + k * 2; break; }
 		case 5: { const k = D[i + 1]; g.lineWidth = D[i + 2]; g.strokeStyle = col(i + 3); g.beginPath(); for (let j = 0; j < k; ++j) g.lineTo(D[i + 7 + j * 2], D[i + 8 + j * 2]); g.stroke(); g.globalAlpha = 1; i += 7 + k * 2; break; }
+		case 7: { // a part of a picture, as large as its box; darker with less of the last but one
+			const a = art(words[D[i + 1]]), x = D[i + 2], y = D[i + 3], w = D[i + 4], h = D[i + 5]; if (a) { g.globalAlpha = Math.min(1, D[i + 11]); g.drawImage(sheets[a[0]], a[1] + D[i + 6] * a[3], a[2] + D[i + 7] * a[4], D[i + 8] * a[3], D[i + 9] * a[4], x, y, w, h);
+				if (D[i + 10] < .99) { g.globalAlpha *= 1 - D[i + 10]; g.fillStyle = '#0e1b28'; g.fillRect(x, y, w, h); } g.globalAlpha = 1; } i += 12; break; }
+		case 8: { // everything so far gets soft: once very small and back
+			const c = draw.tiny ??= document.createElement('canvas'), q = c.getContext('2d'); c.width = Math.max(1, canvas.width / 24 | 0); c.height = Math.max(1, canvas.height / 24 | 0); q.imageSmoothingQuality = 'high'; q.drawImage(canvas, 0, 0, c.width, c.height);
+			g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, canvas.width, canvas.height); g.restore(); i += 1; break; }
 		case 6: plate(words[D[i + 1]], D[i + 2], D[i + 3], D[i + 4], D[i + 5], D[i + 6]); i += 7; break;
 		default: throw Error('unknown brush ' + D[i] + ' at ' + i);
 	}
@@ -113,7 +119,7 @@ function draw(at, n) {
 let held = null, touch = false;
 const onBoard = n => n === 'Island' || n === '';
 canvas.addEventListener('pointerdown', e => {
-	wake(); audio?.resume?.(); touch = e.pointerType !== 'mouse'; T.touch(touch ? 1 : 0); if (e.button === 2) { T.key('Escape'); return; }
+	wake(); audio?.resume?.(); touch = e.pointerType !== 'mouse'; T.touch(touch ? 1 : 0); if (e.button === 2) { const [x, y] = spot(e.clientX, e.clientY); T.move(x, y); T.key('RightMouseButton'); return; }
 	canvas.setPointerCapture(e.pointerId); const [x, y] = spot(e.clientX, e.clientY), name = T.under(x, y); held = { name, x, y, far: false }; T.move(x, y);
 	if (/^(TideKit|Hero\d)/.test(name)) { T.click(x, y); held.tray = true; }
 });
@@ -130,7 +136,7 @@ canvas.addEventListener('pointerup', e => {
 	if (touch) T.move(-500, -500);
 });
 canvas.addEventListener('pointercancel', () => { held = null; }); canvas.addEventListener('contextmenu', e => e.preventDefault());
-const KEYS = { Escape: 'Escape', Enter: 'Enter', ' ': 'SpaceBar', ArrowLeft: 'Left', ArrowRight: 'Right', ArrowUp: 'Up', ArrowDown: 'Down', Tab: 'Tab', Delete: 'Delete', Backspace: 'Delete', 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four' };
+const KEYS = { Escape: 'Escape', Enter: 'Enter', ' ': 'SpaceBar', ArrowLeft: 'Left', ArrowRight: 'Right', ArrowUp: 'Up', ArrowDown: 'Down', Tab: 'Tab', Delete: 'Delete', Backspace: 'Delete', 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine', 0: 'Zero' };
 addEventListener('keydown', e => {
 	if (e.key === 'F1' || e.key === '`') { e.preventDefault(); show($('try').hidden); return; }
 	if (e.ctrlKey || e.metaKey || e.altKey) return; wake(); const k = KEYS[e.key] || (/^[a-z]$/i.test(e.key) ? e.key.toUpperCase() : ''); if (!k) return; e.preventDefault(); T.key(k);

@@ -1245,6 +1245,64 @@ brigade_loop,effects,1,True,4.0,-32,1,0,0,False,Super weapons,Fire brigade: a st
 brigade_steam,effects,6,False,0.72,-30,2,250,6,False,Super weapons,Fire brigade: fire meets water. Pshhh.,"On frame 1 of Steam_Puff, about twice a second",,0
 brigade_bucket,effects,4,False,0.76,-27.5,2,400,5,False,Super weapons,"Fire brigade: a full bucket takes off, a bit too proud.",When the bucket appears,,0
 brigade_fill,effects,4,False,0.69,-26,2,400,5,True,Super weapons,"Fire brigade: a bucket goes into the tank. Glug, and a little ding.",When the bucket arrives,,0
+trip_goose_peck,effects,6,False,0.13,-25.5,2,90,5,False,Road Trip: weapons,"Angry goose: she pecks somebody. Short, dry, and a little remark.",Every 0.15 to 0.6 s. The code lifts the pitch with her anger,,0
+trip_goose_cross,effects,6,False,0.2,-25,2,110,5,False,Road Trip: weapons,Angry goose: the same from half anger on. Now she says what she thinks of them.,Instead of trip_goose_peck when her anger is over a half,,0
+trip_goose_honk,effects,3,False,1.23,-17.5,2,400,3,True,Road Trip: weapons,Angry goose: enough! The honk that blows everybody over.,When her anger is full,,0
+trip_goose_charge_loop,effects,1,True,2.4,-25,1,0,0,False,Road Trip: weapons,"Angry goose, Traffic Control: she charges. Flat feet, very fast, and a lot of swearing.",On her while she rages,,0
+trip_phone_ring_loop,effects,1,True,2.0,-25,2,0,0,False,Road Trip: weapons,Hold the line: it rings. Somebody should pick up.,"On the box, louder the closer the cord is to its end",,0
+trip_phone_lands,effects,3,False,0.5,-23,2,150,4,False,Road Trip: weapons,"Hold the line: a telephone box is put down. Glass, a door, and the bell says ding.","When the box stands, and a bit higher when it is back",,0
+trip_phone_cord,effects,5,False,0.42,-26.5,2,130,7,False,Road Trip: weapons,Hold the line: the cord goes through somebody's legs. Twang.,At most one in 0.13 s,,0
+trip_phone_hangs_up,effects,3,False,0.49,-19.5,2,250,3,True,Road Trip: weapons,"Hold the line: he hangs up, and not gently. Clack, and the bell shivers.",When the call ends and the ring hits everybody around,,0
+trip_shark_signs,effects,4,False,0.57,-25,1,250,4,False,Road Trip: weapons,"Loan shark: sign here. A pen on paper, and a stamp.",Once for all contracts of a shot,,0
+trip_shark_collects,effects,4,False,0.5,-21,2,160,4,False,Road Trip: weapons,"Loan shark: he collects. Snap goes the briefcase, ka-ching goes the till.",For every debt that is due,,0
+trip_move_falls,effects,4,False,0.97,-25,1,400,4,False,Road Trip: weapons,"Moving day: something heavy is on its way, and it whistles.","0.95 s, the time from the shadow to the crash",,0
+trip_move_fridge,effects,3,False,0.89,-20,1,150,5,True,Road Trip: weapons,Moving day: the fridge lands. Everything that was in the door isn't any more.,Instead of runaway_piano_land when the piece is a fridge,,0
+trip_move_tub,effects,3,False,0.76,-19,1,150,5,True,Road Trip: weapons,"Moving day: the bathtub lands. Cast iron, and it has perfect pitch.",Instead of runaway_piano_land when the piece is a bathtub,,0
+trip_move_sofa,effects,3,False,0.59,-19.5,1,150,5,True,Road Trip: weapons,Moving day: the sofa lands. All springs at once.,Instead of runaway_piano_land when the piece is a sofa,,0
+trip_couch_hit,effects,8,False,0.19,-25,2,110,7,False,Road Trip: weapons,"Couch surfing: the couch picks somebody up at the knees. Poomf, and a spring.",Louder the faster it swings,,0
+trip_couch_whee,effects,5,False,0.8,-23.5,2,300,5,False,Road Trip: weapons,"Couch surfing, Full House: everybody flies off the couch. Wheee!",When the guests are thrown off,,0
+trip_tub_in,effects,6,False,0.32,-25,2,120,6,False,Road Trip: weapons,Bathtub express: one more in the tub. Plop.,Every time the tub picks somebody up,,0
+trip_tub_slide,effects,3,False,1.01,-23,2,250,4,False,Road Trip: weapons,"Bathtub express: off it goes. Iron on a wet road, and nobody can steer.",When the tub leaves the car,,0
+trip_tub_tips,effects,4,False,1.05,-20,2,200,4,False,Road Trip: weapons,"Bathtub express: the tub tips over, the plug comes out, and it says so.",Where the slide ends,,0
+trip_bus_horn,effects,3,False,1.3,-21,1,400,3,True,Road Trip: weapons,"Bus line: the number 9 is coming, and it isn't going to stop. Heard from far.",0.45 s before it drives. Deeper for the double-decker,,0
+trip_bus_passes,effects,2,False,1.22,-20,2,250,3,False,Road Trip: weapons,Bus line: and there it goes. Forty years of diesel at 220 km/h.,When the bus starts on its lane. It's next to you after 0.5 s,,0
+trip_bus_brakes,effects,3,False,0.95,-18.5,2,400,3,True,Road Trip: weapons,"Bus line, Last Stop: a double-decker stands on the brakes. Psssh, and everybody gets out.","At the end of its lane, with the blast",,0
+trip_mice_dig,effects,5,False,0.5,-25.5,1,250,6,False,Road Trip: weapons,"Crater mice: small paws, much earth, no permit.","0.45 s, as long as the hole takes",,0
+trip_mice_bonk,effects,9,False,0.16,-25,3,70,8,False,Road Trip: weapons,"Crater mice: a hard hat from below. Bonk, and a proud little squeak.","Every time one comes up. With the last trick a whole row, 0.07 s apart",,0
+trip_mice_all,effects,2,False,0.54,-24,1,800,3,False,Road Trip: weapons,"Crater mice, Whack a Human: the foreman blows his tiny whistle, and up they all come.",Before a chain,,0
+trip_lost_rummage,effects,6,False,0.42,-27.5,1,160,6,False,Road Trip: weapons,"Lost property: a hand in a box full of everything, and out comes something.",Once for each shot,,0
+trip_lost_jackpot,effects,2,False,1.34,-18.5,1,1500,0,True,Road Trip: weapons,"Lost property: somebody lost a treasure chest. A jingle, once.",When the chest lands. About one throw in many,,0
+trip_lost_sale,effects,2,False,1.05,-21,1,1000,3,False,Road Trip: weapons,"Lost property, Everything Must Go: the whole office empties itself. A roller door and a landslide.",Every 7 s with the last trick,,0
+trip_corn_throw,effects,4,False,0.31,-26,2,120,6,False,Road Trip: weapons,"Pass the corn: a hot cob leaves the car. Toonk, and it sizzles.",Once for each shot. Couch potato uses it too,,0
+trip_corn_ouch,effects,8,False,0.21,-25.5,2,100,3,False,Road Trip: weapons,"Pass the corn: hot, hot, hot! Somebody has it in their hands, and not for long.",Every 0.24 s. The code lifts the pitch with every pass,,0
+trip_corn_pop,effects,5,False,0.52,-22,2,110,5,False,Road Trip: weapons,Pass the corn: the cob has had enough and goes off. All kernels at once.,Deeper and louder the more hands it went through,,0
+trip_finale_lands,effects,1,False,1.24,-19.5,1,300,3,True,Road Trip: merges,"Grand finale: the piano lands, on its feet for once.",0.7 s after it was called,,0
+trip_finale_beat,effects,1,False,0.58,-22,3,120,0,False,Road Trip: merges,"Grand finale: a beat of the concert. One chord with both hands, and everybody jumps.",Every 0.375 s. The code plays the riff with the pitch,,0
+trip_finale_end,effects,2,False,1.52,-15.5,1,500,0,True,Road Trip: merges,"Grand finale, Bring the House Down: the last chord, and the disco ball falls on it.",Instead of DiscoEnd,,0
+trip_night_horn,effects,3,False,1.98,-22.5,1,500,3,True,Road Trip: merges,"Night bus: its horn. It sounded like this in 1963, and it hasn't stopped since.",When the route starts,,0
+trip_night_loop,effects,1,True,4.0,-27.5,1,0,0,False,Road Trip: merges,"Night bus: an engine that isn't there, and somebody hums along.",On the bus while it drives,,0
+trip_night_stop,effects,4,False,0.74,-23,2,180,0,False,Road Trip: merges,"Night bus: ding. Somebody pressed the button, and everybody gets off.",At every stop,,0
+trip_scheme_up,effects,1,False,0.27,-23.5,2,90,0,False,Road Trip: merges,Pyramid scheme: two more are in. Plink plink.,"For every new row, 0.24 s apart. The code climbs with the pitch",,0
+trip_scheme_down,effects,4,False,0.28,-22.5,2,80,3,False,Road Trip: merges,Pyramid scheme: a whole row finds out.,"From the bottom up, 0.13 s apart. The code falls with the pitch",,0
+trip_scheme_pays,effects,2,False,0.96,-18,1,250,2,True,Road Trip: merges,"Pyramid scheme, The Top Pays: ka-ching, and this time for everybody below as well.",When the row at the top falls,,0
+trip_call_rings,effects,4,False,0.49,-25,2,200,3,False,Road Trip: merges,"Conference call: five telephones, and every one of them is in a hurry.",Every 0.42 s. The code lifts the pitch from ring to ring,,0
+trip_call_ends,effects,1,False,1.23,-17,1,400,2,True,Road Trip: merges,"Conference call, Bad Connection: all five hang up. Clack-clack-clack-clack-CLACK, and the line is dead.","At the end, with the blast",,0
+trip_cob_lands,effects,2,False,0.85,-18.5,1,300,3,True,Road Trip: merges,Blockbuster: a corn cob as tall as a house lands in the crowd.,0.8 s after the shot,,0
+trip_cob_pops,effects,10,False,0.12,-26.5,4,45,9,False,Road Trip: merges,"Blockbuster: fat kernels go off, one after the other, until nobody can count them.","One for each kernel, few at first and then all of them",,0
+trip_cob_blast,effects,2,False,1.53,-16,1,400,2,True,Road Trip: merges,"Blockbuster, The Big Finish: the whole cob goes up.",At the end,,0
+trip_pawn_chomp,effects,7,False,0.24,-26,2,110,7,False,Road Trip: merges,"Pawn shop: the old chest swallows whoever stands there. Chomp, gulp.","Every time a chest lands, 0.38 s apart for each of them",,0
+trip_pawn_burp,effects,3,False,0.99,-17.5,1,350,3,True,Road Trip: merges,"Pawn shop, No Returns: it's full. Everything comes back, with a burp nobody will forget.",With the blast,,0
+trip_regatta_starts,effects,3,False,1.34,-19,1,300,3,True,Road Trip: merges,"Bathtub regatta: bang! The starter's pistol, the wave, and five captains.",When the wave starts,,0
+trip_regatta_ends,effects,2,False,1.46,-17.5,1,400,2,True,Road Trip: merges,"Bathtub regatta, Photo Finish: five tubs tip over in a row, and somebody takes the picture.",Where the race ends,,0
+trip_sale_loop,effects,1,True,4.0,-24,1,0,0,False,Road Trip: merges,Garage sale: a whirlwind with somebody's whole garage in it.,On the whirlwind,,0
+trip_sale_lands,effects,8,False,0.26,-23.5,2,80,8,False,Road Trip: merges,"Garage sale: something from the whirlwind comes down on somebody. Could be a pot, a bell or a boot.",Twelve of them within half a second when the wind lets go,,0
+trip_sale_clears,effects,1,False,0.87,-20,1,400,3,False,Road Trip: merges,"Garage sale, Clearance: the wind lets go. For a moment it's very quiet, and then it isn't.",When the whirlwind ends. Its things land 0.55 s later,,0
+trip_cheese_opens,effects,2,False,0.81,-22,1,300,4,False,Road Trip: merges,"Swiss cheese: the road turns into cheese. Blop, blop, blop, one hole after the other.",When the holes open,,0
+trip_cheese_pop,effects,8,False,0.28,-24,2,110,7,False,Road Trip: merges,Swiss cheese: in at one hole and out of another. Shlup... pop!,"When somebody falls in, at most one in 0.11 s",,0
+trip_geese_honk,effects,4,False,1.0,-22,1,600,4,False,Road Trip: merges,"Wild goose chase: nine geese, and all of them know the way.","When the flock comes and at every turn, about every 2 s",,0
+trip_geese_loop,effects,1,True,2.4,-25,1,0,0,False,Road Trip: merges,Wild goose chase: eighteen wings just above the road.,On the flock,,0
+trip_house_loop,effects,1,True,12.0,-26,1,0,0,False,Road Trip: merges,Moving house: the chair ride at the fair. An organ that has been going round for a hundred years.,"On the car while the furniture flies around it. A waltz in G, 12 s",,0
+trip_tv_laughs,effects,5,False,1.91,-24.5,1,4000,4,False,Road Trip: merges,"Couch potato: whatever is on TV, the audience loves it.","Now and then, at most every 6 s",,0
 music_battle_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Battle, layer 1: bass, muted guitar, soft drums. On from the start of a wave.",48 bars. Start all five layers on the same sample,,0
 music_battle_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Battle, layer 2: the full surf beat, ringing chords, claps.",On when the fight gets going,,0
 music_battle_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Battle, layer 3: the guitar tune.",On when it gets busy,,0
@@ -1400,6 +1458,82 @@ music_moon_b_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"The moon's second
 music_moon_b_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"The moon's second piece, layer 3: the tune on a bleeping keyboard, a theremin in the chorus.",Like music_battle_3_tune,,0
 music_moon_b_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"The moon's second piece, layer 4: fast bleeps, organ, rolling toms.",Like music_battle_4_wild,,0
 music_moon_b_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"The moon's second piece, extra layer while a boss is there: a growling bass, giant drums, an alarm, a theremin and the stomach.",Like music_battle_5_boss,,0
+music_tide_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Tower Defense, the guard of the sandcastle, layer 1: a toy march with a tuba, an accordion, a small drum and hammers.",Same rules as music_battle_1_groove,,0
+music_tide_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Tower Defense, the guard of the sandcastle, layer 2: a parade with bells, trombones and claps.",Same rules as music_battle_2_drive,,0
+music_tide_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Tower Defense, the guard of the sandcastle, layer 3: the tune on a trumpet, with a recorder and somebody whistling.",Same rules as music_battle_3_tune,,0
+music_tide_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Tower Defense, the guard of the sandcastle, layer 4: a fast marimba, trumpets, more hammers.",Same rules as music_battle_4_wild,,0
+music_tide_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Tower Defense, the guard of the sandcastle, extra layer while a boss is there: tubas, kettle drums, an anvil and a choir of guards.",Same rules as music_battle_5_boss,,0
+music_tide_b_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Tower Defense, the bucket brigade, layer 1: ska: an organ on the offbeat, a walking bass, a hammer.",Same rules as music_battle_1_groove,,0
+music_tide_b_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Tower Defense, the bucket brigade, layer 2: four on the floor, a chopping guitar and trombones.",Same rules as music_battle_2_drive,,0
+music_tide_b_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Tower Defense, the bucket brigade, layer 3: the tune on two trombones.",Same rules as music_battle_3_tune,,0
+music_tide_b_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Tower Defense, the bucket brigade, layer 4: a fast organ, trumpets and a cowbell.",Same rules as music_battle_4_wild,,0
+music_tide_b_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Tower Defense, the bucket brigade, extra layer while a boss is there: a low trombone that slides, a fiddle and a crew that shouts.",Same rules as music_battle_5_boss,,0
+music_tide_king_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Tower Defense, the king dances. Only for waves with the king, layer 1: a tango with castanets, short fiddles and an accordion.",Same rules as music_battle_1_groove,,0
+music_tide_king_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Tower Defense, the king dances. Only for waves with the king, layer 2: snare, kettle drums and trumpets.",Same rules as music_battle_2_drive,,0
+music_tide_king_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Tower Defense, the king dances. Only for waves with the king, layer 3: the tune on an accordion, with a fiddle and a trumpet.",Same rules as music_battle_3_tune,,0
+music_tide_king_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Tower Defense, the king dances. Only for waves with the king, layer 4: fast fiddles, a marimba and castanets.",Same rules as music_battle_4_wild,,0
+music_tide_king_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Tower Defense, the king dances. Only for waves with the king, extra layer while a boss is there: trumpets, trombones and a court that has to sing.",Same rules as music_battle_5_boss,,0
+music_trip_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Road Trip, windows down, layer 1: a running bass, a palm on the strings, a shaker and a car horn in the breaks.",Same rules as music_battle_1_groove,,0
+music_trip_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Road Trip, windows down, layer 2: road rock with ringing guitars.",Same rules as music_battle_2_drive,,0
+music_trip_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Road Trip, windows down, layer 3: the tune on a bottle neck guitar, with a harmonica.",Same rules as music_battle_3_tune,,0
+music_trip_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Road Trip, windows down, layer 4: an organ, a banjo and fast picking.",Same rules as music_battle_4_wild,,0
+music_trip_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Road Trip, windows down, extra layer while a boss is there: a truck's horn, trombones and a ratchet.",Same rules as music_battle_5_boss,,0
+music_trip_b_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Road Trip, the night shift, layer 1: disco with a rubber bass, an electric piano and hand drums.",Same rules as music_battle_1_groove,,0
+music_trip_b_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Road Trip, the night shift, layer 2: a funk guitar, claps and a fiddle section.",Same rules as music_battle_2_drive,,0
+music_trip_b_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Road Trip, the night shift, layer 3: the tune on a guitar and a vibraphone, and a voice in the bridge.",Same rules as music_battle_3_tune,,0
+music_trip_b_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Road Trip, the night shift, layer 4: a clavinet, trumpets and fast picking.",Same rules as music_battle_4_wild,,0
+music_trip_b_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Road Trip, the night shift, extra layer while a boss is there: low trumpets, a siren and kettle drums.",Same rules as music_battle_5_boss,,0
+music_trip_last_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Road Trip, the last exit. Only for the last boss, layer 1: a tunnel: two notes, kettle drums and a rubber bass.",Same rules as music_battle_1_groove,,0
+music_trip_last_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Road Trip, the last exit. Only for the last boss, layer 2: half as fast, with two loud guitars.",Same rules as music_battle_2_drive,,0
+music_trip_last_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Road Trip, the last exit. Only for the last boss, layer 3: the tune on a guitar with a trombone, a trumpet and a theremin in the bridge.",Same rules as music_battle_3_tune,,0
+music_trip_last_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Road Trip, the last exit. Only for the last boss, layer 4: an organ, trumpets and rolling toms.",Same rules as music_battle_4_wild,,0
+music_trip_last_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Road Trip, the last exit. Only for the last boss, extra layer while a boss is there: trumpets, trombones, an anvil and a choir.",Same rules as music_battle_5_boss,,0
+music_trip_coast_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Road Trip's song for Sunburn Beach, layer 1: a ukulele, a shaker and hand drums.",Same rules as music_battle_1_groove,,0
+music_trip_coast_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Road Trip's song for Sunburn Beach, layer 2: a surf beat with claves.",Same rules as music_battle_2_drive,,0
+music_trip_coast_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Road Trip's song for Sunburn Beach, layer 3: the tune on a steel pan, with a flute.",Same rules as music_battle_3_tune,,0
+music_trip_coast_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Road Trip's song for Sunburn Beach, layer 4: a marimba and trumpets.",Same rules as music_battle_4_wild,,0
+music_trip_coast_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Road Trip's song for Sunburn Beach, extra layer while a boss is there: shell horns and trombones.",Same rules as music_battle_5_boss,,0
+music_trip_redwater_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Road Trip's song for Redwater Canyon, layer 1: a galloping bass, coconut hooves and a jaw harp.",Same rules as music_battle_1_groove,,0
+music_trip_redwater_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Road Trip's song for Redwater Canyon, layer 2: drums like a train and ringing chords.",Same rules as music_battle_2_drive,,0
+music_trip_redwater_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Road Trip's song for Redwater Canyon, layer 3: the tune on a guitar with somebody whistling, a trumpet in the bridge.",Same rules as music_battle_3_tune,,0
+music_trip_redwater_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Road Trip's song for Redwater Canyon, layer 4: a banjo, a marimba and castanets.",Same rules as music_battle_4_wild,,0
+music_trip_redwater_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Road Trip's song for Redwater Canyon, extra layer while a boss is there: trombones, trumpets and a low choir.",Same rules as music_battle_5_boss,,0
+music_trip_dam_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Road Trip's song for Spillway, layer 1: a harpsichord made of guitar strings, kettle drums and falling drops.",Same rules as music_battle_1_groove,,0
+music_trip_dam_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Road Trip's song for Spillway, layer 2: a proud beat with recorders.",Same rules as music_battle_2_drive,,0
+music_trip_dam_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Road Trip's song for Spillway, layer 3: the tune on the harpsichord, two recorders in the bridge.",Same rules as music_battle_3_tune,,0
+music_trip_dam_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Road Trip's song for Spillway, layer 4: a fast harpsichord and an organ.",Same rules as music_battle_4_wild,,0
+music_trip_dam_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Road Trip's song for Spillway, extra layer while a boss is there: trumpets, kettle drums and a choir.",Same rules as music_battle_5_boss,,0
+music_trip_ship_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Road Trip's song for All Aboard, layer 1: steel pans, hand drums, a gourd and the ship's horn.",Same rules as music_battle_1_groove,,0
+music_trip_ship_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Road Trip's song for All Aboard, layer 2: timbales and short trumpets.",Same rules as music_battle_2_drive,,0
+music_trip_ship_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Road Trip's song for All Aboard, layer 3: the tune on a trumpet behind a plunger, open in the bridge.",Same rules as music_battle_3_tune,,0
+music_trip_ship_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Road Trip's song for All Aboard, layer 4: fast steel pans and a cowbell.",Same rules as music_battle_4_wild,,0
+music_trip_ship_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Road Trip's song for All Aboard, extra layer while a boss is there: the ship's horn, its bell and its crew.",Same rules as music_battle_5_boss,,0
+music_trip_corn_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Road Trip's song for Popcorn County, layer 1: a jug, a banjo, a washboard and the animals.",Same rules as music_battle_1_groove,,0
+music_trip_corn_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Road Trip's song for Popcorn County, layer 2: brushes like a late train, a fiddle and claps.",Same rules as music_battle_2_drive,,0
+music_trip_corn_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Road Trip's song for Popcorn County, layer 3: the tune on banjo and fiddle, a harmonica in the bridge.",Same rules as music_battle_3_tune,,0
+music_trip_corn_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Road Trip's song for Popcorn County, layer 4: a banjo and a fiddle at full speed.",Same rules as music_battle_4_wild,,0
+music_trip_corn_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Road Trip's song for Popcorn County, extra layer while a boss is there: a tuba, trombones and a fiddle drone.",Same rules as music_battle_5_boss,,0
+music_trip_airport_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Road Trip's song for Last Call, layer 1: a nylon guitar, an electric piano and the gate chime.",Same rules as music_battle_1_groove,,0
+music_trip_airport_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Road Trip's song for Last Call, layer 2: a light beat with passport stamps.",Same rules as music_battle_2_drive,,0
+music_trip_airport_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Road Trip's song for Last Call, layer 3: the tune on a flute, a voice in the bridge.",Same rules as music_battle_3_tune,,0
+music_trip_airport_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Road Trip's song for Last Call, layer 4: a vibraphone and an organ.",Same rules as music_battle_4_wild,,0
+music_trip_airport_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Road Trip's song for Last Call, extra layer while a boss is there: low trumpets, kettle drums and a jet.",Same rules as music_battle_5_boss,,0
+music_trip_ski_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Road Trip's song for Powder Pass, layer 1: a tuba, an accordion, sleigh bells and a yodel.",Same rules as music_battle_1_groove,,0
+music_trip_ski_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Road Trip's song for Powder Pass, layer 2: four on the floor, slapped leather trousers and cow bells.",Same rules as music_battle_2_drive,,0
+music_trip_ski_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Road Trip's song for Powder Pass, layer 3: the tune on an accordion with a glockenspiel.",Same rules as music_battle_3_tune,,0
+music_trip_ski_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Road Trip's song for Powder Pass, layer 4: a fast accordion and trumpets.",Same rules as music_battle_4_wild,,0
+music_trip_ski_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Road Trip's song for Powder Pass, extra layer while a boss is there: alphorns, kettle drums and a cuckoo clock.",Same rules as music_battle_5_boss,,0
+music_trip_moon_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Road Trip's song for Cheddar Moon, layer 1: a rubber bass, soft bleeps and long jumps.",Same rules as music_battle_1_groove,,0
+music_trip_moon_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Road Trip's song for Cheddar Moon, layer 2: half as fast, with a choir.",Same rules as music_battle_2_drive,,0
+music_trip_moon_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Road Trip's song for Cheddar Moon, layer 3: the tune on a theremin, a vibraphone in the bridge.",Same rules as music_battle_3_tune,,0
+music_trip_moon_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Road Trip's song for Cheddar Moon, layer 4: bleeps, an organ and toms.",Same rules as music_battle_4_wild,,0
+music_trip_moon_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Road Trip's song for Cheddar Moon, extra layer while a boss is there: trombones, trumpets and a theremin.",Same rules as music_battle_5_boss,,0
+music_tide_build,music,1,True,72.0,-25.0,1,0,0,True,Music,"Tower Defense, between the waves: marimba, electric piano and a hammer in no hurry.","24 slow bars, like music_build",,0
+music_trip_garage,music,1,True,72.0,-25.0,1,0,0,True,Music,"Road Trip, the garage: a lazy funk from a radio, and somebody under the car.","24 slow bars, like music_build",,0
+music_tide_win,music,1,False,8.07,-17.0,1,0,0,True,Music,"Tower Defense, all waves cleared.",Instead of music_win,,0
+music_tide_lose,music,1,False,6.01,-19.0,1,0,0,True,Music,"Tower Defense, the tank is empty.",Instead of music_lose,,0
+music_trip_win,music,1,False,8.08,-17.0,1,0,0,True,Music,"Road Trip, the trip is won.",Instead of music_win,,0
+music_trip_lose,music,1,False,5.18,-19.0,1,0,0,True,Music,"Road Trip, the car gives up.",Instead of music_lose,,0
 music_build,music,1,True,72.0,-25.0,1,0,0,True,Music,The building view and the time between waves.,"24 slow bars, exactly as long as the battle layers, on the same beat and scale",,0
 music_title,music,1,True,60.0,-19.0,1,0,0,True,Music,"The title screen, the garage and picking a map.","32 bars. Starts light and grows, so it can begin at any time",,0
 music_title_new,music,1,True,60.0,-19.0,1,0,0,True,Music,"The new song for the title screen, the garage and picking a map.",Made with Google's Flow Music. Plays instead of music_title,,0

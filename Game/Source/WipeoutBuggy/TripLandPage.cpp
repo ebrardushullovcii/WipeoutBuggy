@@ -14,7 +14,7 @@ namespace
 
 	FTunePageMaker TripLand(TEXT("Road Trip land"), 46, [](FTunePage& P, UTunePanel& Panel)
 	{
-		P.Group = ETuneGroup::Maps;
+		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
 		const auto Again = [Me] { if (ARoadTrip* R = ARoadTrip::In(Me->World())) R->Replant(); };
 		P.Number(TEXT("Sand and mud slow the car"), TEXT("%"), "TripSoftGround", 5, 0, 200, 0,
