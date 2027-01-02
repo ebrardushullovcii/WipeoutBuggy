@@ -1307,12 +1307,14 @@ void FTideMaker::Ending(SMenuScreens& M, FPainter& P, float Mid, float Y)
 	const FKeyName Key = FGameSettings::Get().Hint(EAct::Accept);
 	const FVector2f BigLeft(Mid - 880, Y), BigRight(Mid + 34, Y), LowLeft(Mid - 880, Y + 126), LowRight(Mid + 34, Y + 126), Left(840, 108), Right(816, 108);
 	const auto Away = [this, &M](const TCHAR* Spot_) { Board.bSetup = true; Board.View = FTideBoard::EView::Maker; M.PageAt = M.Now; if (Page == EPage::Bench) Settle(); M.Sound(TEXT("ui_click"), 3); M.Spots.Focus(Spot_); };
-	const auto Repeat = [this] { Board.Begin(Tide::Homemade, 0); };
+	const auto Repeat = [this] { EndedBefore = -1; Board.Begin(Tide::Homemade, 0); };
 	const auto Tell = [this, &M, Away, bGuest] { if (bGuest) Enter(EPage::Shelf); Away(TEXT("MakerPlay")); if (!bGuest) ShowCode(M); };
 	const TCHAR* const There = bGuest ? TEXT("Back to it") : Page == EPage::Shelf ? TEXT("Your islands") : TEXT("Change it");
 	const TCHAR* const On = bGuest ? TEXT("Your islands") : TEXT("Share it");
 	// Whoever has just won their own island wants to show it. Everybody else wants another go.
 	const bool bShow = bWon && !bGuest;
+	if (Board.Ended >= 0 && (EndedBefore < 0 || Board.Ended < EndedBefore) && bShow) M.Spots.Focus("ShareWin"); // the page is there now
+	EndedBefore = Board.Ended;
 	if (bShow) M.Button(P, "ShareWin", EPlate::Mustard, BigRight, Right, On, 46, Tell, &Key, false);
 	else M.Button(P, "Again", EPlate::Mustard, BigRight, Right, bWon ? TEXT("Play again") : TEXT("Try again"), 46, Repeat, &Key, false);
 	if (bWon)
@@ -1331,6 +1333,7 @@ void FTideMaker::Ending(SMenuScreens& M, FPainter& P, float Mid, float Y)
 
 void FTideMaker::Paint(SMenuScreens& M, FPainter& P, float X)
 {
+	EndedBefore = -1;
 	Rows.Reset(); Hint.Reset();
 	switch (Page)
 	{

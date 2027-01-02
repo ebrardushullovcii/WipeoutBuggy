@@ -119,28 +119,31 @@ UStaticMesh* TideGround::CutStone(UObject* Owner, EStone Kind, int32 Which, uint
 		if (Kind == EStone::Slab)
 			for (int32 I = 0; I < 3; ++I) for (int32 K = 0; K < 2; ++K)
 			{
-				const double Thick = Any(20, 27), Half = Any(74, 96), Front = Any(44, 78);
-				Cuts = { { FVector(Any(-.05, .08), Any(-.05, .05), 1).GetSafeNormal(), Thick, false }, { FVector::DownVector, Thick, false }, { FVector(-1, 0, 0), 90, false },
+				B.bCap = Cap != 0 && I == 2; // what grows or lies on the rock only covers its top layer
+				const double Thick = Any(31, 37), Half = Any(88, 112), Front = Any(52, 84);
+				Cuts = { { FVector(Any(-.05, .08), Any(-.05, .05), 1).GetSafeNormal(), Thick, false }, { FVector::DownVector, I ? Thick : 190., false }, { FVector(-1, 0, 0), I == 2 ? 62. : 150., false }, // the lowest one reaches deep into the slope
 					{ Around(Any(-14, 14), Any(-.1, .12)), Front, false }, { Around(Any(38, 62), 0), Half * .98, false }, { Around(Any(-62, -38), 0), Half * .98, false }, { FVector(0, 1, 0), Half, false }, { FVector(0, -1, 0), Half, false } };
-				B.Block(Cuts, 8, FVector(-26. * I, (K ? 76. : -76.) + Any(-10, 10) + (I % 2 ? 24. : -10.), -46. + I * 45. + Any(-4, 4)), FQuat::Identity, 90);
+				B.Block(Cuts, 10, FVector(-34. * I, (K ? 84. : -84.) + Any(-10, 10) + (I % 2 ? 30. : -14.), -48. + I * 62. + Any(-4, 4)), FQuat::Identity, 120);
 			}
 		else if (Kind == EStone::Column)
 			for (int32 Row = 0; Row < 2; ++Row) for (int32 K = 0; K < 5 - Row; ++K)
 			{
 				const double Tall = (Row ? 118. : 52.) + Any(-34, 46), Wide = Any(33, 38);
-				Cuts = { { FVector(Any(-.16, .2), Any(-.16, .16), 1).GetSafeNormal(), Tall, false }, { FVector::DownVector, 90, false } };
+				Cuts = { { FVector(Any(-.16, .2), Any(-.16, .16), 1).GetSafeNormal(), Tall, false }, { FVector::DownVector, 200, false } };
 				for (int32 E = 0; E < 6; ++E) Cuts.Add({ Around(E * 60., 0), Wide, false });
 				B.Block(Cuts, 5, FVector(Row ? -58. : Any(-8, 8), (K - (Row ? 1.5 : 2.)) * 68., 0), FQuat::Identity, 120);
 			}
 		else
-			for (int32 K = 0; K < 5; ++K)
+			// Three big ones in front, two behind and above them, and three at the foot that go down into the ground
+			for (int32 K = 0; K < 8; ++K)
 			{
-				const bool bBack = K > 2; const double Big = bBack ? Any(.62, .85) : Any(.66, .98); const int32 Many = Kind == EStone::Ice ? 9 : 12;
+				const int32 Row = K < 3 ? 0 : K < 5 ? 1 : 2, Many = Kind == EStone::Ice ? 9 : 12; const double Big = Any(.92, 1.16);
 				Cuts.Reset();
-				for (int32 E = 0; E < Many; ++E) { const double Z = 1. - 2. * (E + .5) / Many; Cuts.Add({ (Around(E * 137.5 + Any(-24, 24), 0) * FMath::Sqrt(1. - Z * Z) + FVector(0, 0, Z * 1.1 + Any(-.15, .15))).GetSafeNormal(), Any(66, 88) * Big, false }); }
-				Cuts.Add({ FVector::UpVector, Any(46, 66) * Big, false }); Cuts.Add({ FVector::DownVector, 66 * Big, false });
-				for (int32 E = 0; E < 4; ++E) Cuts.Add({ Around(E * 90. + Any(-20, 20), Any(-.1, .2)), Any(64, 84) * Big, false });
-				B.Block(Cuts, 11, bBack ? FVector(-46, (K - 3.5) * 112. + Any(-14, 14), 58.) : FVector(Any(-10, 14), (K - 1.) * 104. + Any(-10, 10), -12.), FQuat::Identity, 80);
+				for (int32 E = 0; E < Many; ++E) { const double Z = 1. - 2. * (E + .5) / Many; Cuts.Add({ (Around(E * 137.5 + Any(-24, 24), 0) * FMath::Sqrt(1. - Z * Z) + FVector(0, 0, Z * 1.1 + Any(-.15, .15))).GetSafeNormal(), Any(66, 86) * Big, false }); }
+				Cuts.Add({ FVector::UpVector, Any(46, 62) * Big, false }); Cuts.Add({ FVector::DownVector, 66 * Big, false });
+				for (int32 E = 0; E < 4; ++E) Cuts.Add({ Around(E * 90. + Any(-20, 20), Any(-.1, .2)), Any(64, 82) * Big, false });
+				const FVector At = Row == 0 ? FVector(Any(-14, 8), (K - 1.) * 100., -6.) : Row == 1 ? FVector(-58, (K - 3.5) * 108., 68.) : FVector(Any(14, 32), (K - 6.) * 102. + 40., -88.);
+				B.Block(Cuts, 11, At + FVector(0, Any(-10, 10), 0), FQuat::Identity, 100);
 			}
 	}
 	else switch (Kind)
