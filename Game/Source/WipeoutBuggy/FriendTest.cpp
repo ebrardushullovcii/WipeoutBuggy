@@ -142,12 +142,14 @@ struct FFriendTest
 		T.Time += Dt; T.Waited += Dt;
 		UWorld* World = GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
 		if (!World || T.Time < 3.f) return;
-		if (T.Waited > 400.f) { Close(false,TEXT("nothing happened for a long time, last: ") + T.Last); return; }
+		if (T.Waited > 90.f) { Close(false,TEXT("nothing happened for a long time, last: ") + T.Last); return; }
 		ARoundController* C = Cast<ARoundController>(World->GetFirstPlayerController());
 		SMenuScreens* M = C ? C->Menu() : nullptr;
 		if (!M || !M->Defense) return;
 		FTideBoard& B = *M->Defense;
 		const bool bHost = T.Role == TEXT("host"), bSees = FApp::CanEverRender();
+		// Without pictures no page is ever painted, and the board's clock goes with the page.
+		if (!bSees) { M->Now += Dt; M->Dt = Dt; B.Update(*M,Dt); }
 		if (B.bSetup && !B.Friends)
 		{
 			if (bHost && End > 0.f) { if (T.Time > End) Close(true,TEXT("went home")); return; }
@@ -190,7 +192,7 @@ struct FFriendTest
 			// Both hands off, and then look whether it is the same game.
 			if (B.bWheel) B.AtWheel(*M,false);
 			if (!bHost && !bAlone && Leaves) return;
-			if (End < 0.f) { End = T.Time + 3.f; return; }
+			if (End < 0.f) { End = T.Time + (bHost && !Leaves ? 5.f : 3.f); return; }
 			if (T.Time < End) return;
 			T.Say(FString::Printf(TEXT("END wave %d, %d lives, %d XP, %d towers, %d wipeouts, sum %u"),B.Game.Wave,B.Game.Life,B.Game.Coins,B.Game.Built(),B.Game.Popped,Tide::Snapshot::Sum(F.Real(B.Game))));
 			T.Say(FString::Printf(TEXT("%.1f kbit/s out, %lld whole games, %lld times apart, %lld late, trip %.0f ms, their car at most %.0f units in one picture"),F.Counts.BytesOut*.008/FMath::Max(Age,1.f),F.Counts.Whole,F.Counts.Apart,F.Counts.Late,F.Trip()*1000.,Jump));
