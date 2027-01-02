@@ -166,13 +166,16 @@ double FTideBoard::Slowed() const
 void FTideBoard::Billboard(const FPainter& P, float Mid, float Floor) const
 {
 	// Low, because they come from the top, and never over the towers' cards. A big sign with their name while they come out of the sea, and big words when they fall.
+	// With a low tower's card in the way it is smaller and stands next to the card.
+	const bool bAside = !bWheel && Selected >= 0 && CardEnd.Y > Floor-170 && CardEnd.X > Mid-410 && CardEnd.X-575 < Mid+410;
+	if (bAside) Mid = CardEnd.X-287 < Mid ? FMath::Max(Mid,CardEnd.X+255) : FMath::Min(Mid,CardEnd.X-575-255);
 	if (Entering > 0)
 	{
 		const Tide::Visitor& V = Tide::Visitors[Guest];
 		const float In = FMath::Min(1.f,(Enters-Entering)*5), Out = FMath::Min(1.f,Entering*2.5f), Pop = 1 + .12f*FMath::Sin(In*PI);
 		// At the wheel it hangs small under the top, because the car is where it stands otherwise.
-		const FPainter F = (bWheel ? P.Group({Mid-400,212},{800,150},.6f,0,{.5f,0}) : P).Faded(Out);
-		const FVector2f Size(800*Pop,150*Pop), At = bWheel ? FVector2f(400-Size.X*.5f,-50*(1-In)) : FVector2f(Mid-Size.X*.5f, Floor-166+70*(1-In)-(Pop-1)*82);
+		const FPainter F = (bWheel ? P.Group({Mid-400,212},{800,150},.6f,0,{.5f,0}) : bAside ? P.Group({Mid-400,Floor-166},{800,150},.6f,0,{.5f,1}) : P).Faded(Out);
+		const FVector2f Size(800*Pop,150*Pop), At = bWheel ? FVector2f(400-Size.X*.5f,-50*(1-In)) : bAside ? FVector2f(400-Size.X*.5f,70*(1-In)-(Pop-1)*82) : FVector2f(Mid-Size.X*.5f, Floor-166+70*(1-In)-(Pop-1)*82);
 		F.Plate(EPlate::Red,At,Size);
 		F.Standing(FString(TEXT("enemy-")) + UTF8_TO_TCHAR(V.Art),At+FVector2f(20,4),{144,138});
 		F.Text(UTF8_TO_TCHAR(V.Name),At+FVector2f(190,15),EFont::Sign,50,Cream);
@@ -186,7 +189,7 @@ void FTideBoard::Billboard(const FPainter& P, float Mid, float Floor) const
 	else
 	{
 		// What a boss is up to and what helps, for as long as it can still be stopped. Then whether it worked.
-		const float Size = bWheel ? .72f : 1.f;
+		const float Size = bWheel || bAside ? .72f : 1.f;
 		for (const auto& U : Game.Pack) if (U.Boss() && U.Health > 0 && U.Plan > 0 && U.Wind > 0)
 		{
 			const Tide::Stunt& S = Tide::Stunts[U.Plan];

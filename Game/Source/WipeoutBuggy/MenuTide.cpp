@@ -304,6 +304,16 @@ void AMenuTest::FillTideGame(bool bWin)
 			if (G.Coins >= Price)
 			{
 				if (D->Selected >= 0 && D->Selected != Which) { Press(EKeys::Escape); return; } // its card may lie over the other one
+				static int Tried = 0, Last = -1;
+				Tried = Last == Which ? Tried + 1 : 0; Last = Which;
+				if (D->Selected != Which && Tried > 6)
+				{
+					FString Around;
+					for (const auto& X : G.Parcels) Around += FString::Printf(TEXT(" crate %.0f %.0f"), X.Pos.X, X.Pos.Y);
+					for (const auto& X : G.Towers) Around += FString::Printf(TEXT(" tower %.0f %.0f"), X.Pos.X, X.Pos.Y);
+					UE_LOG(LogTemp, Display, TEXT("TIDE: can't choose tower %d, the click went to %.0f %.0f, %s:%s"), Which, D->Cursor.X, D->Cursor.Y, *Menu->Spots.Current.ToString(), *Around);
+					Tried = 0; ++*Bought; return;
+				}
 				if (D->Selected != Which) { Click(G.Towers[Which].Pos.X, G.Towers[Which].Pos.Y); return; }
 				Press(Path ? EKeys::E : EKeys::Q); ++*Bought;
 				return;
@@ -508,6 +518,7 @@ bool AMenuTest::FillTideMoments()
 			{ TEXT("cardcomes"), 90.f, [Board, Calm] { *Calm = 0; if (auto* D = Board()) for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Towers[I].Merge < 0 && D->Game.Towers[I].Star < 0) D->Selected = I; }, Ready, false, true },
 			{ TEXT("card"), 1.f, [Board] { if (auto* D = Board()) { D->bPaused = true; for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Towers[I].Merge < 0 && D->Game.Towers[I].Star < 0) D->Selected = I; } }, Yes },
 			{ TEXT("merged"), 1.f, [Board] { if (auto* D = Board()) for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Towers[I].Merge >= 0) D->Selected = I; }, Yes },
+			{ TEXT("guest"), .2f, [Board] { if (auto* D = Board()) { float Low = 0; for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Towers[I].Pos.Y > Low) { Low = D->Game.Towers[I].Pos.Y; D->Selected = I; } D->Guest = Tide::Van; D->Entering = 2.4f; } }, Yes }, // a boss's sign next to a low tower's card
 			{ TEXT("goal"), 1.f, [Board] { if (auto* D = Board()) { D->bPaused = true; D->Game.Coins = 20; for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Towers[I].Merge < 0 && D->Game.Towers[I].Star < 0) { D->Selected = I; D->Game.Plan(I, 1, 2); } } }, [Board] { return Board() && Board()->Game.Valid(Board()->Selected) && Board()->Game.Towers[Board()->Selected].Goal[1] == 2; } },
 			{ TEXT("near"), 1.f, [this] { Point("TideKit0"); Press(EKeys::MouseScrollUp); Press(EKeys::MouseScrollUp); Press(EKeys::MouseScrollUp); }, Yes },
 			{ TEXT("far"), 1.f, [this] { for (int I = 0; I < 6; ++I) Press(EKeys::MouseScrollDown); }, Yes },

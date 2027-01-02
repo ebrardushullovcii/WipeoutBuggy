@@ -613,7 +613,8 @@ void FTideBoard::Place(SMenuScreens& M)
 		Remember(Was); Selected = I; bMerge = false; Glued |= 1u << Game.Towers[I].Merge;
 		Tell(UTF8_TO_TCHAR(Tide::Recipes[Game.Towers[I].Merge].Name)); M.Sound(TEXT("unlock_new")); Keep();
 	}
-	else if (const Tide::Parcel* Box = Crate(Cursor); Box && Tool < 0) Send(M,Box->Pos);
+	// A crate beside a tower: whoever is closer to the click gets it.
+	else if (const Tide::Parcel* Box = Crate(Cursor); Box && Tool < 0 && (Here < 0 || Tide::Distance(Box->Pos,Cursor) < Tide::Distance(Game.Towers[Here].Pos,Cursor))) Send(M,Box->Pos);
 	else if (Here >= 0 && !(Tool >= 0 && Game.Towers[Here].Star >= 0)) { Selected = Here; Tool = -1; M.Sound(TEXT("ui_click"),3); }
 	else if (Tool >= 0)
 	{
