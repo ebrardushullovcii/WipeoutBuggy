@@ -359,7 +359,7 @@ namespace Tide
 			{},
 			{ { 0, 0, 0, 3, 2, 3, 3, 0 }, { 2, 0, 0, 0 } } },
 		{ "Your Majesty", "The Surfer king, four places, all your XP.", "Everything you have learned so far.",
-			23, 2, 2184u, 640, 95, 47, 0.18f, 12,
+			Throne, 2, 2184u, 640, 95, 47, 0.18f, 12,
 			{ { 1204, 252 }, { 652, 900 }, { 964, 372 }, { 580, 324 } },
 			{ { { 0, 16, 0.7f, 0, -1 } }, { { 32, 1, 1, 0, -1 } } },
 			{},

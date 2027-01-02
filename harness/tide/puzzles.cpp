@@ -351,7 +351,7 @@ namespace
 		O << "// Made by harness/tide/puzzles.cpp from puzzle_specs.h: change those and run `puzzles design` and `puzzles write` again.\n#include \"TidePuzzles.h\"\n\nnamespace Tide\n{\n\tconst std::vector<Puzzle> Puzzles = {\n";
 		for (const auto& [P, Hard] : All)
 		{
-			O << "\t\t{ " << Text(P.Name) << ", " << Text(P.Ask) << ", " << Text(P.Hint) << ",\n\t\t\t" << P.Map << ", " << P.Roof << ", " << P.Kinds << "u, " << P.Purse << ", " << P.Three << ", " << P.Two << ", " << Num(P.Health) << ", " << P.Shift << ",\n\t\t\t{ ";
+			O << "\t\t{ " << Text(P.Name) << ", " << Text(P.Ask) << ", " << Text(P.Hint) << ",\n\t\t\t" << (P.Map == Throne ? "Throne" : std::to_string(P.Map)) << ", " << P.Roof << ", " << P.Kinds << "u, " << P.Purse << ", " << P.Three << ", " << P.Two << ", " << Num(P.Health) << ", " << P.Shift << ",\n\t\t\t{ ";
 			for (size_t K = 0; K < P.Pads.size(); ++K) O << (K ? ", " : "") << "{ " << Num(P.Pads[K].X) << ", " << Num(P.Pads[K].Y) << " }";
 			O << " },\n\t\t\t{ ";
 			for (size_t W = 0; W < P.Waves.size(); ++W)
