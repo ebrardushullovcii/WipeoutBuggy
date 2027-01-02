@@ -24,7 +24,7 @@ namespace
 	{
 		ABuggyPawn& Car = *T->Car();
 		Car.bAutoDrive = true;
-		float Elapsed = 0.f, StuckTime = 0.f, BackTime = 0.f;
+		float Elapsed = 0.f, StuckTime = 0.f, BackTime = 0.f, Circles = 0.f, Onward = 0.f;
 		FVector LastCheck = Car.GetActorLocation();
 		const float Dt = 1.f / 60.f;
 		while (Elapsed < MaxSeconds)
@@ -58,7 +58,9 @@ namespace
 			{
 				In.Steer = FMath::Clamp(Err / 30.f, -1.f, 1.f);
 				In.Throttle = FMath::Abs(Err) > 105.f && float(Car.GetState().Velocity.Size2D()) > 500.f ? -0.4f : 1.f;
-				if (bBoost) { Car.AddBoost(.15f); In.bBoost = DistM < 80. && FMath::Abs(Err) < 45.f; if (DistM < 45. && FMath::Abs(Err) > 50.f && float(Car.GetState().Velocity.Size2D()) > 900.f) In.Throttle = -.5f; } // or it circles around it for ever
+				if (bBoost) { Car.AddBoost(.15f); In.bBoost = DistM < 80. && FMath::Abs(Err) < 45.f; }
+				// Too close to turn into it: drive on a bit and come back, or it circles around it for ever.
+				if (!bStop) { if (DistM < 45. && FMath::Abs(Err) > 55.f) Circles += Dt; else if (Onward <= 0.f) Circles = 0.f; if (Circles > 1.5f) { Onward = 1.8f; Circles = 0.f; } if (Onward > 0.f) { Onward -= Dt; In.Steer = 0.f; In.Throttle = 1.f; In.bBoost = false; } }
 			}
 			if (std::getenv("SECRET") && int(Elapsed) != int(Elapsed - Dt)) std::printf("        drive %.0f s: %.0f m to go, %.1f m/s, %.1f m above the ground, road %.0f m, back %.1f, toys %d used, last %s, at %.0f, %.0f, %d toys near, %s%s%s%s%s\n", Elapsed, DistM, Car.GetState().Velocity.Size() * .01f, (Car.GetActorLocation().Z - T->Land->Height(FVector2D(Car.GetActorLocation()))) * .01, T->Land->RoadAt(FVector2D(Car.GetActorLocation())), BackTime, T->Toys.Used, TCHAR_TO_UTF8(*T->Toys.Last.ToString()), Car.GetActorLocation().X * .01, Car.GetActorLocation().Y * .01, [&] { TArray<FLandToy> L; T->Ground->ToysNear(Car.GetActorLocation(), 9000.f, L); return L.Num(); }(), T->Ground->IsWhole() ? "whole" : "loading", T->IsOver() ? ", over" : "", T->IsPicking() ? ", picking" : "", T->Journey.IsBetween() ? ", between" : "", Say.World->IsPaused() ? ", paused" : "");
 			StepOne(Say, T, Dt);

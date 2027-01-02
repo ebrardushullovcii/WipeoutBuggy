@@ -87,7 +87,7 @@ struct FLandZone
 	/** The earth of its roads: 0 is red, 1 is pale sand. */
 	float RoadPale = 0.f;
 	/** Shares of the tires' grip beside the roads and on them, and how much boost a second on a road gives. */
-	float OffRoad = 1.f, OnRoad = 1.f, RoadBoost = 0.f;
+	float OffRoad = 1.f, OnRoad = 1.f, RoadBoost = 0.f, Banks = 0.f;
 	/** The lands that may lie here and there in this one, when it is the one a leg of the trip leads through. */
 	TArray<FName> Fits;
 };
