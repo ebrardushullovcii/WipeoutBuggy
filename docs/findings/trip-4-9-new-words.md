@@ -264,8 +264,26 @@ Per Road Trip Rule 8 / (h), these files were **not modified**:
 
 ## 8. How It Was Proven & What Stays Unproven
 
-- **Automated audit script:** `python3 harness/trip_words_check.py` (checks CSV spacing, `"1 <plural>"`, fractional integer-stat traps, cross-table collisions, and `Trip*.cpp` text/code bugs).
-- **Windows filename check:** `python3 harness/names.py` -> 0 issues.
-- **Line-by-line C++ verification:** Every number in all 8 target CSVs and companion CSVs was checked directly against `TripMeta.cpp`, `TripStunts.cpp`, `TripDares.cpp`, `TripShop.cpp`, `TripCards.cpp`, `TripCurios.cpp`, `TripCurios2.cpp`, `TripCarRules.cpp`, `TripDriverRanks.cpp`, `TripLadders.cpp`, `TripLaps.cpp`, `TripDeals.cpp`, `TripDaily.cpp`, `TripDetours.cpp`, `TripVacation.cpp`, `TripSecrets.cpp`, `TripFolk.cpp`, `TripPatterns.cpp`, `TripSecondHalf.cpp`, `TripBook.cpp`, `TripAlbum.cpp`, `TripStop.cpp`, `TripScrapbook.cpp`, `TripRecipes.cpp`, `TripGold.cpp`, `TripTips.cpp`, `RoadTrip.cpp`, `Loadout.cpp`, and `Arsenal.cpp`.
-- **Harness build & C++ tests:** *(Pending next step — will be updated right after fresh `OUT=build` compile, `tripkeys`, `foes`, and `TripWordsTests` run.)*
-- **What stays unproven:** Visual pixel wrap/clipping inside Unreal Slate at every aspect ratio (only `Fit(...)`/`Block(...)` pixel budgets and character counts were checked in code; no Unreal editor launch).
+- **Commits pushed on `trip-jobs/4-9-new-words`** (started from `origin/claude/project-thread-9mcjwf` at `18c58f3a4`):
+  - `6d02a8abe` — Initial report (`docs/findings/trip-4-9-new-words.md`) and automated checker (`harness/trip_words_check.py`).
+  - `00753c055` — `TripMeta.cpp`: grant `Rolls` from any souvenir with `Stat`/`Stat2 == "Rolls"` (fixes `GoldenTicket` granting 0 rolls).
+  - `e7e273883` — `TripBook.cpp`: use `TripTables::Lands().Num()` for `WorldTour` unlock text and `Need` (fixes 8/8 locked bar on 9 lands).
+  - `d1ddfb697` — `TripSecrets.cpp`: show readable Look titles (`Deck captain`, `Runway lights`, `Brass compass`, `Grand explorer`) instead of raw CamelCase `FName`s, and use `AllDefs().Num()` in F1 menu.
+  - `8c3e6a7de` — `TripAlbum.cpp`: fix `"1 times so far"`, Home page minimum text, unreachable duplicate `TileOf` branches, `Ware` CSV icon, and `Target` `"Weapons"` wording.
+  - `7dce2859e` — `TripDaily.cpp`: fix `"starts with the "` weapon prefix, `"1 bosses"`, and `"1 medals"`.
+  - `3ffe6205f` — `TripShop.cpp`: fix `"1 are still missing"` (`", you need %s more"`).
+  - `94a251880` — `TripStop.cpp`, `TripVacation.cpp`, `TripCurios2.cpp`: use `TripSettings` in pause goal, distinguish daily/weekly/surprise win text, avoid double punctuation `?.`/`!.`, fix `"1 minutes"`, and replace Germanism `"takes his rate"` with `"takes his cut"`.
+  - `e02563a40` — `harness/TripWordsTests.cpp`: C++ regression suite (`play tripmore .. words`).
+- **Proven failing before fixes / passing after:**
+  - `./build/play tripmore .. words`: **12 failed** before commits `00753c055..94a251880` -> **18/18 ok, 0 failed** after.
+  - `python3 harness/trip_words_check.py`: **15** `Trip*.cpp` text/code bugs before -> **0** after (still flags the 2 unedited CSV `ExtraHits 0.05` zero-rounding rows and 43 cross-table name collisions for owner decision).
+- **Road Trip Rule 3 checks (fresh build `OUT=build`):**
+  - `./build/play tripkeys ..` -> **`0 failed`**
+  - `./build/play foes ..` -> **`0 failed`**
+  - `python3 harness/names.py` -> empty (0 issues)
+- **Line-by-line C++ verification:** Every number in all 8 target CSVs and companion CSVs was checked directly against `Trip*.cpp`, `RoadTrip.cpp`, `Loadout.cpp`, and `Arsenal.cpp`.
+- **What stays unproven:**
+  - No CSV numbers or texts were edited (proposed side-by-side above per List 4 rules).
+  - Owner-reserved files (`TripHud.cpp:325`, `data/trip_routes.csv:7`) were not edited (described in §7).
+  - Visual pixel wrapping/clipping inside Unreal Slate at every aspect ratio and phone screen size was not rendered in Unreal (only `Fit(...)`/`Block(...)` budgets and character counts were checked in code).
+  - `trip_count.py` 24-trip win-rate sweep was not run because no gameplay balance numbers were changed (only `GoldenTicket` roll bug and UI text/icon bugs were fixed).
