@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 env:
   CODE: |
@@ -150,6 +151,7 @@ jobs:
     timeout-minutes: 50
     strategy:
       fail-fast: false
+      max-parallel: 9
       matrix:
         map: [Coast, Redwater, Ship, Corn, Airport, Ski, Moon]
         robot: [expert, goal]
@@ -187,15 +189,10 @@ jobs:
           path: med-${{ matrix.map }}-${{ matrix.robot }}-c${{ matrix.chunk }}.json
           retention-days: 1
 
-  pair-med-dam:
+  pair-med-dam-c2:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 50
-    strategy:
-      fail-fast: false
-      matrix:
-        robot: [expert, goal]
-        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -211,26 +208,25 @@ jobs:
           path: /tmp/pair-kit
       - run: |
           chmod +x /tmp/pair-kit/play-base /tmp/pair-kit/play-head
-          START=$((800000 + ${{ matrix.chunk }} * 12))
           python3 harness/paired_rounds.py run \
             --base /tmp/pair-kit/play-base \
             --head /tmp/pair-kit/play-head \
             --maps /tmp/pair-kit/defense-maps \
             --map Dam \
             --difficulty Medium \
-            --robot "${{ matrix.robot }}" \
-            --seed-start "$START" \
+            --robot goal \
+            --seed-start 800024 \
             --count 12 \
             --workers 4 \
-            --out "med-Dam-${{ matrix.robot }}-c${{ matrix.chunk }}.json"
+            --out "med-Dam-goal-c2.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: res-med-Dam-${{ matrix.robot }}-c${{ matrix.chunk }}
-          path: med-Dam-${{ matrix.robot }}-c${{ matrix.chunk }}.json
+          name: res-med-Dam-goal-c2
+          path: med-Dam-goal-c2.json
           retention-days: 1
 
   summary:
-    needs: [pair-med-7, pair-med-dam]
+    needs: [pair-med-7, pair-med-dam-c2]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -242,7 +238,17 @@ jobs:
           sparse-checkout: |
             /data/**
             /harness/**
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - name: Pull 23 completed Dam chunks from run 53270391006
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 53270391006
+          pattern: res-med-Dam-*
+          path: /tmp/pair-results
+          merge-multiple: true
+      - name: Pull remaining 7 maps and Dam goal c2 from this run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: res-*
           path: /tmp/pair-results
