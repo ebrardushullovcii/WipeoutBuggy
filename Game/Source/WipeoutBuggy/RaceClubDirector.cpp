@@ -31,6 +31,7 @@ void ARaceDirector::BeginRules()
 void ARaceDirector::StepRules(float Step)
 {
 	const FRaceRuleRow& Rules = Setup.Rules();
+	Hunt.Mood = Rules.Fight; Hunt.Faster = Rules.Pace * Setup.Speed().Pace * FRaceClub::ClassPace;
 	if (Rules.Tank > 0.f) for (FRacer& X : Racers) if (!X.bFinished && X.Down <= 0.f) X.AddBoost(Rules.Tank * Step);
 	if (NextOut < 0.f || Clock < NextOut) return;
 	NextOut += Rules.OutSeconds;

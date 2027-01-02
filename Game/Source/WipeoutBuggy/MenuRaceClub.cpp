@@ -558,7 +558,7 @@ void FRaceClubPage::PaintCard(FPainter& P)
 		if (const int32 M = FRaceClub::Medal(Me, T.Name)) Medal(P, M, { S.X + Room - 36, Y + Line * .5f + 2 }, FMath::Min(Line * .36f, 14.f));
 		Y += Line;
 	}
-	P.Text(FString::Printf(TEXT("%d races, %d won, %d cups, %d days"), FRaceClub::Mark(Me, TEXT("count.races")), FRaceClub::Mark(Me, TEXT("count.wins")), FRaceClub::Mark(Me, TEXT("count.cups")), FRaceClub::Mark(Me, TEXT("count.days"))), { S.X, H - 30 - 26 - 30 }, EFont::ExtraBold, 27, Mustard);
+	P.Text(FString::Printf(TEXT("Races: %d   Won: %d   Cups: %d   Days: %d"), FRaceClub::Mark(Me, TEXT("count.races")), FRaceClub::Mark(Me, TEXT("count.wins")), FRaceClub::Mark(Me, TEXT("count.cups")), FRaceClub::Mark(Me, TEXT("count.days"))), { S.X, H - 30 - 26 - 30 }, EFont::ExtraBold, 27, Mustard);
 }
 
 /** Reading a record asks the save, so once for each visit is enough. */

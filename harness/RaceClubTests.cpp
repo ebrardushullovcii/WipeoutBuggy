@@ -214,3 +214,27 @@ int TestRaceClub(const std::string& Repo, const std::string& Maps, const std::st
 	M->Open(EMenu::Races); Save(*M, "70-cup-waits"); M->ClubPage->Show(FRaceClubPage::Trials); Save(*M, "71-trials"); M->ClubPage->Show(FRaceClubPage::Duels); Save(*M, "72-duels"); M->ClubPage->Show(FRaceClubPage::Card); Save(*M, "73-card"); M->Open(EMenu::Title); Save(*M, "74-title");
 	std::printf(Bad ? "%d BAD\n" : "all good\n", Bad); std::fflush(stdout); _exit(Bad ? 1 : 0);
 }
+
+/** One line for every race: play raceclubdrives <repo> <maps> <good|average|careful> <races per setup> <a setup as FRaceSetup::ToText writes it>... Its seed is the first one. */
+int DriveRaceClub(const std::string& Repo, const std::string& Maps, const std::string& Player, int Times, const std::vector<std::string>& Setups)
+{
+	Maps2 = Maps; FHarnessFiles::Saved = "/tmp/raceclub/" + std::to_string(getpid()) + "/";
+	FStage::Wake(Repo);
+	if (!FStage::LoadMap(Maps, TEXT("Coast"))) return 1; // the tables come with the first level
+	FStage::Open(TEXT("-RoundTest=mixed"), 1);
+	for (const std::string& Text : Setups)
+	{
+		FRaceStart S; S.For = ERaceFor::Free;
+		if (!FRaceSetup::FromText(FString(Text.c_str()), S.Setup)) { std::printf("no such race: %s\n", Text.c_str()); return 1; }
+		const int32 First = FMath::Max(S.Setup.Seed, 1);
+		for (int i = 0; i < Times; ++i)
+		{
+			S.Setup.Seed = First + i; FRaceClub::Next = S; FStage::Wanted = S.Setup.Course; UWorld* W = nullptr;
+			ARaceDirector* Race = OpenRace(W, Player.c_str()); if (!Race) return 1;
+			DriveOut(W, Race); const FRacer& Me = *Race->GetPlayer();
+			int32 Gone = 0, Wipe = 0; float Best = 9999.f, Last = 0.f; for (const FRacer& X : Race->GetRacers()) if (!X.bPlayer) { Gone += X.bGone; Wipe += X.Wipeouts; if (X.bFinished && !X.bGone) { Best = FMath::Min(Best, X.Time); Last = FMath::Max(Last, X.Time); } }
+			std::printf("%s,%s,%d,%d,%.1f,%d,%d,%d,%d,%.1f,%.1f,%d,%d,%.2f\n", Text.c_str(), Player.c_str(), S.Setup.Seed, Me.Place, Me.Time, Me.bFinished, Me.bGone, Me.Wipeouts, Me.HitsTaken, Best, Last, Gone, Wipe, FRaceFeel::LongerNow); std::fflush(stdout);
+		}
+	}
+	_exit(0);
+}

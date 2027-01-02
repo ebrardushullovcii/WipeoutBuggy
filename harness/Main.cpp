@@ -18,6 +18,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 int TestFirstHour(const std::string& Repo, const std::string& Maps);
 int TestProblemZip(const std::string& Place);
 int TestRaceClub(const std::string& Repo, const std::string& Maps, const std::string& Out);
+int DriveRaceClub(const std::string& Repo, const std::string& Maps, const std::string& Player, int Times, const std::vector<std::string>& Setups);
 int TestFlyers(const std::string& Repo, const std::string& Maps);
 int TestLoot(const std::string& Repo, const std::string& Maps);
 int TestChests(const std::string& Repo, const std::string& Maps, const std::vector<std::string>& Args);
@@ -141,6 +142,7 @@ int main(int N, char** A)
 	if (N == 4 && std::string(A[1]) == "heights") return TestHeights(A[2], A[3]);
 	if (N == 4 && std::string(A[1]) == "surprises") return TestSurprises(A[2], A[3]);
 	if (N == 5 && std::string(A[1]) == "raceclub") return TestRaceClub(A[2], A[3], A[4]);
+	if (N >= 7 && std::string(A[1]) == "raceclubdrives") return DriveRaceClub(A[2], A[3], A[4], std::atoi(A[5]), std::vector<std::string>(A + 6, A + N));
 	if (N == 3 && std::string(A[1]) == "problemzip") return TestProblemZip(A[2]);
 	if (N == 4 && std::string(A[1]) == "firsthour") return TestFirstHour(A[2], A[3]);
 	if (N >= 4 && std::string(A[1]) == "risk")

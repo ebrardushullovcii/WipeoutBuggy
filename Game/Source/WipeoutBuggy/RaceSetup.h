@@ -9,8 +9,8 @@ struct FRaceRuleRow
 	FString Title, Line;
 	/** What is in the item boxes: All, None, or one item's name from race_items.csv. With None there are no boxes at all. */
 	FName Items = "All";
-	/** Shares of everybody's health and of how much the rivals go after the player. Tank is how much of a full boost comes back every second. */
-	float Health = 1.f, Fight = 1.f, Tank = 0.f;
+	/** Shares of everybody's health, of how much the rivals go after the player and of how fast they are. Tank is how much of a full boost comes back every second. */
+	float Health = 1.f, Fight = 1.f, Pace = 1.f, Tank = 0.f;
 	/** With these, whoever is last has to go: for the first time after OutFirst seconds, then every OutSeconds. 0 is never. */
 	float OutSeconds = 0.f, OutFirst = 0.f;
 	int32 Rivals = 7;

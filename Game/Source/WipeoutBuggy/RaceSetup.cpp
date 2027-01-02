@@ -14,7 +14,7 @@ const TArray<FRaceRuleRow>& FRaceRuleRow::All()
 		{
 			FRaceRuleRow& X = Out.AddDefaulted_GetRef();
 			X.Name = R.Name("Name"); X.Title = R.Text("DisplayName"); X.Line = R.Text("Line"); X.Items = R.Name("Items");
-			X.Health = R.Num("Health"); X.Fight = R.Num("Fight"); X.Tank = R.Num("Tank"); X.OutSeconds = R.Num("OutSeconds"); X.OutFirst = R.Num("OutFirst"); X.Rivals = R.Int("Rivals");
+			X.Health = R.Num("Health"); X.Fight = R.Num("Fight"); X.Pace = R.Num("Pace"); X.Tank = R.Num("Tank"); X.OutSeconds = R.Num("OutSeconds"); X.OutFirst = R.Num("OutFirst"); X.Rivals = R.Int("Rivals");
 		}
 		return Out;
 	}();

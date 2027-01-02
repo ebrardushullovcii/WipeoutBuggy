@@ -25,7 +25,7 @@ struct FRaceCupRow
 /** One of the Tank Chasers, alone. A row of data/race_duels.csv, from the easiest to the hardest. */
 struct FRaceDuelRow
 {
-	FName Rival, Course;
+	FName Rival, Course, Class;
 	int32 Stake = 0;
 	FString Dare, Won;
 	static const TArray<FRaceDuelRow>& All();
