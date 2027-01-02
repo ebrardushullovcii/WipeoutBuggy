@@ -133,6 +133,56 @@ namespace
 		}
 	}
 
+	/**
+	 * On the ship a car also gets through the openings to the outside of the railing, and that was good enough once: chests lay on the gangways and in the nets.
+	 * They have to be on the deck where he drives anyway. The railing is 146 m from the middle line on both sides, and 27 m in from the outer edge all around.
+	 */
+	void InsideTheShipsRailing()
+	{
+		Coast();
+		FCarGround G;
+		Expect(G.Load("Ship"), "the ship has a file that says where a car gets to");
+		if (!G.IsLoaded()) return;
+		// The sea is everything without ground that hangs together with the edge of the map.
+		TArray<int32> Sea; TArray<uint8> Out; Out.Init(0, G.Kind.Num());
+		for (int32 i = 0; i < G.Kind.Num(); ++i) if (!G.Kind[i] && (i % G.W == 0 || i % G.W == G.W - 1 || i < G.W || i >= G.Kind.Num() - G.W)) { Out[i] = 1; Sea.Add(i); }
+		for (int32 n = 0; n < Sea.Num(); ++n)
+			for (const FIntPoint& D : { FIntPoint(1, 0), FIntPoint(-1, 0), FIntPoint(0, 1), FIntPoint(0, -1) })
+			{
+				const int32 X = Sea[n] % G.W + D.X, Y = Sea[n] / G.W + D.Y, j = Y * G.W + X;
+				if (X >= 0 && Y >= 0 && X < G.W && Y < G.H && !G.Kind[j] && !Out[j]) { Out[j] = 1; Sea.Add(j); }
+			}
+		int32 Good = 0, Outside = 0;
+		for (int32 i = 0; i < G.Kind.Num(); ++i)
+		{
+			if (!(G.Kind[i] & FCarGround::Good)) continue;
+			++Good;
+			bool bNear = false;
+			for (int32 dy = -16; dy <= 16 && !bNear; ++dy) for (int32 dx = -16; dx <= 16 && !bNear; ++dx)
+			{
+				const int32 X = i % G.W + dx, Y = i / G.W + dy;
+				bNear = dx * dx + dy * dy <= 256 && X >= 0 && Y >= 0 && X < G.W && Y < G.H && Out[Y * G.W + X];
+			}
+			Outside += bNear;
+		}
+		Expect(Good > 20000 && Outside == 0, std::to_string(Outside) + " of " + std::to_string(Good) + " good places on the ship are less than 32 m from its outer edge, so at or outside of the railing");
+		// Whoever is beaten on a gangway, all the way up to the opening, loses it onto the deck.
+		int32 Tried = 0, Wrong = 0; float Farthest = 0.f;
+		for (const FDataRow& P : FGameData::Get().Table("map_road_points").Rows)
+		{
+			if (P.Name("Map") != FName("Ship") || FMath::Abs(P.Num("Y")) < 140.f) continue;
+			for (const float Aside : { -6.f, 0.f, 6.f })
+			{
+				const FVector2f At((P.Num("X") + Aside) * 100.f, -P.Num("Y") * 100.f);
+				FVector2f Near;
+				++Tried;
+				if (!G.Nearest(At, Near, [](const FVector2f&) { return true; }, .2f) || FMath::Abs(Near.Y) > 14200.f) ++Wrong; else Farthest = FMath::Max(Farthest, FVector2f::Distance(At, Near) / 100.f);
+			}
+		}
+		std::printf("        %d places on the gangways, the chest jumps at most %.0f m onto the deck\n", Tried, Farthest);
+		Expect(Tried > 30 && Wrong == 0, std::to_string(Wrong) + " of " + std::to_string(Tried) + " places on the ship's gangways leave the chest outside of the railing");
+	}
+
 	void OncePerWave()
 	{
 		ARoundGame* R = Coast();
@@ -567,7 +617,7 @@ int TestLoot(const std::string& Repo, const std::string& Maps)
 	FGameData::Reload();
 	const bool bHaveMap = !Maps.empty() && FStage::LoadMap(Maps, TEXT("Coast"));
 	struct FCase { const char* Name; std::function<void()> Run; bool bMap; };
-	const std::vector<FCase> Cases = { { "a_new_roll_once_per_wave", OncePerWave, true }, { "thrown_out_for_the_round", ThrownOut, true }, { "a_chest_is_never_empty", NeverEmpty, true }, { "nearly_everything_full", NearlyEmpty, true }, { "save_and_continue", SaveAndContinue, true }, { "lost_where_a_car_gets", LostWhereACarGets, true }, { "every_map_has_places_for_chests", EveryMapHasPlaces, false }, { "robots_only_when_asked", RobotsOnlyWhenAsked, true }, { "every_card_has_its_signs", Signs, false }, { "upgrade_numbers_and_merge_keys", UpgradeNumbers, false } };
+	const std::vector<FCase> Cases = { { "a_new_roll_once_per_wave", OncePerWave, true }, { "thrown_out_for_the_round", ThrownOut, true }, { "a_chest_is_never_empty", NeverEmpty, true }, { "nearly_everything_full", NearlyEmpty, true }, { "save_and_continue", SaveAndContinue, true }, { "lost_where_a_car_gets", LostWhereACarGets, true }, { "every_map_has_places_for_chests", EveryMapHasPlaces, false }, { "chests_lie_inside_the_ships_railing", InsideTheShipsRailing, false }, { "robots_only_when_asked", RobotsOnlyWhenAsked, true }, { "every_card_has_its_signs", Signs, false }, { "upgrade_numbers_and_merge_keys", UpgradeNumbers, false } };
 	int32 Bad = 0;
 	for (const FCase& C : Cases)
 	{

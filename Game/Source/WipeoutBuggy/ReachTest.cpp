@@ -202,6 +202,29 @@ namespace
 				}
 				UE_LOG(LogTemp, Display, TEXT("REACH: landing %s: %s"), *Road.DisplayName, Cut == INDEX_NONE ? TEXT("in the open") : *FString::Printf(TEXT("a narrow way of %d m, %d squares belong to the surfers"), Cut, Cells));
 			}
+			// On the ship a walk and nets run around the outside of the railing, and all gangways and a few gaps lead there. Nobody drives or fights out there, so a rim this wide belongs to the surfers too.
+			if (const float Rim = ADriveMap::NameOf(World) == "Ship" ? 3600.f : 0.f; Rim > 0.f)
+			{
+				TArray<uint8> Out; Out.Init(0, N);
+				TArray<int32> Sea;
+				for (int32 i = 0; i < N; ++i) if (!Any[i] && (i % G.W == 0 || i % G.W == G.W - 1 || i < G.W || i >= N - G.W)) { Out[i] = 1; Sea.Add(i); }
+				for (int32 n = 0; n < Sea.Num(); ++n) for (int32 k = 0; k < 4; ++k) if (const int32 j = Next(Sea[n], k); j != INDEX_NONE && !Any[j] && !Out[j]) { Out[j] = 1; Sea.Add(j); }
+				const int32 Around = FMath::CeilToInt(Rim / G.Cell);
+				int32 Many = 0;
+				for (const int32 i : Sea)
+				{
+					bool bEdge = false;
+					for (int32 k = 0; k < 4 && !bEdge; ++k) if (const int32 j = Next(i, k); j != INDEX_NONE) bEdge = !Out[j];
+					if (!bEdge) continue;
+					for (int32 dy = -Around; dy <= Around; ++dy) for (int32 dx = -Around; dx <= Around; ++dx)
+					{
+						const int32 X = i % G.W + dx, Y = i / G.W + dy;
+						if (X < 0 || Y < 0 || X >= G.W || Y >= G.H || (dx * dx + dy * dy) * FMath::Square(G.Cell) > FMath::Square(Rim)) continue;
+						if (const int32 j = Y * G.W + X; !Theirs[j]) { Theirs[j] = 1; Many += Any[j]; }
+					}
+				}
+				UE_LOG(LogTemp, Display, TEXT("REACH: a rim of %.0f m around the outside belongs to the surfers, %d squares"), Rim / 100.f, Many);
+			}
 			for (int32 i = 0; i < N; ++i) if (Theirs[i]) Broad[i] = 0;
 			Broad = Biggest(Broad, Links, 6000.f);
 			TArray<int32> From; TArray<uint8> Ours; Ours.Init(0, N);
@@ -360,6 +383,7 @@ namespace
 			FRoundSetup S; S.Map = ADriveMap::NameOf(World); S.Difficulty = "Medium"; S.Car = "Buggy"; // nothing bought for it
 			R->UseSetup(S); R->Restart();
 			Car = R->Car();
+			R->bEndlessHealth = true; // nobody defends the tank meanwhile
 			R->Loot()->Decide = [](const TArray<FOffer>&) { return 0; };
 			Car->OnRecover = [this](const TCHAR*) { ++Backs; return false; };
 			Car->bAutoDrive = true;
@@ -394,7 +418,7 @@ namespace
 			{
 				const bool bGot = R->Loot()->Opened > Seen;
 				Got += bGot; Late += bGot && LegTime > ALootField::CarrierSeconds(); Longest = FMath::Max(Longest, LegTime);
-				UE_LOG(LogTemp, Display, TEXT("REACH: leg %d: %s at %.0f %.0f after %.0f s, %.0f m from the tank"), Leg, bGot ? TEXT("fetched") : TEXT("NOT fetched"), Chest.X / 100., Chest.Y / 100., LegTime, G.Far(FVector2f(Chest.X, Chest.Y)));
+				UE_LOG(LogTemp, Display, TEXT("REACH: leg %d: %s at %.0f %.0f after %.0f s, %.0f m from the tank, %d surfers around, stuck %d times and put back %d times so far"), Leg, bGot ? TEXT("fetched") : TEXT("NOT fetched"), Chest.X / 100., Chest.Y / 100., LegTime, G.Far(FVector2f(Chest.X, Chest.Y)), R->Crowd()->Alive(), Stuck, Backs);
 				Rest = 3.f;
 				return true;
 			}
