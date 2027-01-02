@@ -6,7 +6,7 @@
 #include "RoadTrip.h"
 #include "TripSettings.h"
 
-float FTripMoney::Worth(const ARoadTrip& Trip) { return 1.f + Trip.News.RoundSeconds / 60.f * .12f; }
+float FTripMoney::Worth(const ARoadTrip& Trip) { return .5f + Trip.News.RoundSeconds / 60.f * .06f; }
 
 void FTripMoney::Trail(ARoadTrip& Trip)
 {
@@ -38,7 +38,7 @@ void FTripMoney::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 {
 	const FVector Car = Trip.Buggy->GetActorLocation();
 	if ((NextTrail -= Dt) <= 0.f) { NextTrail = Trip.Dice.FRandRange(14.f, 20.f); Trail(Trip); }
-	if (Trip.BossCount > Bosses) { Bosses = Trip.BossCount; Burst(Trip, BossAt, 16, 9.f); }
+	if (Trip.BossCount > Bosses) { Bosses = Trip.BossCount; Burst(Trip, BossAt, FMath::RoundToInt(16.f * (1.f + Meta.Sum("BossMoney"))), 9.f); }
 	if (const FSurfer* Boss = Trip.Surfers->Find(Trip.BossId)) BossAt = Boss->Pos;
 	if (const FSurfer* Thief = Trip.Surfers->Find(Trip.HuntId)) { ThiefAt = Thief->Pos; bThief = true; }
 	else if (bThief) { bThief = false; if (Trip.RushLeft > 0.f) Burst(Trip, ThiefAt, 8, 5.f); }
@@ -59,10 +59,18 @@ void FTripMoney::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 		const float A = FMath::Min(C.Fly, 1.f);
 		C.At = FMath::Lerp(C.From, Car, A * A) + FVector(0, 0, 130.f * FMath::Sin(A * UE_PI));
 		if (A < 1.f) continue;
-		Meta.Count("Money", C.Worth * (1.f + Meta.Sum("Money")) * TripSettings::MoneyRate);
+		Pay(Trip, Meta, C);
 		Trip.Noise2D("XpPickup");
 		Coins.RemoveAtSwap(i);
 	}
+}
+
+void FTripMoney::Pay(ARoadTrip& Trip, FTripMeta& Meta, const FTripCoin& C) { Meta.Count("Money", C.Worth * (1.f + Meta.Sum("Money") + Meta.AtHome()) * TripSettings::MoneyRate * Trip.Journey.MoneyNow()); }
+
+void FTripMoney::Collect(ARoadTrip& Trip, FTripMeta& Meta)
+{
+	for (const FTripCoin& C : Coins) Pay(Trip, Meta, C);
+	Coins.Reset();
 }
 
 void FTripMoney::Draw(ARoadTrip& Trip) const

@@ -1,0 +1,256 @@
+Name,Who,Step,Kind,What,Value,DisplayName,Words
+Buggy1,Buggy,1,Number,Damage,0.03,,Weapons hit 3% harder
+Buggy2,Buggy,2,Gun,PersonalWave,0,,You can start with: personal wave
+Buggy3,Buggy,3,Stunt,BunnyHop,1,,Starts with a second stunt: bunny hop
+Buggy4,Buggy,4,Start,Stars,0.8,,The first level comes almost at once
+Buggy5,Buggy,5,Rule,None,0,Bow wave,Let go of a drift and a wave rolls on ahead of you
+Buggy6,Buggy,6,Number,MaxHealth,0.05,,5% more health
+Buggy7,Buggy,7,Gun,BeachBall,0,,You can start with: beach ball
+Buggy8,Buggy,8,Souvenir,Bobblehead,1,,Starts with a bobblehead. Weapons hit 8% harder
+Buggy9,Buggy,9,Start,Gun,1,,The first weapon starts one level higher
+Buggy10,Buggy,10,Rule,None,0,Full house,"A drift, a jump, a boost and five rams within 12 seconds: a giant splash, and all weapons go wild for 7 seconds"
+Motorcycle1,Motorcycle,1,Number,CritChance,0.02,,2% more chance to hit much harder
+Motorcycle2,Motorcycle,2,Gun,LaserHeadlights,0,,You can start with: laser headlights
+Motorcycle3,Motorcycle,3,Stunt,Slipstream,1,,Starts with a second stunt: slipstream
+Motorcycle4,Motorcycle,4,Number,MaxHealth,0.05,,5% more health
+Motorcycle5,Motorcycle,5,Rule,None,0,Thread the needle,Every near miss repairs the car a little
+Motorcycle6,Motorcycle,6,Number,TopSpeed,0.02,,The car is 2% faster
+Motorcycle7,Motorcycle,7,Gun,BoomerangSurfboard,0,,You can start with: boomerang surfboard
+Motorcycle8,Motorcycle,8,Souvenir,FuzzyDice,1,,Starts with fuzzy dice. 4% more chance to hit much harder
+Motorcycle9,Motorcycle,9,Number,DamageTaken,-0.05,,The car takes 5% less damage
+Motorcycle10,Motorcycle,10,Rule,None,0,Live wire,After a moment at top speed sparks fly to everybody you pass and the car takes 30% less damage
+MonsterTruck1,MonsterTruck,1,Number,Ram,0.1,,Ramming hits 10% harder
+MonsterTruck2,MonsterTruck,2,Gun,SawWheels,0,,You can start with: saw wheels
+MonsterTruck3,MonsterTruck,3,Stunt,BunnyHop,1,,Starts with a second stunt: bunny hop
+MonsterTruck4,MonsterTruck,4,Number,MaxHealth,0.05,,5% more health
+MonsterTruck5,MonsterTruck,5,Rule,None,0,Belly flop,Every landing flattens whoever stands around. Longer jumps flatten more
+MonsterTruck6,MonsterTruck,6,Number,DamageTaken,-0.04,,The car takes 4% less damage
+MonsterTruck7,MonsterTruck,7,Gun,WhaleDrop,0,,You can start with: whale drop
+MonsterTruck8,MonsterTruck,8,Souvenir,SpareTire,1,,Starts with a spare tire. 12% more health
+MonsterTruck9,MonsterTruck,9,Start,Gun,1,,The first weapon starts one level higher
+MonsterTruck10,MonsterTruck,10,Rule,None,0,Growth spurt,"Grows a size with every 25 rammed surfers, five times. It shrinks when it gets bored"
+TowTruck1,TowTruck,1,Number,MaxHealth,0.04,,4% more health
+TowTruck2,TowTruck,2,Gun,SawWheels,0,,You can start with: saw wheels
+TowTruck3,TowTruck,3,Stunt,SidewaysSplash,1,,Starts with a second stunt: sideways splash
+TowTruck4,TowTruck,4,Number,Ram,0.1,,Ramming hits 10% harder
+TowTruck5,TowTruck,5,Rule,None,0,Roadside help,Every full circle repairs 7% of the car
+TowTruck6,TowTruck,6,Number,DamageTaken,-0.04,,The car takes 4% less damage
+TowTruck7,TowTruck,7,Gun,BlackHoleDrain,0,,You can start with: black hole drain
+TowTruck8,TowTruck,8,Souvenir,DuctTape,1,,Starts with duct tape. The car slowly repairs itself
+TowTruck9,TowTruck,9,Number,Damage,0.05,,Weapons hit 5% harder
+TowTruck10,TowTruck,10,Rule,None,0,On the hook,Hooks the toughest surfer around and swings them through the others
+IceCreamTruck1,IceCreamTruck,1,Number,Area,0.03,,Weapons cover 3% more ground
+IceCreamTruck2,IceCreamTruck,2,Gun,BubbleBlower,0,,You can start with: bubble blower
+IceCreamTruck3,IceCreamTruck,3,Stunt,Backfire,1,,Starts with a second stunt: backfire
+IceCreamTruck4,IceCreamTruck,4,Start,Money,40,,Starts with 40 gas money in the glove box
+IceCreamTruck5,IceCreamTruck,5,Rule,None,0,Free samples,Leaves a cone behind now and then. Everybody runs for it and then it goes off
+IceCreamTruck6,IceCreamTruck,6,Number,XpGain,0.05,,5% more XP
+IceCreamTruck7,IceCreamTruck,7,Gun,FrostExhaust,0,,You can start with: frost exhaust
+IceCreamTruck8,IceCreamTruck,8,Souvenir,CoolBox,1,,Starts with a cool box. Trails and tornadoes last 12% longer
+IceCreamTruck9,IceCreamTruck,9,Start,Gun,1,,The first weapon starts one level higher
+IceCreamTruck10,IceCreamTruck,10,Rule,None,0,Three flavors,"Changes every 7 seconds. Strawberry makes weapons bigger, mint slows everybody and vanilla repairs"
+Lawnmower1,Lawnmower,1,Number,SnackChance,0.01,,1% more surfers drop a hot dog
+Lawnmower2,Lawnmower,2,Gun,BoomerangSurfboard,0,,You can start with: boomerang surfboard
+Lawnmower3,Lawnmower,3,Stunt,SidewaysSplash,1,,Starts with a second stunt: sideways splash
+Lawnmower4,Lawnmower,4,Number,Ram,0.1,,Ramming hits 10% harder
+Lawnmower5,Lawnmower,5,Rule,None,0,Clippings,Every fourth rammed surfer sprays grass to both sides
+Lawnmower6,Lawnmower,6,Number,MaxHealth,0.05,,5% more health
+Lawnmower7,Lawnmower,7,Gun,FlipFlopLauncher,0,,You can start with: flip-flop launcher
+Lawnmower8,Lawnmower,8,Souvenir,BumperSticker,1,,Starts with a bumper sticker. The car takes 4% less damage
+Lawnmower9,Lawnmower,9,Start,Gun,1,,The first weapon starts one level higher
+Lawnmower10,Lawnmower,10,Rule,None,0,Crop circle,Drive once around a crowd and everybody inside gets mown
+BumperCar1,BumperCar,1,Number,DamageTaken,-0.03,,The car takes 3% less damage
+BumperCar2,BumperCar,2,Gun,BeachBall,0,,You can start with: beach ball
+BumperCar3,BumperCar,3,Stunt,CloseShave,1,,Starts with a second stunt: close shave
+BumperCar4,BumperCar,4,Number,Ram,0.1,,Ramming hits 10% harder
+BumperCar5,BumperCar,5,Rule,None,0,Billiards,Every third rammed surfer flies on and takes others along
+BumperCar6,BumperCar,6,Number,MaxHealth,0.06,,6% more health
+BumperCar7,BumperCar,7,Gun,DiscoBall,0,,You can start with: disco ball
+BumperCar8,BumperCar,8,Souvenir,WhoopeeCushion,1,,Starts with a whoopee cushion. Whoever hits the car gets blown away with everybody near
+BumperCar9,BumperCar,9,Start,Gun,1,,The first weapon starts one level higher
+BumperCar10,BumperCar,10,Rule,None,0,Jackpot,"40 bumps without a long break: ten balls in all directions, money and a repair"
+SwanBoat1,SwanBoat,1,Number,Duration,0.05,,Trails and tornadoes last 5% longer
+SwanBoat2,SwanBoat,2,Gun,SeagullSwarm,0,,You can start with: seagull swarm
+SwanBoat3,SwanBoat,3,Stunt,SidewaysSplash,1,,Starts with a second stunt: sideways splash
+SwanBoat4,SwanBoat,4,Number,PickupRadius,1,,Picks up XP from 1 m farther away
+SwanBoat5,SwanBoat,5,Rule,None,0,Mind the swan,Every 20 stars it honks and clears the road ahead
+SwanBoat6,SwanBoat,6,Number,XpGain,0.05,,5% more XP
+SwanBoat7,SwanBoat,7,Gun,SharkPack,0,,You can start with: shark pack
+SwanBoat8,SwanBoat,8,Souvenir,Sunroof,1,,Starts with a sunroof. 20% more damage in the air and right after landing
+SwanBoat9,SwanBoat,9,Start,Gun,1,,The first weapon starts one level higher
+SwanBoat10,SwanBoat,10,Rule,None,0,Swan lake,Every clean landing leaves a lake. Surfers can hardly move in it and your boost fills up
+Dragster1,Dragster,1,Number,DamageAtTopSpeed,0.05,,5% more damage at top speed
+Dragster2,Dragster,2,Gun,FireTrail,0,,You can start with: fire trail
+Dragster3,Dragster,3,Stunt,Backfire,1,,Starts with a second stunt: backfire
+Dragster4,Dragster,4,Number,BoostSeconds,0.3,,More boost in the tank
+Dragster5,Dragster,5,Rule,None,0,Burnout,"Stop, then race off. A full tank, a blast behind you and 35% more damage for a moment"
+Dragster6,Dragster,6,Number,TopSpeed,0.02,,The car is 2% faster
+Dragster7,Dragster,7,Gun,LaserHeadlights,0,,You can start with: laser headlights
+Dragster8,Dragster,8,Souvenir,RacingStripes,1,,Starts with racing stripes. The car is 3% faster
+Dragster9,Dragster,9,Number,DamageTaken,-0.05,,The car takes 5% less damage
+Dragster10,Dragster,10,Rule,None,0,Shift up,"A gear for every 300 m without slowing down, up to six. Each one booms down the road and makes weapons faster"
+StretchLimo1,StretchLimo,1,Number,XpGain,0.03,,3% more XP
+StretchLimo2,StretchLimo,2,Gun,LoudSpeakers,0,,You can start with: loud speakers
+StretchLimo3,StretchLimo,3,Stunt,CloseShave,1,,Starts with a second stunt: close shave
+StretchLimo4,StretchLimo,4,Start,Money,60,,Starts with 60 gas money in the glove box
+StretchLimo5,StretchLimo,5,Rule,None,0,Red carpet,Every new level throws everybody around the car out of the way
+StretchLimo6,StretchLimo,6,Number,Money,0.1,,10% more gas money
+StretchLimo7,StretchLimo,7,Gun,PopcornCannon,0,,You can start with: popcorn cannon
+StretchLimo8,StretchLimo,8,Souvenir,CupHolder,1,,Starts with a cup holder. Weapons fire 6% faster
+StretchLimo9,StretchLimo,9,Start,Gun,1,,The first weapon starts one level higher
+StretchLimo10,StretchLimo,10,Rule,None,0,Guest list,"A guest gets in every 14 seconds, up to ten. Each makes weapons 3.5% stronger. A hard hit and two get out"
+SnowCat1,SnowCat,1,Number,HitSlow,0.03,,Hits slow surfers 3% more
+SnowCat2,SnowCat,2,Gun,SunscreenSlick,0,,You can start with: sunscreen slick
+SnowCat3,SnowCat,3,Stunt,Doughnut,1,,Starts with a second stunt: doughnut
+SnowCat4,SnowCat,4,Number,MaxHealth,0.05,,5% more health
+SnowCat5,SnowCat,5,Rule,None,0,Snow spray,Let go of a drift and everybody around you freezes
+SnowCat6,SnowCat,6,Number,Ram,0.1,,Ramming hits 10% harder
+SnowCat7,SnowCat,7,Gun,TornadoDrift,0,,You can start with: tornado drift
+SnowCat8,SnowCat,8,Souvenir,SnowGlobe,1,,Starts with a snow globe. Freezes everybody around you every 20 seconds
+SnowCat9,SnowCat,9,Start,Gun,1,,The first weapon starts one level higher
+SnowCat10,SnowCat,10,Rule,None,0,Ice breaker,Ram somebody cold and they burst into splinters that hit everybody around
+PopcornHarvester1,PopcornHarvester,1,Number,ExplodeChance,0.01,,1% more surfers pop when beaten
+PopcornHarvester2,PopcornHarvester,2,Gun,PopcornCannon,0,,You can start with: popcorn cannon
+PopcornHarvester3,PopcornHarvester,3,Stunt,Backfire,1,,Starts with a second stunt: backfire
+PopcornHarvester4,PopcornHarvester,4,Number,BoostSeconds,0.3,,More boost in the tank
+PopcornHarvester5,PopcornHarvester,5,Rule,None,0,Hot corn,Boosting drops corn on the road that pops under whoever follows
+PopcornHarvester6,PopcornHarvester,6,Number,MaxHealth,0.05,,5% more health
+PopcornHarvester7,PopcornHarvester,7,Gun,CoconutMortar,0,,You can start with: coconut mortar
+PopcornHarvester8,PopcornHarvester,8,Souvenir,HotSauce,1,,Starts with hot sauce. Boosting sets surfers around the car on fire
+PopcornHarvester9,PopcornHarvester,9,Start,Gun,1,,The first weapon starts one level higher
+PopcornHarvester10,PopcornHarvester,10,Rule,None,0,Full pot,After 90 knockouts it rains popcorn on everybody for 5 seconds
+RunawayPiano1,RunawayPiano,1,Number,FireRate,0.03,,Weapons fire 3% faster
+RunawayPiano2,RunawayPiano,2,Gun,LoudSpeakers,0,,You can start with: loud speakers
+RunawayPiano3,RunawayPiano,3,Stunt,BatteringRam,1,,Starts with a second stunt: battering ram
+RunawayPiano4,RunawayPiano,4,Number,Ram,0.1,,Ramming hits 10% harder
+RunawayPiano5,RunawayPiano,5,Rule,None,0,Scales,Every ram plays a note. The eighth one is a chord that throws everybody around
+RunawayPiano6,RunawayPiano,6,Number,MaxHealth,0.05,,5% more health
+RunawayPiano7,RunawayPiano,7,Gun,DiscoBall,0,,You can start with: disco ball
+RunawayPiano8,RunawayPiano,8,Souvenir,CupHolder,1,,Starts with a cup holder. Weapons fire 6% faster
+RunawayPiano9,RunawayPiano,9,Start,Gun,1,,The first weapon starts one level higher
+RunawayPiano10,RunawayPiano,10,Rule,None,0,Crescendo,Keep ramming and it gets louder. Weapons fire up to 48% faster until it goes quiet
+LostLuggage1,LostLuggage,1,Number,Luck,0.05,,5% more luck with cards and chests
+LostLuggage2,LostLuggage,2,Gun,CrabCrew,0,,You can start with: crab crew
+LostLuggage3,LostLuggage,3,Stunt,Doughnut,1,,Starts with a second stunt: doughnut
+LostLuggage4,LostLuggage,4,Start,Money,50,,Starts with 50 gas money in the glove box
+LostLuggage5,LostLuggage,5,Rule,None,0,Lost and found,A suitcase turns up ahead now and then. Nobody knows what is in it
+LostLuggage6,LostLuggage,6,Number,MaxHealth,0.06,,6% more health
+LostLuggage7,LostLuggage,7,Gun,RubberDuckArmy,0,,You can start with: rubber duck army
+LostLuggage8,LostLuggage,8,Souvenir,LuckyPenny,1,,Starts with a lucky penny. Better cards and fuller chests
+LostLuggage9,LostLuggage,9,Start,Gun,1,,The first weapon starts one level higher
+LostLuggage10,LostLuggage,10,Rule,None,0,Wrong label,Every 30 seconds it takes the step 5 rule of another car
+FlyingSaucer1,FlyingSaucer,1,Number,AirDamage,0.08,,8% more damage in the air and right after landing
+FlyingSaucer2,FlyingSaucer,2,Gun,MeteorLanding,0,,You can start with: meteor landing
+FlyingSaucer3,FlyingSaucer,3,Stunt,BunnyHop,1,,Starts with a second stunt: bunny hop
+FlyingSaucer4,FlyingSaucer,4,Number,MaxHealth,0.05,,5% more health
+FlyingSaucer5,FlyingSaucer,5,Rule,None,0,Pick-up line,In the air a beam pulls everybody together under you
+FlyingSaucer6,FlyingSaucer,6,Number,Area,0.04,,Weapons cover 4% more ground
+FlyingSaucer7,FlyingSaucer,7,Gun,BlackHoleDrain,0,,You can start with: black hole drain
+FlyingSaucer8,FlyingSaucer,8,Souvenir,Sunroof,1,,Starts with a sunroof. 20% more damage in the air and right after landing
+FlyingSaucer9,FlyingSaucer,9,Start,Gun,1,,The first weapon starts one level higher
+FlyingSaucer10,FlyingSaucer,10,Rule,None,0,Beam me up,Every flip takes the biggest surfers around along. Weapons get up to 36% stronger with them
+NanaNitro1,NanaNitro,1,Number,Ram,0.06,,Ramming hits 6% harder
+NanaNitro2,NanaNitro,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
+NanaNitro3,NanaNitro,3,Souvenir,RacingStripes,1,,Starts with racing stripes. The car is 3% faster
+NanaNitro4,NanaNitro,4,Number,TopSpeed,0.02,,The car is 2% faster
+NanaNitro5,NanaNitro,5,Better,None,0,,Full throttle lasts 3 seconds longer
+NanaNitro6,NanaNitro,6,Start,Charge,1,,The special is ready from the start
+NanaNitro7,NanaNitro,7,Second,None,5,Everybody in tow,A second special to choose: everybody around gets dragged along for 5 seconds and then thrown ahead
+BigTuna1,BigTuna,1,Number,Area,0.03,,Weapons cover 3% more ground
+BigTuna2,BigTuna,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
+BigTuna3,BigTuna,3,Souvenir,SpareTire,1,,Starts with a spare tire. 12% more health
+BigTuna4,BigTuna,4,Number,Damage,0.03,,Weapons hit 3% harder
+BigTuna5,BigTuna,5,Better,None,0,,The cannonball splashes twice
+BigTuna6,BigTuna,6,Start,Charge,1,,The special is ready from the start
+BigTuna7,BigTuna,7,Second,None,1,High tide,A second special to choose: three giant waves roll out ahead
+DJCoconut1,DJCoconut,1,Number,FireRate,0.03,,Weapons fire 3% faster
+DJCoconut2,DJCoconut,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
+DJCoconut3,DJCoconut,3,Souvenir,Bobblehead,1,,Starts with a bobblehead. Weapons hit 8% harder
+DJCoconut4,DJCoconut,4,Number,Area,0.03,,Weapons cover 3% more ground
+DJCoconut5,DJCoconut,5,Better,None,0,,The last beat throws everybody out
+DJCoconut6,DJCoconut,6,Start,Charge,1,,The special is ready from the start
+DJCoconut7,DJCoconut,7,Second,None,5.1,Bass test,"A second special to choose: six beats, each one bigger than the one before"
+CaptainCrumbs1,CaptainCrumbs,1,Number,PickupRadius,1,,Picks up XP from 1 m farther away
+CaptainCrumbs2,CaptainCrumbs,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
+CaptainCrumbs3,CaptainCrumbs,3,Souvenir,AirFreshener,1,,Starts with an air freshener. 8% more XP
+CaptainCrumbs4,CaptainCrumbs,4,Number,XpGain,0.04,,4% more XP
+CaptainCrumbs5,CaptainCrumbs,5,Better,None,0,,Snack time repairs 15% of the car
+CaptainCrumbs6,CaptainCrumbs,6,Start,Stars,0.8,,The first level comes almost at once
+CaptainCrumbs7,CaptainCrumbs,7,Second,None,1,Spicy crumbs,A second special to choose: every star on the ground goes off like a firecracker. You still get to eat them
+Pinchy1,Pinchy,1,Number,CritChance,0.02,,2% more chance to hit much harder
+Pinchy2,Pinchy,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
+Pinchy3,Pinchy,3,Souvenir,LuckyPenny,1,,Starts with a lucky penny. Better cards and fuller chests
+Pinchy4,Pinchy,4,Number,Damage,0.03,,Weapons hit 3% harder
+Pinchy5,Pinchy,5,Better,None,0,,Pinch of luck lasts 3 seconds longer
+Pinchy6,Pinchy,6,Start,Charge,1,,The special is ready from the start
+Pinchy7,Pinchy,7,Second,None,1,All in,A second special to choose: costs some of your health and nearly everybody within 42 m goes down
+ProfessorPuddle1,ProfessorPuddle,1,Number,Duration,0.05,,Trails and tornadoes last 5% longer
+ProfessorPuddle2,ProfessorPuddle,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
+ProfessorPuddle3,ProfessorPuddle,3,Souvenir,RoofRack,1,,Starts with a roof rack. Weapons cover 5% more ground
+ProfessorPuddle4,ProfessorPuddle,4,Number,Area,0.03,,Weapons cover 3% more ground
+ProfessorPuddle5,ProfessorPuddle,5,Better,None,0,,When the puddle dries up it hurts everybody in it
+ProfessorPuddle6,ProfessorPuddle,6,Start,Charge,1,,The special is ready from the start
+ProfessorPuddle7,ProfessorPuddle,7,Second,None,3.2,Pull the plug,A second special to choose: a giant whirl ahead pulls everybody in and bursts
+TinaTorque1,TinaTorque,1,Number,MaxHealth,0.04,,4% more health
+TinaTorque2,TinaTorque,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
+TinaTorque3,TinaTorque,3,Souvenir,SpareTire,1,,Starts with a spare tire. 12% more health
+TinaTorque4,TinaTorque,4,Number,DamageTaken,-0.03,,The car takes 3% less damage
+TinaTorque5,TinaTorque,5,Better,None,0,,The pit stop repairs 15% more and fills the tank
+TinaTorque6,TinaTorque,6,Start,Money,50,,Starts with 50 gas money in the glove box
+TinaTorque7,TinaTorque,7,Second,None,9,Flying wrenches,A second special to choose: four wrenches circle the car for 9 seconds
+LuckyLou1,LuckyLou,1,Number,Luck,0.05,,5% more luck with cards and chests
+LuckyLou2,LuckyLou,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
+LuckyLou3,LuckyLou,3,Souvenir,FuzzyDice,1,,Starts with fuzzy dice. 4% more chance to hit much harder
+LuckyLou4,LuckyLou,4,Number,Money,0.1,,10% more gas money
+LuckyLou5,LuckyLou,5,Better,None,0,,The wheel always pays some money on top
+LuckyLou6,LuckyLou,6,Start,Money,80,,Starts with 80 gas money in the glove box
+LuckyLou7,LuckyLou,7,Second,None,1,Heads or tails,"A second special to choose: heads it rains money. Tails somebody big comes for you, and they have a chest"
+SirFloats1,SirFloats,1,Number,DamageTaken,-0.03,,The car takes 3% less damage
+SirFloats2,SirFloats,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
+SirFloats3,SirFloats,3,Souvenir,SpareTire,1,,Starts with a spare tire. 12% more health
+SirFloats4,SirFloats,4,Number,MaxHealth,0.04,,4% more health
+SirFloats5,SirFloats,5,Better,None,0,,The bubble bursts and throws everybody away
+SirFloats6,SirFloats,6,Start,Charge,1,,The special is ready from the start
+SirFloats7,SirFloats,7,Second,None,4,Tea time,"A second special to choose: everybody bows for 4 seconds. The car gets its tea and is repaired, more for every guest"
+Kevin1,Kevin,1,Number,Damage,0.03,,Weapons hit 3% harder
+Kevin2,Kevin,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
+Kevin3,Kevin,3,Souvenir,FishingMagnet,1,,Starts with a fishing magnet. Picks up XP from 3 m farther away
+Kevin4,Kevin,4,Number,Luck,0.05,,5% more luck with cards and chests
+Kevin5,Kevin,5,Better,None,0,,The next one is ready much sooner
+Kevin6,Kevin,6,Start,Stars,0.8,,The first level comes almost at once
+Kevin7,Kevin,7,Second,None,5,Push every button,"A second special to choose: all weapons fire at once, again and again, for 5 seconds"
+Brrnard1,Brrnard,1,Number,HitSlow,0.03,,Hits slow surfers 3% more
+Brrnard2,Brrnard,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
+Brrnard3,Brrnard,3,Souvenir,CoolBox,1,,Starts with a cool box. Trails and tornadoes last 12% longer
+Brrnard4,Brrnard,4,Number,Duration,0.05,,Trails and tornadoes last 5% longer
+Brrnard5,Brrnard,5,Better,None,0,,The ice cracks in the end and takes everybody along
+Brrnard6,Brrnard,6,Start,Charge,1,,The special is ready from the start
+Brrnard7,Brrnard,7,Second,None,1,Snowball fight,A second special to choose: a snowball rolls down the road and grows and grows
+ScaredyCrow1,ScaredyCrow,1,Number,TopSpeed,0.02,,The car is 2% faster
+ScaredyCrow2,ScaredyCrow,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
+ScaredyCrow3,ScaredyCrow,3,Souvenir,BumperSticker,1,,Starts with a bumper sticker. The car takes 4% less damage
+ScaredyCrow4,ScaredyCrow,4,Number,DamageTaken,-0.03,,The car takes 3% less damage
+ScaredyCrow5,ScaredyCrow,5,Better,None,0,,You get a fright too: a full tank and a small repair
+ScaredyCrow6,ScaredyCrow,6,Start,Charge,1,,The special is ready from the start
+ScaredyCrow7,ScaredyCrow,7,Second,None,5,Look over there,"A second special to choose: puts up a snowman. Everybody has to go and look, and then it goes off"
+BellaForte1,BellaForte,1,Number,Stunts,0.06,,Stunts hit 6% harder
+BellaForte2,BellaForte,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
+BellaForte3,BellaForte,3,Souvenir,CupHolder,1,,Starts with a cup holder. Weapons fire 6% faster
+BellaForte4,BellaForte,4,Number,CritChance,0.02,,2% more chance to hit much harder
+BellaForte5,BellaForte,5,Better,None,0,,She sings backwards too
+BellaForte6,BellaForte,6,Start,Charge,1,,The special is ready from the start
+BellaForte7,BellaForte,7,Second,None,10,Duet,A second special to choose: for 10 seconds every ram sings along and throws everybody around
+CaptainJetlag1,CaptainJetlag,1,Number,BoostSeconds,0.3,,More boost in the tank
+CaptainJetlag2,CaptainJetlag,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
+CaptainJetlag3,CaptainJetlag,3,Souvenir,JerryCan,1,,Starts with a jerry can. More boost and it fills faster
+CaptainJetlag4,CaptainJetlag,4,Number,FireRate,0.03,,Weapons fire 3% faster
+CaptainJetlag5,CaptainJetlag,5,Better,None,0,,A second plane drops bombs in a ring around you
+CaptainJetlag6,CaptainJetlag,6,Start,Charge,1,,The special is ready from the start
+CaptainJetlag7,CaptainJetlag,7,Second,None,7,Time zones,A second special to choose: for 7 seconds everybody else lives in yesterday and hardly moves
+AuntieGravity1,AuntieGravity,1,Number,AirDamage,0.08,,8% more damage in the air and right after landing
+AuntieGravity2,AuntieGravity,2,Number,SpecialRate,0.1,,Your special is ready 10% sooner
+AuntieGravity3,AuntieGravity,3,Souvenir,AirFreshener,1,,Starts with an air freshener. 8% more XP
+AuntieGravity4,AuntieGravity,4,Number,Area,0.03,,Weapons cover 3% more ground
+AuntieGravity5,AuntieGravity,5,Better,None,0,,They come down twice
+AuntieGravity6,AuntieGravity,6,Start,Charge,1,,The special is ready from the start
+AuntieGravity7,AuntieGravity,7,Second,None,5,Falling stars,A second special to choose: for 5 seconds stars fall on the biggest ones around

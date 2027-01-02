@@ -1,0 +1,214 @@
+Name,DisplayName,Count,Scope,Amount,OpensKind,Opens,After,Secret,WasOpen,What
+TurnItUp,Turn it up,Kills,Total,4000,Card,LoudSpeakers,None,False,True,"Beat 4,000 surfers"
+FollowTheFries,Follow the fries,Metres,Total,22000,Card,SeagullSwarm,None,False,True,Drive 22 km
+BackFromTheDead,Back from the dead,Trips,Total,3,Card,GhostCars,None,False,True,Start 3 trips
+FactorFifty,Factor fifty,Kills@Coast,Total,40000,Card,SunscreenSlick,None,False,True,"Beat 40,000 surfers on the beach"
+WhatGoesUp,What goes up,Flips,Total,60,Card,MeteorLanding,None,False,True,Land 60 flips
+TwoLeftFeet,Two left feet,DriftSeconds,Total,240,Card,DiscoBall,None,False,True,Drift for 4 minutes in total
+ShortLeash,On a short leash,Thieves,Total,12,Card,HarpoonChain,None,False,True,Catch 12 chest thieves
+BadWeather,Bad weather coming,DriftSeconds,Total,720,Card,TornadoDrift,None,False,True,Drift for 12 minutes in total
+HighBeams,High beams,TopSpeedSeconds,Total,4200,Card,LaserHeadlights,None,False,True,Drive at top speed for 70 minutes in total
+RoomOnTheRoof,Room on the roof,Bosses,Total,25,Card,RoofTower,None,False,True,Beat 25 bosses
+PinchMe,Pinch me,Stars,Total,120000,Card,CrabCrew,None,False,True,"Pick up 120,000 stars"
+ExtraButter,Extra butter,Kills@Corn,Total,80000,Card,PopcornCannon,None,False,True,"Beat 80,000 surfers in the corn"
+NotABalloon,That was no balloon,AirSeconds,Total,1800,Card,UFO,None,False,True,Spend 30 minutes in the air
+TouristTrap,Tourist trap,Sights,Total,6,Card,InflatableFlamingo,None,False,True,Hold your ground at 6 sights
+StillHere,Still here?,Minutes,Trip,7,Card,LongerLasting,None,False,True,Last 7 minutes
+BigBoned,Big boned,Rammed,Total,1500,Card,GiantMode,None,False,True,"Ram 1,500 surfers"
+FoundAClover,Found a clover,Chests,Total,40,Card,Lucky,None,False,True,Open 40 chests
+FillHerUp,Fill her up,BoostRammed,Total,3000,Card,BigTank,None,False,True,"Ram 3,000 surfers while boosting"
+FrequentFloater,Frequent floater,AirSeconds,Total,180,Card,AirTime,None,False,True,Spend 3 minutes in the air
+BringATowel,Bring a towel,Kills@Dam,Total,60000,Card,WetSocks,None,False,True,"Beat 60,000 surfers at the dam"
+SmokeIsNormal,Smoke is normal,LowSeconds,Total,60,Card,LastStand,None,False,True,Drive for a minute in total with less than a quarter of your health
+ForLater,Something for later,Souvenirs,Total,150,Card,Snacks,None,False,True,Collect 150 souvenirs
+DoNotHug,Please do not hug,Kills@Redwater,Total,80000,Card,CactusHug,None,False,True,"Beat 80,000 surfers in the canyon"
+Tailgater,Tailgater,TopSpeedSeconds,Total,1200,Card,Slipstream,None,False,True,Drive at top speed for 20 minutes in total
+PardonMe,Pardon me,BoostRammed,Trip,2000,Card,Backfire,None,False,True,"Ram 2,000 surfers while boosting in one trip"
+WithSugar,One with sugar,Doughnuts,Total,8,Card,Doughnut,None,False,True,Drive 8 full circles
+GettingRound,Getting rounder,Rammed,Trip,2500,Card,Snowball,None,False,True,"Ram 2,500 surfers in one trip"
+LooksFaster,Looks faster already,TopSpeedSeconds,Trip,600,Card,RacingStripes,None,False,True,Drive at top speed for 10 minutes in one trip
+WhereToPutIt,Where to put it all,Souvenirs,Total,70,Card,RoofRack,None,False,True,Collect 70 souvenirs
+WalkingHome,Walking home,Metres,Total,60000,Card,JerryCan,None,False,True,Drive 60 km
+CatchOfTheDay,Catch of the day,Stars,Total,50000,Card,FishingMagnet,None,False,True,"Pick up 50,000 stars"
+OwnIce,Bring your own ice,Kills@Ski,Total,25000,Card,CoolBox,None,False,True,"Beat 25,000 surfers in the snow"
+Boiled,Boiled for six minutes,Beat@LordThermidor,Total,2,Card,HotSauce,None,False,True,Beat Lord Thermidor twice
+SatOnIt,Somebody sat on it,Shaves,Total,25000,Card,WhoopeeCushion,None,False,True,"Race closely past 25,000 surfers"
+CrumbsEverywhere,Crumbs everywhere,Thieves,Total,50,Card,VacuumCleaner,None,False,True,Catch 50 chest thieves
+GoodDayOfficer,"Good day, officer",TopSpeedSeconds,Total,9000,Card,SpeedTicket,None,False,True,Drive at top speed for 150 minutes in total
+LockedOut,Locked out again,Chests,Total,200,Card,SpareKey,None,False,True,Open 200 chests
+VanDown,Towed away,Beat@SurfVan,Total,1,Ware,BossWhistle,None,False,False,Beat the surf van
+SharkDown,Off the hook,Beat@SharkRider,Total,2,Ware,StickySoda,None,False,False,Beat the shark rider twice
+GiantDown,The bigger they are,Beat@BoardGiant,Total,1,Ware,BigBoots,None,False,False,Beat the board giant
+NoWind,No wind today,BestAir,Trip,10,Ware,Wings,None,False,False,Stay in the air for 10 seconds
+BrendaDown,Lunch is over,Beat@BigBrenda,Total,2,Ware,Sausages,None,False,False,Beat Big Brenda twice
+BaggageDown,Nothing to declare,Beat@ExcessBaggage,Total,2,Ware,MailOrder,None,False,False,Beat Excess Baggage twice
+KlausDown,Five to twelve,Beat@CuckooKlaus,Total,1,Ware,Thermos,None,False,False,Beat Cuckoo Klaus
+GoudaDown,Say cheese,Beat@PlanetGouda,Total,1,Ware,GoldPaint,None,False,False,Beat Planet Gouda
+KingDown,Off with the crown,Beat@SurferKing,Total,3,Ware,HouseRules,None,False,False,Beat the Surfer king 3 times
+OwnPlan,Left at the big rock,Level,Trip,26,Ware,RoadMap,None,False,False,Reach level 26
+WideAwake,Wide awake,Level,Trip,46,Ware,Espresso,None,False,False,Reach level 46
+BarnDoor,Right through the barn door,Flips,Total,250,Ware,Practice,None,False,False,Land 250 flips
+ReadTheManual,Read the manual,Evolutions,Total,15,Ware,BigGun,None,False,False,Teach weapons their trick 15 times
+NoRoomLeft,No room left,Trips,Total,6,Ware,RoofCargo,None,False,False,Start 6 trips
+RunningOnFumes,Running on fumes,Metres,Total,400000,Ware,LastTank,None,False,False,Drive 400 km
+NeedsGlasses,Needs glasses,Gold,Total,30,Ware,Glasses,None,False,False,Put 30 gold levels on weapons
+Premium,Only the good stuff,Metres,Total,200000,Ware,RacingFuel,None,False,False,Drive 200 km
+FreshPaintJob,Wet paint,Rammed,Total,8000,Ware,PricklyPaint,None,False,False,"Ram 8,000 surfers"
+KeepTheChange,Keep the change,Bosses,Total,8,Ware,TipJar,None,False,False,Beat 8 bosses
+HeFixesThings,He fixes things,Jobs,Total,5,Ware,PitCrew,None,False,False,Finish 5 jobs
+PackedLunch,Who packed this?,Souvenirs,Total,450,Ware,LunchBox,None,False,False,Collect 450 souvenirs
+Licensed,No hands,Shaves,Total,60000,Ware,StuntPlace,None,False,False,"Race closely past 60,000 surfers"
+Matchmaker,Matchmaker,Merges,Total,20,Ware,RoofBox,None,False,False,Merge weapons 20 times
+OldDogs,Old dogs and new tricks,Evolutions,Total,75,Ware,BackSeat,None,False,False,Teach weapons their trick 75 times
+WholeFamily,Bring the whole family,Wins,Total,8,Ware,FamilyPack,None,False,False,Finish 8 trips
+ShinyEnough,Not shiny enough,Money,Total,18000,Ware,Wax,None,False,False,"Earn 18,000 gas money on the road"
+SeeYourself,See yourself in it,Money,Total,30000,Ware,Chrome,None,False,False,"Earn 30,000 gas money on the road"
+CallYourGrandma,Call your grandma,Money,Total,45000,Ware,GrandmaJar,None,False,False,"Earn 45,000 gas money on the road"
+GoodPersonalWave,Making waves,With@PersonalWave,Total,20000,Skill,PersonalWave,None,False,False,"Beat 20,000 surfers with the personal wave"
+GreatPersonalWave,Nothing personal,With@PersonalWave,Total,100000,Skill3,PersonalWave,GoodPersonalWave,False,False,"Beat 100,000 surfers with the personal wave"
+GoodSharkPack,Do not feed them,With@SharkPack,Total,10000,Skill,SharkPack,OneMinute,False,False,"Beat 10,000 surfers with the shark pack"
+GreatSharkPack,Who fed them?,With@SharkPack,Total,80000,Skill3,SharkPack,GoodSharkPack,False,False,"Beat 80,000 surfers with the shark pack"
+GoodBeachBall,Having a ball,With@BeachBall,Total,20000,Skill,BeachBall,None,False,False,"Beat 20,000 surfers with the beach ball"
+GreatBeachBall,Ball control,With@BeachBall,Total,100000,Skill3,BeachBall,GoodBeachBall,False,False,"Beat 100,000 surfers with the beach ball"
+GoodCoconutMortar,"Milk, no sugar",With@CoconutMortar,Total,6000,Skill,CoconutMortar,HundredKos,False,False,"Beat 6,000 surfers with the coconut mortar"
+GreatCoconutMortar,Hard nut,With@CoconutMortar,Total,50000,Skill3,CoconutMortar,GoodCoconutMortar,False,False,"Beat 50,000 surfers with the coconut mortar"
+GoodRubberDuckArmy,All in a row,With@RubberDuckArmy,Total,20000,Skill,RubberDuckArmy,None,False,False,"Beat 20,000 surfers with the rubber duck army"
+GreatRubberDuckArmy,Duck!,With@RubberDuckArmy,Total,100000,Skill3,RubberDuckArmy,GoodRubberDuckArmy,False,False,"Beat 100,000 surfers with the rubber duck army"
+GoodBoomerangSurfboard,Many happy returns,With@BoomerangSurfboard,Total,15000,Skill,BoomerangSurfboard,None,False,False,"Beat 15,000 surfers with the boomerang surfboard"
+GreatBoomerangSurfboard,It always comes back,With@BoomerangSurfboard,Total,80000,Skill3,BoomerangSurfboard,GoodBoomerangSurfboard,False,False,"Beat 80,000 surfers with the boomerang surfboard"
+GoodFireTrail,Hot wheels,With@FireTrail,Total,25000,Skill,FireTrail,CanyonRun,False,False,"Beat 25,000 surfers with the fire trail"
+GreatFireTrail,Who left the stove on?,With@FireTrail,Total,200000,Skill3,FireTrail,GoodFireTrail,False,False,"Beat 200,000 surfers with the fire trail"
+GoodMeteorLanding,Mind your head,With@MeteorLanding,Total,12000,Skill,MeteorLanding,WhatGoesUp,False,False,"Beat 12,000 surfers with the meteor landing"
+GreatMeteorLanding,Direct hit,With@MeteorLanding,Total,100000,Skill3,MeteorLanding,GoodMeteorLanding,False,False,"Beat 100,000 surfers with the meteor landing"
+GoodGhostCars,Seeing double,With@GhostCars,Total,10000,Skill,GhostCars,BackFromTheDead,False,False,"Beat 10,000 surfers with the ghost cars"
+GreatGhostCars,Boo,With@GhostCars,Total,80000,Skill3,GhostCars,GoodGhostCars,False,False,"Beat 80,000 surfers with the ghost cars"
+GoodRoofTower,Top floor,With@RoofTower,Total,8000,Skill,RoofTower,RoomOnTheRoof,False,False,"Beat 8,000 surfers with the roof tower"
+GreatRoofTower,Penthouse,With@RoofTower,Total,60000,Skill3,RoofTower,GoodRoofTower,False,False,"Beat 60,000 surfers with the roof tower"
+GoodLoudSpeakers,The neighbors called,With@LoudSpeakers,Total,25000,Skill,LoudSpeakers,TurnItUp,False,False,"Beat 25,000 surfers with the loud speakers"
+GreatLoudSpeakers,The neighbors moved,With@LoudSpeakers,Total,200000,Skill3,LoudSpeakers,GoodLoudSpeakers,False,False,"Beat 200,000 surfers with the loud speakers"
+GoodTornadoDrift,A bit of a breeze,With@TornadoDrift,Total,5000,Skill,TornadoDrift,BadWeather,False,False,"Beat 5,000 surfers with the tornado drift"
+GreatTornadoDrift,Hold on to your hat,With@TornadoDrift,Total,40000,Skill3,TornadoDrift,GoodTornadoDrift,False,False,"Beat 40,000 surfers with the tornado drift"
+GoodHarpoonChain,Good dog,With@HarpoonChain,Total,20000,Skill,HarpoonChain,ShortLeash,False,False,"Beat 20,000 surfers with the harpoon chain"
+GreatHarpoonChain,Best in show,With@HarpoonChain,Total,150000,Skill3,HarpoonChain,GoodHarpoonChain,False,False,"Beat 150,000 surfers with the harpoon chain"
+GoodSawWheels,Cutting corners,With@SawWheels,Total,10000,Skill,SawWheels,None,False,False,"Beat 10,000 surfers with the saw wheels"
+GreatSawWheels,A cut above,With@SawWheels,Total,40000,Skill3,SawWheels,GoodSawWheels,False,False,"Beat 40,000 surfers with the saw wheels"
+GoodFrostExhaust,Cold start,With@FrostExhaust,Total,25000,Skill,FrostExhaust,None,False,False,"Beat 25,000 surfers with the frost exhaust"
+GreatFrostExhaust,Brain freeze,With@FrostExhaust,Total,120000,Skill3,FrostExhaust,GoodFrostExhaust,False,False,"Beat 120,000 surfers with the frost exhaust"
+GoodLaserHeadlights,Bright idea,With@LaserHeadlights,Total,12000,Skill,LaserHeadlights,HighBeams,False,False,"Beat 12,000 surfers with the laser headlights"
+GreatLaserHeadlights,Too bright,With@LaserHeadlights,Total,100000,Skill3,LaserHeadlights,GoodLaserHeadlights,False,False,"Beat 100,000 surfers with the laser headlights"
+GoodSeagullSwarm,Mine! Mine!,With@SeagullSwarm,Total,25000,Skill,SeagullSwarm,FollowTheFries,False,False,"Beat 25,000 surfers with the seagull swarm"
+GreatSeagullSwarm,All mine,With@SeagullSwarm,Total,200000,Skill3,SeagullSwarm,GoodSeagullSwarm,False,False,"Beat 200,000 surfers with the seagull swarm"
+GoodGiantOctopus,Eight hands on the wheel,With@GiantOctopus,Total,12000,Skill,GiantOctopus,FourEvolutions,False,False,"Beat 12,000 surfers with the giant octopus"
+GreatGiantOctopus,Needs more gloves,With@GiantOctopus,Total,100000,Skill3,GiantOctopus,GoodGiantOctopus,False,False,"Beat 100,000 surfers with the giant octopus"
+GoodBlackHoleDrain,Down the drain,With@BlackHoleDrain,Total,5000,Skill,BlackHoleDrain,FirstMerge,False,False,"Beat 5,000 surfers with the black hole drain"
+GreatBlackHoleDrain,Call a plumber,With@BlackHoleDrain,Total,40000,Skill3,BlackHoleDrain,GoodBlackHoleDrain,False,False,"Beat 40,000 surfers with the black hole drain"
+GoodUFO,Take me to your driver,With@UFO,Total,5000,Skill,UFO,NotABalloon,False,False,"Beat 5,000 surfers with the UFO"
+GreatUFO,Parking in orbit,With@UFO,Total,40000,Skill3,UFO,GoodUFO,False,False,"Beat 40,000 surfers with the UFO"
+GoodCrabCrew,Sidestep,With@CrabCrew,Total,30000,Skill,CrabCrew,PinchMe,False,False,"Beat 30,000 surfers with the crab crew"
+GreatCrabCrew,Shellfish,With@CrabCrew,Total,250000,Skill3,CrabCrew,GoodCrabCrew,False,False,"Beat 250,000 surfers with the crab crew"
+GoodDiscoBall,Saturday night,With@DiscoBall,Total,12000,Skill,DiscoBall,TwoLeftFeet,False,False,"Beat 12,000 surfers with the disco ball"
+GreatDiscoBall,Sunday morning,With@DiscoBall,Total,100000,Skill3,DiscoBall,GoodDiscoBall,False,False,"Beat 100,000 surfers with the disco ball"
+GoodSunscreenSlick,Well greased,With@SunscreenSlick,Total,20000,Skill,SunscreenSlick,FactorFifty,False,False,"Beat 20,000 surfers with the sunscreen slick"
+GreatSunscreenSlick,Slippery customer,With@SunscreenSlick,Total,150000,Skill3,SunscreenSlick,GoodSunscreenSlick,False,False,"Beat 150,000 surfers with the sunscreen slick"
+GoodBubbleBlower,Bath time,With@BubbleBlower,Total,25000,Skill,BubbleBlower,None,False,False,"Beat 25,000 surfers with the bubble blower"
+GreatBubbleBlower,Behind the ears too,With@BubbleBlower,Total,120000,Skill3,BubbleBlower,GoodBubbleBlower,False,False,"Beat 120,000 surfers with the bubble blower"
+GoodWhaleDrop,A whale of a time,With@WhaleDrop,Total,8000,Skill,WhaleDrop,TenThousand,False,False,"Beat 8,000 surfers with the whale drop"
+GreatWhaleDrop,Heavyweight,With@WhaleDrop,Total,60000,Skill3,WhaleDrop,GoodWhaleDrop,False,False,"Beat 60,000 surfers with the whale drop"
+GoodInflatableFlamingo,Pretty in pink,With@InflatableFlamingo,Total,12000,Skill,InflatableFlamingo,TouristTrap,False,False,"Beat 12,000 surfers with the inflatable flamingo"
+GreatInflatableFlamingo,Full of hot air,With@InflatableFlamingo,Total,100000,Skill3,InflatableFlamingo,GoodInflatableFlamingo,False,False,"Beat 100,000 surfers with the inflatable flamingo"
+GoodPopcornCannon,Sweet or salty,With@PopcornCannon,Total,5000,Skill,PopcornCannon,ExtraButter,False,False,"Beat 5,000 surfers with the popcorn cannon"
+GreatPopcornCannon,"Both, please",With@PopcornCannon,Total,40000,Skill3,PopcornCannon,GoodPopcornCannon,False,False,"Beat 40,000 surfers with the popcorn cannon"
+GoodSquirtGun,Watering the crowd,With@SquirtGun,Total,25000,Skill,SquirtGun,None,False,False,"Beat 25,000 surfers with the squirt gun"
+GreatSquirtGun,Everybody is soaked,With@SquirtGun,Total,120000,Skill3,SquirtGun,GoodSquirtGun,False,False,"Beat 120,000 surfers with the squirt gun"
+GoodFlipFlopLauncher,If the shoe fits,With@FlipFlopLauncher,Total,10000,Skill,FlipFlopLauncher,None,False,False,"Beat 10,000 surfers with the flip-flop launcher"
+GreatFlipFlopLauncher,Wrong size,With@FlipFlopLauncher,Total,50000,Skill3,FlipFlopLauncher,GoodFlipFlopLauncher,False,False,"Beat 50,000 surfers with the flip-flop launcher"
+KnowSurfer,Surf is down,Beat@Surfer,Total,1000000,Target,Surfer,None,False,False,"Beat 1,000,000 plain surfers"
+KnowSurferNoodles,Overcooked,Beat@SurferNoodles,Total,150000,Target,SurferNoodles,None,False,False,"Beat 150,000 surfers with pool noodles"
+KnowSurferKitchen,Out of the kitchen,Beat@SurferKitchen,Total,10000,Target,SurferKitchen,None,False,False,"Beat 10,000 surfers in kitchen armor"
+KnowSmallSurfer,Small fry,Beat@SmallSurfer,Total,400000,Target,SmallSurfer,None,False,False,"Beat 400,000 small surfers"
+KnowTowerBreaker,Nothing left to break,Beat@TowerBreaker,Total,1000,Target,TowerBreaker,None,False,False,"Beat 1,000 tower breakers"
+KnowCarHunter,Hunting season,Beat@CarHunter,Total,15000,Target,CarHunter,None,False,False,"Beat 15,000 car hunters"
+KnowKiteSurfer,Strings attached,Beat@KiteSurfer,Total,4000,Target,KiteSurfer,None,False,False,"Beat 4,000 kite surfers"
+KnowCrowdCarrier,Express delivery,Beat@CrowdCarrier,Total,1000,Target,CrowdCarrier,None,False,False,"Beat 1,000 crowd carriers"
+KnowRubberSurfer,Bouncing back,Beat@RubberSurfer,Total,50000,Target,RubberSurfer,None,False,False,"Beat 50,000 rubber surfers"
+KnowSurferLeader,Follow the leader,Beat@SurferLeader,Total,400,Target,SurferLeader,None,False,False,Beat 400 surfer leaders
+KnowChainSurfer,The weakest link,Beat@ChainSurfer,Total,500,Target,ChainSurfer,None,False,False,Beat 500 chain surfers
+KnowBeachcomber,Lost property,Beat@Beachcomber,Total,2000,Target,Beachcomber,None,False,False,"Beat 2,000 beachcombers"
+KnowMelonDad,Seedless,Beat@MelonDad,Total,1000,Target,MelonDad,None,False,False,"Beat 1,000 melon dads"
+KnowWorriedMum,Call your mother,Beat@WorriedMum,Total,1200,Target,WorriedMum,None,False,False,"Beat 1,200 worried moms"
+KnowSneak,This side up,Beat@Sneak,Total,2500,Target,Sneak,None,False,False,"Beat 2,500 cardboard sneaks"
+KnowHitchhiker,No free rides,Beat@Hitchhiker,Total,1500,Target,Hitchhiker,None,False,False,"Beat 1,500 hitchhikers"
+KnowTireRoller,Flat tire,Beat@TireRoller,Total,5000,Target,TireRoller,None,False,False,"Beat 5,000 tire rollers"
+KnowSurfVan,Van life,Beat@SurfVan,Total,8,Target,SurfVan,VanDown,False,False,Beat the surf van 8 times
+KnowBoardGiant,Cut down to size,Beat@BoardGiant,Total,8,Target,BoardGiant,GiantDown,False,False,Beat the board giant 8 times
+KnowSharkRider,Jumped the shark,Beat@SharkRider,Total,8,Target,SharkRider,SharkDown,False,False,Beat the shark rider 8 times
+KnowSurferKing,The king is wet,Beat@SurferKing,Total,8,Target,SurferKing,KingDown,False,False,Beat the Surfer king 8 times
+KnowLordThermidor,With lemon and butter,Beat@LordThermidor,Total,8,Target,LordThermidor,Boiled,False,False,Beat Lord Thermidor 8 times
+KnowBigBrenda,"Brenda, please",Beat@BigBrenda,Total,8,Target,BigBrenda,BrendaDown,False,False,Beat Big Brenda 8 times
+KnowExcessBaggage,Two kilos over,Beat@ExcessBaggage,Total,8,Target,ExcessBaggage,BaggageDown,False,False,Beat Excess Baggage 8 times
+KnowCuckooKlaus,Time is up,Beat@CuckooKlaus,Total,8,Target,CuckooKlaus,KlausDown,False,False,Beat Cuckoo Klaus 8 times
+KnowPlanetGouda,Full of holes,Beat@PlanetGouda,Total,8,Target,PlanetGouda,GoudaDown,False,False,Beat Planet Gouda 8 times
+LocalCoast,Local hero,Kills@Coast,Total,300000,Local,Coast,None,False,False,"Beat 300,000 surfers on Sunburn Beach"
+LocalRedwater,The sheriff knows you,Kills@Redwater,Total,250000,Local,Redwater,None,False,False,"Beat 250,000 surfers in Redwater Canyon"
+LocalDam,Dam regular,Kills@Dam,Total,200000,Local,Dam,None,False,False,"Beat 200,000 surfers at the Spillway"
+LocalCorn,Ear to the ground,Kills@Corn,Total,200000,Local,Corn,None,False,False,"Beat 200,000 surfers in Popcorn County"
+LocalShip,Cabin with a view,Kills@Ship,Total,150000,Local,Ship,None,False,False,"Beat 150,000 surfers on the ship"
+LocalAirport,Gold member,Kills@Airport,Total,150000,Local,Airport,None,False,False,"Beat 150,000 surfers at the airport"
+LocalSki,Season pass,Kills@Ski,Total,120000,Local,Ski,None,False,False,"Beat 120,000 surfers at Powder Pass"
+LocalMoon,Man in the moon,Kills@Moon,Total,120000,Local,Moon,None,False,False,"Beat 120,000 surfers on Cheddar Moon"
+ChoosyPacker,Choosy packer,Souvenirs,Total,40,Feature,Home,None,False,False,Collect 40 souvenirs in total
+SightSeer,Seen it,Sights,Total,15,Card,SnowGlobe,None,False,True,Hold your ground at 15 sights
+KiteSeason,Kite season,Beat@KiteSurfer,Total,500,Card,Sunroof,None,False,True,Beat 500 kite surfers
+ThrillSeeker,Thrill seeker,Bosses,Total,2,Feature,Dares,None,False,False,Beat 2 bosses in total
+SeasonedTraveler,Seasoned traveler,Bosses,Trip,4,Feature,Luggage,None,False,False,Beat 4 bosses in one trip
+Dares3,Who dares,Dares,Total,3,Money,150,None,False,False,Win 3 dares
+Dares7,No fear,Dares,Total,7,Money,300,None,False,False,Win 7 dares
+Dares12,Nothing is too silly,Dares,Total,12,Money,500,None,False,False,Win 12 dares
+Dares18,Somebody stop you,Dares,Total,18,Money,800,None,False,False,Win 18 dares
+Dares30,Your mother is worried,Dares,Total,30,Money,1200,None,False,False,Win 30 dares
+Dares40,Nobody left to dare you,Dares,Total,40,Money,2500,Dares30,False,False,Win all 40 dares
+HeavyLoad,Heavy load,LuggageWin,Trip,50,Money,400,None,False,False,Win a trip with extra luggage for 50% more pay
+WholeHouse,The whole house on the roof,LuggageWin,Trip,120,Money,1000,HeavyLoad,False,False,Win a trip with extra luggage for 120% more pay
+FirstStep,First step,Ranks,Total,1,Money,100,None,False,False,Climb one step with a car or a driver
+StairMaster,Stair climber,Ranks,Total,12,Feature,HeadMechanic,FirstStep,False,False,Climb 12 steps with cars and drivers
+LadderFan,Ladder fan,Ranks,Total,35,Feature,LongWay,StairMaster,False,False,Climb 35 steps with cars and drivers
+HighStreet,Head for heights,Ranks,Total,90,Money,1500,LadderFan,False,False,Climb 90 steps with cars and drivers
+TopFloor,No more stairs,Ranks,Total,200,Money,5000,HighStreet,False,False,Climb 200 steps with cars and drivers
+FirstLove,First love,FullCars,Total,1,Feature,Borrow,None,False,False,Bring a car to step 10
+SmallFleet,A fleet of your own,FullCars,Total,3,Feature,Fleet,FirstLove,False,False,Bring three cars to step 10
+CarCollector,No parking left,FullCars,Total,8,Money,3000,SmallFleet,False,False,Bring eight cars to step 10
+OldFriends,Old friends,FullDrivers,Total,1,Feature,Passenger,None,False,False,Bring a driver to step 7
+FullBus,Full bus,FullDrivers,Total,3,Feature,Carpool,OldFriends,False,False,Bring three drivers to step 7
+OddHabits,Odd habits,CarRules,Total,4,Money,600,None,False,False,Bring four cars to step 5
+SecretCoast,Buoy ringer,SecretCoast,Total,1,Card,BuoyBell,None,True,False,Solve the secret of Sunburn Beach
+SecretMoon,Goose herder,SecretMoon,Total,1,Card,MoonCheese,None,True,False,Solve the secret of Cheddar Moon
+SecretRedwater,Dry sailor,SecretRedwater,Total,1,Card,CanyonCompass,None,True,False,Solve the secret of Redwater Canyon
+SecretDam,Duck parade,SecretDam,Total,1,Card,SluiceRush,None,True,False,Solve the secret of the Spillway
+SecretShip,Captain's tour,SecretShip,Total,1,Look,DeckCaptain,None,True,False,Solve the secret of All Aboard
+SecretCorn,Circle maker,SecretCorn,Total,1,Card,ButterCharm,None,True,False,Solve the secret of Popcorn County
+SecretAirport,Valid ticket,SecretAirport,Total,1,Look,RunwayLights,None,True,False,Solve the secret of Last Call
+SecretSki,Clean gates,SecretSki,Total,1,Card,BlackDiamond,None,True,False,Solve the secret of Powder Pass
+SecretsTwo,First hunch,Secrets,Total,2,Card,SecretMap,None,False,False,Solve secrets in 2 different lands
+SecretsFour,Road detective,Secrets,Total,4,Look,BrassCompass,None,False,False,Solve secrets in 4 different lands
+SecretsSix,Off the map,Secrets,Total,6,Card,TouristTrap,None,False,False,Solve secrets in 6 different lands
+SecretsAll,Knows every trick,Secrets,Total,8,Look,GrandExplorer,None,False,False,Solve the secret in all 8 lands
+CurioPicnicBox,Scenic lunch,Sights,Total,10,Card,PicnicBox,None,False,False,Stop at 10 roadside sights
+CurioDashCam,Caught on tape,Shaves,Total,40000,Card,DashCam,None,False,False,"Race closely past 40,000 surfers"
+CurioBowlingBall,Spare lane,Rammed,Total,12000,Card,BowlingBall,None,False,False,"Ram 12,000 surfers"
+CurioLostSock,Missing pair,Chests,Total,90,Card,LostSock,None,False,False,Open 90 chests
+CurioBeachUmbrella,Shade from above,AirSeconds,Total,600,Card,BeachUmbrella,None,False,False,Spend 10 minutes in the air
+CurioRubberChicken,Comedy timing,Damage,Total,6000,Card,RubberChicken,None,False,False,"Take 6,000 damage and keep driving"
+CurioThermosFlask,Sideways coffee,DriftSeconds,Total,420,Card,ThermosFlask,None,False,False,Drift for 7 minutes in total
+CurioKazoo,Noisy passenger,Stars,Total,80000,Card,Kazoo,None,False,False,"Pick up 80,000 stars"
+CurioBeachTowel,Wet slap,BoostRammed,Total,6000,Card,BeachTowel,None,False,False,"Ram 6,000 surfers while boosting"
+CurioSpareBattery,Jump start,TopSpeedSeconds,Total,2400,Card,SpareBattery,None,False,False,Drive at top speed for 40 minutes in total
+CurioPlasticFlamingo,Yard ornament,Doughnuts,Total,20,Card,PlasticFlamingo,None,False,False,Drive 20 full circles
+CurioDiscoKeychain,Pocket mirror ball,Level,Trip,34,Card,DiscoKeychain,None,False,False,Reach level 34
+CurioRustyAnchor,Drop the hook,Flips,Total,140,Card,RustyAnchor,None,False,False,Land 140 flips
+CurioMarshmallow,Campfire snacks,Kills,Total,150000,Card,CampfireMarshmallow,None,False,False,"Beat 150,000 surfers"
+CurioSqueakyHorn,Honk if you ram,Rammed,Total,25000,Card,SqueakyHorn,None,False,False,"Ram 25,000 surfers"
+CurioPaperAirplane,Folded wings,BestAir,Trip,5,Card,PaperAirplane,None,False,False,Stay in the air for 5 seconds
+CurioCrystalBall,Roadside fortune,Zones,Trip,6,Card,CrystalBall,None,False,False,See 6 lands in one trip
+CurioPinata,Party smash,Bosses,Total,16,Card,Pinata,None,False,False,Beat 16 bosses
+CurioMagnetBell,Dinner bell,Stars,Total,200000,Card,MagnetBell,None,False,False,"Pick up 200,000 stars"
+CurioNitroSticker,Painted faster,TopSpeedSeconds,Total,6000,Card,NitroSticker,None,False,False,Drive at top speed for 100 minutes in total

@@ -23,6 +23,7 @@ struct FTripDeck
 
 private:
 	void Card(const Sign::FPainter& P, const ARoadTrip& Trip, const FTripCard& C, int32 Number, bool bFocus, bool bIcon, bool bAll) const;
+	void SetTabs(const Sign::FPainter& P, const ARoadTrip& Trip, const FTripCard& C, float Foot) const;
 	void Buttons(const Sign::FPainter& P, ARoadTrip& Trip, Sign::FSpots& Spots, float W, float H) const;
 	float High() const;
 

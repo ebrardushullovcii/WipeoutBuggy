@@ -24,6 +24,12 @@ public:
 
 	/** Forgets the last map. Before anybody is loaded, with the names of all looks the crowd's list knows, and which of them are bosses. */
 	static void Begin(FName Map, const TArray<FString>& Looks, const TArray<FString>& Bosses);
+	/** Road Trip goes from land to land: everybody puts on what people wear there, and nobody is loaded again. None is the coast's. */
+	static void Travel(FName Map);
+	static bool Travels() { return bTravels; }
+	/** How much of the ice blue slowed surfers keep on a trip. Late in one nearly everybody near the car is slowed by something, and together their colors looked washed out. Frozen ones stay as blue as ever. */
+	static inline float ColdOnTrips = .2f;
+	static float ColdLook() { return bTravels ? ColdOnTrips : 1.f; }
 	/** The model somebody shows on this map, for the coast's name without the _0 to _3 for how far away it is. */
 	static FString For(const FString& Name);
 	/** These are clothes from here, and not a look with a place of its own in the crowd's list. */
@@ -42,4 +48,5 @@ private:
 	static inline TArray<FWorn> Worn;
 	static inline TSet<FString> Known, BossLooks;
 	static inline FString Ending;
+	static inline bool bTravels = false;
 };

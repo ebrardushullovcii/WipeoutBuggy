@@ -4,6 +4,7 @@
 #include "CardSigns.h"
 #include "LootField.h"
 #include "RoadTrip.h"
+#include "TripSettings.h"
 #include "TripSigns.h"
 
 using namespace TripSigns;
@@ -17,7 +18,7 @@ namespace
 	float Shrink(int32 N, float W) { return FMath::Min(1.f, (W - 48.f) / FMath::Max(N * CardW + (N - 1) * CardGap, 1.f)); }
 	FVector2f Place(int32 i, int32 N, float W) { const float K = Shrink(N, W); return { W * .5f - (N * CardW + (N - 1) * CardGap) * .5f * K + i * (CardW + CardGap) * K, CardTop }; }
 	void Ropes(const FPainter& P) { P.Rope(70, 10); P.Rope(CardW - 88, 10); }
-	EPlate PlateOf(ETripCard Kind) { return Kind == ETripCard::Stunt ? EPlate::Mustard : Kind == ETripCard::Souvenir ? EPlate::Cream : Kind == ETripCard::Rule ? EPlate::Rivets : EPlate::Navy; }
+	EPlate PlateOf(ETripCard Kind) { return Kind == ETripCard::Stunt ? EPlate::Mustard : Kind == ETripCard::Souvenir ? EPlate::Cream : Kind == ETripCard::Rule ? EPlate::Rivets : Kind == ETripCard::Gold ? EPlate::Mustard : EPlate::Navy; }
 	bool IsRounds(ETripCard Kind) { return Kind == ETripCard::Weapon || Kind == ETripCard::Effect || Kind == ETripCard::Merge; }
 }
 
@@ -119,6 +120,10 @@ void FTripDeck::Paint(const FPainter& P, ARoadTrip& Trip, FSpots& Spots, float W
 	P.Layer = FMath::Max(Last, S.Layer);
 	Buttons(P, Trip, Spots, W, H);
 	FLootScreen::Slots(P, Trip, W, H, Now, bChest ? nullptr : Meta.OfferAt(Trip.SelectedCard));
+	// The tabs of the last card reach down to the row of weapons, so they lie on top of it.
+	Last = P.Layer;
+	for (const FHung& One : Hung) { One.C.Layer = Last; SetTabs(One.C, Trip, Shown[One.i], Shown[One.i].Kind == ETripCard::Merge ? CardH : Tall); Last = One.C.Layer; }
+	P.Layer = Last;
 	Look.DrawConfetti(P, Dt);
 }
 
@@ -190,21 +195,21 @@ void FTripDeck::Card(const FPainter& P, const ARoadTrip& Trip, const FTripCard& 
 		Block(P, Text, { 34, 288 }, { CardW - 68.f, Tall - 288.f - 128.f }, EFont::Bold, 31, Words, EAlign::Center);
 		// The dark chip: what this makes of what's there already.
 		FString Chip;
-		if (C.Kind == ETripCard::Stunt) Chip = C.From ? FString::Printf(TEXT("Level %d to %d"), C.From, C.Level) : C.Level > 1 ? FString::Printf(TEXT("Starts at level %d"), C.Level) : FString::Printf(TEXT("Stunt %d of %d"), FMath::Min(Trip.Meta.Stunted.Num() + 1, FTripMeta::StuntPlaces), FTripMeta::StuntPlaces);
+		if (C.Kind == ETripCard::Stunt) Chip = C.From ? FString::Printf(TEXT("Level %d to %d"), C.From, C.Level) : C.Level > 1 ? FString::Printf(TEXT("Starts at level %d"), C.Level) : FString::Printf(TEXT("Stunt %d of %d"), FMath::Min(Trip.Meta.Stunted.Num() + 1, Trip.Meta.StuntPlaces()), Trip.Meta.StuntPlaces());
 		else if (C.Kind == ETripCard::Souvenir) Chip = C.From ? FString::Printf(TEXT("You have %d"), C.From) : FString(TEXT("Works by itself"));
+		else if (C.Kind == ETripCard::Gold) Chip = FString::Printf(TEXT("Gold %d"), C.Level);
 		else if (C.Kind == ETripCard::Rule) Chip = TEXT("For the rest of the trip");
 		else if (C.Kind == ETripCard::Keep) Chip = TEXT("They ask again later");
 		else Chip = TEXT("Every one counts");
 		const FVector2f At(18, Tall - 20 - 74), Box(CardW - 36, 60);
 		P.Fill(At, Box, Ink, 12);
-		const bool bLights = C.Kind == ETripCard::Stunt;
-		const float Px = Fit(Chip, EFont::ExtraBold, 28, Box.X - 30.f - (bLights ? 90.f : 0.f)), Wd = Measure(Chip, Font(EFont::ExtraBold, Px)).X, X = At.X + (Box.X - Wd - (bLights ? 92.f : 0.f)) * .5f;
+		const bool bLights = C.Kind == ETripCard::Stunt || C.Kind == ETripCard::Gold;
+		const float Px = Fit(Chip, EFont::ExtraBold, 28, Box.X - 30.f - (bLights ? 90.f : 0.f)), Wd = Measure(Chip, Font(EFont::ExtraBold, Px)).X, X = At.X + (Box.X - Wd - (bLights ? C.Kind == ETripCard::Gold ? 148.f : 92.f : 0.f)) * .5f;
 		P.Text(Chip, { X, At.Y + 30 - Px * .62f }, EFont::ExtraBold, Px);
-		if (bLights) Dots(P, { X + Wd + 28.f, At.Y + 30 }, C.Level, FTripMeta::StuntLevels, 9.f);
+		if (bLights) Dots(P, { X + Wd + 28.f, At.Y + 30 }, C.Level, C.Kind == ETripCard::Gold ? FTripMeta::GoldLevels : FTripMeta::StuntLevels, 9.f);
 		if (!bAll && (!P.bPad || bFocus))
 		{
-			const FString S = FString::FromInt(Number);
-			const FKeyName Key{ *S, TEXT("A") };
+			const FKeyName Key = FGameSettings::Get().PickHint(Number - 1);
 			P.Key(Key, { Mid - FPainter::KeyWidth(Key, P.bPad, 1.24f) * .5f, Tall - 25 }, 1.24f);
 		}
 	}
@@ -218,21 +223,59 @@ void FTripDeck::Card(const FPainter& P, const ARoadTrip& Trip, const FTripCard& 
 	}
 }
 
+/** The sets this card belongs to, on small tabs at its foot: what it would make of them, and in color when that wakes up something new. */
+void FTripDeck::SetTabs(const FPainter& P, const ARoadTrip& Trip, const FTripCard& C, float Foot) const
+{
+	if (!TripSettings::bSets || C.Kind == ETripCard::Keep || C.Kind == ETripCard::TuneUp || C.Kind == ETripCard::Gold) return;
+	const FTripMeta& Meta = Trip.Meta;
+	const bool bNew = C.Kind != ETripCard::Merge && Meta.Sets.IsNew(Trip, Meta, C.Name);
+	// Side by side in one row, so they stay clear of the weapons below the last card.
+	struct FTab { const FTripSet* Set; FString Text; bool bWakes; float Wide; };
+	TArray<FTab, TInlineAllocator<4>> Tabs;
+	const float Gap = 8.f, Pad = 54.f, Px = 25.f;
+	float All = -Gap;
+	for (const int32 i : FTripSets::Of(C.Name))
+	{
+		const FTripSet& S = FTripSets::All()[i];
+		const int32 Has = Meta.Sets.Has(i), Then = FMath::Min(Has + bNew, FTripSets::Needs[2]), Tier = FTripSets::TierOf(Then);
+		const bool bWakes = Tier > FTripSets::TierOf(Has);
+		const int32 Of = Tier >= 3 ? FTripSets::Needs[2] : Tier && !bWakes ? FTripSets::Needs[Tier] : FTripSets::Needs[FMath::Max(Tier - bWakes, 0)];
+		FTab T{ &S, FString::Printf(TEXT("%s %d/%d"), *S.Title, Then, Of), bWakes, 0.f };
+		T.Wide = Measure(T.Text, Font(EFont::ExtraBold, Px)).X + Pad;
+		All += T.Wide + Gap;
+		Tabs.Add(MoveTemp(T));
+	}
+	if (Tabs.IsEmpty()) return;
+	const float K = FMath::Min(1.f, (CardW + 24.f) / All);
+	const FPainter Q = P.Group({ (CardW - All * K) * .5f, Foot + 26.f }, FVector2f(All, 40.f) * K, 1.f, 0.f, { 0.f, 0.f }).Group({ 0, 0 }, { All, 40.f }, K, 0.f, { 0.f, 0.f });
+	float X = 0.f;
+	for (const FTab& T : Tabs)
+	{
+		Q.Outlined({ X, 0 }, { T.Wide, 40 }, T.bWakes ? T.Set->Color : Navy, 12, 4, T.bWakes ? Cream : Ink);
+		Q.Circle({ X + 22.f, 20 }, 9.f, T.Set->Color, 2.5f, Cream);
+		Q.Text(T.Text, { X + 39.f, 20.f - Px * .62f }, EFont::ExtraBold, Px, Cream);
+		X += T.Wide + Gap;
+	}
+	P.Layer = Q.Layer;
+}
+
 /** Bottom left, as in a round: the same two, and the one for putting a card aside. An opened chest only has the way on. */
 void FTripDeck::Buttons(const FPainter& P, ARoadTrip& Trip, FSpots& Spots, float W, float H) const
 {
 	const FTripMeta& Meta = Trip.Meta;
-	struct FButton { FName Id; const TCHAR* Key; const TCHAR* Pad; FString Text, More; bool bOn; EPlate Kind; TFunction<void()> Act; };
+	struct FButton { FName Id; FKeyName Key; FString Text, More; bool bOn; EPlate Kind; TFunction<void()> Act; };
 	TArray<FButton, TInlineAllocator<3>> All;
+	const FGameSettings& Set = FGameSettings::Get();
 	ARoadTrip* T = &Trip;
-	if (bChest) All.Add({ "Go", TEXT("Enter"), TEXT("A"), TEXT("Drive on"), Shown.Num() > 1 ? TEXT("All of it is yours") : TEXT("It's yours"), true, EPlate::Mustard, [T] { T->Choose(0); } });
+	const FString Hold = FGameSettings::PadLabel(TEXT("LB"));
+	if (bChest) All.Add({ "Go", Set.Hint(EAct::Accept), TEXT("Drive on"), Shown.Num() > 1 ? TEXT("All of it is yours") : TEXT("It's yours"), true, EPlate::Mustard, [T] { T->Choose(0); } });
 	else if (Meta.About() == ETripPick::Level)
 	{
 		const bool bHeld = !Trip.Pocket.IsNone() && Shown.IsValidIndex(Trip.SelectedCard) && Shown[Trip.SelectedCard].Name == Trip.Pocket;
-		if (Meta.RollsLeft() > 0) All.Add({ "Roll", TEXT("R"), TEXT("Y"), TEXT("New cards"), FString::Printf(TEXT("%d left this trip"), Meta.RollsLeft()), Meta.CanRoll(), EPlate::Teal, [T] { T->Press(EKeys::R); } });
-		if (Meta.ThrowsLeft() > 0) All.Add({ "Throw", TEXT("X"), TEXT("LB"), TEXT("Never again"), FString::Printf(TEXT("%d left this trip"), Meta.ThrowsLeft()), Meta.CanThrow(Trip.SelectedCard), EPlate::Teal, [T] { T->Press(EKeys::X); } });
+		if (Meta.RollsLeft() > 0) All.Add({ "Roll", Set.Hint(EAct::Reroll), TEXT("New cards"), FString::Printf(TEXT("%d left this trip"), Meta.RollsLeft()), Meta.CanRoll(), EPlate::Teal, [T] { T->Press(EKeys::R); } });
+		if (Meta.ThrowsLeft() > 0) All.Add({ "Throw", Set.Hint(EAct::Banish), TEXT("Never again"), FString::Printf(TEXT("%d left this trip"), Meta.ThrowsLeft()), Meta.CanThrow(Trip.SelectedCard), EPlate::Teal, [T] { T->Press(EKeys::X); } });
 		const ETripCard Kind = Shown.IsValidIndex(Trip.SelectedCard) ? Shown[Trip.SelectedCard].Kind : ETripCard::TuneUp;
-		All.Add({ "Hold", TEXT("P"), TEXT("X"), bHeld ? TEXT("Let it go") : TEXT("Hold it"), bHeld ? TEXT("It waits for you") : TEXT("Comes back next time"), Kind != ETripCard::TuneUp && Kind != ETripCard::Souvenir, EPlate::Teal, [T] { T->Press(EKeys::P); } });
+		All.Add({ "Hold", { TEXT("P"), *Hold }, bHeld ? TEXT("Let it go") : TEXT("Hold it"), bHeld ? TEXT("It waits for you") : TEXT("Comes back next time"), Kind != ETripCard::TuneUp && Kind != ETripCard::Souvenir && Kind != ETripCard::Gold, EPlate::Teal, [T] { T->Press(EKeys::P); } });
 	}
 	constexpr float Wide = 344.f, Gap = 14.f;
 	const bool bRow = 30.f + All.Num() * (Wide + Gap) < W - 560.f;
@@ -244,7 +287,7 @@ void FTripDeck::Buttons(const FPainter& P, ARoadTrip& Trip, FSpots& Spots, float
 		if (B.bOn && IsReady() && Spots.Is(B.Id)) P.FocusRing(At, Size, 18);
 		P.Plate(B.bOn ? B.Kind : EPlate::Off, At, Size);
 		const FPainter Q = B.bOn ? P : P.Faded(.6f);
-		const FKeyName K{ B.Key, B.Pad };
+		const FKeyName K = B.Key;
 		const float X = At.X + 22.f + FPainter::KeyWidth(K, P.bPad) + 16.f, Room = At.X + Wide - 32.f - X;
 		const FLinearColor Words = B.Kind == EPlate::Mustard ? Ink : Cream;
 		Q.Layer = P.Layer;

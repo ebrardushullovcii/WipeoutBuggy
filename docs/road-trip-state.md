@@ -1,32 +1,108 @@
 # Road Trip: where it stands
 
-Paused on 31 December. This is what works, what doesn't, and where to start again.
+Being worked on since the evening of 31 December, on `claude/project-thread-9mcjwf`. It isn't merged into `next`. Everything of 13.9 is in it.
 
-The mode is on the branch `claude/project-thread-9mcjwf`. The land, the Unreal test drives and the film are on `claude/project-thread-qo0ew1`, which has everything from here up to `d42b7e21`. Neither is merged into `next`.
+On this branch the mode is in the menu for everybody (`Ready` in `data/modes.csv`). F1 has five pages for it.
 
-## Broken: the browser build freezes at a chest
+## New since the pause
 
-Not fixed, and the cause isn't known yet.
+- **Nine routes** (`data/trip_routes.csv`), each with six stretches, its own rule and a last land where the king waits. Eight open by surviving in their land, the ninth by all of them. Easy, medium, hard and wipeout are in `data/trip_levels.csv`. Wipeout is for cars with much of the shop in them.
+- **Two exits after every boss.** Each leads to another land and brings something: a repair, gas money, a chest, more XP with more surfers. Driving through the gate shows the whole road so far. Whoever drives past both stays in the land until the next boss.
+- **Jobs on the road** (`data/trip_jobs.csv`): 20 of 8 kinds, from deliveries and ring races to a driving test. They wait at the roadside with a marker, and driving there starts them.
+- **A trip that is left waits.** `TripSave` keeps the car, cards, land, bosses and clock in a file of its own when a trip is left or the game closes. The start page offers to go on or begin again, and a trip that is given up is paid out. The surfers and loot on the road aren't kept.
+- **Driving is as quick as in a round.** The whole land counted as deep sand or mud, so the car did 37 km/h on the beach instead of 48. It loses only 30% of what that used to cost now. `play feel` compares the two.
+- **A light under the car** that gets brighter in a crowd, and **a crowd that turns its own noise down** when it stands around the car, so that hits, damage and stars stand out.
+- **The freeze at the first chest is gone.** The web page asked for the unlocks before the game knew where its tables are. The list of cards then stayed empty for good: a chest without a card held the trip still, and stunts, souvenirs and rules were missing the whole time. Empty tables are read again now, and a chest with nothing in it gives a level's cards.
+- **Sound like a round.** Every land plays its own map's music, weapons go quiet while cards or the pause are up, and the driver has the first and the last word.
+- **Hits.** Driving into a crowd shakes the car, more for a whole row. A streak of hits is called out at 10, 25, 50, 100, 200, 400 and 800 and pays XP and some boost. Stars that come right after each other climb a scale. After the cards nothing hurts for 0.8 seconds, and whoever stood at the car stumbles back.
+- **The crowd no longer trembles** at 60 pictures a second.
+- **Bosses.** The surfer king is about half his old size (`Size` in `data/trip_bosses.csv`). Without rams even the strongest car needs about 75 seconds for a boss and almost four minutes for the king, and every ram shortens that (`BossLasts`). The camera looks up by up to 14 degrees at tall ones. His health follows what the car can do, so weak weapons don't mean a fight of five minutes. He no longer gets tired by himself. A boss who simply stands on the car counts like his big moves now: together they take about a third of the car within 14 seconds at most. Extra tornadoes draw at most three thin jets, so Sharknado doesn't wash out the picture.
+- **Trees and houses** that hide the car turn see-through.
+- **Keys.** All trip pages follow the player's own keys and buttons. On a gamepad the cards use the buttons that chests in a round use.
 
-- A player reported it twice, early in a trip on the beach, on picking up a chest or something like it. The picture stops, the whole HUD is gone and no cards show.
-- Four trips by the robot, 7 to 10 minutes each, ran without an error or a freeze. The robot picks its cards at once, so that says nothing about a reward screen a player has to answer.
-- `harness/web/chest.js` drives without the robot and answers the cards by key. It is a first draft and hasn't shown the freeze.
+## How the car grows
 
-Two places to look at first, both only suspected:
+- **Sets** (`data/trip_sets.csv`). Two, four and six cards that belong together wake up something more. Tabs under the cards say what a card would make of them. Every car counts as one of its own set.
+- **The driver's special** (`data/trip_specials.csv`) has its own key, the one for the first thing from the trunk in a round. Time and ramming charge it.
+- **Gold.** A weapon at its last level goes on for five more, each with a choice: harder, quicker, wider or one more at a time. All twelve test drives still had something to choose at the end. Without it everything was full after 11 to 16 minutes.
+- **Weapons against bosses** (`data/trip_weapons.csv`). Weapons that roll up, wrap or lead people around did almost nothing to a boss once they had learned that trick: sharks fell from 12,242 to 36 damage a second. With a boss near, those fight the way they did before it. Whatever picks a target gives him half its shots and finds him up to 48 metres ahead.
+- **The Dance floor** did 43 to 63% of all damage in 8 of 12 cars. It hits the crowd for 45% of that now, and the strongest weapon is a different one in most cars.
+- **First weapons.** In six-minute drives with each one on the same Buggy, those that hit one at a time or rarely fell behind: Seagull swarm beat 309 surfers in the first minute, the Squirt gun 510. Slow first weapons fire faster until level 5 now, a gull's bite also hits those beside it (482), and Ghost cars hit the crowd 2.5 times as hard. Over 8 trips each on medium without the shop, the Popcorn harvester won 6, the Dragster 6, the Flying saucer 7 and the Lost luggage 3. `TRIP_WEAPON=Name TRIP_RANK=1` in front of `play builds` picks the first weapon and its level.
+- **What there is to do between trips** is in [road-trip-garage.md](road-trip-garage.md). A new player starts with 33 of the cards and earns the rest with over 230 challenges. The garage has three parts: Drive, Grow and Collect. There is a shop with 48 things, a ladder for every car and driver, 40 dares with a trophy each, extra luggage for more pay and an album. A board at the end of each trip shows everything it opened. Of the 40 dares an average robot wins 31 at least half of the time in four tries. Two more are won every time by one who turns circles or drifts. The rest are meant to be hard or need somebody who goes looking (`harness/dare_count.py`).
+- **Between trips, before that.** `data/trip_awards.csv` adds a goal for every route on every level, every car, every set and every super weapon, 130 with the others. Carrying six of a set wins its badge, and every trip can start with one card of that set. The garage shows the next three goals. `play builds .. career 4 10` drives four players who start from nothing and take every new route. The newest count is under "How hard it is".
+- **Effects near the car** are calmer within 6 metres of it. In Unreal pictures from minute 13 the car stays easy to see.
 
-1. The loop at the end of `harness/web/page.js` asks for the next frame only after the current one is done. One error while painting stops the page for good, which fits a HUD that is gone. The next frame should be asked for first, and an error caught and shown.
-2. `FTripDeck::Watch` shows nothing when a chest is open but has no cards, while the trip waits for a choice. A trip should drive on by itself in that case.
+`play builds .. weigh 2` weighs every weapon alone, against a boss and in the crowd. `play builds .. all 2 1320` drives whole trips with different plans.
 
-Then try the same chest in Unreal, because the second one would be in the game too.
+## How hard it is
 
-## Also open
+**Newest count, 2 January,** with the small pool at the start, the ladders, the dares and tougher levels. Eight players from nothing, 193 trips in total: two beginners, two average drivers who take any card, two average ones who choose, and two good ones. They took every new route first, drove a dare about every fourth trip and went to easy after three wrecks in a row.
 
-- Sharknado's pale streaks wash out the picture in a late fight.
-- The surfer king is so tall that his head is above the picture or behind his health bar.
-- Trees don't make room for the camera like houses do.
-- The end of a trip on phones gets slow with a thousand surfers.
-- Balance from test drives without upgrades: a good driver won 2 of 6 trips, an average one 1 of 8 and lasted about 13 minutes. Nobody has checked it against a real player yet.
+| Trips | Won on medium | Nothing new to try |
+|---|---|---|
+| 1 to 5 | 13 of 32 | 2 of 40 |
+| 6 to 12 | 4 of 20 | 3 of 56 |
+| 13 to 25 | 33 of 61 | 7 of 97 or so |
+
+- **Why the levels got tougher.** With a small pool a car is full and its weapons learn their tricks sooner, so 26 of 32 first trips on medium were won. Hard and wipeout went up with medium.
+- **Hard and wipeout with the shop** are only roughly known: 5 of 6 on hard and 1 of 5 on wipeout, with medium a little harder than now.
+- **Easy** was still lost 25 of 35 times by those who had just wrecked three times. With much softer numbers all of 11 were won, and it sits between the two now. That last step isn't counted yet.
+- **The shop lasts.** The best earner had made about 27,000 gas money after 25 trips, and everything for all cars costs about 86,000, plus 12,000 for each car.
+
+`play builds .. career 8 25` does this again. What follows was counted before.
+
+Test drives without anything from the shop. The coast road on all three levels is in [road-trip-enemies.md](road-trip-enemies.md): an average driver wins about half of the trips on medium, all on easy and two of 16 on hard. The other routes on medium, 16 trips each:
+
+| Route | Won |
+|---|---|
+| Red dust | 10 |
+| Snow chains | 10 |
+| Around the world | 9 |
+| Over the moon | 7 |
+| Down the drain | 7 |
+| All at sea | 6, eased a little after this |
+| Last call | 4, eased a little after this |
+
+With so few trips a win rate can still be off by about 12 points.
+
+The big count, the Buggy on the coast road, nothing from the shop:
+
+| Driver | Level | Won |
+|---|---|---|
+| Beginner | Easy | 78 of 100 |
+| Average | Medium | 126 of 200 |
+| Good | Hard | 22 of 100 |
+
+It's the easiest route, so the others are harder than this.
+
+All 15 cars on the coast road on medium, an average driver, 12 trips each:
+
+| Won | Cars |
+|---|---|
+| 10 | Motorcycle |
+| 9 | Bumper car, Ice cream truck, Runaway piano |
+| 8 | Snow cat, Lost luggage, Monster truck |
+| 7 | Tow truck, Swan pedal boat |
+| 6 | Popcorn harvester, Dragster, Stretch limo |
+| 5 | Flying saucer |
+| 3 | Buggy, Lawnmower |
+
+After that the Buggy and the Lawnmower got a little more health, the Motorcycle and the Bumper car a little less (`Health` in `data/trip_cars.csv`).
+
+**Wipeout** is for cars with the whole shop in them: a good driver then won 4 of 12, and none of 4 without the shop.
+
+The computer needs about 42 seconds for a whole trip of 20 minutes with up to a thousand people, drawing not included. So the crowd's own code isn't what makes a late trip slow.
+
+With all of that the average driver won 10 of 12 on the coast road on medium, against 5 of 12 before. That was before bosses got the health that fits the car. With today's crowd, levels and bosses the average driver, always in the Buggy on the coast road, won 5 of 12 on medium without the shop and 8 of 8 with all of it, and 7 of 8 on hard with all of it. The king lasts about 40 to 100 seconds.
+
+A boss's health follows what the car does to him. Hits for a share of his health chased it up, in one trip from 200 million to 4 trillion. So his health now stays within three times the first fit, and a stunt takes at most 2.5% of it in one hit.
+
+## Open
+
+- What a late trip costs on a real graphics card.
+- Phones get slow in the browser with a thousand people.
+- Nobody has checked the balance against a real player.
 
 ## How to check it
 
-`harness/build/play tripkeys ..` tests the keys and screens, and `play trips .. <random|player|good> <seeds> <seconds>` plays whole trips. The commit `d42b7e21` passed the first one, and rounds and races came out the same as before the mode.
+`harness/build/play tripkeys ..` tests keys, cards, screens and hits. `play trips .. <random|player|good> <how many> <seconds>` plays whole trips, the last word is seconds of a trip. Rounds and races have to give exactly the same numbers as without the mode. `harness/trip_count.py` counts wins for any driver, level, route and car.

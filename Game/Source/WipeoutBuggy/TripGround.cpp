@@ -120,7 +120,8 @@ namespace TripGround
 		TArray<UStaticMeshComponent*> Parts;
 		UCapsuleComponent* Pillar = nullptr;
 		/** Below 1 while it makes room for the camera. */
-		float Size = 1.f, Hold = 0.f;
+		float Size = 1.f, Hold = 0.f, Seen = 1.f;
+		bool bThin = false;
 	};
 
 	struct FPillar
@@ -143,22 +144,27 @@ namespace TripGround
 		TStrongObjectPtr<UMaterialInstanceDynamic> Own, Water;
 		FVector SunWas = FVector::ZeroVector;
 		FTripLight Light;
-		float Belts = -1.f, Detail = -1.f;
+		float Belts = -1.f, Detail = -1.f, Roads = -1.f;
 		bool bWasWater = true;
 		TSharedPtr<const FLandScenery> Things;
 		/** The pieces of every model, and what has to be taken off a place so that the first one stands on it in its middle. */
 		TArray<TArray<TStrongObjectPtr<UStaticMesh>>> Models;
 		TArray<FVector> Foot;
 		TMap<int32, TArray<FGroup>> Spare;
-		TMap<FIntPoint, FSightPiece> Sights;
+		TMap<FIntPoint, FSightPiece> Sights, Giants;
 		TArray<UCapsuleComponent*> Pillars;
 		TArray<FPillar> Hard;
+		TArray<FVector> Rooms;
 		TArray<FLandFall> Falls;
-		FIntPoint PatchNow = FIntPoint(MAX_int32, MAX_int32);
-		FVector WasAt = FVector::ZeroVector;
+		FIntPoint PatchNow = FIntPoint(MAX_int32, MAX_int32), SquareNow = PatchNow;
+		FVector WasAt = FVector::ZeroVector, LastEye = FVector::ZeroVector;
 		int32 Knocked = 0;
-		struct FShy { FIntPoint Tile = FIntPoint(0, 0); int32 Slot = 0; float Size = 1.f, Hold = 0.f; };
+		/** Something in the way. Copies of one model share a paint, so while it is see-through a twin with a paint of its own stands in for it. */
+		struct FShy { FIntPoint Tile = FIntPoint(0, 0); int32 Slot = 0; float Size = 1.f, Hold = 0.f, Seen = 1.f; TArray<UStaticMeshComponent*> Twins; };
 		TArray<FShy> Shy;
+		TArray<UStaticMeshComponent*> FreeTwins;
+		/** What a house the camera looks through wears on every map. */
+		TStrongObjectPtr<UMaterialInterface> ThinPaint;
 		bool bWasSolid = true;
 		TArray<TStrongObjectPtr<UPhysicalMaterial>> Surfaces;
 		TWeakObjectPtr<AActor> Sky;
@@ -191,8 +197,22 @@ namespace TripGround
 			const float Share = M.Scale > 0.f ? T.Scale / M.Scale : 1.f, R = M.Solid * 100.f * Share, H = M.SolidHigh * 100.f * Share;
 			C->SetCapsuleSize(R, H * .5f + R);
 			C->SetWorldLocation(At + FVector(0., 0., H * .5));
+			// Only a giant stops the camera. The rest makes room for it, and a hut behind the car used to push it right up to the wheels.
+			C->SetCollisionResponseToChannel(ECC_Camera, M.Kind == FLandModel::EKind::Giant ? ECR_Block : ECR_Ignore);
 			C->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 			return { FVector2D(At), R, At.Z, At.Z + H };
+		}
+
+		/** Takes out what stands in the circles that have to stay free. True if there was something. */
+		bool Free(TArray<FLandThing>& Of, FIntPoint K) const
+		{
+			if (Rooms.IsEmpty()) return false;
+			const FVector Base = Origin(K);
+			return Of.RemoveAll([&](const FLandThing& T)
+			{
+				for (const FVector& R : Rooms) if (FVector::DistSquared2D(Base + T.At, FVector(R.X, R.Y, 0.)) < R.Z * R.Z) return true;
+				return false;
+			}) > 0;
 		}
 
 		void Plant(FPiece& P, FIntPoint K)
@@ -226,6 +246,8 @@ namespace TripGround
 				C->SetStaticMesh(Shape.Get());
 				C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 				C->SetGenerateOverlapEvents(false);
+				// A field's lightest shape is a plain box, made for rows without a gap. With gaps it looks like bricks.
+				if (M.Kind == FLandModel::EKind::Field) C->SetForcedLodModel(1);
 				if (M.Kind == FLandModel::EKind::Field || M.Kind == FLandModel::EKind::Tuft) { C->SetCastShadow(false); C->SetCullDistances(9000, 14000); }
 				else if (M.Kind == FLandModel::EKind::Small) C->SetCullDistances(15000, 26000);
 				C->RegisterComponent();
@@ -245,6 +267,15 @@ namespace TripGround
 			P.Groups.Reset(); P.Things.Reset(); P.Down.Reset();
 		}
 
+		void Store(FPiece& P)
+		{
+			P.Mesh->SetVisibility(false);
+			for (UProceduralMeshComponent* C : P.Sheets) C->SetVisibility(false);
+			P.Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Clear(P);
+			Pool.Add(MoveTemp(P));
+		}
+
 		/** Pillars for the houses and rocks around the car, and a list of them for the crowd. */
 		void Harden()
 		{
@@ -255,13 +286,18 @@ namespace TripGround
 				if (Distance(Pair.Key, Center) > 1) continue;
 				for (const FLandThing& T : Pair.Value.Things)
 				{
-					if (Things->Models()[T.Model].Kind != FLandModel::EKind::Big || Things->Models()[T.Model].Solid <= 0.f) continue;
-					if (Used == Pillars.Num()) Pillars.Add(MakePillar());
-					Hard.Add(Raise(Pillars[Used++], T, Origin(Pair.Key) + T.At));
+					const FLandModel& M = Things->Models()[T.Model];
+					if (M.Kind != FLandModel::EKind::Big || M.Solid <= 0.f) continue;
+					const FVector Post = FRotator(0., T.Yaw, 0.).RotateVector(FVector(M.PostX, M.PostY, 0.) * 100.);
+					for (int32 Side = Post.IsZero() ? 1 : 0; Side < 2; ++Side)
+					{
+						if (Used == Pillars.Num()) Pillars.Add(MakePillar());
+						Hard.Add(Raise(Pillars[Used++], T, Origin(Pair.Key) + T.At + Post * (Side ? 1. : -1.)));
+					}
 				}
 			}
 			for (int32 i = Used; i < Pillars.Num(); ++i) Pillars[i]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			for (auto& Pair : Sights)
+			for (auto* Of : { &Sights, &Giants }) for (auto& Pair : *Of)
 			{
 				if (!Pair.Value.Pillar) continue;
 				const FPillar P = Raise(Pair.Value.Pillar, Pair.Value.Thing, Pair.Value.Thing.At);
@@ -282,8 +318,7 @@ namespace TripGround
 			bool bChanged = false;
 			if (Here != PatchNow) for (auto It = Sights.CreateIterator(); It; ++It) if (Distance(It.Key(), Here) > Far)
 			{
-				for (UStaticMeshComponent* C : It.Value().Parts) C->DestroyComponent();
-				if (It.Value().Pillar) It.Value().Pillar->DestroyComponent();
+				Raze(It.Value());
 				It.RemoveCurrent();
 				bChanged = true;
 			}
@@ -294,24 +329,55 @@ namespace TripGround
 				if (Sights.Contains(K) || (bChanged && !bAll)) continue; // one for each picture is plenty
 				FSightPiece P;
 				if (!Things->Sight(K, P.Thing)) continue;
-				const auto& Shapes = Models[P.Thing.Model];
-				for (int32 i = 0; i < Shapes.Num(); ++i)
-				{
-					if (!Shapes[i].Get()) continue;
-					UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(&Owner);
-					C->SetMobility(EComponentMobility::Movable);
-					C->SetStaticMesh(Shapes[i].Get());
-					C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-					C->SetGenerateOverlapEvents(false);
-					C->SetWorldTransform(Stand(P.Thing, i));
-					C->RegisterComponent();
-					P.Parts.Add(C);
-				}
-				if (Things->Models()[P.Thing.Model].Solid > 0.f) P.Pillar = MakePillar();
+				Build(P);
 				Sights.Add(K, MoveTemp(P));
 				bChanged = true;
 			}
+			// The giants are seen from twice as far, and there are few of them.
+			constexpr double Wide = FLandScenery::GiantStep * 100.;
+			const FIntPoint Square(FMath::FloorToInt32((Car.X + FEndlessLand::ZoneSize * 50.) / Wide), FMath::FloorToInt32((Car.Y + FEndlessLand::ZoneSize * 50.) / Wide));
+			if (Square != SquareNow) for (auto It = Giants.CreateIterator(); It; ++It) if (Distance(It.Key(), Square) > 2)
+			{
+				Raze(It.Value());
+				It.RemoveCurrent();
+				bChanged = true;
+			}
+			SquareNow = Square;
+			for (int32 Y = -2; Y <= 2; ++Y) for (int32 X = -2; X <= 2; ++X)
+			{
+				const FIntPoint K = Square + FIntPoint(X, Y);
+				if (Giants.Contains(K) || (bChanged && !bAll)) continue;
+				FSightPiece P;
+				if (!Things->Giant(K, P.Thing)) continue;
+				Build(P);
+				Giants.Add(K, MoveTemp(P));
+				bChanged = true;
+			}
 			if (bChanged) Harden();
+		}
+
+		static void Raze(FSightPiece& P)
+		{
+			for (UStaticMeshComponent* C : P.Parts) C->DestroyComponent();
+			if (P.Pillar) P.Pillar->DestroyComponent();
+		}
+
+		void Build(FSightPiece& P)
+		{
+			const auto& Shapes = Models[P.Thing.Model];
+			for (int32 i = 0; i < Shapes.Num(); ++i)
+			{
+				if (!Shapes[i].Get()) continue;
+				UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(&Owner);
+				C->SetMobility(EComponentMobility::Movable);
+				C->SetStaticMesh(Shapes[i].Get());
+				C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				C->SetGenerateOverlapEvents(false);
+				C->SetWorldTransform(Stand(P.Thing, i));
+				C->RegisterComponent();
+				P.Parts.Add(C);
+			}
+			if (Things->Models()[P.Thing.Model].Solid > 0.f) P.Pillar = MakePillar();
 		}
 
 		/** Whatever the car touches falls over, away from it. */
@@ -323,12 +389,21 @@ namespace TripGround
 			{
 				FLandFall& F = Falls[i];
 				FPiece* P = Live.Find(F.Tile);
-				if (F.Time >= 1.f || !P || !P->Things.IsValidIndex(F.Slot)) { Falls.RemoveAtSwap(i, EAllowShrinking::No); continue; }
-				F.Time = FMath::Min(1.f, F.Time + Dt * 2.6f);
-				F.Turn = FQuat(FVector(-F.Away.Y, F.Away.X, 0.), FMath::DegreesToRadians(84. * F.Time * F.Time));
+				if (F.Time >= 7.f || F.Size <= .01f || !P || !P->Things.IsValidIndex(F.Slot)) { Falls.RemoveAtSwap(i, EAllowShrinking::No); continue; }
+				// It is down at 1. After that it only watches for a while whether the camera comes by.
+				const float Was = F.Time, Full = F.Size;
+				F.Time += Dt * (F.Time < 1.f ? 2.6f : 1.f);
+				const double Down = FMath::Min(F.Time, 1.f);
+				F.Turn = FQuat(FVector(-F.Away.Y, F.Away.X, 0.), FMath::DegreesToRadians(84. * Down * Down));
 				const FGroup& G = P->Groups[P->Things[F.Slot].Model];
 				const int32 At = G.Slots.Find(F.Slot);
-				for (int32 Part = 0; Part < G.Parts.Num(); ++Part) G.Parts[Part]->UpdateInstanceTransform(At, Stand(P->Things[F.Slot], Part, F.Turn), false, true, true);
+				FLandThing T = P->Things[F.Slot];
+				const FVector S = T.At + Origin(F.Tile) - LastEye, To = Car - LastEye;
+				const double Along = (S.X * To.X + S.Y * To.Y) / FMath::Max(To.X * To.X + To.Y * To.Y, 1.);
+				if (TripSettings::bClearView && (F.Size < 1.f || (Along > -.2 && Along < .95 && FVector2D(S - To * Along).Size() < 450.))) F.Size = FMath::Max(F.Size - Dt * 7.f, .01f);
+				if (Was >= 1.f && F.Size == Full) continue;
+				T.Scale *= F.Size;
+				for (int32 Part = 0; Part < G.Parts.Num(); ++Part) G.Parts[Part]->UpdateInstanceTransform(At, Stand(T, Part, F.Turn), false, true, true);
 			}
 			// Standing still or put somewhere else: nothing to hit.
 			const double Way = Moved.Size();
@@ -375,14 +450,17 @@ namespace TripGround
 			return false;
 		}
 
-		/** What stands between the camera and the car, or around the camera, shrinks out of the way for a moment. */
+		/** What stands between the camera and the car, or around the camera, turns see-through for a moment. Without the paint for that it shrinks out of the way. */
 		void ClearView(const FVector& Car, float Dt)
 		{
 			FVector Eye = Car; FRotator Aim;
 			const APlayerController* PC = Owner.GetWorld()->GetFirstPlayerController();
 			if (PC && TripSettings::bClearView) PC->GetPlayerViewPoint(Eye, Aim);
+			LastEye = Eye;
 			const FVector To = Car + FVector(0., 0., 60.) - Eye;
 			const double Way = To.Size();
+			// Most of the fight is in front of the car, so what hides the first metres there makes room too.
+			const FVector Fight = To + FVector(To.X, To.Y, 0.).GetSafeNormal() * 1400.;
 			if (Way > 200. && Way < 4000.) for (int32 Y = -1; Y <= 1; ++Y) for (int32 X = -1; X <= 1; ++X)
 			{
 				const FIntPoint K = Key(Car.X + X * 1500., Car.Y + Y * 1500.);
@@ -395,37 +473,49 @@ namespace TripGround
 					const FLandThing& T = P->Things[i];
 					const FLandModel::EKind Kind = Things->Models()[T.Model].Kind;
 					const bool bBig = Kind == FLandModel::EKind::Big;
-					if ((!bBig && Kind != FLandModel::EKind::Small) || FVector2D(T.At - From).SizeSquared() > FMath::Square(Way + (bBig ? 2500. : 800.)) || P->Down.Contains(i)) continue;
+					if ((!bBig && Kind != FLandModel::EKind::Small) || FVector2D(T.At - From).SizeSquared() > FMath::Square(Way + (bBig ? 3500. : 2000.)) || P->Down.Contains(i)) continue;
 					if (bBig)
 					{
-						if (!Hides(T, From, To)) continue;
+						if (!Hides(T, From, To) && !Hides(T, From, Fight)) continue;
 						FShy* House = Shy.FindByPredicate([&](const FShy& F) { return F.Tile == K && F.Slot == i; });
 						if (!House) { House = &Shy.AddDefaulted_GetRef(); House->Tile = K; House->Slot = i; }
 						House->Hold = .6f;
 						continue;
 					}
 					const FVector S = T.At - From;
-					const double Along = FMath::Clamp((S.X * To.X + S.Y * To.Y) / FMath::Max(To.X * To.X + To.Y * To.Y, 1.), 0., 1.), Off = FVector2D(S - To * Along).Size(), Up = To.Z * Along - S.Z;
+					// Along 1 is the car. What stands next to the line behind it, towards the fight, counts as well.
+					const double Along = FMath::Clamp((S.X * To.X + S.Y * To.Y) / FMath::Max(To.X * To.X + To.Y * To.Y, 1.), 0., 1. + 1400. / Way), Off = FVector2D(S - To * Along).Size(), Up = To.Z * FMath::Min(Along, 1.) - S.Z;
 					double Wide = 0., High = 0.;
 					for (const TStrongObjectPtr<UStaticMesh>& M : Models[T.Model]) if (M)
 					{
 						const FBox B = M->GetBoundingBox();
 						Wide = FMath::Max(Wide, B.GetExtent().Size2D() * .7 * T.Scale); High = FMath::Max(High, B.GetSize().Z * T.Scale);
 					}
+					// What stands in the first half of the way fills the picture, even beside the car.
+					if (High > 350. && Along < 1. && FVector2D(S).Size() < Way + Wide) Wide += Way * (.6 - .4 * Along);
 					// A crown or a parasol hides the car, a thin trunk below it doesn't.
-					if (Up > High + 60. || Off > (Up > High * .55 ? Wide + 60. : FMath::Min(Wide, 60.) + 40.)) continue;
+					if (Up > High + 60. || Off > (Up > High * Things->Models()[T.Model].Crown - 40. ? Wide + 110. : FMath::Min(Wide, 60.) + 40.)) continue;
 					FShy* Known = Shy.FindByPredicate([&](const FShy& F) { return F.Tile == K && F.Slot == i; });
 					if (!Known) { Known = &Shy.AddDefaulted_GetRef(); Known->Tile = K; Known->Slot = i; }
 					Known->Hold = .4f;
 				}
 			}
-			for (TPair<FIntPoint, FSightPiece>& Pair : Sights)
+			for (auto* Group : { &Sights, &Giants }) for (TPair<FIntPoint, FSightPiece>& Pair : *Group)
 			{
 				FSightPiece& P = Pair.Value;
 				P.Hold -= Dt;
-				if (Way > 200. && Way < 4000. && FVector2D(P.Thing.At - Car).SizeSquared() < FMath::Square(Way + 5000.) && Hides(P.Thing, Eye, To)) P.Hold = .8f;
+				if (Way > 200. && Way < 4000. && FVector2D(P.Thing.At - Car).SizeSquared() < FMath::Square(Way + (Group == &Giants ? 16000. : 5000.)) && (Hides(P.Thing, Eye, To) || Hides(P.Thing, Eye, Fight))) P.Hold = .8f;
+				const bool bFade = CanFade();
+				P.Seen = Fade(P.Seen, P.Hold > 0.f && bFade, Dt);
+				if (P.Seen < 1.f)
+				{
+					if (!P.bThin) for (UStaticMeshComponent* C : P.Parts) WearThin(C);
+					P.bThin = true;
+					for (UStaticMeshComponent* C : P.Parts) Show(C, P.Seen);
+				}
+				else if (P.bThin) { P.bThin = false; for (UStaticMeshComponent* C : P.Parts) C->EmptyOverrideMaterials(); }
 				const float Was = P.Size;
-				P.Size = FMath::Clamp(P.Size + (P.Hold > 0.f ? -6.f : 2.5f) * Dt, .02f, 1.f);
+				P.Size = FMath::Clamp(P.Size + (P.Hold > 0.f && !bFade ? -6.f : 2.5f) * Dt, .02f, 1.f);
 				if (P.Size == Was) continue;
 				FLandThing T = P.Thing;
 				T.Scale *= P.Size;
@@ -435,16 +525,80 @@ namespace TripGround
 			{
 				FShy& F = Shy[i];
 				FPiece* P = Live.Find(F.Tile);
-				if (!P || !P->Things.IsValidIndex(F.Slot) || P->Down.Contains(F.Slot)) { Shy.RemoveAtSwap(i, EAllowShrinking::No); continue; }
+				if (!P || !P->Things.IsValidIndex(F.Slot) || P->Down.Contains(F.Slot)) { DropTwins(F); Shy.RemoveAtSwap(i, EAllowShrinking::No); continue; } // one that falls is moved in Knock
 				F.Hold -= Dt;
-				F.Size = FMath::Clamp(F.Size + (F.Hold > 0.f ? -6.f : 3.f) * Dt, .02f, 1.f);
+				const bool bFade = CanFade();
 				FLandThing T = P->Things[F.Slot];
-				T.Scale *= F.Size;
+				F.Seen = Fade(F.Seen, F.Hold > 0.f && bFade, Dt);
+				const bool bTwin = F.Seen < 1.f, bSwap = bTwin == F.Twins.IsEmpty();
+				if (bSwap) { if (bTwin) MakeTwins(F, T, Origin(F.Tile)); else DropTwins(F); }
+				for (UStaticMeshComponent* C : F.Twins) Show(C, F.Seen);
+				const float Was = F.Size;
+				F.Size = FMath::Clamp(F.Size + (F.Hold > 0.f && !bFade ? -6.f : 3.f) * Dt, .02f, 1.f);
+				if (F.Size == Was && !bSwap && bTwin) continue;
+				T.Scale *= bTwin ? .001f : F.Size;
 				const FGroup& G = P->Groups[T.Model];
 				const int32 At = G.Slots.Find(F.Slot);
 				for (int32 Part = 0; Part < G.Parts.Num(); ++Part) G.Parts[Part]->UpdateInstanceTransform(At, Stand(T, Part), false, true, true);
-				if (F.Size >= 1.f) Shy.RemoveAtSwap(i, EAllowShrinking::No);
+				if (F.Size >= 1.f && !bTwin) Shy.RemoveAtSwap(i, EAllowShrinking::No);
 			}
+		}
+
+		bool CanFade() const { return TripSettings::bSeeThrough && ThinPaint.Get(); }
+
+		void WearThin(UStaticMeshComponent* C) const
+		{
+			for (int32 i = 0; i < C->GetNumMaterials(); ++i)
+			{
+				UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(ThinPaint.Get(), C);
+				M->CopyMaterialUniformParameters(C->GetMaterial(i));
+				M->SetScalarParameterValue("Seen", 1.f);
+				C->SetMaterial(i, M);
+			}
+		}
+
+		static void Show(UStaticMeshComponent* C, float Seen)
+		{
+			for (int32 i = 0; i < C->GetNumMaterials(); ++i) if (UMaterialInstanceDynamic* M = Cast<UMaterialInstanceDynamic>(C->GetMaterial(i))) M->SetScalarParameterValue("Seen", Seen);
+		}
+
+		/** Quickly away, softly back. */
+		static float Fade(float Seen, bool bInTheWay, float Dt)
+		{
+			const float To = bInTheWay ? FMath::Clamp(TripSettings::SeenThrough, 0.f, 1.f) : 1.f;
+			Seen = FMath::FInterpTo(Seen, To, Dt, To < Seen ? 14.f : 5.f);
+			return To >= 1.f && Seen > .98f ? 1.f : Seen;
+		}
+
+		void MakeTwins(FShy& F, const FLandThing& T, const FVector& Base)
+		{
+			for (int32 Part = 0; Part < Models[T.Model].Num(); ++Part)
+			{
+				UStaticMesh* Shape = Models[T.Model][Part].Get();
+				if (!Shape) continue;
+				UStaticMeshComponent* C = FreeTwins.IsEmpty() ? nullptr : FreeTwins.Pop(EAllowShrinking::No);
+				if (!C)
+				{
+					C = NewObject<UStaticMeshComponent>(&Owner);
+					C->SetMobility(EComponentMobility::Movable);
+					C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+					C->SetGenerateOverlapEvents(false);
+					C->RegisterComponent();
+				}
+				C->SetStaticMesh(Shape);
+				WearThin(C);
+				FTransform X = Stand(T, Part);
+				X.AddToTranslation(Base);
+				C->SetWorldTransform(X);
+				C->SetVisibility(true);
+				F.Twins.Add(C);
+			}
+		}
+
+		void DropTwins(FShy& F)
+		{
+			for (UStaticMeshComponent* C : F.Twins) { C->SetVisibility(false); C->EmptyOverrideMaterials(); FreeTwins.Add(C); }
+			F.Twins.Reset();
 		}
 
 		void Place(FIntPoint K, FTile&& T, bool bAsync)
@@ -491,6 +645,7 @@ namespace TripGround
 			}
 			P.Points = MoveTemp(T.Points);
 			P.Things = MoveTemp(T.Things);
+			Free(P.Things, K);
 			Plant(P, K);
 			Live.Add(K, MoveTemp(P));
 			++Made;
@@ -511,6 +666,7 @@ namespace TripGround
 			Paint.Reset(Own.Get());
 			Skins[0].Reset(Load(TEXT("MI_TripSkin"))); Skins[1].Reset(Load(TEXT("MI_TripIce"))); Water.Reset(UMaterialInstanceDynamic::Create(Load(TEXT("MI_TripWater")), &Owner));
 			Skins[2].Reset(Water.Get());
+			ThinPaint.Reset(LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_Thin.M_Thin")));
 			for (TActorIterator<AStaticMeshActor> It(Owner.GetWorld()); It; ++It) if (It->ActorHasTag("TripSky")) Sky = *It;
 			for (const FLandZone& Z : Land->AllZones())
 			{
@@ -541,10 +697,11 @@ namespace TripGround
 		{
 			if (Sky.IsValid()) Sky->SetActorLocation(Car);
 			Light.Follow(Car, Owner.GetWorld()->GetDeltaSeconds());
-			if (Own.Get() && (Belts != TripSettings::Belts || Detail != TripSettings::GroundDetail))
+			if (Own.Get() && (Belts != TripSettings::Belts || Detail != TripSettings::GroundDetail || Roads != TripSettings::Roads))
 			{
 				Own->SetScalarParameterValue("Belts", Belts = TripSettings::Belts);
 				Own->SetScalarParameterValue("Detail", Detail = TripSettings::GroundDetail);
+				Own->SetScalarParameterValue("Roads", Roads = TripSettings::Roads);
 			}
 			if (Water.Get() && !SunWas.Equals(Light.SunDir(), .002))
 			{
@@ -564,12 +721,7 @@ namespace TripGround
 				Center = Here;
 				for (auto It = Live.CreateIterator(); It; ++It) if (Distance(It.Key(), Here) > Radius)
 				{
-					FPiece& P = It.Value();
-					P.Mesh->SetVisibility(false);
-					for (UProceduralMeshComponent* C : P.Sheets) C->SetVisibility(false);
-					P.Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-					Clear(P);
-					Pool.Add(MoveTemp(P));
+					Store(It.Value());
 					It.RemoveCurrent();
 				}
 				Wanted.Reset();
@@ -619,6 +771,50 @@ namespace TripGround
 			Harden();
 		}
 
+		void Change(TSharedPtr<const FEndlessLand> To) override
+		{
+			Jobs.Reset(); // what the workers still make of the old land is thrown away
+			Wanted.Reset();
+			Falls.Reset();
+			for (FShy& F : Shy) DropTwins(F);
+			Shy.Reset();
+			for (auto& Pair : Live) Store(Pair.Value);
+			Live.Reset();
+			for (auto* Of : { &Sights, &Giants }) { for (auto& Pair : *Of) Raze(Pair.Value); Of->Reset(); }
+			Hard.Reset();
+			Rooms.Reset();
+			Knocked = 0;
+			Land = To;
+			Things = MakeShared<FLandScenery>(To); // the same tables, so its models have the same numbers
+			Light.Change(To);
+			Center = PatchNow = SquareNow = FIntPoint(MAX_int32, MAX_int32);
+			WasAt = To->Start().GetLocation();
+			PrepareLanding(WasAt);
+		}
+
+		bool IsWhole() const override { return Jobs.IsEmpty() && Wanted.IsEmpty(); }
+
+		void MakeRoom(const TArray<FVector>& Circles) override
+		{
+			Rooms = Circles;
+			bool bAny = false;
+			for (auto& Pair : Live)
+			{
+				FPiece& P = Pair.Value;
+				TArray<FLandThing> Stay;
+				// What lies on the ground already is gone with it, so that nothing gets up again.
+				for (int32 i = 0; i < P.Things.Num(); ++i) if (!P.Down.Contains(i)) Stay.Add(P.Things[i]);
+				if (!Free(Stay, Pair.Key)) continue;
+				Falls.RemoveAll([&](const FLandFall& F) { return F.Tile == Pair.Key; });
+				for (int32 i = Shy.Num() - 1; i >= 0; --i) if (Shy[i].Tile == Pair.Key) { DropTwins(Shy[i]); Shy.RemoveAtSwap(i, EAllowShrinking::No); }
+				Clear(P);
+				P.Things = MoveTemp(Stay);
+				Plant(P, Pair.Key);
+				bAny = true;
+			}
+			if (bAny) Harden();
+		}
+
 		void Replant() override
 		{
 			for (auto& Pair : Live)
@@ -626,9 +822,12 @@ namespace TripGround
 				Clear(Pair.Value);
 				FTile T(*Land, *Things, Pair.Key, TripSettings::Scenery);
 				Pair.Value.Things = MoveTemp(T.Things);
+				Free(Pair.Value.Things, Pair.Key);
 				Plant(Pair.Value, Pair.Key);
 			}
 			Falls.Reset();
+			for (FShy& F : Shy) DropTwins(F);
+			Shy.Reset();
 			Harden();
 		}
 

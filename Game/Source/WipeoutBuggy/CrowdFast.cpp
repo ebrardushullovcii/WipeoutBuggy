@@ -4,6 +4,7 @@
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Crowd.h"
+#include "CrowdClothes.h"
 #include "CrowdWorkers.h"
 #include "DamFinale.h"
 #include "Engine/World.h"
@@ -586,7 +587,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 	const double CrowdNow = Crowd.Now;
 	// How icy the frozen and the cold ones look. Asked once, not for everybody.
 	const bool bNoHitFlash = FGameSettings::Live.bCalm;
-	const float IceFrozen = FClearFight::Frozen(), IceCold = FClearFight::Chilled();
+	const float IceFrozen = FClearFight::Frozen(), IceCold = FClearFight::Chilled() * FCrowdClothes::ColdLook();
 	static const FQuat ArtQ(FRotator(0, -90, 0));
 	static const FQuat ArtInv = ArtQ.Inverse();
 

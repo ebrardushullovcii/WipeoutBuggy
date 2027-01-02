@@ -12,8 +12,22 @@ public:
 	static TSharedPtr<FTripTest> Begin(ARoadTrip& Trip);
 	void Drive(ARoadTrip& Trip);
 	int32 Crowd = 0;
+	/** What the game's own work in a picture is made of, in ms, since the last picture. */
+	enum EPart { People, Arms, Ground, Shows, Rest, All, Count };
+	static inline double Took[Count] = {};
+	struct FTimed
+	{
+		explicit FTimed(EPart InPart) : Part(InPart), Began(FPlatformTime::Seconds()) {}
+		~FTimed() { Took[Part] += (FPlatformTime::Seconds() - Began) * 1000.; }
+		EPart Part;
+		double Began;
+	};
 
 private:
+	struct FParts { TArray<float> Ms; double Alive = 0., Game = 0., Render = 0., Gpu = 0., Draw = 0., Took[Count] = {}; } Parts[2];
+	int32 Levels = 0;
+	float Ready = 0.f;
+	bool bBoss = false, bSent = false;
 	float Seconds = 0.f, Stuck = 0.f, WorstBelow = 0.f;
 	int32 Frames = 0, LastBuilt = 0, Zones = 0, WasZone = -1, FirstMinute = 1, Stalls = 0;
 	bool bDone = false, bUploaded = false;

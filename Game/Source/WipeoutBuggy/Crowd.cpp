@@ -991,7 +991,7 @@ void ACrowd::Advance(float Dt)
 	{
 		FSurfer& S = Surfers[i];
 		if (!S.bDead || Now < S.GoneAt) continue;
-		{ const FWeaponShow::FScope Fall(NAME_None, FWeaponShow::Falls); Round->FoamPuff(S.Pos, 1.f); }
+		{ const FWeaponShow::FScope Fall(NAME_None, FWeaponShow::Falls * FWeaponShow::Near(S.Pos)); Round->FoamPuff(S.Pos, 1.f); }
 		const int32 LastIdx = Surfers.Num() - 1;
 		IdIndex.Remove(S.Id);
 		if (S.Info->bBoss) Bosses.RemoveSwap(i, EAllowShrinking::No);
@@ -1016,7 +1016,7 @@ void ACrowd::MoveFlying(FSurfer& S, float Dt)
 	const float Floor = Ground(S.Flat(), S.Pos.Z);
 	if (S.Pos.Z > Floor || S.Vel.Z > 0) return;
 	S.Pos.Z = Floor;
-	const FWeaponShow::FScope Fall(NAME_None, FWeaponShow::Falls);
+	const FWeaponShow::FScope Fall(NAME_None, FWeaponShow::Falls * FWeaponShow::Near(S.Pos));
 	if (S.bDead)
 	{
 		// Bounce once or twice, then skid.
@@ -2615,7 +2615,7 @@ void ACrowd::Draw(float Dt)
 	const bool bBlobShadows = FSpeedLab::bStandInCrowdBlobs && StandInBlobs.Mesh != nullptr;
 	const bool bFarCards = FSpeedLab::bStandInCrowdCards && StandInCards.Mesh != nullptr;
 	static const FQuat Art(FRotator(0, -90, 0)); // the model faces +Y once it is in Unreal
-	FrozenLook = FClearFight::Frozen(); ColdLook = FClearFight::Chilled();
+	FrozenLook = FClearFight::Frozen(); ColdLook = FClearFight::Chilled() * FCrowdClothes::ColdLook();
 	const FSeeCar::FView CarView = FSeeCar::Look(GetWorld());
 	int32 InTheWay = 0;
 	for (FSurfer& S : Surfers)

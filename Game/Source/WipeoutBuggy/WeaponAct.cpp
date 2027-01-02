@@ -8,7 +8,7 @@
 int32 FWeaponAct::Level() const { return Arms->Load.WeaponLevel(Weapon); }
 bool FWeaponAct::IsEvolved() const { return Arms->Load.IsEvolved(Weapon); }
 FShot FWeaponAct::Shot() const { return Arms->MakeShot(Weapon); }
-float FWeaponAct::RateNow() const { return Arms->RateNow(); }
+float FWeaponAct::RateNow() const { return Arms->RateOf(Weapon); }
 float FWeaponAct::Trick(FName Stat, float Otherwise) const { return FTricks::Table(Weapon, Stat, Otherwise); }
 void FWeaponAct::CountShot() const { ++Arms->Shots.FindOrAdd(Weapon); }
 
