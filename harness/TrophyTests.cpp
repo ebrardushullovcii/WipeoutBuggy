@@ -352,6 +352,32 @@ namespace
 		Expect(Most > 1000 && Most < 60000, "a full save fits into iCloud many times over, got " + std::to_string(Most));
 	}
 
+	void AnotherMode()
+	{
+		// A mode with a file of its own: its best wave, and what both have found.
+		const auto Play = [](const std::string& Pc, int32 Wave, int32 Found, int32 WantWave, int32 WantFound)
+		{
+			Start(Pc, { "mode-cloud" }, [=](UProfile& P, std::vector<double>&)
+			{
+				FSafeFile File(TEXT("Arcade"), false);
+				FSafeFile::EFound How;
+				static int32 Best, Has;
+				const auto Num = [](const FJsonObject& O, const TCHAR* N) { double V = 0.; O.TryGetNumberField(N, V); return int32(V); };
+				const TSharedRef<FJsonObject> Was = File.Load(How);
+				Best = Num(*Was, TEXT("wave")); Has = Num(*Was, TEXT("found"));
+				FCloudSaves::Provide("Arcade", [] { const TSharedRef<FJsonObject> O = MakeShared<FJsonObject>(); O->SetNumberField(TEXT("wave"), Best); O->SetNumberField(TEXT("found"), Has); return TSharedPtr<FJsonObject>(O); },
+					[Num](const FJsonObject& O) { Best = FMath::Max(Best, Num(O, TEXT("wave"))); Has |= Num(O, TEXT("found")); });
+				P.TakeInCloud();
+				Best = FMath::Max(Best, Wave); Has |= Found;
+				Expect(Best == WantWave && Has == WantFound, "the other mode has wave " + std::to_string(WantWave) + " and " + std::to_string(WantFound) + ", got " + std::to_string(Best) + " and " + std::to_string(Has));
+				const TSharedRef<FJsonObject> Now = MakeShared<FJsonObject>();
+				Now->SetNumberField(TEXT("wave"), Best); Now->SetNumberField(TEXT("found"), Has);
+				File.Save(Now);
+			});
+		};
+		Play("m1", 9, 1, 9, 1); Play("m2", 4, 2, 9, 3); Play("m1", 0, 0, 9, 3); Play("m2", 12, 4, 12, 7); Play("m1", 0, 0, 12, 7);
+	}
+
 	void SaveVersions()
 	{
 		Start("v", {}, [](UProfile& P, std::vector<double>&) { P.FinishRound(Round("Coast", "Easy", true)); });
@@ -440,7 +466,7 @@ int TestTrophies(const std::string& InRepo, const std::string& Only)
 	const std::vector<FCase> Cases = {
 		{ "the_list", TheList }, { "counts_from_before", CountsFromBefore }, { "handed_over_later", HandedOverLater }, { "f1_doesnt_count", F1DoesntCount }, { "no_cloud_no_trace", NoCloudNoTrace },
 		{ "two_computers", TwoComputers }, { "any_order", [] { for (int i = 1; i <= 6; ++i) AnyOrder(i); } }, { "old_and_broken", OldAndBroken }, { "starting_fresh", StartingFresh }, { "copied_folder", CopiedFolder },
-		{ "small_files_too", SmallFilesToo }, { "save_versions", SaveVersions }, { "on_steam", OnSteam } };
+		{ "small_files_too", SmallFilesToo }, { "another_mode", AnotherMode }, { "save_versions", SaveVersions }, { "on_steam", OnSteam } };
 	int Failed = 0, Ran = 0;
 	for (const FCase& C : Cases)
 	{
