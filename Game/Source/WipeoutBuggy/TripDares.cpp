@@ -217,7 +217,7 @@ struct FTripDares : FTripExtra
 		if (const FTripRule* R = Rule("Hops"))
 		{
 			GroundFor = Time < 4.f || Car.GroundedWheels < 3 || Trip.Moment.HoldLeft > 0.f ? 0.f : GroundFor + Dt;
-			if (GroundFor > R->Num(0)) { GroundFor = 0.f; Trip.Car()->Hop(900.f); Trip.Noise("CannonSplash", Trip.Car()->GetActorLocation(), .6f, 1.7f); }
+			if (GroundFor > R->Num(0)) { GroundFor = 0.f; Trip.Car()->Hop(900.f); Trip.Noise("TripWhoosh", Trip.Car()->GetActorLocation(), .6f, 1.7f); }
 		}
 		if (const FTripRule* R = Rule("Drift"))
 		{
@@ -273,7 +273,7 @@ struct FTripDares : FTripExtra
 			++Medal;
 			if (Medal >= D->Medals.Num()) break;
 			Trip.Say(TripDaily::MedalTitle(Medal) + TEXT("!   /   ") + TripDaily::MedalTitle(Medal + 1) + (D->Count == "Minutes" ? FString::Printf(TEXT(" at %d minutes"), FMath::RoundToInt(D->Medals[Medal])) : FString::Printf(TEXT(" for %d bosses"), FMath::RoundToInt(D->Medals[Medal]))), true);
-			Trip.Noise2D("Trick");
+			Trip.Noise2D("TripGoal");
 			Trip.Effects->Confetti(Trip.Buggy->GetActorLocation() + FVector(0, 0, 160), 40);
 		}
 		if (Now(Trip, *D) - From >= D->Amount) Meet(Trip, *D);
@@ -312,7 +312,7 @@ struct FTripDares : FTripExtra
 		}
 		Trip.Weapons->Refresh();
 		Trip.Say(TEXT("New weapons!"), true);
-		Trip.Noise2D("Trick");
+		Trip.Noise2D("TripSwap");
 		Trip.Effects->Confetti(Trip.Buggy->GetActorLocation() + FVector(0, 0, 160), 40);
 	}
 

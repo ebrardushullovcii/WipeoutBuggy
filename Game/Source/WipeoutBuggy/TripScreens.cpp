@@ -176,10 +176,10 @@ bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 		if (FTripTilePage* Tiles = TilesOf(Page))
 		{
 			const TArray<FTripTile> All = Tiles->Tiles(Filter);
-			if (All.IsValidIndex(Selected) && !Tiles->Verb(All[Selected]).IsEmpty()) 
+			if (All.IsValidIndex(Selected) && !Tiles->Verb(All[Selected]).IsEmpty())
 			{
 				const bool bTook = Tiles->Take(Trip, All[Selected]);
-				Trip.Noise2D(bTook ? "Trick" : "Denied");
+				Trip.Noise2D(bTook ? "TripBuys" : "Denied");
 				if (bTook && Page == Vacation) Selected = 0; // every choice there brings others
 			}
 			return true;
@@ -190,7 +190,7 @@ bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 		{
 			// A locked car that can be paid for is bought first.
 			if (Page == Cars && !All[Selected].bOpen && !Book.Buy(FName(*(TEXT("Car.") + All[Selected].Name.ToString())))) { Trip.Noise2D("Denied"); return true; }
-			if (Book.Pick(Page == Cars ? "Car" : Page == Drivers ? "Driver" : Page == Badges ? "Badge" : "Weapon", All[Selected].Name)) Trip.Noise2D("Trick");
+			if (Book.Pick(Page == Cars ? "Car" : Page == Drivers ? "Driver" : Page == Badges ? "Badge" : "Weapon", All[Selected].Name)) Trip.Noise2D(Page == Cars ? "TripPickCar" : Page == Drivers ? "TripPickDriver" : Page == Badges ? "TripPickBadge" : "TripPickWeapon");
 		}
 		else Drive(Trip);
 	}

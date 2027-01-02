@@ -74,6 +74,8 @@ class ARoadTrip : public ARoundGame
 	GENERATED_BODY()
 public:
 	virtual void BeginPlay() override;
+	/** The cards on the screen come from a new level, not from a chest. */
+	bool IsLevelPick() const { return bLevelPick; }
 	virtual void Tick(float Dt) override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	/** Also remembers from where, so that the screen can show the side a hit came from. */

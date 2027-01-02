@@ -339,6 +339,7 @@ void ARoadTrip::SendPrize()
 		HuntId = Runner.Id;
 		RushLeft = 16.f;
 		Say(TEXT("Catch the chest thief!"));
+		Noise2D("TripThief");
 	}
 	else Chests->DropGold(FVector(P.X, P.Y, FloorAt(P)));
 }

@@ -10,6 +10,7 @@
 #include "SmallSurprises.h"
 #include "TripLaps.h"
 #include "TripSettings.h"
+#include "TripSound.h"
 
 namespace TripWork
 {
@@ -202,6 +203,7 @@ void FTripFoes::MoveDangers(ARoadTrip& Trip, float Dt)
 			if (D.Damage > 0.f)
 			{
 				if (IsDown(*Trip.Buggy) && D.Covers(Here, 60.f)) Hit(Trip, D.Damage, D.By, D.At, D.Kick);
+				TripSound::Lands(Trip, D);
 				const auto Bang = [&](const FVector2f& P, float Big) { Trip.Effects->Splash(FVector(P.X, P.Y, Trip.FloorAt(P)), Big, EFxLook::Heat); };
 				if (D.Kind == FTripDanger::EKind::Circle) Bang(D.At, .8f + D.Radius * .001f);
 				else if (D.Kind == FTripDanger::EKind::Lane) for (float Far = 400.f; Far < D.Length; Far += 900.f) Bang(D.At + D.Way * Far, .8f);
