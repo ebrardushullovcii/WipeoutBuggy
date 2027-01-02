@@ -379,7 +379,7 @@ struct FTideBoard
 	void WatchShow(SMenuScreens& M);
 	FString EventLine() const;
 	/** Whose postcard is picked: today's game, the boss or the trial. */
-	int Shown = 0;
+	int EventCard = 0;
 	void ShowEvents(SMenuScreens& M, Sign::FPainter& P, float X);
 	void ShowHud(SMenuScreens& M, Sign::FPainter& P, float X);
 	bool ShoutShow(const Sign::FPainter& P, float Mid, float Floor, float Size) const;

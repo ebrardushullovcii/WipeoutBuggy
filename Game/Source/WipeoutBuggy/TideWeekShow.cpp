@@ -333,8 +333,8 @@ void FTideBoard::ShowEvents(SMenuScreens& M, FPainter& P, float X)
 	const FShowRecord *Mine = RecordOf(Regular,Week), *Xl = RecordOf(Large,Week), *Mine3 = RecordOf(Trials,Race.Number);
 	const bool bOpen = Festive(), bDay = Beaten(Now), bXl = bOpen && (bAll || (Mine && Mine->Mark >= float(Tide::GiantTiers))), bCalm = FGameSettings::Live.bCalm;
 	const int Maps[] = { Dare.Map, Big.Map, Race.Map };
-	if (!M.bPointing) for (int I = 0; I < 3; ++I) if (M.On(Cards[I])) Shown = I;
-	Frame(M,P,TEXT("Events"),Maps[Shown]);
+	if (!M.bPointing) for (int I = 0; I < 3; ++I) if (M.On(Cards[I])) EventCard = I;
+	Frame(M,P,TEXT("Events"),Maps[EventCard]);
 	const float Turn = bCalm ? 0.f : float(FMath::Fmod(M.Now,100.));
 
 	// ---- the three postcards
@@ -348,7 +348,7 @@ void FTideBoard::ShowEvents(SMenuScreens& M, FPainter& P, float X)
 		const FVector2f At(34+float(I)*(Wide+Gap)+M.ShakeOf(Cards[I]),136), Size(Wide,Tall);
 		const FPainter Q = P.Group(At-FVector2f(0,8*Up),Size,1+.02f*Up,(I == 1 ? .7f : -.9f)*(1-Up));
 		if (M.On(Cards[I])) Q.FocusRing({0,0},Size);
-		MenuKit::Postcard(Q,Size,Photo_,Photo(Maps[I]),1.04f+.05f*Up,{.5f,.5f},Shown == I);
+		MenuKit::Postcard(Q,Size,Photo_,Photo(Maps[I]),1.04f+.05f*Up,{.5f,.5f},EventCard == I);
 		if (I == 0)
 		{
 			// The date, stamped on it.
@@ -363,7 +363,7 @@ void FTideBoard::ShowEvents(SMenuScreens& M, FPainter& P, float X)
 		}
 		else
 		{
-			const float Hop = Shown == I ? 5*FMath::Sin(Turn*1.7f) : 0;
+			const float Hop = EventCard == I ? 5*FMath::Sin(Turn*1.7f) : 0;
 			Q.Standing(I == 1 ? RiderArt(Big.Boss) : FString(UTF8_TO_TCHAR(Tide::Cast[Race.Driver].Art)),{26,Photo_*(I == 1 ? .14f : .3f)+Hop},{Wide-52,Photo_*(I == 1 ? .9f : .72f)});
 		}
 		MenuKit::Tag(Q,{26,28},Until[I],EPlate::Navy,FString(),false,24);
@@ -378,7 +378,7 @@ void FTideBoard::ShowEvents(SMenuScreens& M, FPainter& P, float X)
 		else if (I == 1) Tiers(Q,{Mid,Y},Each*.4f,Mine ? Mine->Mark : 0,Each);
 		else for (int K = 0; K < 3; ++K) MedalAt(Q,{Mid+float(K-1)*88,Y},31,Mine3 && Mine3->Medal > K ? K+1 : 0);
 		P.Layer = Q.Layer;
-		M.Add(Cards[I],At,Size,[this,&M,I] { if (Shown == I && !M.bPointing) M.Spots.Focus(Starts[I]); Shown = I; M.Sound(TEXT("ui_click"),3); },true);
+		M.Add(Cards[I],At,Size,[this,&M,I] { if (EventCard == I && !M.bPointing) M.Spots.Focus(Starts[I]); EventCard = I; M.Sound(TEXT("ui_click"),3); },true);
 	}
 
 	// ---- everybody who was a giant once
@@ -397,7 +397,7 @@ void FTideBoard::ShowEvents(SMenuScreens& M, FPainter& P, float X)
 	// ---- what the chosen one is like
 	const FVector2f Box(M.W-590,136);
 	const float InX = Box.X+36, Long = 488, Half = Box.X+280;
-	const bool bTwo = Shown == 1 && bXl, bOld = !Waiting().IsEmpty();
+	const bool bTwo = EventCard == 1 && bXl, bOld = !Waiting().IsEmpty();
 	P.Plate(EPlate::Rivets,Box,{560,M.H-Box.Y-(bTwo ? 246.f : 160.f)});
 	float Y = Box.Y+22;
 	const auto Small = [&](const FString& Line) { P.Text(Line,{InX,Y},EFont::ExtraBold,26,Foam); Y += 32; };
@@ -413,7 +413,7 @@ void FTideBoard::ShowEvents(SMenuScreens& M, FPainter& P, float X)
 	const auto Rule_ = [&] { Y += 14; P.Fill({InX,Y},{Long,4},Hex(0x0E1B28,.5f)); Y += 18; };
 	const auto Name = [&](const FString& Line) { MenuKit::Fitted(P,Line,{InX,Y},Long,EFont::Sign,44,Mustard); Y += 62; };
 	const auto Percent = [](float Mark) { return FString::Printf(TEXT("%d %s and %d%%"),int(Mark),int(Mark) == 1 ? TEXT("tier") : TEXT("tiers"),FMath::FloorToInt((Mark-float(int(Mark)))*100)); };
-	if (Shown == 0)
+	if (EventCard == 0)
 	{
 		const Tide::Twist& T = Tide::Twists[Dare.Play];
 		Small(FString(TEXT("Today on ")) + UTF8_TO_TCHAR(Tide::Islands[Dare.Map].Name)); Name(UTF8_TO_TCHAR(T.Name));
@@ -424,11 +424,11 @@ void FTideBoard::ShowEvents(SMenuScreens& M, FPainter& P, float X)
 		P.Text(Run ? FString::Printf(TEXT("%d %s in a row"),Run,Run == 1 ? TEXT("day") : TEXT("days")) : FString(TEXT("Win every day")),{InX,Y},EFont::Sign,34,Mustard); Y += 50;
 		Said(Longest ? FString::Printf(TEXT("Your longest: %d. A win also brings two things for the beach bag."),Longest) : FString(TEXT("and count how far you get. A win also brings two things for the beach bag.")),28);
 	}
-	else if (Shown == 1)
+	else if (EventCard == 1)
 	{
 		Small(FString(TEXT("This week on ")) + UTF8_TO_TCHAR(Tide::Islands[Big.Map].Name)); Name(UTF8_TO_TCHAR(Who.Name));
 		Facts(Tide::GiantWaves,Tide::GiantLives,TEXT("5 tiers"));
-		Said(TEXT("A giant who drinks at the tank and comes round again until he's beaten. Every sixth wave he is back, and tougher."),28);
+		Said(bXl ? TEXT("In extra large he has more health and more thirst.") : TEXT("A giant who drinks at the tank and comes round again until he's beaten. Every sixth wave he is back, and tougher."),28);
 		Rule_();
 		Small(TEXT("Every ring that bursts"));
 		P.Text(UTF8_TO_TCHAR(Who.Trick),{InX,Y},EFont::Sign,29,Mustard); Y += 46;
@@ -477,9 +477,9 @@ void FTideBoard::ShowEvents(SMenuScreens& M, FPainter& P, float X)
 	const FKeyName Key = FGameSettings::Get().Hint(EAct::Accept);
 	const FVector2f Go(M.W-590,M.H-134), Sized(560,104);
 	if (bOld) MenuKit::Tag(P,{Half,Box.Y-22},TEXT("This replaces the game you could continue"),EPlate::Red,FString(),false,22,EAlign::Center);
-	if (Shown == 0) M.Button(P,"StartDay",bDay ? EPlate::Cream : EPlate::Mustard,Go,Sized,bDay ? TEXT("Play it again") : TEXT("Defend the tank"),42,[this,&M] { StartDay(M); },&Key,false);
-	else if (!bOpen) M.Button(P,Starts[Shown],EPlate::Off,Go,Sized,TEXT("Win on one island first"),34,[&M,Id = Starts[Shown]] { M.Shake(Id); },nullptr,true);
-	else if (Shown == 1)
+	if (EventCard == 0) M.Button(P,"StartDay",bDay ? EPlate::Cream : EPlate::Mustard,Go,Sized,bDay ? TEXT("Play it again") : TEXT("Defend the tank"),42,[this,&M] { StartDay(M); },&Key,false);
+	else if (!bOpen) M.Button(P,Starts[EventCard],EPlate::Off,Go,Sized,TEXT("Win on one island first"),34,[&M,Id = Starts[EventCard]] { M.Shake(Id); },nullptr,true);
+	else if (EventCard == 1)
 	{
 		if (bXl) M.Button(P,"StartLarge",EPlate::Red,{Go.X,Go.Y-86},{560,72},TEXT("Extra large"),30,[this,&M,Week] { StartShow(M,Tide::GiantOn(Week,true)); },nullptr,true);
 		M.Button(P,"StartBoss",EPlate::Mustard,Go,Sized,TEXT("Stop the giant"),42,[this,&M,Week] { StartShow(M,Tide::GiantOn(Week)); },&Key,false);

@@ -374,7 +374,7 @@ void FTideBoard::ShowEnd(SMenuScreens& M, Sign::FPainter& P, float X)
 
 	// ---- and what to press. Not at once, or a key still held from the fight would choose.
 	if (Age < (bWon ? 1.2f : .8f)) return;
-	const auto Islands_ = [this,&M] { bSetup = true; if (Event.On()) { View = EView::Today; Shown = Event.Giant() ? 1 : 2; M.PageAt = M.Now; M.Spots.Focus(Shown == 1 ? "EventBoss" : "EventTrial"); return; } M.Spots.Focus("StartTide"); };
+	const auto Islands_ = [this,&M] { bSetup = true; if (Event.On()) { View = EView::Today; EventCard = Event.Giant() ? 1 : 2; M.PageAt = M.Now; M.Spots.Focus(EventCard == 1 ? "EventBoss" : "EventTrial"); return; } M.Spots.Focus("StartTide"); };
 	const auto Repeat = [this,&M] { if (Event.On()) StartShow(M,Event); else if (Day >= 0) StartDay(M); else Begin(Island,Level,Game.Play); };
 	const float GoY = Top+750, RowY = Top+876;
 	const FKeyName Key = FGameSettings::Get().Hint(EAct::Accept);
