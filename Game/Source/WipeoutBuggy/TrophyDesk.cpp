@@ -2,6 +2,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "Fingers.h"
 #include "GameSettings.h"
 #include "HAL/PlatformTime.h"
 #include "Kismet/GameplayStatics.h"
@@ -35,7 +36,7 @@ public:
 		const float Fits = FMath::Min(1.f, 640.f / FMath::Max(Words, 1.f)), Wide = Face + 78.f + Words * Fits;
 		// It hangs from the upper edge, where a round has its wave and a race its place only in the corners, and it's as small as the other signs, so the road stays free. In calm mode it fades and nothing moves.
 		const FVector2f At((W - Wide) * .5f, bCalm ? 64.f : 64.f - (1.f - K) * 220.f);
-		const FPainter Q = (bCalm ? P.Faded(K) : P).Group(At, { Wide, High }, .7f, bCalm ? 0.f : FMath::Sin(S.Age * 9.f) * 2.2f * FMath::Max(1.f - S.Age * 1.1f, 0.f), { .5f, -.6f });
+		const FPainter Q = (bCalm ? P.Faded(K) : P).Group(At, { Wide, High }, Fingers::Used() ? 1.f : .7f, bCalm ? 0.f : FMath::Sin(S.Age * 9.f) * 2.2f * FMath::Max(1.f - S.Age * 1.1f, 0.f), { .5f, -.6f });
 		if (!bCalm) for (const float X : { 46.f, Wide - 55.f }) Q.Rope(X, 2.f);
 		Q.Plate(EPlate::Mustard, { 0, 0 }, { Wide, High });
 		Q.Circle({ 22 + Face * .5f, High * .5f }, Face * .5f + 2.f, Teal, 5.f, Ink);

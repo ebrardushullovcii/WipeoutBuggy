@@ -74,7 +74,7 @@ Looked up on their own pages on 2 January 2027.
 
 ## Testing
 
-- `python3 harness/harness.py trophies` plays several computers with one cloud: in any order, offline, with broken and old letters, a full disk, a fresh start, a copied save folder and a newer version. It runs `StoreSteam.cpp` against a small stand-in for Steam too.
+- `python3 harness/harness.py trophies` plays several computers with one cloud: in any order, offline for days, two devices at the same time, a save from before all this, with broken and old letters, a full disk, a fresh start, a copied save folder and a newer version. It runs `StoreSteam.cpp` against a small stand-in for Steam too.
 - **In the game:** F1, page "Achievements", "Pretend there's a store". It can go offline as well. The page "Cloud saves" can pretend that another device has played.
 - **In the real game:** `-MenuTest=trophies` walks through the whole page, earns something on the title, loses a round and takes in news from the cloud.
 - **Not tested yet:** the real Steam and the real Game Center. Both need the accounts, see [stores/README.md](../stores/README.md). `StoreApple.cpp` has never been compiled with Apple's tools.

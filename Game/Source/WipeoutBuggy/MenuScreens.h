@@ -296,6 +296,10 @@ private:
 
 	// ---- achievements, leaderboards and the cloud
 	void Trophies(Sign::FPainter& P);
+	void PhoneTrophies(Sign::FPainter& P);
+	void TrophyCard(Sign::FPainter& P, const FTrophy& T, FVector2f At, FVector2f Size);
+	void BoardLine(Sign::FPainter& P, const FBoard& B, FVector2f At, FVector2f Size);
+	void BoardSign(Sign::FPainter& P, FVector2f At, FVector2f Size);
 	void Boards(Sign::FPainter& P, float X0, float Bottom);
 	void LeaveTrophies();
 	void TurnTrophies(int32 Way);
