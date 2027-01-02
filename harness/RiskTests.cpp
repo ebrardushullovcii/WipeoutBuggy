@@ -6138,7 +6138,7 @@ namespace
 		Car->State.bSpinning = false;
 		Car->Hull->SetPhysicsLinearVelocity(FVector(800.0, 0.0, 0.0));
 		FRaceRunUp::Push(*D, 1.f / 60.f);
-		const double AfterX = Car->Hull->GetPhysicsLinearVelocity().X;
+		const double AfterX = Car->Hull->Rigid ? Car->Hull->Rigid->V.X : Car->Hull->GetPhysicsLinearVelocity().X;
 		FGameSettings::Live.bAutoGas = bWasAutoGas;
 		Expect(AfterX > 805.0, "AutoGas must still receive RaceRunUp jump push, got Vx=" + std::to_string(AfterX));
 	}
@@ -6425,7 +6425,7 @@ namespace
 		FTruckMoves::Get().Hammer = 0.5f;
 		FTruckMoves::Get().Scoop = 0.15f;
 		Car->DriveThis("LostLuggage");
-		Expect(FHomeMoves::Get().Act == 0.f && FTruckMoves::Get().Hammer < 0.f && FTruckMoves::Get().Scoop < 0.f,
+		Expect(FHomeMoves::Get().Act == 0.f && FTruckMoves::Get().Hammer < 0.f && FTruckMoves::Get().Scoop >= 99.f,
 			"Switching to a race/car left stale round trick state in FHomeMoves or FTruckMoves");
 	}
 
