@@ -1,0 +1,25 @@
+Name,DisplayName,Stat,Value,Stat2,Value2,Price,Icon,What
+StolenTowel,Hotel towel,MaxHealth,0.14,None,0,60,keep-stolen-towel,14% more health. It was in the suitcase by accident
+TinyShampoos,Tiny shampoos,Regen,0.5,None,0,70,keep-tiny-shampoos,The car repairs itself a little all the time
+EmptyGlobe,Empty snow globe,Luck,0.2,None,0,50,keep-snow-globe-of-nothing,20% more luck. The snow is still at home
+FridgeMagnet,Fridge magnet,PickupRadius,4,XpGain,0.05,50,keep-fridge-magnet,Stars come from 4 m farther away and give 5% more XP
+LuckyPebble,Very normal pebble,CritChance,0.07,None,0,60,keep-lucky-pebble,7% more chance to hit much harder
+Sunburn,Sunburn,LowHealthDamage,0.35,Regen,0.2,60,keep-sunburn,Hits up to 35% harder the worse the car looks
+FoamFinger,Foam finger,Damage,0.12,None,0,70,keep-foam-finger,Weapons hit 12% harder. Number one
+Postcard,Unsent postcard,XpGain,0.14,None,0,60,keep-postcard,14% more XP. Wish you were here
+NeckPillow,Neck pillow,DamageTaken,-0.1,None,0,80,keep-neck-pillow,Hits hurt 10% less
+SelfieStick,Selfie stick,Area,0.14,None,0,60,keep-selfie-stick,Weapons cover 14% more ground
+OneFlipFlop,One flip flop,TopSpeed,0.07,Ram,-0.1,50,keep-flip-flop,7% faster and ramming hits 10% softer
+StrawHat,Straw hat,Duration,0.2,None,0,50,keep-straw-hat,Everything you put down lasts 20% longer
+KeyCard,Key card for room 404,Money,0.3,None,0,40,keep-key-card,30% more gas money for the garage at home
+HotSauce,Hot sauce,FireRate,0.11,None,0,70,keep-hot-sauce,Weapons fire 11% faster
+ShipsWheel,Ship's wheel,Stunts,0.4,None,0,60,keep-ships-wheel,Stunts hit 40% harder
+Maracas,Maracas,SpecialRate,0.35,None,0,50,keep-maracas,The driver's special charges a third faster
+BeachBucket,Beach bucket,ExtraCount,1,Damage,-0.06,110,keep-beach-bucket,One more of everything you throw and each hits 6% softer
+RubberRing,Rubber ring,Ram,0.35,None,0,60,keep-rubber-ring,Ramming hits 35% harder
+TouristMap,Tourist map,DamageAtTopSpeed,0.2,None,0,60,keep-tourist-map,Hits 20% harder at top speed
+TravelIron,Travel iron,CrushDamage,40,CarSize,0.06,60,keep-travel-iron,A slightly bigger car that flattens more
+SpicyNoodles,Midnight noodles,BossDamage,0.22,None,0,70,keep-spicy-noodles,Weapons hit bosses 22% harder
+GroupPhoto,Group photo,Crowd,0.15,XpGain,0.2,40,keep-group-photo,15% more people and 20% more XP
+BoardingPass,Boarding pass,AirDamage,0.4,BoostSeconds,0.6,50,keep-boarding-pass,Hits 40% harder in the air and boost lasts longer
+SandInAJar,Sand in a jar,BoostRefill,0.35,None,0,50,keep-sand-in-a-jar,Boost fills up a third faster. Nobody knows why

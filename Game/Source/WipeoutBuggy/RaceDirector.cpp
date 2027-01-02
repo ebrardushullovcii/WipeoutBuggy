@@ -1,4 +1,5 @@
 #include "RaceDirector.h"
+#include "Barefoot.h"
 #include "RaceClub.h"
 #include "GameSettings.h"
 #include "RaceCartWheel.h"
@@ -47,6 +48,7 @@
 #include "RaceRunUp.h"
 #include "RaceSound.h"
 #include "SafeFile.h"
+#include "Trophies.h"
 #include "ShaderPrep.h"
 #include "TunePanel.h"
 
@@ -306,7 +308,10 @@ void ARaceDirector::DressPlayer()
 	// A new or a finished car from the F1 menu wins over the garage.
 	const int32 Stage = bSetup && Setup.bFullCar ? 2 : Panel ? Panel->PickedCar() : 1;
 	const bool bGarage = Mine && Stage == 1;
-	RaceLevels = bGarage ? FCarStart::Levels(Mine->Levels(Which)) : FCarModel::Levels(Stage);
+	const TMap<FName, int32> Bought = bGarage && !(Barefoot::bOn && FRaceClub::Now.For == ERaceFor::Cup) ? Mine->Levels(Which) : TMap<FName, int32>();
+	FRaceClub::bShoes = false;
+	for (const TPair<FName, int32>& L : Bought) FRaceClub::bShoes |= L.Value > 0;
+	RaceLevels = bGarage ? FCarStart::Levels(Bought) : FCarModel::Levels(Stage);
 	ApplyRaceCar(Driver, bGarage ? Panel : nullptr);
 }
 
@@ -857,8 +862,10 @@ void ARaceDirector::EndRace()
 		if (bNewBest) BestTime = Me.Time;
 	}
 	const bool bWon = Place == 1 && !bMissed;
+	if (Mine) FTrophyWatch::RaceEnds(*this, bOtherNumbers);
 	const FPay Paid = Mine ? Mine->FinishRace(Track->TrackName, bWon, StyleHits,
 		bNewBest ? FRaceFeel::RecordNow(Track->TrackName) : NAME_None, BestTime) : FPay();
+	if (Mine) FTrophyWatch::RaceEnded(Track->TrackName, Me.Car ? Me.Car->Model().Name : NAME_None, bWon, Place == Racers.Num(), StyleHits, Me.Time, bNewBest);
 	if (Paid.bFirstWin) Line(TEXT("First win here"), Pay("RaceFirstWin"));
 	if (bWon) Line(TEXT("Winning and finishing"), Pay("RaceWin") + Pay("RaceFinish")); else Line(TEXT("Finishing at all"), Pay("RaceFinish"));
 	Line(FString::Printf(TEXT("Style hits: %d of %d"), FMath::Min(StyleHits, FMath::RoundToInt(Pay("RaceMostStyleHits"))), FMath::RoundToInt(Pay("RaceMostStyleHits"))), Score);

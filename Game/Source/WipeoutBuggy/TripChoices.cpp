@@ -7,11 +7,13 @@
 #include "Kismet/GameplayStatics.h"
 #include "LootField.h"
 #include "TripSettings.h"
+#include "TripTrims.h"
 
 int32 ARoadTrip::Need() const
 {
 	// Four picks in the first minute. Until level 29 each costs a fifth more than the last, while the crowd grows. From there on it slows, so a car is full around minute 15 of 20.
 	const float Cost = Rank <= 4 ? 18.f + (Rank - 1) * 24.f : 120.f * FMath::Pow(1.2f, float(FMath::Min(Rank, 29) - 5)) * FMath::Pow(1.055f, float(FMath::Max(Rank - 29, 0)));
+	if (TripSettings::XpRate <= 0.f) return MAX_int32 / 2; // no more levels, where dividing would have made every one of them free
 	return FMath::Max(1, FMath::RoundToInt(Cost / TripSettings::XpRate));
 }
 
@@ -83,7 +85,7 @@ bool ARoadTrip::Press(const FKey& Key)
 	if (!Chests || bStopping) return false;
 	if (Journey.IsBetween()) return true;
 	// The driver's special is on the key that throws things in a round.
-	if (!Pages.WantsMouse(*this) && TripSettings::bSpecials && FGameSettings::Get().Uses(EAct::Item1, Key)) { if (!Meta.Special.Press(*this, Meta) && Meta.Special.Left <= 0.f) Noise2D("TrickNo"); return true; }
+	if (!Pages.WantsMouse(*this) && TripSettings::bSpecials && FGameSettings::Get().Uses(EAct::Item1, Key)) { if (!Meta.Special.Press(*this, Meta) && Meta.Special.Left <= 0.f && !TripTrims::Honk(*this)) Noise2D("TrickNo"); return true; }
 	if (Key == EKeys::LeftMouseButton) { if (!Pages.WantsMouse(*this)) return false; Pages.Click(*this); return true; }
 	if (Pages.IsOpen()) return Pages.Press(*this, Key);
 	const bool bBack = Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right;

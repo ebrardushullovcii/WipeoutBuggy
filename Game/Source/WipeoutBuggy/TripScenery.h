@@ -18,9 +18,11 @@ struct FLandModel
 		/** Grass and flowers in little groups. They only bend. */
 		Tuft,
 		/** As tall as a skyscraper, one or two in every view: you always know where you are and how far you have come. */
-		Giant
+		Giant,
+		/** Flowers in thick beds along the roads, all kinds of a land mixed in one. PerTile of its first line is how many beds. */
+		Bed
 	};
-	enum class EWhere : uint8 { Any, Dry, Shore, Level, Lane, Field, Verge, Belt, Grass, Road };
+	enum class EWhere : uint8 { Any, Dry, Shore, Level, Lane, Field, Verge, Belt, Grass, Road, Plaza, Lawn };
 	FName Name, Prize;
 	FString DisplayName;
 	int32 Zone = 0;
@@ -37,6 +39,8 @@ struct FLandModel
 	float PerTile = 0.f;
 	/** From this share of its height on it is wide, and below it only a thin trunk. 0 for a fir, whose branches begin at the ground. */
 	float Crown = 0.f;
+	/** Kind Row in the table: small ones in a row along a road, like a fence. Metres from one to the next, and degrees from the way the road goes. PerTile is how many rows. */
+	float RowStep = 0.f, RowTurn = 0.f;
 };
 
 /** Several things that belong together, like a surf camp: lines of data/trip_places.csv with the same name. Places come in metres from its middle, X along the road where it stands at one. */
@@ -72,6 +76,8 @@ public:
 	const TArray<FLandPlace>& Places() const { return Sets; }
 	/** The place on a tile, if it has one: which, where its middle is and how it's turned. */
 	bool PlaceOn(FIntPoint K, float More, int32& Set, FVector2D& Middle, float& Yaw) const;
+	/** The same without looking whether a giant stands there. */
+	bool PickPlace(FIntPoint K, float More, int32& Set, FVector2D& Middle, float& Yaw) const;
 	/** So many tiles of a hundred have a place on them. */
 	static inline float PlaceShare = 55.f;
 	/** Everything on one tile but the sights. More is the player's wish for more or less of it. */
@@ -81,6 +87,8 @@ public:
 	/** The giant of a square of GiantStep metres. They stand where four patches meet, beside the roads. */
 	bool Giant(FIntPoint Cell, FLandThing& Out) const;
 	static constexpr double GiantStep = FEndlessLand::ZoneSize * 2.;
+	/** What stands around a sight and belongs to it, lines of data/trip_sights.csv with the same sight. Nullptr for none. */
+	const FLandPlace* Around(FIntPoint Patch) const;
 	/** How far away its reward starts, in cm. */
 	float YardOf(const FLandModel& M) const { return (FMath::Max(M.Solid, 10.f) + 17.f) * 100.f; }
 
@@ -88,7 +96,7 @@ private:
 	bool Suits(FLandModel::EWhere Where, const FVector2D& At, const FLandMix& Mix, float Height) const;
 	TSharedPtr<const FEndlessLand> Land;
 	TArray<FLandModel> All;
-	TArray<FLandPlace> Sets;
+	TArray<FLandPlace> Sets, SightSets;
 	/** The models of each zone, by kind. */
-	TArray<TArray<int32>> Of[6];
+	TArray<TArray<int32>> Of[7], RowsOf;
 };

@@ -15,7 +15,40 @@ enum class ELandPattern : uint8
 	/** Square fields with lanes between them, and crop circles. */
 	Fields,
 	/** Groomed snow. */
-	Pistes
+	Pistes,
+	/** An amusement park at night: plazas with straight paths between them, and roads that are roller coasters. See EndlessLandNew.cpp. */
+	Park,
+	/** A city: streets every 96 m both ways, and a level block between them. Every block is a terrace, so the streets go up and down. */
+	City,
+	/** A bed: big soft hills under a patchwork quilt, with the legs of whoever sleeps in it. */
+	Nap
+};
+
+/** How the ground lies around a sight. Its middle, 34 m to every side, is always level: that's where you hold your ground. */
+enum class EYardForm : uint8
+{
+	Flat,
+	/** On top of a round hill, or at the bottom of a wide crater. */
+	Hill, Crater,
+	/** A banked wall all round to ride, with two ways in. */
+	Ring,
+	/** Two long ramps to fly off, one on each side and each the other way. */
+	Jump,
+	/** Between two long walls of rock. */
+	Canyon,
+	/** In the middle of a round lake, with two ways over it. */
+	Island,
+	/** Beside a long dam with a way on top, and behind it a lake. */
+	Dam
+};
+
+/** A sight of a land and the ground it stands on, a line of data/trip_yards.csv. They take turns in this order. */
+struct FLandYard
+{
+	FName Sight;
+	EYardForm Form = EYardForm::Flat;
+	/** How high it is, in metres. */
+	float High = 0.f;
 };
 
 /** One kind of land on the endless trip, a line of data/trip_zones.csv. Lengths in metres. */
@@ -50,6 +83,11 @@ struct FLandZone
 	int32 Surface = 1;
 	/** See FMapForces. 1 changes nothing. */
 	float AirGravity = 1.f, Grip = 1.f, PoolGrip = 1.f;
+	TArray<FLandYard> Yards;
+	/** The earth of its roads: 0 is red, 1 is pale sand. */
+	float RoadPale = 0.f;
+	/** Shares of the tires' grip beside the roads and on them, and how much boost a second on a road gives. */
+	float OffRoad = 1.f, OnRoad = 1.f, RoadBoost = 0.f;
 	/** The lands that may lie here and there in this one, when it is the one a leg of the trip leads through. */
 	TArray<FName> Fits;
 };
@@ -66,6 +104,8 @@ struct FLandMix
 	/** The patch of land it belongs to, and how far its middle is, in metres. That's where its sight stands. */
 	FIntPoint Patch = FIntPoint(0, 0);
 	float ToMiddle = 0.f;
+	/** How far the next patch is, in metres. Nothing of a sight's ground reaches over that line. */
+	float ToEdge = 0.f;
 	float ShareOf(int32 Index) const
 	{
 		for (int32 i = 0; i < Num; ++i) if (Zone[i] == Index) return Share[i];
@@ -95,6 +135,8 @@ class FEndlessLand
 public:
 	/** At least one zone is needed. */
 	FEndlessLand(int32 InSeed, TArray<FLandZone> InZones, int32 InMain = 0);
+	/** No two lands have the same number. Their addresses do repeat, so whoever keeps something about a land compares this. */
+	uint32 Id() const { return Number; }
 	int32 MainLand() const { return Main; }
 	/** Where a car starts: on level ground, in the middle of the road if this land has any, looking along it. */
 	FTransform Start() const;
@@ -129,6 +171,8 @@ public:
 	FVector2f Belt(const FVector2D& At) const;
 	/** From 0 to 1: how much this is a runway. */
 	float Runway(const FVector2D& At, const FLandMix& Mix) const;
+	/** Which way the river flows here and how strongly, from 0 at its banks to 1 in the middle. */
+	FVector2f River(const FVector2D& At, const FLandMix& Mix) const;
 	/** Whether corn stands here. */
 	bool InField(const FVector2D& At) const { return FieldEdge(At) > 0.; }
 	/** How far inside the corn a place is, in metres. The lanes between the squares are left out if you ask for the inside only. */
@@ -136,18 +180,41 @@ public:
 	/** Metres to the middle of the nearest groomed run. */
 	float RedGround(double X, double Y) const;
 	double PisteAt(double X, double Y) const;
-	/** The same runs are dirt roads in the other lands that have room for one. So a road goes on from land to land. */
-	static bool HasRoad(const FLandZone& Z) { return Z.Pattern == ELandPattern::Plain || Z.Pattern == ELandPattern::Strata || Z.Pattern == ELandPattern::Pistes; }
+	/** The same runs are roads in the other lands: a red running track on the ship, a taxiway at the airport. So a road goes on from land to land. */
+	static bool HasRoad(const FLandZone& Z) { return Z.Pattern <= ELandPattern::Nap; }
+	/** How far beside the middle of its road the things along it stand, in metres. The roads of the newer lands are wider. */
+	static double Kerb(const FLandZone& Z) { return Z.Pattern == ELandPattern::Park ? 10.6 : Z.Pattern == ELandPattern::City ? 10.4 : 8.8; }
 	/** Metres to the middle of the nearest road, with a sign for its two sides. 90 where there is none. */
-	double RoadAt(const FVector2D& At) const { return HasRoad(ZoneAt(At)) ? PisteAt(At.X / 100., At.Y / 100.) : 90.; }
+	double RoadAt(const FVector2D& At) const { const FLandMix Mix = MixAt(At); return HasRoad(Zones[Mix.Main]) ? RoadLine(Mix, At.X / 100., At.Y / 100.) : 90.; }
+	/** The same with the round road about every sight and the way that leads there. */
+	double RoadLine(const FLandMix& Mix, double X, double Y) const;
 	/** Moves a place so that it lies this many metres beside the middle of the nearest road, and says which way the road goes there. False if none is near. */
 	bool ToRoad(FVector2D& At, double Beside, float& Yaw) const;
-	static constexpr float RoadWide = 9.f;
+	static constexpr float RoadWide = 13.f;
 	/** How far inside a swimming pool of the ship's deck a place is. Below 0 it's outside. This one is in metres. */
 	double DeckPool(double X, double Y) const;
+	/** How far the nearest plaza of the park is, and where its middle is. In metres. */
+	static double Plaza(double X, double Y, FVector2D& Middle);
+	/** Is this on a path or a plaza of the amusement park, or in the city anywhere but on a lawn? In metres. */
+	bool OnPath(double X, double Y) const;
+	/** The whole land is a city. Its blocks are the tiles of the land, so a block and what stands on it is always one piece. */
+	bool IsCity() const { return Zones[Main].Pattern == ELandPattern::City; }
+	static constexpr double Block = 96.;
+	/** What a block is: 0 paved, 1 a lawn, 2 a car park. */
+	int32 BlockKind(int32 X, int32 Y) const;
+	/** How far inside one of the city's speed bumps a place is, in metres, on the streets that run along Y or across. -10 where there is none. */
+	double SpeedBump(double X, double Y, bool bAcross) const;
+	/** The middle of the block around a place in metres, or the place itself in every other land. */
+	double Snap(double At) const { return IsCity() ? (FMath::FloorToDouble(At / Block) + .5) * Block : At; }
 	/** Where the middle of a patch is, in cm. The start's own patch has its sight beside the start instead. */
 	FVector2D Middle(FIntPoint Patch) const;
 	int32 ZoneOf(FIntPoint Patch) const { return KindOf(Patch.X, Patch.Y); }
+	/** Which of its land's yards a patch has, or -1 if the land has no list of them. */
+	int32 YardOf(FIntPoint Patch) const;
+	/** How far from its middle the ground belongs to its sight, in metres. */
+	float YardWide(FIntPoint Patch) const { const int32 Y = Patch == FIntPoint(0, 0) ? INDEX_NONE : YardOf(Patch); return Y == INDEX_NONE || Zones[ZoneOf(Patch)].Yards[Y].Form == EYardForm::Flat ? YardFull : 150.f; }
+	/** Which way its sight and the ground around it are turned, in degrees. */
+	float YardTurn(FIntPoint Patch) const { return Chance(Patch.X, Patch.Y, 2) * 360.f; }
 	/** From 0 up to 1, the same every time. For whoever puts things on the land. */
 	float Chance(int32 X, int32 Y, uint32 Salt) const { return Roll(X, Y, 90000u + Salt); }
 
@@ -160,6 +227,8 @@ public:
 	static constexpr double BeltStrip = 96., BeltWide = 18., RunwayStrip = 288., RunwayWide = 33.;
 	/** The ground around a sight is level this far from the middle of the patch, and the hills are whole from the second distance on. */
 	static constexpr float YardFlat = 34.f, YardFull = 84.f;
+	/** From the middle of a sight to the middle of the road around it. */
+	static constexpr double YardRoad = 29.;
 
 private:
 	uint32 Hash(int32 X, int32 Y, uint32 Salt) const;
@@ -173,8 +242,23 @@ private:
 	int32 KindOf(int32 CellX, int32 CellY) const;
 	/** One zone's own height in metres. */
 	float ZoneHeight(const FLandZone& Z, int32 Index, double X, double Y) const;
+	/** What the lands in EndlessLandNew.cpp add to their height, their lines and their paint. */
+	float NewHeight(const FLandZone& Z, int32 Index, double X, double Y, float H) const;
+	void NewLook(const FLandZone& Z, double X, double Y, FLandLook& L) const;
+	bool NewPaint(const FLandZone& Z, double X, double Y, FLinearColor& C) const;
+
+	/** What is worked out once for every patch: its middle in metres, how it is turned and the end of its way to the road. */
+	struct FYardAt { uint32 Land = 0; FIntPoint Patch = FIntPoint(MAX_int32, MAX_int32); FVector2D Middle, Along, Road; bool bRoad = false; EYardForm Form = EYardForm::Flat; float High = 0.f; };
+	const FYardAt& YardAt(FIntPoint Patch) const;
+	/** The ground of a sight laid over the land's own, in metres. */
+	float YardHeight(const FLandMix& Mix, double X, double Y, float H) const;
+	/** Metres across the rivers of a land. They all flow side by side. */
+	double AcrossRivers(int32 Index, double X, double Y) const;
+	float MixHeight(const FLandMix& Mix, double X, double Y) const;
 
 	int32 Seed = 1, Main = 0;
+	/** No two lands that were ever made have the same one. */
+	uint32 Number = 0;
 	TArray<FLandZone> Zones;
 	/** What lies between the main land's patches. */
 	TArray<int32> Guests;

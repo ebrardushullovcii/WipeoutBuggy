@@ -23,7 +23,10 @@
 #include "SoundBoard.h"
 #include "TripGround.h"
 #include "WeaponShow.h"
+#include "MapMusic.h"
+#include "ModeMusic.h"
 #include "TripSettings.h"
+#include "TripSound.h"
 #include "TripFilm.h"
 #include "TripSave.h"
 #include "TripTables.h"
@@ -32,6 +35,8 @@
 #include "TripDares.h"
 #include "TripLaps.h"
 #include "TripTest.h"
+#include "TripExtras.h"
+#include "TripTrims.h"
 #include "TripWalk.h"
 #include "TunePanel.h"
 
@@ -94,6 +99,7 @@ void ARoadTrip::BeginPlay()
 	}
 	if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport()) Viewport->bDisableWorldRendering = false;
 	AddTickPrerequisiteActor(Buggy);
+	FGameData::bTripArms = true; // before the arsenal reads its list
 	FGameData::Reload(); TripTables::Forget();
 	RoundSeed = TripSettings::Seed ? TripSettings::Seed : FTripBook::Get().Loan.Seed ? FTripBook::Get().Loan.Seed : FMath::Rand();
 	FParse::Value(FCommandLine::Get(), TEXT("TripSeed="), RoundSeed);
@@ -123,6 +129,7 @@ void ARoadTrip::BeginPlay()
 	Effects = GetWorld()->SpawnActor<AFxField>();
 	Sounds = NewObject<USoundBoard>(this);
 	Sounds->Setup(this);
+	TripSound::Setup(*this);
 	Surfers->Setup(this, &Roads);
 	Dress();
 	Weapons = GetWorld()->SpawnActor<AArsenal>();
@@ -161,6 +168,7 @@ void ARoadTrip::BeginPlay()
 	SavedTrip->TryGetNumberField(TEXT("Best"), Record);
 	Foes.Start(*this);
 	Shows.Start(*this);
+	Toys.Start(*this);
 	Meta.Start(*this);
 	Journey.Begin(*this);
 	if (Going) FTripSave::Put(*this, *Going);
@@ -185,6 +193,7 @@ void ARoadTrip::EndPlay(const EEndPlayReason::Type Reason)
 	Ground.Reset();
 	Meta.Leave();
 	FWeaponShow::CalmWithin = FWeaponShow::MostOfView = 0.f; // a race and Tower Defense never set them
+	FGameData::bTripArms = false;
 	Super::EndPlay(Reason);
 }
 
@@ -273,11 +282,12 @@ void ARoadTrip::Tick(float Dt)
 	Meta.Money.Draw(*this);
 	Meta.Sets.Draw(*this);
 	Meta.Special.Draw(*this);
+	TripExtras::Draw(*this, Safe);
 	{ const FTripTest::FTimed Timed(FTripTest::Shows); Shows.Draw(*this, Dt); }
 	Jobs.Draw(*this);
 	MomentDraw();
 	CarLightDraw(Safe);
-	{ const FTripTest::FTimed Timed(FTripTest::Rest); Effects->Draw(); Sounds->Follow(Safe); }
+	{ const FTripTest::FTimed Timed(FTripTest::Rest); Effects->Draw(); Sounds->bRests = false; Sounds->Follow(Safe); }
 	FaceBoss(Safe);
 	Beat.Hide(*Surfers);
 	if (IsOver() || bAtFinish) FinishNow();
@@ -286,10 +296,19 @@ void ARoadTrip::Tick(float Dt)
 /** While the world stands still. Weapons stop humming and the music steps back, as in a round, and at the end the driver has the last word. */
 void ARoadTrip::Quiet(float RealDt)
 {
-	if (Sounds) Sounds->Follow(RealDt);
+	if (Sounds) { Sounds->bRests = Pages.IsOpen(); Sounds->Follow(RealDt); }
 	if (LastWords <= 0.f || (LastWords -= RealDt) > 0.f || !FGameSettings::Live.bTalk) return;
 	if (UDriverVoice* Voice = GetWorld()->GetSubsystem<UDriverVoice>()) Voice->Now(!IsOver() && bAtFinish ? EDriverLine::Win : EDriverLine::Lose);
 }
+
+int32 ARoadTrip::Song() const
+{
+	if (!TripSettings::bLandMusic || FMapMusic::OnlyPiece > 0) return INDEX_NONE;
+	const FSurfer* Boss = BossId && Surfers ? Surfers->Find(BossId) : nullptr;
+	return FModeMusic::TripPiece(SoundPlace(), SongTurn(), Boss && Boss->Info->Name == "SurferKing");
+}
+
+FName ARoadTrip::CalmTune() const { return FModeMusic::Tune(FModeMusic::ETune::TripGarage); }
 
 FName ARoadTrip::SoundPlace() const
 {
@@ -312,6 +331,7 @@ void ARoadTrip::TravelStep(float Dt)
 	Jobs.Step(*this, Dt);
 	{ const FTripTest::FTimed Timed(FTripTest::People); Foes.Step(*this, Dt); }
 	{ const FTripTest::FTimed Timed(FTripTest::Shows); Shows.Step(*this, Dt); }
+	Toys.Step(*this, Dt);
 	Exits.Step(*this, Dt);
 	PlainForBoss();
 	{ const FWeaponShow::FScope Mine("Stunt", 1.f); Meta.Step(*this, Dt); }

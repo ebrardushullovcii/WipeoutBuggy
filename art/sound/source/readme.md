@@ -146,6 +146,24 @@ Each has two pieces of its own: `music_ship_…` and `music_ship_b_…`, and the
 
 The WAVs of these ten pieces aren't in Git, because they'd make it 0.7 GB bigger for good. They're in five zips, `new-map-music-ship.zip` and so on, which travel outside the repo: unpack them into `art/sound/music`, and Git ignores them there. Or make them again, which gives the same sound: `ship.py`, `corn.py`, `airport.py`, `ski.py` and `moon.py`, started in `source`, about three minutes when all five run at once. They need Python with numpy, scipy and numba. `sha256sum -c new-maps.sha256` in `music` compares the files. Another processor or other versions of the packages may round differently: then the sums differ, and `check.py music` says whether the sound is right. Without them the import still works, and each map plays what it borrowed before. To hear the layers together, run `source/demo_places.py` with the names of the maps.
 
+## Tower Defense and Road Trip
+
+Both modes have songs of their own, **all made with code and none with Flow Music**: no samples, no libraries, no existing melodies. `tide.py`, `trip.py` and `trip_lands.py` hold them, `modes_band.py` what they share. They keep to the maps' rules: 72.0 s, 160 beats a minute, five layers, the same loudness, the notes of E minor or G major.
+
+| Song | What it is | When |
+|---|---|---|
+| `music_tide_…` | The guard of the sandcastle: a toy march with a tuba and hammers | Tower Defense, every fourth wave from the first |
+| `music_tide_b_…` | The bucket brigade: ska with two trombones | Every fourth wave from the third |
+| `music_tide_king_…` | The king dances: a tango with castanets | Waves with the king |
+| `music_tide_build`, `_win`, `_lose` | Marimba and a hammer in no hurry, and two endings | Between waves, at the end |
+| `music_trip_coast_…` and eight more | Each land's own song, with one musician too many | The first song in a land |
+| `music_trip_…` | Windows down: road rock with a bottle neck guitar | In turn with the land's song |
+| `music_trip_b_…` | The night shift: disco on a surf board | The same |
+| `music_trip_last_…` | The last exit: half as fast, twice as heavy | The last boss |
+| `music_trip_garage`, `_win`, `_lose` | A lazy funk from the garage radio, and two endings | Garage, at the end |
+
+In between, the modes play the maps' pieces made with code, never the `_new_` ones. `ModeMusic.cpp` picks them, and F1 → Songs of the modes brings one to stay. The WAVs aren't in Git, like those of the five newer maps: run `tide.py`, `trip.py` and `trip_lands.py` in `source` (about four minutes with `WORKERS=4`), and `sha256sum -c mode-songs.sha256` in `music` compares them. Until they are imported, the map's older pieces play.
+
 ## New songs
 
 Since 26 December 2026 the music comes from Google's Flow Music where it wins. A new song and the map's own piece are heard blind, without knowing which is which, and the better one goes into the game. So far these have won:

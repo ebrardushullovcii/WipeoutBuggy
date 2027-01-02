@@ -124,6 +124,8 @@ public:
 	// ---- the shop. Its code is in TripShop.cpp
 	/** Gas money, picked up on the road. */
 	int32 Money() const { return FMath::FloorToInt(Purse); }
+	/** What a challenge pays when the car or driver it opens is there already. */
+	static constexpr float HadPays = 300.f;
 	/** What the last trip has earned, or the running one so far. */
 	int32 Earned() const { return FMath::FloorToInt(Running.FindRef("Money") + Won); }
 	/** Small upgrades, the tuning of the picked car, then the cars that aren't there yet. */

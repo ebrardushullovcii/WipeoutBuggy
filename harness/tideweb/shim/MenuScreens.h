@@ -18,6 +18,7 @@ public:
 		const TCHAR* NoPad = TEXT("B");
 	};
 	struct FNobody { bool IsValid() const { return false; } ARoundController* operator->() const { return nullptr; } ARoundController* Get() const { return nullptr; } } Owner;
+	UWorld* World() const { return nullptr; }
 	TSharedPtr<struct FTideBoard> Defense;
 	Sign::FSpots Spots;
 	FAsk Asked;

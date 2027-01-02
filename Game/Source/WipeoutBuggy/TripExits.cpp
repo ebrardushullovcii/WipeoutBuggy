@@ -9,6 +9,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "RoadTrip.h"
 #include "TripGround.h"
+#include "TripSecrets.h"
 #include "TripTables.h"
 
 namespace
@@ -103,7 +104,7 @@ void FTripExits::Open(ARoadTrip& Trip, int32 LandLeft, int32 LandRight, const FS
 	}
 	bOpen = true;
 	Place(Trip);
-	Trip.Noise2D("RoundStart");
+	Trip.Noise2D("TripExits");
 }
 
 void FTripExits::Place(ARoadTrip& Trip)
@@ -120,6 +121,10 @@ void FTripExits::Place(ARoadTrip& Trip)
 		// As if four sights stood around it.
 		for (int32 k = 0; k < 4; ++k) { FLandThing T = Giant; T.At += FVector(FMath::Cos(k * UE_PI / 2.), FMath::Sin(k * UE_PI / 2.), 0.) * 5000.; Sights.Emplace(FIntPoint(0, 0), T); }
 	}
+	// The gates and the way to them clear the ground. What belongs to this land's secret has to stay.
+	TArray<FVector2D> Secret;
+	if (const FTripSecretSpot Spot = TripSecrets::Current(); Spot.bActive && !Spot.bSolved) for (const FVector& P : Spot.Points) Secret.Add(FVector2D(P));
+	const auto Spoils = [&Secret](const FVector2D& P, double Near) { return Secret.ContainsByPredicate([&](const FVector2D& Q) { return FVector2D::Distance(P, Q) < Near; }); };
 	// The best of some places around the way ahead: level, dry, and away from the big sights.
 	FVector2f Best[2], Nose = Ahead;
 	float Lowest = MAX_flt;
@@ -143,6 +148,7 @@ void FTripExits::Place(ARoadTrip& Trip)
 			}
 			Bad += (High - Low) * .06f;
 			for (const auto& S : Sights) if (const double D = FVector2D::Distance(FVector2D(S.Value.At), FVector2D(At[s])); D < 5500.) Bad += float(5500. - D) * .02f;
+			for (int32 k = 0; k <= 4; ++k) if (Spoils(FVector2D(At[s]) - FVector2D(Way) * (k * 1800.), 4200.)) Bad += 60.f;
 		}
 		if (Bad < Lowest) { Lowest = Bad; Best[0] = At[0]; Best[1] = At[1]; Nose = Way; }
 	}
@@ -160,7 +166,7 @@ void FTripExits::Place(ARoadTrip& Trip)
 		Rooms.Add(FVector(Best[s].X, Best[s].Y, Room * 100.));
 		// And nothing hides them from where the car comes.
 		const FVector2f In = To.GetSafeNormal();
-		for (int32 i = 1; i <= 4; ++i) Rooms.Add(FVector(Best[s].X - In.X * i * 1800.f, Best[s].Y - In.Y * i * 1800.f, 1500.));
+		for (int32 i = 1; i <= 4; ++i) if (const FVector2D P(Best[s] - In * (i * 1800.f)); !Spoils(P, 3600.)) Rooms.Add(FVector(Best[s].X - In.X * i * 1800.f, Best[s].Y - In.Y * i * 1800.f, 1500.));
 		for (int32 i = 0; i < 2; ++i)
 		{
 			const FVector2f P = Best[s] + Across * (i ? 1.1f : -1.1f);
@@ -206,7 +212,7 @@ void FTripExits::Step(ARoadTrip& Trip, float Dt)
 		if (Chosen < 0 && Age > .2f && G.Was != -1. && (Along > 0.) != (G.Was > 0.) && FMath::Abs(Along - G.Was) < 1500. && FMath::Abs(Across) < G.Half)
 		{
 			Chosen = s;
-			Trip.Noise2D("Arrive");
+			Trip.Noise2D("TripExitTaken");
 			for (int32 i = 0; i < 3; ++i) Trip.Fx()->Ring(G.At + FVector(0., 0., 150. + 300. * i), G.Half * (1.f + .3f * i), ColorOf(s), .7f + .15f * i);
 		}
 		G.Was = Along;

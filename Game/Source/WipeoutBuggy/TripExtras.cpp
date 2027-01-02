@@ -6,12 +6,13 @@
 
 const TArray<FTripExtra*>& TripExtras::All()
 {
-	static const TArray<FTripExtra*> Those = { &TheTripLadders(), &TheTripDares(), &TheTripDaily(), &TheTripDetours(), &TheTripLaps(), &TheTripSecrets(), &TheTripDeals(), &TheTripCurios(), &TheTripCurios2() };
+	static const TArray<FTripExtra*> Those = { &TheTripLadders(), &TheTripDares(), &TheTripDaily(), &TheTripDetours(), &TheTripVacation(), &TheTripLaps(), &TheTripSecrets(), &TheTripDeals(), &TheTripCurios(), &TheTripCurios2(), &TheTripScrapbook(), &TheTripRecipes(), &TheTripOwnRoute(), &TheTripTrims(), &TheTripBossPhotos() };
 	return Those;
 }
 
 void TripExtras::Start(ARoadTrip& Trip) { for (FTripExtra* X : All()) X->Start(Trip); }
 void TripExtras::Step(ARoadTrip& Trip, float Dt) { for (FTripExtra* X : All()) X->Step(Trip, Dt); }
+void TripExtras::Draw(ARoadTrip& Trip, float Dt) { for (FTripExtra* X : All()) X->Draw(Trip, Dt); }
 void TripExtras::BossDown(ARoadTrip& Trip, FName Who) { for (FTripExtra* X : All()) X->BossDown(Trip, Who); }
 void TripExtras::End(ARoadTrip& Trip) { for (FTripExtra* X : All()) X->End(Trip); }
 void TripExtras::Leave() { for (FTripExtra* X : All()) X->Leave(); }

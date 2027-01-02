@@ -1,5 +1,6 @@
 // The page in front of Tower Defense: the real island behind everything, its cards along the bottom, and what waits there on the right. It is laid out like the main game's map page.
 #include "TideBoard.h"
+#include "Barefoot.h"
 #include "TideArt.h"
 #include "GameSettings.h"
 #include "TideCareer.h"
@@ -143,6 +144,8 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 		}
 	}
 
+	if (!bNew) Barefoot::Button(M,R,{W-330,30},{300,66},"TowerDefense",FName(*FString(UTF8_TO_TCHAR(Tide::Islands[Island].Name)).Replace(TEXT(" "),TEXT(""))));
+
 	// ---- go
 	const FString Old = Waiting();
 	const FKeyName Key = FGameSettings::Get().Hint(EAct::Accept);
@@ -206,7 +209,7 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 	struct FPlace { const TCHAR* Id; FString Title, Under, Art; EView To; FName First; bool bCalls; };
 	const FPlace Places[] =
 	{
-		{ TEXT("Today"), TEXT("Game of the day"), bDone ? FString(TEXT("Won! Another one tomorrow")) : InRow() ? FString::Printf(TEXT("%d in a row so far"),InRow()) : FString(TEXT("The same for everybody")), FString(), EView::Today, "StartDay", !bDone },
+		{ TEXT("Today"), TEXT("Game of the day"), bDone ? FString(TEXT("Won! Another one tomorrow")) : DaysWon ? FString::Printf(TEXT("%d won so far"),DaysWon) : FString(TEXT("The same for everybody")), FString(), EView::Today, "StartDay", !bDone },
 		{ TEXT("Workshop"), TEXT("Workshop"), FString::Printf(TEXT("%d shells to spend"),ShellsLeft()), FString(), EView::Workshop, "Bench0", bCan },
 		{ TEXT("Souvenirs"), TEXT("Souvenirs"), FString::Printf(TEXT("%d of %d found"),FMath::CountBits64(uint64(Tide::Earned(AllStars()))),Tide::Souvenirs), UTF8_TO_TCHAR(Tide::Shelf[0].Art), EView::Souvenirs, "Back", false },
 		{ TEXT("Book"), TEXT("The book"), TEXT("Surfers, towers, legends"), TEXT("enemy-surfer"), EView::Book, "Page0", false },

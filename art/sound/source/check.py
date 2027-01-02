@@ -93,7 +93,7 @@ def seam(x):
     hop = secs(.05)
     ch = np.abs(lv[hop:] - lv[:-hop])
     mid = len(y) // 2 - hop // 2
-    return abs(m[0] - m[-1]) / (np.percentile(step, 99) + 1e-9), ch[mid - hop // 2:mid + hop // 2].max(), np.percentile(ch, 99)
+    return abs(m[0] - m[-1]) / (max(np.percentile(step, 99), step[:12].max(), step[-12:].max()) + 1e-9), ch[mid - hop // 2:mid + hop // 2].max(), np.percentile(ch, 99)
 
 
 def alike(xs):
@@ -215,7 +215,7 @@ def in_tune(x, events, beat):
 
 def check_track(name):
     x = load(f"music/music_{name}.wav")
-    loop = name not in ("win", "lose", "ride")
+    loop = not name.endswith(("win", "lose", "ride"))
     bad = []
     pk, lu = true_peak(x), integrated(x)
     corr = np.corrcoef(x[:, 0], x[:, 1])[0, 1]
@@ -255,12 +255,13 @@ def _second_tune(w):
     return out
 
 
-PLACES = [w + b for w in ("ship", "corn", "airport", "ski", "moon") for b in ("", "_b")]
+MODES = ["tide", "tide_b", "tide_king", "trip", "trip_b", "trip_last"] + ["trip_" + w for w in ("coast", "redwater", "dam", "ship", "corn", "airport", "ski", "moon", "park", "city", "nap")]
+PLACES = [w + b for w in ("ship", "corn", "airport", "ski", "moon") for b in ("", "_b")] + MODES
 
 
 def _place_tune(w):
     import importlib
-    return importlib.import_module(w.removesuffix("_b")).SET[w][0]().lead()
+    return importlib.import_module(("trip_lands" if w in MODES[6:] else w.split("_")[0]) if w in MODES else w.removesuffix("_b")).SET[w][0]().lead()
 
 
 def music_report(names):

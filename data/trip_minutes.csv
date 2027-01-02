@@ -18,6 +18,10 @@ FamilyDay,Family outing,Any,11,19,SmallSurfer 9|MelonDad .5|WorriedMum .5|Surfer
 HeavyTraffic,Heavy traffic,Any,12,19,Surfer 6|SurferNoodles 3|TireRoller .5|CrowdCarrier .2|TowerBreaker .4,.9,1,Rollers 5|Bulls 18|Elite 30|Rollers 40
 GooseStorm,Geese and kites,Any,13,19,CarHunter 2|KiteSurfer .7|Surfer 6|SmallSurfer 4,1,1.1,Stampede 5|Kites 17|Stampede 30|Comber 40|Stampede 48
 Everybody,Everybody at once,Any,16,19,Surfer 5|SurferNoodles 4|CarHunter 2|SurferKitchen .5|MelonDad .3|TireRoller .3|KiteSurfer .3|TowerBreaker .3,1.1,1.2,Stampede 5|Link 14|Elite 22|Rollers 30|Ring 38|Kites 47
+SandContest,Sandcastle contest,Any,3,19,Surfer 7|SmallSurfer 3|Builder .4|SurferNoodles 1,1,1,Castles 5|Elite 18|Castles 27|Link 38|Castles 46
+BalloonDay,Balloon day,Any,4,19,Surfer 8|SmallSurfer 3|BalloonSeller .4|SurferNoodles 1,1,1,Balloons 5|Elite 19|Balloons 29|Thief 40|Balloons 47
+Bedtime,Bedtime,Any,5,19,SmallSurfer 7|Surfer 5|Lullaby .3|WorriedMum .3,1.1,1.1,Lullaby 5|Ring 18|Lullaby 28|Elite 37|Lullaby 46
+TwinMeeting,Twins' reunion,Any,4,19,Surfer 7|Twins 1.5|SurferNoodles 2,.9,1,Twins 5|Link 17|Twins 27|Elite 37|Twins 46
 LowTide,Low tide,Coast,0,19,Surfer 7|SmallSurfer 4|CarHunter 1,1,1,BigWaves 8|Thief 22|Elite 32|Stampede 44
 SurfSchool,Surf school,Coast,1,19,SmallSurfer 10|WorriedMum .3|Surfer 4,1.4,1.5,Flood 5|BigWaves 18|Elite 32|BigWaves 42
 BeachGames,Beach games,Coast,3,19,Surfer 7|RubberSurfer 2|MelonDad .5|KiteSurfer .5,1,1,Dads 5|BigWaves 15|Link 27|Elite 36|BigWaves 44
@@ -42,3 +46,12 @@ ApresSki,After-ski party,Ski,4,19,Surfer 7|SurferKitchen .3|SurferNoodles 2|Melo
 SmallSteps,One small step,Moon,0,19,SmallSurfer 7|Surfer 5,1.2,1.2,Meteors 8|Row 20|Elite 31|Meteors 42
 CheeseThieves,Cheese thieves,Moon,2,19,Surfer 7|Beachcomber .5|Sneak 1,1,1,Thief 5|Meteors 14|Comber 26|Thief 36|Meteors 44
 LostInSpace,Lost in space,Moon,4,19,Surfer 7|KiteSurfer 1|RubberSurfer 2,1,1,Kites 5|Meteors 16|Ring 28|Elite 37|Meteors 46
+DoorsOpen,Doors open,Park,0,19,Surfer 7|SmallSurfer 5|BalloonSeller .3,1.1,1.1,Packs 7|Ring 20|Elite 32|Stampede 43
+HalfPrice,Half-price night,Park,2,19,Surfer 7|MelonDad .3|WorriedMum .2|SurferNoodles 2,1.3,1.3,Flood 6|Dads 17|Link 28|Elite 37|Flood 46
+LastRide,The last ride,Park,4,19,Surfer 7|TireRoller .5|Hitchhiker .3|CarHunter 1,1,1,Hitchers 5|Rollers 15|Ring 26|Elite 36|Rollers 45
+MorningRush,Morning rush,City,0,19,Surfer 7|SmallSurfer 4|CarHunter .6,1.1,1.1,Flood 7|Packs 20|Elite 32|Flood 43
+LunchBreak,Lunch break,City,2,19,Surfer 6|MelonDad .4|SurferKitchen .3|SurferNoodles 2,1,1,Dads 6|Link 17|Boxes 28|Elite 37|Flood 46
+GoingHome,Everybody goes home,City,4,19,Surfer 7|TireRoller .6|Hitchhiker .3|SmallSurfer 4,1.3,1.3,Hitchers 5|Rollers 15|Packs 26|Elite 36|Rollers 45
+PillowFight,Pillow fight,Nap,0,19,Surfer 7|SmallSurfer 5|Lullaby .2,1.1,1.1,Ring 7|Flood 20|Elite 32|Packs 43
+CountingSheep,Counting sheep,Nap,2,19,Surfer 6|RubberSurfer 2|KiteSurfer .5,1,1,Row 6|Kites 17|Row 28|Elite 37|Flood 46
+FiveMoreMinutes,Five more minutes,Nap,4,19,Surfer 7|Sneak 1|WorriedMum .3|SmallSurfer 4,1.3,1.3,Packs 5|Boxes 15|Ring 26|Elite 36|Thief 45

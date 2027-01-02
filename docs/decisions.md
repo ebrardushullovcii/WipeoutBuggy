@@ -6,9 +6,15 @@ What's decided about the game, and what's still open. Read this before you chang
 
 **When something new is decided,** add it here with its date, and replace the old line instead of keeping both. Keep the owner's decisions apart from the ones agents made.
 
-*Last updated: 2 January 2027, with races out of the main game. Before that, 31 December 2026, with the rule that what is in the game starts on and removing dead F1 switches. Before that, 30 December 2026, with other game modes, Road Trip, later maps getting harder, sliding round towers and faster, longer races. Before that, 29 December 2026, with breaking waves, smaller weapon effects and edge arrows. Before that, 28 December 2026, with the next wave, path symbols, side-by-side upgrades, tower positions, sales and two goals. Before that, 27 December 2026, with how hard the game is, the island build view, the tutorial, and fixed prices and goals for towers. Before that: 26 December, 13:42 UTC, with what the five newer maps get, and about 04:30 UTC, with the two trucks and F1 in the friends' copy, 25 December, about 17:00 UTC, with what we're working toward, and 01:11 UTC, with five small rules from the bug hunt, and 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
+*Last updated: 2 January 2027, with races out of the main game, achievements and cloud saves. Before that, 31 December 2026, with the rule that what is in the game starts on and removing dead F1 switches. Before that, 30 December 2026, with other game modes, Road Trip, later maps getting harder, sliding round towers and faster, longer races. Before that, 29 December 2026, with breaking waves, smaller weapon effects and edge arrows. Before that, 28 December 2026, with the next wave, path symbols, side-by-side upgrades, tower positions, sales and two goals. Before that, 27 December 2026, with how hard the game is, the island build view, the tutorial, and fixed prices and goals for towers. Before that: 26 December, 13:42 UTC, with what the five newer maps get, and about 04:30 UTC, with the two trucks and F1 in the friends' copy, 25 December, about 17:00 UTC, with what we're working toward, and 01:11 UTC, with five small rules from the bug hunt, and 24 December, 19:30, with more kinds of towers per map, and 03:55, after the owner played the version from 02:52. What he said about it comes first and beats everything older. Lines marked **new** are from 23 December.*
 
 ## Decided by the owner
+
+### The passport, and everything around it · 2 January 2027
+
+- **"Build all of it":** one passport that all four modes fill, with 48 gifts to see and hear; cars, drivers and Gnorman that come along between modes; Barefoot; a page for today with a Round of the week; better pay for races; and 94 achievements. [four-modes.md](four-modes.md) has all of it.
+- **Money and strength stay inside each mode.** Nothing from the passport makes anybody stronger.
+- **Days are added up and never counted in a row,** in Tower Defense too.
 
 ### Four modes and their names · 2 January 2027
 
@@ -403,6 +409,17 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 
 - **The Race club's content and numbers** (2 January 2027): five cups, seven duels, the race of the day, seven sets of rules for your own race, three classes, medals, stamps and ranks. Opening a map pays 250 points (`NewMap`), which is what the race on the way there used to bring. Courses open with their map. The gate on a map still offers the course behind it. See [race-club.md](race-club.md).
 
+### Achievements and cloud saves · 2 January 2027
+
+The owner wants both for Steam and the App Store. How they work is the agents' choice, see [store-features.md](store-features.md).
+
+- **94 achievements in all modes,** worth 960 points. 6 places and 40 points stay free, because Apple allows 100 and 1,000. [four-modes.md](four-modes.md) says how they are spread. Eight or so can be had in the first hour and a few take months.
+- **Rounds with changed rules in F1 don't count,** and neither does what F1 gives away.
+- **What somebody did before counts right away.**
+- **The title has a teal "Achievements" button beside Credits,** and a small sign comes up when one is earned. On the iPhone only the game's own sign shows. Steam adds its own in the corner, and a game can't switch that off.
+- **Saves of several computers are added together,** never picked. Settings stay on each computer.
+- **Starting fresh** counts for every computer, but another one with an old save asks first.
+
 ### Edge arrows · 29 December 2026
 
 - An arrow helps you turn the camera. Once any part of the target's body is in the frame, the arrow goes away, even at long range or behind a hill. Turning away would make it harder to find. A chest keeps its tag where there's room. A distant boss without a carrier badge gets a small face above his head. See [the driving signs](calm-screen.md#edge-arrows).
@@ -477,6 +494,7 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 - **Animals on the maps:** only a few at a time, always near the car. They startle and get away but never get hurt, slow anybody down or give XP. All in [animals.md](animals.md).
 - **The dam's finale:** every number and second of it, five garage points for each ring and passenger, that the rounds with fewer waves drain the lake at the same share of the round, that cars surf from 9 m/s on, and that the ending always wins on the king's last hit. All of it is in [finale-code.md](finale-code.md) and can be tried in F1.
 - **Nonstop waves** (updated 27 December 2026, agent choice). The automatic countdown leaves at least three seconds when you finish building. Enter still starts a ready wave immediately. The existing settings give 20 seconds before the first wave and three between waves. Up to 30% can carry over once all groups have arrived and the boss is gone. See [nonstop-waves.md](nonstop-waves.md) and F1 → Round.
+- **Three Road Trip lands that no map has** (2 January 2027, agent choices; the owner asked for new maps and left the themes open): Lunatic Park, Rush Hour and The Big Nap, because they're the farthest from the eight we had, in color, shape and jokes. Ours too: their bosses Rigged Rita, Red Light Fred and Lefty with one move each that nobody else has, what each land does for the car, their two events each and all numbers. They only exist on a Road Trip, so rounds and races stay as they are. F1 → Road Trip land tries all of it.
 - **Little Dustins** (28 December): the owner wants an XP magnet far more often, spread over the map. Ours: about twelve in a round from wave 2 on, 110 m of reach, 90 seconds, two at once from wave 14 on, and nothing faded comes back. The big one stays as he is. See [surprises-code.md](surprises-code.md#the-little-ones).
 - **Dustin, the vacuum cleaner that brings in all the XP:** who he is, that he comes from wave 3 on and two or three times a round, waits 60 seconds beside a road, and also brings back a tenth of the XP that had already faded. All of it is in [surprises-code.md](surprises-code.md#dustin) and can be changed in F1.
 - **The storm tide and Redwater's flood:** when they come and go to the second, that surfers wade up to 0.9 m and swim in deeper water, that new surfers wait until the water is up, that chests and XP float, and that both come back every fifth wave in endless. All of it is in [moving-water.md](moving-water.md) and can be tried in F1.
@@ -519,6 +537,9 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 ## Still open
 
 Don't treat a suggestion in another doc as the answer to any of these.
+
+**Progress across the modes**
+- **How upgrades work between the four modes** (2 January 2027): agents suggest that money and strength stay in each mode, and that one passport with gifts to see and hear spans all of them. [four-modes.md](four-modes.md) has the design and what waits for the owner.
 
 **Enemies away from the roads**
 - The numbers, of which an agent picked the first for now: how many stay on the road (see above), new ranges for towers and weapons, how far the decoy reaches, how close a tower breaker has to come, and how slow and how many the car hunters are.

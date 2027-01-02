@@ -1,0 +1,16 @@
+Reference Name,Leaderboard ID,Type,Score Format Type,Score Submission Type,Sort Order,Display Name,Suffix
+Race_SaltRush,Race_SaltRush,Classic,Elapsed Time - To the Hundredth of a Second,Best Score,Low to High,Race: Salt Rush,
+Race_PipeDream,Race_PipeDream,Classic,Elapsed Time - To the Hundredth of a Second,Best Score,Low to High,Race: Pipe Dream,
+Race_DownTheDrain,Race_DownTheDrain,Classic,Elapsed Time - To the Hundredth of a Second,Best Score,Low to High,Race: Down the Drain,
+Race_AbandonShip,Race_AbandonShip,Classic,Elapsed Time - To the Hundredth of a Second,Best Score,Low to High,Race: Abandon Ship,
+Race_ShortCut,Race_ShortCut,Classic,Elapsed Time - To the Hundredth of a Second,Best Score,Low to High,Race: Short Cut,
+Race_FinalBoardingCall,Race_FinalBoardingCall,Classic,Elapsed Time - To the Hundredth of a Second,Best Score,Low to High,Race: Final Boarding Call,
+Race_BlackRun,Race_BlackRun,Classic,Elapsed Time - To the Hundredth of a Second,Best Score,Low to High,Race: Black Run,
+Endless_Coast,Endless_Coast,Classic,Integer,Best Score,High to Low,Endless: Sunbreak Cay,waves
+Endless_Redwater,Endless_Redwater,Classic,Integer,Best Score,High to Low,Endless: Redwater,waves
+Endless_Dam,Endless_Dam,Classic,Integer,Best Score,High to Low,Endless: The giant dam,waves
+Endless_Ship,Endless_Ship,Classic,Integer,Best Score,High to Low,Endless: Unsinkable 7,waves
+Endless_Corn,Endless_Corn,Classic,Integer,Best Score,High to Low,Endless: Crop Circle County,waves
+Endless_Airport,Endless_Airport,Classic,Integer,Best Score,High to Low,Endless: Lost Luggage International,waves
+Endless_Ski,Endless_Ski,Classic,Integer,Best Score,High to Low,Endless: Off-Piste,waves
+Endless_Moon,Endless_Moon,Classic,Integer,Best Score,High to Low,Endless: Moon Beach,waves

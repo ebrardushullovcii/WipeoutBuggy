@@ -1,5 +1,6 @@
 // The music and the background of every map. All files come from art/sound. The import only takes sounds whose full name stands in the code in quotes, so every name is written out here.
 #include "MapMusic.h"
+#include "ModeMusic.h"
 #include "Misc/PackageName.h"
 #include "TunePanel.h"
 
@@ -43,6 +44,7 @@ namespace
 	const FPlace Places[] = {
 		{ "Coast", 0, 1, "beach_loop" }, { "Redwater", 2, 3, "redwater_loop" }, { "Dam", 4, 5, "dam_loop" },
 		{ "Ship", 6, 7, "beach_loop" }, { "Corn", 8, 9, "place_corn_loop" }, { "Airport", 10, 11, "place_airport_loop" }, { "Ski", 12, 13, "place_ski_loop" }, { "Moon", 14, 15, "place_moon_loop" },
+		{ "Park", 12, 13, "place_park_loop" }, { "City", 10, 11, "place_city_loop" }, { "Nap", 14, 15, "place_nap_loop" }, // only on a Road Trip
 		{ "SaltRush", 0, 1, "beach_loop" }, { "PipeDream", 2, 3, "redwater_loop" }, { "DownTheDrain", 4, 5, "dam_loop" }, { "AbandonShip", 1, 0, "beach_loop" },
 		{ "ShortCut", 3, 2, "place_corn_loop" }, { "FinalBoardingCall", 0, 1, "place_airport_loop" }, { "BlackRun", 5, 4, "place_ski_loop" } };
 	/** Fallback pieces if a newer map's own music isn't imported yet. */
@@ -78,12 +80,13 @@ int32 FMapMusic::PieceFor(FName Map, int32 Wave, bool bLast)
 
 int32 FMapMusic::Instead(FName Map, int32 Piece)
 {
+	if (FModeMusic::IsPiece(Piece)) return FModeMusic::Instead(Piece);
 	for (const FSong& S : Songs) if (S.New == Piece) return S.Old;
 	for (const FPlace& B : Before) if (B.Map == Map) for (const FPlace& P : Places) if (P.Map == Map) return Piece == P.First ? B.First : Piece == P.Second ? B.Second : 0;
 	return 0;
 }
 
-FName FMapMusic::Layer(int32 Piece, int32 Which) { return Music[FMath::Clamp(Piece, 0, Pieces - 1)][FMath::Clamp(Which, 0, Layers - 1)]; }
+FName FMapMusic::Layer(int32 Piece, int32 Which) { return FModeMusic::IsPiece(Piece) ? FModeMusic::Layer(Piece, Which) : Music[FMath::Clamp(Piece, 0, Pieces - 1)][FMath::Clamp(Which, 0, Layers - 1)]; }
 
 const TArray<FName>& FMapMusic::Titles()
 {
@@ -105,12 +108,13 @@ FName FMapMusic::Surroundings(FName Map) { return OnlySurroundings > 0 && AllSur
 
 const TArray<FName>& FMapMusic::AllSurroundings()
 {
-	static const TArray<FName> All = { "beach_loop", "redwater_loop", "dam_loop", "place_corn_loop", "place_airport_loop", "place_ski_loop", "place_moon_loop" };
+	static const TArray<FName> All = { "beach_loop", "redwater_loop", "dam_loop", "place_corn_loop", "place_airport_loop", "place_ski_loop", "place_moon_loop", "place_park_loop", "place_city_loop", "place_nap_loop" };
 	return All;
 }
 
 bool FMapMusic::IsFor(FName Sound, FName Map)
 {
+	if (FModeMusic::Has(Sound)) return false; // the modes bring theirs when they want to hear them
 	// Called for every row of the sound catalogue, most of which have no map restriction.
 	static const TMap<FName, int32> ByLayer = []
 	{

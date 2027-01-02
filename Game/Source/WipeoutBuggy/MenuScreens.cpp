@@ -1,5 +1,8 @@
 #include "MenuScreens.h"
 #include "MenuRaceClub.h"
+#include "Passport.h"
+#include "PassportGifts.h"
+#include "RoundOfWeek.h"
 #include "PhoneApp.h"
 #include "PhoneHeat.h"
 #include "PhoneQuickStart.h"
@@ -128,6 +131,7 @@ void SMenuScreens::PayResult()
 	LastStar = 0;
 	Last = UProfile::Read(*Round, Round->MapName());
 	Pay = Round->FromMoment() ? NoPay() : Round->IsEndless() ? Me().FinishEndless(Round->MapName(), Round->DifficultyName(), Round->ExtraCleared()) : Me().FinishRound(Last, Round);
+	if (!Round->FromMoment()) RoundOfWeek::Ended(*Round, Last);
 }
 
 void SMenuScreens::Watch(float RealDt)
@@ -152,6 +156,8 @@ void SMenuScreens::Watch(float RealDt)
 	}
 	Me().TryAgain(RealDt);
 	Goals.Watch(*Round, Me(), World->IsPaused() || Round->bSettling ? 0.f : RealDt * World->GetWorldSettings()->GetEffectiveTimeDilation());
+	TrophyEyes.Watch(*Round, World->IsPaused() || Round->bSettling ? 0.f : RealDt * World->GetWorldSettings()->GetEffectiveTimeDilation(), CoversWorld());
+	WatchCloud();
 	if (Round->IsOver())
 	{
 		if (!bPaidOut) PayResult();
@@ -207,7 +213,7 @@ void SMenuScreens::Open(EMenu To)
 	if ((To == EMenu::Result || To == EMenu::Map || To == EMenu::Ride || To == EMenu::Garage || To == EMenu::Races) && Me().NewDrivers().Num()) { AfterMeet = To; To = EMenu::Meet; }
 	if (To == EMenu::Garage && Was != EMenu::Ride && Was != EMenu::Meet && Was != EMenu::Garage)
 		GarageFrom = Was == EMenu::Towers ? EMenu::Towers : Was == EMenu::Map ? EMenu::Map : EMenu::Title;
-	if (To == EMenu::Defense && !Defense) Defense = MakeShared<FTideBoard>();
+	if (To == EMenu::Defense && !Defense) { Defense = MakeShared<FTideBoard>(); if (FTideBoard::bOpensDay) { FTideBoard::bOpensDay = false; Defense->View = FTideBoard::EView::Today; } }
 	if (To != EMenu::Defense && Defense) Defense.Reset();
 	Page = To; PageAt = Now; StepKey = FKey();
 	// The pages around a round are about a car the player has. A round that goes on from its file may have driven another one, switched in from the F1 menu,
@@ -295,6 +301,17 @@ bool SMenuScreens::Press(const FKey& Raw, bool bRepeat)
 	case EMenu::Book:
 		if (bLeft || bRight) { TurnBook(bRight ? 1 : -1); return true; }
 		if (bBack || K == EKeys::Gamepad_Special_Right) { LeaveBook(); return true; }
+		break;
+	case EMenu::Trophies:
+		if (bLeft || bRight) { TurnTrophies(bRight ? 1 : -1); return true; }
+		if (bBack || K == EKeys::Gamepad_Special_Right) { LeaveTrophies(); return true; }
+		break;
+	case EMenu::Passport:
+		if (bLeft || bRight) { TurnGifts(bRight ? 1 : -1); return true; }
+		if (bBack || K == EKeys::Gamepad_Special_Right) { LeavePassport("Passport"); return true; }
+		break;
+	case EMenu::Today:
+		if (bBack || K == EKeys::Gamepad_Special_Right) { LeavePassport("Today"); return true; }
 		break;
 	case EMenu::Pause:
 		if (bBack || K == EKeys::Gamepad_Special_Right) { Resume(); return true; }
@@ -631,6 +648,9 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	case EMenu::Meet: My->Meet(P); break;
 	case EMenu::Book: My->Book(P); break;
 	case EMenu::Races: My->RaceClub(P); break;
+	case EMenu::Trophies: My->Trophies(P); break;
+	case EMenu::Passport: My->Passport(P); break;
+	case EMenu::Today: My->Today(P); break;
 	default: break;
 	}
 	if (bUnder && Fingers::Has()) { My->PhoneSheetFor(true); P.Geo = PhonePainter(All).Geo; ++P.Layer; }
@@ -684,9 +704,8 @@ void SMenuScreens::Honk()
 {
 	if (Now - HonkAt < .5 || bGoing) return;
 	HonkAt = Now;
-	HonkWord = FMath::RandRange(0, 2);
 	TitleCar.Honk();
-	Sound(TEXT("title_honk"), 3, HonkWord + 1);
+	HonkSays = PassportGifts::Honk(World());
 }
 
 void SMenuScreens::Play()
@@ -748,12 +767,12 @@ void SMenuScreens::Title(FPainter& P)
 		else Car.Image(TEXT("title-car"), { 0, 0 }, CarSize * Z);
 		P.Layer = Car.Layer;
 	}
+	TitleGuest(P, Pic, Z);
 	if (const float T = Now - HonkAt; T < .8f)
 	{
-		static const TCHAR* Words[] = { TEXT("HONK!"), TEXT("QUACK!"), TEXT("HONK HONK!") };
 		float Angle; const float S = Slam(T / .3f, Angle);
 		const FPainter Q = P.Group({ W - 1000, H - 570 }, { 440, 100 }, S, Angle - 8.f);
-		Q.Text(Words[HonkWord], { 220, 0 }, EFont::Sign, 84, Mustard, EAlign::Center, 7, 6);
+		Q.Text(HonkSays, { 220, 0 }, EFont::Sign, 84, Mustard, EAlign::Center, 7, 6);
 		P.Layer = Q.Layer;
 	}
 
@@ -818,6 +837,16 @@ void SMenuScreens::Title(FPainter& P)
 	const float KW = P.Key(KeyHonk, { 58, H - 68 });
 	const float HonkW = Fingers::Used() ? 0.f : P.Text(TEXT("Honk"), { 72 + KW, H - 66 }, EFont::ExtraBold, 26, Cream, EAlign::Left, 4);
 	if (Rise > 0.f && !bGoing && !Fingers::Used()) Button(P, "Credits", EPlate::Navy, { 72 + KW + HonkW + 30, H - 72 }, { 150, 50 }, TEXT("Credits"), 21, [this] { bCredits = true; Spots.ForgetButtons(); Spots.Focus("CloseCredits"); Sound(TEXT("ui_click"), 3); }, nullptr, true);
+	if (Rise > 0.f && !bGoing && !Fingers::Used())
+	{
+		const FTrophies& Mine = FTrophies::Get();
+		Button(P, "Trophies", EPlate::Teal, { 72 + KW + HonkW + 196, H - 72 }, { 290, 50 }, FString::Printf(TEXT("Achievements %d/%d"), Mine.HowMany(), FTrophies::All().Num()), 21, [this] { OpenTrophies(); }, nullptr, true);
+		const float Next = 72 + KW + HonkW + 196 + 290 + 14;
+		const int32 Gifts = PassportGifts::Waiting();
+		const FPassportCount Has = ::Passport::Count();
+		Button(P, "Passport", Gifts ? EPlate::Mustard : EPlate::Teal, { Next, H - 72 }, { 232, 50 }, Gifts ? FString(TEXT("Pick a gift!")) : FString::Printf(TEXT("Passport %d/%d"), Has.OnPage(), Has.PerPage), 21, [this] { OpenPassport(); }, nullptr, true);
+		Button(P, "Today", ::Passport::DidToday() ? EPlate::Navy : EPlate::Teal, { Next + 246, H - 72 }, { 148, 50 }, TEXT("Today"), 21, [this] { OpenToday(); }, nullptr, true);
+	}
 #if !defined(WB_HARNESS)
 	// The title uses the local build date, without the diagnostic time or commit.
 	static const FString Release = []

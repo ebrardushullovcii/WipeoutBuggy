@@ -132,6 +132,7 @@ void ARoundGame::BeginPlay()
 	for (TActorIterator<ATankActor> It(GetWorld()); It; ++It) WaterTank = *It;
 	Sounds = NewObject<USoundBoard>(this);
 	{ const FLoadBook::FStep Its(TEXT("sounds")); Sounds->Setup(this); }
+	FGameData::bTripArms = false; // what only Road Trip has stays there, even after a trip that never ended properly
 	FGameData::Reload();
 	Roads.Load(ADriveMap::NameOf(GetWorld()));
 	// Squares can be turned: each has a marker in the level with its name on it.
@@ -1248,7 +1249,7 @@ void ARoundGame::ShowBeaten(FSurfer& S, int32 Boxes)
 {
 	Effects->Splash(S.Pos + FVector(0, 0, 60), 0.45f, EFxLook::Water, S.Vel);
 	static const TMap<FName, FName> Ends = { { "SmallSurfer", "SmallDown" }, { "TowerBreaker", "BreakerDown" }, { "CarHunter", "GooseDown" }, { "KiteSurfer", "KiteDown" }, { "CrowdCarrier", "CarrierBurst" }, { "SurfVan", "VanDown" }, { "BoardGiant", "TinyDown" }, { "KiteCaptain", "CaptainDown" }, { "SharkRider", "SharkDown" }, { "SurferKing", "KingDown" },
-		{ "LordThermidor", "ThermidorBeaten" }, { "BigBrenda", "BrendaBeaten" }, { "ExcessBaggage", "BaggageBeaten" }, { "CuckooKlaus", "KlausBeaten" }, { "PlanetGouda", "GoudaBeaten" } };
+		{ "LordThermidor", "ThermidorBeaten" }, { "BigBrenda", "BrendaBeaten" }, { "ExcessBaggage", "BaggageBeaten" }, { "CuckooKlaus", "KlausBeaten" }, { "PlanetGouda", "GoudaBeaten" }, { "RiggedRita", "RitaBeaten" }, { "RedLightFred", "FredBeaten" }, { "Lefty", "LeftyBeaten" } };
 	const FName* End = Ends.Find(S.Info->Name);
 	const bool bToldLater = S.Info->Name == "SurferKing" && USoundBoard::bOwnEnd; // the dam's long ending has the king's own sound
 	if (S.Info->Name == "SurferLeader")

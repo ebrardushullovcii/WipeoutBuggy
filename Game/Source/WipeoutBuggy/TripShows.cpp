@@ -52,7 +52,7 @@ void FTripShows::Remove(FLive& L)
 
 UStaticMeshComponent* FTripShows::Model(ARoadTrip& Trip, const TCHAR* Path)
 {
-	const FString Whole = FString(TEXT("/Game/Art/Maps/")) + Path;
+	const FString Whole = FString(FCString::Strncmp(Path, TEXT("Trip/"), 5) ? TEXT("/Game/Art/Maps/") : TEXT("/Game/Art/")) + Path;
 	UStaticMesh* Shape = LoadObject<UStaticMesh>(nullptr, *(Whole + TEXT(".") + FPaths::GetCleanFilename(Whole)));
 	if (!Shape) return nullptr;
 	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(&Trip);
@@ -104,6 +104,18 @@ bool FTripShows::Begin(ARoadTrip& Trip, FName Which)
 			const double Lane = (FMath::FloorToDouble(Through.X / Strip) + .5) * Strip;
 			if (FMath::Abs(Lane - Through.X) < 11000. && Trip.Land->AllZones()[Trip.ZoneIndex].Name == "Airport") { Through.X = float(Lane); L.Way = FVector2f(0.f, L.Way.Y < 0.f ? -1.f : 1.f); }
 		}
+		else if (Trip.Land->IsCity())
+		{
+			// Everything that drives keeps to the street.
+			FVector2D To(Through);
+			float Yaw = 0.f;
+			if (Trip.Land->ToRoad(To, 0., Yaw))
+			{
+				const FVector2f Way(FMath::Cos(FMath::DegreesToRadians(Yaw)), FMath::Sin(FMath::DegreesToRadians(Yaw)));
+				Through = FVector2f(To);
+				L.Way = FVector2f::DotProduct(Way, L.Way) < 0.f ? -Way : Way;
+			}
+		}
 		const float Far = S.Long * 100.f;
 		L.At = Through - L.Way * (Far * (S.Name == "Flight9" ? .62f : .42f));
 		FTripDanger& D = Dangers.AddDefaulted_GetRef();
@@ -127,6 +139,7 @@ bool FTripShows::Begin(ARoadTrip& Trip, FName Which)
 		D.Kind = FTripDanger::EKind::Circle; D.At = P.At; D.Radius = S.Half * 100.f * (S.Count == 1 ? .25f : 1.f); D.By = S.Name; D.bToy = S.HurtsCar <= 0.f;
 		D.Born = P.Lands - Warn; D.Lands = P.Lands; D.Ends = P.Lands + .1;
 	}
+	NewBegin(Trip, S, L);
 	Last = S.Name;
 	Trip.Say(S.Title + TEXT("   /   ") + S.Line, true);
 	if (!S.Sound.IsNone() && S.Sound != "None") Trip.Noise2D(S.Sound);
@@ -230,8 +243,9 @@ void FTripShows::Spots(ARoadTrip& Trip, FLive& L, const FTripShow& S)
 			Car.AddBoost(.15f);
 		}
 		if (S.Name == "WhyLever") { Trip.Fx()->Ring(Ground + FVector(0., 0., 80.), Wide, FLinearColor(1.f, .85f, .25f), 1.1f); continue; }
+		NewBurst(Trip, S, Ground, int32(&P - L.Spots.GetData()));
 		Trip.Fx()->Splash(Ground, S.Kind == FTripShow::EKind::Burst ? 1.7f : 1.2f, S.Kind == FTripShow::EKind::Burst ? EFxLook::Water : EFxLook::Heat);
-		if (S.Kind == FTripShow::EKind::Fall && FVector2f::Distance(Flat(At), P.At) < 4500.f) Trip.Noise("SnowballHit", Ground, .7f);
+		if (S.Kind == FTripShow::EKind::Fall && FVector2f::Distance(Flat(At), P.At) < 4500.f) Trip.Noise(S.Name == "CatPaw" ? "trip_cat_paw" : "TripPopcornLands", Ground);
 	}
 }
 
@@ -274,6 +288,7 @@ void FTripShows::Draw(ARoadTrip& Trip, float Dt)
 	const float T = float(FMath::Fmod(Clock, 400.));
 	const bool bPuff = Clock >= Puffs || Clock < Puffs - 1.;
 	if (bPuff) Puffs = Clock + .09;
+	DrawDrops(Trip);
 	AFxField& Fx = *Trip.Fx();
 	const auto OnGround = [&](const FVector2f& P, float Up = 0.f) { return FVector(P.X, P.Y, Trip.FloorAt(P) + Up); };
 	FVector Look = Trip.Car()->GetActorLocation();
@@ -390,6 +405,7 @@ void FTripShows::Draw(ARoadTrip& Trip, float Dt)
 			C->SetVisibility(Drop < 9000.f);
 			if (bPuff && Drop <= 0.f) for (int32 i = 0; i < 5; ++i) Fx.Puff(OnGround(Front + Side * Dice.FRandRange(-R, R), 80.f), 300.f, SnowWhite, .6f, .6f, .1f, FVector(0, 0, 300));
 		}
+		NewDraw(Trip, S, L, Up, bPuff);
 		for (int32 i = 0; i < L.Spots.Num(); ++i)
 		{
 			const FSpot& P = L.Spots[i];

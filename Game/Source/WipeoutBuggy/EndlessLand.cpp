@@ -1,4 +1,5 @@
 #include "EndlessLand.h"
+#include <atomic>
 
 namespace
 {
@@ -20,6 +21,8 @@ namespace
 FEndlessLand::FEndlessLand(int32 InSeed, TArray<FLandZone> InZones, int32 InMain) : Seed(InSeed), Zones(MoveTemp(InZones))
 {
 	check(Zones.Num() > 0);
+	static std::atomic<uint32> Made{ 0 };
+	Number = ++Made;
 	Main = Zones.IsValidIndex(InMain) ? InMain : 0;
 	for (int32 i = 0; i < Zones.Num(); ++i) if (i != Main && (Zones[Main].Fits.Contains(Zones[i].Name) || Zones.Num() == 2)) Guests.Add(i);
 }
@@ -67,13 +70,15 @@ int32 FEndlessLand::KindOf(int32 CellX, int32 CellY) const
 
 FVector2D FEndlessLand::Warp(double MX, double MY) const
 {
+	if (IsCity()) return FVector2D::ZeroVector; // the blocks are in line
 	return FVector2D(45. * Noise(MX / 170., MY / 170., SaltWarpX), 45. * Noise(MX / 170., MY / 170., SaltWarpY));
 }
 
 FVector2D FEndlessLand::Middle(FIntPoint Patch) const
 {
-	if (Patch == FIntPoint(0, 0)) return FVector2D(11500., 5200.);
+	if (Patch == FIntPoint(0, 0)) return IsCity() ? FVector2D(14400., 4800.) : FVector2D(11500., 5200.);
 	const FVector2D Wanted((Patch.X + (Roll(Patch.X, Patch.Y, SaltX) * 2. - 1.) * Jitter) * ZoneSize, (Patch.Y + (Roll(Patch.X, Patch.Y, SaltY) * 2. - 1.) * Jitter) * ZoneSize);
+	if (IsCity()) return FVector2D(Snap(Wanted.X), Snap(Wanted.Y)) * 100.;
 	// The borders wander, and so does the middle. Undo that by walking towards it.
 	FVector2D P = Wanted;
 	for (int32 i = 0; i < 12; ++i) P = P + (Wanted - (P + Warp(P.X, P.Y))) * .7;
@@ -93,7 +98,8 @@ FLandMix FEndlessLand::MixAt(const FVector2D& At) const
 	{
 		const int32 A = CX + i % 3 - 1, B = CY + i / 3 - 1;
 		const bool bStart = A == 0 && B == 0;
-		const double SX = (A + (bStart ? 0. : (Roll(A, B, SaltX) * 2. - 1.) * Jitter)) * ZoneSize, SY = (B + (bStart ? 0. : (Roll(A, B, SaltY) * 2. - 1.) * Jitter)) * ZoneSize;
+		double SX = (A + (bStart ? 0. : (Roll(A, B, SaltX) * 2. - 1.) * Jitter)) * ZoneSize, SY = (B + (bStart ? 0. : (Roll(A, B, SaltY) * 2. - 1.) * Jitter)) * ZoneSize;
+		if (!bStart) { SX = Snap(SX); SY = Snap(SY); }
 		Far[i] = FMath::Sqrt(FMath::Square(X - SX) + FMath::Square(Y - SY));
 		Kind[i] = KindOf(A, B);
 		if (Far[i] < Near) { Near = Far[i]; Closest = i; }
@@ -102,6 +108,9 @@ FLandMix FEndlessLand::MixAt(const FVector2D& At) const
 	Mix.Main = Kind[Closest];
 	Mix.Patch = FIntPoint(CX + Closest % 3 - 1, CY + Closest / 3 - 1);
 	Mix.ToMiddle = float(Near);
+	double Next = TNumericLimits<double>::Max();
+	for (int32 i = 0; i < FLandMix::Most; ++i) if (i != Closest) Next = FMath::Min(Next, Far[i]);
+	Mix.ToEdge = float((Next - Near) * .5);
 	float Sum = 0.f;
 	for (int32 i = 0; i < FLandMix::Most; ++i)
 	{
@@ -133,6 +142,19 @@ double FEndlessLand::DeckPool(double X, double Y) const
 	constexpr double Square = 132.;
 	const int32 CX = int32(FMath::FloorToDouble(X / Square)), CY = int32(FMath::FloorToDouble(Y / Square));
 	if (Roll(CX, CY, SaltDeck) > .75f) return -100.;
+	// None under a sight and its ground.
+	struct FKnown { uint32 Land = 0; int32 X = 0, Y = 0; bool bFree = true; };
+	static thread_local FKnown Kept[4];
+	FKnown& K = Kept[(CX & 1) | (CY & 1) << 1];
+	if (K.Land != Number || K.X != CX || K.Y != CY)
+	{
+		const FLandMix Mix = MixAt(FVector2D((CX + .5) * Square, (CY + .5) * Square) * 100.);
+		bool bFree = Mix.Patch == FIntPoint(0, 0) || Mix.ToMiddle > YardWide(Mix.Patch) + 20.f;
+		// Nor in the road.
+		for (int32 i = 0; i < 25 && bFree; ++i) bFree = FMath::Abs(PisteAt((CX + .5) * Square + (i % 5 - 2) * 14., (CY + .5) * Square + (i / 5 - 2) * 14.)) > 13.;
+		K = { Number, CX, CY, bFree };
+	}
+	if (!K.bFree) return -100.;
 	// Long ones and round ones, never closer than 24 m to the edge of their square.
 	const double PX = (CX + .5) * Square + 24. * (Roll(CX, CY, SaltDeck + 1) - .5), PY = (CY + .5) * Square + 24. * (Roll(CX, CY, SaltDeck + 2) - .5);
 	const float Kind = Roll(CX, CY, SaltDeck + 3);
@@ -179,9 +201,7 @@ float FEndlessLand::ZoneHeight(const FLandZone& Z, int32 Index, double X, double
 	}
 	if (Z.Channels > 0.f)
 	{
-		const double Strip = FMath::Max(double(Z.ChannelSize), 50.), Turn = Roll(Index, 9, SaltChannel) * 2. * UE_PI;
-		const double Across = X * FMath::Cos(Turn) + Y * FMath::Sin(Turn) + 26. * Noise(X / 210., Y / 210., SaltChannel + 1 + Own);
-		H -= Z.Channels * Smooth(float((21. - FromMiddle(Across, Strip)) / 14.));
+		H -= Z.Channels * Smooth(float((21. - FromMiddle(AcrossRivers(Index, X, Y), FMath::Max(double(Z.ChannelSize), 50.))) / 14.));
 	}
 	if (Z.Pool > -99.f) H = SmoothMax(H, Z.Base + Z.Pool, 1.2f);
 	if (Z.Pattern == ELandPattern::Planks)
@@ -196,21 +216,156 @@ float FEndlessLand::ZoneHeight(const FLandZone& Z, int32 Index, double X, double
 		const float D = float(FVector2D(X - Hump.X, Y - Hump.Y).Size()) / KickerRadius;
 		if (D < 1.f) H += Z.Kickers * (1.f - D * D);
 	}
+	if (Z.Pattern > ELandPattern::Pistes) H = NewHeight(Z, Index, X, Y, H);
 	return H;
+}
+
+int32 FEndlessLand::YardOf(FIntPoint Patch) const
+{
+	const int32 Many = Zones[KindOf(Patch.X, Patch.Y)].Yards.Num();
+	if (Many == 0) return INDEX_NONE;
+	// In turn, so that neighbours don't show the same one.
+	const int32 Turn = Patch.X + (Many % 2 == 0 ? Many / 2 + (Many == 2 ? 0 : 1) : 2) * Patch.Y + int32(Chance(0, 0, 1) * 60.f);
+	return ((Turn % Many) + Many) % Many;
+}
+
+const FEndlessLand::FYardAt& FEndlessLand::YardAt(FIntPoint Patch) const
+{
+	// Every point of the ground asks for this, and the answer is dear. Each thread keeps its own last ones, so nobody waits.
+	static thread_local FYardAt Kept[16];
+	FYardAt& Y = Kept[(Patch.X & 3) | (Patch.Y & 3) << 2];
+	if (Y.Land == Number && Y.Patch == Patch) return Y;
+	Y.Land = Number; Y.Patch = Patch; Y.bRoad = false; Y.Form = EYardForm::Flat; Y.High = 0.f;
+	Y.Middle = Middle(Patch) / 100.;
+	const double Turn = FMath::DegreesToRadians(double(YardTurn(Patch)));
+	Y.Along = FVector2D(FMath::Cos(Turn), FMath::Sin(Turn));
+	// The start has a yard of its own, and its sight stands beside it.
+	if (Patch == FIntPoint(0, 0)) return Y;
+	const FLandZone& Z = Zones[KindOf(Patch.X, Patch.Y)];
+	if (const int32 Yard = YardOf(Patch); Yard != INDEX_NONE) { Y.Form = Z.Yards[Yard].Form; Y.High = Z.Yards[Yard].High; }
+	if (!HasRoad(Z)) return Y;
+	// A way to the nearest road, if one is near.
+	for (double Far = 34.; Far < 190. && !Y.bRoad; Far += 7.) for (int32 i = 0; i < 24; ++i)
+	{
+		const double A = i * UE_PI / 12.;
+		const FVector2D P = Y.Middle + FVector2D(FMath::Cos(A), FMath::Sin(A)) * Far;
+		if (FMath::Abs(PisteAt(P.X, P.Y)) > 5.) continue;
+		const FLandMix There = MixAt(P * 100.);
+		if (There.Patch != Patch || There.ToEdge < 14.f) continue;
+		Y.Road = P; Y.bRoad = true;
+		break;
+	}
+	return Y;
+}
+
+double FEndlessLand::RoadLine(const FLandMix& Mix, double X, double Y) const
+{
+	const double Road = PisteAt(X, Y);
+	if (Mix.Patch == FIntPoint(0, 0) || Zones[Mix.Main].Yards.IsEmpty()) return Road;
+	const FYardAt& Yard = YardAt(Mix.Patch);
+	const FVector2D P = FVector2D(X, Y) - Yard.Middle;
+	const double Far = P.Size();
+	double Best = FMath::Abs(Far - YardRoad);
+	if (Yard.bRoad)
+	{
+		// The way begins at the round road and ends in the middle of the big one.
+		const FVector2D End = Yard.Road - Yard.Middle;
+		const double Long = End.Size(), T = FMath::Clamp((P.X * End.X + P.Y * End.Y) / (Long * Long), YardRoad / Long, 1.);
+		Best = FMath::Min(Best, (P - End * T).Size());
+	}
+	// It keeps the side of the big road, so nothing jumps where one becomes the other.
+	return Best < FMath::Abs(Road) ? (Road < 0. ? -Best : Best) : Road;
+}
+
+float FEndlessLand::MixHeight(const FLandMix& Mix, double X, double Y) const
+{
+	float H = 0.f;
+	for (int32 i = 0; i < Mix.Num; ++i) H += Mix.Share[i] * ZoneHeight(Zones[Mix.Zone[i]], Mix.Zone[i], X, Y);
+	return H;
+}
+
+float FEndlessLand::YardHeight(const FLandMix& Mix, double X, double Y, float H) const
+{
+	if (Mix.Patch == FIntPoint(0, 0) || Mix.ToEdge <= 0.f) return H;
+	const FYardAt& Yard = YardAt(Mix.Patch);
+	const FLandZone& Z = Zones[Mix.Main];
+	const FVector2D P = FVector2D(X, Y) - Yard.Middle;
+	// X along its own front, Y to its side.
+	const double Far = P.Size(), A = P.X * Yard.Along.X + P.Y * Yard.Along.Y, B = P.Y * Yard.Along.X - P.X * Yard.Along.Y;
+	const float R = float(Far), High = Yard.High, Side = float(FMath::Abs(B)), Slope = FMath::Max(High * 1.45f, 6.f);
+	float Up = 0.f, Level = YardFlat, Full = YardFull;
+	switch (Yard.Form)
+	{
+	case EYardForm::Hill: Level = 30.f + High * 3.6f; Up = High * (1.f - Smooth((R - 36.f) / (High * 3.6f))); break;
+	case EYardForm::Crater:
+	{
+		const float Wide = High * 3.6f, T = (R - 36.f) / Wide;
+		Level = 30.f + Wide;
+		Up = T < 1.f ? High * (1.25f * Smooth(T) - 1.f) : High * .25f * (1.f - Smooth((T - 1.f) * Wide / 18.f));
+		break;
+	}
+	case EYardForm::Ring:
+		Level = 88.f;
+		Up = High * Smooth((R - 42.f) / (High * 2.2f)) * (1.f - Smooth((R - 46.f - High * 2.2f) / (High * 2.6f))) * Smooth((Side - 8.f) / (High * 1.6f));
+		break;
+	case EYardForm::Jump:
+		Level = 95.f;
+		for (int32 Lane = -1; Lane <= 1; Lane += 2)
+		{
+			const float Run = float(A * Lane), Off = FMath::Abs(float(B * Lane) - 62.f);
+			if (Off > 9.f + Slope) continue;
+			const float T = FMath::Clamp((Run + 78.f) / 84.f, 0.f, 1.f);
+			Up += High * FMath::Pow(T, 2.1f) * (1.f - Smooth((Run - 6.f) / Slope)) * (1.f - Smooth((Off - 9.f) / Slope));
+		}
+		break;
+	case EYardForm::Canyon:
+		Level = 100.f;
+		Up = High * Smooth((Side - 31.f) / Slope) * (1.f - Smooth((Side - 47.f - Slope) / (High * 2.2f))) * (1.f - Smooth((float(FMath::Abs(A)) - 48.f) / (High * 2.6f)));
+		break;
+	case EYardForm::Island:
+		Level = 90.f;
+		Up = -High * Smooth((R - 39.f) / 11.f) * (1.f - Smooth((R - 74.f) / 12.f)) * Smooth((Side - 7.f) / 8.f);
+		break;
+	case EYardForm::Dam:
+	{
+		Level = 118.f;
+		const float Long = float(FMath::Abs(A)), Wall = float(FMath::Abs(B - 58.));
+		Up = High * (1.f - Smooth((Wall - 7.f) / Slope)) * (1.f - Smooth((Long - 62.f) / (High * 4.f)));
+		Up -= 7.f * Smooth((float(B) - 64.f - Slope) / 8.f) * (1.f - Smooth((float(B) - 102.f - Slope) / 9.f)) * (1.f - Smooth((Long - 66.f) / 14.f));
+		break;
+	}
+	default: break;
+	}
+	if (Yard.Form == EYardForm::Flat) { const float T = Mix.ToMiddle; if (T >= Full) return H; return FMath::Lerp(H, FMath::Max(Z.Base + .4f * Z.Hills + .5f * Z.Mesas, Z.Base + Z.Pool + .8f), 1.f - Smooth((T - Level) / (Full - Level))); }
+	Full = Level + 42.f;
+	const float Edge = Smooth(Mix.ToEdge / 24.f);
+	if (R >= Full && Up == 0.f) return H;
+	const float Floor = FMath::Max(Z.Base + .4f * Z.Hills + .5f * Z.Mesas, Z.Base + Z.Pool + .8f);
+	H = FMath::Lerp(H, Floor, Edge * (1.f - Smooth((R - Level) / (Full - Level)))) + Up * Edge;
+	return Z.Pool > -99.f && Up < 0.f ? SmoothMax(H, Z.Base + Z.Pool, FMath::Clamp(-Up * Edge * .6f, .01f, 1.2f)) : H;
 }
 
 float FEndlessLand::Height(const FVector2D& At) const
 {
 	const double X = At.X / 100., Y = At.Y / 100.;
 	const FLandMix Mix = MixAt(At);
-	float H = 0.f;
-	for (int32 i = 0; i < Mix.Num; ++i) H += Mix.Share[i] * ZoneHeight(Zones[Mix.Zone[i]], Mix.Zone[i], X, Y);
-	// Level ground to stand a sight on, and to drive laps around it. The start has its own.
-	if (Mix.ToMiddle < YardFull && Mix.Patch != FIntPoint(0, 0))
+	float H = MixHeight(Mix, X, Y);
+	// A road is level from side to side and goes up and down with the land along it. Its edges rise and fall to the ground beside it.
+	if (HasRoad(Zones[Mix.Main]) && !IsCity())
 	{
-		const FLandZone& Z = Zones[Mix.Main];
-		H = FMath::Lerp(H, FMath::Max(Z.Base + .4f * Z.Hills + .5f * Z.Mesas, Z.Base + Z.Pool + .8f), 1.f - Smooth((Mix.ToMiddle - YardFlat) / (YardFull - YardFlat)));
+		// The roads follow where this noise is 0, see PisteAt. Its slope says which way the middle lies and how far away.
+		const auto Run = [this](double AX, double AY) { return double(Noise(AX / 90., AY / 260., SaltField)); };
+		const double Value = Run(X, Y);
+		const FVector2D Way((Run(X + 1., Y) - Run(X - 1., Y)) * .5, (Run(X, Y + 1.) - Run(X, Y - 1.)) * .5);
+		const double Steep = Way.Size(), Off = Value / FMath::Max(Steep, .004);
+		if (FMath::Abs(Off) < 19. && Steep > .004)
+		{
+			// At a steep side it cuts in only so far, or there would be a wall.
+			const float Cut = MixHeight(Mix, X - Way.X / Steep * Off, Y - Way.Y / Steep * Off) - H;
+			H += Cut / (1.f + FMath::Abs(Cut) / 4.f) * ((1.f - Smooth(float(FMath::Abs(Off) - 6.) / 13.f)) * Smooth((Mix.ShareOf(Mix.Main) - .5f) * 2.5f) * Smooth(float(Steep - .004) / .004f));
+		}
 	}
+	if (!IsCity()) H = YardHeight(Mix, X, Y, H);
 	const double FromStart = FMath::Sqrt(X * X + Y * Y);
 	if (FromStart < StartFull) H = FMath::Lerp(Zones[Main].Base, H, Smooth(float((FromStart - StartFlat) / (StartFull - StartFlat))));
 	return H * 100.f;
@@ -237,7 +392,7 @@ void FEndlessLand::HumpsIn(const FVector2D& From, double Wide, TArray<TPair<FVec
 			if (!Kicker(Z, i, (CX + .5) * Square, (CY + .5) * Square, Hump) || Hump.X < X || Hump.Y < Y || Hump.X >= X + Size || Hump.Y >= Y + Size) continue;
 			// Where two lands meet a hump is only half there, and a sight's yard and the start have none.
 			const FLandMix Mix = MixAt(Hump * 100.);
-			if (Mix.ShareOf(i) < .85f || (Mix.Patch != FIntPoint(0, 0) && Mix.ToMiddle < YardFull) || Hump.Size() < StartFull * .8) continue;
+			if (Mix.ShareOf(i) < .85f || (Mix.Patch != FIntPoint(0, 0) && Mix.ToMiddle < YardWide(Mix.Patch)) || Hump.Size() < StartFull * .8) continue;
 			Out.Emplace(Hump * 100., i);
 		}
 	}
@@ -271,6 +426,23 @@ float FEndlessLand::WaterAt(const FVector2D& At, const FLandMix& Mix, float Heig
 	return Best;
 }
 
+double FEndlessLand::AcrossRivers(int32 Index, double X, double Y) const
+{
+	const double Turn = Roll(Index, 9, SaltChannel) * 2. * UE_PI;
+	return X * FMath::Cos(Turn) + Y * FMath::Sin(Turn) + 26. * Noise(X / 210., Y / 210., SaltChannel + 1 + uint32(Index) * 16u);
+}
+
+FVector2f FEndlessLand::River(const FVector2D& At, const FLandMix& Mix) const
+{
+	const FLandZone& Z = Zones[Mix.Main];
+	if (Z.Channels <= 0.f) return FVector2f::ZeroVector;
+	const double X = At.X / 100., Y = At.Y / 100.;
+	const float Deep = Smooth(float((19. - FromMiddle(AcrossRivers(Mix.Main, X, Y), FMath::Max(double(Z.ChannelSize), 50.))) / 9.)) * Smooth((Mix.ShareOf(Mix.Main) - .5f) / .3f);
+	if (Deep <= 0.f) return FVector2f::ZeroVector;
+	const FVector2D Up = FVector2D(AcrossRivers(Mix.Main, X + 1., Y) - AcrossRivers(Mix.Main, X - 1., Y), AcrossRivers(Mix.Main, X, Y + 1.) - AcrossRivers(Mix.Main, X, Y - 1.)).GetSafeNormal();
+	return FVector2f(float(-Up.Y), float(Up.X)) * Deep;
+}
+
 FVector2f FEndlessLand::Belt(const FVector2D& At, const FLandMix& Mix) const
 {
 	if (Zones[Mix.Main].Pattern != ELandPattern::Airfield || FromMiddle(At.Y / 100., BeltStrip) > BeltWide * .5) return FVector2f::ZeroVector;
@@ -296,10 +468,14 @@ double FEndlessLand::FieldEdge(const FVector2D& At, bool bLanes) const
 	constexpr double Square = 60.;
 	const int32 CX = int32(FMath::FloorToDouble(X / Square)), CY = int32(FMath::FloorToDouble(Y / Square));
 	// Lanes between the squares, wide enough for a crowd.
-	const double Lane = bLanes ? 24. - FMath::Max(FromMiddle(X, Square), FromMiddle(Y, Square)) : 10.;
+	double Lane = bLanes ? 24. - FMath::Max(FromMiddle(X, Square), FromMiddle(Y, Square)) : 10.;
 	if (Lane <= 0.) return Lane;
 	const float Kind = Roll(CX, CY, SaltField);
 	if (Kind < .3f) return -10.;
+	// Cut for the road and around a sight.
+	const FLandMix Mix = MixAt(At);
+	Lane = FMath::Min3(Lane, FMath::Abs(RoadLine(Mix, X, Y)) - 9., Mix.Patch == FIntPoint(0, 0) ? 10. : Mix.ToMiddle - YardWide(Mix.Patch) + 26.);
+	if (Lane <= -10.) return -10.;
 	if (Kind > .55f) return FMath::Min(Lane, 10.);
 	// Somebody was here at night: rings, with a round place in the middle.
 	const double Away = FMath::Sqrt(FMath::Square(X - (CX + .5) * Square) + FMath::Square(Y - (CY + .5) * Square));
@@ -308,6 +484,11 @@ double FEndlessLand::FieldEdge(const FVector2D& At, bool bLanes) const
 
 double FEndlessLand::PisteAt(double X, double Y) const
 {
+	if (IsCity())
+	{
+		const double DX = X - FMath::FloorToDouble(X / Block + .5) * Block, DY = Y - FMath::FloorToDouble(Y / Block + .5) * Block;
+		return FMath::Abs(DX) < FMath::Abs(DY) ? DX : DY;
+	}
 	const auto Run = [this](double AX, double AY) { return double(Noise(AX / 90., AY / 260., SaltField)); };
 	const double Here = Run(X, Y), DX = (Run(X + 1., Y) - Run(X - 1., Y)) * .5, DY = (Run(X, Y + 1.) - Run(X, Y - 1.)) * .5;
 	return FMath::Clamp(Here / FMath::Max(FMath::Sqrt(DX * DX + DY * DY), .004), -90., 90.);
@@ -343,8 +524,9 @@ FLandLook FEndlessLand::LookAt(const FLandMix& Mix, const FVector2D& At, float H
 	{
 		const FLandZone& Z = Zones[Mix.Zone[i]];
 		const float Share = Mix.Share[i], Over = HeightCm / 100.f - Z.Base;
+		if (Z.Pattern != ELandPattern::Planks && Zones[Mix.Main].Pattern != ELandPattern::Planks) L.PoolAirport.X += Share * Z.RoadPale * 10.f;
 		if (Z.AirGravity < .9f) L.DesertMoon.Y += Share;
-		if (HasRoad(Z)) L.Piste.X = PisteAt(X, Y);
+		if (HasRoad(Z)) L.Piste.X = FMath::Clamp(RoadLine(Mix, X, Y), -90., 90.);
 		switch (Z.Pattern)
 		{
 		case ELandPattern::Strata:
@@ -356,7 +538,7 @@ FLandLook FEndlessLand::LookAt(const FLandMix& Mix, const FVector2D& At, float H
 		case ELandPattern::Planks: L.SnowDeck.Y += Share; L.PoolAirport.X = FMath::Clamp(DeckPool(X, Y), -20., 20.); break;
 		case ELandPattern::Airfield: L.PoolAirport.Y += Share; break;
 		case ELandPattern::Fields: if (Share > .55f) L.Piste.Y = FieldEdge(At, false); break;
-		default: break;
+		default: NewLook(Z, X, Y, L); break;
 		}
 		if (Z.Pool > -99.f && Z.Pattern != ELandPattern::Pistes)
 		{
@@ -407,10 +589,10 @@ FLinearColor FEndlessLand::Paint(const FLandMix& Mix, const FVector2D& At, float
 			const int32 Board = int32(FMath::FloorToDouble(Y / 12. + .125));
 			C = FMath::Lerp(Z.Low, Z.High, Roll(Board, int32(FMath::FloorToDouble(X / 60. + .5 * (Board & 1))), SaltPlank));
 			if (Y - (Board - .125) * 12. < 3.) C = Z.Steep;
-			// A red running track goes round and round.
-			const double Track = FromMiddle(X, 240.);
-			if (Track < 9.) C = FLinearColor(.62f, .07f, .05f);
-			else if (Track < 12.) C = FLinearColor(.9f, .86f, .75f);
+			// The road is a red running track.
+			const double Track = FMath::Abs(RoadLine(Mix, X, Y));
+			if (Track < 6.5) C = FLinearColor(.62f, .07f, .05f);
+			else if (Track < 8.) C = FLinearColor(.06f, .016f, .018f);
 			const float In = float(DeckPool(X, Y));
 			C = FMath::Lerp(C, FLinearColor(.93f, .95f, .93f), Smooth((In + 6.f) / 2.f));
 			C = FMath::Lerp(C, Z.Water * (1.f + .5f * Patches), Smooth(In / 3.f));
@@ -443,7 +625,7 @@ FLinearColor FEndlessLand::Paint(const FLandMix& Mix, const FVector2D& At, float
 			if (FMath::Abs(Run) < .16f) C = FMath::Lerp(C, (int32(FMath::FloorToDouble(X / 3.)) & 1) ? FLinearColor(.55f, .74f, .95f) : FLinearColor(.80f, .90f, 1.f), .75f);
 			break;
 		}
-		default: break;
+		default: if (bPatterns && NewPaint(Z, X, Y, C)) Rock = 0.f; break;
 		}
 		C = FMath::Lerp(C, Z.Steep, Rock);
 		if (Z.Pool > -99.f && (bPatterns || Z.Pattern == ELandPattern::Pistes))

@@ -84,6 +84,14 @@ public:
 	// Record requests before the missing-asset check in the silent harness.
 	TFunction<void(FName)> Requested;
 #endif
+	/** Has the last word about every sound that is about to start: how loud, or not at all. Only a Road Trip has one, see TripSound.cpp. */
+	TFunction<bool(FName Name, FName Group, const FVector* At, float& Volume)> Mix;
+	/** Another sound for the same event. Only a Road Trip has one too. */
+	TFunction<FName(FName Event)> Instead;
+	/** The calm tune instead of the battle, whatever the round is doing. A Road Trip has it in its garage. */
+	bool bRests = false;
+	/** The music steps back this long. */
+	void Duck(float Seconds) { DuckTime = FMath::Max(DuckTime, Seconds); }
 	/** A family from sounds.csv works too, and "king_burp#2" is its second version. */
 	void Play(FName Event, const FVector* At = nullptr, float Volume = 1.f, float Pitch = 1.f);
 	/** For a mode that looks after its own loops: this one, as loud as it should be now. At zero it stops. */

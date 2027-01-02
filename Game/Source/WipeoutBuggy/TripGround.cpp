@@ -11,6 +11,7 @@
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "ProceduralMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "TripFar.h"
 #include "TripLight.h"
 #include "TripSettings.h"
 
@@ -144,7 +145,9 @@ namespace TripGround
 		TStrongObjectPtr<UMaterialInstanceDynamic> Own, Water;
 		FVector SunWas = FVector::ZeroVector;
 		FTripLight Light;
-		float Belts = -1.f, Detail = -1.f, Roads = -1.f;
+		FTripFar Distant;
+		float Belts = -1.f, Detail = -1.f, Roads = -1.f, Lamps = -1.f;
+		FString PaintName;
 		bool bWasWater = true;
 		TSharedPtr<const FLandScenery> Things;
 		/** The pieces of every model, and what has to be taken off a place so that the first one stands on it in its middle. */
@@ -156,6 +159,7 @@ namespace TripGround
 		TArray<FPillar> Hard;
 		TArray<FVector> Rooms;
 		TArray<FLandFall> Falls;
+		TArray<uint8> Toys;
 		FIntPoint PatchNow = FIntPoint(MAX_int32, MAX_int32), SquareNow = PatchNow;
 		FVector WasAt = FVector::ZeroVector, LastEye = FVector::ZeroVector;
 		int32 Knocked = 0;
@@ -177,6 +181,52 @@ namespace TripGround
 			FTransform X(Q, T.At - FVector(0., 0., M.Sink * 100.), FVector(T.Scale));
 			X.AddToTranslation(X.TransformVector(FVector(0., 0., M.Lift[Part] * 100.) - Foot[T.Model]));
 			return X;
+		}
+
+		bool IsToy(int32 Model, uint8 Least = 1) const { return Toys.IsValidIndex(Model) && Toys[Model] >= Least; }
+
+		void SetToys(const TArray<uint8>& Of) override { Toys = Of; }
+
+		void ToysNear(const FVector& At, float Reach, TArray<FLandToy>& Out) const override
+		{
+			for (const auto& Pair : Live)
+			{
+				const FVector Base = Origin(Pair.Key);
+				if (FMath::Abs(Base.X + Width * .5 - At.X) > Reach + Width * .5 || FMath::Abs(Base.Y + Width * .5 - At.Y) > Reach + Width * .5) continue;
+				for (int32 i = 0; i < Pair.Value.Things.Num(); ++i)
+				{
+					const FLandThing& T = Pair.Value.Things[i];
+					if (IsToy(T.Model) && !Pair.Value.Down.Contains(i) && FVector::DistSquared2D(Base + T.At, At) < FMath::Square(Reach)) Out.Add({ Pair.Key, i, T.Model, 0, Base + T.At, T.Yaw, T.Scale });
+				}
+			}
+			for (int32 Of = 1; Of < 3; ++Of) for (const auto& Pair : Of == 1 ? Sights : Giants)
+				if (const FLandThing& T = Pair.Value.Thing; IsToy(T.Model)) Out.Add({ Pair.Key, 0, T.Model, Of, T.At, T.Yaw, T.Scale }); // seen from everywhere, so they always move
+		}
+
+		void Pose(const FLandToy& Toy, int32 Part, const FTransform& Move) override
+		{
+			const auto Put = [&](const FLandThing& T, int32 P) { return FTransform(Move.GetRotation(), Move.GetTranslation() * 100., Move.GetScale3D()) * Stand(T, P); };
+			if (Toy.Of)
+			{
+				FSightPiece* S = (Toy.Of == 1 ? Sights : Giants).Find(Toy.Tile);
+				if (!S || S->Thing.Model != Toy.Model) return;
+				FLandThing T = S->Thing;
+				T.Scale *= S->Size;
+				for (int32 P = 0, Of = 0; P < Models[T.Model].Num(); ++P)
+				{
+					if (!Models[T.Model][P].Get() || !S->Parts.IsValidIndex(Of)) continue;
+					if (Part < 0 || Part == P) S->Parts[Of]->SetWorldTransform(Put(T, P));
+					++Of;
+				}
+				return;
+			}
+			FPiece* P = Live.Find(Toy.Tile);
+			if (!P || !P->Things.IsValidIndex(Toy.Slot) || P->Things[Toy.Slot].Model != Toy.Model || P->Down.Contains(Toy.Slot)) return;
+			// What makes room for the camera right now is moved there.
+			if (Shy.ContainsByPredicate([&](const FShy& F) { return F.Tile == Toy.Tile && F.Slot == Toy.Slot; })) return;
+			const FGroup* G = P->Groups.Find(Toy.Model);
+			const int32 At = G ? G->Slots.Find(Toy.Slot) : INDEX_NONE;
+			if (At != INDEX_NONE) for (int32 i = 0; i < G->Parts.Num(); ++i) if (Part < 0 || Part == i) G->Parts[i]->UpdateInstanceTransform(At, Put(P->Things[Toy.Slot], i), false, true, true);
 		}
 
 		UCapsuleComponent* MakePillar()
@@ -248,7 +298,7 @@ namespace TripGround
 				C->SetGenerateOverlapEvents(false);
 				// A field's lightest shape is a plain box, made for rows without a gap. With gaps it looks like bricks.
 				if (M.Kind == FLandModel::EKind::Field) C->SetForcedLodModel(1);
-				if (M.Kind == FLandModel::EKind::Field || M.Kind == FLandModel::EKind::Tuft) { C->SetCastShadow(false); C->SetCullDistances(9000, 14000); }
+				if (M.Kind == FLandModel::EKind::Field || M.Kind == FLandModel::EKind::Tuft || M.Kind == FLandModel::EKind::Bed) { C->SetCastShadow(false); C->SetCullDistances(9000, 14000); }
 				else if (M.Kind == FLandModel::EKind::Small) C->SetCullDistances(15000, 26000);
 				C->RegisterComponent();
 				G.Parts.Add(C);
@@ -422,7 +472,7 @@ namespace TripGround
 					const double DX = T.At.X - Local.X, DY = T.At.Y - Local.Y;
 					if (DX * DX + DY * DY > 235. * 235. || Local.Z - T.At.Z > 330. || P->Down.Contains(i)) continue;
 					const FLandModel::EKind Kind = Things->Models()[T.Model].Kind;
-					if (Kind == FLandModel::EKind::Big) continue;
+					if (Kind == FLandModel::EKind::Big || IsToy(T.Model, 2)) continue;
 					P->Down.Add(i);
 					FLandFall F;
 					F.Tile = K; F.Slot = i;
@@ -658,12 +708,24 @@ namespace TripGround
 			UE_LOG(LogTemp, Warning, TEXT("Road Trip has no %s, so it uses plain paint. Test-Trip.ps1 -NewLevel makes it"), Name);
 			return LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_Painted.M_Painted"));
 		}
+		/** The lands that no map has bring a ground of their own. They never share a tile with another land, so one paint is enough at a time. */
+		void WearPaint()
+		{
+			const ELandPattern Is = Land->AllZones()[Land->MainLand()].Pattern;
+			const TCHAR* Name = Is == ELandPattern::Park ? TEXT("M_TripPark") : Is == ELandPattern::City ? TEXT("M_TripCity") : Is == ELandPattern::Nap ? TEXT("M_TripNap") : TEXT("M_TripGround");
+			if (Own.Get() && PaintName == Name) return;
+			PaintName = Name;
+			Own.Reset(UMaterialInstanceDynamic::Create(Load(Name), &Owner));
+			Paint.Reset(Own.Get());
+			for (auto& Pair : Live) Pair.Value.Mesh->SetMaterial(0, Paint.Get());
+			for (FPiece& P : Pool) P.Mesh->SetMaterial(0, Paint.Get());
+			Belts = Detail = Roads = Lamps = -1.f; // it hasn't heard of any of them yet
+		}
 	public:
 		FStream(AActor& Actor, TSharedPtr<const FEndlessLand> Source) : Owner(Actor), Land(Source),
-			Paint(Load(TEXT("M_TripGround"))), Light(Actor, Source), Things(MakeShared<FLandScenery>(Source))
+			Light(Actor, Source), Distant(Actor), Things(MakeShared<FLandScenery>(Source))
 		{
-			Own.Reset(UMaterialInstanceDynamic::Create(Paint.Get(), &Owner));
-			Paint.Reset(Own.Get());
+			WearPaint();
 			Skins[0].Reset(Load(TEXT("MI_TripSkin"))); Skins[1].Reset(Load(TEXT("MI_TripIce"))); Water.Reset(UMaterialInstanceDynamic::Create(Load(TEXT("MI_TripWater")), &Owner));
 			Skins[2].Reset(Water.Get());
 			ThinPaint.Reset(LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_Thin.M_Thin")));
@@ -697,11 +759,12 @@ namespace TripGround
 		{
 			if (Sky.IsValid()) Sky->SetActorLocation(Car);
 			Light.Follow(Car, Owner.GetWorld()->GetDeltaSeconds());
-			if (Own.Get() && (Belts != TripSettings::Belts || Detail != TripSettings::GroundDetail || Roads != TripSettings::Roads))
+			if (Own.Get() && (Belts != TripSettings::Belts || Detail != TripSettings::GroundDetail || Roads != TripSettings::Roads || Lamps != TripSettings::Lamps))
 			{
 				Own->SetScalarParameterValue("Belts", Belts = TripSettings::Belts);
 				Own->SetScalarParameterValue("Detail", Detail = TripSettings::GroundDetail);
 				Own->SetScalarParameterValue("Roads", Roads = TripSettings::Roads);
+				Own->SetScalarParameterValue("Lamps", Lamps = TripSettings::Lamps);
 			}
 			if (Water.Get() && !SunWas.Equals(Light.SunDir(), .002))
 			{
@@ -733,6 +796,7 @@ namespace TripGround
 				Harden();
 				Wanted.Sort([Here](FIntPoint A, FIntPoint B) { return Distance(A, Here) > Distance(B, Here); });
 			}
+			Distant.Follow(Land, FVector2D((Here.X + .5) * Width, (Here.Y + .5) * Width), Radius, Paint.Get());
 			for (auto It = Jobs.CreateIterator(); It; ++It) if (It.Value().IsReady())
 			{
 				if (Distance(It.Key(), Here) <= Radius) { auto Tile = It.Value().Get(); Place(It.Key(), MoveTemp(Tile), true); }
@@ -785,8 +849,10 @@ namespace TripGround
 			Rooms.Reset();
 			Knocked = 0;
 			Land = To;
+			WearPaint();
 			Things = MakeShared<FLandScenery>(To); // the same tables, so its models have the same numbers
 			Light.Change(To);
+			Distant.Drop();
 			Center = PatchNow = SquareNow = FIntPoint(MAX_int32, MAX_int32);
 			WasAt = To->Start().GetLocation();
 			PrepareLanding(WasAt);
@@ -918,6 +984,7 @@ void FTripGround::MakeHumps(const FEndlessLand& Land, FIntPoint K, TArray<FVecto
 			case ELandPattern::Planks: C = R < 2 ? White : R == Rings - 1 ? White : Slice & 1 ? White : Red; break;         // a life ring
 			case ELandPattern::Airfield: C = R < 1 ? Yellow : ((Half + R / 2) & 1) ? Dark : Yellow; break;                  // hazard stripes
 			case ELandPattern::Fields: C = R < 1 ? Green : (Half & 1) ? Orange : FColor(226, 104, 20); break;               // a pumpkin
+			case ELandPattern::Park: C = R < 1 ? White : ((Half + R * 2) % 4 < 2) ? FColor(255, 92, 150) : FColor(255, 240, 214); break;     // a lollipop somebody dropped
 			default:
 				if (Z.AirGravity < .9f) C = R == Rings - 1 ? Rind : ((W * 7 + R * 5) % 11 < 2) ? Rind : Cheese;             // a cheese with holes
 				else C = R < 1 ? White : Slice & 1 ? White : Slice == 0 ? Red : Slice == 2 ? Yellow : Blue;                 // a beach ball

@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-1246 effects in 4075 files and 162 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
+1365 effects in 4460 files and 253 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -145,6 +145,24 @@ Each has two pieces of its own: `music_ship_…` and `music_ship_b_…`, and the
 **In the breaks** (bars 26 and 28, about 38 seconds in) the band stops and the place answers: the horn, the cow, an announcement, the yodel, a satellite. They're part of layer 1, so they come even in a quiet wave.
 
 The WAVs of these ten pieces aren't in Git, because they'd make it 0.7 GB bigger for good. They're in five zips, `new-map-music-ship.zip` and so on, which travel outside the repo: unpack them into `art/sound/music`, and Git ignores them there. Or make them again, which gives the same sound: `ship.py`, `corn.py`, `airport.py`, `ski.py` and `moon.py`, started in `source`, about three minutes when all five run at once. They need Python with numpy, scipy and numba. `sha256sum -c new-maps.sha256` in `music` compares the files. Another processor or other versions of the packages may round differently: then the sums differ, and `check.py music` says whether the sound is right. Without them the import still works, and each map plays what it borrowed before. The game's log says what each map picked, such as `Battle music: Ship, wave 2: music_ship_b`, and adds which piece was missing. To hear the layers together, run `source/demo_places.py` with the names of the maps.
+
+## Tower Defense and Road Trip
+
+Both modes have songs of their own, **all made with code and none with Flow Music**: no samples, no libraries, no existing melodies. `tide.py`, `trip.py` and `trip_lands.py` hold them, `modes_band.py` what they share. They keep to the maps' rules: 72.0 s, 160 beats a minute, five layers, the same loudness, the notes of E minor or G major.
+
+| Song | What it is | When |
+|---|---|---|
+| `music_tide_…` | The guard of the sandcastle: a toy march with a tuba and hammers | Tower Defense, every fourth wave from the first |
+| `music_tide_b_…` | The bucket brigade: ska with two trombones | Every fourth wave from the third |
+| `music_tide_king_…` | The king dances: a tango with castanets | Waves with the king |
+| `music_tide_build`, `_win`, `_lose` | Marimba and a hammer in no hurry, and two endings | Between waves, at the end |
+| `music_trip_coast_…` and ten more | Each land's own song, with one musician too many | The first song in a land |
+| `music_trip_…` | Windows down: road rock with a bottle neck guitar | In turn with the land's song |
+| `music_trip_b_…` | The night shift: disco on a surf board | The same |
+| `music_trip_last_…` | The last exit: half as fast, twice as heavy | The last boss |
+| `music_trip_garage`, `_win`, `_lose` | A lazy funk from the garage radio, and two endings | Garage, at the end |
+
+In between, the modes play the maps' pieces made with code, never the `_new_` ones. `ModeMusic.cpp` picks them, and F1 → Songs of the modes brings one to stay. The WAVs aren't in Git, like those of the five newer maps: run `tide.py`, `trip.py` and `trip_lands.py` in `source` (about four minutes with `WORKERS=4`), and `sha256sum -c mode-songs.sha256` in `music` compares them. Until they are imported, the map's older pieces play.
 
 ## New songs
 
@@ -1942,6 +1960,172 @@ The speeds and distances are proposals.
 | `road_open` **!** | A new road opens. Play it at the new landing, and quieter for everyone. | 1 | no | 2.7 s | -17 | 1 | - | - |  |
 | `wave_clear` **!** | All clear: the wave is beaten. | 1 | no | 3.5 s | -16 | 1 | - | - | The battle music goes back to its first layer |
 
+### Road Trip: weapons
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `trip_goose_peck` | Angry goose: she pecks somebody. Short, dry, and a little remark. | 6 | no | 0.1 s | -25.5 | 2 | 90 ms | ±5% | Every 0.15 to 0.6 s. The code lifts the pitch with her anger |
+| `trip_goose_cross` | Angry goose: the same from half anger on. Now she says what she thinks of them. | 6 | no | 0.2 s | -25 | 2 | 110 ms | ±5% | Instead of trip_goose_peck when her anger is over a half |
+| `trip_goose_honk` **!** | Angry goose: enough! The honk that blows everybody over. | 3 | no | 1.2 s | -17.5 | 2 | 400 ms | ±3% | When her anger is full |
+| `trip_goose_charge_loop` | Angry goose, Traffic Control: she charges. Flat feet, very fast, and a lot of swearing. | 1 | yes | 2.4 s | -25 | 1 | - | - | On her while she rages |
+| `trip_phone_ring_loop` | Hold the line: it rings. Somebody should pick up. | 1 | yes | 2.0 s | -25 | 2 | - | - | On the box, louder the closer the cord is to its end |
+| `trip_phone_lands` | Hold the line: a telephone box is put down. Glass, a door, and the bell says ding. | 3 | no | 0.5 s | -23 | 2 | 150 ms | ±4% | When the box stands, and a bit higher when it is back |
+| `trip_phone_cord` | Hold the line: the cord goes through somebody's legs. Twang. | 5 | no | 0.4 s | -26.5 | 2 | 130 ms | ±7% | At most one in 0.13 s |
+| `trip_phone_hangs_up` **!** | Hold the line: he hangs up, and not gently. Clack, and the bell shivers. | 3 | no | 0.5 s | -19.5 | 2 | 250 ms | ±3% | When the call ends and the ring hits everybody around |
+| `trip_shark_signs` | Loan shark: sign here. A pen on paper, and a stamp. | 4 | no | 0.6 s | -25 | 1 | 250 ms | ±4% | Once for all contracts of a shot |
+| `trip_shark_collects` | Loan shark: he collects. Snap goes the briefcase, ka-ching goes the till. | 4 | no | 0.5 s | -21 | 2 | 160 ms | ±4% | For every debt that is due |
+| `trip_move_falls` | Moving day: something heavy is on its way, and it whistles. | 4 | no | 1.0 s | -25 | 1 | 400 ms | ±4% | 0.95 s, the time from the shadow to the crash |
+| `trip_move_fridge` **!** | Moving day: the fridge lands. Everything that was in the door isn't any more. | 3 | no | 0.9 s | -20 | 1 | 150 ms | ±5% | Instead of runaway_piano_land when the piece is a fridge |
+| `trip_move_tub` **!** | Moving day: the bathtub lands. Cast iron, and it has perfect pitch. | 3 | no | 0.8 s | -19 | 1 | 150 ms | ±5% | Instead of runaway_piano_land when the piece is a bathtub |
+| `trip_move_sofa` **!** | Moving day: the sofa lands. All springs at once. | 3 | no | 0.6 s | -19.5 | 1 | 150 ms | ±5% | Instead of runaway_piano_land when the piece is a sofa |
+| `trip_couch_hit` | Couch surfing: the couch picks somebody up at the knees. Poomf, and a spring. | 8 | no | 0.2 s | -25 | 2 | 110 ms | ±7% | Louder the faster it swings |
+| `trip_couch_whee` | Couch surfing, Full House: everybody flies off the couch. Wheee! | 5 | no | 0.8 s | -23.5 | 2 | 300 ms | ±5% | When the guests are thrown off |
+| `trip_tub_in` | Bathtub express: one more in the tub. Plop. | 6 | no | 0.3 s | -25 | 2 | 120 ms | ±6% | Every time the tub picks somebody up |
+| `trip_tub_slide` | Bathtub express: off it goes. Iron on a wet road, and nobody can steer. | 3 | no | 1.0 s | -23 | 2 | 250 ms | ±4% | When the tub leaves the car |
+| `trip_tub_tips` | Bathtub express: the tub tips over, the plug comes out, and it says so. | 4 | no | 1.1 s | -20 | 2 | 200 ms | ±4% | Where the slide ends |
+| `trip_bus_horn` **!** | Bus line: the number 9 is coming, and it isn't going to stop. Heard from far. | 3 | no | 1.3 s | -21 | 1 | 400 ms | ±3% | 0.45 s before it drives. Deeper for the double-decker |
+| `trip_bus_passes` | Bus line: and there it goes. Forty years of diesel at 220 km/h. | 2 | no | 1.2 s | -20 | 2 | 250 ms | ±3% | When the bus starts on its lane. It's next to you after 0.5 s |
+| `trip_bus_brakes` **!** | Bus line, Last Stop: a double-decker stands on the brakes. Psssh, and everybody gets out. | 3 | no | 0.9 s | -18.5 | 2 | 400 ms | ±3% | At the end of its lane, with the blast |
+| `trip_mice_dig` | Crater mice: small paws, much earth, no permit. | 5 | no | 0.5 s | -25.5 | 1 | 250 ms | ±6% | 0.45 s, as long as the hole takes |
+| `trip_mice_bonk` | Crater mice: a hard hat from below. Bonk, and a proud little squeak. | 9 | no | 0.2 s | -25 | 3 | 70 ms | ±8% | Every time one comes up. With the last trick a whole row, 0.07 s apart |
+| `trip_mice_all` | Crater mice, Whack a Human: the foreman blows his tiny whistle, and up they all come. | 2 | no | 0.5 s | -24 | 1 | 800 ms | ±3% | Before a chain |
+| `trip_lost_rummage` | Lost property: a hand in a box full of everything, and out comes something. | 6 | no | 0.4 s | -27.5 | 1 | 160 ms | ±6% | Once for each shot |
+| `trip_lost_jackpot` **!** | Lost property: somebody lost a treasure chest. A jingle, once. | 2 | no | 1.3 s | -18.5 | 1 | 1500 ms | - | When the chest lands. About one throw in many |
+| `trip_lost_sale` | Lost property, Everything Must Go: the whole office empties itself. A roller door and a landslide. | 2 | no | 1.1 s | -21 | 1 | 1000 ms | ±3% | Every 7 s with the last trick |
+| `trip_corn_throw` | Pass the corn: a hot cob leaves the car. Toonk, and it sizzles. | 4 | no | 0.3 s | -26 | 2 | 120 ms | ±6% | Once for each shot. Couch potato uses it too |
+| `trip_corn_ouch` | Pass the corn: hot, hot, hot! Somebody has it in their hands, and not for long. | 8 | no | 0.2 s | -25.5 | 2 | 100 ms | ±3% | Every 0.24 s. The code lifts the pitch with every pass |
+| `trip_corn_pop` | Pass the corn: the cob has had enough and goes off. All kernels at once. | 5 | no | 0.5 s | -22 | 2 | 110 ms | ±5% | Deeper and louder the more hands it went through |
+
+### Road Trip: merges
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `trip_finale_lands` **!** | Grand finale: the piano lands, on its feet for once. | 1 | no | 1.2 s | -19.5 | 1 | 300 ms | ±3% | 0.7 s after it was called |
+| `trip_finale_beat` | Grand finale: a beat of the concert. One chord with both hands, and everybody jumps. | 1 | no | 0.6 s | -22 | 3 | 120 ms | - | Every 0.375 s. The code plays the riff with the pitch |
+| `trip_finale_end` **!** | Grand finale, Bring the House Down: the last chord, and the disco ball falls on it. | 2 | no | 1.5 s | -15.5 | 1 | 500 ms | - | Instead of DiscoEnd |
+| `trip_night_horn` **!** | Night bus: its horn. It sounded like this in 1963, and it hasn't stopped since. | 3 | no | 2.0 s | -22.5 | 1 | 500 ms | ±3% | When the route starts |
+| `trip_night_loop` | Night bus: an engine that isn't there, and somebody hums along. | 1 | yes | 4.0 s | -27.5 | 1 | - | - | On the bus while it drives |
+| `trip_night_stop` | Night bus: ding. Somebody pressed the button, and everybody gets off. | 4 | no | 0.7 s | -23 | 2 | 180 ms | - | At every stop |
+| `trip_scheme_up` | Pyramid scheme: two more are in. Plink plink. | 1 | no | 0.3 s | -23.5 | 2 | 90 ms | - | For every new row, 0.24 s apart. The code climbs with the pitch |
+| `trip_scheme_down` | Pyramid scheme: a whole row finds out. | 4 | no | 0.3 s | -22.5 | 2 | 80 ms | ±3% | From the bottom up, 0.13 s apart. The code falls with the pitch |
+| `trip_scheme_pays` **!** | Pyramid scheme, The Top Pays: ka-ching, and this time for everybody below as well. | 2 | no | 1.0 s | -18 | 1 | 250 ms | ±2% | When the row at the top falls |
+| `trip_call_rings` | Conference call: five telephones, and every one of them is in a hurry. | 4 | no | 0.5 s | -25 | 2 | 200 ms | ±3% | Every 0.42 s. The code lifts the pitch from ring to ring |
+| `trip_call_ends` **!** | Conference call, Bad Connection: all five hang up. Clack-clack-clack-clack-CLACK, and the line is dead. | 1 | no | 1.2 s | -17 | 1 | 400 ms | ±2% | At the end, with the blast |
+| `trip_cob_lands` **!** | Blockbuster: a corn cob as tall as a house lands in the crowd. | 2 | no | 0.8 s | -18.5 | 1 | 300 ms | ±3% | 0.8 s after the shot |
+| `trip_cob_pops` | Blockbuster: fat kernels go off, one after the other, until nobody can count them. | 10 | no | 0.1 s | -26.5 | 4 | 45 ms | ±9% | One for each kernel, few at first and then all of them |
+| `trip_cob_blast` **!** | Blockbuster, The Big Finish: the whole cob goes up. | 2 | no | 1.5 s | -16 | 1 | 400 ms | ±2% | At the end |
+| `trip_pawn_chomp` | Pawn shop: the old chest swallows whoever stands there. Chomp, gulp. | 7 | no | 0.2 s | -26 | 2 | 110 ms | ±7% | Every time a chest lands, 0.38 s apart for each of them |
+| `trip_pawn_burp` **!** | Pawn shop, No Returns: it's full. Everything comes back, with a burp nobody will forget. | 3 | no | 1.0 s | -17.5 | 1 | 350 ms | ±3% | With the blast |
+| `trip_regatta_starts` **!** | Bathtub regatta: bang! The starter's pistol, the wave, and five captains. | 3 | no | 1.3 s | -19 | 1 | 300 ms | ±3% | When the wave starts |
+| `trip_regatta_ends` **!** | Bathtub regatta, Photo Finish: five tubs tip over in a row, and somebody takes the picture. | 2 | no | 1.5 s | -17.5 | 1 | 400 ms | ±2% | Where the race ends |
+| `trip_sale_loop` | Garage sale: a whirlwind with somebody's whole garage in it. | 1 | yes | 4.0 s | -24 | 1 | - | - | On the whirlwind |
+| `trip_sale_lands` | Garage sale: something from the whirlwind comes down on somebody. Could be a pot, a bell or a boot. | 8 | no | 0.3 s | -23.5 | 2 | 80 ms | ±8% | Twelve of them within half a second when the wind lets go |
+| `trip_sale_clears` | Garage sale, Clearance: the wind lets go. For a moment it's very quiet, and then it isn't. | 1 | no | 0.9 s | -20 | 1 | 400 ms | ±3% | When the whirlwind ends. Its things land 0.55 s later |
+| `trip_cheese_opens` | Swiss cheese: the road turns into cheese. Blop, blop, blop, one hole after the other. | 2 | no | 0.8 s | -22 | 1 | 300 ms | ±4% | When the holes open |
+| `trip_cheese_pop` | Swiss cheese: in at one hole and out of another. Shlup... pop! | 8 | no | 0.3 s | -24 | 2 | 110 ms | ±7% | When somebody falls in, at most one in 0.11 s |
+| `trip_geese_honk` | Wild goose chase: nine geese, and all of them know the way. | 4 | no | 1.0 s | -22 | 1 | 600 ms | ±4% | When the flock comes and at every turn, about every 2 s |
+| `trip_geese_loop` | Wild goose chase: eighteen wings just above the road. | 1 | yes | 2.4 s | -25 | 1 | - | - | On the flock |
+| `trip_house_loop` | Moving house: the chair ride at the fair. An organ that has been going round for a hundred years. | 1 | yes | 12.0 s | -26 | 1 | - | - | On the car while the furniture flies around it. A waltz in G, 12 s |
+| `trip_tv_laughs` | Couch potato: whatever is on TV, the audience loves it. | 5 | no | 1.9 s | -24.5 | 1 | 4000 ms | ±4% | Now and then, at most every 6 s |
+
+### Road Trip: Rigged Rita
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `trip_rita_comes` **!** | Rigged Rita arrives: her lights go on, her tune plays, heavy dancing shoes, and she finds all of it very funny. | 1 | no | 3.1 s | -15.5 | 1 | 1500 ms | - | When she appears. Carries far |
+| `trip_rita_runs` **!** | She has seen your car and comes running. Sparks, a motor that goes up, and two fast heels. | 2 | no | 1.2 s | -17 | 1 | 1500 ms | - | Before a charge or a slam |
+| `trip_rita_tilt` **!** | TILT. She is angry now: a buzzer, her bell, and a laugh that isn't one any more. | 1 | no | 1.9 s | -16 | 1 | 2000 ms | - | When she changes her moves |
+| `trip_rita_falls` **!** | Rita is beaten: her tune runs down, the glass door opens, and sixty years of prizes fall out. One bear squeaks. | 1 | no | 3.7 s | -15 | 1 | 3000 ms | - | When she falls |
+| `trip_claw_hunts` **!** | The big claw hangs over you and comes along. The motor whirs, the chain ticks, and every beep is a bit sooner than the last. | 3 | no | 1.5 s | -17.5 | 1 | 600 ms | - | 1.5 s, while the circle follows. Then it stops dead: that is when to turn away |
+| `trip_claw_drops` **!** | The claw has stopped: clack. Then it falls, and it whistles on the way down. | 3 | no | 0.7 s | -16 | 1 | 600 ms | - | .7 s between the stop and the ground |
+| `trip_claw_lands` **!** | The claw hits the ground and snaps shut around whatever was there. | 3 | no | 0.6 s | -14.5 | 1 | 400 ms | - | When the circle goes off |
+| `trip_claw_bear` | Up it goes again with what it got. It's a bear. It's always a bear. | 4 | no | 1.3 s | -19.5 | 1 | 600 ms | - | Half a second after trip_claw_lands |
+| `trip_rita_shaken` **!** | Somebody rams Rita's machine in the side. Everything in it falls over, and a coin comes out. | 3 | no | 1.0 s | -17 | 1 | 300 ms | ±2% | Three times in her second half: left, right, left. Version 3 is the last |
+| `trip_rita_prizes` **!** | TILT. The machine gives up and gives everything back: three prizes, and one of them squeaks. | 1 | no | 2.2 s | -16 | 1 | 2000 ms | - | When her three sides have been rammed |
+
+### Road Trip: kite captain
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `trip_kite_gust` **!** | The kite captain turns on his own wind: the propeller winds up, then it blows for three seconds and everything that is tied down flaps. | 2 | no | 4.3 s | -18 | 1 | 2000 ms | - | 1.3 s of warning, 2.9 s of wind |
+| `trip_kite_hook` **!** | He swings his hook over his head: faster, faster, and there it goes. | 3 | no | 1.6 s | -17 | 1 | 1500 ms | - | 1.15 s of warning, then the throw |
+| `trip_kite_hooked` **!** | The hook has your car. Clank, and the rope goes tight: boost! | 2 | no | 1.0 s | -16.5 | 1 | 1000 ms | - | When the hook catches |
+| `trip_kite_up` **!** | The captain pegs his kite to the ground and goes up, up and away. He has thought of everything except you. | 1 | no | 2.0 s | -16.5 | 1 | 2000 ms | - | His second half begins |
+| `trip_kite_peg` **!** | One of his pegs is out of the ground, and the line sings. | 3 | no | 0.7 s | -17 | 1 | 300 ms | ±2% | Three times in his second half |
+
+### Road Trip: Red Light Fred
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `trip_fred_comes` **!** | Red Light Fred is on duty: a whistle, three relays, heavy boots, and his bell. | 1 | no | 2.9 s | -15.5 | 1 | 1500 ms | - | When he appears. Carries far |
+| `trip_fred_runs` **!** | He crosses the street himself, and he doesn't look left or right. | 2 | no | 1.2 s | -17 | 1 | 1500 ms | - | Before a charge |
+| `trip_fred_red` **!** | RED. Two hard knocks that mean stop, and then a clock that is in no hurry. At the end it turns green. | 2 | no | 2.5 s | -17 | 1 | 800 ms | - | 2.1 s until he looks. The two knocks are the brake. The bell is the green light |
+| `trip_fred_blinks` **!** | He has had enough of this street: all three lights at once, and his bell doesn't stop. | 1 | no | 1.6 s | -16 | 1 | 2000 ms | - | When he changes his moves |
+| `trip_fred_falls` **!** | Fred is beaten: his bulbs pop one after the other, he falls over like a lamp post, and behind him everybody starts to drive. | 1 | no | 3.5 s | -15 | 1 | 3000 ms | - | When he falls |
+| `trip_fred_exam` **!** | Fred takes the driving test himself: a clipboard, a pen that clicks, and a throat that is cleared for a long time. | 1 | no | 2.2 s | -16.5 | 1 | 2000 ms | - | His second half begins |
+| `trip_fred_fail` **!** | That was red. He writes it down, and he enjoys it. | 3 | no | 1.2 s | -17 | 1 | 800 ms | - | Whoever still drives when the exam's red light ends |
+| `trip_fred_green_wave` **!** | Green, green, green, green: one after the other down the whole street. Fred has to sit down. | 1 | no | 2.5 s | -16 | 1 | 2000 ms | - | When the exam is passed |
+
+### Road Trip: Lefty
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `trip_lefty_comes` **!** | Lefty hops in: a wet sock on a wooden floor, and a whimper for the other one. | 1 | no | 3.4 s | -15.5 | 1 | 1500 ms | - | When he appears. Carries far |
+| `trip_lefty_leaps` **!** | He coils up and jumps. Somebody in there is enjoying it. | 2 | no | 1.1 s | -17 | 1 | 1500 ms | - | Before a leap or a charge |
+| `trip_lefty_snap` **!** | He holds on with his toe and stretches ... and stretches ... and lets go. SNAP! | 3 | no | 2.2 s | -16.5 | 1 | 800 ms | - | 1.7 s of stretching, then it snaps |
+| `trip_lefty_hole` **!** | He has found a hole in himself, and somebody is going to pay for it. | 1 | no | 1.9 s | -16 | 1 | 2000 ms | - | When he changes his moves |
+| `trip_lefty_falls` **!** | Lefty is beaten. A thread comes loose, he gets shorter and shorter, and at the end there is a ball of wool and, very far away, the other sock. | 1 | no | 4.2 s | -15 | 1 | 3000 ms | - | When he falls |
+| `trip_lefty_thread` **!** | A loose thread. Lefty hasn't noticed, and now he has. | 1 | no | 1.9 s | -16.5 | 1 | 2000 ms | - | His second half begins |
+| `trip_lefty_caught` **!** | The end of the thread is on your bumper. It goes tight. | 2 | no | 0.9 s | -17 | 1 | 1000 ms | - | When the car has caught the thread |
+| `trip_lefty_row` | One more row of Lefty is gone: prrrp. | 6 | no | 0.4 s | -23 | 1 | 90 ms | ±2% | Every nine metres with the thread on the car, so it stays small |
+| `trip_lefty_undone` **!** | Completely unravelled. It gets faster and faster, and at the end there is only the toe. | 1 | no | 2.2 s | -16 | 1 | 2000 ms | - | When the whole thread is off |
+
+### Road Trip: what the new lands do
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `trip_wheel_loose` **!** | The Ferris wheel comes off its stand: a bolt, a long creak, and then it rolls with everybody still on it. | 1 | no | 6.3 s | -16.5 | 1 | 4000 ms | - | 2D with its sign. 2.8 s later it starts to roll |
+| `trip_light_green` **!** | The light is green for the first time since 1987. Ding, a second of disbelief, and then all of them at once. | 1 | no | 6.3 s | -16.5 | 1 | 4000 ms | - | 2D with its sign. They come 3 s later |
+| `trip_sweeper` **!** | The street sweeper is here, once a year: a horn, a diesel and two very large brushes. | 1 | no | 6.3 s | -16.5 | 1 | 4000 ms | - | 2D with its sign. It comes 2.8 s later |
+| `trip_roll_over` **!** | Somebody turns over: a snore that gets stuck, the springs of the largest bed there is, and a blanket the size of a field. | 1 | no | 6.0 s | -16.5 | 1 | 4000 ms | - | 2D with its sign. The wave comes 3 s later |
+| `trip_cat_bed` **!** | The cat is on the bed. It purrs, it has seen you, and it is a big one. | 1 | no | 4.2 s | -17 | 1 | 4000 ms | - | 2D with its sign. The first paw comes 1.7 s later |
+| `trip_cat_paw` | A paw comes down on the blanket. Soft, and far too large. | 5 | no | 0.5 s | -17.5 | 1 | 150 ms | ±4% | Up to 16 of them, one after the other |
+
+### Road Trip: things in the new lands
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `trip_toy_coins` | A parking meter falls over and gives everything back. | 5 | no | 0.6 s | -21.5 | 1 | 100 ms | ±3% | CityMeter |
+| `trip_toy_paper` | A mailbox or a stack of newspapers bursts. Nobody was waiting for any of it. | 5 | no | 0.6 s | -22 | 1 | 100 ms | ±3% | CityMail, CityNews |
+| `trip_toy_pole` | A bus stop goes down. It has waited long enough. | 4 | no | 0.6 s | -21 | 1 | 100 ms | ±3% | CityStop |
+| `trip_toy_spout` | A hydrant opens: pshhh, and up with everybody. | 4 | no | 1.3 s | -20.5 | 1 | 200 ms | ±2% | CityHydrant |
+| `trip_toy_pigeon` | Pigeons take off, and they have something to say about it. | 5 | no | 0.8 s | -22 | 1 | 200 ms | ±2% | CityPigeon |
+| `trip_toy_soft` | A cushion, a sock or a night light: pff. | 6 | no | 0.3 s | -22.5 | 1 | 80 ms | ±4% | NapSock, NapCushion, NapLight |
+| `trip_toy_wood` | A pin, a crayon, a spool or a thimble rolls away over the blanket. | 7 | no | 0.5 s | -22.5 | 1 | 80 ms | ±4% | NapPin, NapCrayon, NapSpool, NapThimble, NapFelt, NapPom, CityPot |
+
+### Road Trip: vacations
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `trip_stop_sign` **!** | The next stop: a turn signal, the handbrake, and a postcard of a tune. | 4 | no | 1.6 s | -18.5 | 1 | 1500 ms | - | When a stop was driven and won, instead of a won trip |
+| `trip_keepsake` **!** | A keepsake goes into the trunk: pop, wrapping paper, and the trunk shuts. Nearly. | 5 | no | 1.1 s | -20 | 1 | 300 ms | - | When you choose or buy one |
+| `trip_stamp` **!** | The stamp in your passport: a breath on the rubber, THUMP, and the small bell of the desk. | 2 | no | 1.9 s | -16.5 | 1 | 1500 ms | - | A vacation is over and was won |
+| `trip_tow_truck` **!** | No spare days left. The tow truck backs up, beeping, and a tuba is sorry for you. | 1 | no | 2.3 s | -18 | 1 | 2000 ms | - | A vacation was lost |
+| `trip_meeting` | Somebody stands at the roadside and waves. Hello! | 5 | no | 0.9 s | -20 | 1 | 300 ms | - | When the page of a meeting opens |
+
+### Road Trip: moments
+
+| Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
+|---|---|---:|---|---:|---:|---:|---:|---:|---|
+| `trip_level_open` **!** | A new level: three cards are dealt. Frrrt, and a small chord that wants to know which one. | 6 | no | 1.0 s | -20.5 | 1 | 200 ms | - | Every ten seconds in the first minutes, so it's short and never the same twice. A chest keeps loot_open |
+| `trip_card_take` **!** | You take a card: a swoosh, a slap, and two notes that say good choice. | 6 | no | 0.9 s | -20.5 | 1 | 200 ms | - | After trip_level_open. It answers in the same key |
+| `trip_goal` **!** | Something is open for the next trip. A padlock, and a few notes of pride. | 5 | no | 1.1 s | -18.5 | 1 | 1500 ms | - | Instead of unlock_new, which cheers for four seconds and would do that twice a minute |
+| `trip_chest_calls` **!** | A chest has appeared: it whistles after you. Every chest has a tune of its own. | 7 | no | 0.8 s | -20 | 1 | 1000 ms | - | Instead of chest_appear |
+| `trip_chest_opens` **!** | A chest at the roadside opens: the lid, a pop, and what was in there is glad to be out. | 7 | no | 1.2 s | -19 | 1 | 300 ms | - | Instead of loot_open, which shakes and squats for a second first. On a trip there are three chests a minute |
+| `trip_minute` **!** | Somebody else comes to the road: the car radio hops to the next station, and eight different jingles know who it is. | 8 | no | 1.3 s | -17.5 | 1 | 5000 ms | - | Instead of wave_start, whenever the crowd changes: about once a minute |
+| `trip_card_rare` **!** | There is something good among the cards: paper, a small gasp, and a chord that looks twice. | 4 | no | 1.4 s | -18 | 1 | 1500 ms | - | Instead of LootRare when the cards open |
+| `trip_card_gold` **!** | Gold among the cards. The horn on the roof plays it before anybody can read it. | 3 | no | 1.6 s | -16.5 | 1 | 2000 ms | - | Instead of LootEpic when the cards open |
+
 ### Race
 
 | Name | What it's for | Versions | Loop | Length | Loudness | At once | Gap | Pitch | Notes |
@@ -2025,6 +2209,9 @@ The speeds and distances are proposals.
 | `place_airport_loop` | The airport: air conditioning, small wheels on tiles, planes that leave without you, and a voice nobody understands. | 1 | yes | 60.0 s | -38 | 1 | - | - | Instead of beach_loop on the airport and in Final Boarding Call, with the same rules |
 | `place_ski_loop` | The ski valley: thin cold wind, a chairlift that ticks over its pylons, cowbells far below. | 1 | yes | 60.0 s | -38 | 1 | - | - | Instead of beach_loop on the ski valley and in Black Run, with the same rules |
 | `place_moon_loop` | Moon Beach: the big quiet, somebody breathing in a goldfish bowl, a radio that beeps, and cheese that settles. | 1 | yes | 60.0 s | -38 | 1 | - | - | Instead of beach_loop on the moon, with the same rules |
+| `place_park_loop` | Lunatic Park: a carousel organ that never stops, a roller coaster with people on it, a shooting gallery, and a generator behind a tent. | 1 | yes | 60.0 s | -38 | 1 | - | - | Instead of beach_loop on Lunatic Park, with the same rules |
+| `place_city_loop` | Rush Hour: engines that have been idling since 1987, horns two streets away, a crossing that ticks for the blind, a saxophone in a window, and pigeons. | 1 | yes | 60.0 s | -38 | 1 | - | - | Instead of beach_loop on Rush Hour, with the same rules |
+| `place_nap_loop` | The Big Nap: a whole country breathes in and out, a clock that isn't in a hurry, somebody far away turns over, and once in a while a musical box loses its place. | 1 | yes | 60.0 s | -39 | 1 | - | - | Instead of beach_loop on The Big Nap, with the same rules |
 
 ## Music
 
@@ -2185,6 +2372,97 @@ The speeds and distances are proposals.
 | `music_moon_b_3_tune` | The moon's second piece, layer 3: the tune on a bleeping keyboard, a theremin in the chorus. | yes | 72.0 s | -23.5 | 160, E minor, with a C sharp | Like music_battle_3_tune |
 | `music_moon_b_4_wild` | The moon's second piece, layer 4: fast bleeps, organ, rolling toms. | yes | 72.0 s | -25.5 | 160, E minor, with a C sharp | Like music_battle_4_wild |
 | `music_moon_b_5_boss` | The moon's second piece, extra layer while a boss is there: a growling bass, giant drums, an alarm, a theremin and the stomach. | yes | 72.0 s | -24.0 | 160, E minor, with a C sharp | Like music_battle_5_boss |
+| `music_tide_1_groove` | Tower Defense, the guard of the sandcastle, layer 1: a toy march with a tuba, an accordion, a small drum and hammers. | yes | 72.0 s | -25.0 | 160, G major | Same rules as music_battle_1_groove |
+| `music_tide_2_drive` | Tower Defense, the guard of the sandcastle, layer 2: a parade with bells, trombones and claps. | yes | 72.0 s | -23.0 | 160, G major | Same rules as music_battle_2_drive |
+| `music_tide_3_tune` | Tower Defense, the guard of the sandcastle, layer 3: the tune on a trumpet, with a recorder and somebody whistling. | yes | 72.0 s | -23.5 | 160, G major | Same rules as music_battle_3_tune |
+| `music_tide_4_wild` | Tower Defense, the guard of the sandcastle, layer 4: a fast marimba, trumpets, more hammers. | yes | 72.0 s | -25.5 | 160, G major | Same rules as music_battle_4_wild |
+| `music_tide_5_boss` | Tower Defense, the guard of the sandcastle, extra layer while a boss is there: tubas, kettle drums, an anvil and a choir of guards. | yes | 72.0 s | -24.0 | 160, G major | Same rules as music_battle_5_boss |
+| `music_tide_b_1_groove` | Tower Defense, the bucket brigade, layer 1: ska: an organ on the offbeat, a walking bass, a hammer and a solo on beach buckets. | yes | 72.0 s | -25.0 | 160, E minor | Same rules as music_battle_1_groove |
+| `music_tide_b_2_drive` | Tower Defense, the bucket brigade, layer 2: four on the floor, a chopping guitar and trombones. | yes | 72.0 s | -23.0 | 160, E minor | Same rules as music_battle_2_drive |
+| `music_tide_b_3_tune` | Tower Defense, the bucket brigade, layer 3: the tune on two trombones. | yes | 72.0 s | -23.5 | 160, E minor | Same rules as music_battle_3_tune |
+| `music_tide_b_4_wild` | Tower Defense, the bucket brigade, layer 4: a fast organ, trumpets and a cowbell. | yes | 72.0 s | -25.5 | 160, E minor | Same rules as music_battle_4_wild |
+| `music_tide_b_5_boss` | Tower Defense, the bucket brigade, extra layer while a boss is there: a low trombone that slides, a fiddle and a crew that shouts. | yes | 72.0 s | -24.0 | 160, E minor | Same rules as music_battle_5_boss |
+| `music_tide_king_1_groove` | Tower Defense, the king dances. Only for waves with the king, layer 1: a tango with castanets, short fiddles and an accordion. | yes | 72.0 s | -25.0 | 160, E minor | Same rules as music_battle_1_groove |
+| `music_tide_king_2_drive` | Tower Defense, the king dances. Only for waves with the king, layer 2: snare, kettle drums and trumpets. | yes | 72.0 s | -23.0 | 160, E minor | Same rules as music_battle_2_drive |
+| `music_tide_king_3_tune` | Tower Defense, the king dances. Only for waves with the king, layer 3: the tune on an accordion, with a fiddle and a trumpet. | yes | 72.0 s | -23.5 | 160, E minor | Same rules as music_battle_3_tune |
+| `music_tide_king_4_wild` | Tower Defense, the king dances. Only for waves with the king, layer 4: fast fiddles, a marimba and castanets. | yes | 72.0 s | -25.5 | 160, E minor | Same rules as music_battle_4_wild |
+| `music_tide_king_5_boss` | Tower Defense, the king dances. Only for waves with the king, extra layer while a boss is there: trumpets, trombones and a court that has to sing. | yes | 72.0 s | -24.0 | 160, E minor | Same rules as music_battle_5_boss |
+| `music_trip_1_groove` | Road Trip, windows down, layer 1: a running bass, a palm on the strings, a shaker and a car horn in the breaks. | yes | 72.0 s | -25.0 | 160, G major | Same rules as music_battle_1_groove |
+| `music_trip_2_drive` | Road Trip, windows down, layer 2: road rock with ringing guitars. | yes | 72.0 s | -23.0 | 160, G major | Same rules as music_battle_2_drive |
+| `music_trip_3_tune` | Road Trip, windows down, layer 3: the tune on a bottle neck guitar, with a harmonica. | yes | 72.0 s | -23.5 | 160, G major | Same rules as music_battle_3_tune |
+| `music_trip_4_wild` | Road Trip, windows down, layer 4: an organ, a banjo and fast picking. | yes | 72.0 s | -25.5 | 160, G major | Same rules as music_battle_4_wild |
+| `music_trip_5_boss` | Road Trip, windows down, extra layer while a boss is there: a truck's horn, trombones and a ratchet. | yes | 72.0 s | -24.0 | 160, G major | Same rules as music_battle_5_boss |
+| `music_trip_b_1_groove` | Road Trip, the night shift, layer 1: disco with a rubber bass that answers the guitar, an electric piano and hand drums. | yes | 72.0 s | -25.0 | 160, E minor | Same rules as music_battle_1_groove |
+| `music_trip_b_2_drive` | Road Trip, the night shift, layer 2: a few funk chords, claps and a fiddle section. | yes | 72.0 s | -23.0 | 160, E minor | Same rules as music_battle_2_drive |
+| `music_trip_b_3_tune` | Road Trip, the night shift, layer 3: long notes on a slide guitar, and a voice in the bridge. | yes | 72.0 s | -23.5 | 160, E minor | Same rules as music_battle_3_tune |
+| `music_trip_b_4_wild` | Road Trip, the night shift, layer 4: a clavinet and trumpets. | yes | 72.0 s | -25.5 | 160, E minor | Same rules as music_battle_4_wild |
+| `music_trip_b_5_boss` | Road Trip, the night shift, extra layer while a boss is there: low trumpets, a siren and kettle drums. | yes | 72.0 s | -24.0 | 160, E minor | Same rules as music_battle_5_boss |
+| `music_trip_last_1_groove` | Road Trip, the last exit. Only for the last boss, layer 1: a tunnel, slow kettle drums and a fast low guitar riff that never stops. | yes | 72.0 s | -25.0 | 160, E minor | Same rules as music_battle_1_groove |
+| `music_trip_last_2_drive` | Road Trip, the last exit. Only for the last boss, layer 2: half as fast, with two loud guitars and a low double jab at the end of each phrase. | yes | 72.0 s | -23.0 | 160, E minor | Same rules as music_battle_2_drive |
+| `music_trip_last_3_tune` | Road Trip, the last exit. Only for the last boss, layer 3: the tune on a guitar with a trombone, a trumpet and a theremin in the bridge. | yes | 72.0 s | -23.5 | 160, E minor | Same rules as music_battle_3_tune |
+| `music_trip_last_4_wild` | Road Trip, the last exit. Only for the last boss, layer 4: an organ, trumpets and rolling toms. | yes | 72.0 s | -25.5 | 160, E minor | Same rules as music_battle_4_wild |
+| `music_trip_last_5_boss` | Road Trip, the last exit. Only for the last boss, extra layer while a boss is there: pushing trumpets and trombones, strings that climb, an anvil and a choir. | yes | 72.0 s | -24.0 | 160, E minor | Same rules as music_battle_5_boss |
+| `music_trip_coast_1_groove` | Road Trip's song for Sunburn Beach, layer 1: a ukulele, a shaker and hand drums. | yes | 72.0 s | -25.0 | 160, G major | Same rules as music_battle_1_groove |
+| `music_trip_coast_2_drive` | Road Trip's song for Sunburn Beach, layer 2: a surf beat with claves. | yes | 72.0 s | -23.0 | 160, G major | Same rules as music_battle_2_drive |
+| `music_trip_coast_3_tune` | Road Trip's song for Sunburn Beach, layer 3: the tune on a steel pan, with a flute. | yes | 72.0 s | -23.5 | 160, G major | Same rules as music_battle_3_tune |
+| `music_trip_coast_4_wild` | Road Trip's song for Sunburn Beach, layer 4: a marimba and trumpets. | yes | 72.0 s | -25.5 | 160, G major | Same rules as music_battle_4_wild |
+| `music_trip_coast_5_boss` | Road Trip's song for Sunburn Beach, extra layer while a boss is there: shell horns and trombones. | yes | 72.0 s | -24.0 | 160, G major | Same rules as music_battle_5_boss |
+| `music_trip_redwater_1_groove` | Road Trip's song for Redwater Canyon, layer 1: a galloping bass, coconut hooves and a jaw harp. | yes | 72.0 s | -25.0 | 160, E minor | Same rules as music_battle_1_groove |
+| `music_trip_redwater_2_drive` | Road Trip's song for Redwater Canyon, layer 2: drums like a train and ringing chords. | yes | 72.0 s | -23.0 | 160, E minor | Same rules as music_battle_2_drive |
+| `music_trip_redwater_3_tune` | Road Trip's song for Redwater Canyon, layer 3: the tune on a guitar with somebody whistling, a trumpet in the bridge. | yes | 72.0 s | -23.5 | 160, E minor | Same rules as music_battle_3_tune |
+| `music_trip_redwater_4_wild` | Road Trip's song for Redwater Canyon, layer 4: a banjo, a marimba and castanets. | yes | 72.0 s | -25.5 | 160, E minor | Same rules as music_battle_4_wild |
+| `music_trip_redwater_5_boss` | Road Trip's song for Redwater Canyon, extra layer while a boss is there: trombones, trumpets and a low choir. | yes | 72.0 s | -24.0 | 160, E minor | Same rules as music_battle_5_boss |
+| `music_trip_dam_1_groove` | Road Trip's song for Spillway, layer 1: a pumping machine with gears that answers the drops. | yes | 72.0 s | -25.0 | 160, E minor | Same rules as music_battle_1_groove |
+| `music_trip_dam_2_drive` | Road Trip's song for Spillway, layer 2: a heavy beat with a guitar and an anvil far away. | yes | 72.0 s | -23.0 | 160, E minor | Same rules as music_battle_2_drive |
+| `music_trip_dam_3_tune` | Road Trip's song for Spillway, layer 3: falling drops play the tune, and in the bridge they rise again with a recorder. | yes | 72.0 s | -23.5 | 160, E minor | Same rules as music_battle_3_tune |
+| `music_trip_dam_4_wild` | Road Trip's song for Spillway, layer 4: a marimba and an organ. | yes | 72.0 s | -25.5 | 160, E minor | Same rules as music_battle_4_wild |
+| `music_trip_dam_5_boss` | Road Trip's song for Spillway, extra layer while a boss is there: trumpets, kettle drums and a choir. | yes | 72.0 s | -24.0 | 160, E minor | Same rules as music_battle_5_boss |
+| `music_trip_ship_1_groove` | Road Trip's song for All Aboard, layer 1: steel pans, hand drums, a gourd and the ship's horn. | yes | 72.0 s | -25.0 | 160, G major | Same rules as music_battle_1_groove |
+| `music_trip_ship_2_drive` | Road Trip's song for All Aboard, layer 2: timbales and short trumpets. | yes | 72.0 s | -23.0 | 160, G major | Same rules as music_battle_2_drive |
+| `music_trip_ship_3_tune` | Road Trip's song for All Aboard, layer 3: the tune on a trumpet behind a plunger, open in the bridge. | yes | 72.0 s | -23.5 | 160, G major | Same rules as music_battle_3_tune |
+| `music_trip_ship_4_wild` | Road Trip's song for All Aboard, layer 4: fast steel pans and a cowbell. | yes | 72.0 s | -25.5 | 160, G major | Same rules as music_battle_4_wild |
+| `music_trip_ship_5_boss` | Road Trip's song for All Aboard, extra layer while a boss is there: the ship's horn, its bell and its crew. | yes | 72.0 s | -24.0 | 160, G major | Same rules as music_battle_5_boss |
+| `music_trip_corn_1_groove` | Road Trip's song for Popcorn County, layer 1: a jug, a banjo, a washboard, a cow, and a fiddle that thinks it's one. | yes | 72.0 s | -25.0 | 160, G major | Same rules as music_battle_1_groove |
+| `music_trip_corn_2_drive` | Road Trip's song for Popcorn County, layer 2: brushes like a late train, a fiddle and claps. | yes | 72.0 s | -23.0 | 160, G major | Same rules as music_battle_2_drive |
+| `music_trip_corn_3_tune` | Road Trip's song for Popcorn County, layer 3: the tune on banjo and fiddle, a harmonica in the bridge. | yes | 72.0 s | -23.5 | 160, G major | Same rules as music_battle_3_tune |
+| `music_trip_corn_4_wild` | Road Trip's song for Popcorn County, layer 4: a banjo and a fiddle at full speed. | yes | 72.0 s | -25.5 | 160, G major | Same rules as music_battle_4_wild |
+| `music_trip_corn_5_boss` | Road Trip's song for Popcorn County, extra layer while a boss is there: a tuba, trombones and a fiddle drone. | yes | 72.0 s | -24.0 | 160, G major | Same rules as music_battle_5_boss |
+| `music_trip_airport_1_groove` | Road Trip's song for Last Call, layer 1: a bass that gathers speed on the runway, an electric piano and a turbine. | yes | 72.0 s | -25.0 | 160, G major | Same rules as music_battle_1_groove |
+| `music_trip_airport_2_drive` | Road Trip's song for Last Call, layer 2: a calm beat, a guitar and soft trombones. | yes | 72.0 s | -23.0 | 160, G major | Same rules as music_battle_2_drive |
+| `music_trip_airport_3_tune` | Road Trip's song for Last Call, layer 3: the gate chimes play the tune, faster and higher, until it takes off into a long flute. | yes | 72.0 s | -23.5 | 160, G major | Same rules as music_battle_3_tune |
+| `music_trip_airport_4_wild` | Road Trip's song for Last Call, layer 4: a vibraphone and an organ. | yes | 72.0 s | -25.5 | 160, G major | Same rules as music_battle_4_wild |
+| `music_trip_airport_5_boss` | Road Trip's song for Last Call, extra layer while a boss is there: low trumpets, kettle drums and a jet. | yes | 72.0 s | -24.0 | 160, G major | Same rules as music_battle_5_boss |
+| `music_trip_ski_1_groove` | Road Trip's song for Powder Pass, layer 1: a tuba, an accordion, sleigh bells, a yodel and a low horn that answers from across the valley. | yes | 72.0 s | -25.0 | 160, G major | Same rules as music_battle_1_groove |
+| `music_trip_ski_2_drive` | Road Trip's song for Powder Pass, layer 2: four on the floor, slapped leather trousers and cow bells. | yes | 72.0 s | -23.0 | 160, G major | Same rules as music_battle_2_drive |
+| `music_trip_ski_3_tune` | Road Trip's song for Powder Pass, layer 3: the tune on an accordion with a glockenspiel. | yes | 72.0 s | -23.5 | 160, G major | Same rules as music_battle_3_tune |
+| `music_trip_ski_4_wild` | Road Trip's song for Powder Pass, layer 4: a fast accordion and trumpets. | yes | 72.0 s | -25.5 | 160, G major | Same rules as music_battle_4_wild |
+| `music_trip_ski_5_boss` | Road Trip's song for Powder Pass, extra layer while a boss is there: alphorns, kettle drums and a cuckoo clock. | yes | 72.0 s | -24.0 | 160, G major | Same rules as music_battle_5_boss |
+| `music_trip_moon_1_groove` | Road Trip's song for Cheddar Moon, layer 1: a rubber bass, soft bleeps and long jumps. | yes | 72.0 s | -25.0 | 160, E minor | Same rules as music_battle_1_groove |
+| `music_trip_moon_2_drive` | Road Trip's song for Cheddar Moon, layer 2: half as fast, with a choir. | yes | 72.0 s | -23.0 | 160, E minor | Same rules as music_battle_2_drive |
+| `music_trip_moon_3_tune` | Road Trip's song for Cheddar Moon, layer 3: the tune on a theremin, a vibraphone in the bridge. | yes | 72.0 s | -23.5 | 160, E minor | Same rules as music_battle_3_tune |
+| `music_trip_moon_4_wild` | Road Trip's song for Cheddar Moon, layer 4: bleeps, an organ and toms. | yes | 72.0 s | -25.5 | 160, E minor | Same rules as music_battle_4_wild |
+| `music_trip_moon_5_boss` | Road Trip's song for Cheddar Moon, extra layer while a boss is there: trombones, trumpets and a theremin. | yes | 72.0 s | -24.0 | 160, E minor | Same rules as music_battle_5_boss |
+| `music_trip_park_1_groove` | Road Trip's song for Lunatic Park, layer 1: a tuba, an accordion, the chain of the roller coaster and the people on it. | yes | 72.0 s | -25.0 | 160, E minor | Same rules as music_battle_1_groove |
+| `music_trip_park_2_drive` | Road Trip's song for Lunatic Park, layer 2: a marching drum, trumpets and clapping. | yes | 72.0 s | -23.0 | 160, E minor | Same rules as music_battle_2_drive |
+| `music_trip_park_3_tune` | Road Trip's song for Lunatic Park, layer 3: the tune on a carousel organ, an accordion in the bridge. | yes | 72.0 s | -23.5 | 160, E minor | Same rules as music_battle_3_tune |
+| `music_trip_park_4_wild` | Road Trip's song for Lunatic Park, layer 4: a glockenspiel, a marimba and an organ. | yes | 72.0 s | -25.5 | 160, E minor | Same rules as music_battle_4_wild |
+| `music_trip_park_5_boss` | Road Trip's song for Lunatic Park, extra layer while a boss is there: trombones, a tuba, a choir and a pinball bell. | yes | 72.0 s | -24.0 | 160, E minor | Same rules as music_battle_5_boss |
+| `music_trip_city_1_groove` | Road Trip's song for Rush Hour, layer 1: a walking double bass, an electric piano, the indicator, and two drivers with a difference of opinion. | yes | 72.0 s | -25.0 | 160, E minor | Same rules as music_battle_1_groove |
+| `music_trip_city_2_drive` | Road Trip's song for Rush Hour, layer 2: a ride cymbal, trumpets with a hat on, a guitar and a few claps. | yes | 72.0 s | -23.0 | 160, E minor | Same rules as music_battle_2_drive |
+| `music_trip_city_3_tune` | Road Trip's song for Rush Hour, layer 3: the tune on a saxophone and a muted trumpet, a vibraphone in the bridge. | yes | 72.0 s | -23.5 | 160, E minor | Same rules as music_battle_3_tune |
+| `music_trip_city_4_wild` | Road Trip's song for Rush Hour, layer 4: a vibraphone, brass and a cowbell. | yes | 72.0 s | -25.5 | 160, E minor | Same rules as music_battle_4_wild |
+| `music_trip_city_5_boss` | Road Trip's song for Rush Hour, extra layer while a boss is there: trombones, a tuba, a lorry's horn and a policeman's whistle. | yes | 72.0 s | -24.0 | 160, E minor | Same rules as music_battle_5_boss |
+| `music_trip_nap_1_groove` | Road Trip's song for The Big Nap, layer 1: a double bass, a nylon guitar, a musical box, and somebody who snores in time. | yes | 72.0 s | -25.0 | 160, G major | Same rules as music_battle_1_groove |
+| `music_trip_nap_2_drive` | Road Trip's song for The Big Nap, layer 2: drums, a guitar, pillows and a choir that is half asleep. | yes | 72.0 s | -23.0 | 160, G major | Same rules as music_battle_2_drive |
+| `music_trip_nap_3_tune` | Road Trip's song for The Big Nap, layer 3: the lullaby on a musical box, a flute, a fiddle in the bridge. | yes | 72.0 s | -23.5 | 160, G major | Same rules as music_battle_3_tune |
+| `music_trip_nap_4_wild` | Road Trip's song for The Big Nap, layer 4: a glockenspiel, a marimba and an accordion. | yes | 72.0 s | -25.5 | 160, G major | Same rules as music_battle_4_wild |
+| `music_trip_nap_5_boss` | Road Trip's song for The Big Nap, extra layer while a boss is there: trombones, a tuba, and the elastic of a very large sock. | yes | 72.0 s | -24.0 | 160, G major | Same rules as music_battle_5_boss |
+| `music_tide_build` | Tower Defense, between the waves: marimba, electric piano and a hammer in no hurry. | yes | 72.0 s | -25.0 | 80, G major | 24 slow bars, like music_build |
+| `music_trip_garage` | Road Trip, the garage: a lazy funk from a radio, and somebody under the car. | yes | 72.0 s | -25.0 | 80, E minor | 24 slow bars, like music_build |
+| `music_tide_win` | Tower Defense, all waves cleared. | no | 8.1 s | -17.0 | 160, G major | Instead of music_win |
+| `music_tide_lose` | Tower Defense, the tank is empty. | no | 6.0 s | -19.0 | 104, E minor | Instead of music_lose |
+| `music_trip_win` | Road Trip, the trip is won. | no | 8.1 s | -17.0 | 160, G major | Instead of music_win |
+| `music_trip_lose` | Road Trip, the car gives up. | no | 5.2 s | -19.0 | 104, E minor | Instead of music_lose |
 | `music_build` | The building view and the time between waves. | yes | 72.0 s | -25.0 | 80, G major | 24 slow bars, exactly as long as the battle layers, on the same beat and scale |
 | `music_title` | The title screen, the garage and picking a map. | yes | 60.0 s | -19.0 | 128, G major | 32 bars. Starts light and grows, so it can begin at any time |
 | `music_title_new` | The new song for the title screen, the garage and picking a map. | yes | 60.0 s | -19.0 | G major | Made with Google's Flow Music. Plays instead of music_title |
