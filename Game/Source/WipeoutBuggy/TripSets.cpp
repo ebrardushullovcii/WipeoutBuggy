@@ -228,7 +228,7 @@ void FTripSets::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 		{
 			if (S->bDead) continue;
 			if (bBig) { S->Burn = FMath::Max(Now < S->BurnUntil ? S->Burn : 0.f, P.Health * .12f); S->BurnUntil = FMath::Max(S->BurnUntil, Now + 2.5); S->BurnBy = INDEX_NONE; }
-			Crowd.Hurt(*S, P.Health * (bBig ? .6f : .4f), { INDEX_NONE, "Fire" });
+			Crowd.Hurt(*S, P.Health * (bBig ? .4f : .25f), { INDEX_NONE, "Fire" });
 		}
 		Fx.Burst(P.At + FVector(0, 0, 120), 7, .9f, FLinearColor(1.f, .32f, .03f), FLinearColor(1.f, .82f, .2f), 2.f);
 		if (FVector::DistSquared2D(P.At, At) > FMath::Square(700.)) Fx.Ring(P.At, Wide, FLinearColor(1.f, .42f, .05f), .28f);

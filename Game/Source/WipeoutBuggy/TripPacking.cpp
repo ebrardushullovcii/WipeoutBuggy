@@ -102,9 +102,10 @@ struct FTripPacking : FTripExtra
 		if (bGuns)
 		{
 			for (const FCarried& C : Load.Weapons) Guns.Put(C.Name, true);
+			const TSet<FName> Own = Now;
 			Guns.Wanted();
-			// A partner for what the car starts with and for what the player wants, then more pairs, and a single one where a pair doesn't fit any more.
-			for (const FName N : Now.Array()) Partner(Load, Guns, N, Dice);
+			// A partner for what the player wants, and now and then for what the car starts with, or every trip would end in the same merge. Then more pairs, and a single one where a pair doesn't fit any more.
+			for (const FName N : Now.Array()) if (!Own.Contains(N) || TripPacking::IsPinned(N) || Dice.FRand() < TripPacking::OwnPartner) Partner(Load, Guns, N, Dice);
 			while (!Guns.Full())
 			{
 				const FName N = Guns.Any();
@@ -183,6 +184,8 @@ namespace
 		Many(TEXT("Souvenirs a trip takes along (0 takes all)"), TEXT("TripPackSouvenirs"), TripPacking::Souvenirs);
 		Many(TEXT("How many of a kind can be pinned"), TEXT("TripPackPins"), TripPacking::Pins);
 		Many(TEXT("How many you never had come along by themselves"), TEXT("TripPackFresh"), TripPacking::Fresh);
+		P.Number(TEXT("The first weapon brings a partner to merge with"), TEXT("%"), "TripPackPartner", 5, 0, 100, 0,
+			[] { return TripPacking::OwnPartner * 100.; }, [](double V) { TripPacking::OwnPartner = float(V) * .01f; }).Starts(50).EveryCar();
 		P.Action(TEXT("What is in the trunk"), [] {}, [] { return In.Num() ? FString::Printf(TEXT("%d cards"), In.Num()) : FString(TEXT("Everything")); }).Live();
 	}, [](UWorld* World) { return FGameModes::InMenu("RoadTrip") || ARoadTrip::In(World) != nullptr; });
 }

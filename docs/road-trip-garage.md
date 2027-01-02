@@ -44,7 +44,7 @@ Something without a challenge is open from the beginning. With several challenge
 So every trip packs 10 weapons and 10 effects, about what a new player has (`TripPacking.cpp`):
 
 - what the car starts with, up to three pinned ones, and up to two that were never on the car before
-- a partner for each of these to merge with, then more pairs, until the trunk is full
+- a partner to merge with for what is pinned or new, and every second time for what the car starts with, then more pairs, until the trunk is full
 - the effect each of these merges needs, one for the last trick of whoever goes alone, and others by chance
 
 The garage page **Packing** pins cards and leaves others at home. The pause shows what is in the trunk until the first souvenir. A fair trip (trip of the day, vacation) packs the same for everybody, without pins. `play tripmore .. packing` tests it. `TRIP_OPEN=Weapon,Effect play trips ..` plays with a book that has only these open, and `TRIP_OPEN=all` with everything.

@@ -15,6 +15,8 @@ namespace TripPacking
 	inline int32 Weapons = 10, Effects = 10, Souvenirs = 0;
 	/** So many of a kind can be pinned, and so many that were never on the car come along by themselves. */
 	inline int32 Pins = 3, Fresh = 2;
+	/** How often what the car starts with brings a partner to merge with. Always would end every trip with the same merge. */
+	inline float OwnPartner = .5f;
 	int32 Most(ETripCard Kind);
 	bool IsPinned(FName Card);
 	/** False when enough of its kind are pinned. */
