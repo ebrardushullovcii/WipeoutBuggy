@@ -586,7 +586,7 @@ TArray<FTripChoice> FTripBook::Routes() const
 		C.Name = R.Name; C.Title = R.Title; C.What = R.Line; C.bPicked = R.Name == Picked; C.bOpen = IsRouteOpen(R.Name);
 		if (!C.bOpen && R.Opens == "All")
 		{
-			C.How = TEXT("Drive through all eight lands"); C.Need = 8.f;
+			C.How = FString::Printf(TEXT("Drive through all %d lands"), TripTables::Lands().Num()); C.Need = float(TripTables::Lands().Num());
 			for (const FName L : TripTables::Lands()) C.Now += Totals.FindRef(FName(*(TEXT("Land@") + L.ToString()))) > 0.f;
 		}
 		else if (!C.bOpen) { C.How = TEXT("Take an exit to ") + LandTitle(R.Opens); C.Need = 1.f; }

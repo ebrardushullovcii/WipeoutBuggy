@@ -27,7 +27,9 @@ struct FTripToy
 		/** Shakes. */
 		Wobble,
 		/** Falls over by Power degrees and stands up again by itself. */
-		Tip
+		Tip,
+		/** Flies away from the car, Power metres far, rolls over, and lands on whoever stands there. Later a new one stands in its place. */
+		Fly
 	};
 	FName Name, Sound;
 	EDo Do = EDo::Wobble;
@@ -65,10 +67,15 @@ public:
 	/** What went off last, how often, and how many people flew because of it. */
 	FName Last;
 	int32 Used = 0, Flew = 0;
+	/** Cars and cones that the player has kicked away since somebody last looked. */
+	int32 Kicked = 0;
 	const TArray<FTripToy>& All() const { return Lines; }
 
 private:
-	struct FLive { FLandToy Toy; double Hit = -1000.; float PeopleIn = 0.f; FVector2f Away = FVector2f(1.f, 0.f); bool bIn = false, bFresh = true, bMoved = false; };
+	struct FLive { FLandToy Toy; double Hit = -1000.; float PeopleIn = 0.f; FVector2f Away = FVector2f(1.f, 0.f); bool bIn = false, bFresh = true, bMoved = false, bLanded = true; };
+	/** From a hit until it comes down. */
+	static constexpr float Flight = 1.15f;
+	void Blast(ARoadTrip& Trip, const FTripToy& T, const FVector& At, const FVector2f& Away);
 	TArray<FTripToy> Lines;
 	/** The lines of each model. */
 	TArray<TArray<int32>> Of;

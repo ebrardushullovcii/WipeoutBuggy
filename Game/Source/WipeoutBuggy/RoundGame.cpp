@@ -1241,7 +1241,7 @@ void ARoundGame::ShowBeaten(FSurfer& S, int32 Boxes)
 {
 	Effects->Splash(S.Pos + FVector(0, 0, 60), 0.45f, EFxLook::Water, S.Vel);
 	static const TMap<FName, FName> Ends = { { "SmallSurfer", "SmallDown" }, { "TowerBreaker", "BreakerDown" }, { "CarHunter", "GooseDown" }, { "KiteSurfer", "KiteDown" }, { "CrowdCarrier", "CarrierBurst" }, { "SurfVan", "VanDown" }, { "BoardGiant", "TinyDown" }, { "KiteCaptain", "CaptainDown" }, { "SharkRider", "SharkDown" }, { "SurferKing", "KingDown" },
-		{ "LordThermidor", "ThermidorBeaten" }, { "BigBrenda", "BrendaBeaten" }, { "ExcessBaggage", "BaggageBeaten" }, { "CuckooKlaus", "KlausBeaten" }, { "PlanetGouda", "GoudaBeaten" }, { "RiggedRita", "RitaBeaten" } };
+		{ "LordThermidor", "ThermidorBeaten" }, { "BigBrenda", "BrendaBeaten" }, { "ExcessBaggage", "BaggageBeaten" }, { "CuckooKlaus", "KlausBeaten" }, { "PlanetGouda", "GoudaBeaten" }, { "RiggedRita", "RitaBeaten" }, { "RedLightFred", "FredBeaten" }, { "Lefty", "LeftyBeaten" } };
 	const FName* End = Ends.Find(S.Info->Name);
 	const bool bToldLater = S.Info->Name == "SurferKing" && USoundBoard::bOwnEnd; // the dam's long ending has the king's own sound
 	if (S.Info->Name == "SurferLeader")

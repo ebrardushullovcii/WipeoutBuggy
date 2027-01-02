@@ -10,5 +10,9 @@ Combine,Corn,Harvest time!,Lead them in front of the combine,Solid,12,230,11,2.8
 Flight9,Airport,Flight 9 is landing!,Get off its runway,Solid,12,330,34,3.4,1,9,80,16,20,9,TripPlane
 Avalanche,Ski,Avalanche!,Jump over it or outrun it,Roll,40,210,18,2.6,1,0,60,11,14,5,BigBang
 SnowHead,Ski,The snowman lost his head!,It gets bigger and bigger,Solid,7,210,15,2.6,1,12,80,14,15,7,LullabyBroken
-LooseWheel,Park,The Ferris wheel is loose!,Let it go past. It has seen enough,Solid,7.5,250,21,2.8,1,26,85,15,18,10,Arrive
+LooseWheel,Park,The Ferris wheel is loose!,Let it go past. It has seen enough,Solid,7.5,250,21,2.8,1,26,85,15,18,10,trip_wheel_loose
 Fireworks,Park,The grand finale!,Stay off the circles. It starts every night,Fall,7,58,0,1.8,26,0,70,9,9,12,LootDrop
+GreenLight,City,The light is green!,First time since 1987. Get off this street,Solid,8,300,27,3.0,1,3.4,80,14,17,8,trip_light_green
+Sweeper,City,The street sweeper!,It comes once a year. Lead them in front of it,Solid,9.5,250,12,2.8,1,9,90,14,10,8,trip_sweeper
+RollOver,Nap,Somebody turns over!,Boost away or jump over the blanket,Solid,30,260,19,3.0,1,8,70,10,15,14,trip_roll_over
+CatPaw,Nap,The cat is on the bed!,Stay off the circles. It only wants to play,Fall,8.5,62,0,1.7,16,0,80,12,13,13,trip_cat_bed

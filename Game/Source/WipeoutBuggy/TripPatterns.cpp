@@ -18,7 +18,8 @@ namespace
 		static const TMap<FName, FPattern> All = {
 			{ "Donuts", { 2, 1.35f, 1, false } }, { "Fins", { 2, 1.3f, 1, false } }, { "Rows", { 3, 1.25f, 1, false } }, { "Swing", { 2, 1.2f, 1, true } }, { "Bombs", { 3, 1.05f, 1, false } },
 			{ "Pincers", { 2, 1.15f, 1, false } }, { "Carousel", { 1, 6.2f, 0, true } }, { "Clock", { 14, .27f, 3, true } }, { "Ripples", { 4, .6f, 2, true } },
-			{ "Claw", { 1, 1.7f, 1, true } }, { "Gust", { 1, 4.4f, 0, false } }, { "Hook", { 1, 3.2f, 1, false } } };
+			{ "Claw", { 1, 1.7f, 1, true } }, { "Gust", { 1, 4.4f, 0, false } }, { "Hook", { 1, 3.2f, 1, false } },
+			{ "RedLight", { 1, 3.1f, 1, true } }, { "Snap", { 2, 1.5f, 1, true } } };
 		return All.Find(Act);
 	}
 	constexpr float GustWarn = 1.3f, GustBlows = 2.9f, GustPush = 1250.f, HookWarn = 1.15f, HookLong = 4600.f, HookWide = 170.f, HookPulls = 1.9f;
@@ -127,6 +128,19 @@ void FTripFoes::Beat(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, int32 i)
 		FTripDanger& D = Mark(Trip, EKind::Circle, Soon(Trip, .4f), 420.f, 2.2f, 14.f, By, S.Id);
 		D.Kick = 1100.f; D.bFollows = true;
 		TripSound::Near(Trip, "trip_claw_hunts", FVector(D.At.X, D.At.Y, S.Pos.Z), 1.2f);
+	}
+	else if (B.Act == "RedLight")
+	{
+		// Red: whoever still drives when it ends has to pay. TripShowsNew.cpp hangs the light over the street.
+		FTripDanger& D = Mark(Trip, EKind::Circle, Here, 560.f, 2.1f, 15.f, By, S.Id);
+		D.Kick = 500.f; D.bStill = true;
+		Trip.Say(TEXT("RED LIGHT!   /   Brake, or be in the air"), true);
+	}
+	else if (B.Act == "Snap")
+	{
+		// He stretches after the car like a rubber band, then lets go.
+		FTripDanger& D = Lane(Trip, S.Flat(), To.GetSafeNormal(), FMath::Min(To.Size() + 1800.f, 6500.f), 260.f, 1.7f, By, S.Id);
+		D.Damage = 13.f; D.Kick = 900.f; D.bFollows = true;
 	}
 }
 

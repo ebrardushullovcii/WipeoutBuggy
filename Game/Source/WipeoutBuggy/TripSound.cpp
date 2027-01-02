@@ -22,6 +22,8 @@ namespace
 		{ TEXT("CuckooKlaus"), TEXT("klaus_entrance"), TEXT("klaus_breath"), TEXT("klaus_cuckoo") },
 		{ TEXT("PlanetGouda"), TEXT("gouda_entrance"), TEXT("gouda_inhale"), TEXT("gouda_burp") },
 		{ TEXT("RiggedRita"), TEXT("trip_rita_comes"), TEXT("trip_rita_runs"), TEXT("trip_rita_tilt") },
+		{ TEXT("RedLightFred"), TEXT("trip_fred_comes"), TEXT("trip_fred_runs"), TEXT("trip_fred_blinks") },
+		{ TEXT("Lefty"), TEXT("trip_lefty_comes"), TEXT("trip_lefty_leaps"), TEXT("trip_lefty_hole") },
 		{ TEXT("SurferKing"), TEXT("king_entrance"), TEXT("king_attack"), TEXT("king_tantrum") } };
 	const FBossVoice* VoiceOf(FName Boss) { for (const FBossVoice& V : Voices) if (Boss == V.Boss) return &V; return nullptr; }
 
@@ -39,7 +41,7 @@ namespace
 			TSet<FName> S = { "car_hit", "car_wrecked", "car_critical", "chest_gone", "chest_appear", "trip_chest_calls", "leader_chest", "king_wave", "kite_captain_switch", "shark_rider_dive", "shark_rider_rise",
 				"thermidor_bell", "klaus_bonk", "van_ram_hit", "strike_sign", "klaus_lifts_boot", "bomber_launch", "klaus_door", "leader_command", "van_doors_open", "king_fanfare", "baggage_lid", "shark_rider_bite", "brenda_flap",
 				"gouda_swing", "thermidor_snip", "baggage_spins", "klaus_pendulum", "gouda_ring", "king_plug", "breaker_smash", "strike_lane", "decoy_punch", "drop_drops", "dragster_boost_start", "rubber_deflate", "van_breakdown",
-				"trip_rita_falls", "trip_kite_gust", "trip_kite_hook", "trip_kite_hooked", "trip_claw_hunts", "trip_claw_drops", "trip_claw_lands", "trip_claw_bear" };
+				"trip_rita_falls", "trip_fred_falls", "trip_fred_red", "trip_lefty_falls", "trip_lefty_snap", "trip_kite_gust", "trip_kite_hook", "trip_kite_hooked", "trip_claw_hunts", "trip_claw_drops", "trip_claw_lands", "trip_claw_bear" };
 			for (const FBossVoice& V : Voices) for (const TCHAR* Of : { V.Comes, V.Charges, V.Angry }) S.Add(Of);
 			return S;
 		}();
@@ -188,6 +190,10 @@ const TArray<TripSound::FMoment>& TripSound::Moments()
 			{ TEXT("Deal: an offer"), "TripDealOffer" }, { TEXT("Deal: shady upgrade"), "TripDealCurse" }, { TEXT("Deal: pay with parts"), "TripDealBlood" }, { TEXT("Deal: a bet"), "TripDealBet" }, { TEXT("Deal: chop shop"), "TripDealSwap" }, { TEXT("Deal: double trouble"), "TripDealRush" }, { TEXT("Deal: won"), "TripDealWon" }, { TEXT("Deal: lost"), "TripDealLost" },
 			{ TEXT("Level: the cards"), "trip_level_open" }, { TEXT("Level: a card taken"), "trip_card_take" }, { TEXT("Chest: here I am"), "trip_chest_calls" }, { TEXT("Chest: it opens"), "trip_chest_opens" },
 			{ TEXT("Warning: the captain's wind"), "TripActGust" }, { TEXT("Warning: the captain's hook"), "TripActHook" }, { TEXT("The hook has you"), "trip_kite_hooked" }, { TEXT("Rita: she runs at you"), "trip_rita_runs" }, { TEXT("Rita: tilt"), "trip_rita_tilt" }, { TEXT("Rita: beaten"), "trip_rita_falls" }, { TEXT("Rita: the claw hunts"), "trip_claw_hunts" }, { TEXT("Rita: the claw drops"), "trip_claw_drops" }, { TEXT("Rita: the claw lands"), "trip_claw_lands" }, { TEXT("Rita: it's a bear"), "trip_claw_bear" },
+			{ TEXT("Fred: he crosses the street"), "trip_fred_runs" }, { TEXT("Fred: red, then green"), "TripActRedLight" }, { TEXT("Fred: all lights at once"), "trip_fred_blinks" }, { TEXT("Fred: beaten"), "trip_fred_falls" },
+			{ TEXT("Lefty: he jumps"), "trip_lefty_leaps" }, { TEXT("Lefty: stretch and snap"), "TripActSnap" }, { TEXT("Lefty: a hole"), "trip_lefty_hole" }, { TEXT("Lefty: beaten"), "trip_lefty_falls" },
+			{ TEXT("Land: the Ferris wheel is loose"), "trip_wheel_loose" }, { TEXT("Land: the light is green"), "trip_light_green" }, { TEXT("Land: the street sweeper"), "trip_sweeper" }, { TEXT("Land: somebody turns over"), "trip_roll_over" }, { TEXT("Land: the cat"), "trip_cat_bed" }, { TEXT("Land: a paw"), "trip_cat_paw" },
+			{ TEXT("Things: parking meter"), "trip_toy_coins" }, { TEXT("Things: mail and newspapers"), "trip_toy_paper" }, { TEXT("Things: bus stop"), "trip_toy_pole" }, { TEXT("Things: hydrant"), "trip_toy_spout" }, { TEXT("Things: pigeons"), "trip_toy_pigeon" }, { TEXT("Things: cushions and socks"), "trip_toy_soft" }, { TEXT("Things: pins and crayons"), "trip_toy_wood" },
 			{ TEXT("Vacation: a stop is done"), "trip_stop_sign" }, { TEXT("Vacation: a keepsake"), "trip_keepsake" }, { TEXT("Vacation: somebody waves"), "trip_meeting" }, { TEXT("Vacation: the stamp"), "trip_stamp" }, { TEXT("Vacation: the tow truck"), "trip_tow_truck" },
 			{ TEXT("Streak"), "TripStreak" }, { TEXT("Streak: a long one"), "TripStreakBig" }, { TEXT("Special: ready"), "TripSpecialReady" }, { TEXT("Special: the second one"), "TripSecond" } };
 		for (const TCHAR* Who : { TEXT("NanaNitro"), TEXT("BigTuna"), TEXT("DJCoconut"), TEXT("CaptainCrumbs"), TEXT("Pinchy"), TEXT("ProfessorPuddle"), TEXT("TinaTorque"), TEXT("LuckyLou"), TEXT("SirFloats"), TEXT("Kevin"), TEXT("Brrnard"), TEXT("ScaredyCrow"), TEXT("BellaForte"), TEXT("CaptainJetlag"), TEXT("AuntieGravity") })

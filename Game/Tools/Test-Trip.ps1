@@ -16,7 +16,7 @@ $Engine = Find-Engine $Engine
 $exe = "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
 $level = Join-Path $Game 'Content\Maps\Blank.umap'
 # Its ground, water and sky are made together with the level, so it's built again when one of their recipes is newer.
-$recipes = @('build_blank.py', 'build_trip.py') + @('trip', 'desert', 'moon', 'ski', 'deck' | ForEach-Object { "shaders\${_}_ground.hlsl" })
+$recipes = @('build_blank.py', 'build_trip.py') + @('trip', 'desert', 'moon', 'ski', 'deck' | ForEach-Object { "shaders\${_}_ground.hlsl" }) + @('shaders\trip_park.hlsl', 'shaders\trip_city.hlsl', 'shaders\trip_nap.hlsl')
 $newest = ($recipes | ForEach-Object { (Get-Item (Join-Path $PSScriptRoot $_)).LastWriteTime } | Measure-Object -Maximum).Maximum
 if ($NewLevel -or -not (Test-Path $level) -or -not (Test-Path (Join-Path $Game 'Content\Art\Materials\M_TripGround.uasset')) -or (Get-Item $level).LastWriteTime -lt $newest) {
   Write-Host 'Building the level...'

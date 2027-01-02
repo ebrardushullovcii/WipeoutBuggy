@@ -73,6 +73,23 @@ bool FLandScenery::PlaceOn(FIntPoint K, float More, int32& Set, FVector2D& Middl
 	if (Sets.IsEmpty() || More <= 0.f) return false;
 	// What stands on a plaza stands in the middle of it, and nearly every plaza has something. A tile never holds two of them.
 	const FVector2D Center((K.X + .5) * Tile, (K.Y + .5) * Tile);
+	if (Land->IsCity())
+	{
+		// One block, one place. It has room for a whole row of houses.
+		const FLandMix Mix = Land->MixAt(Center);
+		static const FLandModel::EWhere Kinds[] = { FLandModel::EWhere::Plaza, FLandModel::EWhere::Lawn, FLandModel::EWhere::Field };
+		const FLandModel::EWhere Kind = Kinds[Land->BlockKind(K.X, K.Y)];
+		if (Mix.ToMiddle < 60.f || (Center - Land->Middle(FIntPoint(0, 0))).Size() < 6000.) return false;
+		float Sum = 0.f;
+		for (const FLandPlace& S : Sets) if (S.Zone == Mix.Main && S.Where == Kind) Sum += S.Share;
+		float Roll = Land->Chance(K.X, K.Y, 36) * Sum;
+		for (int32 i = 0; i < Sets.Num(); ++i) if (Sets[i].Zone == Mix.Main && Sets[i].Where == Kind && (Roll -= Sets[i].Share) < 0.f)
+		{
+			Set = i; Middle = Center; Yaw = int32(Land->Chance(K.X, K.Y, 37) * 4.f) * (Kind == FLandModel::EWhere::Field ? 180.f : 90.f); // the bays of a car park all lie one way
+			return true;
+		}
+		return false;
+	}
 	if (const FLandMix Mix = Land->MixAt(Center); Land->AllZones()[Mix.Main].Pattern == ELandPattern::Park)
 	{
 		FVector2D P;
@@ -93,9 +110,13 @@ bool FLandScenery::PlaceOn(FIntPoint K, float More, int32& Set, FVector2D& Middl
 			return false;
 		}
 	}
-	if (Sets.IsEmpty() || Land->Chance(K.X, K.Y, 31) * 100.f >= PlaceShare * FMath::Min(More, 1.5f)) return false;
+	if (Sets.IsEmpty() || PlaceShare <= 0.f) return false;
+	// One tile in sixteen of the bed belongs to the sheep, so that whoever wants to count them never has far to go.
+	const bool bBed = Land->AllZones()[Land->MixAt(FVector2D(K.X + .5, K.Y + .5) * Tile).Main].Name == "Nap", bSheep = bBed && (K.X & 3) == 1 && (K.Y & 3) == 2;
+	if (!bSheep && Land->Chance(K.X, K.Y, 31) * 100.f >= PlaceShare * FMath::Min(More, 1.5f)) return false;
 	// A few tries, because half of the land is a slope, a pool or already taken by a hump.
-	for (int32 Again = 0; Again < 6; ++Again)
+	const int32 Tries = bBed ? 14 : 6;
+	for (int32 Again = 0; Again < Tries; ++Again)
 	{
 		const uint32 Salt = 40u + uint32(Again) * 5u;
 		FVector2D P((K.X + .27 + .46 * Land->Chance(K.X, K.Y, Salt)) * Tile, (K.Y + .27 + .46 * Land->Chance(K.X, K.Y, Salt + 1)) * Tile);
@@ -104,6 +125,7 @@ bool FLandScenery::PlaceOn(FIntPoint K, float More, int32& Set, FVector2D& Middl
 		for (const FLandPlace& S : Sets) if (S.Zone == Zone && S.Where != FLandModel::EWhere::Plaza) Sum += S.Share;
 		float Roll = Land->Chance(K.X, K.Y, Salt + 2) * Sum;
 		int32 Pick = INDEX_NONE;
+		if (bSheep) Pick = Sets.IndexOfByPredicate([&](const FLandPlace& S) { return S.Zone == Zone && S.Name == "SheepPen"; });
 		for (int32 i = 0; i < Sets.Num() && Pick == INDEX_NONE; ++i) if (Sets[i].Zone == Zone && Sets[i].Where != FLandModel::EWhere::Plaza && (Roll -= Sets[i].Share) < 0.f) Pick = i;
 		if (Pick == INDEX_NONE) continue;
 		const FLandPlace& S = Sets[Pick];
@@ -131,6 +153,17 @@ bool FLandScenery::PlaceOn(FIntPoint K, float More, int32& Set, FVector2D& Middl
 			Low = FMath::Min(Low, There); High = FMath::Max(High, There);
 		}
 		if (High - Low > 330.f) continue;
+		// What lies on the bed is large. A slope is fine, but nothing of it may drown behind a fold of the blanket.
+		if (Land->AllZones()[Zone].Name == "Nap")
+		{
+			float Fold = 0.f;
+			for (int32 i = 0; i < 8; ++i)
+			{
+				const FVector2D Out = FVector2D(FMath::Cos(i * UE_PI / 8.), FMath::Sin(i * UE_PI / 8.)) * (i % 2 ? 1900. : 1000.);
+				Fold = FMath::Max(Fold, FMath::Abs(.5f * (Land->Height(P + Out) + Land->Height(P - Out)) - H));
+			}
+			if (Fold > 110.f) continue;
+		}
 		Set = Pick; Middle = P; Yaw = Turn;
 		return true;
 	}
@@ -149,6 +182,12 @@ bool FLandScenery::Suits(FLandModel::EWhere Where, const FVector2D& At, const FL
 		const double Strip = FEndlessLand::BeltStrip * 100., Side = FMath::Abs(At.Y - (FMath::FloorToDouble(At.Y / Strip) + .5) * Strip);
 		if (Where == EWhere::Belt) return Side < FEndlessLand::BeltWide * 35.;
 		return Side > FEndlessLand::BeltWide * 50. + 500. && Land->Runway(At + FVector2D(700., 0.), Mix) + Land->Runway(At - FVector2D(700., 0.), Mix) <= 0.f;
+	}
+	if (Where == EWhere::Road && Land->IsCity())
+	{
+		// Beside the street, and never on a crossing.
+		const double Half = FEndlessLand::Block * .5, X = FMath::Abs(At.X / 100. - Land->Snap(At.X / 100.)), Y = FMath::Abs(At.Y / 100. - Land->Snap(At.Y / 100.));
+		return FMath::Min(X, Y) < Half - 15.;
 	}
 	if (Where == EWhere::Road) return FMath::Abs(Land->PisteAt(At.X / 100., At.Y / 100.)) > FEndlessLand::RoadWide * .5 && (Z.Pool < -99.f || Height / 100.f - Z.Base - Z.Pool > .9f);
 	if (Where == EWhere::Grass) return Z.TopFrom < -99.f || Height / 100.f - Z.Base > Z.TopFrom + .5f;
@@ -189,7 +228,7 @@ bool FLandScenery::Giant(FIntPoint Cell, FLandThing& Out) const
 		const int32 Step = i / 4;
 		const FVector2D At((Cell.X * 2 + (i & 1) + .5) * FEndlessLand::ZoneSize + (Step == 1 ? 70. : Step == 2 ? -70. : 0.), (Cell.Y * 2 + (i >> 1 & 1) + .5) * FEndlessLand::ZoneSize + (Step == 3 ? 70. : Step == 4 ? -70. : 0.));
 		const double Far = FMath::Min(FMath::Abs(Land->PisteAt(At.X, At.Y)), 85.) + Land->Chance(Cell.X * 20 + i, Cell.Y, 31) * 8.;
-		if (Far > Best) { Best = Far; P = At * 100.; }
+		if (Far > Best) { Best = Far; P = FVector2D(Land->Snap(At.X), Land->Snap(At.Y)) * 100.; }
 	}
 	const TArray<int32>& Choice = Of[int32(FLandModel::EKind::Giant)][Land->MixAt(P).Main];
 	if (Choice.IsEmpty()) return false;
@@ -230,7 +269,7 @@ void FLandScenery::OnTile(FIntPoint K, float More, TArray<FLandThing>& Out) cons
 		const float H = Land->Height(P);
 		if (!Suits(M.Where, P, Mix, H)) return false;
 		// The roads stay free. Flowers may grow at their edge.
-		if (M.Where != FLandModel::EWhere::Road && Mix.Main == M.Zone && FEndlessLand::HasRoad(Land->AllZones()[Mix.Main]) && FMath::Abs(Land->PisteAt(P.X / 100., P.Y / 100.)) - (Land->AllZones()[Mix.Main].Pattern == ELandPattern::Park ? 4.2 : 0.) < (M.Kind == FLandModel::EKind::Big ? 14. : M.Kind == FLandModel::EKind::Tuft ? 5. : 7.)) return false;
+		if (M.Where != FLandModel::EWhere::Road && Mix.Main == M.Zone && FEndlessLand::HasRoad(Land->AllZones()[Mix.Main]) && FMath::Abs(Land->PisteAt(P.X / 100., P.Y / 100.)) - (FEndlessLand::Kerb(Land->AllZones()[Mix.Main]) > 7. ? 4.2 : 0.) < (M.Kind == FLandModel::EKind::Big ? 14. : M.Kind == FLandModel::EKind::Tuft ? 5. : 7.)) return false;
 		FLandThing& T = Out.AddDefaulted_GetRef();
 		T.Model = Index; T.At = FVector(P.X, P.Y, H); T.Yaw = Yaw; T.Scale = M.Scale * Size;
 		return true;
@@ -283,8 +322,10 @@ void FLandScenery::OnTile(FIntPoint K, float More, TArray<FLandThing>& Out) cons
 					float Yaw = Land->Chance(A, K.Y, Salt + 2) * 360.f;
 					if (All[Index].Where == FLandModel::EWhere::Road)
 					{
-						const double Edge = Land->AllZones()[Zone].Pattern == ELandPattern::Park ? 10.6 : 6.8; // the midway is wider
+						const double Edge = FEndlessLand::Kerb(Land->AllZones()[Zone]);
+						const bool bBack = Yaw < 180.f && Land->IsCity();
 						if (!Land->ToRoad(P, Yaw < 180.f ? -Edge : Edge, Yaw)) continue;
+						if (bBack) Yaw += 180.f; // everything on a pavement looks at the street
 						const FVector2D In = (P - Base) / Tile;
 						if (In.X < .01 || In.X > .99 || In.Y < .01 || In.Y > .99) continue;
 					}
