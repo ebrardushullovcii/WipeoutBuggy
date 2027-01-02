@@ -35,6 +35,9 @@ PROPS = {'map-ski/events/events': ['Avalanche_Front_A', 'Avalanche_Front_B', 'Av
          'map-airport/map-airport': ['Flight_9_float'], 'map-ski/map-ski': ['Snowman_head_float', 'Snowman_head'], 'map-redwater/redwater-look': ['Rubber_duck']}
 for r in csv.DictReader(open(os.path.join(repo, 'data', 'trip_exits.csv'), encoding='utf-8')):
     if '/' in r['Part']: PROPS.setdefault(FILES[r['Part'].split('/')[1] if r['Part'].startswith('Maps/') else 'Map'], []).append(r['Part'].split('/')[-1])
+# The big things of the lands with a folder of their own can move (data/trip_toys.csv), so the game places their pieces one by one.
+for r in rows:
+    if r['Kind'] in ('Sight', 'Giant') and r['Models'].startswith('Trip/'): PROPS.setdefault('road-trip/new-lands/glb/' + r['Models'].split('/')[1], []).extend(os.path.basename(m.partition('^')[0]) for m in r['Models'].split('+'))
 for file, names in PROPS.items():
     for name in dict.fromkeys(names): todo.setdefault(file, []).append((len(rows), 0, name, 0.)); rows.append({'Name': name, 'Kind': 'Prop'})
 srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.clip(c, 0, 1) ** (1 / 2.4) - .055)
