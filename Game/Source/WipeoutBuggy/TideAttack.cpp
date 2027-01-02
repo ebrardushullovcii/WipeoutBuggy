@@ -134,7 +134,7 @@ namespace Tide
 		if (U.Soft > 0) Power *= 1.6f;
 		if (U.Slow > 0 && Won(Prize::Ice)) Power *= 1.2f;
 		if (!(What & (Spine | Heat)) && !Quiet && U.Armour > 0) Power = std::max(Power*.2f, Power - U.Armour);
-		if (U.Type == Giant && T && U.Soft <= 0)
+		if (U.Type == Giant && T && U.Soft <= 0 && U.Plan != Smash)
 		{
 			// A shield in front: only towers he has already passed hit him properly.
 			const Point Ahead = Roads[U.Way].At(U.Along+8) - Roads[U.Way].At(U.Along-8), Way = T->Pos - U.Pos;
