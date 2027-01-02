@@ -109,6 +109,14 @@ protected:
 		const double Ahead2 = To | Cam.GetRotation().GetForwardVector();
 		return Ahead2 > 1100. && FMath::Abs(To | Cam.GetRotation().GetRightVector()) < Ahead2 * 0.5 && Ahead2 < 5500.;
 	}
+	/** Those in view, if there are a few. Otherwise everybody, so nobody is safe behind the car. NearBy leaves out what's right at the lens. */
+	TArray<FSurfer*> Seen(const TArray<FSurfer*>& All, float NearBy = 1100.f) const
+	{
+		const FVector Lens = Car()->CameraPlace().GetLocation();
+		TArray<FSurfer*> Out;
+		for (FSurfer* S : All) if (!S->bDead && InView(S->Pos) && FVector::DistSquared2D(S->Pos, Lens) > FMath::Square(double(NearBy))) Out.Add(S);
+		return Out.Num() >= 4 ? Out : All;
+	}
 	/** The toughest in reach, a boss first. Taken says who doesn't count. */
 	FSurfer* Toughest(const FVector2f& At, float Range, const FShot& W, TFunctionRef<bool(const FSurfer&)> Taken) const
 	{
@@ -124,7 +132,7 @@ protected:
 	/** Out of a few tries the place with the most people around it. */
 	FVector Thickest(float Range, float Wide, const FShot& W, int32 Tries = 10, float Soon = 0.f) const
 	{
-		FSurfer* S = Choose(Near(CarFlat(), Range, W), Tries, [this, Wide](const FSurfer& O) { return float(Around(O.Flat(), Wide)) * (InView(O.Pos) ? 2.5f : 1.f) + (O.Info->bBoss ? 12.f : 0.f); });
+		FSurfer* S = Choose(Seen(Near(CarFlat(), Range, W), 1000.f + Wide), Tries, [this, Wide](const FSurfer& O) { return float(Around(O.Flat(), Wide)) + (O.Info->bBoss ? 12.f : 0.f); });
 		return S ? Meet(*S, Soon) : FVector::ZeroVector;
 	}
 
