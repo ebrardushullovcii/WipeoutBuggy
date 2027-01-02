@@ -76,7 +76,7 @@ void AMenuTest::FillTidePace()
 	};
 	FTideBoard::bAll = true;
 	Stops = {
-		{ TEXT("pick"), 1200.f, [this, Board, Island] { FPaceTest::bBlind = true; FPaceTest::Hide(GetWorld(), true); /* everything comes from the disk now, and nobody looks */ if (auto* D = Board()) { D->bSetup = true; D->Island = Island; D->Shelf = Island / FTideBoard::PerPage; } }, [Yes] { return Yes() && RoundPreload::Left() == 0; }, false, true },
+		{ TEXT("pick"), 1200.f, [this, Board, Island] { FPaceTest::bBlind = true; FPaceTest::Hide(GetWorld(), true); /* everything comes from the disk now, and nobody looks */ if (auto* D = Board()) { D->bSetup = true; D->Island = Island; } }, [Yes] { return Yes() && RoundPreload::Left() == 0; }, false, true },
 		{ TEXT("start"), 1.f, [this] { FPaceTest::bBlind = false; FPaceTest::Hide(GetWorld(), false); Point("StartTide"); Press(EKeys::Enter); }, [Board] { return Board() && !Board()->bSetup; }, false },
 		{ TEXT("team"), 1.f, [Board, Wave, Towers, Health] { if (auto* D = Board()) PaceTeam(*D, Wave, Towers, Health); }, Yes, false },
 		{ TEXT("on"), .5f, [Board, From] { if (auto* D = Board()) { D->Game.Send(); D->bPaused = false; for (float S = 0; S < From; S += .05f) D->Game.Advance(.05); } }, [Board] { return Board() && !Board()->Game.Pack.empty(); }, false },
