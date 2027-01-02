@@ -87,7 +87,7 @@ namespace Tide
 		case Far: return "Reaches 8% farther";
 		case Strong: return "Hits 8% harder";
 		case Fast: return "Works 8% faster";
-		case Ready: return "Its abilities are ready a fifth sooner";
+		case Ready: return "Its abilities are ready every wave and a third sooner";
 		case Head: return "Comes with the first step of both paths";
 		case Ram: return "The car hits half as hard again";
 		case Boost: return "The boost fills up half as fast again";

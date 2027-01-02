@@ -910,7 +910,7 @@ namespace Tide
 		}
 		Grip = WasGrip;
 		const bool bQuicker = Has(Tune.Shop,T.Type,Gain::Ready) || (T.Merge >= 0 && Has(Tune.Shop,T.Mate.Type,Gain::Ready));
-		T.Ready = bQuicker ? Cool*.8f : Cool;
+		T.Ready = bQuicker ? Cool*.65f : Cool;
 		Clap();
 		return true;
 	}
@@ -934,7 +934,11 @@ namespace Tide
 				}
 			}
 			if (T.Star >= 0) { Teach(T,40+5*Wave); if (T.Role == 2) Paid += int(float(3+T.Level/2)*Pay()); }
-			if (bQuiet) { T.Special = T.Asleep = T.Hurry = T.Loud = 0; T.bPacked = false; T.Caught = 0; }
+			if (bQuiet)
+			{
+				T.Special = T.Asleep = T.Hurry = T.Loud = 0; T.bPacked = false; T.Caught = 0;
+				if (T.Star < 0 && (Has(Tune.Shop,T.Type,Gain::Ready) || (T.Merge >= 0 && Has(Tune.Shop,T.Mate.Type,Gain::Ready)))) T.Ready = 0;
+			}
 		}
 		if (bGift)
 		{
