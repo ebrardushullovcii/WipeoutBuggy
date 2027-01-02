@@ -115,12 +115,12 @@ struct FTripDetours : FTripExtra
 			bGolden = false;
 			const FVector2f At = Trip.Ahead(45.f, 6.f);
 			Trip.Chests->DropGold(FVector(At.X, At.Y, Trip.FloorAt(At)));
-			Trip.Say(TEXT("A golden start   /   It's right ahead"));
+			Trip.Say(TEXT("A golden start   /   It's right ahead")); Trip.Noise2D("TripMail");
 		}
 		if (const int32 Lands = Trip.Journey.Lands.Num(); Lands > LandsWas)
 		{
 			LandsWas = Lands;
-			if (bWind) { Trip.HealCar(Trip.MaxHealth * .3f); Trip.Say(TEXT("Tail wind   /   Repairs +30%")); }
+			if (bWind) { Trip.HealCar(Trip.MaxHealth * .3f); Trip.Say(TEXT("Tail wind   /   Repairs +30%")); Trip.Noise2D("TripLane"); }
 		}
 	}
 

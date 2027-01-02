@@ -1,0 +1,9 @@
+Name,DisplayName,Needs,Car,Driver,Route,Lands,Rules,Stats,Icon,Pay,What
+LongWeekend,A long weekend,0,Buggy,NanaNitro,CoastRoad,Coast|Dam|Redwater,None,None,stamp-long-weekend,600,Three sunny days and no plan at all
+FollowTheVan,Follow the ice cream,1,IceCreamTruck,BellaForte,Harvest,Corn|Coast|Redwater,None,Crowd .3|XpGain .2,stamp-ice-cream,700,Everybody hears the jingle and everybody comes running
+Camping,Camping,2,LostLuggage,Kevin,RedDust,Redwater|Corn|Ski,None,Repairs -.5|Regen .6,stamp-camping,800,No workshop for miles. The car patches itself up slowly
+AllInclusive,All inclusive,4,SwanBoat,CaptainCrumbs,Cruise,Ship|Coast|Airport,Card TouristTrap,FoeHealth .1,stamp-all-inclusive,900,Everything is free and so the whole world is here
+SkiHoliday,Ski holiday,6,SnowCat,Brrnard,SnowChains,Ski|Moon|Dam,None,TopSpeed .12|FoeHits .2,stamp-ski-holiday,1000,Fast slopes and hard elbows in the queue for the lift
+InLaws,Visiting the in-laws,9,StretchLimo,LuckyLou,LastCall,Airport|Corn|Dam,Elites 70,None,stamp-in-laws,1100,Somebody important has an opinion every 70 seconds
+Honeymoon,Honeymoon,12,FlyingSaucer,AuntieGravity,MoonShot,Moon|Ship|Coast,Pairs,BossDamage .3,stamp-honeymoon,1300,Everything comes in twos. Bosses too
+SevenStops,The world in seven stops,16,Motorcycle,CaptainJetlag,WorldTour,Coast|Moon|Redwater|Dam|Ship|Corn|Airport|Ski,Glass .75,Damage .1,stamp-seven-stops,1600,Hand luggage only. The car is never more than three quarters whole

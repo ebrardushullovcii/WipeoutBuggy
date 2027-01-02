@@ -86,7 +86,7 @@ void FTripStunts::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 			const float Long = FMath::Min(Drift, 2.5f);
 			Bang(Trip, Meta, At, By(L, 5.5f, 7.f, 8.5f) + 2.6f * Long, By(L, 14.f, 26.f, 44.f) * (.6f + .5f * Long), By(L, .22f, .3f, .4f) * (.5f + .4f * Long), "SidewaysSplash", Water, 620.f + 160.f * Long);
 			Trip.Fx()->Splash(At, 1.1f + .4f * Long);
-			Trip.Noise("CannonSplash", At, .9f, 1.15f - .1f * Long);
+			Trip.Noise("TripSplash", At, 1.f, 1.15f - .1f * Long);
 		}
 		Drift = 0.f;
 	}
@@ -133,7 +133,7 @@ void FTripStunts::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 			const FVector2f Back = FVector2f(At.X, At.Y) - Front * (By(L, 5.f, 6.f, 7.f) * 100.f);
 			Bang(Trip, Meta, FVector(Back.X, Back.Y, At.Z), By(L, 6.f, 7.5f, 9.f) + Long, By(L, 22.f, 42.f, 75.f) * (.6f + .4f * Long), By(L, .3f, .42f, .55f) * (.6f + .3f * Long), "Backfire", Fire, 800.f);
 			Trip.Fx()->Splash(FVector(Back.X, Back.Y, At.Z), 1.5f, EFxLook::Heat);
-			Trip.Noise("CannonSplash", At, 1.f, .7f);
+			Trip.Noise("TripFlames", At, 1.f);
 		}
 		Boosting = 0.f; NextRam = 0.f;
 	}
@@ -222,7 +222,7 @@ void FTripStunts::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 	{
 		Cushion = 2.5f;
 		Bang(Trip, Meta, At, 7.f + N, 20.f * N, FMath::Min(.25f + .15f * N, .8f), "WhoopeeCushion", Pink, 950.f);
-		Trip.Noise("CannonSplash", At, 1.f, 1.5f);
+		Trip.Noise("TripCushion", At, 1.f);
 	}
 	if (const int32 N = Meta.Souvenir("SnowGlobe"); N && (Globe -= Dt) <= 0.f)
 	{
@@ -231,12 +231,14 @@ void FTripStunts::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 		for (FSurfer* S : Trip.Crowd()->Gather(FVector2f(At.X, At.Y), 1500.f + 150.f * N))
 			if (!S->Info->bBoss) { S->StopUntil = FMath::Max(S->StopUntil, Until); S->StopClip = ESurferClip::Cheer; }
 		Trip.Fx()->Ring(At, 1500.f + 150.f * N, Ice, .6f);
+		Trip.Noise("TripGlobe", At);
 		Trip.Fx()->Splash(At, 1.6f, EFxLook::Snow);
 	}
 	if (const int32 N = Meta.Souvenir("VacuumCleaner"); N && (Vacuum -= Dt) <= 0.f)
 	{
 		Vacuum = FMath::Max(25.f - 4.f * (N - 1), 8.f);
 		for (FXpDrop& D : Trip.Drops) if (D.Fly < 0.f) { D.Fly = 0.f; D.FlyFrom = D.At; D.Pace = 2.f; }
+		Trip.Noise("TripVacuum", At);
 	}
 	if (Meta.Rule("FreeParking") && Speed < 2.f && !bAir) Trip.HealCar(Trip.CarMax() * .09f * Dt);
 	if (const float Regen = Meta.Sum("Regen"); Regen > 0.f) Trip.HealCar(Regen * Dt);
@@ -244,7 +246,7 @@ void FTripStunts::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 	{
 		Trip.HealCar(Trip.CarMax() * .6f);
 		Bang(Trip, Meta, At, 16.f, 60.f, .8f, "SecondSpare", Dust, 1100.f);
-		Trip.Say(TEXT("Phew! That was your second spare tire"), true);
+		Trip.Say(TEXT("Phew! That was your second spare tire"), true); Trip.Noise2D("TripSpare");
 	}
 }
 
@@ -278,7 +280,7 @@ void FTripStunts::WatchCircle(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 		const FVector C(Middle.X, Middle.Y, Trip.FloorAt(Middle) + 40.f);
 		Bang(Trip, Meta, C, R * .01f + By(L, 5.5f, 7.f, 9.f), By(L, 70.f, 130.f, 220.f), By(L, .45f, .6f, .8f), "Doughnut", Dust, 1000.f);
 		Trip.Fx()->Burst(C, 14, 1.4f, Dust, Pink);
-		Trip.Noise("CannonSplash", C, 1.2f, .85f);
+		Trip.Noise("TripDust", C, 1.2f);
 	}
 }
 
@@ -309,7 +311,7 @@ void FTripStunts::WatchShaves(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 	if (Shaves < ShavesNeeded) return;
 	Shaves = 0;
 	Bang(Trip, Meta, At, By(L, 9.f, 11.f, 13.f), By(L, 30.f, 55.f, 95.f), By(L, .35f, .48f, .62f), "CloseShave", FLinearColor(.95f, 1.f, .55f), 850.f);
-	Trip.Noise("CannonSplash", At, 1.f, 1.3f);
+	Trip.Noise("TripWhoosh", At, 1.f);
 }
 
 void FTripStunts::Landed(ARoadTrip& Trip, FTripMeta& Meta, const FBuggyLanding& Touch)
