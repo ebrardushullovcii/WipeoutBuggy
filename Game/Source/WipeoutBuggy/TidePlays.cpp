@@ -59,6 +59,14 @@ void FTidePlays::Put(FName Piece, const FVector& Foot, float Yaw, float Tall, FN
 	else if (FStill* S = Still(Piece)) S->Pool.Add(At);
 }
 
+void FTidePlays::PutIn(FName Piece, const FVector& Middle, float Yaw, float Longest, FName Clip, float Time)
+{
+	if (const FString* Known = Paths.Find(Piece); Known && !Boxes.Contains(Piece) && !FSoftObjectPath(*Known).ResolveObject()) { Put(Piece, Middle, Yaw, Longest, Clip, Time); return; }
+	const FBox Box = BoxOf(Piece);
+	const double Size = Longest / FMath::Max(Box.GetSize().GetMax(), 1.);
+	Put(Piece, Middle - FPropArt::Facing(Yaw).RotateVector(Box.GetCenter() * Size), Yaw, float(Box.GetSize().Z * Size), Clip, Time);
+}
+
 void FTidePlays::Draw(AFxField& Fx, float Dt, float Share, float Clock)
 {
 	TArray<TPair<TFunction<void(const FVector&)>, FVector>> Landed;
