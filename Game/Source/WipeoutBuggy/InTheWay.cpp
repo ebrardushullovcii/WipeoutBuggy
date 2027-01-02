@@ -15,6 +15,7 @@
 #include "TowerAct.h"
 #include "TowerActor.h"
 #include "TowerArt.h"
+#include "TreeFade.h"
 #include "UObject/UObjectIterator.h"
 
 namespace
@@ -206,6 +207,7 @@ void UInTheWay::Follow(float Dt)
 	const ABuggyPawn* Car = Round.IsValid() ? Round->Car() : nullptr;
 	const float Least = FMath::Clamp(Car && Car->View.bAiming ? FMath::Max(TowerSeen, SeenAiming) : TowerSeen, 0.05f, 1.f);
 	const bool bBuilds = Round.IsValid() && Round->IsBuilding();
+	if (bBuilds) FTreeFade::HoldSolid(GetWorld(), Dt);
 	for (int32 i = Small.Num() - 1; i >= 0; --i)
 	{
 		FSmall& S = Small[i];
