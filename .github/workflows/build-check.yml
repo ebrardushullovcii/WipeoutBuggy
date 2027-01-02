@@ -380,22 +380,24 @@ jobs:
           cache = Path("/tmp/bench_3m"); cache.mkdir(parents=True, exist_ok=True)
           fp = tt.data_fingerprint()
           BEFORE_F1 = {
-              "BadHairDay": ["f1: Bad Hair Day: static arcs from each hairball zap = 0"],
-              "SnowGlobe": ["f1: Snow Globe: shatter burst damage = 0"],
+              "BadHairDay": [
+                  ("Bad Hair Day: static arcs from each hairball zap", "0"),
+              ],
+              "SnowGlobe": [
+                  ("Snow Globe: shatter burst damage", "0"),
+              ],
               "SlushieMachine": [
-                  "f1: Slushie Machine: brain-freeze extra damage = 0",
-                  "f1: Slushie Machine: slush road damage per second = 0",
+                  ("Slushie Machine: brain-freeze health drain per second", "0"),
+                  ("Slushie Machine: slush road washes armor", "0"),
               ],
           }
           def with_f1(job, extra_f1, seed):
               j = dict(job)
               j["seed"] = seed
-              if extra_f1:
-                  f1 = dict(j.get("f1") or {})
-                  for line in extra_f1:
-                      k, v = line.split("=", 1)
-                      f1[k.replace("f1:", "").strip()] = float(v.strip())
-                  j["f1"] = f1
+              first = list(j.get("first") or [])
+              for line, val in extra_f1:
+                  first.append({"do": "f1", "line": line, "to": val})
+              j["first"] = first
               return j
           def build_uncapped_duel(name, specs, mpair, seed):
               d = diffs["Medium"]
