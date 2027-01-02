@@ -6,6 +6,7 @@
 #include "SignKit.h"
 #include "TideBoard.h"
 #include "TideCrew.h"
+#include "TideTalents.h"
 #include "Engine/World.h"
 #include "InputCoreTypes.h"
 #include "Misc/CommandLine.h"
@@ -53,7 +54,7 @@ namespace MenuTideShowLocal
 			}
 			D->Selected = D->Tool = -1; D->Card = -1;
 		}); };
-		const struct { const TCHAR* Name; int A, B; bool bMerged; int First = 0; } Shows[] = { { TEXT("new"), 0, 0, false }, { TEXT("left3"), 3, 0, false }, { TEXT("right3"), 0, 3, false }, { TEXT("left6"), 6, 2, false }, { TEXT("right6"), 2, 6, false }, { TEXT("merged3"), 3, 0, true }, { TEXT("merged3b"), 3, 0, true, 7 }, { TEXT("merged6"), 6, 2, true }, { TEXT("merged6b"), 6, 2, true, 7 } };
+		const struct { const TCHAR* Name; int A, B; bool bMerged; int First = 0; } Shows[] = { { TEXT("new"), 0, 0, false }, { TEXT("left1"), 1, 0, false }, { TEXT("right1"), 0, 1, false }, { TEXT("left3"), 3, 0, false }, { TEXT("right3"), 0, 3, false }, { TEXT("left6"), 6, 2, false }, { TEXT("right6"), 2, 6, false }, { TEXT("merged3"), 3, 0, true }, { TEXT("merged3b"), 3, 0, true, 7 }, { TEXT("merged6"), 6, 2, true }, { TEXT("merged6b"), 6, 2, true, 7 } };
 		for (const auto& X : Shows) if (Picked(X.Name)) { Add(TEXT("put"), 1.f, Row(X.A, X.B, X.bMerged, X.First), Yes, false); Add(TEXT("settle"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true); Add(X.Name, 1.5f, nullptr, Yes); }
 		// Every single step of both sides, for a look at whether each one shows.
 		if (Only.Contains(TEXT("steps"))) for (int Side = 0; Side < 2; ++Side) for (int Step = 1; Step <= 6; ++Step)
@@ -245,6 +246,22 @@ namespace MenuTideShowLocal
 			Add(TEXT("settle"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true);
 			for (int I = 0; I < 3; ++I) Add(FString::Printf(TEXT("heroshots_%c"), TCHAR('a' + I)), .4f, nullptr, Yes);
 		}
+		if (Picked(TEXT("ranks")))
+		{
+			// From left to right at level 5, 6, 12, and again. Then the first ones get their sixth and twelfth while somebody looks.
+			Add(TEXT("put"), .5f, [Board, Alone]
+			{
+				Alone(0, -1, false)();
+				FTideBoard* D = Board();
+				if (!D) return;
+				auto& All = D->Game.Towers; All.assign(Tide::Heroes, All[0]);
+				const int Ranks[] = { 5, 6, 12 };
+				for (int K = 0; K < Tide::Heroes; ++K) { Tide::Structure& T = All[K]; T.Type = Tide::Kinds; T.Star = T.Role = K; T.Level = Ranks[K % 3]; T.Id = 9900 + K; T.A = T.B = 0; T.Wait = 99; T.Pos = { 330.f + K % 5 * 250.f, K < 5 ? 430.f : 640.f }; for (int Tier = 0; Tier < Tide::TalentTiers; ++Tier) T.Talent[Tier] = T.Level >= Tide::TalentLevels[Tier] ? 0 : -1; }
+			}, Yes, false);
+			Add(TEXT("settle"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true);
+			Add(TEXT("ranks_a"), .4f, nullptr, Yes);
+			Add(TEXT("ranks_b"), .25f, [Board] { if (FTideBoard* D = Board()) for (Tide::Structure& T : D->Game.Towers) if (T.Star >= 0 && T.Level < 12) T.Level = T.Level == 5 ? 6 : 12; }, Yes);
+		}
 		for (const int Kind : { int(Tide::Van), int(Tide::Shark), int(Tide::Brenda), int(Tide::King) }) if (const FString Name = FString::Printf(TEXT("fury%d"), Kind - Tide::Van); Picked(Name))
 		{
 			// A boss just before half of its health is gone, and right after.
@@ -261,7 +278,7 @@ namespace MenuTideShowLocal
 				G.Advance(.1);
 			}, Yes, false);
 			Add(TEXT("settle"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true);
-			Add(Name + TEXT("_a"), .2f, Cut(.49f), Yes); Add(Name + TEXT("_b"), .3f, nullptr, Yes); Add(Name + TEXT("_c"), 2.f, nullptr, Yes);
+			Add(Name + TEXT("_a"), .2f, Cut(.49f), Yes); Add(Name + TEXT("_b"), .3f, nullptr, Yes); Add(Name + TEXT("_c"), 2.f, nullptr, Yes); Add(Name + TEXT("_d"), .3f, Cut(.24f), Yes); Add(Name + TEXT("_e"), 2.f, nullptr, Yes);
 		}
 	}
 
