@@ -677,7 +677,8 @@ void FTideBoard::Sell()
 
 void FTideBoard::Launch(SMenuScreens& M)
 {
-	if (Game.State == Tide::Phase::Running) bPaused = !bPaused;
+	// A second tap right after sending a wave is a slip, not a pause.
+	if (Game.State == Tide::Phase::Running) { if (bPaused || Game.WaveAge > .4f) bPaused = !bPaused; }
 	else if (Game.Send()) { Undone.Reset(); Began.Reset(); for (const auto& T : Game.Towers) Began.Add(T.Id,T.Kills); Tally = 0; bPaused = false; Delay = 0; Toast = 0; Play(M,Game.Next().Boss >= 0 && bThrough ? TEXT("van_entrance") : TEXT("wave_start"),1,.6f); /* in the real world each boss brings a sound of their own */ }
 }
 
