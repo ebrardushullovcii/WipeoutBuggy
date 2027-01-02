@@ -82,6 +82,8 @@ struct FLandZone
 	TArray<FLandYard> Yards;
 	/** The earth of its roads: 0 is red, 1 is pale sand. */
 	float RoadPale = 0.f;
+	/** Shares of the tires' grip beside the roads and on them, and how much boost a second on a road gives. */
+	float OffRoad = 1.f, OnRoad = 1.f, RoadBoost = 0.f;
 	/** The lands that may lie here and there in this one, when it is the one a leg of the trip leads through. */
 	TArray<FName> Fits;
 };
@@ -163,6 +165,8 @@ public:
 	FVector2f Belt(const FVector2D& At) const;
 	/** From 0 to 1: how much this is a runway. */
 	float Runway(const FVector2D& At, const FLandMix& Mix) const;
+	/** Which way the river flows here and how strongly, from 0 at its banks to 1 in the middle. */
+	FVector2f River(const FVector2D& At, const FLandMix& Mix) const;
 	/** Whether corn stands here. */
 	bool InField(const FVector2D& At) const { return FieldEdge(At) > 0.; }
 	/** How far inside the corn a place is, in metres. The lanes between the squares are left out if you ask for the inside only. */
@@ -231,6 +235,8 @@ private:
 	const FYardAt& YardAt(FIntPoint Patch) const;
 	/** The ground of a sight laid over the land's own, in metres. */
 	float YardHeight(const FLandMix& Mix, double X, double Y, float H) const;
+	/** Metres across the rivers of a land. They all flow side by side. */
+	double AcrossRivers(int32 Index, double X, double Y) const;
 	float MixHeight(const FLandMix& Mix, double X, double Y) const;
 
 	int32 Seed = 1, Main = 0;

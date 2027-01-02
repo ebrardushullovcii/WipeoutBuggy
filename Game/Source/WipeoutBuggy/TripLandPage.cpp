@@ -1,6 +1,7 @@
 // F1: the endless land of Road Trip.
 #include "RoadTrip.h"
 #include "BuggyPawn.h"
+#include "TripDrive.h"
 #include "TripGround.h"
 #include "TripScenery.h"
 #include "TripSettings.h"
@@ -48,6 +49,12 @@ namespace
 			[] { return GroundDetail; }, [](double V) { GroundDetail = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("Airport belts run at"), TEXT("m/s"), "TripBelts", 1, -30, 30, 0,
 			[] { return Belts; }, [](double V) { Belts = float(V); }).Starts(9).EveryCar();
+		P.Number(TEXT("Every land has its own grip, like loose sand and powder"), TEXT("x"), "TripLandGrip", .1, 0, 1.5, 1,
+			[] { return TripDrive::Ground; }, [](double V) { TripDrive::Ground = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("Driving on a road fills the boost"), TEXT("x"), "TripRoadBoost", .5, 0, 10, 1,
+			[] { return TripDrive::Roads; }, [](double V) { TripDrive::Roads = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("Rivers carry the car at"), TEXT("m/s"), "TripRiver", 1, 0, 25, 0,
+			[] { return TripDrive::River; }, [](double V) { TripDrive::River = float(V); }).Starts(8).EveryCar();
 		P.Number(TEXT("The land's own events, like an avalanche, every"), TEXT("s"), "TripShows", 5, 0, 300, 0,
 			[] { return ShowEvery; }, [](double V) { ShowEvery = float(V); }).Starts(55).EveryCar();
 		P.Number(TEXT("They hit the crowd"), TEXT("x"), "TripShowCrowd", .1, 0, 5, 1,

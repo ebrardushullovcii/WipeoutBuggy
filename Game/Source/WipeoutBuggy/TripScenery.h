@@ -39,6 +39,8 @@ struct FLandModel
 	float PerTile = 0.f;
 	/** From this share of its height on it is wide, and below it only a thin trunk. 0 for a fir, whose branches begin at the ground. */
 	float Crown = 0.f;
+	/** Kind Row in the table: small ones in a row along a road, like a fence. Metres from one to the next, and degrees from the way the road goes. PerTile is how many rows. */
+	float RowStep = 0.f, RowTurn = 0.f;
 };
 
 /** Several things that belong together, like a surf camp: lines of data/trip_places.csv with the same name. Places come in metres from its middle, X along the road where it stands at one. */
@@ -94,5 +96,5 @@ private:
 	TArray<FLandModel> All;
 	TArray<FLandPlace> Sets, SightSets;
 	/** The models of each zone, by kind. */
-	TArray<TArray<int32>> Of[7];
+	TArray<TArray<int32>> Of[7], RowsOf;
 };

@@ -1,4 +1,10 @@
-Name,Pale
-Coast,0
-Dam,1
-Corn,0.5
+Name,Pale,OffRoad,OnRoad,Boost
+Coast,0,0.9,1.05,0.06
+Moon,0,1,1,0.06
+Redwater,0,0.72,1.05,0.06
+Dam,1,1,1,0.06
+Ship,0,0.95,1.15,0.06
+Corn,0.5,0.88,1,0.06
+Airport,0,0.95,1.15,0.06
+Ski,0,0.62,0.95,0.12
+Park,0,1,1,0

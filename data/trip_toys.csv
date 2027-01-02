@@ -30,3 +30,44 @@ Lollipop,Wobble,-1,Y,1,2.5,3,5,20,7,5,1,3,False,ff62a2,KickerNut,None
 CandyCane,Spin,-1,Z,3,2.4,3,5,20,7,5,1,3,False,ff5a5a,KickerNut,None
 PhotoBoard,Spin,-1,Z,2,3.4,4,6,25,8,6,1,4,False,fff2c9,FanLaunch,None
 TallSign,Tip,-1,Z,80,3,5,6,25,7,6,1,4,False,ffb52e,KickerNut,You must be this tall
+Parasol1,Spin,-1,Z,3,2.8,4,5,25,7,5,1,4,False,ff7a5a,FanLaunch,None
+Parasol2,Spin,-1,Z,3,2.8,4,5,25,7,5,1,4,False,46d6ff,FanLaunch,None
+BeachFlags1,Spin,-1,Z,4,2.6,3,5,20,6,5,1,3,False,ec3a30,FanLaunch,None
+BeachFlags2,Spin,-1,Z,4,2.6,3,5,20,6,5,1,3,False,3a7bec,FanLaunch,None
+BeachFlags3,Spin,-1,Z,4,2.6,3,5,20,6,5,1,3,False,ffb52e,FanLaunch,None
+Citrus,Wobble,-1,X,1,3,6,6,20,6,6,2,3,False,ffa02e,LootDrop,None
+Popcorn,Shoot,-1,Z,5,3,4,6,30,8,8,1,4,False,fff2c9,KickerNut,None
+PopcornB,Shoot,-1,Z,7,3,4,6,30,8,8,1,4,False,fff2c9,KickerNut,None
+MoonFlag,Spin,-1,Z,5,2.6,4,5,25,7,5,1,4,False,ec3a30,FanLaunch,None
+MoonFlags,Spin,-1,Z,5,2.6,4,5,25,7,5,1,4,False,ec3a30,FanLaunch,None
+MoonMeters,Tip,-1,Y,80,2.4,6,4,20,6,5,2,3,False,c9d2e0,LootDrop,Parking on the moon isn't free   /   It is now
+Tumbleweed,Shoot,-1,Z,4,2.8,3,5,20,7,5,1,4,False,d9a05a,FanLaunch,None
+Saguaro,Wobble,-1,X,1,2.8,3,5,30,8,6,1,3,False,4fae4a,KickerNut,None
+Barrel,Bounce,-1,Z,9,2.6,1,5,25,7,7,1,5,True,f06fa8,KickerNut,None
+CanyonFlags,Spin,-1,Z,4,2.6,3,5,20,6,5,1,3,False,ffb52e,FanLaunch,None
+WetStones,Spout,-1,Z,2.4,3.4,6,7,30,8,9,1,5,False,8fd8f2,LootDrop,None
+LakeCones,Shoot,-1,Z,6,2.2,3,4,20,6,5,1,3,False,ff8a1e,KickerNut,None
+MapleRed,Wobble,-1,X,1,3.2,4,5,15,5,4,1,3,False,f0492e,FanLaunch,None
+ParasolA,Spin,-1,Z,3,2.8,4,5,25,7,5,1,4,False,1f9fb9,FanLaunch,None
+ParasolC,Spin,-1,Z,3,2.8,4,5,25,7,5,1,4,False,ffb52e,FanLaunch,None
+Strawberry,Bounce,-1,Z,12,3.4,0.8,5,20,7,7,1,6,True,f03a3a,KickerNut,None
+BlownPalm,Bounce,-1,Z,13,3,0.8,5,20,7,7,1,6,True,46c65a,KickerNut,None
+Buffet,Spout,-1,Z,2.2,3.6,7,7,30,8,9,2,5,False,ffd88a,LootDrop,All you can eat   /   All you can wear
+Drum_Champagne,Shoot,-1,Z,12,3,6,7,30,9,8,2,6,False,fff2c9,KickerNut,None
+DeckChairsA,Tip,-1,Y,75,2.4,4,4,20,6,5,1,3,False,46d6ff,KickerNut,None
+DeckChairsB,Tip,-1,Y,75,2.4,4,4,20,6,5,1,3,False,ff8fc0,KickerNut,None
+Sunflower,Spin,-1,Z,2,2.4,3,4,15,5,4,1,3,False,ffc426,FanLaunch,None
+Pumpkin,Pop,-1,Z,1,2.6,7,5,25,7,7,1,4,False,ff8a1e,LootDrop,None
+Bale,Wobble,-1,X,1,3.2,4,6,30,9,6,1,4,False,ffd23a,GooseHonk,None
+Apple,Wobble,-1,X,1,3,6,6,20,6,6,2,3,False,ec3a30,LootDrop,None
+Cones,Shoot,-1,Z,7,2.4,3,4,20,6,5,1,3,False,ff8a1e,KickerNut,None
+ApronCones,Shoot,-1,Z,7,2.2,3,4,20,6,5,1,3,False,ff8a1e,KickerNut,None
+ApronPosters,Spin,-1,Z,3,3.4,4,6,25,7,5,1,4,False,46d6ff,FanLaunch,None
+Bags,Pop,-1,Z,1,3.2,7,6,25,8,8,2,4,False,c77be0,LootDrop,Your bags have left without you
+Train,Wobble,-1,X,1,4.5,5,7,30,9,6,1,4,False,ffd23a,GooseHonk,None
+Blossom,Wobble,-1,X,1,3.2,4,5,15,5,4,1,3,False,ff8fc0,FanLaunch,None
+Heap,Pop,-1,Z,1,3,7,5,20,7,6,1,4,False,ffffff,LootDrop,None
+HeapB,Pop,-1,Z,1,3,7,5,20,7,6,1,4,False,ffffff,LootDrop,None
+RunDiscs,Spin,-1,Z,5,2.4,3,4,20,6,5,1,3,False,3a7bec,KickerNut,None
+SnowFence,Tip,-1,Y,80,2.6,5,5,25,7,6,1,3,False,ffffff,KickerNut,None
+Youngfir,Wobble,-1,X,1,2.6,4,5,15,5,4,1,3,False,dff2ff,FanLaunch,None

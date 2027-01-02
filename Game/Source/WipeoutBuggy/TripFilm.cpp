@@ -46,6 +46,8 @@ TSharedPtr<FTripFilm> FTripFilm::Begin(ARoadTrip& Trip)
 		FParse::Value(Line, TEXT("PlacesOf="), Film->PlacesOf);
 		Film->bPostcards = FParse::Param(Line, TEXT("Postcards"));
 		FParse::Value(Line, TEXT("Spots="), Film->Spots);
+		FParse::Value(Line, TEXT("Try="), Film->TryOut, false);
+		if ((Film->bSightShots = FParse::Param(Line, TEXT("Sights")))) Film->Spots = 8;
 		if (FParse::Param(Line, TEXT("LandShots"))) Film->bLandShots = Film->bPostcards = true;
 		FTripTips::bOn = false;
 		return Film;
@@ -215,12 +217,38 @@ void FTripFilm::AlongRoads(ARoadTrip& Trip)
 			Yaw = Spot * 75.f;
 			if (!FEndlessLand::HasRoad(Land.AllZones()[Zone]) || Land.ToRoad(P, 0., Yaw)) break;
 		}
+		FString Name = FString::FromInt(Spot);
+		if (bSightShots)
+		{
+			// The land's big sights one after the other, each from the way that leads to it.
+			const FLandScenery& Scene = Trip.Ground->Scenery();
+			TArray<int32> Own;
+			for (int32 i = 0; i < Scene.Models().Num(); ++i) if (Scene.Models()[i].Zone == Zone && Scene.Models()[i].Kind == FLandModel::EKind::Sight) Own.Add(i);
+			if (!Own.IsValidIndex(Spot)) { Sight = (Zone + 1) * Spots; return; }
+			Name = Scene.Models()[Own[Spot]].Name.ToString();
+			for (int32 R = 1; R <= 24; ++R) for (int32 Y = -R; Y <= R; ++Y) for (int32 X = -R; X <= R; ++X)
+			{
+				FLandThing One;
+				if (FMath::Max(FMath::Abs(X), FMath::Abs(Y)) != R || !Scene.Sight({ X, Y }, One) || One.Model != Own[Spot]) continue;
+				const FVector2D Out = FVector2D(0., 1.).GetRotated(One.Yaw) * (Scene.YardOf(Scene.Models()[One.Model]) + 3200.);
+				P = FVector2D(One.At) + Out;
+				Yaw = float(FMath::RadiansToDegrees(FMath::Atan2(-Out.Y, -Out.X)));
+				R = 99; Y = X = 99;
+			}
+		}
+		ShotName = Name;
 		const FVector Where(P.X, P.Y, Trip.Land->Height(P) + 120.f);
 		Trip.Ground->PrepareLanding(Where);
 		Trip.Car()->PlaceAt(Where, FRotator(0., Yaw, 0.).Vector());
 	}
-	if (++Warmed == 24) FScreenshotRequest::RequestScreenshot(Folder / FString::Printf(TEXT("%s-%d.png"), *Zones[Zone].Name.ToString(), Spot), false, false);
-	if (Warmed > 26) { Warmed = 0; ++Sight; }
+	// Each console command of -Try=A|B gets a picture of its own, one on top of the other, to find out what makes a colour what it is.
+	TArray<FString> Tries;
+	TryOut.ParseIntoArray(Tries, TEXT("|"));
+	++Warmed;
+	const int32 Since = Warmed - 24, One = Since / 8;
+	if (Since >= 0 && Since % 8 == 0) FScreenshotRequest::RequestScreenshot(Folder / (FString::Printf(TEXT("%s-%s"), *Zones[Zone].Name.ToString(), *ShotName) + (One ? FString::Printf(TEXT("-%d.png"), One) : FString(TEXT(".png")))), false, false);
+	if (Since >= 0 && Since % 8 == 2 && Tries.IsValidIndex(One) && GEngine) GEngine->Exec(Trip.GetWorld(), *Tries[One]);
+	if (Since > 1 + 8 * Tries.Num()) { Warmed = 0; ++Sight; }
 }
 
 void FTripFilm::Places(ARoadTrip& Trip)

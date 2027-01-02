@@ -71,6 +71,9 @@ private:
 	bool bPostcards = false;
 	/** -LandShots: so many pictures of each land along its roads instead, to lay beside the main maps' (MapShots.h). */
 	bool bLandShots = false;
+	/** -Sights: its big sights instead of its roads. -Try: console commands, each with a picture of its own. */
+	bool bSightShots = false;
+	FString TryOut, ShotName;
 	int32 Spots = 4;
 	void AlongRoads(ARoadTrip& Trip);
 	// ---- -TripShows

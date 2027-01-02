@@ -15,6 +15,7 @@ FLandScenery::FLandScenery(TSharedPtr<const FEndlessLand> InLand) : Land(InLand)
 {
 	const TArray<FLandZone>& Zones = Land->AllZones();
 	for (auto& Kind : Of) Kind.SetNum(Zones.Num());
+	RowsOf.SetNum(Zones.Num());
 	static const FName Places[] = { "Any", "Dry", "Shore", "Level", "Lane", "Field", "Verge", "Belt", "Grass", "Road", "Plaza", "Lawn" };
 	const auto Pieces = [](const FDataRow& R, FLandModel& M)
 	{
@@ -43,7 +44,14 @@ FLandScenery::FLandScenery(TSharedPtr<const FEndlessLand> InLand) : Land(InLand)
 		for (int32 i = 0; i < 12; ++i) if (R.Name("Where") == Places[i]) M.Where = FLandModel::EWhere(i);
 		if (!Pieces(R, M)) return;
 		M.Crown = R.Num("Crown"); M.PerTile = R.Num("PerTile");
-		Of[int32(M.Kind)][Zone].Add(All.Num());
+		if (R.Name("Kind") == "Row")
+		{
+			M.RowStep = FMath::Max(M.Solid, 1.f); M.RowTurn = M.SolidHigh;
+			M.Solid = M.SolidHigh = 0.f;
+			M.Where = FLandModel::EWhere::Road;
+			RowsOf[Zone].Add(All.Num());
+		}
+		else Of[int32(M.Kind)][Zone].Add(All.Num());
 		All.Add(MoveTemp(M));
 	});
 	// Each line is a part of a place. The same model in the same size is one model, however often it stands there.
@@ -342,6 +350,24 @@ void FLandScenery::OnTile(FIntPoint K, float More, TArray<FLandThing>& Out) cons
 					const double Turn = n * 2.4 + Land->Chance(K.X, K.Y, Salt + 3) * 6.28, Far = 110. * FMath::Sqrt(double(n)) * (.8 + .5 * Land->Chance(K.X, K.Y, Salt + 4 + n));
 					Try(Index, Clump + FVector2D(FMath::Cos(Turn), FMath::Sin(Turn)) * Far, Land->Chance(K.X, K.Y, Salt + 5 + n) * 360.f, .75f + .5f * Land->Chance(K.X, K.Y, Salt + 6 + n), false);
 				}
+			}
+		}
+		// A row follows its road, always on one side of it.
+		for (const int32 Index : RowsOf[Zone])
+		{
+			const FLandModel& M = All[Index];
+			const uint32 RowSalt = 900000u + uint32(Index) * 16u;
+			if (Land->Chance(K.X, K.Y, RowSalt) >= M.PerTile * More) continue;
+			FVector2D P = Base + FVector2D(.1 + .8 * Land->Chance(K.X, K.Y, RowSalt + 1), .1 + .8 * Land->Chance(K.X, K.Y, RowSalt + 2)) * Tile;
+			const double Beside = Land->Chance(K.X, K.Y, RowSalt + 3) < .5f ? -10.2 : 10.2;
+			const int32 Posts = FMath::Max(3, int32((24. + 30. * Land->Chance(K.X, K.Y, RowSalt + 4)) / M.RowStep));
+			float Way = 0.f;
+			for (int32 n = 0; n < Posts; ++n)
+			{
+				if (!Land->ToRoad(P, Beside, Way)) break;
+				if (P.X < Base.X || P.Y < Base.Y || P.X >= Base.X + Tile || P.Y >= Base.Y + Tile) break;
+				if (Free(P)) Try(Index, P, Way + M.RowTurn, 1.f, false);
+				P += FVector2D(M.RowStep * 100., 0.).GetRotated(Way);
 			}
 		}
 		if (const TArray<int32>& Kinds = Of[int32(FLandModel::EKind::Bed)][Zone]; !Kinds.IsEmpty())

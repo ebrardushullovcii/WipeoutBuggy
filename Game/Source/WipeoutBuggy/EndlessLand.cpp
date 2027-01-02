@@ -198,9 +198,7 @@ float FEndlessLand::ZoneHeight(const FLandZone& Z, int32 Index, double X, double
 	}
 	if (Z.Channels > 0.f)
 	{
-		const double Strip = FMath::Max(double(Z.ChannelSize), 50.), Turn = Roll(Index, 9, SaltChannel) * 2. * UE_PI;
-		const double Across = X * FMath::Cos(Turn) + Y * FMath::Sin(Turn) + 26. * Noise(X / 210., Y / 210., SaltChannel + 1 + Own);
-		H -= Z.Channels * Smooth(float((21. - FromMiddle(Across, Strip)) / 14.));
+		H -= Z.Channels * Smooth(float((21. - FromMiddle(AcrossRivers(Index, X, Y), FMath::Max(double(Z.ChannelSize), 50.))) / 14.));
 	}
 	if (Z.Pool > -99.f) H = SmoothMax(H, Z.Base + Z.Pool, 1.2f);
 	if (Z.Pattern == ELandPattern::Planks)
@@ -423,6 +421,23 @@ float FEndlessLand::WaterAt(const FVector2D& At, const FLandMix& Mix, float Heig
 		else if (Z.Pattern == ELandPattern::Planks && DeckPool(At.X / 100., At.Y / 100.) > -5.) Best = FMath::Lerp(Under, (Z.Base + Z.Dunes * .5f - .25f) * 100.f, Enough);
 	}
 	return Best;
+}
+
+double FEndlessLand::AcrossRivers(int32 Index, double X, double Y) const
+{
+	const double Turn = Roll(Index, 9, SaltChannel) * 2. * UE_PI;
+	return X * FMath::Cos(Turn) + Y * FMath::Sin(Turn) + 26. * Noise(X / 210., Y / 210., SaltChannel + 1 + uint32(Index) * 16u);
+}
+
+FVector2f FEndlessLand::River(const FVector2D& At, const FLandMix& Mix) const
+{
+	const FLandZone& Z = Zones[Mix.Main];
+	if (Z.Channels <= 0.f) return FVector2f::ZeroVector;
+	const double X = At.X / 100., Y = At.Y / 100.;
+	const float Deep = Smooth(float((19. - FromMiddle(AcrossRivers(Mix.Main, X, Y), FMath::Max(double(Z.ChannelSize), 50.))) / 9.)) * Smooth((Mix.ShareOf(Mix.Main) - .5f) / .3f);
+	if (Deep <= 0.f) return FVector2f::ZeroVector;
+	const FVector2D Up = FVector2D(AcrossRivers(Mix.Main, X + 1., Y) - AcrossRivers(Mix.Main, X - 1., Y), AcrossRivers(Mix.Main, X, Y + 1.) - AcrossRivers(Mix.Main, X, Y - 1.)).GetSafeNormal();
+	return FVector2f(float(-Up.Y), float(Up.X)) * Deep;
 }
 
 FVector2f FEndlessLand::Belt(const FVector2D& At, const FLandMix& Mix) const

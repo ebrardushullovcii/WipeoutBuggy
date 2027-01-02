@@ -71,7 +71,7 @@ float Dull = 0;
 		[branch] if (Off < 11)
 		{
 			float W = max(Px1, .02), Lane = Trip.In(Off - 7.2, W) * On * saturate(Roads), Edge2 = smoothstep(9.4, 7, Off) * On * saturate(Roads);
-			float3 Tar2 = lerp(float3(.155, .13, .195), float3(.33, .285, .385), saturate(A.r * .7 + B.r * .5 + (Broad.g - .5) * .8 - .1));
+			float3 Tar2 = lerp(float3(.088, .066, .112), float3(.27, .205, .29), saturate(A.r * .7 + B.r * .5 + (Broad.g - .5) * .8 - .1));
 			// The dashes need metres along the road. It mostly runs along Y, and where it turns they only get longer.
 			float Dash2 = Trip.In(abs(frac(Q.y / 11) - .5) * 11 - 2.6, W);
 			float Lines2 = max(Trip.In(Off - .17, W) * Dash2, max(Trip.In(abs(Off - 6.3) - .15, W), Trip.In(abs(Off - 5.75) - .09, W) * Trip.In(abs(frac(Q.y / 9) - .5) * 9 - 3.6, W)));
@@ -108,7 +108,7 @@ float Dull = 0;
 		float On = (1 - smoothstep(.25, .6, Own)) * (1 - smoothstep(.2, .5, Air.y)) * (1 - Trip.In(-Corn, 1));
 		// Every land its own earth: red on the beach, brown between the fields, pale sand under the dam. Broad light and dark patches, like on the maps.
 		float Pale = saturate((Air.x + 20) * .1), Patch = saturate(Broad.g * 1.9 - .45), Half = saturate(Pale * 2), Rest2 = saturate(Pale * 2 - 1);
-		float3 Dark = lerp(lerp(float3(.40, .135, .034), float3(.135, .040, .022), Half), float3(.40, .26, .095), Rest2), Light = lerp(lerp(float3(.66, .345, .115), float3(.30, .105, .046), Half), float3(.70, .53, .26), Rest2);
+		float3 Dark = lerp(lerp(float3(.38, .080, .016), float3(.085, .018, .011), Half), float3(.42, .215, .050), Rest2), Light = lerp(lerp(float3(.70, .285, .065), float3(.215, .055, .026), Half), float3(.86, .53, .165), Rest2);
 		float3 Dirt = lerp(Dark, Light, saturate(Patch + (Close4.g - .5) * .5));
 		Dirt = lerp(Dirt, Dark * .8, Ruts * .42);
 		Dirt = lerp(Dirt, Light * 1.15, Gravel * .5);
@@ -127,21 +127,21 @@ float Dull = 0;
 	float3 Paint = Dye, Look = 0, Normal = N; float Sandy = Own, Ripples = Detail * .3, Cracks = Detail * .5, Layers = Detail * .4; // calmer than the map it comes from: here a crowd of hundreds has to stand out
 	//recipe desert_ground.hlsl
 	// The stripes of blown sand stay, but as a hint: red and cream side by side hid the crowd.
-	Look = lerp(Look, lerp(float3(.74, .27, .11), float3(.93, .57, .26), smoothstep(.3, .7, Sandy)), (1 - smoothstep(.05, .115, 1 - N.z)) * .62);
+	Look = lerp(Look, lerp(float3(.74, .27, .11), float3(.93, .57, .26), smoothstep(.3, .7, Sandy)), (1 - smoothstep(.05, .115, 1 - N.z)) * .4);
 	// The road: packed orange earth with a yellow glow along its edges, and sand that blew across it.
 	{
-		float Glow = smoothstep(2.6, 6.2, Off + Crumbs * .6), Blown = smoothstep(.56, .70, Trip.At(Noise, NoiseSampler, float2(Q.x * .25 + Q.y * .1, Q.y), .55).r);
-		float3 Earth = lerp(float3(.72, .30, .060), float3(.86, .47, .105), saturate(Close4.g * 1.5 - .25));
+		float Glow = smoothstep(4, 6.4, Off + Crumbs * .6), Blown = smoothstep(.56, .70, Trip.At(Noise, NoiseSampler, float2(Q.x * .25 + Q.y * .1, Q.y), .55).r);
+		float3 Earth = lerp(float3(.66, .24, .040), float3(.82, .40, .075), saturate(Close4.g * 1.5 - .25));
 		Earth = lerp(Earth, float3(.55, .20, .045), Ruts * .4);
 		Earth = lerp(Earth, float3(.93, .62, .17), Glow);
-		Earth = lerp(Earth, float3(.93, .70, .40), max(Blown * .55, Gravel * .5));
+		Earth = lerp(Earth, float3(.93, .70, .40), max(Blown * .5, Gravel * .5));
 		Look = lerp(Look, Earth, OnRoad * .9);
 	}
 	Color += Look * Has.x; Dull += .86 * Has.x; Tilted += Normal * Has.x;
 }
 [branch] if (Has.y > .001)
 {
-	float3 Paint = Dye, Look = 0, Normal = N; float Holey = smoothstep(.95, .985, N.z), Bump = .42, Sharp = Detail;
+	float3 Paint = lerp(Dye, float3(.80, .70, .46) * (.9 + .2 * Broad.g), (1 - smoothstep(4.6, 5.6, Off)) * saturate(Roads)), Look = 0, Normal = N; float Holey = smoothstep(.95, .985, N.z) * smoothstep(7, 9, Off), Bump = .42, Sharp = Detail;
 	const float2 Lines = float2(Roads > .5 ? Off : 1000, -999), Spots = float2(1000, -999), Ramp = 1e6;   // pale dust with two tracks, the map's own road
 	const float4 EyeA = float4(1e6, 1e6, 1, 0), EyeB = EyeA, Grin = EyeA, ToothA = EyeA, ToothB = EyeA, ToothC = EyeA;
 	//recipe moon_ground.hlsl
@@ -150,8 +150,11 @@ float Dull = 0;
 }
 [branch] if (Has.z > .001)
 {
-	float3 Paint = Dye, Look = 0, Normal = N, Glint = 0; float2 Slope = float2(Piste.x, 1), Jumps = float2(9, -899);
-	float Groomed = 1 - smoothstep(6.3, 7.3, abs(Piste.x)), Grooves = Detail, Drifts = Detail, Marks = Detail, Sparkle = Detail, Blueness = 1;
+	float3 Paint = Dye * float3(.70, .75, .88), Look = 0, Normal = N, Glint = 0; float2 Run = Q / 430 + (Broad.ra - .5) * .004, Turn = abs(frac(Run) - .5);
+	// Blue, red, black and yellow runs. The line stops for a few metres where one becomes the other.
+	float Hue = floor(frac(sin(dot(floor(Run), float2(12.9898, 78.233))) * 4375.85) * 4);
+	float2 Slope = float2(Piste.x, 1 - Hue * 1000), Jumps = float2(9, -899);
+	float Groomed = 1 - smoothstep(6.3, 7.3, abs(Piste.x)), Grooves = Detail, Drifts = Detail, Marks = Detail * step(max(Turn.x, Turn.y), .497), Sparkle = Detail, Blueness = 1;
 	//recipe ski_ground.hlsl
 	Color += Look * Has.z; Dull += .72 * Has.z; Tilted += Normal * Has.z; Shine += Glint * Has.z;
 }
@@ -161,7 +164,7 @@ float Dull = 0;
 	const float4 Cake = float4(1e6, 1e6, 1, 0), Half = 1, Top = 0;
 	// The red running track is the road here. A dark band runs along both edges, and the pools have tiles all round.
 	float OnTrack = Trip.In(Off - 6.5, Px1) * Detail * saturate(Roads), Rim = Trip.In(abs(Off - 7.1) - .6, Px1) * Detail * saturate(Roads);
-	Paint = lerp(Paint, float3(.60, .060, .040) * (.86 + .30 * Broad.g), OnTrack);
+	Paint = lerp(Paint, float3(.56, .038, .024) * (.86 + .30 * Broad.g), OnTrack);
 	Paint = lerp(Paint, float3(.060, .016, .018), Rim);
 	if (max(OnTrack, Rim) > .5) Kind = .333;
 	// Deck games, painted on the planks: a giant chess board, shuffleboard, a lifebuoy and a striped place to lie in the sun. One in most squares of 56 m.
