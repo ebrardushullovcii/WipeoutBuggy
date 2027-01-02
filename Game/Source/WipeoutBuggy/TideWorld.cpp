@@ -147,15 +147,19 @@ struct FTideSight : FTideEye
 		// Who to beat first is hard to see in a crowd. One face for several of a kind who walk together.
 		if (ATideWorld::bTrouble)
 		{
-			TArray<TPair<int, FVector2f>> Shown;
-			TArray<const Tide::Unit*> First;
-			for (const auto& U : G.Pack) First.Add(&U);
+			TArray<TPair<int, FVector2f>, TInlineAllocator<8>> Shown;
+			TArray<const Tide::Unit*, TInlineAllocator<32>> First;
+			for (const auto& U : G.Pack)
+			{
+				if (!U.Ashore || U.Under > 0 || U.Health <= 0) continue;
+				if (U.Type != Tide::Heavy && U.Type != Tide::Leader && U.Type != Tide::Mum && U.Type != Tide::Lullaby && U.Type != Tide::Builder && U.Type != Tide::Melon && U.Type != Tide::Hunter && U.Type != Tide::Hitcher) continue;
+				First.Add(&U);
+			}
 			First.Sort([](const Tide::Unit& One, const Tide::Unit& Two) { return One.Along > Two.Along; }); // whoever is closest to the tank matters most
 			for (const Tide::Unit* One : First)
 			{
+				if (Shown.Num() >= 5) break;
 				const Tide::Unit& U = *One;
-				if (!U.Ashore || U.Under > 0 || U.Health <= 0 || Shown.Num() >= 5) continue;
-				if (U.Type != Tide::Heavy && U.Type != Tide::Leader && U.Type != Tide::Mum && U.Type != Tide::Lullaby && U.Type != Tide::Builder && U.Type != Tide::Melon && U.Type != Tide::Hunter && U.Type != Tide::Hitcher) continue;
 				const FVector2f Mid = Spot(U.Pos, 900) - FVector2f(0, 20);
 				bool bAlone = Mid.Y > 120;
 				for (const auto& O : Shown) bAlone &= FVector2f::Distance(O.Value, Mid) > (O.Key == U.Type ? 220.f : 52.f);
@@ -304,11 +308,18 @@ void ATideWorld::Tick(float Dt)
 	if (ATideLand* L = Cast<ATideLand>(Land))
 	{
 		// Nothing grows through a tower.
-		TMap<unsigned, FVector2D> Now;
-		if (!B->bSetup) for (const auto& T : B->Game.Towers) if (T.Star < 0) Now.Add(T.Id, FVector2D(T.Pos.X, T.Pos.Y)); // a car needs no foundation
-		for (const auto& Was : Stood) if (!Now.Contains(Was.Key)) L->MakeRoom(Was.Value, 500, false);
-		for (const auto& Is : Now) if (!Stood.Contains(Is.Key)) L->MakeRoom(Is.Value, 500, true);
-		Stood = MoveTemp(Now);
+		int32 Count = 0;
+		bool bSame = true;
+		if (!B->bSetup) for (const auto& T : B->Game.Towers) if (T.Star < 0) { ++Count; if (!Stood.Contains(T.Id)) bSame = false; }
+		if (!bSame || Count != Stood.Num())
+		{
+			TMap<unsigned, FVector2D> Now;
+			Now.Reserve(Count);
+			if (!B->bSetup) for (const auto& T : B->Game.Towers) if (T.Star < 0) Now.Add(T.Id, FVector2D(T.Pos.X, T.Pos.Y)); // a car needs no foundation
+			for (const auto& Was : Stood) if (!Now.Contains(Was.Key)) L->MakeRoom(Was.Value, 500, false);
+			for (const auto& Is : Now) if (!Stood.Contains(Is.Key)) L->MakeRoom(Is.Value, 500, true);
+			Stood = MoveTemp(Now);
+		}
 	}
 #endif
 	Approach(*B);
@@ -411,7 +422,7 @@ void ATideWorld::Follow(bool bWheel, float Dt)
 	// And never in a rock or a house: it comes closer at once and goes back slowly.
 	{
 		FCollisionQueryParams Skips(SCENE_QUERY_STAT(TideBoom), false, this);
-		for (TActorIterator<ATowerActor> It(GetWorld()); It; ++It) Skips.AddIgnoredActor(*It);
+		if (const ARoundGame* Stage = Hands->Stage()) for (const ATowerActor* T : Stage->AllTowers()) if (T) Skips.AddIgnoredActor(T);
 		FHitResult Hit;
 		const FVector Lens = Behind + FVector(0, 0, 420.);
 		const float Open = GetWorld()->SweepSingleByChannel(Hit, Lens, At, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(90.f), Skips) ? FMath::Max(Hit.Time, .22f) : 1.f;
