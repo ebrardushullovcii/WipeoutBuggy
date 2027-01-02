@@ -13,6 +13,7 @@
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/SkyLightComponent.h"
+#include "Dom/JsonObject.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/ExponentialHeightFog.h"
 #include "Engine/PostProcessVolume.h"
@@ -21,13 +22,18 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Hash/Blake3.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
 #include "MeshDescription.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "PhysicsEngine/BodySetup.h"
 #include "PlainMesh.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 #include "StaticMeshAttributes.h"
 #include "StaticMeshResources.h"
 #include "TimerManager.h"
@@ -265,7 +271,7 @@ static UStaticMesh* Block(UObject* Owner_, uint32 Dye)
 void ATideLand::BuildBridges()
 {
 	if (!Hilly()) return;
-	const float Cut = Deep + .55f * FMath::Min(Hills, 1.f);
+	const float Cut = Deep + .3f * FMath::Min(Hills, 1.f);
 	TArray<FTransform> Wood, Pale, Dark;
 	const auto Beam = [](TArray<FTransform>& To, FVector A, FVector B, float Wide, float Thick)
 	{
@@ -370,7 +376,7 @@ float ATideLand::Slope(FVector2D World) const
 
 float ATideLand::Rise(FVector2D World, const FSpot& S) const
 {
-	const float Cut = Deep + (Hilly() ? .55f * FMath::Min(Hills, 1.f) : 0.f); // between hills the road is cut into the ground
+	const float Cut = Deep + (Hilly() ? .3f * FMath::Min(Hills, 1.f) : 0.f); // between hills the road is cut into the ground
 	const FWaves V(World, Map);
 	// The shore winds in and out, but never inside the land the board knows.
 	// Rocks in the open sea have next to no beach, and deep water in between.
@@ -398,10 +404,10 @@ float ATideLand::Rise(FVector2D World, const FSpot& S) const
 	if (S.Along > 16.f && !Hilly()) Z = FMath::Max(Z, -.16f - .24f * FMath::Max(S.Road - Half - 1.2f, 0.f) + .04f * V.N - 2.2f * Smooth(34.f, 16.f, S.Along) * Smooth(1.f, -3.f, S.In));
 	// Turf bulges a little where the road was cut into it.
 	Z += .13f * Smooth(Half + .5f, Half + 1.4f, S.Road) * Smooth(Half + 3.2f, Half + 1.4f, S.Road) * Smooth(-1.f, 2.f, S.In);
-	// The road is pressed into the meadow, with a soft bank on both sides.
+	// The road is pressed into the meadow, with a soft bank on both sides. Any steeper, and a real car that leaves the road takes off.
 	const float Bed = FMath::Min(Z, FMath::Max(-Cut + .02f * V.N, Water - .3f));
 	const float Bridge = FMath::Max(Smooth(16.f, 34.f, S.Along), Smooth(-3.f, 1.f, S.In));
-	const float Way = S.bOver && Hilly() ? 0.f : Smooth(Half + 1.5f, Half - .2f, S.Road + .22f * V.N + .1f * V.Q);
+	const float Way = S.bOver && Hilly() ? 0.f : Smooth(Half + (Hilly() ? 2.9f : 1.5f), Half - .2f, S.Road + .22f * V.N + .1f * V.Q);
 	return (FMath::Lerp(Z, FMath::Lerp(Bed, -Cut + .02f * V.N, Bridge), Way) + S.Lift) * 100.f;
 }
 
@@ -490,7 +496,7 @@ void ATideLand::BuildGround()
 	TArray<FSpot> Spots; Spots.SetNumUninitialized(W * H);
 	const auto At = [](int32 I, int32 J) { return FVector2D(Rows[J], Cols[I]); };
 	Decks.Init(-1.e6f, W * H);
-	const float Cut = Deep + (Hilly() ? .55f * FMath::Min(Hills, 1.f) : 0.f);
+	const float Cut = Deep + (Hilly() ? .3f * FMath::Min(Hills, 1.f) : 0.f);
 	ParallelFor(H, [&](int32 J)
 	{
 		for (int32 I = 0; I < W; ++I)
@@ -553,7 +559,16 @@ void ATideLand::BuildGround()
 	Made->bAllowCPUAccess = true; // the ground is also what the sea feels and gulls sit on
 	if (!FPlainMesh::Make(*Made, { &Mesh })) return;
 	for (FStaticMaterial& Worn : Made->GetStaticMaterials()) if (!Worn.UVChannelData.bInitialized) Worn.UVChannelData = FMeshUVChannelInfo(1.f);
-	if (UBodySetup* Body = Made->GetBodySetup()) { Body->CollisionTraceFlag = CTF_UseComplexAsSimple; Harden(Made); }
+	if (UBodySetup* Body = Made->GetBodySetup())
+	{
+		Body->CollisionTraceFlag = CTF_UseComplexAsSimple;
+#if WITH_EDITOR
+		// Unreal names a ground without simple shapes the same as any other, and the editor's cache would hand every island the first one's hills. So its heights are its name.
+		Body->InvalidatePhysicsData();
+		Body->BodySetupGuid = FGuid::NewGuidFromHash(FBlake3::HashBuffer(High.GetData(), High.Num() * High.GetTypeSize()));
+#endif
+		Body->CreatePhysicsMeshes(); // at once, because a car may stand on it in the next picture
+	}
 
 	Ground = NewObject<UStaticMeshComponent>(this);
 	Ground->SetupAttachment(RootComponent);
@@ -568,7 +583,6 @@ void ATideLand::BuildGround()
 	Ground->SetMaterial(0, Worn(Theme(Map).Ground));
 	if (Paved) Ground->SetMaterial(1, Worn(Paved));
 	Ground->SetCollisionProfileName("BlockAll");
-	Solid(*Ground);
 	Ground->SetCanEverAffectNavigation(false);
 	Ground->RegisterComponent();
 }
@@ -1065,6 +1079,27 @@ void ATideLand::Grow()
 	}
 }
 
+void ATideLand::Pose(UInstancedStaticMeshComponent& C, int32 Index, const FString& Name, bool bLast)
+{
+	static const TMap<FString, float> Rests = []
+	{
+		TMap<FString, float> All;
+		for (const TCHAR* File : { TEXT("props.json"), TEXT("items.json"), TEXT("finale.json") })
+		{
+			FString Text; TSharedPtr<FJsonObject> Root; const TSharedPtr<FJsonObject>* Pieces = nullptr;
+			if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data") / File)) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root || !Root->TryGetObjectField(TEXT("pieces"), Pieces)) continue;
+			for (const auto& P : (*Pieces)->Values)
+			{
+				const TSharedPtr<FJsonObject>& J = P.Value->AsObject(); const TArray<TSharedPtr<FJsonValue>>* Clip = nullptr;
+				if (J->GetObjectField(TEXT("clips"))->TryGetArrayField(J->GetStringField(TEXT("first")), Clip) && Clip->Num()) All.Add(FPaths::GetExtension(J->GetStringField(TEXT("mesh"))), float((*Clip)[0]->AsNumber()));
+			}
+		}
+		return All;
+	}();
+	const float Row = Rests.FindRef(Name);
+	C.SetCustomDataValue(Index, 0, Row, false); C.SetCustomDataValue(Index, 1, Row, false); C.SetCustomDataValue(Index, 2, 1.f, bLast); // how solid it is
+}
+
 void ATideLand::Finish()
 {
 	for (auto& Kind : Waiting)
@@ -1073,7 +1108,7 @@ void ATideLand::Finish()
 		UStaticMesh* Mesh = Model(Kind.Key);
 		if (!Mesh) { UE_LOG(LogTemp, Warning, TEXT("Tide: no mesh %s"), *Kind.Key); continue; }
 		const bool bPlant = Kind.Key.Contains(TEXT("Plants/")), bCover = Name.StartsWith(TEXT("Dune")) || Name.StartsWith(TEXT("Oats")) || Name.StartsWith(TEXT("Goldgrass")), bLow = bCover || Soft.Contains(Kind.Key) || Name.StartsWith(TEXT("Poppy")) || Name.StartsWith(TEXT("Marigold")) || Name.StartsWith(TEXT("Youngfir"));
-		UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this, Mesh->GetNumLODs() > 1 ? UHierarchicalInstancedStaticMeshComponent::StaticClass() : UInstancedStaticMeshComponent::StaticClass());
+		UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this, Mesh->GetNumLODs() > 1 && !Kind.Key.StartsWith(TEXT("Props/")) ? UHierarchicalInstancedStaticMeshComponent::StaticClass() : UInstancedStaticMeshComponent::StaticClass());
 		if (bPlant) C->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Rigid; // they sway, their shadows stay
 		C->SetupAttachment(RootComponent);
 		C->SetStaticMesh(Mesh);
@@ -1084,9 +1119,10 @@ void ATideLand::Finish()
 		C->SetCastShadow(!bCover);
 		if (!bLow || bPlant) Solid(*C);
 		C->RegisterComponent();
+		if (Kind.Key.StartsWith(TEXT("Props/"))) C->SetNumCustomDataFloats(4);
 		C->AddInstances(Kind.Value, false, true);
 		// The weapons' models bend on the graphics card and want to know which frame they show and that they aren't see-through.
-		if (Kind.Key.StartsWith(TEXT("Props/"))) { C->SetNumCustomDataFloats(4); for (int32 i = 0; i < Kind.Value.Num(); ++i) C->SetCustomDataValue(i, 2, 1.f, i == Kind.Value.Num() - 1); }
+		if (Kind.Key.StartsWith(TEXT("Props/"))) { for (int32 i = 0; i < Kind.Value.Num(); ++i) Pose(*C, i, Name, i == Kind.Value.Num() - 1); }
 		Things.Add(C);
 		if (bLow)
 		{
@@ -1099,12 +1135,12 @@ void ATideLand::Finish()
 	Waiting.Reset();
 }
 
-void ATideLand::MakeRoom(FVector2D Board, float Radius, bool bRoom)
+void ATideLand::MakeRoom(FVector2D Board, float Radius, bool bRoom, bool bStone)
 {
 	const FVector2D P = ToWorld(Board);
 	if (bRoom) Rooms.Add(Board, Radius); else Rooms.Remove(Board);
 	if (TObjectPtr<UStaticMeshComponent> Old; Stones.RemoveAndCopyValue(Board, Old) && Old) Old->DestroyComponent();
-	if (bRoom && Hilly())
+	if (bRoom && bStone && Hilly())
 	{
 		const float Top = Stand(Board); float Low = Top;
 		for (int32 I = 0; I < 12; ++I) Low = FMath::Min(Low, Height(Board + FVector2D(36, 0).GetRotated(I * 30.f)));

@@ -564,11 +564,13 @@ namespace Tide
 	{
 		if (T.Asleep > 0) { T.Pace = 0; return; }
 		T.Bump -= Dt;
+		// The real car drives this race, or everybody waits for the start.
+		if (Race.Driving() && (Race.bTowed || Race.Now == Derby::Stage::Ready)) { if (!Race.bTowed) T.Pace = 0; return; }
 		if (!T.bBoost || !T.bWheel) T.Fuel = std::min(1.f,T.Fuel + Dt/((Won(Prize::Bumper) ? 4.5f : 9.f)/(Has(Tune.Shop,CarBench,Gain::Boost) ? 1.5f : 1.f)));
 		if (T.bWheel)
 		{
 			const bool bFast = T.bBoost && T.Fuel > 0;
-			if (bFast) T.Fuel = std::max(0.f,T.Fuel - Dt/2.4f);
+			if (bFast && !(Race.Power == Spoils::Wheels && State == Phase::Running)) T.Fuel = std::max(0.f,T.Fuel - Dt/2.4f);
 			float Top = (bFast ? WheelBoost : WheelFast)*(1-.16f*float(T.Riding));
 			if (bAnyTalent) Top *= TalentSpeed(T);
 			const float Gas = bFast ? 1.f : T.Gas;
@@ -643,6 +645,9 @@ namespace Tide
 		if (State != Phase::Running) return;
 		// A suitcase with a tower in it opens as soon as the driver gets there.
 		for (auto& F : Towers) if (F.bPacked && Distance(F.Pos,T.Pos) < DriveWide+52) { F.bPacked = false; F.Asleep = 0; EffectAt(Cue::Freed,F.Pos,F.Pos,F.Type,.8f); }
+		// Two reasons to take the wheel and not only to click: a dazed tower wakes up when somebody roars past, and a row of surfers falls harder and harder.
+		if ((T.RowFor -= Dt) <= 0) T.Row = 0;
+		if (T.bWheel && Tune.bHonks && std::abs(T.Pace) >= 120) for (auto& F : Towers) if (F.Star < 0 && !F.bPacked && F.Asleep > .3f && Distance(F.Pos,T.Pos) < DriveWide+52) { F.Asleep = 0; EffectAt(Cue::Freed,F.Pos,F.Pos,F.Type,.8f); }
 		if (std::abs(T.Pace) < 120) return;
 		const float Fast = std::abs(T.Pace)/DriveFast;
 		for (Unit& U : Pack)
@@ -650,7 +655,8 @@ namespace Tide
 			if (U.Hit > 0 || U.Away() || U.Aloft() || Distance(U.Pos,T.Pos) > DriveWide + (U.Boss() ? 30 : 0)) continue;
 			U.Hit = .8f; U.Shown = 1.e6f;
 			Grip = 5;
-			const float RamHit = DriveHurts*Fast*Tune.Ram*(Won(Prize::Bumper) ? 2.f : 1.f)*(Has(Tune.Shop,CarBench,Gain::Ram) ? 1.5f : 1.f)*std::pow(1.16f,float(T.Level-1))*T.Strong*Tune.Damage;
+			if (T.bWheel) { ++T.Row; T.RowFor = 1.8f; }
+			const float RamHit = DriveHurts*Fast*Tune.Ram*(Won(Prize::Bumper) ? 2.f : 1.f)*(Has(Tune.Shop,CarBench,Gain::Ram) ? 1.5f : 1.f)*std::pow(1.16f,float(T.Level-1))*T.Strong*Tune.Damage*(1+Tune.Skittles*float(std::clamp(T.Row-2,0,4)))*(Race.Power == Spoils::Wheels ? 1+.2f*float(Race.Much) : 1.f);
 			Hurt(&T,U,bAnyTalent ? TalentRamHarm(T) : Blow,RamHit);
 			Grip = 1;
 			if (U.Health <= 0) { ++Book.Rammed; if (U.Boss()) ++Book.Toppled; }

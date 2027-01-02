@@ -9,7 +9,7 @@ namespace Tide
 {
 	void Robot::Begin(int Map, int Level, unsigned Seed)
 	{
-		Game = Match();
+		Game = Match(); Game.Tune.Races = 0; // nobody is there to race, and finding the courses takes a while
 		Game.Begin(Map, Level, 0, Seed);
 		Dice.seed(Seed); Hero = Seed; Path.clear(); Ticks = 0; bStuck = false;
 	}
