@@ -1,11 +1,11 @@
 Name,DisplayName,Count,Scope,Amount,OpensKind,Opens,After,Secret,WasOpen,What
 TurnItUp,Turn it up,Kills,Total,4000,Card,LoudSpeakers,None,False,True,"Beat 4,000 surfers"
-FollowTheFries,Follow the fries,Metres,Total,9000,Card,SeagullSwarm,None,False,True,Drive 9 km
+FollowTheFries,Follow the fries,Metres,Total,22000,Card,SeagullSwarm,None,False,True,Drive 22 km
 BackFromTheDead,Back from the dead,Trips,Total,3,Card,GhostCars,None,False,True,Start 3 trips
 FactorFifty,Factor fifty,Kills@Coast,Total,40000,Card,SunscreenSlick,None,False,True,"Beat 40,000 surfers on the beach"
 WhatGoesUp,What goes up,Flips,Total,60,Card,MeteorLanding,None,False,True,Land 60 flips
 TwoLeftFeet,Two left feet,DriftSeconds,Total,240,Card,DiscoBall,None,False,True,Drift for 4 minutes in total
-ShortLeash,On a short leash,Thieves,Total,8,Card,HarpoonChain,None,False,True,Catch 8 chest thieves
+ShortLeash,On a short leash,Thieves,Total,12,Card,HarpoonChain,None,False,True,Catch 12 chest thieves
 BadWeather,Bad weather coming,DriftSeconds,Total,720,Card,TornadoDrift,None,False,True,Drift for 12 minutes in total
 HighBeams,High beams,TopSpeedSeconds,Total,4200,Card,LaserHeadlights,None,False,True,Drive at top speed for 70 minutes in total
 RoomOnTheRoof,Room on the roof,Bosses,Total,25,Card,RoofTower,None,False,True,Beat 25 bosses
@@ -15,19 +15,19 @@ NotABalloon,That was no balloon,AirSeconds,Total,1800,Card,UFO,None,False,True,S
 TouristTrap,Tourist trap,Sights,Total,6,Card,InflatableFlamingo,None,False,True,Hold your ground at 6 sights
 StillHere,Still here?,Minutes,Trip,7,Card,LongerLasting,None,False,True,Last 7 minutes
 BigBoned,Big boned,Rammed,Total,1500,Card,GiantMode,None,False,True,"Ram 1,500 surfers"
-FoundAClover,Found a clover,Chests,Total,25,Card,Lucky,None,False,True,Open 25 chests
+FoundAClover,Found a clover,Chests,Total,40,Card,Lucky,None,False,True,Open 40 chests
 FillHerUp,Fill her up,BoostRammed,Total,3000,Card,BigTank,None,False,True,"Ram 3,000 surfers while boosting"
 FrequentFloater,Frequent floater,AirSeconds,Total,180,Card,AirTime,None,False,True,Spend 3 minutes in the air
 BringATowel,Bring a towel,Kills@Dam,Total,60000,Card,WetSocks,None,False,True,"Beat 60,000 surfers at the dam"
 SmokeIsNormal,Smoke is normal,LowSeconds,Total,60,Card,LastStand,None,False,True,Drive for a minute in total with less than a quarter of your health
 ForLater,Something for later,Souvenirs,Total,150,Card,Snacks,None,False,True,Collect 150 souvenirs
 DoNotHug,Please do not hug,Kills@Redwater,Total,80000,Card,CactusHug,None,False,True,"Beat 80,000 surfers in the canyon"
-Tailgater,Tailgater,TopSpeedSeconds,Total,900,Card,Slipstream,None,False,True,Drive at top speed for 15 minutes in total
+Tailgater,Tailgater,TopSpeedSeconds,Total,1200,Card,Slipstream,None,False,True,Drive at top speed for 20 minutes in total
 PardonMe,Pardon me,BoostRammed,Trip,2000,Card,Backfire,None,False,True,"Ram 2,000 surfers while boosting in one trip"
-WithSugar,One with sugar,Doughnuts,Total,5,Card,Doughnut,None,False,True,Drive 5 full circles
+WithSugar,One with sugar,Doughnuts,Total,8,Card,Doughnut,None,False,True,Drive 8 full circles
 GettingRound,Getting rounder,Rammed,Trip,2500,Card,Snowball,None,False,True,"Ram 2,500 surfers in one trip"
 LooksFaster,Looks faster already,TopSpeedSeconds,Trip,600,Card,RacingStripes,None,False,True,Drive at top speed for 10 minutes in one trip
-WhereToPutIt,Where to put it all,Souvenirs,Total,50,Card,RoofRack,None,False,True,Collect 50 souvenirs
+WhereToPutIt,Where to put it all,Souvenirs,Total,70,Card,RoofRack,None,False,True,Collect 70 souvenirs
 WalkingHome,Walking home,Metres,Total,60000,Card,JerryCan,None,False,True,Drive 60 km
 CatchOfTheDay,Catch of the day,Stars,Total,50000,Card,FishingMagnet,None,False,True,"Pick up 50,000 stars"
 OwnIce,Bring your own ice,Kills@Ski,Total,25000,Card,CoolBox,None,False,True,"Beat 25,000 surfers in the snow"
@@ -37,7 +37,7 @@ CrumbsEverywhere,Crumbs everywhere,Thieves,Total,50,Card,VacuumCleaner,None,Fals
 GoodDayOfficer,"Good day, officer",TopSpeedSeconds,Total,9000,Card,SpeedTicket,None,False,True,Drive at top speed for 150 minutes in total
 LockedOut,Locked out again,Chests,Total,200,Card,SpareKey,None,False,True,Open 200 chests
 VanDown,Towed away,Beat@SurfVan,Total,1,Ware,BossWhistle,None,False,False,Beat the surf van
-SharkDown,Off the hook,Beat@SharkRider,Total,1,Ware,StickySoda,None,False,False,Beat the shark rider
+SharkDown,Off the hook,Beat@SharkRider,Total,2,Ware,StickySoda,None,False,False,Beat the shark rider twice
 GiantDown,The bigger they are,Beat@BoardGiant,Total,1,Ware,BigBoots,None,False,False,Beat the board giant
 NoWind,No wind today,BestAir,Trip,10,Ware,Wings,None,False,False,Stay in the air for 10 seconds
 BrendaDown,Lunch is over,Beat@BigBrenda,Total,2,Ware,Sausages,None,False,False,Beat Big Brenda twice
@@ -64,17 +64,17 @@ WholeFamily,Bring the whole family,Wins,Total,8,Ware,FamilyPack,None,False,False
 ShinyEnough,Not shiny enough,Money,Total,18000,Ware,Wax,None,False,False,"Earn 18,000 gas money on the road"
 SeeYourself,See yourself in it,Money,Total,30000,Ware,Chrome,None,False,False,"Earn 30,000 gas money on the road"
 CallYourGrandma,Call your grandma,Money,Total,45000,Ware,GrandmaJar,None,False,False,"Earn 45,000 gas money on the road"
-GoodPersonalWave,Making waves,With@PersonalWave,Total,12000,Skill,PersonalWave,None,False,False,"Beat 12,000 surfers with the personal wave"
+GoodPersonalWave,Making waves,With@PersonalWave,Total,20000,Skill,PersonalWave,None,False,False,"Beat 20,000 surfers with the personal wave"
 GreatPersonalWave,Nothing personal,With@PersonalWave,Total,100000,Skill3,PersonalWave,GoodPersonalWave,False,False,"Beat 100,000 surfers with the personal wave"
 GoodSharkPack,Do not feed them,With@SharkPack,Total,10000,Skill,SharkPack,OneMinute,False,False,"Beat 10,000 surfers with the shark pack"
 GreatSharkPack,Who fed them?,With@SharkPack,Total,80000,Skill3,SharkPack,GoodSharkPack,False,False,"Beat 80,000 surfers with the shark pack"
-GoodBeachBall,Having a ball,With@BeachBall,Total,12000,Skill,BeachBall,None,False,False,"Beat 12,000 surfers with the beach ball"
+GoodBeachBall,Having a ball,With@BeachBall,Total,20000,Skill,BeachBall,None,False,False,"Beat 20,000 surfers with the beach ball"
 GreatBeachBall,Ball control,With@BeachBall,Total,100000,Skill3,BeachBall,GoodBeachBall,False,False,"Beat 100,000 surfers with the beach ball"
 GoodCoconutMortar,"Milk, no sugar",With@CoconutMortar,Total,6000,Skill,CoconutMortar,HundredKos,False,False,"Beat 6,000 surfers with the coconut mortar"
 GreatCoconutMortar,Hard nut,With@CoconutMortar,Total,50000,Skill3,CoconutMortar,GoodCoconutMortar,False,False,"Beat 50,000 surfers with the coconut mortar"
-GoodRubberDuckArmy,All in a row,With@RubberDuckArmy,Total,12000,Skill,RubberDuckArmy,None,False,False,"Beat 12,000 surfers with the rubber duck army"
+GoodRubberDuckArmy,All in a row,With@RubberDuckArmy,Total,20000,Skill,RubberDuckArmy,None,False,False,"Beat 20,000 surfers with the rubber duck army"
 GreatRubberDuckArmy,Duck!,With@RubberDuckArmy,Total,100000,Skill3,RubberDuckArmy,GoodRubberDuckArmy,False,False,"Beat 100,000 surfers with the rubber duck army"
-GoodBoomerangSurfboard,Many happy returns,With@BoomerangSurfboard,Total,10000,Skill,BoomerangSurfboard,None,False,False,"Beat 10,000 surfers with the boomerang surfboard"
+GoodBoomerangSurfboard,Many happy returns,With@BoomerangSurfboard,Total,15000,Skill,BoomerangSurfboard,None,False,False,"Beat 15,000 surfers with the boomerang surfboard"
 GreatBoomerangSurfboard,It always comes back,With@BoomerangSurfboard,Total,80000,Skill3,BoomerangSurfboard,GoodBoomerangSurfboard,False,False,"Beat 80,000 surfers with the boomerang surfboard"
 GoodFireTrail,Hot wheels,With@FireTrail,Total,25000,Skill,FireTrail,CanyonRun,False,False,"Beat 25,000 surfers with the fire trail"
 GreatFireTrail,Who left the stove on?,With@FireTrail,Total,200000,Skill3,FireTrail,GoodFireTrail,False,False,"Beat 200,000 surfers with the fire trail"
@@ -90,9 +90,9 @@ GoodTornadoDrift,A bit of a breeze,With@TornadoDrift,Total,5000,Skill,TornadoDri
 GreatTornadoDrift,Hold on to your hat,With@TornadoDrift,Total,40000,Skill3,TornadoDrift,GoodTornadoDrift,False,False,"Beat 40,000 surfers with the tornado drift"
 GoodHarpoonChain,Good dog,With@HarpoonChain,Total,20000,Skill,HarpoonChain,ShortLeash,False,False,"Beat 20,000 surfers with the harpoon chain"
 GreatHarpoonChain,Best in show,With@HarpoonChain,Total,150000,Skill3,HarpoonChain,GoodHarpoonChain,False,False,"Beat 150,000 surfers with the harpoon chain"
-GoodSawWheels,Cutting corners,With@SawWheels,Total,5000,Skill,SawWheels,None,False,False,"Beat 5,000 surfers with the saw wheels"
+GoodSawWheels,Cutting corners,With@SawWheels,Total,10000,Skill,SawWheels,None,False,False,"Beat 10,000 surfers with the saw wheels"
 GreatSawWheels,A cut above,With@SawWheels,Total,40000,Skill3,SawWheels,GoodSawWheels,False,False,"Beat 40,000 surfers with the saw wheels"
-GoodFrostExhaust,Cold start,With@FrostExhaust,Total,15000,Skill,FrostExhaust,None,False,False,"Beat 15,000 surfers with the frost exhaust"
+GoodFrostExhaust,Cold start,With@FrostExhaust,Total,25000,Skill,FrostExhaust,None,False,False,"Beat 25,000 surfers with the frost exhaust"
 GreatFrostExhaust,Brain freeze,With@FrostExhaust,Total,120000,Skill3,FrostExhaust,GoodFrostExhaust,False,False,"Beat 120,000 surfers with the frost exhaust"
 GoodLaserHeadlights,Bright idea,With@LaserHeadlights,Total,12000,Skill,LaserHeadlights,HighBeams,False,False,"Beat 12,000 surfers with the laser headlights"
 GreatLaserHeadlights,Too bright,With@LaserHeadlights,Total,100000,Skill3,LaserHeadlights,GoodLaserHeadlights,False,False,"Beat 100,000 surfers with the laser headlights"
@@ -110,7 +110,7 @@ GoodDiscoBall,Saturday night,With@DiscoBall,Total,12000,Skill,DiscoBall,TwoLeftF
 GreatDiscoBall,Sunday morning,With@DiscoBall,Total,100000,Skill3,DiscoBall,GoodDiscoBall,False,False,"Beat 100,000 surfers with the disco ball"
 GoodSunscreenSlick,Well greased,With@SunscreenSlick,Total,20000,Skill,SunscreenSlick,FactorFifty,False,False,"Beat 20,000 surfers with the sunscreen slick"
 GreatSunscreenSlick,Slippery customer,With@SunscreenSlick,Total,150000,Skill3,SunscreenSlick,GoodSunscreenSlick,False,False,"Beat 150,000 surfers with the sunscreen slick"
-GoodBubbleBlower,Bath time,With@BubbleBlower,Total,15000,Skill,BubbleBlower,None,False,False,"Beat 15,000 surfers with the bubble blower"
+GoodBubbleBlower,Bath time,With@BubbleBlower,Total,25000,Skill,BubbleBlower,None,False,False,"Beat 25,000 surfers with the bubble blower"
 GreatBubbleBlower,Behind the ears too,With@BubbleBlower,Total,120000,Skill3,BubbleBlower,GoodBubbleBlower,False,False,"Beat 120,000 surfers with the bubble blower"
 GoodWhaleDrop,A whale of a time,With@WhaleDrop,Total,8000,Skill,WhaleDrop,TenThousand,False,False,"Beat 8,000 surfers with the whale drop"
 GreatWhaleDrop,Heavyweight,With@WhaleDrop,Total,60000,Skill3,WhaleDrop,GoodWhaleDrop,False,False,"Beat 60,000 surfers with the whale drop"
@@ -118,9 +118,9 @@ GoodInflatableFlamingo,Pretty in pink,With@InflatableFlamingo,Total,12000,Skill,
 GreatInflatableFlamingo,Full of hot air,With@InflatableFlamingo,Total,100000,Skill3,InflatableFlamingo,GoodInflatableFlamingo,False,False,"Beat 100,000 surfers with the inflatable flamingo"
 GoodPopcornCannon,Sweet or salty,With@PopcornCannon,Total,5000,Skill,PopcornCannon,ExtraButter,False,False,"Beat 5,000 surfers with the popcorn cannon"
 GreatPopcornCannon,"Both, please",With@PopcornCannon,Total,40000,Skill3,PopcornCannon,GoodPopcornCannon,False,False,"Beat 40,000 surfers with the popcorn cannon"
-GoodSquirtGun,Watering the crowd,With@SquirtGun,Total,15000,Skill,SquirtGun,None,False,False,"Beat 15,000 surfers with the squirt gun"
+GoodSquirtGun,Watering the crowd,With@SquirtGun,Total,25000,Skill,SquirtGun,None,False,False,"Beat 25,000 surfers with the squirt gun"
 GreatSquirtGun,Everybody is soaked,With@SquirtGun,Total,120000,Skill3,SquirtGun,GoodSquirtGun,False,False,"Beat 120,000 surfers with the squirt gun"
-GoodFlipFlopLauncher,If the shoe fits,With@FlipFlopLauncher,Total,6000,Skill,FlipFlopLauncher,None,False,False,"Beat 6,000 surfers with the flip-flop launcher"
+GoodFlipFlopLauncher,If the shoe fits,With@FlipFlopLauncher,Total,10000,Skill,FlipFlopLauncher,None,False,False,"Beat 10,000 surfers with the flip-flop launcher"
 GreatFlipFlopLauncher,Wrong size,With@FlipFlopLauncher,Total,50000,Skill3,FlipFlopLauncher,GoodFlipFlopLauncher,False,False,"Beat 50,000 surfers with the flip-flop launcher"
 KnowSurfer,Surf is down,Beat@Surfer,Total,1000000,Target,Surfer,None,False,False,"Beat 1,000,000 plain surfers"
 KnowSurferNoodles,Overcooked,Beat@SurferNoodles,Total,150000,Target,SurferNoodles,None,False,False,"Beat 150,000 surfers with pool noodles"
