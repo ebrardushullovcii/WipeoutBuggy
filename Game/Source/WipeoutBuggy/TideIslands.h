@@ -25,6 +25,7 @@ namespace Tide
 		std::vector<float> Lengths;
 		std::vector<Point> SegDelta;
 		std::vector<float> SegLenSq;
+		std::vector<Point> Spots;
 		float Length = 0;
 		float BucketStep = 0;
 		uint16_t Bucket[Buckets + 1] = {};

@@ -234,26 +234,55 @@ namespace Tide
 	void Match::Elbow(float Dt)
 	{
 		constexpr float Most = 62, Edge = 34;
-		Queue.clear();
-		for (Unit& U : Pack) if (U.Health > 0 && !U.Is(Stays)) Queue.push_back(&U);
-		std::sort(Queue.begin(), Queue.end(), [](const Unit* A, const Unit* B)
+		if (Pack.size() < 2) return;
+		const size_t RoadCount = Roads.size();
+		thread_local std::vector<std::vector<Unit*>> ByWay;
+		if (ByWay.size() < RoadCount) ByWay.resize(RoadCount);
+		for (size_t W = 0; W < RoadCount; ++W) ByWay[W].clear();
+		for (size_t K = Pack.size(); K-- > 0;)
 		{
-			return A->Way != B->Way ? A->Way < B->Way : A->Along != B->Along ? A->Along < B->Along : A < B;
-		});
-		for (size_t I = 0; I < Queue.size(); ++I)
-			for (size_t J = I+1; J < Queue.size() && Queue[J]->Way == Queue[I]->Way && Queue[J]->Along - Queue[I]->Along < Most; ++J)
+			Unit& U = Pack[K];
+			if (U.Health > 0 && !U.Is(Stays)) ByWay[size_t(U.Way)].push_back(&U);
+		}
+		size_t Offset = 0;
+		for (size_t W = 0; W < RoadCount; ++W)
+		{
+			std::vector<Unit*>& LaneQ = ByWay[W];
+			const size_t N = LaneQ.size();
+			if (N >= 2)
 			{
-				Unit& Back = *Queue[I];
-				Unit& Front = *Queue[J];
-				const float Room = std::min(Most, (Width(Back.Type) + Width(Front.Type)) * .36f);
-				const float A = std::max(0.f, Front.Along - Back.Along), L = Front.Lane - Back.Lane;
-				const float D = std::sqrt(A*A + L*L);
-				if (D >= Room) continue;
-				const float Push = std::min(70.f, (Room-D)*5) * Dt;
-				const float X = D < 1 ? .8f : A/D, Y = D < 1 ? (J%2 ? .6f : -.6f) : L/D;
-				if (!Back.Boss()) { Back.Along = std::max(0.f, Back.Along - X*Push*Back.Mood()); Back.Lane = std::clamp(Back.Lane - Y*Push, -Edge, Edge); }
-				if (!Front.Boss()) { Front.Along += X*Push; Front.Lane = std::clamp(Front.Lane + Y*Push, -Edge, Edge); }
+				for (size_t I = 1; I < N; ++I)
+				{
+					Unit* Key = LaneQ[I];
+					const float KeyAlong = Key->Along;
+					size_t P = I;
+					while (P > 0 && (LaneQ[P - 1]->Along > KeyAlong || (LaneQ[P - 1]->Along == KeyAlong && LaneQ[P - 1] > Key)))
+					{
+						LaneQ[P] = LaneQ[P - 1];
+						--P;
+					}
+					LaneQ[P] = Key;
+				}
+				for (size_t I = 0; I < N; ++I)
+				{
+					Unit& Back = *LaneQ[I];
+					const float BackW = Width(Back.Type);
+					for (size_t J = I + 1; J < N && LaneQ[J]->Along - Back.Along < Most; ++J)
+					{
+						Unit& Front = *LaneQ[J];
+						const float Room = std::min(Most, (BackW + Width(Front.Type)) * .36f);
+						const float A = std::max(0.f, Front.Along - Back.Along), L = Front.Lane - Back.Lane;
+						const float D = std::sqrt(A * A + L * L);
+						if (D >= Room) continue;
+						const float Push = std::min(70.f, (Room - D) * 5) * Dt;
+						const float X = D < 1 ? .8f : A / D, Y = D < 1 ? ((Offset + J) % 2 ? .6f : -.6f) : L / D;
+						if (!Back.Boss()) { Back.Along = std::max(0.f, Back.Along - X * Push * Back.Mood()); Back.Lane = std::clamp(Back.Lane - Y * Push, -Edge, Edge); }
+						if (!Front.Boss()) { Front.Along += X * Push; Front.Lane = std::clamp(Front.Lane + Y * Push, -Edge, Edge); }
+					}
+				}
 			}
+			Offset += N;
+		}
 	}
 
 	/** Counts what a rider lost to towers in this step, so that no spot on the road can hold anybody for ever. */
@@ -327,7 +356,8 @@ namespace Tide
 				EffectAt(Cue::Horn,U.Pos,U.Pos,0,.38f);
 			}
 			const Trail& R = Roads[U.Way];
-			U.Pos = R.At(U.Along) + R.Side(U.Along) * (U.Lane * std::clamp((R.Length-U.Along) / 90.f, 0.f, 1.f)) + U.Stray;
+			const float LaneShift = U.Lane * std::clamp((R.Length-U.Along) / 90.f, 0.f, 1.f);
+			U.Pos = LaneShift != 0.f ? R.At(U.Along) + R.Side(U.Along) * LaneShift + U.Stray : R.At(U.Along) + U.Stray;
 			if (U.Rides > 0) if (const int H = Hired(); H >= 0) U.Pos = Towers[size_t(H)].Pos;
 		}
 		Happen(Dt);
@@ -335,7 +365,7 @@ namespace Tide
 		Were.clear();
 		for (const Unit& U : Pack) Were.push_back(U.Along);
 		for (auto& T : Towers) Work(T,Dt);
-		for (Thing& X : Things) Move(X,Dt);
+		StepThings(Dt);
 		Things.erase(std::remove_if(Things.begin(),Things.end(),[](const Thing& X){ return X.Life <= 0 || X.Uses <= 0; }),Things.end());
 		for (size_t I = 0; I < Pack.size(); ++I)
 			if (Unit& U = Pack[I]; U.Along < Were[I])
