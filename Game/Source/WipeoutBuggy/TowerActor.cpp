@@ -237,7 +237,7 @@ void ATowerActor::Build(ARoundGame* InRound, FName Type, const FTowerSite* InSit
 	bWasCulled = false;
 	Info = FGameData::Get().Tower(Type);
 	Health = MaxHealth = Info->Health;
-	Dice.Initialize(InRound->Seed() + InIndex * 31 + 7);
+	Dice.Initialize(int32(uint32(InRound->Seed()) + uint32(InIndex) * 31u + 7u));
 	Stats = FGameData::Get().TowerStats(Type, 0, 0);
 	CacheStats();
 	Squash = 0.2f;

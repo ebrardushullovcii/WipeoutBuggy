@@ -7,7 +7,7 @@
 ## Summary
 
 - **AddressSanitizer memory errors in `Game/Source/WipeoutBuggy`:** **0** across all 8 defense maps, all 7 race tracks, endless mode past wave 60 (waves 30–62, 86,386 kills), major gameplay scenarios, core harness suites, and 135 random-player rounds across 5 maps.
-- **UndefinedBehaviorSanitizer findings in `Game/Source/WipeoutBuggy`:** **2** signed 32-bit integer overflows triggered only with seeds near `INT32_MAX` (documented below, not modified here).
+- **UndefinedBehaviorSanitizer findings in `Game/Source/WipeoutBuggy`:** **2** signed 32-bit integer overflows triggered only with seeds near `INT32_MAX` (fixed on 2 January, both cases below run clean since).
 - **Harness stand-in findings (not game bugs):** `SignKit.cpp:274` null `FSlateRenderer*` in tests that draw signs (stand-in `harness/engine/Slate.h:71` returns `nullptr`, also noted in `docs/harness.md`), `harness/engine/Slate.h:58-61` `SAssignNew` discarding `__VA_ARGS__`, and `harness/engine/Engine.cpp:85` `NewObject_` having no UObject GC under LeakSanitizer.
 
 ---
@@ -55,7 +55,7 @@
 
 ## 3. Unhit sibling sites (code audit only, not triggered in runs)
 
-- `Game/Source/WipeoutBuggy/CrowdWalk.cpp:123`: `FRandomStream Luck(Round->Seed() + Open);` (signed `int32` addition near `INT32_MAX`).
+- `Game/Source/WipeoutBuggy/CrowdWalk.cpp:123`: the same addition near `INT32_MAX`, fixed along with the two above.
 - `Game/Source/WipeoutBuggy/RaceDirector.cpp:350`: `Dice.Initialize(Seed ? Seed + Runs : FMath::Rand());` (signed `int32` addition near `INT32_MAX`).
 - `Game/Source/WipeoutBuggy/Crowd.cpp:1692`: `(S.Id * 7919) % 13 - 6.f, (S.Id * 104729) % 13 - 6.f` (fallback separation path when `FCrowdFast::bEnabled == false` and `S.Id >= 20506`).
 - `Game/Source/WipeoutBuggy/SpeedTest.cpp:1392,1439`: `Dice.Initialize(Scene.Seed * 7919 + 17);`.
