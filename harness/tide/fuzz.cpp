@@ -592,7 +592,8 @@ namespace
 				if (auto F = CheckInvariants(G, "mid-wave step", CheckC); F.Failed)
 					return { true, F.Why, 0, G.Wave, G.State };
 			}
-			if (G.State == Phase::Running)
+			// In a game whose waves come by themselves, the last endless wave is left while it still runs.
+			if (G.State == Phase::Running && Chunks > (G.Fair.Giant() ? 2100 : 1300))
 				return { true, "wave takes too long", 0, G.Wave, G.State };
 		}
 

@@ -106,7 +106,7 @@ const TCHAR* SMenuScreens::RaceTip(FName Destination)
 	if (Destination == "Airport") return TEXT("Flatten the corn to open shortcuts.");
 	if (Destination == "Ski") return TEXT("Boost to the plane before the door shuts.");
 	if (Destination == "Moon") return TEXT("Gravity fades. Line up before each jump.");
-	return TEXT("Hit the gas just before GO for boost.");
+	return Fingers::Used() ? TEXT("Press boost just before GO for a fast start.") : TEXT("Hit the gas just before GO for boost."); // with fingers the car gives gas by itself
 }
 
 FString SMenuScreens::WhyClosed(FName Race) const
@@ -148,7 +148,8 @@ void SMenuScreens::RaceInfo(FPainter& P)
 		L.Y += Dotted(P, L, 492, TEXT("Rivals"), FString::FromInt(ARaceDirector::RivalCount));
 		if (*Best > 0.f) L.Y += Dotted(P, L, 492, TEXT("Your best time"), TimeText(*Best));
 		if (Me().HasWonRace(ShownRace)) Dotted(P, L, 492, TEXT("Finished first"), TEXT("Yes"));
-		Button(P, "Go", EPlate::Mustard, { W - 410, H - 134 }, { 380, 104 }, TEXT("Race garage"), 38, [this] { Next(); }, &KeyOn);
+		if (Fingers::Used()) Button(P, "Go", EPlate::Mustard, { W - 600, H - 134 }, { 586, 110 }, TEXT("Pick a car and race"), 44, [this] { Next(); }, nullptr, true); // where it leads, in words
+		else Button(P, "Go", EPlate::Mustard, { W - 410, H - 134 }, { 380, 104 }, TEXT("Race garage"), 38, [this] { Next(); }, &KeyOn);
 		return;
 	}
 	Lock(P, L + FVector2f(27, 24), 54);

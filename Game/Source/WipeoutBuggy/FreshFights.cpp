@@ -545,6 +545,7 @@ void FFreshBosses::PlaceRamp(bool bBig, const FVector& At, float Yaw, double Unt
 		R->SetMobility(EComponentMobility::Movable);
 		R->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
 		R->SetVisibility(false);
+		R->SetGenerateOverlapEvents(false);
 		R->SetCanEverAffectNavigation(false);
 		R->SetCollisionObjectType(ECC_WorldDynamic);
 		R->SetCollisionResponseToAllChannels(ECR_Ignore);

@@ -1,4 +1,5 @@
 #include "TankGuards.h"
+#include "PhoneCpu.h"
 #include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -48,8 +49,11 @@ void ATankGuards::BeginPlay()
 {
 	Super::BeginPlay();
 	using namespace TankGuards;
-	const auto Add = [this](UShapeComponent* Wall, const FVector& At, const FQuat& Turn)
+	const bool bStatic = FPhoneCpu::Physics();
+	if (bStatic && RootComponent) RootComponent->SetMobility(EComponentMobility::Static);
+	const auto Add = [this, bStatic](UShapeComponent* Wall, const FVector& At, const FQuat& Turn)
 	{
+		if (bStatic) Wall->SetMobility(EComponentMobility::Static);
 		Wall->SetupAttachment(RootComponent);
 		Wall->SetRelativeLocationAndRotation(At * 100., Turn);
 		Wall->SetCollisionObjectType(ECC_WorldStatic);

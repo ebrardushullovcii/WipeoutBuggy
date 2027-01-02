@@ -63,36 +63,6 @@ FString FTideBoard::WonLine() const
 	return Line.IsEmpty() ? FString(TEXT("This beach is safe. For now.")) : Line;
 }
 
-/** The two buttons in the corners of the island page. */
-void FTideBoard::Doors(SMenuScreens& M, FPainter& P, float X)
-{
-	EventDoor(M,P,X);
-	ShopDoor(M,P,X);
-	M.Button(P,"Souvenirs",EPlate::Navy,{X+1610,28},{280,71},TEXT("Souvenirs"),29,[this,&M] { View = EView::Souvenirs; M.Sound(TEXT("ui_click"),3); M.Spots.Focus("Back"); },nullptr,true);
-}
-
-void FTideBoard::ShowShelf(SMenuScreens& M, FPainter& P, float X)
-{
-	const int Have = AllStars();
-	const unsigned Mine = Tide::Earned(Have);
-	P.Text(TEXT("Souvenirs"),{X+960,24},EFont::Sign,72,Mustard,EAlign::Center,6,5);
-	P.Text(FString::Printf(TEXT("You have %d of %d stars. Each souvenir helps a little in every game."),Have,Tide::Maps*Tide::Levels*3),{X+960,122},EFont::ExtraBold,31,Cream,EAlign::Center,4);
-	for (int I = 0; I < Tide::Souvenirs; ++I)
-	{
-		const Tide::Souvenir& S = Tide::Shelf[I];
-		const bool bMine = Mine >> I & 1;
-		const FVector2f At(X+114+572*(I%3),188+212*(I/3)), Size(544,194);
-		P.Plate(bMine ? EPlate::Navy : EPlate::Off,At,Size);
-		P.Standing(UTF8_TO_TCHAR(S.Art),At+FVector2f(18,22),{150,150},bMine ? FLinearColor::White : FLinearColor(.34f,.4f,.48f));
-		Snug(P,UTF8_TO_TCHAR(S.Name),At+FVector2f(186,24),336,EFont::Sign,33,bMine ? Mustard : Cream,EAlign::Left);
-		P.Wrapped(UTF8_TO_TCHAR(S.Line),At+FVector2f(186,72),336,EFont::Bold,26,Cream,1.08f);
-		if (bMine) continue;
-		P.Star(At+FVector2f(200,164),14,Mustard);
-		P.Text(FString::Printf(TEXT("%d more"),S.Stars-Have),At+FVector2f(224,147),EFont::ExtraBold,26,Mustard);
-	}
-	M.Button(P,"Back",EPlate::Cream,{X+33,28},{200,71},TEXT("Back"),30,[this,&M] { Back(M); },nullptr,true);
-}
-
 void FTideBoard::Bosses(SMenuScreens& M, float Dt)
 {
 	Entering = FMath::Max(Entering-Dt,0.f); Falling = FMath::Max(Falling-Dt,0.f);
