@@ -3,7 +3,7 @@
 //   -TideFriend=join                      comes in from the list of islands at home, builds, and drives during the waves
 //   -TideWaves=3                          ends after that many. -TideIsland=2 -TideLevel=1 is where
 //   -TideLeaves=2                         the host goes home after that wave, and the other one plays one more alone
-//   -TogetherOut=folder -TogetherPace=folder -TogetherFilm=from,long    as in TogetherTest.h. The film counts from the moment both are in
+//   -TogetherOut=folder -TogetherPace=folder -TogetherFilm=from,long,from,long    as in TogetherTest.h. The film counts from the moment both are in, and may have several parts
 #include "TogetherTest.h"
 #include "Containers/Ticker.h"
 #include "Engine/Engine.h"
@@ -32,6 +32,7 @@ struct FFriendTest
 	bool bAlone = false;
 	Tide::Point Goal; bool bGoes = false;
 	TArray<Tide::Point> Places;
+	TArray<FVector2f> Parts; // of the film: from, and how long
 	double CarOff = 0.; int32 CarSeen = 0;
 	Tide::Point LastTheirs; bool bHadTheirs = false; float Jump = 0.f;
 
@@ -174,14 +175,16 @@ struct FFriendTest
 		const float Age = T.Time - Met;
 		T.Waited = 0.f;
 		Worst = FMath::Max(Worst,Dt);
-		if (T.FilmFor > 0.f)
+		if (Parts.Num())
 		{
-			GEngine->GameViewport->bDisableWorldRendering = Age < T.FilmFrom - .5f || Age > T.FilmFrom + T.FilmFor;
-			if (Age >= T.FilmFrom && Age < T.FilmFrom + T.FilmFor) FScreenshotRequest::RequestScreenshot(T.Out / FString::Printf(TEXT("film/%05d.png"),T.Filmed++),true,false);
-			else if (Age > T.FilmFrom + T.FilmFor + 1.f) { Close(true,TEXT("filmed")); return; }
+			bool bShows = false, bSoon = false;
+			for (const FVector2f& P : Parts) { bShows |= Age >= P.X && Age < P.X + P.Y; bSoon |= Age >= P.X - .5f && Age < P.X + P.Y; }
+			GEngine->GameViewport->bDisableWorldRendering = !bSoon;
+			if (bShows) FScreenshotRequest::RequestScreenshot(T.Out / FString::Printf(TEXT("film/%05d.png"),T.Filmed++),true,false);
+			else if (Age > Parts.Last().X + Parts.Last().Y + 1.f) { Close(true,TEXT("filmed")); return; }
 		}
 		else if (Age > 6.f) T.Shot(TEXT("2-built"));
-		if (T.FilmFor <= 0.f && B.Game.State == Tide::Phase::Running && B.Game.WaveAge > 9.f) T.Shot(*FString::Printf(TEXT("3-wave%d"),B.Game.Wave));
+		if (!Parts.Num() && B.Game.State == Tide::Phase::Running && B.Game.WaveAge > 9.f) T.Shot(*FString::Printf(TEXT("3-wave%d"),B.Game.Wave));
 		// How smoothly the other one's car moves.
 		for (const Tide::Structure& S : B.Game.Towers) if (B.IsTheirs(S)) { if (bHadTheirs) Jump = FMath::Max(Jump,Tide::Distance(S.Pos,LastTheirs)); LastTheirs = S.Pos; bHadTheirs = true; }
 		if (B.Game.Wave != Seen) { Seen = B.Game.Wave; T.Say(FString::Printf(TEXT("wave %d"),Seen)); }
@@ -213,7 +216,7 @@ struct FFriendTestStart
 		if (!FParse::Value(Line,TEXT("TideFriend="),Test.T.Role)) return;
 		FParse::Value(Line,TEXT("TogetherOut="),Test.T.Out); FParse::Value(Line,TEXT("TideWaves="),Test.Waves); FParse::Value(Line,TEXT("TideLeaves="),Test.Leaves);
 		FParse::Value(Line,TEXT("TideIsland="),Test.Island); FParse::Value(Line,TEXT("TideLevel="),Test.Level);
-		if (FString Film; FParse::Value(Line,TEXT("TogetherFilm="),Film,false)) { FString A, B; if (Film.Split(TEXT(","),&A,&B)) { Test.T.FilmFrom = FCString::Atof(*A); Test.T.FilmFor = FCString::Atof(*B); } }
+		if (FString Film; FParse::Value(Line,TEXT("TogetherFilm="),Film,false)) { TArray<FString> N; Film.ParseIntoArray(N,TEXT(",")); for (int32 i = 0; i + 1 < N.Num(); i += 2) Test.Parts.Add({ FCString::Atof(*N[i]), FCString::Atof(*N[i + 1]) }); }
 		if (FParse::Value(Line,TEXT("TogetherPace="),Test.T.PaceIn))
 		{
 			Test.T.PaceMine = Test.T.PaceIn / FString::Printf(TEXT("%u.step"),FPlatformProcess::GetCurrentProcessId());

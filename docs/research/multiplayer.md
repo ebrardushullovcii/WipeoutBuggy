@@ -43,9 +43,10 @@ The price is trust: each game is believed about its own car. See [cheating](#che
 | **Races** | **Yes, built** | Few things to agree about, short, and everybody knows the rules |
 | **The same round side by side** | Cheap and good | Two people play the same round with the same dice, each in their own game. Only numbers travel: wave, lives, points, and maybe a small nuisance to send over. Needs what a race already has, a lobby and some news |
 | **Road Trip for two** | Later, maybe | A leg that is a race could work like today's races. The other legs are rounds, with the question of the next row |
-| **Defending one tank for two** | A big project | Hundreds of surfers, towers, pickups and dice would have to be the same in both games. Either one game decides everything and sends the crowd, or both calculate exactly the same. Both touch nearly every file |
+| **Tower Defense for two** | **Yes, built** | Its rules come out the same on both computers, so only what the players do travels. See [tower-defense-together.md](../tower-defense-together.md) |
+| **Survival and normal rounds for two** | A big project | Hundreds of surfers, towers, pickups and dice would have to be the same in both games. Either one game decides everything and sends the crowd, or both calculate exactly the same. Both touch nearly every file |
 
-My pick after races is **the same round side by side**. It has most of the fun of playing together for a small part of the work.
+My pick after races and Tower Defense is **the same round side by side**. It has most of the fun of playing together for a small part of the work.
 
 ## Without any live connection
 
