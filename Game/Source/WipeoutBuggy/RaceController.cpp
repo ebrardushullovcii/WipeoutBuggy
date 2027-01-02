@@ -272,6 +272,13 @@ void ARaceController::GoClub(const FRaceStart& Race)
 
 void ARaceController::Leave(bool bGarage)
 {
+	// Before GO nothing has happened yet, and after the finish the race is in the cup already. A crash or a closed game never comes by here, so it costs nothing.
+	if (const ARaceDirector* Race = GetRace(); Race && Race->GetPhase() == ERacePhase::Race && AgainLeft() < 99)
+	{
+		TArray<FName> Names;
+		for (const int32 Id : Race->GetOrder()) { const FRacer& X = Race->GetRacers()[Id]; Names.Add(X.bPlayer ? FName("You") : X.Row.Name); }
+		FRaceClub::LeaveRace(*UProfile::Get(this), Names);
+	}
 	FRaceNet::Get().Leave();
 	PadRumble::Stop(this);
 	ForgetResume();

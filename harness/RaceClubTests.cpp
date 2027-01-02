@@ -8,6 +8,7 @@
 #include "MenuRaceClub.h"
 #include "MenuScreens.h"
 #include "Misc/CommandLine.h"
+#include "PhoneApp.h"
 #include "RaceClub.h"
 #include "RaceClubGhost.h"
 #include "RaceController.h"
@@ -191,6 +192,29 @@ int TestRaceClub(const std::string& Repo, const std::string& Maps, const std::st
 	// ---- what was there before is still there
 	Check(Me->Points() >= HadPoints && Me->HasWonRace("SaltRush") && Me->Owns("Map", "Redwater"), TEXT("old points, the won race and the map are all still there"));
 	Check(Me->RaceTime("SaltRushFast") > 0.f && Me->RaceTime("SaltRushFast") <= HadTime, FString::Printf(TEXT("the old record still stands or was beaten: %.1f"), Me->RaceTime("SaltRushFast")));
+
+	// ---- leaving a race of a cup: second tries first, then last place. A game that's closed costs nothing
+	FRaceClub::BeginCup(*Me, "SaltyCup", "Salty");
+	for (int32 Time = 0; Time < 4; ++Time)
+	{
+		FRaceClub::Next = FRaceClub::CupRace(FRaceClub::Run(*Me)); FStage::Wanted = FName(*FRaceClub::Next->Setup.Level());
+		ARaceDirector* Race = OpenRace(W); if (!Race) { Check(false, TEXT("no race to leave")); break; }
+		Me = UProfile::Get(W); ARaceController* PC = Cast<ARaceController>(W->GetFirstPlayerController()); const TSharedPtr<SRaceScreens> Screen = Signs(PC);
+		const int32 Left = FRaceClub::Run(*Me).Again;
+		if (Time > 0) for (int i = 0; i < 60 * 30 && Race->GetClock() < 5.f; ++i) W->Step(1.f / 60.f);
+		PC->PhoneLeaves(true); Check(FRaceClub::Run(*Me).Again == Left && FRaceResume::Get().Has(*Me), TEXT("a closed game keeps the second tries, and the race waits"));
+		PC->Stop(true); Look(*Screen); Screen->Spots.Focus("Leave"); Screen->Spots.Act(); Look(*Screen); Save(*Screen, "3" + std::to_string(5 + Time) + "-leave", "race-finish");
+		Screen->Spots.Focus("Leave"); Screen->Spots.Act();
+		const FRaceCupRun Run = FRaceClub::Run(*Me);
+		if (Time == 0) Check(Run.Again == 2 && Run.Done == 0, TEXT("leaving before GO is free"));
+		else if (Time < 3) Check(Run.Again == 2 - Time && Run.Done == 0, FString::Printf(TEXT("leaving costs a second try, %d left"), Run.Again));
+		else
+		{
+			TSet<int32> Places; for (const TPair<FName, TArray<int32>>& X : Run.Places) Places.Add(X.Value.Last());
+			Check(Run.Again == 0 && Run.Done == 1 && Run.Places["You"].Last() == 8 && Places.Num() == 8, TEXT("with none left it counts as last place, and everybody has a place of their own"));
+		}
+	}
+	FRaceClub::DropCup(*Me);
 
 	// ---- a time trial, and its ghost
 	// The maps here are the shorter ones, and on those a time only counts with the cars as they come.
