@@ -508,7 +508,7 @@ void FTripMapDesk::Paint(const FPainter& P, ARoadTrip& Trip, FSpots& Spots, floa
 
 namespace
 {
-	FTunePageMaker OwnRoutePage(TEXT("Road Trip own routes"), 51, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker OwnRoutePage(TEXT("Survival own routes"), 51, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
