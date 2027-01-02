@@ -12,7 +12,7 @@ Two to eight people race together, with Tank Chasers on the places that are left
 - **In the race** the names stand over the cars. There's no pause, but the menu still opens. Nobody can start over alone.
 - **Afterwards** the table fills up while the others come in. Then the host starts the next one, or all go back to the lobby.
 - **Who leaves** hands their car to a Tank Chaser's brain. If the host leaves, the next player takes over, in the lobby or in the middle of a race.
-- **It pays garage points** like other races, but sets no records and opens no maps.
+- **It pays garage points** like other races, but sets no records, brings no achievements and opens no maps.
 
 ## The files
 

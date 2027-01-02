@@ -17,7 +17,7 @@ namespace Tide
 		const int First = Hired();
 		if (Seats > 1 || First < 0 || Finished()) return false;
 		const int Level1 = Towers[size_t(First)].Level;
-		const Point Home = Door();
+		const Point Home = Door(&Towers[size_t(First)]);
 		int I = -1;
 		// Whoever wants the driver who is there already gets the next one.
 		for (int N = 0; N < Heroes && I < 0; ++N) I = Hire((std::max(Star,0)+N) % Heroes, Home, 1);

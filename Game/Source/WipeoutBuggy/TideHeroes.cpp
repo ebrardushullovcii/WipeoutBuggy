@@ -44,7 +44,7 @@ namespace Tide
 		Support();
 		return int(Towers.size())-1;
 	}
-	Point Match::Door() const
+	Point Match::Door(const Structure* Beside) const
 	{
 		const Point End = Road.Nodes.back();
 		// Right beside a road first: no tower fits in between, so the car always gets out.
@@ -53,6 +53,7 @@ namespace Tide
 			// Towards the middle of the island first.
 			const float Mid = std::atan2(545-End.Y,740-End.X) + float(A%2 ? (A+1)/2 : -A/2)*.39f;
 			const Point P{ End.X + std::cos(Mid)*R, End.Y + std::sin(Mid)*R };
+			if (Beside && DistSq(P,Beside->Pos) < 80*80) continue; // two cars need two places
 			if (From(P) < Near && Ground(P) == Site::Clear && Snap(P).X == P.X) return P;
 		}
 		return End;

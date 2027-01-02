@@ -197,7 +197,7 @@ struct FFriendTest
 			if (!bHost && !bAlone && Leaves) return;
 			if (End < 0.f) { End = T.Time + (bHost && !Leaves ? 5.f : 3.f); return; }
 			if (T.Time < End) return;
-			T.Say(FString::Printf(TEXT("END wave %d, %d lives, %d XP, %d towers, %d wipeouts, sum %u"),B.Game.Wave,B.Game.Life,B.Game.Coins,B.Game.Built(),B.Game.Popped,Tide::Snapshot::Sum(F.Real(B.Game))));
+			T.Say(FString::Printf(TEXT("END wave %d, %d lives, %d XP, %d towers, %d wipeouts"),B.Game.Wave,B.Game.Life,B.Game.Coins,B.Game.Built(),B.Game.Popped));
 			T.Say(FString::Printf(TEXT("%.1f kbit/s out, %lld whole games, %lld times apart, %lld late, trip %.0f ms, their car at most %.0f units in one picture"),F.Counts.BytesOut*.008/FMath::Max(Age,1.f),F.Counts.Whole,F.Counts.Apart,F.Counts.Late,F.Trip()*1000.,Jump));
 			if (bHost && Leaves) { B.LeaveFriend(); B.bSetup = true; End = T.Time + 4.f; return; }
 			Close(true,TEXT("everything worked"));

@@ -408,7 +408,7 @@ namespace Tide
 		/** The place on this island that is furthest from every road. */
 		Point Nook() const;
 		/** Open ground close to the tank, where the driver waits at first. */
-		Point Door() const;
+		Point Door(const Structure* Beside = nullptr) const;
 		/** The way a car takes from here to there, round water and towers. Ends as close as it can get. */
 		std::vector<Point> Route(Point From, Point To) const;
 		/** Towers that stand here, without the drivers. Those are always the last in the list. */

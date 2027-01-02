@@ -18,7 +18,7 @@ Tower Defense also gains the most: two heads share one plan, one can build while
 
 - **Main menu, Tower Defense, With a friend.** One player opens the island they picked and begins at once. A code of four letters stands on the island until somebody comes. The friend types it, or picks the island from the list of everything open at home. They can come at any time, also in the middle of a wave.
 - **One purse, one tank.** Everybody may build, upgrade, aim, merge and sell everything. Only your own last purchase can be taken back.
-- **Two cars.** Never the same driver twice. Each player drives their own and picks their own driver's talents. A prize is for both, and whoever is quicker picks it.
+- **Two cars,** side by side at the start. Never the same driver twice. Each player drives their own and picks their own driver's talents. A prize is for both, and whoever is quicker picks it.
 - **Either of them** sends the wave, stops the clock or makes it faster. A wave waits until nobody has a talent or prize on the table. While somebody drives, time runs at its usual speed.
 - **You see each other:** the name over the car, where the friend points, and the tower in their hand.
 - **The surfers are stronger,** with half again as much health. They lose that when one of the two leaves.
@@ -71,4 +71,16 @@ Two robots on two boards over a made-up network, 16 cases: at home, in the same 
 - `harness/tide/pair.cpp`: random orders by two players, and the whole game as bytes and back. The line to build it stands at its top.
 - **Two real games:** start `/Game/Maps/Tide` twice, with `-TideFriend=host` and `-TideFriend=join`. More in `FriendTest.cpp`.
 
-@@REAL@@
+Tried in Unreal in the cloud, two real copies on one machine:
+
+- **Three waves together.** They found each other by themselves in the list of islands at home, built five towers, and one of them drove. At the end both had the same wave, lives, XP, towers and wipeouts. The whole game was sent once, when the second player came in, and the two never came apart. It took about 10 kbit/s each way.
+- **The one who opened it goes home** after a wave. The other one kept the towers and the XP and won the next wave alone.
+- **Drawn from both sides,** from above and at the wheel.
+
+## Not tried
+
+- Two real computers, real Wi-Fi, and two real people.
+- Windows, a Mac, an iPhone, and a controller.
+- Over the internet. That waits for the game's product at Epic, as the races do.
+- A whole game of 30 waves in Unreal. Without Unreal the robots play that far.
+- The version in the browser was changed so that it should still build, but it wasn't built.
