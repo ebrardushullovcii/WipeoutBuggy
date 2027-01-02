@@ -4999,6 +4999,9 @@ namespace
 		}
 		Expect(!Round->IsPicking(), "Runaway chest finished all picks cleanly");
 		CheckLive("Closing Runaway chest returns to live round");
+		// Let the runaway chest finish lying there and vanish before opening a regular chest.
+		Surprises->Chest.TakeAway(*Round);
+		Expect(ASurprises::Header(*Round) == nullptr, "Runaway chest cleared before regular chest");
 
 		// Regular chest mid-round: soft still, Pause over it -> sharp still -> back to regular chest soft still -> close -> live.
 		Round->Loot()->Open(false);
@@ -5098,14 +5101,19 @@ namespace
 		ARaceTrack* Track = W->SpawnActor<ARaceTrack>();
 		Track->TrackName = "SaltRush";
 		Track->First = 0.f; Track->Step = 10.f; Track->Length = 100.f;
-		Track->Points = { FVector(0, 0, 100), FVector(10000, 0, 100) };
-		Track->Half = { 8.f, 8.f }; Track->Bank = { 0.f, 0.f };
+		for (int32 i = 0; i <= 10; ++i)
+		{
+			Track->Points.Add(FVector(i * 1000., 0., 100.));
+			Track->Half.Add(8.f);
+			Track->Bank.Add(0.f);
+		}
 		Track->Grid.Add(FTransform(FVector(0, 0, 100)));
 
 		ARaceGameMode* Mode = W->SpawnActor<ARaceGameMode>();
 		ARaceDirector* Race = W->SpawnActorDeferred<ARaceDirector>(ARaceDirector::StaticClass(), FTransform::Identity);
 		Race->Track = Track;
 		Race->Sound = NewObject<URaceSound>(Race);
+		Race->Sound->Race = Race;
 		Race->Phase = ERacePhase::Race;
 		Race->Clock = 35.f;
 		Race->DoneAge = 0.f;
