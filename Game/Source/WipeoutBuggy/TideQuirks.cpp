@@ -2,6 +2,7 @@
 #include "TideQuirks.h"
 #include "TideDefense.h"
 #include "TideFarIslands.h"
+#include "TideMaker.h"
 #include "TideShape.h"
 #include <algorithm>
 #include <array>
@@ -51,6 +52,14 @@ namespace Tide
 		{
 			static std::array<std::unique_ptr<Heights>, Maps> All;
 			static std::array<std::once_flag, Maps> Once;
+			if (Map == Homemade)
+			{
+				// A drawn island has other hills every time.
+				static std::unique_ptr<Heights> Own; static int Of = -1; static std::mutex Door;
+				std::lock_guard<std::mutex> Sync(Door);
+				if (!Own || Of != Grounds) { Own = std::make_unique<Heights>(Map); Of = Grounds; }
+				return *Own;
+			}
 			const size_t I = size_t(std::clamp(Map, 0, Maps-1));
 			std::call_once(Once[I], [&] { All[I] = std::make_unique<Heights>(int(I)); });
 			return *All[I];
@@ -58,8 +67,10 @@ namespace Tide
 	}
 	using namespace TideQuirksLocal;
 
+	Custom& DrawnCustom() { static Custom Own; return Own; }
 	const Custom& CustomOf(int Map)
 	{
+		if (Map == Homemade) return DrawnCustom();
 		static const Custom Nobody;
 		static const std::vector<Custom> All = [] { std::vector<Custom> L; for (int S = 0; S < FarMaps; ++S) L.push_back(FarCustom(S)); return L; }();
 		const int Slot = Map - FarFirst;

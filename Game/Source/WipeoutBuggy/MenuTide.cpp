@@ -11,6 +11,7 @@
 #include "RoundController.h"
 #include "TideBoard.h"
 #include "TideCareer.h"
+#include "TideMaker.h"
 #include "TideWorld.h"
 #include "GameSettings.h"
 #include "Kismet/GameplayStatics.h"
@@ -105,7 +106,7 @@ void FTideBoard::Band()
 	UWorld* World = GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
 	if (!World || !GEngine->UseSound()) return;
 	// The sea never stops. Down in the car it is all around.
-	const FTune& Tune = Tunes_[FMath::Clamp(Island, 0, Tide::Maps - 1)];
+	const FTune& Tune = Tunes_[Island == Tide::Homemade ? Tide::DressOf(Tide::Installed().Look) : FMath::Clamp(Island, 0, Tide::Maps - 1)];
 	if (const FName Around = FMapMusic::Surroundings(Tune.Place); Around != Around_ || !Sea_)
 	{
 		if (Sea_) { Sea_->Stop(); Sea_.Reset(); }

@@ -1,6 +1,8 @@
 // What every island of Tower Defense looks like, in tables. Change a colour, a sun or a landmark here and nothing else has to follow.
 #include "TideLooks.h"
 #include "TideFarIslands.h"
+#include "TideIslands.h"
+#include "TideMaker.h"
 
 namespace TideGround
 {
@@ -350,6 +352,13 @@ namespace TideGround
 				{ { RED("Evening_cloud_0") }, 4, 420, 1500, 120 }, { { RED("Evening_cloud_1") }, 4, 520, 1500, 190 }, { { RED("Evening_cloud_2") }, 4, 420, 1500, 290 }, { { TEXT("Stone/#") }, 8, 120, 800 } }),
 		};
 		static_assert(UE_ARRAY_COUNT(All) == Tide::Maps);
+		if (Map == Tide::Homemade)
+		{
+			// An island a player drew borrows another one's looks, without what only stands right over there.
+			static FTheme Own; static int32 Of = -1;
+			if (const int32 From = Tide::DressOf(Tide::Installed().Look); From != Of) { Of = From; Own = All[From]; Own.Marks.Reset(); Own.Gates.Reset(); Own.Fields.Reset(); Own.Drawn.Reset(); Own.Stage = FVector2D::ZeroVector; }
+			return Own;
+		}
 		return All[FMath::Clamp(Map, 0, Tide::Maps - 1)];
 	}
 }

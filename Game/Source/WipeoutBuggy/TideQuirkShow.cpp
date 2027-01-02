@@ -7,6 +7,7 @@
 #include "TideBoard.h"
 #include "TideFarIslands.h"
 #include "TideLand.h"
+#include "TideMaker.h"
 #include "TideShape.h"
 #include "TunePanel.h"
 
@@ -86,7 +87,7 @@ namespace TideQuirkShowLocal
 		}
 	}
 	/** Roads, land and everything else change with the island, the hills in F1 and this file's own values. */
-	int32 Version(int32 Map) { return Edition * 1000 + Map * 10 + 1 + int32(ATideLand::Hills * 7.f) % 10; }
+	int32 Version(int32 Map) { return Edition * 1000 + Map * 10 + 1 + int32(ATideLand::Hills * 7.f) % 10 + (Map == Tide::Homemade ? Tide::Grounds * 100000 : 0); }
 
 	/** Just over the highest ground under it. */
 	float Top(const ATideLand& Land, const Tide::Pool& P)
