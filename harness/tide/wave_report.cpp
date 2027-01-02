@@ -1,7 +1,7 @@
 // Wave-by-wave measurement tool for all islands and difficulty levels.
 // Build:
 //   S=Game/Source/WipeoutBuggy
-//   g++ -std=c++20 -O3 -march=native -pthread -I$S harness/tide/wave_report.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape,Legends,Talents,MoreIslands,Curses,Bag}.cpp -o /tmp/wave_report
+//   g++ -std=c++20 -O3 -march=native -pthread -I$S harness/tide/wave_report.cpp $(bash harness/tide/rules.sh) -o /tmp/wave_report
 // Usage:
 //   /tmp/wave_report [games=200] [bot=4] [island=-1] [level=-1] [csv_path]
 #define main tide_play_unused_main

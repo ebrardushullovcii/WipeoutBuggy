@@ -2,8 +2,7 @@
 //   bargains robots [games] [island, -1 for five of them] [level, -1 for all] [robot, -1 for 0 to 2]
 //   bargains curses [games] [island] [level] [waves]   every curse against crews of one sort each: the lives it costs them
 //   bargains check                               the rules: deals, strength, saving and the same game twice
-// Build: S=Game/Source/WipeoutBuggy; g++ -std=c++20 -O3 -march=native -pthread -I$S harness/tide/bargains.cpp
-//        $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape,Legends,Talents,MoreIslands,Curses,Bag}.cpp -o /tmp/bargains
+// Build: S=Game/Source/WipeoutBuggy; g++ -std=c++20 -O3 -march=native -pthread -I$S harness/tide/bargains.cpp $(bash harness/tide/rules.sh) -o /tmp/bargains
 #define main tide_play_unused_main
 #include "play.cpp"
 #undef main

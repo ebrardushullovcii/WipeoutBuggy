@@ -129,9 +129,16 @@ void FTideBoard::UseHelper(SMenuScreens& M, int Which)
 	--Bag[Which];
 	bBag = false;
 	Undone.Reset(); // or the last step back would bring what it gave, and not the helper
-	Play(M, TEXT("loot_open"), 2, .8f);
+	FTideSound::Helps(M, Which);
 	Tell(FString::Printf(TEXT("%s!  %s"), UTF8_TO_TCHAR(Tide::Bag[Which].Name), UTF8_TO_TCHAR(Tide::Bag[Which].Line)));
 	Write(); Keep();
+}
+
+void FTideBoard::OpenBag(SMenuScreens& M, bool bOpen)
+{
+	if (bOpen && (Day >= 0 || Game.Play || Game.More.bNoBag || bWheel || bPlayful || (!InBag() && !Game.Helped))) return;
+	bBag = bOpen; bJobs = false;
+	if (bOpen) { Selected = Tool = -1; bMerge = false; M.Spots.Focus("Helper0"); }
 }
 
 /** In a game: the button that opens the beach bag, and the six helpers in it. */
@@ -142,7 +149,8 @@ void FTideBoard::BagHud(SMenuScreens& M, Sign::FPainter& P)
 	if (Day >= 0 || Game.Play || Game.More.bNoBag || bWheel || bPlayful || (!InBag() && !Game.Helped)) { bBag = false; return; }
 	const FVector2f At(Undone.Num() && Game.State == Tide::Phase::Ready ? 408.f : 204.f, 112);
 	const int Left = Tide::MostHelp - Game.Helped;
-	M.Button(P, "Bag", bBag ? EPlate::Mustard : Left > 0 ? EPlate::Navy : EPlate::Off, At, { 150, 58 }, FString::Printf(TEXT("Bag  %d"), InBag()), 24, [this] { bBag = !bBag; bJobs = false; }, nullptr, true);
+	static const FKeyName BagKey{ TEXT("V"), TEXT("D-pad") };
+	M.Button(P, "Bag", bBag ? EPlate::Mustard : Left > 0 ? EPlate::Navy : EPlate::Off, At, { 196, 58 }, FString::Printf(TEXT("Bag  %d"), InBag()), 24, [this, &M] { OpenBag(M, !bBag); }, bTouch ? nullptr : &BagKey, true);
 	if (!bBag) return;
 	if (bJobs) { bBag = false; return; }
 	const FVector2f Box(20, 246), Tile(262, 196);
@@ -188,15 +196,15 @@ void FTideBoard::FreeHud(SMenuScreens& M, Sign::FPainter& P)
 		M.Button(P, "FreeStop", EPlate::Navy, Box, { 232, 58 }, TEXT("End the wave"), 24, [this] { Game.Skip(Game.Wave); bPaused = false; }, nullptr, true);
 		return;
 	}
-	P.Plate(EPlate::Navy, Box, { 366, 236 });
-	P.Text(FString::Printf(TEXT("Wave %d"), Game.Wave + 1), Box + FVector2f(183, 16), EFont::Sign, 29, Mustard, EAlign::Center);
+	P.Plate(EPlate::Navy, Box, { 400, 236 });
+	P.Text(FString::Printf(TEXT("Wave %d"), Game.Wave + 1), Box + FVector2f(200, 16), EFont::Sign, 29, Mustard, EAlign::Center);
 	static const int Hops[] = { -10, -1, 1, 10 };
 	for (int I = 0; I < 4; ++I)
-		M.Button(P, FName(*FString::Printf(TEXT("FreeWave%d"), I)), EPlate::Cream, Box + FVector2f(16 + I * 85, 58), { 78, 56 }, FString::Printf(TEXT("%+d"), Hops[I]), 25, [this, I] { Game.Skip(FMath::Clamp(Game.Wave + 1 + Hops[I], 1, 99)); }, nullptr, true);
-	M.Button(P, "FreeLess", EPlate::Cream, Box + FVector2f(16, 140), { 48, 76 }, TEXT("<"), 30, [this] { Guinea = (Guinea + Tide::Riders - 1) % Tide::Riders; }, nullptr, true);
-	P.Image(RiderArt(Guinea), Box + FVector2f(70, 140), { 76, 76 });
-	M.Button(P, "FreeMore", EPlate::Cream, Box + FVector2f(150, 140), { 48, 76 }, TEXT(">"), 30, [this] { Guinea = (Guinea + 1) % Tide::Riders; }, nullptr, true);
-	M.Button(P, "FreeSend", EPlate::Mustard, Box + FVector2f(206, 140), { 144, 76 }, Tide::Visitors[Guinea].Is(Tide::Chief) ? TEXT("Send one") : TEXT("Send ten"), 24, [this] { Game.Only(Guinea, Tide::Visitors[Guinea].Is(Tide::Chief) ? 1 : 10); bPaused = false; }, nullptr, true);
+		M.Button(P, FName(*FString::Printf(TEXT("FreeWave%d"), I)), EPlate::Cream, Box + FVector2f(16 + I * 93, 58), { 88, 56 }, FString::Printf(TEXT("%+d"), Hops[I]), 25, [this, I] { Game.Skip(FMath::Clamp(Game.Wave + 1 + Hops[I], 1, 99)); }, nullptr, true);
+	M.Button(P, "FreeLess", EPlate::Cream, Box + FVector2f(16, 140), { 66, 76 }, TEXT("<"), 40, [this] { Guinea = (Guinea + Tide::Riders - 1) % Tide::Riders; }, nullptr, true);
+	P.Image(RiderArt(Guinea), Box + FVector2f(86, 140), { 76, 76 });
+	M.Button(P, "FreeMore", EPlate::Cream, Box + FVector2f(166, 140), { 66, 76 }, TEXT(">"), 40, [this] { Guinea = (Guinea + 1) % Tide::Riders; }, nullptr, true);
+	M.Button(P, "FreeSend", EPlate::Mustard, Box + FVector2f(240, 140), { 146, 76 }, Tide::Visitors[Guinea].Is(Tide::Chief) ? TEXT("Send one") : TEXT("Send ten"), 24, [this] { Game.Only(Guinea, Tide::Visitors[Guinea].Is(Tide::Chief) ? 1 : 10); bPaused = false; }, nullptr, true);
 }
 
 /** The workshop: a bench for every tower, one for the car and one for the tank, three steps each. */
