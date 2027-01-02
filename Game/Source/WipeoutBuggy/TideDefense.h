@@ -401,6 +401,7 @@ namespace Tide
 		/** Riders of that one kind, when a wave was started that way. */
 		Set Special;
 	private:
+		friend void ExtraStir(Match& G);
 		friend bool HandleExtraEvent(Match& G, const Event& E, float Dt, std::vector<float>& StepStart);
 		void Bend(unsigned Seed);
 		float Calm = 0;

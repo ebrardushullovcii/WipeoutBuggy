@@ -30,6 +30,7 @@ namespace Tide
 		{ Happens::Shortcut, "The short cut", "Word gets around: you can jump right over the big hole!", "They all land at the same place.", 2, 3, 6, 16 },
 		{ Happens::Winds, "The wind turns", "The wind turns with every wave. Whoever has it behind them runs!", "Surfers into the wind crawl, so that road can wait.", 2, 1, 0, 1.e6f },
 		ExtraEvent(0),
+		ExtraEvent(1),
 		{ Happens::Encore, "Encore", "The king wants an encore. Everybody sings along!", "They walk in time with the music: fast, then not at all.", 4, 4, 10, 20,
 			{}, 0, 0, 0, false, 0, 0, 0 }
 	};
@@ -55,7 +56,8 @@ namespace Tide
 	int Match::Chosen(int Number) const
 	{
 		const Happens W = Events[Map].What;
-		return (W == Happens::Ferry || W == Happens::Winds) && Stirs(Number) ? (Number*5/3) % int(Roads.size()) : -1;
+		if (W == Happens::Ferry || W == Happens::Winds) return Stirs(Number) ? (Number*5/3) % int(Roads.size()) : -1;
+		return ExtraChosen(*this, Number);
 	}
 	void Match::Stir()
 	{
@@ -65,6 +67,7 @@ namespace Tide
 		const Happens W = Events[Map].What;
 		if (W == Happens::Ferry || W == Happens::Winds) Act.Road = std::max(0, Chosen(Wave));
 		if (W == Happens::Castle) Act.Pos = Road.At(Road.Length * .42f);
+		ExtraStir(*this);
 	}
 	float Match::Gust(float Along, int Which) const
 	{

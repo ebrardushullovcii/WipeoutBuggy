@@ -20,8 +20,10 @@ namespace
 	/** The best of a few random places: near as much road as it gets, on whichever road has the least cover so far. */
 	Point Spot(const Match& Game, std::mt19937& Dice, int Trials, float Reach)
 	{
+		const std::vector<Trail>& AllExtra = ExtraAllRoads(Game.Map);
+		const std::vector<Trail>& Roads = AllExtra.empty() ? Game.Roads : AllExtra;
 		std::vector<float> Need;
-		for (const Trail& R : Game.Roads)
+		for (const Trail& R : Roads)
 		{
 			float Cover = 1;
 			for (const auto& T : Game.Towers) for (float S = 0; S < R.Length; S += 60) Cover += Distance(T.Pos,R.At(S)) < T.Reach();
@@ -35,7 +37,7 @@ namespace
 			if (Game.Ground(P) != Site::Clear) continue;
 			float Score = 0;
 			for (size_t I = 0; I < Need.size(); ++I)
-				for (float S = 0; S < Game.Roads[I].Length; S += 30) if (Distance(P,Game.Roads[I].At(S)) < Reach*.95f) Score += Need[I];
+				for (float S = 0; S < Roads[I].Length; S += 30) if (Distance(P,Roads[I].At(S)) < Reach*.95f) Score += Need[I];
 			if (Score > Top) { Top = Score; Best = P; }
 		}
 		return Best;
@@ -200,13 +202,15 @@ namespace
 			if (Cands.empty()) return Spot(Game, Dice, 70, BaseReach);
 
 			// Compute per-road need across the effective damage zone (past 28% swim ring).
-			std::vector<float> Need(Game.Roads.size(), 1.f);
+			const std::vector<Trail>& AllExtra = ExtraAllRoads(Game.Map);
+			const std::vector<Trail>& ScoreRoads = AllExtra.empty() ? Game.Roads : AllExtra;
+			std::vector<float> Need(ScoreRoads.size(), 1.f);
 			const int DryR = Game.Dry();
 			const int PickR = Game.Chosen(Game.Wave + 1);
-			for (size_t I = 0; I < Game.Roads.size(); ++I)
+			for (size_t I = 0; I < ScoreRoads.size(); ++I)
 			{
 				float Cover = 1.f;
-				const Trail& R = Game.Roads[I];
+				const Trail& R = ScoreRoads[I];
 				for (const auto& T : Game.Towers)
 				{
 					if (T.Star >= 0 || T.Type == Bank || T.Type == Volume) continue;
@@ -249,7 +253,7 @@ namespace
 					}
 					if (CoreN > 0) Score -= Distance(P, Core) * .012f;
 					float RoadNear = 0.f;
-					for (const Trail& R : Game.Roads)
+					for (const Trail& R : ScoreRoads)
 						for (float S = R.Length * .30f; S < R.Length * .85f; S += 70.f)
 							if (Distance(P, R.At(S)) < AuraR) RoadNear += .35f;
 					Score += std::min(8.f, RoadNear);
@@ -263,9 +267,9 @@ namespace
 				float RoadScore = 0.f;
 				int RoadsSeen = 0;
 				const Island& Isl = Islands[Game.Map];
-				for (size_t I = 0; I < Game.Roads.size(); ++I)
+				for (size_t I = 0; I < ScoreRoads.size(); ++I)
 				{
-					const Trail& R = Game.Roads[I];
+					const Trail& R = ScoreRoads[I];
 					float One = 0.f;
 					const bool bRing = Events[Game.Map].What == Happens::Roundabout;
 					const LoopSpan Span = bRing ? RingSpan(R) : LoopSpan{};

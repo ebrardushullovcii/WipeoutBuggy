@@ -12,9 +12,9 @@
 namespace Tide
 {
 	/** Number of extra regular islands inserted ahead of The King's Stage. */
-	constexpr int ExtraMaps = 1;
+	constexpr int ExtraMaps = 2;
 
-	/** Island 14+ definitions (Slot 0 = Roundabout). */
+	/** Island 14+ definitions (Slot 0 = Roundabout, Slot 1 = Shifting Sands). */
 	Island ExtraIsland(int Slot);
 	Event ExtraEvent(int Slot);
 	Relief ExtraRelief(int Slot);
@@ -25,6 +25,21 @@ namespace Tide
 	/** First and second pass of the closed ring's east exit junction along the road. */
 	struct LoopSpan { float Start = 0, Exit = 0; };
 	LoopSpan RingSpan(const Trail& Road);
+
+	/** Shifting Sands (Island 15): number of road shapes, waypoints per course, and all cached courses. */
+	constexpr int ShiftCourses = 3;
+	const std::vector<Point>& ShiftWaypoints(int Course);
+	int ShiftCourse(const Match& G, int WaveNumber);
+	const std::vector<Trail>& ExtraAllRoads(int Map);
+	bool ExtraRoadBlocked(int Map, Point P);
+
+	/** Unique tank endpoints on Map (one for standard islands, two for Twin Tanks). */
+	std::vector<Point> TankSpots(int Map);
+
+	/** Extra event & road hooks called from TideEvents.cpp / TideAttack.cpp. */
+	int ExtraChosen(const Match& G, int Number);
+	void ExtraStir(Match& G);
+	void SyncExtraRoad(Match& G);
 
 	/** Runs island-specific event rules for the extra islands. Returns true if handled. */
 	bool HandleExtraEvent(Match& G, const Event& E, float Dt, std::vector<float>& StepStart);

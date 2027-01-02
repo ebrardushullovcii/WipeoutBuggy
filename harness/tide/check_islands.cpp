@@ -271,6 +271,48 @@ namespace
 				"Roundabout has its 6 own waves");
 		}
 
+		// Island 15 (Shifting Sands): changing road across 3 courses, tower clearance, save/resume sync, 6 own waves.
+		{
+			constexpr int ShiftMap = 13;
+			Match G; G.Begin(ShiftMap, 1, 0, 88);
+			Want(std::strcmp(Islands[ShiftMap].Name, "Shifting Sands") == 0, "Island 15 is Shifting Sands at index 13");
+			Want(Events[ShiftMap].What == Happens::ShiftRoad, "Shifting Sands uses Happens::ShiftRoad event");
+			Want(G.Roads.size() == 1, "Shifting Sands has 1 active road that reshapes during the game");
+			const auto& Courses = ExtraAllRoads(ShiftMap);
+			Want(Courses.size() == size_t(ShiftCourses), "Shifting Sands exposes all 3 shifting courses");
+			const Point Mid0 = G.Road.At(G.Road.Length * .5f);
+			// No tower can be built on any future shifting course corridor.
+			for (int C = 0; C < ShiftCourses; ++C)
+			{
+				const Point Probe = Courses[size_t(C)].At(Courses[size_t(C)].Length * .5f);
+				Want(G.Ground(Probe) == Site::Road, "Shifting Sands blocks building on shifting course " + std::to_string(C));
+			}
+			// Wave 1 stays on course 0; wave 2 shifts to course 1 (south); wave 4 shifts to course 2 (S-channel); wave 6 returns to course 0.
+			Want(G.Chosen(2) == 1 && G.Chosen(4) == 2 && G.Chosen(6) == 0, "Shifting Sands announces upcoming courses 1, 2, 0");
+			G.Tune.Invincible = true;
+			G.Skip(2); G.Send(); G.Advance(0.2);
+			const Point Mid1 = G.Road.At(G.Road.Length * .5f);
+			Want(Distance(Mid0, Mid1) > 200.f, "Wave 2 shifts Shifting Sands road to a distinct south shape");
+			G.Skip(4); G.Send(); G.Advance(0.2);
+			const Point Mid2 = G.Road.At(G.Road.Length * .5f);
+			Want(Distance(Mid0, Mid2) > 120.f && Distance(Mid1, Mid2) > 120.f, "Wave 4 shifts Shifting Sands road to a third distinct S-channel");
+			// Verify mid-wave shift rescales active riders safely without NaN or out-of-bounds.
+			G.Pack.clear();
+			Unit S; S.Type = Surfer; S.Id = 201; S.Way = 0; S.Along = G.Road.Length * .6f; S.Far = S.Along;
+			S.Health = S.Max = 500.f; S.Own = 1.f; S.Ashore = true; S.Pos = G.Road.At(S.Along);
+			G.Pack.push_back(S);
+			G.Stir();
+			Want(std::isfinite(G.Pack[0].Along) && G.Pack[0].Along >= Shoreline && G.Pack[0].Along < G.Road.Length,
+				"Shifting Sands rescales live riders safely when road shifts");
+			// Verify resume sync: Begin + Wave=4 + Support restores course 2.
+			Match Resumed; Resumed.Begin(ShiftMap, 1, 0, 88); Resumed.Wave = 4; Resumed.Support();
+			Want(Distance(Resumed.Road.At(Resumed.Road.Length * .5f), Mid2) < 1.f,
+				"Shifting Sands Support() restores the active road for resumed wave");
+			Want(std::strcmp(WaveAt(16, ShiftMap).Name, "Shifting dunes") == 0 &&
+				std::strcmp(WaveAt(38, ShiftMap).Name, "Dust devil") == 0,
+				"Shifting Sands has its 6 own waves");
+		}
+
 		std::puts(Failed ? "some island checks failed" : "all island checks passed");
 	}
 }

@@ -1,5 +1,6 @@
 // The match itself: money, waves, steps, winning and losing. Towers, riders and islands have files of their own.
 #include "TideCareer.h"
+#include "TideMoreIslands.h"
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -64,6 +65,7 @@ namespace Tide
 		for (auto& T : Towers) T.Riding = 0;
 		State = Phase::Ready; Life = Full;
 		Wave = std::max(Number, 1)-1;
+		SyncExtraRoad(*this);
 	}
 	void Match::Only(int Type, int Count)
 	{
@@ -75,7 +77,7 @@ namespace Tide
 	{
 		if (!std::isfinite(P.X) || !std::isfinite(P.Y)) return Site::Beach;
 		if (Inland(Map,P) < 48 || P.Y < 177 || P.Y > 914) return Site::Beach;
-		if (From(P) < 76 || Distance(P,Road.Nodes.back()) < 123) return Site::Road;
+		if (From(P) < 76 || Distance(P,Road.Nodes.back()) < 123 || ExtraRoadBlocked(Map,P)) return Site::Road;
 		for (const Pool& W : Islands[Map].Pools) if (Distance(P,W.At) < W.Radius + 30) return Site::Water;
 		for (const Pool& W : Islands[Map].Stands) if (Distance(P,W.At) < W.Radius + 30) return Site::Occupied;
 		for (const auto& T : Towers) if (T.Star < 0 && Distance(P,T.Pos) < (T.Merge >= 0 ? 120 : 97)) return Site::Occupied; // a merged one is bigger

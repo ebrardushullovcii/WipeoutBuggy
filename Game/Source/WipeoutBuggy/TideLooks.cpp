@@ -237,9 +237,26 @@ namespace TideGround
 		return T;
 	}
 
+	FTheme ShiftingSands()
+	{
+		FTheme T = Desert();
+		T.RockA = 0xa85a36; T.RockB = 0xf2b074;
+		T.Marks = {
+			{ { RED("The_Drip") }, { 485, 675 }, 180, .5f, 30, 5 },
+			{ { TEXT("Map/Wind_pump") }, { 1030, 415 }, 30, 1.1f, 10, 5 },
+			{ { RED("Red_butte_1") }, { -80, 160 }, 25, .44f, 300, 20, EWhere::Water },
+			{ { RED("Red_butte_0") }, { 755, -70 }, 60, .36f, 250, 20, EWhere::Water },
+			{ { RED("Red_butte_2") }, { 1550, 210 }, 110, .32f, 220, 18, EWhere::Water },
+			{ { DAM("Stranded_barge") }, { 1520, 810 }, 30, .6f, 120, 14, EWhere::Water },
+			{ { RED("Whale_skeleton") }, { 210, 1030 }, 70, .6f, 0, 14, EWhere::Water }
+		};
+		T.Finds.Add({ { AIR("Windsock_float") }, .75f, 6, 4, EWhere::Rim });
+		return T;
+	}
+
 	const FTheme& Theme(int32 Map)
 	{
-		static const FTheme All[] = { Coast(), RubberRing(), LazyRiver(), CactusCrossing(), FlipFlop(), TwinPiers(), LowTide(), SlipperySlope(), Sandcastle(), RushHour(), ShortCut(), FourWinds(), Roundabout(), KingsStage() };
+		static const FTheme All[] = { Coast(), RubberRing(), LazyRiver(), CactusCrossing(), FlipFlop(), TwinPiers(), LowTide(), SlipperySlope(), Sandcastle(), RushHour(), ShortCut(), FourWinds(), Roundabout(), ShiftingSands(), KingsStage() };
 		static_assert(UE_ARRAY_COUNT(All) == Tide::Maps);
 		return All[FMath::Clamp(Map, 0, Tide::Maps - 1)];
 	}

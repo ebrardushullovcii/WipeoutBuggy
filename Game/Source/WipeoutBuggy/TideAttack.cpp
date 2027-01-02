@@ -1,6 +1,7 @@
 // What towers do: aiming, attacks, what they give each other, things on the path, abilities and what merges do together.
 #include "TideCareer.h"
 #include "TideLegends.h"
+#include "TideMoreIslands.h"
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -240,6 +241,7 @@ namespace Tide
 	// What towers give their neighbours. Two of the same kind don't add up, different kinds do.
 	void Match::Support()
 	{
+		SyncExtraRoad(*this);
 		for (auto& T : Towers) { T.Fast = Won(Prize::Overtime) ? 1.1f : 1; T.Cheap = Won(Prize::Sale) ? .9f : 1; T.bTip = false; T.Strong = (Owns(Gift::FlipFlop) ? 1.03f : 1) * (Won(Prize::Heavy) ? 1.12f : 1); T.Far = (Owns(Gift::Tire) ? 1.025f : 1) * (Won(Prize::Arms) ? 1.1f : 1); T.Sight = T.High = T.Steady = false; if (T.On(ForFar)) T.Far *= 1 + Bonus[ForFar]*Tune.Squares; }
 		for (auto& T : Towers) if (T.Star < 0)
 		{

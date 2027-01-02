@@ -9,7 +9,130 @@ namespace Tide
 	namespace TideMoreIslandsLocal
 	{
 		constexpr Look Atoll{ 0x0A78A8, 0x5AD9DF, 0xF8DFA6, 0x7AC678, 0xCE9050, Plant::Palm };
+		constexpr Look Sandbar{ 0x1A7B8E, 0x6AD1CC, 0xF7D996, 0xDFAC62, 0xB87342, Plant::Cactus };
 		constexpr Point RingExitMark{ 1060, 290 };
+
+		Trail BuildTrail(const std::vector<Point>& Turns)
+		{
+			Trail Out;
+			const auto Add = [&Out](Point P)
+			{
+				if (!Out.Nodes.empty()) Out.Length += Distance(P, Out.Nodes.back());
+				Out.Nodes.push_back(P);
+				Out.Lengths.push_back(Out.Length);
+			};
+			Add(Turns.front());
+			for (int I = 1; I + 1 < int(Turns.size()); ++I)
+			{
+				const Point Bend = Turns[size_t(I)];
+				const auto Near = [Bend](Point P) { return Bend + (P - Bend) * std::min(.48f, 112.f / std::max(1.f, Distance(P, Bend))); };
+				const Point A = Near(Turns[size_t(I - 1)]), B = Near(Turns[size_t(I + 1)]);
+				for (int K = 0; K <= 10; ++K)
+				{
+					const float T = float(K) * .1f;
+					Add(A * ((1.f - T) * (1.f - T)) + Bend * (2.f * T * (1.f - T)) + B * (T * T));
+				}
+			}
+			Add(Turns.back());
+			return Out;
+		}
+
+		const std::vector<Trail>& ShiftTrails()
+		{
+			static const std::vector<Trail> All = []
+			{
+				std::vector<Trail> List;
+				List.reserve(ShiftCourses);
+				for (int C = 0; C < ShiftCourses; ++C) List.push_back(BuildTrail(ShiftWaypoints(C)));
+				return List;
+			}();
+			return All;
+		}
+
+		void ApplyShiftCourse(Match& G, int Course)
+		{
+			const int Pick = ((Course % ShiftCourses) + ShiftCourses) % ShiftCourses;
+			const Trail& NextRoad = ShiftTrails()[size_t(Pick)];
+			if (G.Roads.empty()) return;
+			const float OldLen = std::max(1.f, G.Roads[0].Length);
+			const float NewLen = std::max(1.f, NextRoad.Length);
+			// Skip rebuild when this course is already active.
+			if (G.Roads[0].Nodes.size() == NextRoad.Nodes.size() &&
+				Distance(G.Roads[0].At(OldLen * .5f), NextRoad.At(NewLen * .5f)) < 1.f)
+				return;
+
+			G.Roads[0] = NextRoad;
+			G.Road = NextRoad;
+			const float Ratio = NewLen / OldLen;
+			for (Unit& U : G.Pack)
+			{
+				if (U.Way != 0) continue;
+				const float Floor = U.Ashore ? Shoreline : 0.f;
+				U.Along = std::clamp(U.Along * Ratio, Floor, NewLen - 1.f);
+				U.Far = std::clamp(U.Far * Ratio, Floor, NewLen - 1.f);
+				U.Pos = NextRoad.At(U.Along) + NextRoad.Side(U.Along) * (U.Lane * std::clamp((NewLen - U.Along) / 90.f, 0.f, 1.f)) + U.Stray;
+			}
+			for (Thing& X : G.Things)
+			{
+				if (X.Way != 0) continue;
+				X.Along = std::clamp(X.Along * Ratio, 0.f, NewLen - 1.f);
+				X.Pos = NextRoad.At(X.Along);
+			}
+			if (G.Surge >= 0.f) G.Surge = std::clamp(G.Surge * Ratio, 0.f, NewLen);
+		}
+	}
+
+	const std::vector<Point>& ShiftWaypoints(int Course)
+	{
+		static const std::vector<Point> Courses[ShiftCourses] = {
+			// Course 0 — North Dune: loops north with a cove dip before returning east to the tank.
+			{ { 42, 545 }, { 215, 545 }, { 285, 240 }, { 540, 205 }, { 650, 350 }, { 860, 350 }, { 970, 205 }, { 1185, 265 }, { 1210, 545 }, { 1345, 545 } },
+			// Course 1 — South Dune: carves south across the lower sandbar.
+			{ { 42, 545 }, { 215, 545 }, { 285, 850 }, { 540, 885 }, { 650, 740 }, { 860, 740 }, { 970, 885 }, { 1185, 825 }, { 1210, 545 }, { 1345, 545 } },
+			// Course 2 — Cross-Cut S-Channel: swings north-west, cuts diagonally across the centre, exits south-east.
+			{ { 42, 545 }, { 215, 545 }, { 285, 240 }, { 540, 205 }, { 650, 350 }, { 755, 545 }, { 860, 740 }, { 970, 885 }, { 1185, 825 }, { 1210, 545 }, { 1345, 545 } }
+		};
+		const int Pick = ((Course % ShiftCourses) + ShiftCourses) % ShiftCourses;
+		return Courses[Pick];
+	}
+
+	int ShiftCourse(const Match& G, int WaveNumber)
+	{
+		if (G.Tune.Events <= 0) return 0;
+		const int W = std::max(0, WaveNumber);
+		if (G.Tune.Events >= 2) return W % ShiftCourses;
+		return (W / 2) % ShiftCourses;
+	}
+
+	const std::vector<Trail>& ExtraAllRoads(int Map)
+	{
+		static const std::vector<Trail> Empty;
+		if (Map >= 0 && Map < Maps && Events[Map].What == Happens::ShiftRoad)
+			return TideMoreIslandsLocal::ShiftTrails();
+		return Empty;
+	}
+
+	bool ExtraRoadBlocked(int Map, Point P)
+	{
+		if (Map < 0 || Map >= Maps || Events[Map].What != Happens::ShiftRoad) return false;
+		for (const Trail& R : TideMoreIslandsLocal::ShiftTrails())
+			if (R.From(P) < 76.f) return true;
+		return false;
+	}
+
+	std::vector<Point> TankSpots(int Map)
+	{
+		std::vector<Point> Out;
+		if (Map < 0 || Map >= Maps) return Out;
+		for (const auto& R : Islands[Map].Roads)
+		{
+			if (R.empty()) continue;
+			const Point End = R.back();
+			bool bSeen = false;
+			for (const Point& Q : Out) if (Distance(Q, End) < 40.f) { bSeen = true; break; }
+			if (!bSeen) Out.push_back(End);
+		}
+		return Out;
 	}
 
 	Island ExtraIsland(int Slot)
@@ -36,6 +159,23 @@ namespace Tide
 				{ { { 725, 545 }, 36 }, { { 1225, 295 }, 24 } }
 			};
 		}
+		if (Slot == 1)
+		{
+			// Island 15 — Shifting Sands: one road that reshapes between North Dune, South Dune, and Cross-Cut S-Channel.
+			return {
+				"Shifting Sands",
+				"The tide carves a new road every few waves. Watch the sand.",
+				Tier::Hard, 2, TideMoreIslandsLocal::Sandbar,
+				{ ShiftWaypoints(0) },
+				{ { { 185, 325 }, 30 }, { { 185, 765 }, 30 } },
+				Split::Turns, {}, .525f, 1.f,
+				{ { { 510, 545 }, { 970, 545 }, 428 }, { { 1140, 545 }, { 1265, 545 }, 260 } },
+				// Merge pair on west-central mesa (115 px apart), east-central pair, north/south coves, and west flank.
+				{ { { 440, 545 }, 0 }, { { 555, 545 }, 1 }, { { 965, 545 }, 2 }, { { 1080, 545 }, 4 },
+				  { { 755, 225 }, 3 }, { { 755, 865 }, 5 }, { { 325, 545 }, 6 } },
+				{ { { 485, 675 }, 22 }, { { 1030, 415 }, 22 } }
+			};
+		}
 		return ExtraIsland(0);
 	}
 
@@ -50,6 +190,17 @@ namespace Tide
 				"Put your heavy hitters on the north side of the ring.",
 				3, 4, 12.f, 16.f,
 				{}, 0, 60, 0, false, 0, 0, 0
+			};
+		}
+		if (Slot == 1)
+		{
+			return {
+				Happens::ShiftRoad,
+				"Shifting sands",
+				"The wind is moving the dunes. A new road opens!",
+				"Hold the middle plateau so your towers reach every road.",
+				2, 2, 0.f, 1.e6f,
+				{}, 0, 0, 0, false, 0, 0, 0
 			};
 		}
 		return ExtraEvent(0);
@@ -72,6 +223,20 @@ namespace Tide
 				5.f
 			};
 		}
+		if (Slot == 1)
+		{
+			// Smooth dune amphitheatre sloping gently southwards so all three shifting channels stay in clear view.
+			return {
+				{ { 0, 5, 13, 16, 12, 12, 16, 13, 7, 7 } },
+				{
+					{ { 350, 125 }, 19 }, { { 755, 115 }, 21 }, { { 1140, 130 }, 18 },
+					{ { 175, 290 }, 11 }, { { 1290, 285 }, 12 },
+					{ { 500, 545 }, 8 }, { { 755, 545 }, 8 }, { { 1020, 545 }, 8 },
+					{ { 175, 760 }, 4 }, { { 520, 945 }, 2.5f }, { { 755, 955 }, 2.5f }, { { 1020, 945 }, 2.5f }, { { 1290, 790 }, 4 }
+				},
+				5.f
+			};
+		}
 		return ExtraRelief(0);
 	}
 
@@ -89,6 +254,18 @@ namespace Tide
 				{ "Rush hour ring", { { Van, 3, 5.f }, { Leader, 7, 2.f, 1 }, { Kid, 40, .35f, 3 } } }
 			};
 		}
+		if (Slot == 1)
+		{
+			// Shifting Sands: desert dunes and mirages.
+			return {
+				{ "Shifting dunes", { { Surfer, 16, .6f }, { Roller, 8, 1.1f, 2 } } },
+				{ "Sand in your shoes", { { Kid, 26, .45f }, { Sneak, 10, 1.0f, 2 } } },
+				{ "Desert mirage", { { Sneak, 18, .75f }, { Twins, 16, .65f, 2 } } },
+				{ "Dune buggy jam", { { Carrier, 12, 1.1f }, { Heavy, 14, 1.0f, 2 } } },
+				{ "Quicksand", { { Builder, 10, 1.6f }, { Pans, 12, 1.2f, 2 } } },
+				{ "Dust devil", { { Kite, 34, .4f }, { Balloon, 8, 1.7f, 1 }, { Leader, 6, 2.2f, 2 } } }
+			};
+		}
 		return {};
 	}
 
@@ -99,6 +276,13 @@ namespace Tide
 			Out[0] = Van;
 			Out[1] = Shark;
 			Out[2] = Baggage;
+			return;
+		}
+		if (Slot == 1)
+		{
+			Out[0] = Captain;
+			Out[1] = Giant;
+			Out[2] = Thermidor;
 			return;
 		}
 		Out[0] = Van; Out[1] = Captain; Out[2] = Thermidor;
@@ -113,6 +297,16 @@ namespace Tide
 				{ "Centre lane", Task::Few, 5, 1 },
 				{ "One more lap", Task::Merge, 2, 1 },
 				{ "Roundabout jam", Task::Ram, 200, 1 }
+			};
+			return List[std::clamp(Which, 0, JobsEach - 1)];
+		}
+		if (Slot == 1)
+		{
+			static const Job List[JobsEach] = {
+				{ "Steady ground", Task::Dry, 0, 1 },
+				{ "Middle earth", Task::Few, 5, 1 },
+				{ "Dune basher", Task::Ram, 220, 1 },
+				{ "Shifted gears", Task::Merge, 2, 1 }
 			};
 			return List[std::clamp(Which, 0, JobsEach - 1)];
 		}
@@ -141,8 +335,31 @@ namespace Tide
 		return Out;
 	}
 
+	int ExtraChosen(const Match& G, int Number)
+	{
+		if (Events[G.Map].What == Happens::ShiftRoad && G.Stirs(Number))
+			return ShiftCourse(G, Number);
+		return -1;
+	}
+
+	void ExtraStir(Match& G)
+	{
+		if (Events[G.Map].What != Happens::ShiftRoad) return;
+		const int Pick = G.Chosen(G.Wave);
+		G.Act.Road = Pick >= 0 ? Pick : (G.Act.Number % ShiftCourses);
+		TideMoreIslandsLocal::ApplyShiftCourse(G, G.Act.Road);
+		G.EffectAt(Cue::Land, { 755.f, 545.f }, { 755.f, 545.f }, 0, .65f);
+	}
+
+	void SyncExtraRoad(Match& G)
+	{
+		if (Events[G.Map].What != Happens::ShiftRoad || G.State != Phase::Ready) return;
+		TideMoreIslandsLocal::ApplyShiftCourse(G, ShiftCourse(G, G.Wave));
+	}
+
 	bool HandleExtraEvent(Match& G, const Event& E, float /*Dt*/, std::vector<float>& StepStart)
 	{
+		if (E.What == Happens::ShiftRoad) return true;
 		if (E.What != Happens::Roundabout) return false;
 		const LoopSpan Span = RingSpan(G.Road);
 		const float Lap = Span.Exit - Span.Start;
