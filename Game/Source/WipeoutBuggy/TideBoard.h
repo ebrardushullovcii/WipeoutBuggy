@@ -152,8 +152,6 @@ struct FTideBoard
 	bool bTolled = false; // somebody was beaten since the last save
 	/** The game that waited when somebody picked another island on the page with all of them. */
 	FString PickedOver = TEXT("-");
-	bool bKeptMine = false; // what is kept is the game that is on, and not one from before
-	bool bTolled = false; // somebody was beaten since the last save
 	void Keep();
 	/** Everything a game that waits needs besides its first line, each with a name. Add yours to KeepMore and ResumeMore. */
 	void KeepMore();
