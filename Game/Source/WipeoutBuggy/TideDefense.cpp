@@ -121,7 +121,22 @@ namespace Tide
 		if (Has(Tune.Shop,Type,Gain::Head) || Won(Prize::Starter)) T.A = T.B = 1;
 		Towers.insert(Towers.begin()+At,T);
 		Book.Most = std::max(Book.Most,Built()); Book.Used |= 1u << Type;
-		if (H >= 0 && Distance(Towers.back().Pos,P) < DriveWide+22) Go(Towers.back().bDrives ? Towers.back().Goto : Towers.back().Pos);
+		if (H >= 0)
+		{
+			const Point CarPos = Towers.back().Pos;
+			const Point Home = Door();
+			const auto ToDoor = Route(CarPos, Home);
+			if (ToDoor.empty() || Distance(ToDoor.back(), Home) > DriveWide + 24)
+			{
+				const auto Escape = Route(Home, CarPos);
+				Towers.back().Pos = (!Escape.empty() && Rolls(Escape.back())) ? Escape.back() : Home;
+				Towers.back().Goto = Towers.back().Pos;
+				Towers.back().bDrives = false;
+				Towers.back().Turns.clear();
+			}
+			else if (Distance(CarPos, P) < DriveWide + 22)
+				Go(Towers.back().bDrives ? Towers.back().Goto : CarPos);
+		}
 		for (Parcel& X : Parcels)
 		{
 			const Point FromCar = H >= 0 ? Towers.back().Pos : Door();
