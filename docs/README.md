@@ -223,3 +223,4 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [findings/tide-11-every-word.md](findings/tide-11-every-word.md) | The tower defense texts that changed, old and new |
 | [findings/tide-13-windows-review.md](findings/tide-13-windows-review.md) | What Windows would complain about in the tower defense code |
 | [findings/tide-14-unreal-review-by-reading.md](findings/tide-14-unreal-review-by-reading.md) | Bugs found by reading the tower defense code in Unreal |
+| [findings/tide-20-races-between-waves.md](findings/tide-20-races-between-waves.md) | Between-wave buggy courses on all 13 islands, three medals, in-wave wheel incentives, 200-game proof and screen spec |
