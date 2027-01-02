@@ -99,13 +99,13 @@ void FTideBoard::ShowDay(SMenuScreens& M, FPainter& P, float X)
 	const Tide::Island& Isle = Tide::Islands[D.Map];
 	const Tide::Twist& Rule = Tide::Twists[D.Play];
 	P.Text(TEXT("Game of the day"),{X+960,24},EFont::Sign,72,Mustard,EAlign::Center,6,5);
-	P.Text(TEXT("The same for everybody, without souvenirs. Tomorrow there's another one."),{X+960,122},EFont::ExtraBold,31,Cream,EAlign::Center,4);
+	P.Text(TEXT("The same for everybody, without souvenirs or the workshop. Tomorrow brings another."),{X+960,122},EFont::ExtraBold,31,Cream,EAlign::Center,4);
 	P.Plate(EPlate::Navy,{X+194,196},{748,560});
 	Little(P,D.Map,{X+218,220},2.2f);
 	P.Plate(EPlate::Navy,{X+970,196},{756,560});
 	const float Mid = X+1348;
 	Snug(P,UTF8_TO_TCHAR(Isle.Name),{Mid,226},690,EFont::Sign,52,Mustard);
-	P.Text(FString::Printf(TEXT("%s: %d waves, %d lives"),Grade[D.Level],Tide::Grades[D.Level].Waves,Rule.Lives ? Rule.Lives : Tide::Grades[D.Level].Lives),{Mid,304},EFont::ExtraBold,31,Cream,EAlign::Center);
+	P.Text(FString::Printf(TEXT("%s: %d waves, %d %s"),Grade[D.Level],Tide::Grades[D.Level].Waves,Rule.Lives ? Rule.Lives : Tide::Grades[D.Level].Lives,Rule.Lives == 1 ? TEXT("life") : TEXT("lives")),{Mid,304},EFont::ExtraBold,31,Cream,EAlign::Center);
 	P.Fill({X+1010,364},{676,4},Hex(0x0E1B28,.6f));
 	Snug(P,UTF8_TO_TCHAR(Rule.Name),{Mid,390},690,EFont::Sign,40,Cream);
 	P.Wrapped(UTF8_TO_TCHAR(Rule.Line),{X+1010,452},676,EFont::Bold,31,Cream,1.1f,EAlign::Center);
@@ -190,8 +190,14 @@ void FTideBoard::Billboard(const FPainter& P, float Mid, float Floor) const
 	{
 		// What a boss is up to and what helps, for as long as it can still be stopped. Then whether it worked.
 		const float Size = bWheel || bAside ? .72f : 1.f;
+		// With two of them at it, the one who can be stopped, and of those the one who is nearly done.
+		const Tide::Unit* Urgent = nullptr;
+		const auto Stops = [](const Tide::Unit& U) { return U.GritFull < 1.e8f; };
 		for (const auto& U : Game.Pack) if (U.Boss() && U.Health > 0 && U.Plan > 0 && U.Wind > 0)
+			if (!Urgent || (Stops(U) != Stops(*Urgent) ? Stops(U) : U.Wind < Urgent->Wind)) Urgent = &U;
+		if (Urgent)
 		{
+			const Tide::Unit& U = *Urgent;
 			const Tide::Stunt& S = Tide::Stunts[U.Plan];
 			const float In = FMath::Min(1.f,(U.WindFull-U.Wind)*7);
 			const FVector2f Box(FVector2f(620,92)*Size), At(Mid-Box.X*.5f,Floor-Box.Y-12+40*(1-In));

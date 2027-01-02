@@ -390,7 +390,7 @@ void FTideBoard::Listen(SMenuScreens& M, float Seconds)
 		{
 			Say({ TEXT("loot_open"), 2, .8f }); Say({ TEXT("xp_large"), 3, .6f });
 			bUnpacked = true;
-			Tell(E.Type == int(Tide::Treat::Coins) ? FString::Printf(TEXT("In the crate: %d XP"),int(E.Size)) : E.Type == int(Tide::Treat::Hurry) ? FString::Printf(TEXT("In the crate: every tower is twice as fast for %d seconds"),int(E.Size)) : FString(TEXT("In the crate: a third of the Backwash")));
+			Tell(E.Type == int(Tide::Treat::Coins) ? FString::Printf(TEXT("In the crate: %d XP"),int(E.Size)) : E.Type == int(Tide::Treat::Hurry) ? FString::Printf(TEXT("In the crate: every tower is twice as fast for %d seconds"),int(E.Size)) : FString::Printf(TEXT("In the crate: +%d for the Backwash"),int(E.Size)));
 		}
 		else if (E.What == Tide::Cue::Doze) Say(E.Type == Tide::Lullaby ? FClip{ TEXT("lullaby_sleeps"), 3, .5f } : FClip{ TEXT("tower_knocked"), 4, .4f });
 		else if (E.What == Tide::Cue::Save) Say({ TEXT("lifeguard_rescue"), 1, .5f });
@@ -653,7 +653,7 @@ void FTideBoard::Buy(SMenuScreens& M, int Path)
 	if (Game.Upgrade(Selected,Path)) { Remember(Was); Play(M,TEXT("tower_upgrade"),3,.6f); Keep(); return; }
 	if (!Game.Valid(Selected)) return;
 	const Tide::Offer O = Game.Towers[Selected].Next(Path);
-	Tell(O.Locked ? TEXT("Only one side can go past two") : O.Price ? TEXT("Need more XP") : TEXT("Fully upgraded"));
+	Tell(O.Locked ? TEXT("Only one path goes past 2") : O.Price ? TEXT("Need more XP") : TEXT("Fully upgraded"));
 }
 
 void FTideBoard::Merge()
@@ -782,7 +782,7 @@ void FTideBoard::Tuning(FTunePage& P, UTunePanel&)
 	P.Action(TEXT("Explain every surfer again"),[] { if (auto* B = Live) { B->Met = 0; B->Write(); } });
 	P.Action(TEXT("Add 500 XP to this defense"),[] { if (auto* B = Live) B->Game.Coins += 500; });
 	P.Action(TEXT("Drop a crate from the sky"),[] { if (auto* B = Live; B && !B->bSetup) B->Game.Drop(); });
-	P.Action(TEXT("Fill the backwash meter"),[] { if (auto* B = Live) B->Game.Charge = B->Game.SeaAt(); });
+	P.Action(TEXT("Fill the Backwash meter"),[] { if (auto* B = Live) B->Game.Charge = B->Game.SeaAt(); });
 	Percent(TEXT("How near the camera goes when a boss comes or falls"),"TideLeans",Leans);
 	P.Switch(TEXT("Slow motion when a boss comes or falls"),"TideSlows",[] { return bSlows; },[](bool V) { bSlows = V; }).Starts(1);
 	P.Action(TEXT("Let the next boss in"),[] { if (auto* B = Live; B && !B->bSetup && !B->Game.Finished()) { static int Next = Tide::Van; B->Greeted = 0; B->Game.Only(Next,1); if (++Next >= Tide::Riders) Next = Tide::Van; } });

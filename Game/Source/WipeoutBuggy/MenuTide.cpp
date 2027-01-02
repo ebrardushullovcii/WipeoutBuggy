@@ -356,7 +356,7 @@ void AMenuTest::FillTideGame(bool bWin)
 			UE_LOG(LogTemp, Display, TEXT("TIDE: wave %d, state %d, %d towers, %d XP, %d lives, tool %d, chosen %d, page %d, cursor %.0f %.0f, card %d, asking %d"), D->Game.Wave, int(D->Game.State), int(D->Game.Towers.size()), int(D->Game.Coins), int(D->Game.Life), D->Tool, D->Selected, D->Page, D->Cursor.X, D->Cursor.Y, D->Card, int(Menu->bAsking));
 		}
 		// Through the board's own clock, so that it notices the end of a wave and of the game.
-		if (FTideBoard* D = Board(); D && !D->bSetup && Rush > 0 && D->Speed >= 3) D->Speed = 3 * Rush;
+		if (FTideBoard* D = Board(); D && !D->bSetup && Rush > 0 && D->Speed >= 3) D->Speed = FMath::Max(1, FMath::RoundToInt32(3.f * Rush));
 	};
 	if (bWin)
 	{

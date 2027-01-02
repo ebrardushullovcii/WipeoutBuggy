@@ -718,7 +718,7 @@ void FTideBoard::Panel(SMenuScreens& M, FPainter& P, float X)
 FString FTideBoard::Advice() const
 {
 	// Whoever has a fortune left doesn't need to hear about the rider first.
-	if (Game.Coins >= 300 && !Game.Crowded()) return FString::Printf(TEXT("%s XP were left to spend. Another tower or a big upgrade could have held them."),*Number(Game.Coins));
+	if (Game.Coins >= 300 && !Game.Crowded()) return FString::Printf(TEXT("You still had %s XP to spend. Another tower or a big upgrade could have held them."),*Number(Game.Coins));
 	int Most = 0, Who = -1;
 	for (int I = 0; I < Tide::Riders; ++I) if (Leaks[I] > Most) { Most = Leaks[I]; Who = I; }
 	if (Who == Tide::Surfer || Who == Tide::Kid || Who < 0) return TEXT("Soak them with a water cannon just before a lightning tower. Wet ones take double.");
@@ -914,7 +914,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	}
 	P.Plate(EPlate::Rivets,{X+439,109},{1042,724});
 	P.Text(Won ? (Island == Tide::Throne ? TEXT("The king bows out!") : TEXT("Tank you very much!")) : TEXT("The tank went surfing!"),{X+960,146},EFont::Sign,58,Mustard,EAlign::Center);
-	P.Text(FString::Printf(TEXT("Wave %d     %s wipeouts     %d lives left"),Game.Wave,*Number(Game.Popped),Game.Life),{X+960,238},EFont::ExtraBold,31,Cream,EAlign::Center);
+	P.Text(FString::Printf(TEXT("Wave %d     %s wipeout%s     %d %s left"),Game.Wave,*Number(Game.Popped),Game.Popped == 1 ? TEXT("") : TEXT("s"),Game.Life,Game.Life == 1 ? TEXT("life") : TEXT("lives")),{X+960,238},EFont::ExtraBold,31,Cream,EAlign::Center);
 	// The three who did the most, the best one in the middle.
 	TArray<int> Top;
 	for (int I = 0; I < int(Game.Towers.size()); ++I) if (Game.Towers[I].Kills > 0) Top.Add(I);
