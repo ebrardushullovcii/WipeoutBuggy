@@ -273,6 +273,24 @@ void ATideWorld::EndPlay(const EEndPlayReason::Type Reason)
 	Super::EndPlay(Reason);
 }
 
+void ATideWorld::Sweep(const std::vector<Tide::Point>& Way)
+{
+#if TIDE_LAND
+	ATideLand* L = Cast<ATideLand>(Land);
+	if (!L) return;
+	for (const FVector2D& P : Swept) L->MakeRoom(P, 450, false);
+	// Around the towers it stays clear, and Tick sees to that once it thinks that none stand there yet.
+	if (!Swept.IsEmpty()) Stood.Reset();
+	Swept.Reset();
+	for (const Tide::Point& P : Way)
+	{
+		const FVector2D At(P.X, P.Y);
+		if (!Swept.IsEmpty() && FVector2D::Distance(Swept.Last(), At) < 45.) continue;
+		Swept.Add(At); L->MakeRoom(At, 450, true, false);
+	}
+#endif
+}
+
 double ATideWorld::Height(Tide::Point At) const
 {
 #if TIDE_LAND

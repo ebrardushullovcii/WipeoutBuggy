@@ -96,7 +96,11 @@ void ATideRace::EndPlay(const EEndPlayReason::Type Reason)
 FVector ATideRace::Ground(Tide::Point At, double Up) const
 {
 	const ATideWorld* W = ATideWorld::Get(GetWorld());
-	return Tide::Place(At, (W ? W->Height(At) : 0.) + Up);
+	const FVector Stands = Tide::Place(At, W ? W->Height(At) : 0.);
+	// Beside a bank a thing stands at the bank's upper edge. A car would drop from there.
+	FHitResult Hit;
+	if (GetWorld()->LineTraceSingleByObjectType(Hit, Stands + FVector(0, 0, 80), Stands - FVector(0, 0, 900), ECC_WorldStatic)) return Hit.ImpactPoint + FVector(0, 0, Up);
+	return Stands + FVector(0, 0, Up);
 }
 
 void ATideRace::Arrive(FTideBoard& B)
@@ -124,6 +128,7 @@ void ATideRace::Arrive(FTideBoard& B)
 		};
 		AddTickPrerequisiteActor(Buggy);
 	}
+	if (ATideWorld* W = ATideWorld::Get(GetWorld())) W->Sweep(B.Game.Race.Track.Line);
 	Buggy->AddBoost(1.f);
 	Buggy->PlaceAt(Ground(T.Pos, 60), Way(T.Heading));
 	After = 0.f;
@@ -153,6 +158,7 @@ void ATideRace::Leave(FTideBoard& B)
 	// The driver is where the car was, in the car from the board again.
 	if (!B.bSetup && !B.bWheel) { Report(B); B.Game.GoHome(); }
 	Buggy->Destroy(); Buggy = nullptr;
+	if (ATideWorld* W = ATideWorld::Get(GetWorld())) W->Sweep({});
 	ATideCrew::bHeroAway = false;
 }
 

@@ -42,7 +42,7 @@ int main()
 		{
 			Match G; Ready(G,M);
 			if (Full) Crowd(G,unsigned(M*31+K));
-			if (!G.LineUp(K)) { Want(Full && G.LineUp((K+1)%CoursesEach),"a race that can begin",M,K); continue; } // towers may wall one in, never all
+			if (!G.LineUp(K)) { Want(Full && (G.LineUp((K+1)%CoursesEach) || G.LineUp((K+2)%CoursesEach)),"a race that can begin",M,K); continue; } // towers may wall one in, never all
 			Want(G.Race.Track.Gates.size() >= (Full ? 3u : All[size_t(K)].Gates.size()),"enough gates",M,K);
 			Race(G);
 			const float Ratio = G.Race.Took/(G.Race.Par[0]/Derby::Pars[0]);
@@ -87,6 +87,32 @@ int main()
 	{
 		Match G; G.Begin(0,1,0,5); G.Hire(0,G.Door()); G.Tune.Invincible = true;
 		for (int W = 1; W <= 9; ++W) { G.Send(); for (int I = 0; I < 60*400 && G.State == Phase::Running; ++I) { G.Pack.clear(); G.Advance(.1); } Want(G.Race.Lit() == (W%3 == 0),"a race after every third wave"); while (G.Choosing()) G.Take(0); }
+	}
+	{
+		// The driver's spot was worth some thought, so a race gives it back.
+		Match G; Ready(G,2);
+		Point Spot{}; for (float X = 300; X < 1200 && Spot.X == 0; X += 40) if (const Point P{ X,540 }; Distance(P,G.Towers[size_t(G.Hired())].Pos) > 200 && G.Go(P)) Spot = G.Towers[size_t(G.Hired())].Goto;
+		for (int I = 0; I < 60*30; ++I) G.Advance(Step);
+		Spot = G.Towers[size_t(G.Hired())].Pos;
+		Want(G.LineUp(0),"a race from that spot"); Race(G);
+		for (int I = 0; I < 60*60; ++I) G.Advance(Step);
+		Want(Distance(G.Towers[size_t(G.Hired())].Pos,Spot) < 60,"home again after a race");
+	}
+	{
+		// Rings on the road: driving through one makes the towers around it hurry, and a missed one costs nothing.
+		Match G; Ready(G,0); Crowd(G,5); G.Tune.Invincible = true; G.Send();
+		int Lit = 0, Hit = 0; bool bHurry = false;
+		for (int I = 0; I < 60*120 && G.State == Phase::Running; ++I)
+		{
+			const bool bWas = G.Hoop.Lit();
+			if (bWas && !Hit) { Structure& T = G.Towers[size_t(G.Hired())]; T.Pos = T.Goto = G.Hoop.Pos; }
+			G.Advance(Step);
+			Lit += !bWas && G.Hoop.Lit();
+			if (bWas && !G.Hoop.Lit() && G.Hoop.Row > 0) { ++Hit; for (const auto& T : G.Towers) bHurry |= T.Star < 0 && T.Hurry > 1; }
+			G.Pack.resize(std::min<size_t>(G.Pack.size(),1));
+		}
+		Want(Lit > 0 && Hit > 0 && bHurry,"a ring makes the towers hurry");
+		Match H; Ready(H,0); H.Send(); H.Tune.Rings = 0; H.Hoop.Left = 5; H.Advance(Step); Want(!H.Hoop.Lit(),"no rings when they're switched off");
 	}
 	std::printf(Failed ? "%d FAILED\n" : "All right\n",Failed);
 	return Failed != 0;

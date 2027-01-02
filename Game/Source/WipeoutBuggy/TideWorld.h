@@ -59,6 +59,8 @@ public:
 
 	/** Height of the ground there, in cm. */
 	double Height(Tide::Point At) const;
+	/** Takes the plants and small things off the way of a race, and puts them back when it's empty. */
+	void Sweep(const std::vector<Tide::Point>& Way);
 
 	// For F1
 	static inline float Pitch = 40.f, Fov = 36.f, Near = 1.f;
@@ -96,6 +98,7 @@ private:
 
 	UPROPERTY() TObjectPtr<ACameraActor> Eye;
 	UPROPERTY() TObjectPtr<AActor> Land;
+	TArray<FVector2D> Swept;
 	UPROPERTY() TObjectPtr<AActor> Crew;
 	/** The races between the waves, see TideRaceWorld.h. */
 	UPROPERTY() TObjectPtr<ATideRace> Race;

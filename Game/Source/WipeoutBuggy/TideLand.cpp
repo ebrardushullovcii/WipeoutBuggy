@@ -909,12 +909,12 @@ void ATideLand::Finish()
 	Waiting.Reset();
 }
 
-void ATideLand::MakeRoom(FVector2D Board, float Radius, bool bRoom)
+void ATideLand::MakeRoom(FVector2D Board, float Radius, bool bRoom, bool bStone)
 {
 	const FVector2D P = ToWorld(Board);
 	if (bRoom) Rooms.Add(Board, Radius); else Rooms.Remove(Board);
 	if (TObjectPtr<UStaticMeshComponent> Old; Stones.RemoveAndCopyValue(Board, Old) && Old) Old->DestroyComponent();
-	if (bRoom && Hilly())
+	if (bRoom && bStone && Hilly())
 	{
 		const float Top = Stand(Board); float Low = Top;
 		for (int32 I = 0; I < 12; ++I) Low = FMath::Min(Low, Height(Board + FVector2D(36, 0).GetRotated(I * 30.f)));

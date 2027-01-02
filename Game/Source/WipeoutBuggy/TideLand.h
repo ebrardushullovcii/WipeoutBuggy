@@ -38,8 +38,8 @@ public:
 	float Height(FVector2D Board) const;
 	/** Height at which something stands there. On a steep bank that's its upper edge, and MakeRoom puts stone below it. */
 	float Stand(FVector2D Board) const;
-	/** Low plants within this many cm make room for a tower, or come back when it's gone. */
-	void MakeRoom(FVector2D Board, float Radius, bool bRoom);
+	/** Low plants within this many cm make room for a tower, or come back when it's gone. A tower on a steep bank also gets stone under it. */
+	void MakeRoom(FVector2D Board, float Radius, bool bRoom, bool bStone = true);
 
 	static constexpr float Unit = 12.f; // cm for one unit of the board
 	/** The water's height in cm. */

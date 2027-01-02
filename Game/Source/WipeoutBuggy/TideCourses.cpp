@@ -174,13 +174,13 @@ namespace Tide
 
 		std::vector<Course> Find(int Map);
 	}
-	bool Draw(Course& C, const Terrain& T, const std::vector<char>* Blocked)
+	static bool DrawFrom(size_t First, Course& C, const Terrain& T, const std::vector<char>* Blocked)
 	{
-		std::vector<Gate> Kept{ C.Gates.front() };
-		std::vector<Point> Line{ C.Gates.front().At };
+		std::vector<Gate> Kept{ C.Gates[First] };
+		std::vector<Point> Line{ C.Gates[First].At };
 		std::vector<int> Doors{ 0 };
 		constexpr float Straight = 44; // through every gate, and only then into the bend
-		for (size_t I = 1; I < C.Gates.size(); ++I)
+		for (size_t I = First+1; I < C.Gates.size(); ++I)
 		{
 			const Gate &Was = Kept.back(), &Is = C.Gates[I];
 			const auto Leg = T.Way(Was.At+Was.Ahead()*Straight,Is.At-Is.Ahead()*Straight,Blocked);
@@ -192,11 +192,19 @@ namespace Tide
 			Doors.push_back(int(Line.size())-1);
 			Kept.push_back(Is);
 		}
-		if (Kept.size() < 3) return false;
+		if (Kept.size() < 4) return false;
 		Soften(Line,4);
-		C.Gates = std::move(Kept); C.Line = std::move(Line); C.Doors = std::move(Doors); C.Length = 0;
-		for (size_t I = 1; I < C.Line.size(); ++I) C.Length += Distance(C.Line[I],C.Line[I-1]);
+		float Long = 0;
+		for (size_t I = 1; I < Line.size(); ++I) Long += Distance(Line[I],Line[I-1]);
+		if (Long < C.Length*.5f) return false; // too little of it is left
+		C.Gates = std::move(Kept); C.Line = std::move(Line); C.Doors = std::move(Doors); C.Length = Long;
 		return true;
+	}
+	bool Draw(Course& C, const Terrain& T, const std::vector<char>* Blocked)
+	{
+		// With the start between towers it begins at the next gate.
+		for (size_t First = 0; First+4 <= C.Gates.size(); ++First) if (DrawFrom(First,C,T,Blocked)) return true;
+		return false;
 	}
 	namespace TideCoursesLocal
 	{
