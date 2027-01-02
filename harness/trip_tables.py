@@ -38,7 +38,7 @@ of = {'Beat': names(enemies), 'With': names(weapons), 'Trick': names(weapons), '
 things = names(T.get('trip_scenery', [])) | {m.split('^')[0].split('/')[-1] for r in T.get('trip_places', []) for m in r['Models'].split('+')[:1]}
 for r in T.get('trip_toys', []):
     if r['Name'] not in things: bad.append(f"trip_toys.csv: {r['Name']} stands nowhere")
-    if r['Do'] not in ('Turn', 'Sway', 'Bob', 'Bounce', 'Spin', 'Pop', 'Shoot', 'Jump', 'Spout', 'Wobble', 'Tip'): bad.append(f"trip_toys.csv: nothing knows how to {r['Do']}")
+    if r['Do'] not in ('Turn', 'Sway', 'Bob', 'Drop', 'Bounce', 'Spin', 'Pop', 'Shoot', 'Jump', 'Spout', 'Wobble', 'Tip'): bad.append(f"trip_toys.csv: nothing knows how to {r['Do']}")
     if r['Do'] in ('Pop', 'Jump', 'Tip') and float(r['Again']) < 2: bad.append(f"trip_toys.csv: {r['Name']} needs 2 seconds to come back")
 
 goals = T['trip_challenges'] + T['trip_goals']

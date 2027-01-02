@@ -149,6 +149,8 @@ public:
 	double DeckPool(double X, double Y) const;
 	/** How far the nearest plaza of the park is, and where its middle is. In metres. */
 	static double Plaza(double X, double Y, FVector2D& Middle);
+	/** Is this on a path or a plaza of the amusement park, in metres? */
+	static bool OnPath(double X, double Y);
 	/** Where the middle of a patch is, in cm. The start's own patch has its sight beside the start instead. */
 	FVector2D Middle(FIntPoint Patch) const;
 	int32 ZoneOf(FIntPoint Patch) const { return KindOf(Patch.X, Patch.Y); }

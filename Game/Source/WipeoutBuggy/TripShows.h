@@ -79,6 +79,10 @@ private:
 	void Spots(ARoadTrip& Trip, FLive& L, const FTripShow& S);
 	void Strike(ARoadTrip& Trip, struct FSurfer& Who, const FTripShow& S, const FVector2f& Out);
 	void Remove(FLive& L);
+	// Of the lands that no map has, in TripShowsNew.cpp.
+	void NewBegin(ARoadTrip& Trip, const FTripShow& S, FLive& L);
+	void NewBurst(ARoadTrip& Trip, const FTripShow& S, const FVector& Ground, int32 Which);
+	void NewDraw(ARoadTrip& Trip, const FTripShow& S, FLive& L, float Up, bool bPuff);
 	UStaticMeshComponent* Model(ARoadTrip& Trip, const TCHAR* Path);
 	void Put(FName Piece, const FTransform& At, FName Clip = NAME_None, float Time = 0.f, FPropMemo* Memo = nullptr, float Flash = 0.f);
 };

@@ -38,10 +38,10 @@ void FTripToys::Start(ARoadTrip& Trip)
 	Lines.Reset(); Told.Reset(); Used = Flew = 0; Last = NAME_None; Land = nullptr;
 	TripTables::Read(TEXT("trip_toys.csv"), [&](const FDataRow& R)
 	{
-		static const FName Does[] = { "Turn", "Sway", "Bob", "Bounce", "Spin", "Pop", "Shoot", "Jump", "Spout", "Wobble", "Tip" };
+		static const FName Does[] = { "Turn", "Sway", "Bob", "Drop", "Bounce", "Spin", "Pop", "Shoot", "Jump", "Spout", "Wobble", "Tip" };
 		const FName Do = R.Name("Do");
 		int32 Which = INDEX_NONE;
-		for (int32 i = 0; i < 11; ++i) if (Do == Does[i]) Which = i;
+		for (int32 i = 0; i < UE_ARRAY_COUNT(Does); ++i) if (Do == Does[i]) Which = i;
 		if (Which == INDEX_NONE) return;
 		FTripToy& T = Lines.AddDefaulted_GetRef();
 		T.Do = EDo(Which); T.Name = R.Name("Name"); T.Part = R.Int("Part"); T.Power = R.Num("Power"); T.Near = R.Num("Near"); T.Again = FMath::Max(R.Num("Again"), .5f);
@@ -139,6 +139,13 @@ void FTripToys::Pose(ARoadTrip& Trip, FLive& L, bool bFar)
 		case EDo::Turn: Turn = FQuat(Y.Axis, FMath::DegreesToRadians(FMath::Fmod(Clock * Y.Power + Phase * 57.3, 360.))); break;
 		case EDo::Sway: Turn = FQuat(Y.Axis, FMath::DegreesToRadians(Y.Power * FMath::Sin(Clock * 1.7 + Phase))); break;
 		case EDo::Bob: Shift.Z = Y.Power * .5 * (1. + FMath::Sin(Clock * 2.1 + Phase)); break;
+		case EDo::Drop:
+		{
+			// Up it goes, slowly. At the top everybody has time to think about it.
+			const float K = float(FMath::Fmod(Clock + Phase * 2., 12.)), Fall = K - 8.5f;
+			Shift.Z = Y.Power * (K < 7.f ? K / 7.f * K / 7.f * (3.f - 2.f * K / 7.f) : Fall < 0.f ? 1.f : Fall < .9f ? 1.f - FMath::Square(Fall / .9f) : .07f * FMath::Exp(-2.5f * (Fall - .9f)) * FMath::Abs(FMath::Sin(6.f * (Fall - .9f))));
+			break;
+		}
 		case EDo::Bounce: if (bOn) { Scale.Z = 1.f - .55f * FMath::Exp(-4.f * T) * FMath::Cos(17.f * T); Scale.X = Scale.Y = 1. + .3 * (1. - Scale.Z); } break;
 		case EDo::Spin: { const float Left = FMath::Max(1.f - T / 2.4f, 0.f); Turn = FQuat(Y.Axis, UE_TWO_PI * FMath::RoundToFloat(Y.Power) * (1.f - Left * Left * Left)); break; }
 		case EDo::Pop:

@@ -185,16 +185,16 @@ namespace TripGround
 
 		void SetToys(const TArray<uint8>& Of) override { Toys = Of; }
 
-		void ToysNear(const FVector& At, float Radius, TArray<FLandToy>& Out) const override
+		void ToysNear(const FVector& At, float Reach, TArray<FLandToy>& Out) const override
 		{
 			for (const auto& Pair : Live)
 			{
 				const FVector Base = Origin(Pair.Key);
-				if (FMath::Abs(Base.X + Width * .5 - At.X) > Radius + Width * .5 || FMath::Abs(Base.Y + Width * .5 - At.Y) > Radius + Width * .5) continue;
+				if (FMath::Abs(Base.X + Width * .5 - At.X) > Reach + Width * .5 || FMath::Abs(Base.Y + Width * .5 - At.Y) > Reach + Width * .5) continue;
 				for (int32 i = 0; i < Pair.Value.Things.Num(); ++i)
 				{
 					const FLandThing& T = Pair.Value.Things[i];
-					if (IsToy(T.Model) && !Pair.Value.Down.Contains(i) && FVector::DistSquared2D(Base + T.At, At) < FMath::Square(Radius)) Out.Add({ Pair.Key, i, T.Model, 0, Base + T.At, T.Yaw, T.Scale });
+					if (IsToy(T.Model) && !Pair.Value.Down.Contains(i) && FVector::DistSquared2D(Base + T.At, At) < FMath::Square(Reach)) Out.Add({ Pair.Key, i, T.Model, 0, Base + T.At, T.Yaw, T.Scale });
 				}
 			}
 			for (int32 Of = 1; Of < 3; ++Of) for (const auto& Pair : Of == 1 ? Sights : Giants)
@@ -979,6 +979,7 @@ void FTripGround::MakeHumps(const FEndlessLand& Land, FIntPoint K, TArray<FVecto
 			case ELandPattern::Planks: C = R < 2 ? White : R == Rings - 1 ? White : Slice & 1 ? White : Red; break;         // a life ring
 			case ELandPattern::Airfield: C = R < 1 ? Yellow : ((Half + R / 2) & 1) ? Dark : Yellow; break;                  // hazard stripes
 			case ELandPattern::Fields: C = R < 1 ? Green : (Half & 1) ? Orange : FColor(226, 104, 20); break;               // a pumpkin
+			case ELandPattern::Park: C = R < 1 ? White : ((Half + R * 2) % 4 < 2) ? FColor(255, 92, 150) : FColor(255, 240, 214); break;     // a lollipop somebody dropped
 			default:
 				if (Z.AirGravity < .9f) C = R == Rings - 1 ? Rind : ((W * 7 + R * 5) % 11 < 2) ? Rind : Cheese;             // a cheese with holes
 				else C = R < 1 ? White : Slice & 1 ? White : Slice == 0 ? Red : Slice == 2 ? Yellow : Blue;                 // a beach ball

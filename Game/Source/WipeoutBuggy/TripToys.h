@@ -10,8 +10,8 @@ struct FTripToy
 {
 	enum class EDo : uint8
 	{
-		/** All the time: turns by Power degrees a second, sways by Power degrees, goes up and down by Power metres. */
-		Turn, Sway, Bob,
+		/** All the time: turns by Power degrees a second, sways by Power degrees, goes up and down by Power metres, or is pulled up Power metres, waits there and drops. */
+		Turn, Sway, Bob, Drop,
 		/** When the car comes: a trampoline that throws it up by Power m/s. */
 		Bounce,
 		/** Spins Power times. */
@@ -46,7 +46,7 @@ struct FTripToy
 	FLinearColor Color = FLinearColor::White;
 	/** Said the first time in every trip. */
 	FString Line;
-	bool IsIdle() const { return Do <= EDo::Bob; }
+	bool IsIdle() const { return Do <= EDo::Drop; }
 };
 
 /**

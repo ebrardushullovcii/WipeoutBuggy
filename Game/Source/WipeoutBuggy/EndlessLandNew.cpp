@@ -23,6 +23,19 @@ double FEndlessLand::Plaza(double X, double Y, FVector2D& Middle)
 	return FMath::Sqrt(Best);
 }
 
+bool FEndlessLand::OnPath(double X, double Y)
+{
+	FVector2D Middle;
+	if (Plaza(X, Y, Middle) < 21.5) return true;
+	// Also where a path was never finished: then there's a gap in the trees, and nobody knows why.
+	for (const FVector2D& D : { FVector2D(0., 1.), FVector2D(-.8660254, .5), FVector2D(-.8660254, -.5) })
+	{
+		const double Off = X * D.X + Y * D.Y;
+		if (FMath::Abs(Off - FMath::FloorToDouble(Off / PlazaRow + .5) * PlazaRow) < 4.4) return true;
+	}
+	return false;
+}
+
 float FEndlessLand::NewHeight(const FLandZone& Z, int32 Index, double X, double Y, float H) const
 {
 	if (Z.Pattern == ELandPattern::Park)

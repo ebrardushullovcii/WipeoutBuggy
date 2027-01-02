@@ -59,7 +59,7 @@ float2 Mid = Park.Plaza(Q), To = Q - Mid; float Round = length(To);
 	{
 		float2 Tile = float2(Along, Best) / float2(1.55, 1.55), H = Park.Hash(floor(Tile)); float2 J = abs(frac(Tile) - .5) * 1.55;
 		float3 Stone = lerp(Park.Lin(float3(150, 116, 128)), Park.Lin(float3(172, 134, 134)), H.x) * (.86 + .28 * Close4.r);
-		Stone = lerp(Stone * .55, Stone, Park.In(.05 - (.775 - max(J.x, J.y)), max(W, .03)) * 0 + smoothstep(.0, .09, .775 - max(J.x, J.y)) * saturate(1.5 - W * 5) + saturate(W * 5 - .5) * .9);
+		Stone = lerp(Stone * .55, Stone, smoothstep(.0, .09, .775 - max(J.x, J.y)) * saturate(1.5 - W * 5) + saturate(W * 5 - .5) * .9);
 		float Kerb = Park.In(abs(A - 3.1) - .22, W);
 		C = lerp(C, Stone, On); C = lerp(C, Park.Lin(float3(226, 178, 92)), Kerb * .9); R = lerp(R, .62, On); Lumpy *= 1 - On * .8;
 		Park.Lamps(A - 3.9, Along, 4.2, W, T, Shine, C);
