@@ -44,12 +44,13 @@ struct FWeaponShow
 
 	/** Road Trip: one thing of the player's may fill this share of the picture, then it gets smaller. 0 in rounds and races: no limit. ARoundGame::MostOfView says how much. */
 	static inline float MostOfView = 0.f;
-	/** What stays of something this big so close to the camera. A giant duck flying past the lens would hide the whole fight. Flat things and what's beyond the car stay. */
+	/** What stays of something this big so close to the camera. A giant duck flying past the lens would hide the whole fight. Beside the car and beyond it three times as much is fine, and flat things stay. */
 	static float Fits(const FVector& Mid, const FVector& Half)
 	{
-		if (MostOfView <= 0.f || FVector::DistSquared(Mid, Eye) >= FVector::DistSquared(Car, Eye) || Half.Z < 0.2 * FMath::Max(Half.X, Half.Y)) return 1.f;
+		if (MostOfView <= 0.f || Half.Z < 0.2 * FMath::Max(Half.X, Half.Y)) return 1.f;
+		const float Most = FVector::DistSquared(Mid, Eye) < FVector::DistSquared(Car, Eye) ? MostOfView : MostOfView * 3.f;
 		const float Fills = Covers(Mid, 4. * FMath::Max(Half.X, Half.Y) * Half.Z);
-		return Fills <= MostOfView ? 1.f : FMath::Max(MostOfView / Fills, 0.3f);
+		return Fills <= Most ? 1.f : FMath::Max(Most / Fills, 0.2f);
 	}
 
 	/** Road Trip: the same for something that hangs on a boss, like a ball that bounces on his head. It stays small enough to see him. Tall is 330 cm for a boss of size 1. */

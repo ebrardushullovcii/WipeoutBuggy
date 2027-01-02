@@ -1,4 +1,5 @@
 #include "SeeCar.h"
+#include "WeaponShow.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "Engine/World.h"
@@ -109,7 +110,11 @@ float FSeeCar::Keep(const FView& View, FSurfer& S, const FVector& Foot, float Wi
 	// With what they hold: a board beside them, and noodles or a flag above.
 	const float Broad = FMath::Max(Wide, 1.f);
 	if (View.bAny && Hides(View, Foot, 75.f * Broad * S.Size, 300.f * FMath::Min(Broad, 2.f) * S.Size)) S.ViewHold = 0.4f; else S.ViewHold -= Dt;
-	const float Least = FMath::Clamp(Small, 0.f, 1.f), To = S.ViewHold > 0.f && !bOnlyCounts ? Least : 1.f;
+	const float Least = FMath::Clamp(Small, 0.f, 1.f);
+	float To = S.ViewHold > 0.f && !bOnlyCounts ? Least : 1.f;
+	// Road Trip: nobody fills the picture because they fly or run past right in front of the lens.
+	if (To >= 1.f && FWeaponShow::MostOfView > 0.f && View.bAny && FVector::DistSquared(Foot, View.Eye) < FMath::Square(1200.))
+		To = FMath::Max(FMath::Sqrt(FWeaponShow::Fits(Foot + FVector(0, 0, 90.f * S.Size), FVector(45.f * Broad, 45.f * Broad, 90.f) * S.Size)), Least);
 	S.ViewSize = FMath::FInterpTo(S.ViewSize, To, Dt, To < S.ViewSize ? 12.f : 4.f);
 	if (FMath::Abs(S.ViewSize - To) < 0.01f) S.ViewSize = To;
 	return S.ViewSize;

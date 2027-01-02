@@ -84,7 +84,7 @@ namespace
 		P.Number(TEXT("A crowd turns its noise down"), TEXT("%"), "TripCrowdEase", 10, 0, 100, 0, [] { return CrowdEase * 100.0; }, [](double V) { CrowdEase = float(V / 100.0); }).Starts(100).EveryCar();
 		P.Number(TEXT("Effects stay calm around the car for"), TEXT("m"), "TripCalmNear", 1, 0, 30, 0, [] { return CalmNear; }, [](double V) { CalmNear = float(V); }).Starts(6).EveryCar();
 		P.Number(TEXT("What is left of them right beside it"), TEXT("x"), "TripCalmLeft", .1, 0, 1, 1, [] { return CalmLeft; }, [](double V) { CalmLeft = float(V); }).Starts(.4).EveryCar();
-		P.Number(TEXT("Most of the picture one thing of yours may fill"), TEXT("%"), "TripOneThing", 1, 0, 30, 0, [] { return OneThing; }, [](double V) { OneThing = float(V); }).Starts(4).EveryCar();
+		P.Number(TEXT("Most of the picture one thing near the camera may fill"), TEXT("%"), "TripOneThing", 1, 0, 30, 0, [] { return OneThing; }, [](double V) { OneThing = float(V); }).Starts(4).EveryCar();
 		P.Number(TEXT("How hard the car rams"), TEXT("x"), "TripRamPower", .25, 0, 20, 2,
 			[] { return RamPower; }, [](double V) { RamPower = float(V); }).Starts(2.5).EveryCar();
 		P.Number(TEXT("Dents from ramming"), TEXT("x"), "TripRamDents", .05, 0, 3, 2,
