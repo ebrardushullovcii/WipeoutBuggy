@@ -526,7 +526,7 @@ bool FTideMaker::Chip(SMenuScreens& M, const FPainter& P, FName Id, FVector2f At
 	if (bHere) P.FocusRing(At, Size, 14);
 	P.Plate(bOn ? EPlate::Mustard : EPlate::Cream, At + FVector2f(M.ShakeOf(Id), 0), Size);
 	if (!Text.IsEmpty()) Fitted(P, Text, At + FVector2f(Size.X * .5f, Size.Y * .5f - Px * .68f), Size.X - 26, EFont::ExtraBold, Px, Ink);
-	M.Add(Id, At, Size, [this, &M, Act = MoveTemp(Act)] { M.Sound(TEXT("ui_click"), 3); Act(); }, true);
+	M.Add(Id, At, Size, [this, &M, Does = MoveTemp(Act)] { M.Sound(TEXT("ui_click"), 3); Does(); }, true);
 	return bHere;
 }
 
@@ -539,7 +539,7 @@ bool FTideMaker::Tick(SMenuScreens& M, const FPainter& P, FName Id, FVector2f At
 	P.Fill(Box, { 32, 32 }, bOn ? Mustard : Hex(0x5B7288), 8);
 	if (bOn) P.Line({ Box + FVector2f(7, 17), Box + FVector2f(14, 24), Box + FVector2f(26, 8) }, Ink, 5);
 	Fitted(P, Text, At + FVector2f(56, 9), Size.X - 70, EFont::ExtraBold, 24, bOn ? Mustard : Cream, EAlign::Left);
-	M.Add(Id, At, Size, [this, &M, Act = MoveTemp(Act)] { M.Sound(TEXT("ui_click"), 3); Act(); }, true);
+	M.Add(Id, At, Size, [this, &M, Does = MoveTemp(Act)] { M.Sound(TEXT("ui_click"), 3); Does(); }, true);
 	return bHere;
 }
 
@@ -559,7 +559,7 @@ void FTideMaker::RowOf(SMenuScreens& M, const FPainter& P, FName Id, FVector2f A
 	}
 	Fitted(P, Value, { X + Arrows * .5f + Off, At.Y + 8 }, Arrows - 92, EFont::Black, 24, bUsual ? Cream : Mustard);
 	Rows.Add(Id, Turned);
-	M.Add(Id, At, { Wide, High }, [&M, Turned = MoveTemp(Turned), X, Arrows] { Turned(M.MouseAt.X > X && M.MouseAt.X < X + Arrows * .5f ? -1 : 1); }, true);
+	M.Add(Id, At, { Wide, High }, [&M, Turns = MoveTemp(Turned), X, Arrows] { Turns(M.MouseAt.X > X && M.MouseAt.X < X + Arrows * .5f ? -1 : 1); }, true);
 }
 
 void FTideMaker::DialRow(SMenuScreens& M, const FPainter& P, Tide::Dial Which, FVector2f At, float Wide)
@@ -899,11 +899,11 @@ void FTideMaker::TabLooks(SMenuScreens& M, FPainter& P, FVector2f At)
 {
 	// Ten at a time, and the page with the chosen one comes by itself.
 	constexpr int Each = 10;
-	constexpr int Pages = (Tide::DressKinds + Each - 1) / Each;
+	const int Pages = (Tide::DressKinds + Each - 1) / Each;
 	if (LooksFor != D.Look) { LooksFor = D.Look; LooksPage = D.Look / Each; }
 	LooksPage = FMath::Clamp(LooksPage, 0, Pages - 1);
 	TideMakerHead(P, TEXT("It looks like"), At);
-	for (const int Way : { -1, 1 }) Chip(M, P, Way < 0 ? "LooksBack" : "LooksOn", { At.X + (Way < 0 ? 312.f : 360.f), At.Y - 8 }, { 44, 42 }, Way < 0 ? TEXT("<") : TEXT(">"), false, [this, Way] { LooksPage = (LooksPage + Way + Pages) % Pages; }, 24);
+	for (const int Way : { -1, 1 }) Chip(M, P, Way < 0 ? "LooksBack" : "LooksOn", { At.X + (Way < 0 ? 312.f : 360.f), At.Y - 8 }, { 44, 42 }, Way < 0 ? TEXT("<") : TEXT(">"), false, [this, Way, Pages] { LooksPage = (LooksPage + Way + Pages) % Pages; }, 24);
 	for (int K = 0; K < Each; ++K)
 	{
 		const int I = LooksPage * Each + K;

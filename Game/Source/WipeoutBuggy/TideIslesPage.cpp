@@ -94,11 +94,13 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 	const bool bOpen = Unlocked(Shown);
 	const FVector2f Box(W-590,118), In = Box+FVector2f(34,22);
 	const FString Line = UTF8_TO_TCHAR(Isle.Line);
-	const float Says = LineCount(Line,492,Font(EFont::Bold,28))*33.f;
+	const FString Law = UTF8_TO_TCHAR(Tide::CustomOf(Shown).Line); // some islands have a rule of their own
+	const float Joke = LineCount(Line,492,Font(EFont::Bold,28))*33.f, Says = Joke+(Law.IsEmpty() ? 0.f : LineCount(Law,492,Font(EFont::ExtraBold,28))*33.f+8);
 	const bool bRule = bOpen && !bNew;
 	R.Plate(EPlate::Rivets,Box,{560,96+Says+(bOpen ? 232.f : 78.f)+(bRule ? 78.f : 0.f)});
 	MenuKit::Fitted(R,UTF8_TO_TCHAR(Isle.Name),In,492,EFont::Sign,54,Mustard);
 	R.Wrapped(Line,In+FVector2f(0,74),492,EFont::Bold,28,Cream,1.18f);
+	if (!Law.IsEmpty()) R.Wrapped(Law,In+FVector2f(0,82+Joke),492,EFont::ExtraBold,28,Foam,1.18f);
 	float Y = In.Y+80+Says;
 	if (!bOpen)
 	{

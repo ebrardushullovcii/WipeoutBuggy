@@ -71,7 +71,8 @@ namespace
 	/** Each island sounds like the map it looks like. Turned ones start with the second songs, so no two sound the same. */
 	struct FTune { FName Place; bool bTurned; };
 	const FTune Tunes_[Tide::Maps] = { { "Coast", false }, { "Ship", false }, { "Corn", false }, { "Redwater", false }, { "Airport", false }, { "Coast", true }, { "Dam", true },
-		{ "Ski", false }, { "Ship", true }, { "Dam", false }, { "Moon", false }, { "Redwater", true }, { "Airport", true }, { "Corn", true } };
+		{ "Ski", false }, { "Ship", true }, { "Dam", false }, { "Moon", false }, { "Redwater", true }, { "Airport", true },
+		{ "Ship", false }, { "Coast", false }, { "Airport", false }, { "Dam", true }, { "Corn", false }, { "Dam", false }, { "Ski", true }, { "Redwater", false }, { "Ship", true }, { "Corn", false }, { "Corn", true } };
 	USoundWave* Tone(FName Name) { return LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *Name.ToString(), *Name.ToString()), nullptr, LOAD_NoWarn | LOAD_Quiet); }
 	void Silence() { for (auto& C : Band_) if (C) { C->Stop(); C.Reset(); } if (Sea_) { Sea_->Stop(); Sea_.Reset(); } }
 }
@@ -625,6 +626,50 @@ bool AMenuTest::FillTideMoments()
 		};
 		return true;
 	}
+	if (FParse::Param(FCommandLine::Get(), TEXT("TideRules")))
+	{
+		// The islands with a rule of their own: as they lie there, with a tower in hand, and in a fight. -TideFrom and -TideTo take only some.
+		int32 From = 0, To = Tide::Maps - 1;
+		FParse::Value(FCommandLine::Get(), TEXT("TideFrom="), From);
+		FParse::Value(FCommandLine::Get(), TEXT("TideTo="), To);
+		FTideBoard::bAll = true;
+		// Nobody is here to pick talents and prizes.
+		Always = [this, Board] { if (auto* D = Board(); D && !D->bSetup) { for (int K = 0; K < 3; ++K) D->Game.PickTalent(K, 0); if (D->Game.Choosing()) D->TakePrize(*Menu, 0); } };
+		for (int32 I = From; I <= To; ++I) if (Tide::CustomOf(I).What != Tide::Quirk::None)
+		{
+			const Tide::Custom& C = Tide::CustomOf(I);
+			// Towers where the rule says something
+			const auto Special = [Board, &C]
+			{
+				FTideBoard* D = Board(); if (!D) return;
+				D->Game.Coins = 100000;
+				if (C.What == Tide::Quirk::Turntable) for (const Tide::Point& P : { Tide::Point{ 90, 0 }, Tide::Point{ -70, 60 }, Tide::Point{ -20, -85 } }) D->Game.Build(Tide::Cannon, C.Where[0].At + P);
+				if (C.What == Tide::Quirk::Floes) for (size_t K = 0; K < C.Where.size(); K += 2) D->Game.Build(Tide::Zap, C.Where[K].At);
+				if (C.What == Tide::Quirk::Cord) for (const Tide::Point& P : { Tide::Point{ 700, 380 }, Tide::Point{ 690, 260 }, Tide::Point{ 700, 660 }, Tide::Point{ 1010, 500 }, Tide::Point{ 1020, 680 } }) D->Game.Build(Tide::Cannon, P);
+			};
+			const auto Hold_ = [Board, &C]
+			{
+				FTideBoard* D = Board(); if (!D) return;
+				D->Game.Coins = 5000; D->Selected = -1; D->Pick(Tide::Cannon);
+				float Best = 1e9f; const Tide::Point Mid = C.What == Tide::Quirk::Turntable ? C.Where[0].At + Tide::Point{ 60, 80 } : C.What == Tide::Quirk::Lookout ? Tide::Point{ 1000, 560 } : Tide::Point{ 740, 480 };
+				for (float X = 120; X < 1380; X += 10) for (float Y = 180; Y < 910; Y += 10) if (const Tide::Point P{ X, Y }; Tide::Distance(P, Mid) < Best && D->Game.Ground(P) == Tide::Site::Clear) { Best = Tide::Distance(P, Mid); D->Cursor = P; }
+			};
+			const auto Tidies = [Board, &C] { if (FTideBoard* D = Board(); D && C.What == Tide::Quirk::Junk) for (int K = 0; K < 12; ++K) if (D->Game.Go(C.Where[1].At + Tide::Point{ 84 * FMath::Cos(K * .5236f), 84 * FMath::Sin(K * .5236f) })) break; };
+			Stops.Append({
+				{ TEXT("pick"), 1.f, [Board, I] { if (auto* D = Board()) { D->bSetup = true; D->Island = I; D->Settings.Invincible = true; } }, Yes, false },
+				{ TEXT("start"), 1.f, [Board, I] { if (auto* D = Board()) D->Begin(I, D->Level); }, Yes, false },
+				{ TEXT("special"), .5f, Special, Yes, false },
+				{ TEXT("crew"), 1.5f, Crew(9, I % Tide::Heroes, 12 + I, 2.f), Yes, false },
+				{ TEXT("ready"), 600.f, [Calm] { *Calm = 0; }, Ready, false, true },
+				{ FString::Printf(TEXT("rule_%d_lies"), I), 2.f, [] {}, Yes },
+				{ FString::Printf(TEXT("rule_%d_builds"), I), 2.f, Hold_, Yes },
+				{ TEXT("send"), 1.f, [this, Board, Tidies] { if (auto* D = Board()) D->Tool = -1; Press(EKeys::SpaceBar); Tidies(); }, Yes, false },
+				{ TEXT("on"), .5f, On(12), Yes, false },
+				{ FString::Printf(TEXT("rule_%d_fights"), I), 2.f, [] {}, Yes }
+			});
+		}
+		return true;
+	}
 	if (FParse::Param(FCommandLine::Get(), TEXT("TideEvents")))
 	{
 		// What every island does by itself: the warning before the wave, then three moments of it. -TideFrom=3 -TideTo=6 takes only some.
@@ -635,7 +680,7 @@ bool AMenuTest::FillTideMoments()
 		for (int32 I = From; I <= To; ++I)
 		{
 			Stops.Append({
-				{ TEXT("pick"), 1.f, [Board, I] { if (auto* D = Board()) { D->bSetup = true; D->Island = I; D->Settings.Invincible = true; D->Settings.Events = 2; } }, Yes, false },
+				{ TEXT("pick"), 1.f, [this, Board, I] { Menu->Spots.Focus("StartTide"); if (auto* D = Board()) { D->bSetup = true; D->Island = I; D->Settings.Invincible = true; D->Settings.Events = 2; } }, Yes, false },
 				{ TEXT("start"), 1.f, Go("StartTide"), Yes, false },
 				{ TEXT("crew"), 1.5f, Crew(6, I % Tide::Heroes, 12 + I, 2.f), Yes, false },
 				{ TEXT("ready"), 600.f, [Calm] { *Calm = 0; }, Ready, false, true },
@@ -686,7 +731,7 @@ void AMenuTest::FillTideFilm()
 			const TSharedRef<TArray<float>> Took = MakeShared<TArray<float>>();
 			FTideBoard::bAll = true;
 			for (const int32 I : { 0, 5, 7 }) Stops.Append({
-				{ TEXT("pick"), 1.f, [Board, I] { if (auto* D = Board()) { D->bSetup = true; D->Island = I; D->Settings.Invincible = true; } }, Yes, false },
+				{ TEXT("pick"), 1.f, [this, Board, I] { Menu->Spots.Focus("StartTide"); if (auto* D = Board()) { D->bSetup = true; D->Island = I; D->Settings.Invincible = true; } }, Yes, false },
 				{ TEXT("start"), 1.f, Go("StartTide"), Yes, false },
 				{ TEXT("crew"), 1.5f, Crew(20, I % Tide::Heroes, 38, 12.f), Yes, false },
 				{ TEXT("send"), 1.f, [this, Calm] { *Calm = 0; Press(EKeys::SpaceBar); }, Yes, false },
@@ -740,7 +785,7 @@ void AMenuTest::FillTideFilm()
 			struct FPart { const TCHAR* Word; int Most, Wave; float Tough, Time; FVector2f Near; };
 			static const FPart Parts[] = { { TEXT("early"), 4, 3, 1.5f, 9, { 480, 400 } }, { TEXT("late"), 20, 33, 9.f, 16, { 800, 480 } }, { TEXT("boss"), 20, 39, 9.f, 12, { 400, 680 } } };
 			for (int32 I = From; I <= To; ++I) for (const FPart& P : Parts) Stops.Append({
-				{ TEXT("pick"), 1.f, [Board, I] { if (auto* D = Board()) { D->bSetup = true; D->Island = I; D->Settings.Invincible = true; D->Settings.Events = 0; } }, Yes, false },
+				{ TEXT("pick"), 1.f, [this, Board, I] { Menu->Spots.Focus("StartTide"); if (auto* D = Board()) { D->bSetup = true; D->Island = I; D->Settings.Invincible = true; D->Settings.Events = 0; } }, Yes, false },
 				{ TEXT("start"), 1.f, Go("StartTide"), Yes, false },
 				{ TEXT("crew"), 1.f, Crew(P.Most, I % Tide::Heroes, P.Wave, P.Tough), Yes, false },
 				{ TEXT("talent"), 1.2f, [this, Board] { if (auto* D = Board()) if (D->Asks() != FTideBoard::EAsk::Nothing) Press(EKeys::One); }, Yes, false },
@@ -783,7 +828,7 @@ void AMenuTest::FillTideFilm()
 			};
 			const auto Drives = [Board] { return Board() && Board()->bWheel; };
 			Stops = {
-				{ TEXT("pick"), .5f, [Board, Isle] { if (auto* D = Board()) { D->Island = Isle; } }, Yes, false },
+				{ TEXT("pick"), .5f, [this, Board, Isle] { Menu->Spots.Focus("StartTide"); if (auto* D = Board()) { D->Island = Isle; } }, Yes, false },
 				{ TEXT("start"), 1.f, Go("StartTide"), Yes, false },
 				{ TEXT("free"), .5f, [] {}, [Board] { return Board() && Board()->Game.Hired() >= 0 && Board()->Bare(); } },
 				{ TEXT("crew"), 1.f, Crew(8, 0, Wave, 1.f), Yes, false },
@@ -814,7 +859,7 @@ void AMenuTest::FillTideFilm()
 			FParse::Value(FCommandLine::Get(), TEXT("TideTo="), To);
 			FTideBoard::bAll = true;
 			for (int32 I = From; I <= To; ++I) Stops.Append({
-				{ TEXT("pick"), 1.f, [Board, I] { if (auto* D = Board()) { D->bSetup = true; D->Island = I; } }, Yes, false },
+				{ TEXT("pick"), 1.f, [this, Board, I] { Menu->Spots.Focus("StartTide"); if (auto* D = Board()) { D->bSetup = true; D->Island = I; } }, Yes, false },
 				{ TEXT("start"), 1.f, Go("StartTide"), Yes, false },
 				{ TEXT("crew"), 1.5f, Crew(9, I % Tide::Heroes, 12 + I, 2.f), Yes, false },
 				{ TEXT("send"), 1.f, [this, Calm] { *Calm = 0; Press(EKeys::SpaceBar); }, Yes, false },
@@ -831,7 +876,7 @@ void AMenuTest::FillTideFilm()
 		int32 Which = 0;
 		FParse::Value(FCommandLine::Get(), TEXT("TideIsland="), Which);
 		Stops = {
-			{ TEXT("islands"), 3.f, [Board, Which] { FTideBoard::bAll = true; if (auto* D = Board()) { D->Island = Which; } }, Yes },
+			{ TEXT("islands"), 3.f, [this, Board, Which] { Menu->Spots.Focus("StartTide"); FTideBoard::bAll = true; if (auto* D = Board()) { D->Island = Which; } }, Yes },
 			{ TEXT("start"), 1.5f, Go("StartTide"), Yes },
 			{ TEXT("money"), .1f, [Board] { if (auto* D = Board()) D->Game.Coins += 1500; }, Yes, false },
 			{ TEXT("crew"), 1.5f, Crew(12, 0, 14, 2.f), Yes, false },
