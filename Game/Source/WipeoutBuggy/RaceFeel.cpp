@@ -8,6 +8,7 @@
 #include "GameSettings.h"
 #include "PhoneDetail.h"
 #include "PhoneHeat.h"
+#include "RaceClouds.h"
 #include "RaceController.h"
 #include "RaceGameMode.h"
 #include "RaceMarks.h"
@@ -181,6 +182,7 @@ namespace RaceFeelPage
 		P.Number(TEXT("The view opens at full speed by"), TEXT("°"), "RaceFeelWide", 1, 0, 40, 0, [] { return FRaceFeel::WideFast; }, [](double V) { FRaceFeel::WideFast = float(V); }).Starts(FRaceFeel::WideFast).EveryCar();
 		P.Number(TEXT("And with boost by"), TEXT("°"), "RaceFeelWideBoost", 1, 0, 60, 0, [] { return FRaceFeel::WideBoost; }, [](double V) { FRaceFeel::WideBoost = float(V); }).Starts(FRaceFeel::WideBoost).EveryCar();
 		Share(P, TEXT("The picture bends towards its edges"), "RaceFeelBend", 10, 150, FRaceFeel::Bend);
+		P.Number(TEXT("Clouds over a track that has none of its own"), TEXT(""), "RaceClouds", 10, 0, 120, 0, [] { return FRaceClouds::Most; }, [Me](double V) { FRaceClouds::Most = FMath::RoundToInt(V); if (Me->World() && Me->World()->GetAuthGameMode<ARaceGameMode>()) FRaceClouds::Show(Me->World()); }).EveryCar();
 		P.Number(TEXT("The camera leans into bends by"), TEXT("°"), "RaceFeelLean", 1, 0, 12, 0, [] { return FRaceFeel::Lean; }, [](double V) { FRaceFeel::Lean = float(V); }).Starts(FRaceFeel::Lean).EveryCar();
 		Share(P, TEXT("Streaks at the edges of the picture"), "RaceFeelLines", 10, 200, FRaceFeel::Lines);
 		Share(P, TEXT("Specks that fly past beside the road"), "RaceFeelSpecks", 10, 300, FRaceFeel::Specks);

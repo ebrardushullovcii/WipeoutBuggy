@@ -13,6 +13,7 @@
  *   pic_effects   Few, Normal, Many             foam, dust and sparks
  *   pic_crowd     Fewer, Normal, More           surfers at the same time
  *   pic_blur      Off, A little, Full           the streaks at the edges while boosting. A phone has no real blur
+ *   pic_road      Off, A little, Full           the road close to the car streaks past in a race. Off in every preset until its watts are measured
  *   pic_boost     Off, On                       models and textures keep their details while boosting
  */
 struct FPhonePicture
@@ -25,8 +26,6 @@ struct FPhonePicture
 	static TMap<FName, int32> Preset(int32 Which);
 
 	/** What the steps mean for PhoneHeat.h: the size of the picture in percent, the reach of real shadows in metres, and the most specks and surfers. */
-	/** Up to which slant the ground stays sharp. */
-	static int32 Flat();
 	static float Dots();
 	static float Shadows();
 	static int32 Specks();

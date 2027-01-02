@@ -4,15 +4,19 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Misc/App.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "PhoneHeat.h"
 #include "RaceTrack.h"
 
 namespace RaceCloudFacts
 {
 	/** In cm: how far beyond the track they still are, how near they come to it, and how far apart they stay. */
-	constexpr double Beyond = 150000., Near = 50000., Apart = 45000.;
+	constexpr double Beyond = 260000., Near = 60000., Apart = 42000.;
+	/** They never stand higher over the road ahead than this, as height by distance. Above it are the signs of the race. */
+	constexpr double Highest = 0.2;
 	static TWeakObjectPtr<AActor> Holder;
-	static TWeakObjectPtr<UWorld> In;
-	static int32 Shown = 0;
 
 	static bool HasOwn(UWorld& World)
 	{
@@ -27,14 +31,19 @@ namespace RaceCloudFacts
 	}
 }
 
-void FRaceClouds::Show(UWorld* World, bool bRace)
+void FRaceClouds::Show(UWorld* World)
 {
 	using namespace RaceCloudFacts;
-	const int32 Want = bRace && World ? Most : 0;
-	if (In.Get() == World && Shown == Want) return;
+	static const bool bAsked = []
+	{
+		if (FPhoneHeat::On()) Most = 0;
+		FParse::Value(FCommandLine::Get(), TEXT("RaceClouds="), Most);
+		return true;
+	}();
+	(void)bAsked;
 	if (AActor* Old = Holder.Get()) Old->Destroy();
-	Holder = nullptr; In = World; Shown = Want;
-	if (!Want) return;
+	Holder = nullptr;
+	if (Most <= 0 || !World || !FApp::CanEverRender()) return;
 	const TActorIterator<ARaceTrack> Track(World);
 	if (!Track || Track->Points.Num() < 2 || HasOwn(*World)) return;
 
@@ -68,18 +77,28 @@ void FRaceClouds::Show(UWorld* World, bool bRace)
 	const double Ground = All.GetCenter().Z;
 	All = All.ExpandBy(Beyond);
 	FRandomStream Dice(41); // the same sky in every race
-	TArray<FVector2D> Taken;
-	for (int32 Try = 0; Try < Want * 20 && Taken.Num() < Want; ++Try)
+	struct FCloud { FVector2D At; double Wide; };
+	TArray<FCloud> Taken;
+	for (int32 Try = 0; Try < Most * 40 && Taken.Num() < Most; ++Try)
 	{
 		const FVector2D At(Dice.FRandRange(All.Min.X, All.Max.X), Dice.FRandRange(All.Min.Y, All.Max.Y));
-		if (Taken.ContainsByPredicate([&](const FVector2D& T) { return FVector2D::DistSquared(T, At) < Apart * Apart; })) continue;
-		bool bNear = false;
-		for (int32 i = 0; i < Track->Points.Num() && !bNear; i += 5) bNear = FVector2D::DistSquared(FVector2D(Track->Points[i]), At) < Near * Near;
-		if (bNear) continue;
-		const int32 Kind = Taken.Num() % 3;
-		const float Size = Dice.FRandRange(34000.f, 62000.f) / FMath::Max(float(Models[Kind]->GetBounds().SphereRadius) * 2.f, 1.f);
-		Groups[Kind]->AddInstance(FTransform(FRotator(0., Dice.FRandRange(0.f, 360.f), 0.), FVector(At, Ground + Dice.FRandRange(26000.f, 52000.f)), FVector(Size)), true);
-		Taken.Add(At);
+		// Many small ones and a few big ones, wide or round, low or high
+		const double Big = FMath::Square(Dice.FRand()), Wide = FMath::Lerp(22000., 85000., Big), Flat = Dice.FRandRange(.65f, 1.1f);
+		const double Over = Ground + Dice.FRandRange(14000.f, 42000.f) + Wide * .1;
+		const int32 Kind = Dice.RandRange(0, 2);
+		const float Turn = Dice.FRandRange(0.f, 360.f);
+		if (Taken.ContainsByPredicate([&](const FCloud& T) { return FVector2D::Distance(T.At, At) < Apart + (T.Wide + Wide) * .5; })) continue;
+		const FBoxSphereBounds Box = Models[Kind]->GetBounds();
+		const double Size = Wide / FMath::Max(Box.BoxExtent.GetMax() * 2., 1.), Top = Over + Box.BoxExtent.Z * Size * Flat;
+		bool bBad = false;
+		for (int32 i = 0; i < Track->Points.Num() && !bBad; i += 10)
+		{
+			const double Far = FVector2D::Distance(FVector2D(Track->Points[i]), At);
+			bBad = Far < Near + Wide * .5 || Top - Track->Points[i].Z > Far * Highest;
+		}
+		if (bBad) continue;
+		Groups[Kind]->AddInstance(FTransform(FRotator(0., Turn, 0.), FVector(At, Over), FVector(Size, Size, Size * Flat)), true);
+		Taken.Add({ At, Wide });
 	}
 	UE_LOG(LogTemp, Display, TEXT("RaceClouds: %d clouds"), Taken.Num());
 }

@@ -17,7 +17,8 @@ namespace PhonePictureLocal
 	{
 		static TArray<FRow> All = {
 			{ "pic_sharp", 4, 0, 1, 2, 1 }, { "pic_far", 4, 0, 3, 3, 3 }, { "pic_plants", 3, 0, 2, 2, 2 }, { "pic_shadows", 3, 1, 2, 2, 2 },
-			{ "pic_effects", 3, 0, 2, 2, 2 }, { "pic_crowd", 3, 0, 1, 1, 1 }, { "pic_blur", 3, 1, 1, 1, 1 }, { "pic_boost", 2, 1, 1, 1, 1 } };
+			{ "pic_effects", 3, 0, 2, 2, 2 }, { "pic_crowd", 3, 0, 1, 1, 1 }, { "pic_blur", 3, 1, 1, 1, 1 }, { "pic_boost", 2, 1, 1, 1, 1 },
+			{ "pic_road", 3, 0, 0, 0, 0 } }; // 1 for Balanced and Best, once the Mac has measured it
 		return All;
 	}
 	/** The command line decides, and nobody else. */
@@ -34,7 +35,8 @@ namespace PhonePictureLocal
 		S = FMath::Min(S, Most(Key));
 		if (Key == "pic_sharp")
 		{
-			FPhoneDetail::Flat();
+			static constexpr float Ground[] = { 1, 2, 4, 8 };
+			Want(TEXT("r.MaxAnisotropy"), Ground[S]);
 		}
 		else if (Key == "pic_far")
 		{
@@ -62,6 +64,7 @@ namespace PhonePictureLocal
 			Want(TEXT("r.EmitterSpawnRateScale"), Share[S]);
 		}
 		else if (Key == "pic_blur") FPhoneDetail::Lines = .5f * S;
+		else if (Key == "pic_road") FPhoneDetail::RaceRoad = .5f * S;
 		else if (Key == "pic_boost") FPhoneDetail::bKeep = S > 0;
 		// Size, shadows, specks and surfers are asked for by PhoneHeat.cpp, which may go below them
 	}
@@ -88,7 +91,6 @@ TMap<FName, int32> FPhonePicture::Preset(int32 Which)
 	return Out;
 }
 
-int32 FPhonePicture::Flat() { static constexpr int32 Ground[] = { 1, 2, 4, 8 }; return Ground[PhonePictureLocal::At("pic_sharp")]; }
 float FPhonePicture::Dots() { static constexpr float Size[] = { 65.f, 75.f, 87.5f, 100.f }; return Size[PhonePictureLocal::At("pic_sharp")]; }
 float FPhonePicture::Shadows() { static constexpr float Reach[] = { 0.f, 45.f, 110.f }; return Reach[PhonePictureLocal::At("pic_shadows")]; }
 int32 FPhonePicture::Specks() { static constexpr int32 Most[] = { 150, 280, 420 }; return Most[PhonePictureLocal::At("pic_effects")]; }

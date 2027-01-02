@@ -1,0 +1,86 @@
+// The road streaks past in a race: a few samples along the way the camera moves, only on what lies lower than the car's wheels.
+// So the car, rivals, signs and palms stay out of it, and the depth of every sample keeps their colors off the road. Flames have no depth, so they come with the picture.
+#include "/Engine/Public/Platform.ush"
+
+#define MOST_FLAMES 8
+
+Texture2D ColorTexture;
+Texture2D DepthTexture;
+SamplerState PointSampler;
+SamplerState LinearSampler;
+
+float4 ColorRect;      // xy: where the picture begins in dots, zw: its size
+float4 DepthRect;
+float4 InvExtent;      // xy: 1 / extent of the color, zw: of the depth
+float4 RoadStep;       // xy: the camera's step to the right and down in cm, in shares of the picture at 1 cm. z: forward in cm. w: longest streak, as a share of the picture
+float4 RoadHeight;     // how high above the wheels a place lies: cm away * (x + across * y + down * z) + w
+float4 RoadFar;        // x: what the depth is divided into to get cm, y: how far it reaches in cm, z: width of the picture / height, w: how many flames
+float4 Flames[MOST_FLAMES];     // from xy to zw, as shares of the picture
+float4 FlameThick[MOST_FLAMES]; // x: how thick at the pipe, y: at the tip, as shares of the height
+
+float InFlame(float2 At)
+{
+	float In = 0.0;
+	LOOP
+	for (int i = 0; i < int(RoadFar.w); ++i)
+	{
+		float2 Long = (Flames[i].zw - Flames[i].xy) * float2(RoadFar.z, 1.0), To = (At - Flames[i].xy) * float2(RoadFar.z, 1.0);
+		float Along = saturate(dot(To, Long) / max(dot(Long, Long), 1e-8));
+		float Thick = lerp(FlameThick[i].x, FlameThick[i].y, Along);
+		In = max(In, saturate(3.0 - 2.0 * length(To - Long * Along) / max(Thick, 1e-5)));
+	}
+	return In;
+}
+
+/** How far away it is, and how much it belongs to the road: 1 on it and below, 0 from about 10 cm above. */
+float Away(float2 At, out float Road)
+{
+	float2 Px = clamp(DepthRect.xy + At * DepthRect.zw, DepthRect.xy + 0.5, DepthRect.xy + DepthRect.zw - 0.5);
+	float Cm = RoadFar.x / max(DepthTexture.SampleLevel(PointSampler, Px * InvExtent.zw, 0).r, 1e-6);
+	float High = Cm * (RoadHeight.x + At.x * RoadHeight.y + At.y * RoadHeight.z) + RoadHeight.w;
+	// Tight at the car, so its tyres stay sharp, and wider further away, where the road may rise
+	Road = saturate((10.0 + 0.04 * max(Cm - 1300.0, 0.0) - High) * 0.1) * saturate((RoadFar.y - Cm) / (RoadFar.y * 0.45));
+	return Cm;
+}
+
+half4 ColorNear(float2 At)
+{
+	float2 Px = clamp(ColorRect.xy + At * ColorRect.zw, ColorRect.xy + 0.5, ColorRect.xy + ColorRect.zw - 0.5);
+	return half4(ColorTexture.SampleLevel(LinearSampler, Px * InvExtent.xy, 0));
+}
+
+void RoadPS(float4 SvPosition : SV_POSITION, out float4 Out : SV_Target0)
+{
+	// The target is as big as the picture and begins at 0
+	float2 At = SvPosition.xy / ColorRect.zw;
+	half4 Own = half4(ColorTexture.Load(int3(int2(ColorRect.xy) + int2(SvPosition.xy), 0)));
+	Out = Own;
+	float Road;
+	float Cm = Away(At, Road);
+	BRANCH
+	if (Road <= 0.0) return;
+	float2 Before = 0.5 + ((At - 0.5) * Cm + RoadStep.xy) / max(Cm + RoadStep.z, 1.0);
+	float2 Way = At - Before;
+	Way *= min(1.0, RoadStep.w / max(length(Way), 1e-6));
+	float Share = Road * saturate(length(Way * ColorRect.zw) * 0.4 - 0.4);
+	BRANCH
+	if (Share <= 0.01) return;
+	Share *= 1.0 - InFlame(At);
+	BRANCH
+	if (Share <= 0.01) return;
+	// Half a step of a fixed pattern, so that lines on the road become streaks and not copies of themselves
+	float Shift = frac(52.9829189 * frac(dot(SvPosition.xy, float2(0.06711056, 0.00583715)))) - 0.5;
+	half4 Sum = half4(0, 0, 0, 0);
+	float Count = 0.0;
+	UNROLL
+	for (int i = 0; i < 8; ++i)
+	{
+		float2 There = At + Way * ((i + 0.5 + Shift * 0.8) / 8.0 - 0.5);
+		float On;
+		Away(There, On);
+		On *= 1.0 - InFlame(There);
+		Sum += ColorNear(There) * half(On);
+		Count += On;
+	}
+	Out = lerp(Own, Sum / max(half(Count), half(0.001)), half(Share * saturate(Count)));
+}

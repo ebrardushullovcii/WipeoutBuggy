@@ -28,61 +28,6 @@ float4 PaniniParams;   // xy: tan(HalfFov), z: Panini D (> 0.01 enables), w: Scr
 float PaniniS;         // Panini vertical compression S
 float SharpStrength;   // 0..1 sharpening strength
 
-#if DIM_ROAD
-// The road streaks past in a race: a few samples along the way the camera moves, only on what lies lower than the car's wheels.
-// So the car, rivals, signs and palms stay out of it, and the depth of every sample keeps their colors off the road.
-Texture2D DepthTexture;
-SamplerState LinearSampler;
-float4 InvDepthExtent; // xy: 1 / extent of the depth, z: what the depth is divided into to get cm, w: how far it reaches in cm
-float4 RoadStep;       // xy: the camera's step to the right and down in cm, in shares of the picture at 1 cm. z: forward in cm. w: longest streak, as a share of the picture
-float4 RoadHeight;     // how high above the wheels a place lies: cm away * (x + across * y + down * z) + w
-
-/** How far away it is, and how much it belongs to the road: 1 on it and below, 0 from about 10 cm above. */
-float Away(float2 At, out float Road)
-{
-	float2 Px = clamp(InputRect.xy + At * InputRect.zw, InputRect.xy + 0.5, InputRect.xy + InputRect.zw - 0.5);
-	float Cm = InvDepthExtent.z / max(DepthTexture.SampleLevel(PointSampler, Px * InvDepthExtent.xy, 0).r, 1e-6);
-	float High = Cm * (RoadHeight.x + At.x * RoadHeight.y + At.y * RoadHeight.z) + RoadHeight.w;
-	// Tight at the car, so its tyres stay sharp, and wider further away, where the road may rise
-	Road = saturate((10.0 + 0.04 * max(Cm - 1300.0, 0.0) - High) * 0.1) * saturate((InvDepthExtent.w - Cm) / (InvDepthExtent.w * 0.4));
-	return Cm;
-}
-
-half3 ColorNear(float2 At)
-{
-	float2 Uv = (InputRect.xy + At * InputRect.zw) * InvInputExtent.xy;
-	return half3(InputTexture.SampleLevel(LinearSampler, clamp(Uv, ClampPointUV.xy, ClampPointUV.zw), 0).rgb);
-}
-
-/** The streaked color, and in a how much of it counts. */
-half4 Streak(float2 At, float2 Dot)
-{
-	float Road;
-	float Cm = Away(At, Road);
-	BRANCH
-	if (Road <= 0.0) return half4(0, 0, 0, 0);
-	float2 Before = 0.5 + ((At - 0.5) * Cm + RoadStep.xy) / max(Cm + RoadStep.z, 1.0);
-	float2 Way = At - Before;
-	float Long = length(Way);
-	Way *= min(1.0, RoadStep.w / max(Long, 1e-6));
-	half Share = half(Road * saturate(length(Way * InputRect.zw) * 0.4 - 0.4));
-	BRANCH
-	if (Share <= half(0.01)) return half4(0, 0, 0, 0);
-	// Half a step of a fixed pattern, so that lines on the road become streaks and not copies of themselves
-	float Shift = frac(52.9829189 * frac(dot(Dot, float2(0.06711056, 0.00583715)))) - 0.5;
-	half4 Sum = half4(0, 0, 0, 0);
-	UNROLL
-	for (int i = 0; i < 8; ++i)
-	{
-		float2 There = At + Way * ((i + 0.5 + Shift * 0.8) / 8.0 - 0.5);
-		float On;
-		Away(There, On);
-		Sum += half4(ColorNear(There) * half(On), half(On));
-	}
-	return half4(Sum.rgb / max(Sum.a, half(0.001)), Share * saturate(Sum.a));
-}
-#endif
-
 half LumaRGB(half3 C)
 {
 	// Green-weighted fast luma (0.5 G + 0.25 R + 0.25 B), accurate across red/blue car paint and sky.
@@ -384,15 +329,6 @@ void MainPS(float4 SvPosition : SV_POSITION, out float4 OutColor : SV_Target0)
 		}
 	}
 
-#if DIM_ROAD
-	half4 Road = Streak(Norm, SvPosition.xy);
-	BRANCH
-	if (Road.a > half(0.98)) { OutColor = float4(Road.rgb, 1.0); return; }
-#endif
-#if DIM_METHOD == 0
-	// Only the road's streaks are wanted: everything else is enlarged the simple way.
-	OutColor = float4(lerp(ColorNear(Norm), Road.rgb, Road.a), 1.0);
-#else
 	float2 InputPx = InputRect.xy + Norm * InputRect.zw;
 
 	float2 BaseMin = InputRect.xy;
@@ -433,9 +369,5 @@ void MainPS(float4 SvPosition : SV_POSITION, out float4 OutColor : SV_Target0)
 #endif
 	}
 
-#if DIM_ROAD
-	Result = lerp(Result, Road.rgb, Road.a);
-#endif
 	OutColor = float4(Result, 1.0);
-#endif
 }

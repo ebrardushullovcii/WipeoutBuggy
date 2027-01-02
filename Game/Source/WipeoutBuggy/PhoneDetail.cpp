@@ -5,13 +5,48 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "PhonePicture.h"
-#include "RaceClouds.h"
 #include "RaceController.h"
 #include "SharedSettings.h"
 #include "SharpUpscalePage.h"
 #if !defined(WB_HARNESS)
+#include "../../Plugins/WildPicture/Source/WildPicture/Public/WildRoad.h"
+#include "CarModels.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Features/IModularFeatures.h"
+#include "GameFramework/PlayerController.h"
 #include "SceneView.h"
 #include "SceneViewExtension.h"
+#endif
+
+namespace PhoneDetailLocal
+{
+	/** -RaceRoad=0.5, for tests. Below 0 the player's setting counts. */
+	static float GivenRoad = -1.f;
+}
+
+#if !defined(WB_HARNESS)
+namespace PhoneDetailLocal
+{
+	/** The jets of boosting cars, so their outlines stay sharp while the road under them streaks. The player's come first. */
+	struct FJets : IWildRoad
+	{
+		virtual void Flames(const UWorld& World, const FVector& Eye, TArray<FWildFlame>& Out) override
+		{
+			const APlayerController* Who = World.GetFirstPlayerController();
+			const ABuggyPawn* Mine = Who ? Cast<ABuggyPawn>(Who->GetPawn()) : nullptr;
+			if (Mine) Add(*Mine, Out);
+			for (TActorIterator<ABuggyPawn> It(&World); It; ++It)
+				if (*It != Mine && FVector::DistSquared(It->GetActorLocation(), Eye) < FMath::Square(3500.)) Add(**It, Out);
+		}
+		static void Add(const ABuggyPawn& Car, TArray<FWildFlame>& Out)
+		{
+			for (int32 i = 0; i < FCarModel::MaxJets; ++i)
+				if (const ABuggyPawn::FJetSeen& J = Car.LastJet(i); J.bBurns) Out.Add({ J.At, J.At + J.Way * J.Long, 32.f });
+		}
+	};
+	static FJets Jets;
+}
 #endif
 
 #if !defined(WB_HARNESS)
@@ -38,23 +73,16 @@ void FPhoneDetail::Start()
 {
 	FParse::Value(FCommandLine::Get(), TEXT("RaceDots="), RaceDots);
 	FParse::Value(FCommandLine::Get(), TEXT("RaceFar="), RaceFar);
-	FParse::Value(FCommandLine::Get(), TEXT("RaceFlat="), RaceFlat);
 	FParse::Value(FCommandLine::Get(), TEXT("RaceTiny="), RaceTiny);
 	FParse::Value(FCommandLine::Get(), TEXT("RaceSharp="), RaceSharp);
-	FParse::Value(FCommandLine::Get(), TEXT("RaceClouds="), FRaceClouds::Most);
-	FParse::Value(FCommandLine::Get(), TEXT("RaceRoad="), RaceRoad);
+	FParse::Value(FCommandLine::Get(), TEXT("RaceRoad="), PhoneDetailLocal::GivenRoad);
 	if (int32 Fresh = 1; FParse::Value(FCommandLine::Get(), TEXT("RaceFresh="), Fresh)) bRaceFresh = Fresh != 0;
 	int32 Given = 1;
 	if (FParse::Value(FCommandLine::Get(), TEXT("PhoneKeep="), Given)) { if (!Given) { FPhonePicture::Set("pic_boost", 0); FPhonePicture::Set("pic_blur", 2); } }
 #if !defined(WB_HARNESS)
+	IModularFeatures::Get().RegisterModularFeature(IWildRoad::FeatureName(), &PhoneDetailLocal::Jets);
 	PhoneDetailLocal::Keeper = FSceneViewExtensions::NewExtension<PhoneDetailLocal::FKeepDetail>();
 #endif
-}
-
-void FPhoneDetail::Flat()
-{
-	const int32 Own = FPhonePicture::Flat();
-	FSharedSettings::Want(FSharedSettings::EOwner::Phone, TEXT("r.MaxAnisotropy"), FString::FromInt(bRaces ? FMath::Max(Own, RaceFlat) : Own));
 }
 
 void FPhoneDetail::Update(const ABuggyPawn* Car)
@@ -62,8 +90,6 @@ void FPhoneDetail::Update(const ABuggyPawn* Car)
 	using FShared = FSharedSettings;
 	static bool bAsks = false;
 	bRaces = Car && Cast<ARaceController>(Car->GetController());
-	static int32 WasFlat = -1;
-	if (const int32 Now = bRaces ? RaceFlat : 0; Now != WasFlat) { WasFlat = Now; Flat(); }
 	static int32 WasSharp = 0, OwnSharp = 0;
 	if (const int32 Now = bRaces ? RaceSharp : 0; Now != WasSharp)
 	{
@@ -72,12 +98,11 @@ void FPhoneDetail::Update(const ABuggyPawn* Car)
 		WasSharp = Now;
 	}
 	static float WasRoad = 0.f;
-	if (const float Now = bRaces && !FGameSettings::Live.bCalm ? RaceRoad : 0.f; Now != WasRoad)
+	if (const float Now = bRaces && !FGameSettings::Live.bCalm ? (PhoneDetailLocal::GivenRoad >= 0.f ? PhoneDetailLocal::GivenRoad : RaceRoad) : 0.f; Now != WasRoad)
 	{
 		WasRoad = Now;
-		if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Sharp.Road"))) Var->Set(Now, ECVF_SetByCode);
+		if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Wild.Road"))) Var->Set(Now, ECVF_SetByCode);
 	}
-	FRaceClouds::Show(Car ? Car->GetWorld() : nullptr, bRaces);
 	static float WasTiny = 0.f;
 	if (const float Now = bRaces ? RaceTiny : 0.f; Now != WasTiny)
 	{

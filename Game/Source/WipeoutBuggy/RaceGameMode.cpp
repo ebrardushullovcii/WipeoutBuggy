@@ -6,6 +6,7 @@
 #include "Misc/Parse.h"
 #include "RaceController.h"
 #include "RaceData.h"
+#include "RaceClouds.h"
 #include "RaceDirector.h"
 #include "RaceFlight.h"
 #include "RaceSpectators.h"
@@ -44,6 +45,7 @@ void ARaceGameMode::StartPlay()
 	}
 	Director->FinishSpawning(FTransform::Identity);
 	ARaceSpectators::Begin(Director);
+	FRaceClouds::Show(GetWorld());
 	if (bSpeedTest)
 	{
 		if (!SpeedPlan.IsEmpty()) ASpeedTest::Start(GetWorld(), SpeedPlan);

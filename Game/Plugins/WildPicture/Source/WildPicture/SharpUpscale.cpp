@@ -4,20 +4,13 @@
 #include "SharpUpscale.h"
 #include "DataDrivenShaderPlatformInfo.h"
 #include "Engine/Engine.h"
-#include "Components/BoxComponent.h"
 #include "Engine/GameViewportClient.h"
-#include "Engine/World.h"
-#include "GameFramework/Pawn.h"
-#include "GameFramework/PlayerController.h"
 #include "GlobalShader.h"
 #include "HAL/IConsoleManager.h"
 #include "PixelShaderUtils.h"
-#include "PostProcess/MobilePostProcessInputs.h"
 #include "PostProcess/PostProcessUpscale.h"
 #include "RenderGraphUtils.h"
-#include "RenderUtils.h"
 #include "RHIShaderPlatform.h"
-#include "SceneRenderTargetParameters.h"
 #include "SceneView.h"
 #include "SceneViewExtension.h"
 #include "ScreenPass.h"
@@ -41,30 +34,14 @@ namespace WildSharp
 		TEXT("Sharpening strength for r.Sharp.Method (0.0 to 1.0, default 0.45)."),
 		ECVF_RenderThreadSafe);
 
-	static float Road = 0.f, RoadLongest = 0.05f, RoadReach = 60.f;
-	static FAutoConsoleVariableRef CVarRoad(TEXT("r.Sharp.Road"), Road, TEXT("The road streaks past: how much of a 60th of a second the shutter stays open. 0 = off, about 1 in a race."));
-	static FAutoConsoleVariableRef CVarRoadLongest(TEXT("r.Sharp.RoadLongest"), RoadLongest, TEXT("The longest streak, as a share of the picture's width."));
-	static FAutoConsoleVariableRef CVarRoadReach(TEXT("r.Sharp.RoadReach"), RoadReach, TEXT("How many metres away the road still streaks."));
-
-	/** What the shader needs to know about the road in this picture. */
-	struct FRoad
-	{
-		bool bIs = false;
-		FVector4f Step = FVector4f(0, 0, 0, 0), Height = FVector4f(0, 0, 0, 0);
-		float Near = 10.f, Reach = 6000.f;
-	};
-	/** This picture's depth. Only the render thread touches it, and only between the scene and the enlarging of the same picture. */
-	static FRDGTextureRef DepthNow = nullptr;
-
 	class FSharpUpscalePS : public FGlobalShader
 	{
 	public:
 		DECLARE_GLOBAL_SHADER(FSharpUpscalePS);
 		SHADER_USE_PARAMETER_STRUCT(FSharpUpscalePS, FGlobalShader);
 
-		class FMethodDim : SHADER_PERMUTATION_RANGE_INT("DIM_METHOD", 0, 3);
-		class FRoadDim : SHADER_PERMUTATION_BOOL("DIM_ROAD");
-		using FPermutationDomain = TShaderPermutationDomain<FMethodDim, FRoadDim>;
+		class FMethodDim : SHADER_PERMUTATION_RANGE_INT("DIM_METHOD", 1, 2);
+		using FPermutationDomain = TShaderPermutationDomain<FMethodDim>;
 
 		BEGIN_SHADER_PARAMETER_STRUCT(FParameters, )
 			SHADER_PARAMETER_RDG_TEXTURE(Texture2D, InputTexture)
@@ -77,18 +54,11 @@ namespace WildSharp
 			SHADER_PARAMETER(FVector4f, PaniniParams)
 			SHADER_PARAMETER(float, PaniniS)
 			SHADER_PARAMETER(float, SharpStrength)
-			SHADER_PARAMETER_RDG_TEXTURE(Texture2D, DepthTexture)
-			SHADER_PARAMETER_SAMPLER(SamplerState, LinearSampler)
-			SHADER_PARAMETER(FVector4f, InvDepthExtent)
-			SHADER_PARAMETER(FVector4f, RoadStep)
-			SHADER_PARAMETER(FVector4f, RoadHeight)
 			RENDER_TARGET_BINDING_SLOTS()
 		END_SHADER_PARAMETER_STRUCT()
 
 		static bool ShouldCompilePermutation(const FGlobalShaderPermutationParameters& Parameters)
 		{
-			const FPermutationDomain Perm(Parameters.PermutationId);
-			if (Perm.Get<FMethodDim>() == 0 && !Perm.Get<FRoadDim>()) return false;
 			return IsMobilePlatform(Parameters.Platform) || IsFeatureLevelSupported(Parameters.Platform, ERHIFeatureLevel::SM5);
 		}
 	};
@@ -159,24 +129,23 @@ namespace WildSharp
 	class FSharpUpscaler final : public ISpatialUpscaler
 	{
 	public:
-		FSharpUpscaler(int32 InMethod, float InStrength, const FIntRect& InOutputRect, const FVector4f& InPaniniParams, float InPaniniS, const FRoad& InRoad)
-			: ActiveMethod(FMath::Clamp(InMethod, 0, 2))
+		FSharpUpscaler(int32 InMethod, float InStrength, const FIntRect& InOutputRect, const FVector4f& InPaniniParams, float InPaniniS)
+			: ActiveMethod(FMath::Clamp(InMethod, 1, 2))
 			, ActiveStrength(FMath::Clamp(InStrength, 0.f, 1.f))
 			, FallbackOutputRect(InOutputRect)
 			, ActivePaniniParams(InPaniniParams)
 			, ActivePaniniS(InPaniniS)
-			, ActiveRoad(InRoad)
 		{
 		}
 
 		virtual const TCHAR* GetDebugName() const override
 		{
-			return ActiveMethod == 0 ? TEXT("WildSharp_Road") : ActiveMethod == 1 ? TEXT("WildSharp_SGSR1") : TEXT("WildSharp_FSR1");
+			return ActiveMethod == 1 ? TEXT("WildSharp_SGSR1") : TEXT("WildSharp_FSR1");
 		}
 
 		virtual ISpatialUpscaler* Fork_GameThread(const FSceneViewFamily&) const override
 		{
-			return new FSharpUpscaler(ActiveMethod, ActiveStrength, FallbackOutputRect, ActivePaniniParams, ActivePaniniS, ActiveRoad);
+			return new FSharpUpscaler(ActiveMethod, ActiveStrength, FallbackOutputRect, ActivePaniniParams, ActivePaniniS);
 		}
 
 		virtual FScreenPassTexture AddPasses(
@@ -219,12 +188,6 @@ namespace WildSharp
 				return ISpatialUpscaler::AddDefaultUpscalePass(GraphBuilder, View, PassInputs, EUpscaleMethod::Bilinear);
 			}
 
-			FRDGTextureRef Depth = DepthNow;
-			DepthNow = nullptr;
-			// After a smoothing over several pictures the color is bigger than the depth, and then the two don't fit.
-			const bool bRoad = ActiveRoad.bIs && Depth && Depth->Desc.Extent.X >= InRect.Max.X && Depth->Desc.Extent.Y >= InRect.Max.Y;
-			if (!bRoad && ActiveMethod == 0) return ISpatialUpscaler::AddDefaultUpscalePass(GraphBuilder, View, PassInputs, EUpscaleMethod::Bilinear);
-
 			const FVector2f InvExt(1.f / float(InExtent.X), 1.f / float(InExtent.Y));
 			const float GatherMinX = float(InRect.Min.X) + 1.f;
 			const float GatherMinY = float(InRect.Min.Y) + 1.f;
@@ -247,27 +210,18 @@ namespace WildSharp
 			Params->PaniniParams = ActivePaniniParams;
 			Params->PaniniS = ActivePaniniS;
 			Params->SharpStrength = ActiveStrength;
-			if (bRoad)
-			{
-				Params->DepthTexture = Depth;
-				Params->LinearSampler = TStaticSamplerState<SF_Bilinear, AM_Clamp, AM_Clamp, AM_Clamp>::GetRHI();
-				Params->InvDepthExtent = FVector4f(1.f / float(Depth->Desc.Extent.X), 1.f / float(Depth->Desc.Extent.Y), ActiveRoad.Near, ActiveRoad.Reach);
-				Params->RoadStep = ActiveRoad.Step;
-				Params->RoadHeight = ActiveRoad.Height;
-			}
 			Params->RenderTargets[0] = Output.GetRenderTargetBinding();
 
 			FSharpUpscalePS::FPermutationDomain Perm;
 			Perm.Set<FSharpUpscalePS::FMethodDim>(ActiveMethod);
-			Perm.Set<FSharpUpscalePS::FRoadDim>(bRoad);
 			const FGlobalShaderMap* ShaderMap = GetGlobalShaderMap(GMaxRHIFeatureLevel);
 			TShaderMapRef<FSharpUpscalePS> PixelShader(ShaderMap, Perm);
 
 			FPixelShaderUtils::AddFullscreenPass(
 				GraphBuilder,
 				ShaderMap,
-				RDG_EVENT_NAME("SharpUpscale(%s%s) %dx%d -> %dx%d",
-					bRoad ? TEXT("Road ") : TEXT(""), ActiveMethod == 0 ? TEXT("plain") : ActiveMethod == 1 ? TEXT("SGSR1") : TEXT("FSR1"),
+				RDG_EVENT_NAME("SharpUpscale(%s) %dx%d -> %dx%d",
+					ActiveMethod == 1 ? TEXT("SGSR1") : TEXT("FSR1"),
 					InRect.Width(), InRect.Height(),
 					OutRect.Width(), OutRect.Height()),
 				PixelShader,
@@ -283,7 +237,6 @@ namespace WildSharp
 		FIntRect FallbackOutputRect;
 		FVector4f ActivePaniniParams = FVector4f(1.f, 1.f, 0.f, 1.f);
 		float ActivePaniniS = 0.f;
-		FRoad ActiveRoad;
 	};
 
 	class FSharpViewExtension final : public FSceneViewExtensionBase
@@ -297,9 +250,7 @@ namespace WildSharp
 		virtual void BeginRenderViewFamily(FSceneViewFamily& Family) override
 		{
 			const int32 Want = FMath::Clamp(Method, 0, 2);
-			FRoad Ground;
-			if (Road > 0.f && !Family.Views.IsEmpty() && Family.Views[0] && Family.bIsMainViewFamily && !Family.Views[0]->bIsSceneCapture) LookAtRoad(*Family.Views[0], Ground);
-			if (Want == 0 && !Ground.bIs) return;
+			if (Want == 0) return;
 			if (!Family.bIsMainViewFamily || Family.GetPrimarySpatialUpscalerInterface() != nullptr) return;
 			if (Family.Views.IsEmpty() || !Family.Views[0] || Family.Views[0]->bIsSceneCapture) return;
 			// Skip if WildPicture's experimental Squeeze swapped the viewport target to a non-viewport small RT.
@@ -308,54 +259,7 @@ namespace WildSharp
 			FVector4f PaniniParams;
 			float PaniniS = 0.f;
 			BuildPaniniParams(*Family.Views[0], PaniniParams, PaniniS);
-			Family.SetPrimarySpatialUpscalerInterface(new FSharpUpscaler(Want, Strength, Family.Views[0]->UnscaledViewRect, PaniniParams, PaniniS, Ground));
-		}
-
-		virtual void PrePostProcessPassMobile_RenderThread(FRDGBuilder&, const FSceneView& View, const FMobilePostProcessingInputs& Inputs) override
-		{
-			DepthNow = nullptr;
-			if (Road <= 0.f || !View.Family || !View.Family->bIsMainViewFamily || View.bIsSceneCapture) return;
-			// As in WildPicture.cpp: the iPhone writes its depth as a second color, and what only lives inside the chip can't be read later.
-			FRDGTextureRef Depth = MobileRequiresSceneDepthAux(View.GetShaderPlatform()) ? (*Inputs.SceneTextures)->SceneDepthAuxTexture : (*Inputs.SceneTextures)->SceneDepthTexture;
-			if (Depth && !EnumHasAnyFlags(Depth->Desc.Flags, TexCreate_Memoryless)) DepthNow = Depth;
-		}
-		virtual void PostRenderViewFamily_RenderThread(FRDGBuilder&, FSceneViewFamily&) override { DepthNow = nullptr; }
-
-	private:
-		FVector EyeWas = FVector::ZeroVector;
-		double EyeAt = -1.;
-
-		/** Where the camera goes and where the ground under the car is, in the words of the shader. */
-		void LookAtRoad(const FSceneView& View, FRoad& Out)
-		{
-			const UWorld* World = GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
-			const APlayerController* Who = World ? World->GetFirstPlayerController() : nullptr;
-			const APawn* Car = Who ? Who->GetPawn() : nullptr;
-			if (!Car || !View.ViewMatrices.IsPerspectiveProjection()) { EyeAt = -1.; return; }
-			const FVector Eye = View.ViewMatrices.GetViewOrigin();
-			const double Time = World->GetTimeSeconds(), Dt = Time - EyeAt;
-			const FVector Went = Eye - EyeWas;
-			const bool bKnown = EyeAt >= 0. && Dt > 1e-4 && Dt < 0.2;
-			EyeWas = Eye; EyeAt = Time;
-			if (!bKnown || Went.Size() / Dt > 15000.) return; // the first picture, a pause, or a cut
-			const FMatrix Turn = View.ViewMatrices.GetTranslatedViewMatrix();
-			const FVector Step = Turn.TransformVector(Went * (Road / 60. / Dt)); // right, up, forward
-			const FVector2D Half = View.ViewMatrices.ComputeHalfFieldOfViewPerAxis();
-			const double TanX = FMath::Tan(Half.X), TanY = FMath::Tan(Half.Y);
-			if (TanX < 1e-3 || TanY < 1e-3) return;
-			const UBoxComponent* Hull = Car->FindComponentByClass<UBoxComponent>();
-			const FVector From = Hull ? Hull->GetComponentLocation() : Car->GetActorLocation();
-			// In the air everything below the car streaks. Its wheels hang down there, and they stay sharp.
-			FVector Floor = From - FVector(0, 0, Hull ? Hull->GetScaledBoxExtent().Z + 70. : 120.), Up = FVector::UpVector;
-			FCollisionQueryParams Query(SCENE_QUERY_STAT(WildRoad), false, Car);
-			if (FHitResult Hit; World->LineTraceSingleByChannel(Hit, From, From - FVector(0, 0, 250.), ECC_Vehicle, Query) && Hit.ImpactNormal.Z > 0.5) { Floor = Hit.ImpactPoint; Up = Hit.ImpactNormal; }
-			const FVector N = Turn.TransformVector(Up);
-			Out.Step = FVector4f(float(Step.X / (2. * TanX)), float(-Step.Y / (2. * TanY)), float(Step.Z), RoadLongest);
-			// A place at (across, down) and so many cm away lies at ((2 across - 1) TanX, (1 - 2 down) TanY, 1) times that, seen from the camera.
-			Out.Height = FVector4f(float(N.Z - N.X * TanX + N.Y * TanY), float(2. * N.X * TanX), float(-2. * N.Y * TanY), float(FVector::DotProduct(Eye - Floor, Up)));
-			Out.Near = View.NearClippingDistance > 0.f ? View.NearClippingDistance : GNearClippingPlane;
-			Out.Reach = FMath::Max(RoadReach, 1.f) * 100.f;
-			Out.bIs = true;
+			Family.SetPrimarySpatialUpscalerInterface(new FSharpUpscaler(Want, Strength, Family.Views[0]->UnscaledViewRect, PaniniParams, PaniniS));
 		}
 	};
 

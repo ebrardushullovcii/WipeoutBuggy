@@ -25,19 +25,12 @@ struct FPhoneDetail
 	static inline bool bRaceFresh = true;
 	/** In a race: this much more of the picture's size, in percent, and models keep their details this many times as far. */
 	static inline float RaceDots = 0.f, RaceFar = 1.f;
-	/**
-	 * In a race: up to which slant the ground stays sharp, 8 is 8:1. 0 leaves it to the player's sharpness, which has 4 on Best picture.
-	 * The camera is less than half as high as in a round: the road 20 m ahead lies at 9:1 and at 50 m at 18:1, in place of 4:1 and 8:1.
-	 */
-	static inline int32 RaceFlat = 0;
 	/** In a race: how small on the picture a thing may be and still throw a shadow, in percent. 0 leaves it at the phone's 3. */
 	static inline float RaceTiny = 0.f;
 	/** In a race: the cleverer enlarging, 1 SGSR or 2 FSR, see SharpUpscalePage.h. 0 leaves it as it is set there. */
 	static inline int32 RaceSharp = 0;
-	/** In a race: how much the road streaks past, 1 is as long as the PC's motion blur about. Only what lies lower than the wheels, see SharpUpscale.cpp. Never in calm mode. */
+	/** In a race: how much the road close to the car streaks past, see WildRoad.cpp. The player's own choice (pic_road). Never in calm mode. */
 	static inline float RaceRoad = 0.f;
-	/** Asks for the sharpness of slanted ground that counts right now. */
-	static void Flat();
 	/** Called four times a second. */
 	static void Update(const ABuggyPawn* Car);
 	static void Start();

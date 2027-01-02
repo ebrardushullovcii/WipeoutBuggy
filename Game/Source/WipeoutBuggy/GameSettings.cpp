@@ -131,7 +131,8 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			{ "pic_effects", TEXT("Effects"), TEXT("Foam, splashes and dust."), 0, 2, 1, 1, TEXT(""), Much },
 			{ "pic_crowd", TEXT("Surfers"), TEXT("How many can be there at once. The others wait on the ship."), 0, 2, 1, 1, TEXT(""), { { 0, TEXT("Fewer") }, { 1, TEXT("Normal") }, { 2, TEXT("More") } } },
 			{ "pic_blur", TEXT("Speed lines"), TEXT("The streaks at the edges while you boost."), 0, 2, 1, 2, TEXT(""), { { 0, TEXT("Off") }, { 1, TEXT("A little") }, { 2, TEXT("Full") } } },
-			{ "pic_boost", TEXT("Keep details while boosting"), TEXT("Off: a bit simpler during a boost, so it stays smooth."), 0, 1, 1, 0, TEXT(""), OnOff } };
+			{ "pic_boost", TEXT("Keep details while boosting"), TEXT("Off: a bit simpler during a boost, so it stays smooth."), 0, 1, 1, 0, TEXT(""), OnOff },
+			{ "pic_road", TEXT("Road streaks"), TEXT("The road close to your car rushes past in races."), 0, 2, 1, 0, TEXT(""), { { 0, TEXT("Off") }, { 1, TEXT("A little") }, { 2, TEXT("Full") } } } };
 		for (int32 i = 0; i < UE_ARRAY_COUNT(Single); ++i) P.Rows.Insert(Single[i], 2 + i);
 #if PHONE_PICTURE
 		for (const TPair<FName, int32>& One : FPhonePicture::Preset(1)) for (FSettingRow& R : P.Rows) if (R.Key == One.Key) R.Default = One.Value;
