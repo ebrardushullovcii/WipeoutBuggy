@@ -11,6 +11,7 @@
 #include "RoundController.h"
 #include "TideBoard.h"
 #include "TideCareer.h"
+#include "TideMaker.h"
 #include "TideWorld.h"
 #include "GameSettings.h"
 #include "Kismet/GameplayStatics.h"
@@ -105,7 +106,7 @@ void FTideBoard::Band()
 	UWorld* World = GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
 	if (!World || !GEngine->UseSound()) return;
 	// The sea never stops. Down in the car it is all around.
-	const FTune& Tune = Tunes_[FMath::Clamp(Island, 0, Tide::Maps - 1)];
+	const FTune& Tune = Tunes_[Island == Tide::Homemade ? Tide::DressOf(Tide::Installed().Look) : FMath::Clamp(Island, 0, Tide::Maps - 1)];
 	if (const FName Around = FMapMusic::Surroundings(Tune.Place); Around != Around_ || !Sea_)
 	{
 		if (Sea_) { Sea_->Stop(); Sea_.Reset(); }
@@ -860,9 +861,9 @@ void AMenuTest::FillTideFilm()
 				{ TEXT("talent"), 1.2f, [this, Board] { if (auto* D = Board()) if (D->Asks() != FTideBoard::EAsk::Nothing) Press(EKeys::One); }, Yes, false },
 				{ TEXT("talent"), 1.2f, [this, Board] { if (auto* D = Board()) if (D->Asks() != FTideBoard::EAsk::Nothing) Press(EKeys::One); }, Yes, false },
 				{ TEXT("talent"), 1.2f, [this, Board] { if (auto* D = Board()) if (D->Asks() != FTideBoard::EAsk::Nothing) Press(EKeys::One); }, Yes, false },
-				{ TEXT("send"), .5f, [this] { Press(EKeys::SpaceBar); }, Yes, false },
+				{ TEXT("send"), .5f, [this] { GEngine->Exec(nullptr, TEXT("r.ScreenPercentage 20")); Press(EKeys::SpaceBar); }, Yes, false }, // small while nobody looks
 				{ TEXT("on"), .2f, On(P.Time), Yes, false },
-				{ TEXT("ready"), 600.f, [Calm, Board] { *Calm = 0; if (auto* D = Board()) D->bPaused = true; }, Ready, false, true },
+				{ TEXT("ready"), 600.f, [Calm, Board] { GEngine->Exec(nullptr, TEXT("r.ScreenPercentage 100")); *Calm = 0; if (auto* D = Board()) D->bPaused = true; }, Ready, false, true },
 				{ FString::Printf(TEXT("%02d_%s"), I, P.Word), 1.f, [Board] { if (auto* D = Board()) D->bPaused = false; }, Yes },
 				{ FString::Printf(TEXT("%02d_%s_near"), I, P.Word), 1.f, [this, P] { Menu->MouseMoved(Aimed(P.Near.X, P.Near.Y) * Player->ViewScale() * Menu->Fit); for (int32 K = 0; K < 5; ++K) Press(EKeys::MouseScrollUp); }, Yes },
 				{ TEXT("back"), .5f, [this] { for (int32 K = 0; K < 8; ++K) Press(EKeys::MouseScrollDown); }, Yes, false }

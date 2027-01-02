@@ -27,6 +27,7 @@
 #include "UObject/ConstructorHelpers.h"
 #if __has_include("TideLand.h")
 #include "TideLand.h"
+#include "TideMakerShow.h"
 #define TIDE_LAND 1
 #else
 #define TIDE_LAND 0
@@ -289,9 +290,13 @@ void ATideWorld::Tick(float Dt)
 	FTideBoard* B = FTideBoard::Live;
 	if (!B) return;
 	const int32 Which = B->bSetup ? B->Island : B->Game.Map;
-	if (Which != Shown)
+	// Whoever leafs through islands or draws one line after the other doesn't wait for each of them.
+	const bool bNewGround = Which == Tide::Homemade && ShownGround != Tide::Grounds;
+	if (bNewGround && Awaited != Tide::Grounds) { Awaited = Tide::Grounds; Settles = 0; }
+	const bool bLater = bNewGround && B->bSetup && (Settles += Dt) < .15f;
+	if ((Which != Shown || bNewGround) && !bLater)
 	{
-		Shown = Which; Stood.Reset();
+		Shown = Which; ShownGround = Tide::Grounds; Stood.Reset();
 #if TIDE_LAND
 		if (ATideLand* L = Cast<ATideLand>(Land)) L->Show(Which);
 #endif
@@ -312,12 +317,21 @@ void ATideWorld::Tick(float Dt)
 	{
 		if (B->bSetup)
 		{
-			if (C->Stage()) C->Clear();
+			// On the workbench somebody walks along the new road, and the tank waits at its end.
+			const Tide::Match* Walk = B->View == FTideBoard::EView::Maker && B->Maker && !bLater ? B->Maker->Walkers() : nullptr;
+			if (!Walk) { if (C->Stage()) C->Clear(); ShownWalk = -1; }
+			else
+			{
+				if (ShownWalk != ShownGround || !C->Stage()) { ShownWalk = ShownGround; ShownTime = Walk->Time; C->Clear(); C->Setup(Walk, Tide::Cm, [this](Tide::Point P) { return Tide::Place(P, Height(P)); }); }
+				C->Show(Walk->Time - ShownTime);
+				ShownTime = Walk->Time;
+				C->Ghost(-1, {}, false);
+			}
 			ShownGame = FTideBoard::Games;
 		}
 		else
 		{
-			if (ShownGame != FTideBoard::Games || !C->Stage()) { ShownGame = FTideBoard::Games; ShownTime = B->Game.Time; C->Clear(); C->Setup(&B->Game, Tide::Cm, [this](Tide::Point P) { return Tide::Place(P, Height(P)); }); }
+			if (ShownGame != FTideBoard::Games || ShownWalk >= 0 || !C->Stage()) { ShownWalk = -1; ShownGame = FTideBoard::Games; ShownTime = B->Game.Time; C->Clear(); C->Setup(&B->Game, Tide::Cm, [this](Tide::Point P) { return Tide::Place(P, Height(P)); }); }
 			// After the last hit the game stands still, but whoever flies through the air has to land.
 			C->Show(B->Game.Finished() && B->Ended < 0 ? FMath::Min(Dt, .1f) : B->Game.Time - ShownTime);
 			ShownTime = B->Game.Time;
@@ -357,13 +371,18 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 	if (!C) return;
 	const FVector4f Want(Wide, Pitch, Fov, Near);
 	const bool bFirst = Framed.X <= 0;
-	if (Want != Framed || Tall != FramedTall || bPicking != bPicked || FramedFor != Shown)
+	// Whoever makes an island has its pages on the right.
+	const FTideBoard* Live_ = FTideBoard::Live;
+	const TOptional<FBox2f> Room = Live_ && bPicking && Live_->View == FTideBoard::EView::Maker && Live_->Maker ? Live_->Maker->Room() : TOptional<FBox2f>();
+	const float Side = Room.IsSet() ? Room->Max.X : 0.f;
+	if (Want != Framed || Tall != FramedTall || Side != FramedSide || bPicking != bPicked || FramedFor != Shown)
 	{
-		Framed = Want; FramedTall = Tall; bPicked = bPicking; FramedFor = Shown;
+		Framed = Want; FramedTall = Tall; FramedSide = Side; bPicked = bPicking; FramedFor = Shown;
 		// The room between the bar at the top and the towers at the bottom, or the islands' names, as parts of half a screen.
 		// On a screen narrower than 16:9 the panels keep to the upper 1080, and more sea shows below them.
 		// While choosing, the island stands between the signs on the left and the ones on the right, so that none of its road is behind them.
-		const float X0 = bPicking ? 410 : (Wide - 1920) * .5f + 20, X1 = bPicking ? FMath::Max(Wide - 620, X0 + 500) : X0 + 1880, Y0 = 108, Y1 = bPicking ? 740 : 950;
+		const float Edge = (Wide - 1920) * .5f, X0 = Room.IsSet() ? Edge + Room->Min.X : bPicking ? 410 : Edge + 20, X1 = Room.IsSet() ? Edge + Side : bPicking ? FMath::Max(Wide - 620, X0 + 500) : X0 + 1880;
+		const float Y0 = Room.IsSet() ? Room->Min.Y : 108, Y1 = Room.IsSet() ? Room->Max.Y : bPicking ? 740 : 950;
 		const FVector2D Low(X0 / Wide * 2 - 1, 1 - Y1 / Tall * 2), High(X1 / Wide * 2 - 1, 1 - Y0 / Tall * 2);
 		const double V = FMath::Tan(FMath::DegreesToRadians(Fov * .5)) * Tall / 1080, H = V * Wide / Tall;
 		const FRotator Turn(-Pitch, 0, 0);
@@ -477,6 +496,10 @@ void ATideWorld::Follow(bool bWheel, float Dt)
 		const float Open = GetWorld()->SweepSingleByChannel(Hit, Lens, At, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(90.f), Skips) ? FMath::Max(Hit.Time, .22f) : 1.f;
 		Boom = Was <= 0.f ? Open : FMath::FInterpTo(Boom, Open, Dt, Open < Boom ? 22.f : 2.5f);
 		At = FMath::Lerp(Lens, At, double(Boom));
+		// Rocks at the edge of the island would fill the lower half of the picture: it rises until it looks over them.
+		const bool bOver = GetWorld()->SweepSingleByChannel(Hit, Behind + FVector(0, 0, 260.), At - FVector(0, 0, 330.), FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(70.f), Skips);
+		Rise = Was <= 0.f ? 0.f : FMath::FInterpTo(Rise, bOver ? 1.f : 0.f, Dt, bOver ? 5.f : 1.2f);
+		At.Z += 620. * Rise;
 	}
 	const float Share = FMath::InterpEaseInOut(0.f, 1.f, Down, 2.f);
 	const FQuat From = FRotator(-Pitch, 0, 0).Quaternion();

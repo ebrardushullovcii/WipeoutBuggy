@@ -35,7 +35,7 @@ int FTideBoard::ShellsLeft() const { return ShellsEarned() - Tide::Spent(Shop); 
 
 unsigned long long FTideBoard::Improved() const
 {
-	// The game of the day is the same for everybody.
+	// The game of the day is the same for everybody, and so is an island somebody drew.
 	return Shared() || Benchful == 2 ? 0ull : Benchful == 1 ? Tide::Everything : Shop;
 }
 
