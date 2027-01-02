@@ -129,8 +129,12 @@ private:
 		FVector Push = FVector::ZeroVector;
 		/** A boss: the health of the last picture, how much has gone lately, and how much it staggers right now. */
 		float Was = 0.f, Taken = 0.f, Stagger = 0.f, StaggerRest = 0.f;
+		/** A boss with less than half of its health left. */
+		bool bFurious = false;
 	};
 	FSurfer* SurferOf(FRiderShown& R) const;
+	/** How high its head is above the ground. Bosses are everything from a van to a king on a wave, so it's where they would wear a party hat. */
+	float Crest(const FSurfer& S, bool bBoss) const;
 	void MakeRoads();
 	void SetTowers();
 	void AskNext(const Tide::Structure& S);
@@ -138,7 +142,7 @@ private:
 	static void Grow(ATowerActor& T, FName Name, int32 A, int32 B);
 	static void Enlarge(ATowerActor& T, float Recoil = 0.f, float Big = 1.f);
 	/** From the tower to whoever it hits, in the tower's color. */
-	struct FTracer { FVector From, To; int32 Type = 0; float Time = 0.f, Flight = .2f; bool bBig = false; };
+	struct FTracer { FVector From, To; int32 Type = 0; float Time = 0.f, Flight = .2f; /* how far up the better of its two sides is */ int32 Step = 0; };
 	TArray<FTracer> Tracers;
 	void Trace(const Tide::Effect& E);
 	void DrawTracers(float Dt);
@@ -155,6 +159,8 @@ private:
 	FTidePlays Plays;
 	/** Legendary towers, see TideLegendShow.cpp. */
 	void DrawLegend(const Tide::Structure& S, FTowerShown& Shown, const FVector& Foot, double Top);
+	/** What a merged tower's big trick looks like where it hits. See TideMergeShow.cpp. */
+	void MergeTrick(const Tide::Effect& E);
 	void LegendTrick(const Tide::Structure& S, FTowerShown& Shown);
 	bool LegendCue(const Tide::Effect& E, const Tide::Structure& S, FTowerShown& Shown);
 	void DrawParade();
