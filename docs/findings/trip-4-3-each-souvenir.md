@@ -22,7 +22,7 @@ In progress (measuring baseline and all 70 souvenirs in short pushed batches). R
 - **Buggy `Water At4` set synergy note:** `Buggy` starts with `PersonalWave` (`Water`), `SidewaysSplash` (`Water`), and car set `Water` (3/4). Giving any of the 7 `Water` souvenirs (`SnowGlobe`, `PicnicBox`, `BeachTowel`, `RustyAnchor`, `LawnSprinkler`, `WateringCan`, `PawnShark`) immediately activates `Water At4` ("A breaker rolls out ahead of the car every 9 seconds") from minute 1. Their win-rate lift includes that real in-game set trigger.
 - **Damage share attribution:**
   - Direct hits credited to `Dealt[SouvName]` (`TripStunts`, `TripCurios`, `TripCurios2`).
-  - `HotSauce`, `NitroSticker`, and `ThermosFlask` set `S->BurnBy = INDEX_NONE`, crediting burn ticks to `Dealt[NAME_None]`; `ThermosFlask` puddles (`FTripPush::FPool`) credit to `Dealt["Ranks"]`. For those three, baseline mean `noneDealt` / `ranksDealt` is subtracted to isolate their damage share.
+  - `HotSauce`, `NitroSticker`, and `ThermosFlask` apply `FSurfer::Burn` with `S->BurnBy = INDEX_NONE`, which `TripHunt.cpp:498` credits to `Dealt["Burning"]` (`burnDealt`); `ThermosFlask` puddles (`FTripPush::FPool`) credit to `Dealt["Ranks"]` (`ranksDealt`). For those three, baseline mean `burnDealt` / `ranksDealt` is subtracted to isolate their damage share.
 - **Healing attribution:** Tracked both directly per tick for all 11 healing souvenirs (`DuctTape`, `SecondSpare`, `PicnicBox`, `Pinata`, `BeachUmbrella`, `RubberChicken`, `Kazoo`, `DiscoKeychain`, `SqueakyHorn`, `WateringCan`, `FortuneCookie`) and via total trip HP healed vs baseline (`dHeal`).
 - **Trigger cadence:** `TripCurios::Went`, `TripCurios2::Went`, `TripStunts` timer resets (`HotSauce`, `SpeedTicket`, `WhoopeeCushion`, `SnowGlobe`, `VacuumCleaner`, `SecondSpare`), and actual damage hits for `CrystalBall` (since `CrystalBall` calls `Note` on both beam spawn and pickup).
 - **`player` bot trigger caveats (important when interpreting 0-trigger souvenirs):**
@@ -51,7 +51,7 @@ In progress (measuring baseline and all 70 souvenirs in short pushed batches). R
 
 ## Measured Results (Updated Per Batch)
 
-Baseline (`None x0`, n=40): **75.0% wins** (30/40), mean damage 6213090084, mean total healed 661 HP. Coverage: **20/140** souvenir configs with >=4 seeds, **0/140** with 40 seeds.
+Baseline (`None x0`, n=40): **75.0% wins** (30/40), mean damage 6213090084, mean total healed 661 HP. Coverage: **22/140** souvenir configs with >=4 seeds, **0/140** with 40 seeds.
 
 | Souvenir | R | Sets | n(1/3) | 1x Win% (Δ) | 1x Dmg% | 1x Trig/m | 1x Heal | 1x Self | 3x Win% (Δ) | 3x Dmg% | 3x Trig/m | 3x Heal | 3x Self |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -65,3 +65,4 @@ Baseline (`None x0`, n=40): **75.0% wins** (30/40), mean damage 6213090084, mean
 | `DiscountGas` | 1 | Fire | 4/4 | 75.0% (+0.0) | 0.61% | 33.93 | 0 | 155 | 75.0% (+0.0) | 1.38% | 34.27 | 0 | 155 |
 | `Megaphone` | 1 | Speed | 4/4 | 75.0% (+0.0) | 0.41% | 5.96 | 0 | 0 | 75.0% (+0.0) | 0.86% | 5.97 | 0 | 0 |
 | `BlackCat` | 2 | Animals,Weird | 4/4 | 100.0% (+25.0) | 0.74% | 1.26 | 0 | 83 | 75.0% (+0.0) | 3.83% | 1.30 | 0 | 65 |
+| `LawnSprinkler` | 1 | Water | 4/4 | 100.0% (+25.0) | 0.86% | 27.64 | 0 | 0 | 100.0% (+25.0) | 1.48% | 45.15 | 0 | 0 |

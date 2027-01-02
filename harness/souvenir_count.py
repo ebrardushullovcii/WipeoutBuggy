@@ -158,12 +158,12 @@ def summarize(args):
     base = by.get(("None", 0), [])
     base_by_seed = {int(r["seed"]): r for r in base}
     base_win = 100.0 * sum(1 for r in base if r["won"]) / max(len(base), 1)
-    base_none = sum(r["noneDealt"] for r in base) / max(len(base), 1)
+    base_burn = sum(r.get("burnDealt", 0.0) for r in base) / max(len(base), 1)
     base_ranks = sum(r["ranksDealt"] for r in base) / max(len(base), 1)
     base_heal = sum(r["healedTotal"] for r in base) / max(len(base), 1)
     base_dealt = sum(r["totalDealt"] for r in base) / max(len(base), 1)
 
-    print(f"Baseline (None x0, n={len(base)}): win={base_win:.1f}%, mean_dealt={base_dealt:.0f}, mean_heal={base_heal:.0f}, noneDealt={base_none:.0f}, ranksDealt={base_ranks:.0f}")
+    print(f"Baseline (None x0, n={len(base)}): win={base_win:.1f}%, mean_dealt={base_dealt:.0f}, mean_heal={base_heal:.0f}, burnDealt={base_burn:.0f}, ranksDealt={base_ranks:.0f}")
     print(f"{'Souvenir':22s} {'x':>2s} {'n':>3s} {'Win%':>6s} {'dWin':>6s} {'Dmg%':>6s} {'Trig/m':>7s} {'HealHP':>7s} {'dHeal':>7s} {'SelfH':>6s} {'Bad/m':>6s}")
     print("-" * 91)
     for (name, copies), grp in sorted(by.items(), key=lambda kv: (kv[0][0] != "None", kv[0][0], kv[0][1])):
@@ -178,9 +178,9 @@ def summarize(args):
             tot = max(r["totalDealt"], 1.0)
             direct = r["directDealt"]
             if name in ("HotSauce", "NitroSticker"):
-                direct += max(0.0, r["noneDealt"] - base_none)
+                direct += max(0.0, r.get("burnDealt", 0.0) - base_burn)
             elif name == "ThermosFlask":
-                direct += max(0.0, r["ranksDealt"] - base_ranks) + max(0.0, r["noneDealt"] - base_none)
+                direct += max(0.0, r["ranksDealt"] - base_ranks) + max(0.0, r.get("burnDealt", 0.0) - base_burn)
             dmg_shares.append(100.0 * direct / tot)
         dmg_pct = sum(dmg_shares) / n
         trig_m = sum(r["triggers"] / max(r["seconds"] / 60.0, 0.1) for r in grp) / n
@@ -201,7 +201,7 @@ def print_markdown(args):
         sys.exit("No baseline (None x0) rows yet.")
     base_by_seed = {int(r["seed"]): r for r in base}
     base_win = 100.0 * sum(1 for r in base if r["won"]) / len(base)
-    base_none = sum(r["noneDealt"] for r in base) / len(base)
+    base_burn = sum(r.get("burnDealt", 0.0) for r in base) / len(base)
     base_ranks = sum(r["ranksDealt"] for r in base) / len(base)
     base_heal = sum(r["healedTotal"] for r in base) / len(base)
     base_dealt = sum(r["totalDealt"] for r in base) / len(base)
@@ -233,9 +233,9 @@ def print_markdown(args):
             tot = max(r["totalDealt"], 1.0)
             direct = r["directDealt"]
             if name in ("HotSauce", "NitroSticker"):
-                direct += max(0.0, r["noneDealt"] - base_none)
+                direct += max(0.0, r.get("burnDealt", 0.0) - base_burn)
             elif name == "ThermosFlask":
-                direct += max(0.0, r["ranksDealt"] - base_ranks) + max(0.0, r["noneDealt"] - base_none)
+                direct += max(0.0, r["ranksDealt"] - base_ranks) + max(0.0, r.get("burnDealt", 0.0) - base_burn)
             dmg_shares.append(100.0 * direct / tot)
         dmg_pct = sum(dmg_shares) / n
         trig_m = sum(r["triggers"] / max(r["seconds"] / 60.0, 0.1) for r in grp) / n
@@ -289,7 +289,7 @@ def analyze(args):
     if not base:
         sys.exit("No baseline yet.")
     base_by_seed = {int(r["seed"]): r for r in base}
-    base_none = sum(r["noneDealt"] for r in base) / len(base)
+    base_burn = sum(r.get("burnDealt", 0.0) for r in base) / len(base)
     base_ranks = sum(r["ranksDealt"] for r in base) / len(base)
 
     recs = []
@@ -306,9 +306,9 @@ def analyze(args):
             tot = max(r["totalDealt"], 1.0)
             direct = r["directDealt"]
             if name in ("HotSauce", "NitroSticker"):
-                direct += max(0.0, r["noneDealt"] - base_none)
+                direct += max(0.0, r.get("burnDealt", 0.0) - base_burn)
             elif name == "ThermosFlask":
-                direct += max(0.0, r["ranksDealt"] - base_ranks) + max(0.0, r["noneDealt"] - base_none)
+                direct += max(0.0, r["ranksDealt"] - base_ranks) + max(0.0, r.get("burnDealt", 0.0) - base_burn)
             dmg_shares.append(100.0 * direct / tot)
         recs.append({
             "name": name, "copies": copies, "n": n,

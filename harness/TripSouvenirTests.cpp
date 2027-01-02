@@ -179,16 +179,17 @@ namespace
 		const double DirectDealt = SouvName.IsNone() ? 0.0 : double(T->Arms()->Dealt.FindRef(SouvName));
 		const double RanksDealt = double(T->Arms()->Dealt.FindRef("Ranks"));
 		const double NoneDealt = double(T->Arms()->Dealt.FindRef(NAME_None));
+		const double BurnDealt = double(T->Arms()->Dealt.FindRef("Burning"));
 		const double SelfHurt = SouvName.IsNone() ? 0.0 : double(T->News.CarBy.FindRef(SouvName.ToString()));
 		const double Sec = FMath::Max(double(T->News.RoundSeconds), 0.1);
 		const int32 FinalCopies = SouvName.IsNone() ? 0 : T->Meta.Souvenir(SouvName);
 
 		std::printf(
-			"{\"souvenir\":\"%s\",\"copies\":%d,\"finalCopies\":%d,\"seed\":%d,\"won\":%s,\"wrecked\":%s,\"seconds\":%.1f,\"level\":%d,\"kills\":%d,\"bosses\":%d,\"peak\":%d,\"totalDealt\":%.1f,\"directDealt\":%.1f,\"ranksDealt\":%.1f,\"noneDealt\":%.1f,\"triggers\":%d,\"curioWent\":%d,\"curioBad\":%d,\"healedTotal\":%.1f,\"souvHealed\":%.1f,\"lostTotal\":%.1f,\"selfHurt\":%.1f}\n",
+			"{\"souvenir\":\"%s\",\"copies\":%d,\"finalCopies\":%d,\"seed\":%d,\"won\":%s,\"wrecked\":%s,\"seconds\":%.1f,\"level\":%d,\"kills\":%d,\"bosses\":%d,\"peak\":%d,\"totalDealt\":%.1f,\"directDealt\":%.1f,\"ranksDealt\":%.1f,\"noneDealt\":%.1f,\"burnDealt\":%.1f,\"triggers\":%d,\"curioWent\":%d,\"curioBad\":%d,\"healedTotal\":%.1f,\"souvHealed\":%.1f,\"lostTotal\":%.1f,\"selfHurt\":%.1f}\n",
 			SouvStr.c_str(), Copies, FinalCopies, Seed,
 			T->bWonTrip ? "true" : "false", T->IsOver() ? "true" : "false",
 			Sec, T->Rank, T->News.Kills, T->BossCount, T->News.Peak,
-			TotalDealt, DirectDealt, RanksDealt, NoneDealt,
+			TotalDealt, DirectDealt, RanksDealt, NoneDealt, BurnDealt,
 			Triggers, CurioWent, CurioBad,
 			TotalHealed, SouvHealed, TotalLost, SelfHurt);
 		std::fflush(stdout);
