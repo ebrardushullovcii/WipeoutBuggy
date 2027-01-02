@@ -40,7 +40,7 @@ using namespace TideRaceLocal;
 
 static FTunePageMaker TideRacePage(TEXT("Tower Defense: races"), 74, [](FTunePage& P, UTunePanel&)
 {
-	P.Group = ETuneGroup::Rounds;
+	P.Group = ETuneGroup::Modes;
 	for (int32 I = 0; I < Tide::CoursesEach; ++I)
 	{
 		static const TCHAR* const Names[] = { TEXT("Start the first race of this island now"), TEXT("Start the second race of this island now"), TEXT("Start the third race of this island now") };

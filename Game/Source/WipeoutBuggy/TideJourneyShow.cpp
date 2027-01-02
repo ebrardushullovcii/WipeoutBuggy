@@ -637,7 +637,7 @@ FString FTideBoard::TourAdvice() const
 static FTunePageMaker JourneyPage(TEXT("Tower Defense: journey"), 75, [](FTunePage& P, UTunePanel&)
 {
 	using namespace TideJourneyLocal;
-	P.Group = ETuneGroup::Rounds;
+	P.Group = ETuneGroup::Modes;
 	static const auto On = [] { auto* B = FTideBoard::Live; return B && B->bOnTour && !B->Tour.Over() ? B : nullptr; };
 	static const auto Changed = [](FTideBoard* B) { B->bTourHelped = true; B->Write(); };
 	P.Number(TEXT("Lives of the tank"),TEXT(""),NAME_None,1,1,60,0,[] { auto* B = On(); return B ? double(B->bTouring ? B->Game.Life : B->Tour.Lives) : 20.; },[](double V) { if (auto* B = On()) { int& L = B->bTouring ? B->Game.Life : B->Tour.Lives; L = FMath::Clamp(int(V),1,B->Tour.Full); Changed(B); } }).Starts(20).Live();

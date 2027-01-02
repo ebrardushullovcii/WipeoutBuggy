@@ -266,7 +266,7 @@ void FTideBoard::PuzzleEnd(SMenuScreens& M, FPainter& P, float X)
 static FTunePageMaker PuzzlePage(TEXT("Tower Defense: puzzles"), 74, [](FTunePage& P, UTunePanel&)
 {
 	using namespace TidePuzzleShowLocal;
-	P.Group = ETuneGroup::Rounds;
+	P.Group = ETuneGroup::Modes;
 	P.Number(TEXT("Which puzzle"),TEXT(""),NAME_None,1,1,FMath::Max(All(),1),0,[] { return FTideBoard::Live ? double(FTideBoard::Live->Puzzling+1) : 1.; },[](double V) { if (auto* B = FTideBoard::Live; B && B->Riddle < 0) B->Puzzling = int(V)-1; }).Starts(1).Live();
 	P.Action(TEXT("Build a crew that solves it"),[]
 	{
@@ -278,4 +278,4 @@ static FTunePageMaker PuzzlePage(TEXT("Tower Defense: puzzles"), 74, [](FTunePag
 		[] { return FTideBoard::Live && FTideBoard::Live->Riddle >= 0 ? double(FTideBoard::Live->Game.More.Health*100) : 100.; },
 		[](double V) { if (auto* B = FTideBoard::Live; B && B->Riddle >= 0) { B->bPretend = true; B->Game.More.Health = float(V*.01); } }).Starts(100).Live();
 	P.Action(TEXT("Forget all puzzle stars"),[] { if (auto* B = FTideBoard::Live) { B->Solved.Reset(); B->Write(); } });
-});
+}, [](UWorld*) { return !Tide::Puzzles.empty(); });

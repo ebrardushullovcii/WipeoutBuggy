@@ -261,6 +261,7 @@ void FTideSound::Hear(FTideBoard& B, SMenuScreens& M, const Tide::Effect& E)
 		else if (E.Type == Tide::Roller) Usual(M, Strikes);
 		else Usual(M, B.Bowled % 3 == 0 ? Pin : Bonk);
 		break;
+	case Cue::Cheered: break; // the board plays this one, with its words
 	case Cue::Parcel: Loudly(M, Drops, .8f); break;
 	case Cue::Opened: Loudly(M, Opens, 1); Usual(M, Pays); break;
 	case Cue::Doze: Usual(M, E.Type == Tide::Lullaby ? Sleeps : E.Type == Tide::Heavy ? Shaken : Out); break;

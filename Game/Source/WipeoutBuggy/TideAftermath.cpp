@@ -21,19 +21,19 @@ namespace TideAftermathLocal
 		{ TEXT("Drops"), TEXT("Still"), 1.1f, .6f, true },
 		{ TEXT("IceBlock"), TEXT("Ice_Grow"), 1.f, .3f, false, true },     // ice up to the knees
 		{ TEXT("DizzyWind"), TEXT("Wind_Blow"), 1.35f, .5f },               // a wind of their own
-		{ TEXT("Bolt_1"), TEXT("Bolt_Crackle"), .75f, .9f },
+		{ TEXT("Bolt_1"), TEXT("Bolt_Crackle"), .38f, .5f },
 		{ TEXT("Movie_Tub"), TEXT("Tub_Wait"), .7f, 1.15f },                // a tub of popcorn on the head
 		{ TEXT("Bubble"), TEXT("Bubble_Float"), .95f, .9f, true },          // the head in a bubble
 		{ TEXT("Coconut_Halves"), TEXT("Still"), .9f, 1.1f },               // that was a coconut
 		{ TEXT("Flame_Orange"), TEXT("Flame_Dance"), .75f, 1.25f, false, false, true }, // hair on fire
-		{ TEXT("Slap_Star"), TEXT("Slap_Hit"), 1.1f, .8f },
+		{ TEXT("Slap_Star"), TEXT("Slap_Hit"), .7f, .95f },
 		{ TEXT("HotEar"), TEXT("HotEar_Idle"), .8f, .95f },                 // red-hot ears, one on each side
 		{ TEXT("Urchin_Small"), TEXT("Urchin_Sleep"), .7f, 1.25f },         // one came along
 		{ TEXT("Crab"), TEXT("Crab_Pinch"), .8f, 1.2f },                    // one that won't let go
 		{ TEXT("Shirt_Shrunk"), TEXT("Still"), .8f, .6f },
 		{ TEXT("Find_Sign"), TEXT("Point"), 1.1f, 1.3f },                     // took the sign along
 		{ TEXT("Coupon"), TEXT("Still"), 1.f, 1.4f },
-		{ TEXT("Slap_Star"), TEXT("Slap_Hit"), 1.1f, .8f } };
+		{ TEXT("Slap_Star"), TEXT("Slap_Hit"), .7f, .95f } };
 	/** Once a surfer shows one of them it stays at least this long, or whoever three towers hit at once would flicker. */
 	constexpr float AtLeast = .8f;
 }
@@ -65,7 +65,9 @@ void ATideCrew::DrawAftermath(float Dt)
 	if (!bAftermath) return;
 	AFxField& Fx = *Round->Effects;
 	const float Now = float(Clock);
-	int32 Smokes = 0;
+	int32 Smokes = 0, Many = 0;
+	for (const TPair<unsigned, FRiderShown>& Pair : Riders) Many += Pair.Value.LeftShare > 0.f;
+	const float Crowded = FMath::GetMappedRangeValueClamped(FVector2f(20.f, 80.f), FVector2f(1.f, .72f), float(Many)); // a packed road stays readable
 	for (const Tide::Unit& U : Match->Pack)
 	{
 		FRiderShown* R = Riders.Find(U.Id);
@@ -76,10 +78,10 @@ void ATideCrew::DrawAftermath(float Dt)
 		const bool bIce = R->Left == Tide::Ice;
 		if (bIce && U.Held > 0.f && U.Iced > 0) continue; // all of them is in ice already
 		// It pops out a little too big and settles.
-		const float In = R->LeftShare, Big = (In + .35f * FMath::Sin(In * PI)) * AftermathSize, Tall = Crest(*S, false);
+		const float In = R->LeftShare, Big = (In + .35f * FMath::Sin(In * PI)) * AftermathSize * Crowded, Tall = Crest(*S, false);
 		const FVector Up(0, 0, 1), Side = FRotator(0, S->Yaw + 90.f, 0).Vector();
 		const FLinearColor Color = FTideMarks::Glow(R->Left < Tide::Kinds ? FTideMarks::Towers[R->Left] : FLinearColor(1.f, .75f, .1f));
-		if (!U.Aloft()) Fx.Disc(S->Pos + Up * 16., Tall * .55f * In, Color, .5f);
+		if (!U.Aloft()) Fx.Disc(S->Pos + Up * 16., Tall * .55f * In * Crowded, Color, .5f * Crowded);
 		const float Time = Now + (U.Id % 13) * .21f, Faces = R->Left == Tide::Fan || R->Left == Tide::Cannon ? Now * 260.f : R->Left == Tide::Zap || R->Left == Tide::Guard || R->Left == Tide::Kinds ? 180.f : S->Yaw;
 		// Where the head is right now, even if they're lying on their back.
 		FTransform Hat;
