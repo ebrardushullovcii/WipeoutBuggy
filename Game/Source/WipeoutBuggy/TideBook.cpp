@@ -69,7 +69,16 @@ void FTideBoard::ShowBook(SMenuScreens& M, FPainter& P, float X)
 	{
 		P.Standing(Picture(Entry), { Mid - 150, At.Y + 120 }, { 300, 300 }, FLinearColor(.04f, .07f, .12f));
 		P.Text(Chapter == 0 ? TEXT("Hasn't come to your islands yet") : Chapter == 1 ? Entry == Tide::Kinds ? TEXT("Somebody hides on one of the islands") : TEXT("You'll meet this one soon") : TEXT("You haven't built this one yet"), { Mid, At.Y + 470 }, EFont::Sign, 38, Mustard, EAlign::Center);
-		if (Chapter == 2) P.Text(FString::Printf(TEXT("Put a %s beside a %s"), *FString(UTF8_TO_TCHAR(Tide::Kits[Tide::Recipes[Entry].A].Name)), *FString(UTF8_TO_TCHAR(Tide::Kits[Tide::Recipes[Entry].B].Name))), { Mid, At.Y + 530 }, EFont::ExtraBold, 29, Cream, EAlign::Center);
+		if (Chapter == 2)
+		{
+			const auto Named = [](int KindIdx)
+			{
+				const FString TowerName(UTF8_TO_TCHAR(Tide::Kits[KindIdx].Name));
+				const bool bPerson = KindIdx >= Tide::Volume;
+				return bPerson ? TowerName : FString(TEXT("a ")) + TowerName;
+			};
+			P.Text(FString::Printf(TEXT("Put %s beside %s"), *Named(Tide::Recipes[Entry].A), *Named(Tide::Recipes[Entry].B)), { Mid, At.Y + 530 }, EFont::ExtraBold, 29, Cream, EAlign::Center);
+		}
 		return;
 	}
 	if (Chapter == 0)
@@ -90,7 +99,7 @@ void FTideBoard::ShowBook(SMenuScreens& M, FPainter& P, float X)
 		P.Text(TEXT("Weak against"), { Left, At.Y + 620 }, EFont::ExtraBold, 29, Green);
 		P.Text(Listed(V.Weak), { Left + 230, At.Y + 620 }, EFont::Bold, 31, Cream);
 		P.Text(TEXT("Shrugs off"), { Left, At.Y + 672 }, EFont::ExtraBold, 29, Hex(0xFF8A70));
-		P.Text(Listed(V.Tough) + (V.Armour > 0 ? TEXT(", and armour stops small hits") : TEXT("")), { Left + 230, At.Y + 672 }, EFont::Bold, 31, Cream);
+		P.Text(V.Tough ? Listed(V.Tough) + (V.Armour > 0 ? TEXT(", and armour stops small hits") : TEXT("")) : V.Armour > 0 ? FString(TEXT("armour stops small hits")) : FString(TEXT("nothing")), { Left + 230, At.Y + 672 }, EFont::Bold, 31, Cream);
 		return;
 	}
 	if (Chapter == 1 && Entry == Tide::Kinds)
