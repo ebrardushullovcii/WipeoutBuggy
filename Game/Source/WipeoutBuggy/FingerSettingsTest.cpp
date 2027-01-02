@@ -133,7 +133,7 @@ void FFingerTrip::Scrolls(const FString& Name)
 	{
 		FFingerSettings* P = Pages();
 		if (!P) return false;
-		if (Tries == 1) { for (const TPair<FString, FString>& One : Really()) if (One.Key.StartsWith(TEXT("setting"))) Was->Add(One); *Tab = FFingerSettingsTest::Tab(*P); }
+		if (Tries == 1) { for (const TPair<FString, FString>& One : Really()) if (One.Key.StartsWith(TEXT("setting"))) Was->Add(One.Key, One.Value); *Tab = FFingerSettingsTest::Tab(*P); }
 		*Most = FMath::Max(*Most, FFingerSettingsTest::Scroll(*P));
 		// From 28 places all over the page, a little sideways as thumbs do, up and down in turns.
 		if (Tries > 28) return true;
