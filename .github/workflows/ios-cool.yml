@@ -459,17 +459,29 @@ jobs:
           git worktree add /tmp/base-repo FETCH_HEAD
           make -C /tmp/base-repo/harness CXX="$REAL_CXX" MARCH=x86-64-v2 -j"$(nproc)"
           python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
-          import json, os, sys
+          import json, os, subprocess, sys
           from pathlib import Path
           sys.path.insert(0, "harness")
-          import ios_bench, scenario
+          import scenario
 
-          os.environ["HARNESS_CHECKSUM_DETAIL"] = "1"
           head_play = Path("harness/build/play").resolve()
           base_play = Path("/tmp/base-repo/harness/build/play").resolve()
+          repo_dir = Path(".").resolve()
           maps_dir = Path("harness/maps").resolve()
           out_dir = Path("/tmp/pc-vs-base")
           out_dir.mkdir(parents=True, exist_ok=True)
+
+          def run_one(play, job, dest, seed):
+              dest.mkdir(parents=True, exist_ok=True)
+              j = dict(job)
+              j.update(workers=1, seeds=[seed], checksum=30)
+              jf = dest / "job.json"
+              jf.write_text(json.dumps(j))
+              env = dict(os.environ, HARNESS_CHECKSUM_DETAIL="1", HARNESS_NO_FORK="1")
+              env.pop("HARNESS_SWITCHES", None)
+              env.pop("HARNESS_STEP_COST", None)
+              subprocess.run([str(play), "job", str(repo_dir), str(maps_dir), str(jf), str(dest)], env=env, check=True, stdout=subprocess.DEVNULL)
+              return json.loads((dest / f"{seed}.json").read_text())
 
           scenarios = [
               ("ios-profile", "harness/scenarios/ios-profile.txt", [1]),
@@ -489,12 +501,12 @@ jobs:
               for job in jobs:
                   for seed in seeds:
                       total += 1
-                      tag = f"{label}-{job['name'].replace(' ', '_').replace(',', '')}-s{seed}"
-                      b = ios_bench.run_job(base_play, maps_dir, job, out_dir / f"base-{tag}", switches="", seed=seed, checksum=30)
-                      h = ios_bench.run_job(head_play, maps_dir, job, out_dir / f"head-{tag}", switches="", seed=seed, checksum=30)
-                      bc = [row[2:7] for row in b["checksums"]]
-                      hc = [row[2:7] for row in h["checksums"]]
-                      ok = (bc == hc) and len(bc) > 0 and b["kills"] == h["kills"] and b["tank"] == h["tank"] and b["result"] == h["result"]
+                      tag = f"{label}-{job['name'].replace(' ', '_').replace(',', '').replace('/', '_')}-s{seed}"
+                      b = run_one(base_play, job, out_dir / f"base-{tag}", seed)
+                      h = run_one(head_play, job, out_dir / f"head-{tag}", seed)
+                      bc = [row[2:7] for row in b.get("checksums", [])]
+                      hc = [row[2:7] for row in h.get("checksums", [])]
+                      ok = (bc == hc) and len(bc) > 0 and b.get("kills") == h.get("kills") and b.get("tank") == h.get("tank") and b.get("result") == h.get("result")
                       if ok:
                           print(f"| {label} | {job['name']} | {seed} | {b['kills']}=={h['kills']} | {b['tank']:.1f}=={h['tank']:.1f} | EXACT ({len(bc)}/{len(bc)}) | - |")
                       else:
@@ -506,8 +518,8 @@ jobs:
                               detail = f"step={b['checksums'][idx][0]} ({','.join(diffs)})"
                           else:
                               detail = f"len {len(bc)} vs {len(hc)}"
-                          mismatches.append((label, job["name"], seed, b["kills"], h["kills"], b["tank"], h["tank"], detail))
-                          print(f"| {label} | {job['name']} | {seed} | {b['kills']} vs {h['kills']} | {b['tank']:.1f} vs {h['tank']:.1f} | **DIFF** | {detail} |")
+                          mismatches.append((label, job["name"], seed, b.get("kills"), h.get("kills"), b.get("tank"), h.get("tank"), detail))
+                          print(f"| {label} | {job['name']} | {seed} | {b.get('kills')} vs {h.get('kills')} | {b.get('tank',0):.1f} vs {h.get('tank',0):.1f} | **DIFF** | {detail} |")
 
           print(f"\nSummary: {total - len(mismatches)}/{total} exact, {len(mismatches)} diffs.")
           if mismatches:
