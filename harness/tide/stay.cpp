@@ -9,7 +9,7 @@
 // Plain C++20, no Unreal needed:
 //   S=Game/Source/WipeoutBuggy
 //   g++ -std=c++20 -O2 -pthread -I$S harness/tide/stay.cpp \
-//       $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape}.cpp -o /tmp/stay
+//       $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape,Legends,Talents,MoreIslands,Bag,Week}.cpp -o /tmp/stay
 #include "TideCareer.h"
 #include "TideDefense.h"
 #include <algorithm>

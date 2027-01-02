@@ -1,5 +1,5 @@
 // Tests and measures all 54 hero talents (9 heroes x 3 tiers x 2 choices). No Unreal needed.
-// Build: S=Game/Source/WipeoutBuggy; g++ -std=c++20 -O3 -march=native -pthread -Wshadow -I$S harness/tide/talents.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Talents,Islands,Career,Waves,Events,Shape}.cpp -o /tmp/talents
+// Build: S=Game/Source/WipeoutBuggy; g++ -std=c++20 -O3 -march=native -pthread -Wshadow -I$S harness/tide/talents.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Talents,Islands,Career,Waves,Events,Shape,Legends,MoreIslands,Bag,Week}.cpp -o /tmp/talents
 // Usage:
 //   talents                             unit checks for all 54 talents + API + texts
 //   talents rates [games=200] [bot=1] [level=2]   per-talent pick & win-share audit across all 9 heroes

@@ -6,7 +6,7 @@
 //
 // Build:
 //   S=Game/Source/WipeoutBuggy
-//   g++ -std=c++20 -O3 -march=native -pthread -I$S harness/tide/endless_report.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape,Legends,Talents,MoreIslands}.cpp -o /tmp/endless_report
+//   g++ -std=c++20 -O3 -march=native -pthread -I$S harness/tide/endless_report.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape,Legends,Talents,MoreIslands,Bag,Week}.cpp -o /tmp/endless_report
 #if defined(__GNUC__)
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wreturn-type"
