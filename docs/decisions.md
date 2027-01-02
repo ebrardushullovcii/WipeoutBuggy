@@ -374,6 +374,7 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 
 ### Other changes on 27 December 2026
 
+- **The game's own songs play instead of the ones from Flow Music** (2 January 2027), because nobody knows for sure whether those may be sold. Two for each map, the moon's second, and the menus. The owner hasn't heard them. F1 → Sound, "Songs of the maps and menus", brings the old ones back, and both stay until the owner has compared them. All of it is in [music-rights.md](music-rights.md).
 - **Chest hunts and boost** (27 December). One third of the map chests stay. On the other waves the surfer with the most starting health carries the prize. In waves 4 to 18 every wave has two prizes, on the map or on marked surfers from different parts of the wave (`PrizesPerWave`, `PrizesFromWave` and `PrizesToWave` in `rules.csv`). Bosses always get the mark and keep their usual payout. Marked drops wait 105 seconds for the car. Leaders keep their own chest and other unmarked surfers have about an eighth of their former chance of a bonus one. A full boost lasts about 40% longer at each garage level. Drifts and clean landings fill twice as much of the bar in defense. In races only the tank grows. The shopping cart inherits the buggy's squirt gun.
 
 **How agents read some of the new answers.** These aren't the owner's own words, so they may still change.
@@ -497,6 +498,9 @@ Don't treat a suggestion in another doc as the answer to any of these.
 
 **Races**
 - Whether the rule for warnings also counts in races, where a sign says that a rival is about to ram you.
+
+**Music**
+- Which of the game's own songs are good enough, map by map. Before the game is sold, the songs from Flow Music go out or their rights get cleared, see [music-rights.md](music-rights.md#before-the-game-is-sold).
 
 **Maps**
 - Whether the dam has the right number of jokes.

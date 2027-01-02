@@ -86,6 +86,9 @@ def licenses(engine):
         if not f.is_file(): raise Wrong(f"The license {f} is missing.")
         acl.append(f"{'=' * 80}\n{Path(name).parent.name or 'acl'}\n{'=' * 80}\n\n{text_of(f).strip()}\n\n")
     out["Animation Compression Library.txt"] = windows_text("".join(acl))
+    band = GAME.parent / "art/sound/source/recorded-LICENSE.txt"
+    if not band.is_file(): raise Wrong(f"The license {band} is missing.")
+    out["Instruments in the music.txt"] = windows_text(text_of(band))
     return out
 
 
