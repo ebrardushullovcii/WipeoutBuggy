@@ -4,6 +4,7 @@
 // play tripmore <repo>          runs all of them
 // play tripmore <repo> dares    runs one
 #include "Stage.h"
+#include "InputCoreTypes.h"
 #include "RoadTrip.h"
 #include "TripBook.h"
 #include "TripCards.h"

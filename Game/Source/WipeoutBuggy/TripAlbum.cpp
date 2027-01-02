@@ -153,6 +153,25 @@ namespace
 	};
 }
 
+FTripTile TripAlbum::TileOf(FName Kind, FName Name)
+{
+	FTripTile T;
+	T.Name = Name; T.Title = FTripBook::TitleOf(Kind, Name);
+	if (Kind == "Car" || Kind == "Driver")
+	{
+		T.bCar = Kind == "Car";
+		for (const FTripChoice& C : T.bCar ? FTripBook::Get().Cars() : FTripBook::Get().Drivers()) if (C.Name == Name) T.What = C.What;
+		T.Icon = !T.bCar ? FChallenges::Icon(Name) : Name == "Buggy" ? FString(TEXT("buggy")) : TEXT("car-") + FLootScreen::Icon(Name);
+		return T;
+	}
+	if (Kind == "Feature") { TripTables::Read(TEXT("trip_features.csv"), [&](const FDataRow& R) { if (FName(*R.Cells[0]) == Name) T.What = R.Text("What"); }); T.Color = Sign::Hex(0x2F7DB8); return T; }
+	if (Kind == "Badge") { T.What = TEXT("Wear it and start every trip with one card of this set"); T.Color = Sign::Hex(0xB23A48); return T; }
+	T.Icon = FLootScreen::Icon(Name);
+	if (const FTripPart* P = TripCards::Find(Name)) { T.What = P->What; return T; }
+	for (const TCHAR* Table : { TEXT("weapons"), TEXT("effects") }) if (const FDataRow* R = FGameData::Get().Table(Table).Find(Name)) { T.What = R->Text("What"); return T; }
+	return T;
+}
+
 FTripTilePage& TripAlbum::Album() { static FAlbumPage Page; return Page; }
 FTripTilePage& TripAlbum::Home() { static FHomePage Page; return Page; }
 

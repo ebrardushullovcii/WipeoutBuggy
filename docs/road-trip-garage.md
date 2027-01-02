@@ -48,6 +48,10 @@ Bigger things each have a file of their own, `TripLadders`, `TripDares`, `TripDa
 
 What stays between trips goes into the book: `FTripBook::Get().Note("Ladder.Buggy")` and `SetNote`. `Total` and `Best` read what trips have counted.
 
+## The end of a trip
+
+`TripReveal.cpp` shows everything a trip has opened, each with its picture, what it does and the challenge it came from, before the board with the numbers. It takes what it shows from `TripAlbum::TileOf`, so a new kind of prize needs a line there. Something that was open already isn't shown again. "Meet the next challenge now" in F1 (Road Trip) fills it.
+
 ## The album
 
 `TripAlbum.cpp` shows everything there is to find. It reads what trips have counted, so a new weapon, souvenir, surfer, boss or sight is in it by itself.

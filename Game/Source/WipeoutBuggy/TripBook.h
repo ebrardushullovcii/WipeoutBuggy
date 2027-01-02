@@ -30,8 +30,10 @@ struct FTripGoal
 	/** Met in the last trip, or in the one that is running. */
 	bool bNew = false;
 	/** What it opens, and a secret one says neither its name nor what to do until it's met. */
-	FName Kind;
+	FName Kind, Thing;
 	bool bSecret = false;
+	/** Met, but what it opens was there already. */
+	bool bHad = false;
 };
 
 struct FTripRecord
@@ -141,6 +143,8 @@ public:
 	bool StaysHome(FName Card) const { return Home.Contains(Card); }
 	/** False when too few would be left. */
 	bool LeaveHome(FName Card, bool bHome);
+	/** For F1: meets the one that is closest to done, so that what it opens can be seen right away. False when all are done. */
+	bool MeetNext();
 	int32 AtHome() const { return Home.Num(); }
 	void AllAlong() { Home.Reset(); Save(); }
 	/** Any number that a piece of the mode wants to keep between trips. Put the piece in front: "Ladder.Buggy". */
@@ -171,6 +175,9 @@ private:
 	/** What the running trip has in the totals already. */
 	TMap<FName, float> Added, Running;
 	TSet<FName> Done, New, Tricks, Home, Unseen;
+	/** Met in this trip for something that was open already. */
+	TSet<FName> Had;
+	void Meet(const FTripGoalInfo& G);
 	TMap<FName, float> Notes;
 	/** This book is from before most cards had to be found, so what was open then stays open. */
 	bool bOldHand = false;

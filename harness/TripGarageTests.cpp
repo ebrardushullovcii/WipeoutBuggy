@@ -38,6 +38,9 @@ static FTripMore Garage("garage", [](FTripCheck& Say)
 	Book.OpenAll(); ARoadTrip* T = Say.Open(); if (!T) { Say(false, "a trip opens"); return; }
 	Say(T->Meta.Allowed("SnowGlobe") && Book.LeaveHome("SnowGlobe", true) && !T->Meta.Allowed("SnowGlobe"), "a card that stays at home doesn't turn up"); Book.LeaveHome("SnowGlobe", false); Say(T->Meta.Allowed("SnowGlobe"), "and does again when it may come along");
 	int Left = 0, All = 0; for (const FTripPart& P : TripCards::All()) if (P.Kind == ETripCard::Souvenir) { ++All; Left += !Book.LeaveHome(P.Name, true); } Say(Left >= 8 && Left < All, "eight souvenirs always come along"); Book.AllAlong(); Say(Book.AtHome() == 0, "one line in F1 brings all of them back");
+	// The board at the end.
+	Book.Forget(); T = Say.Open(7); T->bAtFinish = true; Say.Drive(T, .1f); Say(!T->Pages.HasReveal(*T), "a trip that opened nothing has no board for it"); Say(Book.MeetNext() && T->Pages.HasReveal(*T), "one that opened something shows it first");
+	T->Pages.PageAt = T->Pages.Now - 2.; T->Press(EKeys::Enter); Say(!T->Pages.HasReveal(*T) && T->bAtFinish, "one press goes on to the numbers and not past them"); T->bAtFinish = false;
 	// The album fills by itself.
 	Book.Forget(); int32 Found = 0, Whole = 0, Before = 0; TripAlbum::Count(Before, Whole); T = Say.Open(5); Say.Drive(T, 60.f); T->Meta.End(*T); TripAlbum::Count(Found, Whole); Say(Found > Before + 3 && Whole > 150, "a minute on the road fills the album: " + std::to_string(Found) + " of " + std::to_string(Whole));
 	// Nothing stays from one trip to the next.
