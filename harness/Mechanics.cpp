@@ -6109,6 +6109,40 @@ namespace
 		FPhoneCpu::Refresh();
 	}
 
+	static void TestPhoneUnseenAllowsF1WhilePaused()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 76);
+		if (!W || !Round || !Car) { Expect(false, "phone_unseen_allows_f1_while_paused: Coast failed to open"); return; }
+
+		const TGuardValue<int32> UnseenModeGuard(FPhoneUnseen::Mode, 1);
+		const TGuardValue<bool> MenuStopGuard(FPhoneUnseen::bMenuStop, true);
+		FPhoneUnseen::Refresh();
+
+		UTunePanel* Panel = W->GetGameInstance() ? W->GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
+		if (!Panel) { Expect(false, "phone_unseen_allows_f1_while_paused: UTunePanel missing"); FPhoneUnseen::Refresh(); return; }
+
+		UGameplayStatics::SetGamePaused(W, true);
+		Panel->bOpen = false;
+		++GFrameCounter;
+		Expect(FPhoneUnseen::IsWorldCovered(W),
+			"phone_unseen_allows_f1_while_paused: expected paused world to be covered when F1 is closed");
+
+		Panel->bOpen = true;
+		++GFrameCounter;
+		Expect(!FPhoneUnseen::IsWorldCovered(W),
+			"phone_unseen_allows_f1_while_paused: FPhoneUnseen::IsWorldCovered froze live redraws while F1 menu was open during pause");
+
+		Panel->bOpen = false;
+		++GFrameCounter;
+		Expect(FPhoneUnseen::IsWorldCovered(W),
+			"phone_unseen_allows_f1_while_paused: expected paused world to be covered again after closing F1");
+
+		UGameplayStatics::SetGamePaused(W, false);
+		FPhoneUnseen::Refresh();
+	}
+
 	static bool RunInChild(const FCase& C)
 	{
 		std::fflush(stdout);
@@ -6253,6 +6287,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "phone_static_tower_solids_sync", TestPhoneStaticTowerSolidsSync },
 		{ "phone_height_occluder_fly_and_clear", TestPhoneHeightOccluderFlyAndClear },
 		{ "phone_pose_cache_lift_and_reset", TestPhonePoseCacheLiftAndReset },
+		{ "phone_unseen_allows_f1_while_paused", TestPhoneUnseenAllowsF1WhilePaused },
 	};
 
 	// With --case=<name> only that one runs, for the time while it is being repaired.
