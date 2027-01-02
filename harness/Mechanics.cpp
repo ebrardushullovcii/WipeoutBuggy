@@ -5865,6 +5865,60 @@ namespace
 		FPhoneCpu::Refresh();
 	}
 
+	static void TestPhoneStaticTowerSolidsSync()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 73);
+		if (!W || !Round || !Car) { Expect(false, "phone_static_tower_solids_sync: Coast failed to open"); return; }
+
+		const TGuardValue<int32> CpuModeGuard(FPhoneCpu::Mode, 1);
+		const TGuardValue<bool> CpuPhysGuard(FPhoneCpu::bPhysics, true);
+		FPhoneCpu::Refresh();
+
+		Round->Xp = 99999;
+		ATowerActor* T = Round->Build(0, "RampTower");
+		if (!T) { Expect(false, "phone_static_tower_solids_sync: Build(RampTower) failed"); FPhoneCpu::Refresh(); return; }
+
+		// Ensure at least one detached Static solid exists (as LoadPieces creates for RampTower/Norbert/Ouch/Whistler).
+		FName SolidKey("KK_Col_Ramp");
+		UStaticMeshComponent* Solid = nullptr;
+		if (const TObjectPtr<UStaticMeshComponent>* Found = T->Solids.Find(SolidKey); Found && *Found) Solid = Found->Get();
+		if (!Solid && !T->Solids.IsEmpty())
+		{
+			auto It = T->Solids.CreateConstIterator();
+			SolidKey = It.Key();
+			Solid = It.Value().Get();
+		}
+		if (!Solid)
+		{
+			Solid = NewObject<UStaticMeshComponent>(T);
+			Solid->SetMobility(EComponentMobility::Static);
+			Solid->SetUsingAbsoluteLocation(true);
+			Solid->SetUsingAbsoluteRotation(true);
+			Solid->SetUsingAbsoluteScale(true);
+			Solid->SetWorldTransform(FTransform(T->GetActorQuat(), T->GetActorLocation()));
+			Solid->RegisterComponent();
+			T->Solids.Add(SolidKey, Solid);
+		}
+		Expect(Solid->GetAttachParent() != T->GetRootComponent() && Solid->Mobility == EComponentMobility::Static,
+			"phone_static_tower_solids_sync: expected detached Static solid under FPhoneCpu::Physics()");
+
+		const FVector MovedLoc = T->GetActorLocation() + FVector(420.0, -310.0, 0.0);
+		const FQuat MovedRot = FRotator(0.0, 90.0, 0.0).Quaternion();
+		T->MoveTo(FTransform(MovedRot, MovedLoc));
+		Expect(Solid->GetComponentLocation().Equals(MovedLoc, 1.0) && Solid->GetComponentQuat().Equals(MovedRot, 1e-3),
+			"phone_static_tower_solids_sync: MoveTo left detached Static solid stranded at old transform");
+
+		const FQuat TurnedRot = FRotator(0.0, 180.0, 0.0).Quaternion();
+		T->SetActorRotation(TurnedRot);
+		T->SetSolid(SolidKey, true, 50.f);
+		Expect(Solid->GetComponentLocation().Equals(MovedLoc + FVector(0.0, 0.0, 50.0), 1.0) && Solid->GetComponentQuat().Equals(TurnedRot, 1e-3),
+			"phone_static_tower_solids_sync: SetSolid failed to sync location+rotation of detached Static solid");
+
+		FPhoneCpu::Refresh();
+	}
+
 	static bool RunInChild(const FCase& C)
 	{
 		std::fflush(stdout);
@@ -6006,6 +6060,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "kicker_flips_reset_on_takeoff", TestKickerFlipsResetOnTakeoff },
 		{ "phone_sleep_storm_grid_fires", TestPhoneSleepStormGridFires },
 		{ "phone_physics_bounds_cull", TestPhonePhysicsBoundsCull },
+		{ "phone_static_tower_solids_sync", TestPhoneStaticTowerSolidsSync },
 	};
 
 	// With --case=<name> only that one runs, for the time while it is being repaired.

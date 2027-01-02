@@ -370,6 +370,15 @@ bool ATowerActor::MoveTo(const FTransform& To)
 		Block->SetWorldLocation(To.GetLocation() + FVector(0, 0, 690.f));
 		if (bWasStatic) Block->SetMobility(EComponentMobility::Static);
 	}
+	for (const TPair<FName, TObjectPtr<UStaticMeshComponent>>& Pair : Solids)
+	{
+		UStaticMeshComponent* SolidComp = Pair.Value.Get();
+		if (!SolidComp || SolidComp->GetAttachParent() == RootComponent) continue;
+		const bool bWasStatic = SolidComp->Mobility == EComponentMobility::Static;
+		if (bWasStatic) SolidComp->SetMobility(EComponentMobility::Movable);
+		SolidComp->SetWorldLocationAndRotation(To.GetLocation(), To.GetRotation(), false, nullptr, ETeleportType::TeleportPhysics);
+		if (bWasStatic) SolidComp->SetMobility(EComponentMobility::Static);
+	}
 	Foot = FTransform(FRotator(0, To.Rotator().Yaw, 0), To.GetLocation());
 	const bool bNeeds = Site && Info && Site->Base > 0.f && Info->Name != "RampTower";
 	if (Under) Under->SetVisibility(bNeeds);
@@ -393,11 +402,12 @@ void ATowerActor::SetSolid(FName Name, bool bOn, float Up)
 	const TObjectPtr<UStaticMeshComponent>* S = Solids.Find(Name);
 	if (!S || !(*S)) return;
 	const FVector TargetLoc = GetActorLocation() + FVector(0, 0, Up);
-	if (!(*S)->GetComponentLocation().Equals(TargetLoc, 0.1))
+	const FQuat TargetRot = GetActorQuat();
+	if (!(*S)->GetComponentLocation().Equals(TargetLoc, 0.1) || !(*S)->GetComponentQuat().Equals(TargetRot, 1e-4))
 	{
 		const bool bWasStatic = (*S)->Mobility == EComponentMobility::Static;
 		if (bWasStatic) (*S)->SetMobility(EComponentMobility::Movable);
-		(*S)->SetWorldLocation(TargetLoc);
+		(*S)->SetWorldLocationAndRotation(TargetLoc, TargetRot, false, nullptr, ETeleportType::TeleportPhysics);
 		if (bWasStatic) (*S)->SetMobility(EComponentMobility::Static);
 	}
 	const ECollisionEnabled::Type WantCol = bOn && Index != INDEX_NONE ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision;
