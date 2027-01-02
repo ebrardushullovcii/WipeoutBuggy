@@ -10,7 +10,9 @@
 #include "FirstHour.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
+#include "MenuWay.h"
 #include "PhoneApp.h"
+#include "RaceClub.h"
 #include "RaceData.h"
 #include "RoundController.h"
 #include "RoundSave.h"
@@ -33,8 +35,8 @@ namespace
 	{
 		if (FRaceResume::Get().Has(Me))
 		{
-			const FRaceTrackRow& Track = FRaceData::Get().Track(FRaceResume::Get().Pending());
-			return (Track.Title.IsEmpty() ? Track.Name.ToString() : Track.Title) + TEXT(", race");
+			const FRaceStart Race = FRaceResume::Get().Start(Me);
+			return FRaceData::Get().Track(Race.Setup.Course).Title + TEXT(", ") + (Race.For == ERaceFor::Free ? FString(TEXT("race")) : FRaceClub::TitleOf(Race));
 		}
 		return SavedRoundWaits();
 	}
@@ -44,24 +46,25 @@ bool SMenuScreens::HasContinue() const { return FRaceResume::Get().Has(Me()) || 
 bool SMenuScreens::CanWait() const { return Round && FRoundSave::Get().CanWait(*Round, Me()); }
 
 /** The title's first plank while a round is waiting. Returns the next y. */
-float SMenuScreens::ContinuePlank(FPainter& P, float Y)
+float SMenuScreens::ContinuePlank(FPainter& P, float Y, float Wide)
 {
-	return Plank(P, "Continue", 58, Y, WaitingWide, TEXT("Continue"), [this] { Continue(); }, true, EPlate::Mustard, WhatWaits(Me()));
+	return Plank(P, "Continue", 58, Y, Wide, TEXT("Continue"), [this] { Continue(); }, true, EPlate::Mustard, WhatWaits(Me()));
 }
 
 void SMenuScreens::Continue()
 {
 	if (!Round || bGoing) return;
+	FMenuWay::Forget();
 	// An interrupted race returns straight to the start of that race, leaving any saved defense round intact underneath.
 	if (FRaceResume::Get().Has(Me()))
 	{
-		const FName RaceName = FRaceResume::Get().Pending();
-		const FRaceTrackRow& Track = FRaceData::Get().Track(RaceName);
-		if (Owner.IsValid() && !Track.Level().IsEmpty())
+		const FRaceStart Race = FRaceResume::Get().Start(Me());
+		if (Owner.IsValid() && IsRaceThere(Race.Setup.Course))
 		{
 			Sound(TEXT("ui_click"), 3);
 			bGoing = true;
-			UGameplayStatics::OpenLevel(Owner.Get(), FName(*Track.Level()));
+			FRaceClub::Next = Race;
+			UGameplayStatics::OpenLevel(Owner.Get(), FName(*Race.Setup.Level()));
 			return;
 		}
 	}

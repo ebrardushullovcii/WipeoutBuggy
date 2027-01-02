@@ -292,7 +292,7 @@ StampEight,Passport control knows you,Stamps,Total,8,Feature,SideTrip,StampFour,
 StampSixteen,Half the passport,Stamps,Total,16,Feature,LatePass,StampEight,False,False,Collect 16 stamps
 StampTwentyFour,No pages left,Stamps,Total,24,Feature,KeepTwo,StampSixteen,False,False,Collect 24 stamps
 StampAll,Never went to work again,Stamps,Total,32,Money,12000,StampTwentyFour,False,False,Collect all 32 stamps
-StampHard,Vacation from hell,StampTop,Trip,4,Money,2500,StampFour,False,False,Get the wipeout stamp of any vacation
+StampHard,Vacation from hell,StampTop,Trip,4,Money,2500,StampFour,False,False,Get the storm stamp of any vacation
 CleanVacation,Perfect weather,CleanVacations,Total,1,Money,800,StampOne,False,False,Finish a vacation without losing a spare day
 Hoarder,Trunk full of junk,Keepsakes,Trip,9,Money,900,StampOne,False,False,Come home with 9 keepsakes
 SecretPark,Human pinball,SecretPark,Total,1,Card,GoldenTicket,None,True,False,Solve the secret of Lunatic Park

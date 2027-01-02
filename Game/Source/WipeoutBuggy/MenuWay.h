@@ -6,18 +6,17 @@ class SMenuScreens;
 namespace Sign { class FPainter; }
 
 /**
- * One way to play, as a postcard on the page "Where to?". The usual maps are one of them, so no mode is a side door.
+ * One way to play: a sign on the title, and a postcard beside it while it is chosen. The usual rounds are one of them, so no mode is a side door.
+ * Names and lines stand in data/modes.csv, and nowhere else.
  * Whoever has a way to play says so with one static line in a file of their own:
- *   static FMenuDoor Mine({ "Races", 20, TEXT("Races"), TEXT("Eight drivers, one finish line, no manners."), TEXT("race-start"), TEXT("To the start"), ... });
+ *   static FMenuDoor Mine({ "Races", 20, TEXT("race-start"), ... });
  */
 struct FMenuDoor
 {
 	FName Name;
-	/** From left to right. */
+	/** From top to bottom. 0 is the usual game. */
 	int32 Order = 0;
-	FString Title, Line, Picture;
-	/** On the sign that drops down below the chosen card. */
-	FString Verb;
+	FString Picture;
 	/** Whether it is there at all. Empty: always. */
 	TFunction<bool()> Shown;
 	/** How far the player is, in a few words: "9 of 48 stars". Asked once each time the page opens. */
@@ -28,22 +27,28 @@ struct FMenuDoor
 	TFunction<bool(SMenuScreens&)> Go;
 	/** With these, its postcard grows over the whole screen on the way there, with one of them on it. Something useful, in one sentence. */
 	TArray<FString> Hints;
+	/** Which of the car's honks goes with it: 1 HONK!, 2 QUACK!, 3 HONK HONK! */
+	int32 Honk = 1;
+	/** What is there for today only and still to be won: the name of an island, a course or a trip. Empty for nothing. */
+	TFunction<FString()> Today;
 };
 
-/** The page that leads to every way to play, and its sign on the title. */
+/** The signs of all ways to play on the title, and the way from there into one of them. */
 struct FMenuWay
 {
 	struct FMake { FMake(FMenuDoor Door); };
-	/** Those that are there now, in their order. */
+	/** Those that are there now, in their order. The usual rounds come first. */
 	static TArray<const FMenuDoor*> Doors();
-	/** More than one way to play. */
-	static bool Offered() { return Doors().Num() > 1; }
-	/** What the sign on the title says below its name: what waits, or else what there is. */
-	static FString TitleLine();
-	/** Small postcards beside the title's sign, while it is chosen. */
-	static void Preview(SMenuScreens& M, const Sign::FPainter& P);
-	static void Paint(SMenuScreens& M, Sign::FPainter& P);
-	/** Every frame of the page: leaves once the postcard fills the screen, because loading holds the picture still. */
+	/** What players read, from data/modes.csv. "Maps" is the usual game. */
+	static FString NameOf(FName Door);
+	/** One sign below the other, each with a picture and how far you are there. Returns where the next sign hangs. */
+	static float Signs(SMenuScreens& M, Sign::FPainter& P, float X, float Y, float Wide, float Step);
+	/** The postcard of the chosen one, at the right edge. False when none of them is chosen. */
+	static bool Card(SMenuScreens& M, const Sign::FPainter& P);
+	/** The postcard over the whole screen, once somebody has pressed. */
+	static void OnTheWay(SMenuScreens& M, Sign::FPainter& P);
+	static void Leave(SMenuScreens& M, const FMenuDoor& Door);
+	/** Every frame of the title: leaves once the postcard fills the screen, because loading holds the picture still. */
 	static void Tick(SMenuScreens& M);
 	/** On the way, so nothing can be pressed any more. */
 	static bool Leaving();
@@ -51,8 +56,7 @@ struct FMenuWay
 	static bool Arrives(const Sign::FPainter& P, FName Door, float W, float H, float Shown);
 	/** The words of every loading screen of a mode: where it goes, and something worth knowing about it. */
 	static void Words(const Sign::FPainter& P, FName Door, const FString& Title, float W, float H, float Says);
-	/** The last one that was taken, so that its card is chosen when the page opens. */
+	/** The one that was taken last, so that the title chooses it when you come back. None for the usual game. */
 	static FName LastTaken();
-private:
-	static void OnTheWay(SMenuScreens& M, Sign::FPainter& P);
+	static void Forget();
 };

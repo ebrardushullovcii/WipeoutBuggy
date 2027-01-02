@@ -5741,7 +5741,7 @@ namespace
 		FMenuPick Pick = Me->Loadout();
 		Pick.Driver = "BellaForte";
 		Me->Choose(Pick);
-		Me->FinishRace("SaltRush", "Redwater", true, 3, "SaltRush", 45.f);
+		Me->FinishRace("SaltRush", true, 3, "SaltRush", 45.f);
 		Expect(Me->Loadout().Driver == "BellaForte", "Drivers15 AfterRace: FinishRace preserves selected driver");
 	}
 

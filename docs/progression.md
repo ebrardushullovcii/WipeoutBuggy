@@ -1,6 +1,6 @@
 # What opens when, and why to come back
 
-**Decided by the owner on 23 December 2026:** only the won race opens the next map, with no stars on top. Stars open extra towers, cars cost garage points, and every map has four stars.
+**Decided by the owner:** the first win on a map opens the next one, with no stars on top (2 January 2027, before that it took a won race). Stars open extra towers, cars cost garage points, and every map has four stars (23 December 2026).
 
 The garage costs below use the current game tables. The [original proposal](#original-proposal-for-the-first-10-hours) uses older simulations and includes ideas that have yet to be built.
 
@@ -17,7 +17,7 @@ These are estimates from the game tables, with the Medium example checked by the
 | Medium, every attempt won | 47 | 290 |
 | Hard, every attempt won | 31 | 192 |
 
-A Medium loss after wave 20 pays 300. A first win pays 915 and a repeat pays 690. After eight pairs of attempts and the races, the player has 12,118 points and 16 stars. Each later pair adds 990. Earning all 30 stickers through merges adds up to 3,000 points, about six attempts at that pace.
+A Medium loss after wave 20 pays 300. A first win pays 915, plus 250 when it opens a map, and a repeat pays 690. After eight pairs of attempts and the races, the player has 13,868 points and 16 stars. Each later pair adds 990. Earning all 30 stickers through merges adds up to 3,000 points, about six attempts at that pace.
 
 **The gap comes after the route.** The last star unlock is at 14 of 32 stars. New saves get at most two towers or slots per round, so delivery can lag behind. With the alternating Medium results and the cheapest cars first, the last four purchases are 7, 7, 7 and 8 attempts apart. A player saving for the last car can go seven attempts without a purchase. At the same pace a single upgrade takes at most two attempts, but after the last car there are still 338 attempts' worth of upgrades. Challenges, records and collecting are optional goals during that stretch.
 
@@ -44,7 +44,7 @@ For an average player, with about one round every 40 minutes. **Bold** is new. E
 | Hour | About round | What opens |
 |---|---:|---|
 | 0:10 | First | First garage level, after the [short first round](first-round.md). **15 weapons can come out of chests** |
-| 0:45 | 1 | First win: Big Phony (1 star), and the race |
+| 0:45 | 1 | First win: Big Phony (1 star), and the next map |
 | 1 | 2 | Redwater, the hermit crab tower (2 stars), the first driver. **6 more weapons** |
 | 1:30 | 3 | Kicker (3 stars), second driver |
 | 2 | 4 | The dam. **The last 6 weapons, so all 27** |
@@ -91,7 +91,7 @@ Ranked by how much they help for how little work.
 
 ### 3. Rivals slow down after a lost race
 
-**Why:** the race is the only way to the next map. If 35% win a race at first, which is a guess, about 1 in 4 lose three times in a row.
+**Why:** when this was written, the race was the only way to the next map. If 35% win a race at first, which is a guess, about 1 in 4 lose three times in a row.
 
 - Each lost race makes the rivals **3% slower, 15% at most**. A win resets it, and every race counts for itself.
 - The game never mentions it. You still have to win.
@@ -165,5 +165,5 @@ The easy player here tries medium after 20 garage levels. Someone who never leav
 
 ## Repeat the numbers
 
-- **Evenings:** `node sim/evenings.mjs 12 average,easy`. For the star rows, change `Amount` in the two `Race` rows of `data/unlocks.csv` in a copy.
+- **Evenings:** `node sim/evenings.mjs 12 average,easy`. For the star rows, change `StarsForMap` in `data/rules.csv` in a copy.
 - The simulated player saves for cars in a fixed order and never gets bored. A few friends playing three evenings will tell more.

@@ -18,7 +18,7 @@ struct FTripArms
 {
 	/** Their pages of the F1 menu only show in a trip: this one has their numbers, "Road Trip weapons" gives them. */
 	static bool Shown(UWorld* World);
-	static inline const TCHAR* const Page = TEXT("Road Trip weapon numbers");
+	static inline const TCHAR* const Page = TEXT("Survival weapon numbers");
 	static TArray<const TCHAR*>& Names() { static TArray<const TCHAR*> List; return List; }
 	static bool Is(FName Weapon);
 };

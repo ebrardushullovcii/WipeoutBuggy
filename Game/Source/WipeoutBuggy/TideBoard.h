@@ -149,6 +149,8 @@ struct FTideBoard
 	bool Resume();
 	/** What the button says: the island, the wave. Empty without one. */
 	FString Waiting() const;
+	/** What the game of the day is, as long as it isn't won and somebody has played here before. */
+	FString DayWaits() const;
 	/** Sets off a tower's ability. Below zero: the next one that is ready. */
 	void Unleash(SMenuScreens& M, int Index = -1, int Slot = 0);
 	/** Heroes are tools too, after the towers. Another one opens with every island that was won. */

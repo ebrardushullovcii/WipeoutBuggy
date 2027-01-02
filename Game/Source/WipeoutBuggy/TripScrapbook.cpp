@@ -433,7 +433,7 @@ namespace
 	bool OnRoad(UWorld* World) { return ARoadTrip::In(World) != nullptr; }
 	bool ShowScrapbookPage(UWorld* World) { return FGameModes::InMenu("RoadTrip") || OnRoad(World); }
 
-	FTunePageMaker ScrapbookTunePage(TEXT("Road Trip scrapbook"), 49, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker ScrapbookTunePage(TEXT("Survival scrapbook"), 49, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;

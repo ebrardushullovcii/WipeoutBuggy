@@ -382,7 +382,7 @@ namespace
 	bool OnRoad(UWorld* World) { return ARoadTrip::In(World) != nullptr; }
 	bool ShowRecipePage(UWorld* World) { return FGameModes::InMenu("RoadTrip") || OnRoad(World); }
 
-	FTunePageMaker RecipePage(TEXT("Road Trip recipes"), 50, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker RecipePage(TEXT("Survival recipes"), 50, [](FTunePage& P, UTunePanel& Panel)
 	{
 		using namespace TripRecipes;
 		P.Group = ETuneGroup::Modes;

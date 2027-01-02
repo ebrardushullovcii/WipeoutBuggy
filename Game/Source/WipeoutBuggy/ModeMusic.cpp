@@ -81,8 +81,8 @@ namespace
 		P.Group = ETuneGroup::More;
 		P.Choice(TEXT("Tower Defense plays"), "TideSongs", [] { return TArray<FString>{ TEXT("All in turn"), TEXT("The guard of the sandcastle"), TEXT("The bucket brigade"), TEXT("The king dances"), TEXT("The island's map"), TEXT("The island's map, second piece") }; },
 			[] { return FModeMusic::OnlyTide; }, [](int32 I) { FModeMusic::OnlyTide = I; }).Starts(0);
-		P.Choice(TEXT("Road Trip plays"), "TripSongs", [] { return TArray<FString>{ TEXT("All in turn"), TEXT("The land's own song"), TEXT("Windows down"), TEXT("The night shift"), TEXT("The last exit"), TEXT("The land's map"), TEXT("The land's map, second piece") }; },
+		P.Choice(TEXT("Survival plays"), "TripSongs", [] { return TArray<FString>{ TEXT("All in turn"), TEXT("The land's own song"), TEXT("Windows down"), TEXT("The night shift"), TEXT("The last exit"), TEXT("The land's map"), TEXT("The land's map, second piece") }; },
 			[] { return FModeMusic::OnlyTrip; }, [](int32 I) { FModeMusic::OnlyTrip = I; }).Starts(0);
-		P.Number(TEXT("Road Trip: the next song after"), TEXT("times"), "TripSongRounds", 1, 1, 10, 0, [] { return FModeMusic::TripRounds; }, [](double V) { FModeMusic::TripRounds = float(V); }).Starts(2);
+		P.Number(TEXT("Survival: the next song after"), TEXT("times"), "TripSongRounds", 1, 1, 10, 0, [] { return FModeMusic::TripRounds; }, [](double V) { FModeMusic::TripRounds = float(V); }).Starts(2);
 	});
 }
