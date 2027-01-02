@@ -28,6 +28,8 @@ struct FNewCars
 	static void Reset(ARoundGame& Round);
 	/** Once per step of the fight, after the trick. */
 	static void Advance(ARoundGame& Round, float Dt);
+	/** The dragster's slipstream: whoever it passes closely at speed is sucked along behind it, hats first. Its ghost cars have one too. Nothing on other cars. */
+	static void Slip(ARoundGame& Round, const FTransform& From, const FVector& Velocity, float Speed, bool bGhost);
 	/** The swan's long neck. For the end of ARoundGame::LinkTowers. */
 	static void Link(ARoundGame& Round);
 	/** How many times its usual XP a beaten surfer is worth. The limo's VIP tower. */
@@ -62,6 +64,8 @@ struct FNewCars
 	static inline bool bSweep = true, bNormalOnesToo = true;
 	/** How hard the dragster's slipstream pulls. From which speed in m/s, how far to each side in m and which share of their health it costs are its Habit columns. */
 	static inline float SlipPull = 1.f;
+	/** How strong the slipstream of its ghost cars is, next to its own. */
+	static inline float SlipGhosts = 3.f;
 	/** The five original cars get their terrain bonuses by default, too. */
 	static inline bool bOlderCars = true;
 	static bool UsesGround(FName Car) { return bOlderCars || Is(Car); }

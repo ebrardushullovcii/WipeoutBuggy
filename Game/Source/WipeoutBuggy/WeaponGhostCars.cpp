@@ -1,5 +1,6 @@
 #include "FxField.h"
 #include "InstancePool.h"
+#include "NewCars.h"
 #include "PhonePace.h"
 #include "TunePanel.h"
 #include "WeaponCalm.h"
@@ -149,10 +150,12 @@ public:
 			FMoment M;
 			if (!Recall(T - G.Behind, M)) continue;
 			const bool bFresh = !G.bHere || G.Left >= 0.0 || FVector::Dist(M.Body.GetLocation(), G.Here.Body.GetLocation()) > 800.0;
+			const FVector Way = bFresh || Dt <= 0.f ? FVector::ZeroVector : (M.Body.GetLocation() - G.Here.Body.GetLocation()) / Dt;
 			G.Here = M; G.Look = W.Look;
 			if (bFresh) { G.bHere = true; G.Left = -1.0; G.Born = T; G.Seen = 0.f; G.Memo = FPropMemo(); G.RimSeen = 0; }
 
 			const FVector P = M.Body.GetLocation();
+			if (G.Seen >= 1.f) { FNewCars::Slip(Round(), M.Body, Way, float(Way.Size2D()), true); if (!Ghosts.IsValidIndex(i)) return; }
 			bool bFree = i < MostSeen && FVector::Dist(P, CarAt()) > Room;
 			for (int32 k = 0; k < i && bFree; ++k) bFree = Ghosts[k].Seen < 0.5f || FVector::Dist(P, Ghosts[k].Here.Body.GetLocation()) > Room;
 			if (bFree && G.Seen <= 0.f) { G.Born = T; Say("ghost_start", P); } // the sheet comes down on nothing, and drives off

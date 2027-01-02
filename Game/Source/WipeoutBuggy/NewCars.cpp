@@ -45,7 +45,7 @@ namespace NewCars
 		/** The monster truck's: how close a tower has to be in m, and what share of its damage it doesn't get there. */
 		float GuardReach = 0.f, GuardLess = 0.f;
 		FVector2f LastMark = FVector2f::ZeroVector;
-		double NextLook = 0, NextChill = 0;
+		double NextLook = 0, NextChill = 0, NextBale = 0;
 		float Drifted = 0.f;
 	};
 	static FMemory& Memory() { static FMemory Is; return Is; }
@@ -161,6 +161,41 @@ void FNewCars::Reset(ARoundGame& Round)
 	}
 }
 
+void FNewCars::Slip(ARoundGame& Round, const FTransform& From, const FVector& Velocity, float Speed, bool bGhost)
+{
+	ABuggyPawn* Car = Round.Car();
+	if (!Car || NewCars::CarOf(Round) != NewCars::Dragster) return;
+	ACrowd* C = Round.Crowd();
+	const float SlipFrom = Num(NewCars::Dragster, "HabitValue"), SlipWide = Num(NewCars::Dragster, "HabitRadius"), Share = Num(NewCars::Dragster, "HabitHealthShare") * (bGhost ? SlipGhosts : 1.f);
+	Speed = FMath::Abs(Speed) / 100.f;
+	if (SlipWide <= 0.f || Speed <= SlipFrom || (bGhost && SlipGhosts <= 0.f)) return;
+	const double Now = C->Clock();
+	const FVector At = From.GetLocation(), Side = From.GetUnitAxis(EAxis::Y);
+	const FTransform Inv(FRotator(0, From.Rotator().Yaw, 0), At);
+	const FVector2f Box = Car->Model().Box * Car->GetSize();
+	const float Hard = FMath::Min(Speed / FMath::Max(SlipFrom, 1.f), 2.f);
+	int32 Sucked = 0;
+	for (FSurfer* S : C->Gather(NewCars::FlatOf(At), Box.X + SlipWide * 100.f + 300.f))
+	{
+		const FVector L = Inv.InverseTransformPosition(S->Pos);
+		// Beside the car, not ahead: whoever stands in its way gets run over as always. A ghost drives through them, so it takes those along too.
+		if (S->Info->bBoss || C->InAir(*S) || S->Mood == ESurferMood::Fly || S->Mood == ESurferMood::Ride || S->Mood == ESurferMood::Held || Now < S->RammedUntil || L.X > Box.X || L.X < -Box.X - 200.f || (!bGhost && FMath::Abs(L.Y) < Box.Y + 40.f) || FMath::Abs(L.Y) > Box.Y + SlipWide * 100.f || FMath::Abs(L.Z) > 230.f) continue;
+		S->RammedUntil = Now + 1.;
+		C->Hurt(*S, S->MaxHealth * Share * Hard, { INDEX_NONE, "Trick" });
+		if (Sucked++ < 5 && NewCars::Memory().Hats.Num() < 40)
+		{
+			static const FLinearColor Bands[] = { FLinearColor(.9f, .05f, .08f), FLinearColor(.02f, .25f, .8f), FLinearColor(.95f, .25f, .55f), FLinearColor(.05f, .5f, .3f) };
+			NewCars::Memory().Hats.Add({ S->Pos + FVector(0, 0, 190), Velocity * .55 - Side * FMath::Sign(L.Y) * 160. + FVector(0, 0, 330 + 40 * (Sucked % 3)), 0.f, float(S->Id % 360), Bands[S->Id & 3] });
+		}
+		if (!S->bDead) C->KnockDown(*S, (Velocity * .5 - Side * FMath::Sign(L.Y) * 260. + FVector(0, 0, 330)) * SlipPull);
+	}
+	if (Sucked)
+	{
+		Round.Noise("LimoSweep", At, FMath::Min(.5f + Sucked * .08f, 1.f));
+		Round.Fx()->Puff(At - Velocity.GetSafeNormal() * 350. + FVector(0, 0, 60), 120.f, FLinearColor(.9f, .95f, 1.f), .4f, .5f);
+	}
+}
+
 void FNewCars::Advance(ARoundGame& Round, float Dt)
 {
 	ABuggyPawn* Car = Round.Car();
@@ -257,34 +292,7 @@ void FNewCars::Advance(ARoundGame& Round, float Dt)
 		// ---- the slipstream: whoever it passes closely at speed is sucked along behind it, and the hats go first
 		for (NewCars::FHat& H : M.Hats) { H.T += Dt; H.Speed.Z -= 420. * Dt; H.Speed *= FMath::Exp(-.9f * Dt); H.At += H.Speed * Dt; }
 		M.Hats.RemoveAll([](const NewCars::FHat& H) { return H.T > 1.6f; });
-		const float SlipFrom = Num(Name, "HabitValue"), SlipWide = Num(Name, "HabitRadius"), SlipShare = Num(Name, "HabitHealthShare");
-		if (SlipWide > 0.f && Speed > SlipFrom && !Round.Trick.IsOn())
-		{
-			const FTransform Inv(FRotator(0, Car->GetActorRotation().Yaw, 0), At);
-			const FVector2f Box = Car->Model().Box * Car->GetSize();
-			const FVector Side = Car->GetActorRightVector();
-			const float Hard = FMath::Min(Speed / FMath::Max(SlipFrom, 1.f), 2.f);
-			int32 Sucked = 0;
-			for (FSurfer* S : C->Gather(Here, Box.X + SlipWide * 100.f + 300.f))
-			{
-				const FVector L = Inv.InverseTransformPosition(S->Pos);
-				// Beside it, not ahead: whoever stands in the way gets run over as always.
-				if (S->Info->bBoss || C->InAir(*S) || S->Mood == ESurferMood::Fly || S->Mood == ESurferMood::Ride || S->Mood == ESurferMood::Held || Now < S->RammedUntil || L.X > Box.X || L.X < -Box.X - 200.f || FMath::Abs(L.Y) < Box.Y + 40.f || FMath::Abs(L.Y) > Box.Y + SlipWide * 100.f || FMath::Abs(L.Z) > 230.f) continue;
-				S->RammedUntil = Now + 1.;
-				C->Hurt(*S, S->MaxHealth * SlipShare * Hard, { INDEX_NONE, "Trick" });
-				if (Sucked++ < 5 && M.Hats.Num() < 40)
-				{
-					static const FLinearColor Bands[] = { FLinearColor(.9f, .05f, .08f), FLinearColor(.02f, .25f, .8f), FLinearColor(.95f, .25f, .55f), FLinearColor(.05f, .5f, .3f) };
-					M.Hats.Add({ S->Pos + FVector(0, 0, 190), B.Velocity * .55 - Side * FMath::Sign(L.Y) * 160. + FVector(0, 0, 330 + 40 * (Sucked % 3)), 0.f, float(S->Id % 360), Bands[S->Id & 3] });
-				}
-				if (!S->bDead) C->KnockDown(*S, (B.Velocity * .5 - Side * FMath::Sign(L.Y) * 260. + FVector(0, 0, 330)) * SlipPull);
-			}
-			if (Sucked)
-			{
-				Round.Noise("LimoSweep", At, FMath::Min(.5f + Sucked * .08f, 1.f));
-				Round.Fx()->Puff(At - B.Velocity.GetSafeNormal() * 350. + FVector(0, 0, 60), 120.f, FLinearColor(.9f, .95f, 1.f), .4f, .5f);
-			}
-		}
+		if (!Round.Trick.IsOn()) Slip(Round, FTransform(FRotator(0, Car->GetActorRotation().Yaw, 0), At), B.Velocity, B.ForwardSpeed, false);
 		// ---- burnt rubber: two black lines near towers, and nobody likes to walk through them
 		if (B.GroundedWheels >= 2 && B.Ground != EBuggyGround::Water && Speed > 8.f && FVector2f::Distance(Here, M.LastMark) > 150.f
 			&& Round.AllTowers().ContainsByPredicate([&At, Reach](const ATowerActor* T) { return NewCars::Away(*T, At) < Reach; }))
@@ -376,7 +384,10 @@ float FNewCars::Guarded(const ARoundGame& Round, const ATowerActor& Tower)
 void FNewCars::Beaten(ARoundGame& Round, const FSurfer& S, const FDamageFrom& From)
 {
 	// Whoever the mower runs over ends up in the bag, or at least their things do.
-	if (NewCars::CarOf(Round) != NewCars::Mower || !From.IsCar() || (From.Weapon != "Ram" && From.Weapon != "Trick")) return;
+	if (NewCars::CarOf(Round) != NewCars::Mower || !From.IsCar() || (From.Weapon != "Ram" && From.Weapon != "Trick" && From.Weapon != "SawWheels")) return;
+	// Mown down by the wheels or the front: a hay bale rolls out at the side. The trick makes its own.
+	if (const float Every = Num(NewCars::Mower, "HabitValue"); Every > 0.f && From.Weapon != "Trick" && Round.Crowd()->Clock() >= NewCars::Memory().NextBale && DropBale(Round)) NewCars::Memory().NextBale = Round.Crowd()->Clock() + Every;
+	if (From.Weapon == "SawWheels") return;
 	FNewCarMoves& Looks = FNewCarMoves::Get();
 	Looks.Bag += 1.f / FMath::Max(BagHolds, 1.f);
 	Round.Fx()->Burst(S.Pos + FVector(0, 0, 40), 6, .5f, NewCars::Clippings, NewCars::Straw);

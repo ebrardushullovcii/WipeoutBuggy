@@ -19,6 +19,8 @@ namespace NewCarPages
 		Line(P, Car, TEXT("TrickSeconds"), TEXT("Fresh cut: how long it mows"), TEXT("s"), 0.5, 0.5, 15, 1);
 		Line(P, Car, TEXT("TrickRadius"), TEXT("Fresh cut: how far ahead it sucks them in"), TEXT("m"), 0.5, 0, 20, 1);
 		Flag(P, FNewCars::bNormalOnesToo, "MowerNormalOnes", TEXT("Fresh cut: normal surfers fit in too, not only small ones"));
+		Line(P, Car, TEXT("HabitValue"), TEXT("Mown down: a bale at most every, 0 is off"), TEXT("s"), 0.1, 0, 10, 1);
+		Line(P, Car, TEXT("HabitHealthShare"), TEXT("Mown down: how much of their health a bale costs"), TEXT("%"), 5, 0, 100, 0);
 		Line(P, FNewCars::BaleSpeed, "MowerBaleSpeed", TEXT("Hay bales: how fast they shoot out"), TEXT("m/s"), 1, 2, 40, 0);
 		Line(P, FNewCars::StripeStays, "MowerStripe", TEXT("Mown stripe: how long it stays"), TEXT("s"), 1, 0, 60, 0);
 		Line(P, Car, TEXT("TowerBonusValue"), TEXT("Compost: health a bale gives a tower"), TEXT("%"), 1, 0, 100, 0);
@@ -90,6 +92,7 @@ namespace NewCarPages
 		Line(P, Car, TEXT("HabitRadius"), TEXT("Slipstream: how far to each side, 0 is off"), TEXT("m"), 0.5, 0, 20, 1);
 		Line(P, Car, TEXT("HabitHealthShare"), TEXT("Slipstream: how much of their health it costs"), TEXT("%"), 1, 0, 100, 0);
 		Line(P, FNewCars::SlipPull, "DragsterSlipPull", TEXT("Slipstream: how hard it pulls"), TEXT("%"), 10, 0, 300, 0);
+		Line(P, FNewCars::SlipGhosts, "DragsterSlipGhosts", TEXT("Slipstream of its ghost cars, 0 is off"), TEXT("%"), 10, 0, 300, 0);
 		Line(P, Car, TEXT("TowerBonusValue"), TEXT("Burnt rubber: how much slower surfers walk on it"), TEXT("%"), 5, 0, 90, 0);
 		Line(P, Car, TEXT("TowerBonusRadius"), TEXT("Burnt rubber: how close to a tower it leaves marks"), TEXT("m"), 5, 0, 200, 0);
 		Line(P, Car, TEXT("TowerBonusSeconds"), TEXT("Burnt rubber: how long the marks stay"), TEXT("s"), 1, 0, 60, 0);
