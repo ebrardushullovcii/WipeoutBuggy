@@ -36,12 +36,21 @@ In progress (measuring baseline and all 70 souvenirs in short pushed batches). R
 - `./harness/build/play foes .`: `0 failed`.
 - `python3 harness/names.py`: no output (exit 0).
 
+## Early Patterns Observed (Live Notes)
+
+- **`SundaeDash` almost never melts:** `TripCurios2::SundaeDash` gives 60s of `+50%` (1x) / `+100%` (3x) Damage on every chest, decaying to `-20%` once melted. On CoastRoad Medium, `player` opens **59–75 chests per trip (~3.0 chests/min)**, so the sundae melts only **3–8 times in 22 minutes** (`~0.2/min`). It behaves like an almost-free `+40%` (1x) / `+80%` (3x) permanent damage card (**8/8 wins** across 1x and 3x so far).
+- **`PaperCrown` takes +25% damage for 0 damage output:** Stuns non-bosses every 12s (`~5/min`) and drops coins, while adding `+25% DamageTaken` permanently (including against bosses). `1x` fell to **1/4 wins (-50%)** on seeds 1..4; stacking `3x` only widens the stun radius from 17m to 21m without increasing stun duration or coins.
+- **`WaspNest` price is mild compared to its AoE:** At `1x`/`3x`, `WaspNest` deals **3.2% / 6.0%** of total trip damage (`~48–63 triggers/min`) while costing only **~55–58 HP** total across a 22-minute trip (**8/8 wins** across 1x and 3x so far).
+- **`GlassDuck` breaks ~1.2–1.6 times/min:** Spends ~37–46% of the trip broken (`-25%` damage) and ~54–63% whole (`+45%` / `+90%` damage), while each shatter deals a 12m AoE burst (`0.62%` / `2.01%` direct damage share) that cuts incoming damage (`dHeal ~ -150 HP`).
+
 ## Measured Results (Updated Per Batch)
 
-Baseline (`None x0`, n=40): **75.0% wins** (30/40), mean damage 6213090084, mean total healed 661 HP. Coverage: **6/140** souvenir configs with >=4 seeds, **0/140** with 40 seeds.
+Baseline (`None x0`, n=40): **75.0% wins** (30/40), mean damage 6213090084, mean total healed 661 HP. Coverage: **9/140** souvenir configs with >=4 seeds, **0/140** with 40 seeds.
 
 | Souvenir | R | Sets | n(1/3) | 1x Win% (Δ) | 1x Dmg% | 1x Trig/m | 1x Heal | 1x Self | 3x Win% (Δ) | 3x Dmg% | 3x Trig/m | 3x Heal | 3x Self |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `WaspNest` | 2 | Animals | 4/4 | 100.0% (+25.0) | 3.19% | 63.27 | 0 | 55 | 100.0% (+25.0) | 5.97% | 47.56 | 0 | 58 |
 | `PaperCrown` | 2 | Party | 4/4 | 25.0% (-50.0) | 0.00% | 4.95 | 0 | 0 | 75.0% (+0.0) | 0.00% | 4.98 | 0 | 0 |
+| `SundaeDash` | 1 | Speed | 4/4 | 100.0% (+25.0) | 0.00% | 2.95 | 0 | 0 | 100.0% (+25.0) | 0.00% | 2.91 | 0 | 0 |
+| `PawnShark` | 2 | Water,Animals | 4/0 | 75.0% (+0.0) | 1.17% | 7.41 | 0 | 2 | - | - | - | - | - |
 | `GlassDuck` | 2 | Weird | 4/4 | 100.0% (+25.0) | 0.62% | 2.44 | 0 | 0 | 75.0% (+0.0) | 2.01% | 3.06 | 0 | 0 |
