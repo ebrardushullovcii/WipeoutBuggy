@@ -7,6 +7,7 @@
 #include "TideBoard.h"
 #include "TideFarIslands.h"
 #include "TideLand.h"
+#include "TideMaker.h"
 #include "TideShape.h"
 #include "TunePanel.h"
 
