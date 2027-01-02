@@ -728,8 +728,8 @@ namespace
 				"Coins=" + std::to_string(G.Coins) + " Credit=" + std::to_string(G.Credit()));
 		}
 
-		// 6. Car driving near shore/towers via Steer/Rolls must still route to crates (seeds 3, 4, 6, 8, 9, 15, 16, 24)
-		for (unsigned S : { 3u, 4u, 6u, 8u, 9u, 15u, 16u, 24u })
+		// 6. Car driving near shore/towers via Steer/Rolls must still route to crates (seeds 3, 4, 6, 8, 9, 15, 16, 24, 509)
+		for (unsigned S : { 3u, 4u, 6u, 8u, 9u, 15u, 16u, 24u, 509u })
 		{
 			const GameOutcome R = RunOneGame(S, true);
 			const std::string Name = "car_route_crate_seed" + std::to_string(S);
