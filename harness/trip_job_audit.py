@@ -9,28 +9,46 @@ PLAY = os.path.join(HERE, "build", "play")
 ROUTES = ["CoastRoad", "RedDust", "Sluice", "Harvest", "Cruise", "LastCall", "SnowChains", "MoonShot", "WorldTour"]
 
 
-def run_batch(driver="player", seeds_per_route=3, level="Medium", seconds="1260", out_jsonl="/tmp/job10-audit.jsonl"):
-    rows = []
-    with open(out_jsonl, "w") as out:
-        for route in ROUTES:
-            env = {
-                **os.environ,
-                "TRIP_ROUTE": route,
-                "TRIP_LEVEL": level,
-                "HARNESS_AT_ONCE": str(os.cpu_count() or 4),
-            }
-            proc = subprocess.run(
-                [PLAY, "jobaudit", REPO, driver, str(seeds_per_route), str(seconds)],
-                env=env,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.DEVNULL,
-                text=True,
-                check=True,
-            )
-            for line in proc.stdout.splitlines():
+def run_batch(driver="player", seeds_per_route=2, level="Medium", seconds="1260", out_jsonl="/tmp/job10-audit.jsonl"):
+    import concurrent.futures
+    existing = []
+    have_routes = collections.Counter()
+    if os.path.exists(out_jsonl):
+        with open(out_jsonl) as f:
+            for line in f:
                 if line.startswith("{"):
-                    out.write(line + "\n")
-                    rows.append(json.loads(line))
+                    row = json.loads(line)
+                    existing.append(row)
+                    have_routes[row["route"]] += 1
+    todo = [r for r in ROUTES if have_routes[r] < seeds_per_route]
+    if not todo:
+        return existing
+
+    def run_route(route):
+        env = {
+            **os.environ,
+            "TRIP_ROUTE": route,
+            "TRIP_LEVEL": level,
+            "HARNESS_AT_ONCE": "1",
+        }
+        proc = subprocess.run(
+            [PLAY, "jobaudit", REPO, driver, str(seeds_per_route), str(seconds)],
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            check=True,
+        )
+        return [line for line in proc.stdout.splitlines() if line.startswith("{")]
+
+    rows = list(existing)
+    workers = min(len(todo), os.cpu_count() or 4)
+    with open(out_jsonl, "a") as out, concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        for lines in pool.map(run_route, todo):
+            for line in lines:
+                out.write(line + "\n")
+                rows.append(json.loads(line))
+            out.flush()
     return rows
 
 
@@ -52,7 +70,7 @@ def summarize(rows):
     jobs = collections.defaultdict(lambda: {
         "kind": "", "prize": "", "offered": 0, "ignored": 0, "started": 0,
         "done": 0, "failed": 0, "left": 0, "big": 0,
-        "dur": [], "prog": [], "xp": [], "hp": [], "money": [], "ch": 0, "gch": 0
+        "dur": [], "prog": [], "xp": [], "lvlf": [], "hp": [], "money": [], "ch": 0, "gch": 0
     })
     for r in rows:
         for j in r["jobs"]:
@@ -71,6 +89,8 @@ def summarize(rows):
                         d["big"] += 1
                     if j["xp"] > 0:
                         d["xp"].append(j["xp"])
+                    if j.get("xpNeed", 0) > 0 and j["prize"] == "Stars":
+                        d["lvlf"].append(j["xp"] / j["xpNeed"])
                     if j["hp"] > 0:
                         d["hp"].append(j["hp"])
                     if j["prize"] == "Money":
@@ -92,7 +112,10 @@ def summarize(rows):
         if d["ch"] or d["gch"]:
             note.append(f"ch={d['ch']},gch={d['gch']}")
         if d["xp"]:
-            note.append(f"xp={sum(d['xp'])/len(d['xp']):.0f}")
+            s = f"xp={sum(d['xp'])/len(d['xp']):.0f}"
+            if d["lvlf"]:
+                s += f" ({100*sum(d['lvlf'])/len(d['lvlf']):.0f}%lvl)"
+            note.append(s)
         if d["hp"]:
             note.append(f"hp={sum(d['hp'])/len(d['hp']):.0f}")
         if d["money"]:
@@ -101,7 +124,7 @@ def summarize(rows):
     print()
 
     # 2. Exit perks
-    perks = collections.defaultdict(lambda: {"offered": 0, "taken": 0, "xp": [], "hp": [], "money": [], "ch": 0, "gch": 0})
+    perks = collections.defaultdict(lambda: {"offered": 0, "taken": 0, "xp": [], "lvlf": [], "hp": [], "money": [], "ch": 0, "gch": 0})
     exits_opened = 0
     exits_taken = 0
     for r in rows:
@@ -115,6 +138,8 @@ def summarize(rows):
                 p["taken"] += 1
                 if e["xp"] > 0:
                     p["xp"].append(e["xp"])
+                if e.get("xpNeed", 0) > 0 and e["perk"] == "Stars":
+                    p["lvlf"].append(e["xp"] / e["xpNeed"])
                 if e["hp"] > 0:
                     p["hp"].append(e["hp"])
                 if e["perk"] == "Money":
@@ -133,7 +158,10 @@ def summarize(rows):
         if p["ch"] or p["gch"]:
             note.append(f"ch={p['ch']},gch={p['gch']}")
         if p["xp"]:
-            note.append(f"avgXp={sum(p['xp'])/len(p['xp']):.0f}")
+            s = f"avgXp={sum(p['xp'])/len(p['xp']):.0f}"
+            if p["lvlf"]:
+                s += f" ({100*sum(p['lvlf'])/len(p['lvlf']):.0f}%lvl)"
+            note.append(s)
         if p["hp"]:
             note.append(f"avgHp={sum(p['hp'])/len(p['hp']):.0f}")
         if p["money"]:
@@ -200,7 +228,7 @@ PROPOSED_ROWS = [
     "IceRink,Drift,Ice rink,Hold a long slide on the slick stuff,Ski|Dam,5,32,Stars,slippery-road",
     "DustDevils,Drift,Dust clouds,Kick up dust by drifting as long as it says,Redwater|Corn|Coast,5.5,34,Chest,doughnut",
     "Searchlight,Follow,Stay on the beam,Keep the car inside the moving light,Airport|Ship|Moon,6,32,Chest,scenic-route",
-    "DuneHopper,Air,Big air,Catch air off the humps for as long as it says,Coast|Redwater|Ski|Moon,3.5,45,Chest,bunny-hop",
+    "DuneHopper,Air,Big air,Catch air off the humps for as long as it says,Coast|Ski|Moon,3,45,Chest,bunny-hop",
 ]
 
 

@@ -47,7 +47,7 @@ namespace
 		std::string Name, Kind, Land, Prize, Outcome;
 		bool bBig = false;
 		float StartedAt = 0.f, Duration = 0.f, Did = 0.f, Need = 0.f, Full = 0.f;
-		float XpGain = 0.f, HpGain = 0.f, MoneyGain = 0.f;
+		float XpGain = 0.f, XpNeed = 0.f, HpGain = 0.f, MoneyGain = 0.f;
 		int ChestsGain = 0, GoldGain = 0;
 	};
 
@@ -56,7 +56,7 @@ namespace
 		std::string FromLand, PickedLand, Perk, OtherLand, OtherPerk;
 		bool bHurt = false, bTaken = false;
 		float At = 0.f, OpenFor = 0.f;
-		float XpGain = 0.f, HpGain = 0.f, MoneyGain = 0.f;
+		float XpGain = 0.f, XpNeed = 0.f, HpGain = 0.f, MoneyGain = 0.f;
 		int ChestsGain = 0, GoldGain = 0;
 	};
 
@@ -176,6 +176,7 @@ namespace
 				int PostReg = 0, PostGold = 0; ChestCounts(PostReg, PostGold);
 				FExitRec& ER = ExitRecs[PendingRewardIdx];
 				ER.XpGain = T->News.XpEarned - PreXp;
+				ER.XpNeed = float(T->Need());
 				ER.HpGain = FMath::Max(0.f, T->Health - PreHp);
 				ER.ChestsGain = FMath::Max(0, PostReg - PreReg);
 				ER.GoldGain = FMath::Max(0, PostGold - PreGold);
@@ -252,6 +253,7 @@ namespace
 					R.Outcome = "done"; R.Did = JobNeed;
 					int PostReg = 0, PostGold = 0; ChestCounts(PostReg, PostGold);
 					R.XpGain = T->News.XpEarned - PreXp;
+					R.XpNeed = float(T->Need());
 					R.HpGain = FMath::Max(0.f, T->Health - PreHp);
 					R.ChestsGain = FMath::Max(0, PostReg - PreReg);
 					R.GoldGain = FMath::Max(0, PostGold - PreGold);
@@ -380,7 +382,7 @@ namespace
 				CurShow.Land = FStr(S.Land);
 				CurShow.At = Now;
 				ShowHitsBase = T->Shows.Hits;
-				ShowCarDmgBase = T->News.CarBy.FindRef(S.Name.ToString());
+				ShowCarDmgBase = T->Enemies().Hurts.FindRef(S.Name);
 				bShowActive = true;
 			}
 			if (bShowActive)
@@ -394,7 +396,7 @@ namespace
 				if (!bShowNow)
 				{
 					CurShow.SurferHits = T->Shows.Hits - ShowHitsBase;
-					CurShow.CarDamage = T->News.CarBy.FindRef(FString(CurShow.Name.c_str())) - ShowCarDmgBase;
+					CurShow.CarDamage = T->Enemies().Hurts.FindRef(FName(CurShow.Name.c_str())) - ShowCarDmgBase;
 					CurShow.bCarHit = CurShow.CarDamage > 0.1f;
 					ShowRecs.push_back(CurShow);
 					bShowActive = false;
@@ -412,7 +414,7 @@ namespace
 		if (bShowActive)
 		{
 			CurShow.SurferHits = T->Shows.Hits - ShowHitsBase;
-			CurShow.CarDamage = T->News.CarBy.FindRef(FString(CurShow.Name.c_str())) - ShowCarDmgBase;
+			CurShow.CarDamage = T->Enemies().Hurts.FindRef(FName(CurShow.Name.c_str())) - ShowCarDmgBase;
 			CurShow.bCarHit = CurShow.CarDamage > 0.1f;
 			ShowRecs.push_back(CurShow);
 		}
@@ -432,19 +434,19 @@ namespace
 		for (size_t i = 0; i < JobRecs.size(); ++i)
 		{
 			const auto& J = JobRecs[i];
-			std::printf("%s{\"name\":\"%s\",\"kind\":\"%s\",\"land\":\"%s\",\"prize\":\"%s\",\"big\":%s,\"out\":\"%s\",\"t\":%.1f,\"dur\":%.1f,\"did\":%.2f,\"need\":%.2f,\"full\":%.1f,\"xp\":%.1f,\"hp\":%.1f,\"money\":%.1f,\"ch\":%d,\"gch\":%d}",
+			std::printf("%s{\"name\":\"%s\",\"kind\":\"%s\",\"land\":\"%s\",\"prize\":\"%s\",\"big\":%s,\"out\":\"%s\",\"t\":%.1f,\"dur\":%.1f,\"did\":%.2f,\"need\":%.2f,\"full\":%.1f,\"xp\":%.1f,\"xpNeed\":%.1f,\"hp\":%.1f,\"money\":%.1f,\"ch\":%d,\"gch\":%d}",
 				i ? "," : "", Esc(J.Name).c_str(), Esc(J.Kind).c_str(), Esc(J.Land).c_str(), Esc(J.Prize).c_str(),
 				J.bBig ? "true" : "false", Esc(J.Outcome).c_str(), J.StartedAt, J.Duration, J.Did, J.Need, J.Full,
-				J.XpGain, J.HpGain, J.MoneyGain, J.ChestsGain, J.GoldGain);
+				J.XpGain, J.XpNeed, J.HpGain, J.MoneyGain, J.ChestsGain, J.GoldGain);
 		}
 		std::printf("],\"exits\":[");
 		for (size_t i = 0; i < ExitRecs.size(); ++i)
 		{
 			const auto& E = ExitRecs[i];
-			std::printf("%s{\"from\":\"%s\",\"to\":\"%s\",\"perk\":\"%s\",\"other\":\"%s\",\"otherPerk\":\"%s\",\"hurt\":%s,\"taken\":%s,\"t\":%.1f,\"openFor\":%.1f,\"xp\":%.1f,\"hp\":%.1f,\"money\":%.1f,\"ch\":%d,\"gch\":%d}",
+			std::printf("%s{\"from\":\"%s\",\"to\":\"%s\",\"perk\":\"%s\",\"other\":\"%s\",\"otherPerk\":\"%s\",\"hurt\":%s,\"taken\":%s,\"t\":%.1f,\"openFor\":%.1f,\"xp\":%.1f,\"xpNeed\":%.1f,\"hp\":%.1f,\"money\":%.1f,\"ch\":%d,\"gch\":%d}",
 				i ? "," : "", Esc(E.FromLand).c_str(), Esc(E.PickedLand).c_str(), Esc(E.Perk).c_str(),
 				Esc(E.OtherLand).c_str(), Esc(E.OtherPerk).c_str(), E.bHurt ? "true" : "false",
-				E.bTaken ? "true" : "false", E.At, E.OpenFor, E.XpGain, E.HpGain, E.MoneyGain, E.ChestsGain, E.GoldGain);
+				E.bTaken ? "true" : "false", E.At, E.OpenFor, E.XpGain, E.XpNeed, E.HpGain, E.MoneyGain, E.ChestsGain, E.GoldGain);
 		}
 		std::printf("],\"sights\":[");
 		for (size_t i = 0; i < SightRecs.size(); ++i)
