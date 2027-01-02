@@ -6,6 +6,7 @@
 #include "GameSettings.h"
 #include "HAL/PlatformTime.h"
 #include "Kismet/GameplayStatics.h"
+#include "Passport.h"
 #include "SignKit.h"
 #include "Sound/SoundWave.h"
 #include "Stores.h"
@@ -86,6 +87,7 @@ bool UTrophyDesk::Tick(float Dt)
 {
 	IGameStore& Store = FStores::Get();
 	Store.Tick(Dt);
+	Passport::Watch(GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr, Dt);
 	FTrophies& All = FTrophies::Get();
 	Dt = FMath::Min(Dt, .1f);
 	if (Sign.Age >= 0.f && (Sign.Age += Dt) > SignStays) { Sign = FSign(); Board.Reset(); HungIn.Reset(); }

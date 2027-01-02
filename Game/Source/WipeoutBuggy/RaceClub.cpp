@@ -3,6 +3,7 @@
 #include "Dom/JsonObject.h"
 #include "GameData.h"
 #include "Misc/DateTime.h"
+#include "Passport.h"
 #include "Profile.h"
 #include "RaceData.h"
 #include "RaceFeel.h"
@@ -373,7 +374,7 @@ FRaceClubPay FRaceClub::Settle(UProfile& P, const FStart& Of, const TArray<FName
 		// The day it was made for, even when it's past midnight by now. An old one from F1 pays nothing.
 		if (!bFinished || FMath::Abs(Of.Setup.Seed - Today()) > 1) break;
 		const bool bFirst = Mark(P, TEXT("daily.day")) != Of.Setup.Seed;
-		if (bFirst) { SetMark(P, TEXT("daily.day"), Of.Setup.Seed); SetMark(P, TEXT("daily.place"), Place); SetNumber(P, TEXT("marks"), TEXT("daily.time"), Seconds); Add(P, TEXT("count.days")); Give(TEXT("Race of the day"), 60); }
+		if (bFirst) { SetMark(P, TEXT("daily.day"), Of.Setup.Seed); SetMark(P, TEXT("daily.place"), Place); SetNumber(P, TEXT("marks"), TEXT("daily.time"), Seconds); Add(P, TEXT("count.days")); Passport::DayDone("Races"); Give(TEXT("Race of the day"), 60); }
 		else
 		{
 			SetMark(P, TEXT("daily.place"), FMath::Min(Mark(P, TEXT("daily.place")), Place));

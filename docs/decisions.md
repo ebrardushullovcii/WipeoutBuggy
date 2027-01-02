@@ -525,6 +525,9 @@ The owner wants both for Steam and the App Store. How they work is the agents' c
 
 Don't treat a suggestion in another doc as the answer to any of these.
 
+**Progress across the modes**
+- **How upgrades work between the four modes** (2 January 2027): agents suggest that money and strength stay in each mode, and that one passport with gifts to see and hear spans all of them. [four-modes.md](four-modes.md) has the design and what waits for the owner.
+
 **Enemies away from the roads**
 - The numbers, of which an agent picked the first for now: how many stay on the road (see above), new ranges for towers and weapons, how far the decoy reaches, how close a tower breaker has to come, and how slow and how many the car hunters are.
 - How far each enemy's attack on the car reaches and how much damage it does, and how much a fast ram costs you.

@@ -7,6 +7,7 @@
 #include "GameData.h"
 #include "Misc/CommandLine.h"
 #include "Newcomers.h"
+#include "Passport.h"
 #include "Profile.h"
 #include "RaceData.h"
 #include "RaceDirector.h"
@@ -121,7 +122,7 @@ namespace
 
 	void CountsFromBefore()
 	{
-		Start("before", {}, [](UProfile& P, std::vector<double>&) { P.FinishRound(Round("Coast", "Hard", true)); for (int i = 0; i < 3; ++i) P.FinishRound(Round("Coast", "Easy", false)); P.Buy("Buggy", "Engine"); P.FinishRace("SaltRush", NAME_None, true, 3, FRaceFeel::RecordOf("SaltRush"), 95.5f); });
+		Start("before", {}, [](UProfile& P, std::vector<double>&) { P.FinishRound(Round("Coast", "Hard", true)); for (int i = 0; i < 3; ++i) P.FinishRound(Round("Coast", "Easy", false)); P.Buy("Buggy", "Engine"); P.FinishRace("SaltRush", true, 3, FRaceFeel::RecordOf("SaltRush"), 95.5f); });
 		fs::remove(Root + "/before/Trophies.json"); fs::remove(Root + "/before/Trophies.previous.json");
 		for (const auto& E : fs::directory_iterator(Root + "/before")) if (E.path().filename().string().rfind("Trophies", 0) == 0) fs::remove(E.path());
 		Start("before", {}, [](UProfile&, std::vector<double>&)
@@ -139,6 +140,50 @@ namespace
 			P.Unlock("Car", "MonsterTruck");
 			T.Add("TowersBuilt", 1); T.Look();
 			Expect(T.Has("FirstTower") && T.News.Num() == 1, "a new one gets its sign");
+		});
+	}
+
+	/** One passport for all modes: play, achievements and games of the day, on two computers together. */
+	void ThePassport()
+	{
+		const FOn Shared{ "passport-cloud" };
+		const auto Say = [](const FPassportCount& C) { return std::to_string(C.Play) + "+" + std::to_string(C.Trophies) + "+" + std::to_string(C.Days); };
+		Start("pass-a", Shared, [&](UProfile& P, std::vector<double>&)
+		{
+			FTrophies& T = FTrophies::Get();
+			Expect(Passport::Count().Stamps() == 0, "a new player's passport is empty, got " + Say(Passport::Count()));
+			// A usual game: something happens every few seconds.
+			Passport::Play("Races", 0, 1); for (int i = 1; i <= 600; ++i) Passport::Play("Races", i / 5, 1);
+			Expect(Passport::Count().Play == 1, "ten minutes of racing are a stamp, got " + Say(Passport::Count()));
+			// Somebody leaves the game standing for an hour and then goes on.
+			const double Was = T.Counted("PlaySeconds");
+			for (int i = 0; i < 3600; ++i) Passport::Play("Races", 120, 1);
+			Expect(T.Counted("PlaySeconds") == Was, "a game that stands around brings nothing");
+			Passport::Play("Races", 121, 1);
+			Expect(FMath::IsNearlyEqual(T.Counted("PlaySeconds") - Was, 180., .01), "and never more than three minutes of it afterwards, got " + std::to_string(T.Counted("PlaySeconds") - Was));
+			// Another mode goes into the same passport.
+			Passport::Play("TowerDefense", 0, 1); for (int i = 1; i <= 420; ++i) Passport::Play("TowerDefense", i, 1);
+			Expect(Passport::Count().Play == 2, "minutes of two modes add up, got " + Say(Passport::Count()));
+			T.Spoil(true); Passport::Play("TowerDefense", 9999, 1); for (int i = 0; i < 1200; ++i) Passport::Play("TowerDefense", 10000 + i, 1); Passport::DayDone("TowerDefense"); T.Spoil(false);
+			Expect(Passport::Count().Stamps() == 2, "a game with changed F1 rules doesn't count, got " + Say(Passport::Count()));
+			Passport::DayDone("Survival"); Passport::DayDone("Races"); Passport::DayDone("TowerDefense");
+			Expect(Passport::Count().Days == 2, "only the first game of the day brings something, got " + Say(Passport::Count()));
+			P.FinishRound(Round("Coast", "Easy", true));
+			int32 Worth = 0;
+			for (const FTrophy& X : FTrophies::All()) if (T.Has(X.Name)) Worth += X.Points <= 5 ? 1 : X.Points <= 10 ? 2 : X.Points <= 20 ? 3 : 4;
+			Expect(Worth > 0 && Passport::Count().Trophies == Worth, "achievements are stamps, got " + Say(Passport::Count()) + " instead of " + std::to_string(Worth));
+			P.Save();
+		});
+		Start("pass-b", Shared, [&](UProfile& P, std::vector<double>&)
+		{
+			P.TakeInCloud();
+			const FPassportCount C = Passport::Count();
+			Expect(C.Play == 2 && C.Days == 2 && C.Trophies > 0, "the other computer has the same passport, got " + Say(C));
+			FTrophies::Get().Add("PlaySeconds", 48000);
+			const FPassportCount D = Passport::Count();
+			Expect(D.Play >= 82 && D.Pages() == D.Stamps() / 10 && D.Gifts() == D.Pages(), "a page has ten stamps, got " + Say(D));
+			FTrophies::Get().Add("PlaySeconds", 600000);
+			Expect(Passport::Count().Gifts() == 48 && Passport::Count().Pages() > 48, "after the last gift the pages go on");
 		});
 	}
 
@@ -216,7 +261,7 @@ namespace
 		Expect(First == OnB, "and everything else: points, rounds and stars");
 		// Both play without the internet.
 		const auto A = Start("a", { "cloud", TEXT("anna"), false }, [&](UProfile& P, std::vector<double>& Out) { const double Was = Gross(P); P.FinishRound(Round("Coast", "Hard", true)); P.FinishRound(Round("Coast", "Easy", false)); P.Buy("Buggy", "Engine"); Out = { Gross(P) - Was, UProfile::CostOf(*P.Raw) }; FTrophies::Get().Add("TowersBuilt", 4); });
-		const auto B = Start("b", { "cloud", TEXT("anna"), false }, [&](UProfile& P, std::vector<double>& Out) { const double Was = Gross(P); P.FinishRound(Round("Coast", "Easy", true, 30)); P.Buy("Buggy", "Engine"); P.Buy("Buggy", "Tires"); P.FinishRace("SaltRush", "Redwater", true, 2, NAME_None, 90.f); Out = { Gross(P) - Was, UProfile::CostOf(*P.Raw) }; FTrophies::Get().Add("TowersBuilt", 3); });
+		const auto B = Start("b", { "cloud", TEXT("anna"), false }, [&](UProfile& P, std::vector<double>& Out) { const double Was = Gross(P); P.FinishRound(Round("Coast", "Easy", true, 30)); P.Buy("Buggy", "Engine"); P.Buy("Buggy", "Tires"); P.FinishRace("SaltRush", true, 2, NAME_None, 90.f); Out = { Gross(P) - Was, UProfile::CostOf(*P.Raw) }; FTrophies::Get().Add("TowersBuilt", 3); });
 		// Online again: each has to be there twice at most.
 		Start("a", Cloud, nullptr); Start("b", Cloud, nullptr);
 		std::vector<double> EndA, EndB;
@@ -306,7 +351,7 @@ namespace
 		for (const char* New : { "\"cloud\"", "\"shares\"", "\"device\"" }) Expect(Before.find(New) == std::string::npos, std::string("the old save doesn't know ") + New);
 		double Old = 0, Other = 0;
 		Old = Start("o1", {}, [](UProfile& P, std::vector<double>& Out) { Out = { Gross(P) }; })[0];
-		Other = Start("o2", On, [](UProfile& P, std::vector<double>& Out) { P.FinishRound(Round("Coast", "Easy", true)); P.FinishRace("SaltRush", NAME_None, true, 3, FRaceFeel::RecordOf("SaltRush"), 95.5f); Out = { Gross(P) }; })[0];
+		Other = Start("o2", On, [](UProfile& P, std::vector<double>& Out) { P.FinishRound(Round("Coast", "Easy", true)); P.FinishRace("SaltRush", true, 3, FRaceFeel::RecordOf("SaltRush"), 95.5f); Out = { Gross(P) }; })[0];
 		const auto Both = [&](UProfile& P, std::vector<double>&)
 		{
 			Expect(!FCloudSaves::Get().Asks(), "there is nothing to ask: both are kept");
@@ -543,7 +588,7 @@ int TestTrophies(const std::string& InRepo, const std::string& Only)
 	FGameData::Reload();
 	struct FCase { const char* Name; std::function<void()> Run; };
 	const std::vector<FCase> Cases = {
-		{ "the_list", TheList }, { "counts_from_before", CountsFromBefore }, { "handed_over_later", HandedOverLater }, { "f1_doesnt_count", F1DoesntCount }, { "no_cloud_no_trace", NoCloudNoTrace },
+		{ "the_list", TheList }, { "counts_from_before", CountsFromBefore }, { "the_passport", ThePassport }, { "handed_over_later", HandedOverLater }, { "f1_doesnt_count", F1DoesntCount }, { "no_cloud_no_trace", NoCloudNoTrace },
 		{ "two_computers", TwoComputers }, { "any_order", [] { for (int i = 1; i <= 6; ++i) AnyOrder(i); } }, { "old_and_broken", OldAndBroken }, { "old_save_meets_cloud", OldSaveMeetsCloud }, { "no_network", NoNetwork }, { "at_the_same_time", AtTheSameTime }, { "starting_fresh", StartingFresh }, { "copied_folder", CopiedFolder },
 		{ "small_files_too", SmallFilesToo }, { "another_mode", AnotherMode }, { "save_versions", SaveVersions }, { "on_steam", OnSteam } };
 	int Failed = 0, Ran = 0;

@@ -1,6 +1,7 @@
 // Around the islands: souvenirs earned with stars, the game of the day, and what the board says about the next wave.
 #include "TideBoard.h"
 #include "GameSettings.h"
+#include "Passport.h"
 #include "TideTalents.h"
 #include "TunePanel.h"
 
@@ -49,6 +50,7 @@ void FTideBoard::WinDay()
 	Streak = LastDay == Day-1 ? Streak+1 : 1;
 	LastDay = Day; ++DaysWon;
 	Longest = FMath::Max(Longest,Streak);
+	Passport::DayDone("TowerDefense");
 	Write();
 }
 

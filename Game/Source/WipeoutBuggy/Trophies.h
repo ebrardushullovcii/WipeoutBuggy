@@ -66,6 +66,9 @@ public:
 	static void Provide(FName Mode, TFunction<void(FTrophyNumbers&)> Ask);
 	void Add(FName Stat, double More);
 	void Best(FName Stat, double Value);
+	/** What Add and Best have so far, on all computers together. */
+	double Counted(FName Stat) const;
+	double BestOf(FName Stat) const { return Bests.FindRef(Stat); }
 	/** Looks at all numbers again, and gives what is reached. */
 	void Look();
 	/** From the profile, every time it's saved. */
@@ -130,7 +133,6 @@ private:
 	void Read(const FJsonObject& O);
 	void Earn(const FTrophy& T, bool bSay);
 	void Ask();
-	double Counted(FName Stat) const;
 
 	FSafeFile File{ TEXT("Trophies"), FSafeFile::IsTest() };
 	FString Me = TEXT("here"), Owner;

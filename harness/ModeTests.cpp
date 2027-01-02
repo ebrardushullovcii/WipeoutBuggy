@@ -4,6 +4,7 @@
 #include <fstream>
 #include <filesystem>
 #include "Stage.h"
+#include "Passport.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Checksum.h"
@@ -227,6 +228,17 @@ int TestModes(const std::string& InRepo, const std::string& InMaps, const std::s
 	if (Only == "curtain") { Curtain(); std::printf("%d failed\n", Failed); return Failed ? 1 : 0; } // on its own, because only the first level of a run can say that somebody plays
 	if (Runs("tide")) Say(Defense(40), "tower defense plays in its own level, with its towers, crowd and car");
 	if (Runs("trip")) Say(Trip(60), "a road trip plays");
+	if (Runs("passport"))
+	{
+		// The passport finds out by itself what is being played.
+		const auto Sees = [](const char* Mode) { for (int i = 0; i < 3; ++i) Passport::Watch(FStage::World, .5f); Say(Passport::Running() == FName(Mode), std::string("the passport sees ") + Mode + ", got " + std::string(TCHAR_TO_UTF8(*Passport::Running().ToString()))); };
+		Round(8); Sees("Wipeout");
+		Trip(8); Sees("Survival");
+		Defense(20); Sees("TowerDefense");
+		Always = TEXT(" -RaceTrip"); Race(12); Sees("Races"); Always.Reset();
+		CloseLevel(); Passport::Watch(nullptr, .5f); Passport::Watch(nullptr, .5f); Passport::Watch(nullptr, .5f);
+		Say(Passport::Running().IsNone(), "and nothing once it's over");
+	}
 	if (Runs("round"))
 	{
 		const std::string Before = Round(75), Again = Round(75);
