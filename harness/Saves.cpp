@@ -6490,6 +6490,17 @@ namespace
 		Expect(T.Down.Contains(5) && !T.Down[5].bAway, "180-degree flip must not turn an aimed throw into a cancelled one");
 		T.Down.Remove(5);
 
+		// The stick that stays in its place, which is the default: the old thumb lets go of it, and a new one steers.
+		FGameSettings::Get().Set("tstick", 0, W, false);
+		const FVector2f Home = T.StickHome();
+		T.Finger(0, ETouchType::Began, Home + FVector2f(60.f, 0.f));
+		FPhoneApp::NoteOrientationChanged();
+		T.Finger(0, ETouchType::Moved, FVector2f(1920.f, 1080.f) - Home);
+		Expect(FMath::Abs(T.Drive().Steer) < 0.01f, "180-degree flip must not leave a thumb steering at full on the fixed stick");
+		T.Finger(1, ETouchType::Began, Home + FVector2f(100.f, 0.f));
+		Expect(T.Drive().Steer > 0.3f, "a new thumb steers right after the flip");
+		T.LetGo();
+
 		// Build mode 2-finger flip: both fingers must be marked for rebase and absorb their first post-flip Moved.
 		R->SetBuilding(true);
 		PC->PlayerTick(0.016f);

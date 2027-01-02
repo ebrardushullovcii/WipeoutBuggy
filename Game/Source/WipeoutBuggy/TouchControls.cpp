@@ -384,10 +384,13 @@ bool STouchControls::Finger(int32 Index, ETouchType::Type Type, FVector2f Pixels
 	const float JumpLimit = FMath::Max(W * 0.25f, 300.f);
 	if (F->bRebase || FVector2f::Distance(At, F->At) > JumpLimit)
 	{
+		const bool bFlipped = F->bRebase;
 		F->bRebase = false;
 		F->At = F->Soft = F->SoftWas = At;
 		F->SoftSpeed = FVector2f::ZeroVector;
-		if (F->What == FFinger::Stick) F->From = Stays() ? StickHome() : At;
+		// The stick that stays is at the other end of the glass now. That thumb would steer at full until it is lifted, so it has to land again.
+		if (F->What == FFinger::Stick && bFlipped && Stays() && !SteersAt(At)) F->What = FFinger::Nothing;
+		else if (F->What == FFinger::Stick) F->From = Stays() ? StickHome() : At;
 		else if (F->What == FFinger::Press && (F->Act == EAct::Item1 || F->Act == EAct::Item2)) { F->From = At; F->bAway = false; } // letting go right now must not count as taken back
 		return true;
 	}
