@@ -5929,6 +5929,7 @@ namespace
 		Quick(1002); FCoreDelegates::OnPreExit.Broadcast(); Expect(Written() == 1002, "closing the game waits");
 		Quick(1003); FCoreDelegates::OnHandleSystemError.Broadcast(); Expect(Written() == 1003, "a crash waits");
 		Quick(1004); FCoreDelegates::GetApplicationWillTerminateDelegate().Broadcast(); Expect(Written() == 1004, "being told to end waits");
+		Quick(1008); FCoreDelegates::ApplicationWillEnterBackgroundDelegate.Broadcast(); Expect(Written() == 1008, "entering background waits");
 		FSaveWriter::bBeside = false;
 		R->Xp = 1005; S.Keep(*R, *P); Expect(!FSaveWriter::Get().IsBusy() && Written() == 1005, "switched off, it writes right away");
 		FSaveWriter::bBeside = true;

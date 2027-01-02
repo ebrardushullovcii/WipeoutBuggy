@@ -20,6 +20,7 @@ FSaveWriter::FSaveWriter()
 		FPlatformMisc::RequestExitWithStatus(true, 1);
 	});
 	FCoreDelegates::GetApplicationWillTerminateDelegate().AddLambda([this] { WaitAtMost(5.0); });
+	FCoreDelegates::ApplicationWillEnterBackgroundDelegate.AddLambda([this] { WaitAtMost(3.0); });
 	FCoreDelegates::OnHandleSystemError.AddLambda([this] { WaitAtMost(3.0); });
 }
 
