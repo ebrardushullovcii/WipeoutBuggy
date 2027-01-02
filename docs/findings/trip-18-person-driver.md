@@ -2,7 +2,7 @@
 
 - **Branch:** `trip-jobs/18-person-driver`
 - **Start commit:** `ec5d1c5fea045da8b843899ac1ecee624b446625` (`origin/claude/project-thread-9mcjwf`)
-- **Status:** In progress (32/1,800 person trips completed on CoastRoad)
+- **Status:** In progress (48/1,800 person trips completed on CoastRoad)
 - **Files added/changed:** `harness/TripPerson.h`, `harness/TripPerson.cpp`, `harness/TripPersonTests.cpp`, `harness/TripRuns.cpp`, `harness/BossTests.cpp`, `harness/trip_count.py`, `harness/Makefile` (zero `Game/Source` edits; all hands-off files untouched; existing `FTripBot` drivers bit-identical).
 
 ## What there is now
@@ -28,6 +28,7 @@ Every profile strictly:
 
 | Driver & Level | N | Won | Win % | Wrecked | Timed out (1340s) | Avg s | Med loss | Lvl | Bosses | Boss s | Rams/b | Seen | Lost HP | Top death causes (`last` 20s) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `evening-Hard` | 16 | 6 | 37.5% | 9 | 1 | 1001 | 10.5m | 37.1 | 4.2 | 62 | 2.31 | 69% | 851 | CarHunter (2), Trip OpenGates (2), Trip MelonDad (1), SurferKing (1) |
 | `regular-Hard` | 16 | 7 | 43.8% | 7 | 2 | 1057 | 10.4m | 35.8 | 4.4 | 63 | 2.15 | 71% | 794 | Surfer (2), Trip BigBrenda (1), Trip BoardGiant (1), Trip TowerBreaker (1) |
 | `fan-Hard` | 16 | 16 | 100.0% | 0 | 0 | 1340 | — | 44.3 | 6.2 | 56 | 2.42 | 72% | 759 | — |
 | `good-Hard` | 16 | 14 | 87.5% | 2 | 0 | 1244 | 9.5m | 40.2 | 5.8 | 52 | 3.72 | 81% | 822 | Trip BoardGiant (1), Trip TireRoller (1) |
@@ -36,6 +37,7 @@ Every profile strictly:
 
 | Driver & Level | Off-screen frames | Late-react frames | Tunnel-miss frames | Steer mistakes | Focus switches | Specials used | Special idle (s) | Fun cards / total |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
+| `evening-Hard` | 19.1 | 2310 | 2240 | 289 | 345 | 0.12 | 983 | 34.2 / 40.3 |
 | `regular-Hard` | 21.1 | 3316 | 3404 | 286 | 541 | 0.94 | 1008 | 34.1 / 39.2 |
 | `fan-Hard` | 19.9 | 3930 | 5049 | 172 | 850 | 4.75 | 1146 | 41.6 / 49.6 |
 
@@ -43,6 +45,7 @@ Every profile strictly:
 
 | Driver & Level | Trip KiteSurfer | Trip MelonDad | CarHunter | Trip OpenGates | Trip Landing | Trip Rockfall | Trip Thrower | SurferKing | Surfer | Surfer rammed |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `evening-Hard` | 82.3 | 95.1 | 12.8 | 13.8 | 10.4 | 25.8 | 2.6 | 27.9 | 22.9 | 16.9 |
 | `regular-Hard` | 50.8 | 57.6 | 8.8 | 11.5 | 29.6 | 9.3 | 0.0 | 39.4 | 31.4 | 19.1 |
 | `fan-Hard` | 52.0 | 53.4 | 13.6 | 30.8 | 17.4 | 10.5 | 0.0 | 48.2 | 3.1 | 2.2 |
 | `good-Hard` | 47.8 | 47.4 | 31.0 | 9.3 | 8.0 | 3.1 | 0.0 | 50.5 | 32.9 | 3.4 |
