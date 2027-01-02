@@ -63,7 +63,7 @@ namespace TripSound
 	// ---- F1 live settings (resettable, persisted)
 	inline float MixGain = 1.f;
 	inline float BossSignBoostDb = 3.5f;
-	inline float DriverVoiceBoostDb = 8.5f;
+	inline float DriverVoiceBoostDb = 11.5f;
 	inline float CrowdEaseFloor = 0.28f;
 	inline float CrowdDuckDb = -6.f;
 	inline float FatigueCapScale = 1.f;

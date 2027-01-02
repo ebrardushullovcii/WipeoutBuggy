@@ -146,8 +146,8 @@ namespace
 			[] { return TripSound::MixGain * 100.0; }, [](double V) { TripSound::MixGain = float(V / 100.0); }).Starts(100);
 		P.Number(TEXT("Road Trip boss signs boost"), TEXT("dB"), "TripBossSignBoost", .5, -6, 9, 1,
 			[] { return TripSound::BossSignBoostDb; }, [](double V) { TripSound::BossSignBoostDb = float(V); }).Starts(3.5);
-		P.Number(TEXT("Road Trip driver voice boost in crowds"), TEXT("dB"), "TripVoiceBoost", .5, -6, 12, 1,
-			[] { return TripSound::DriverVoiceBoostDb; }, [](double V) { TripSound::DriverVoiceBoostDb = float(V); }).Starts(8.5);
+		P.Number(TEXT("Road Trip driver voice boost in crowds"), TEXT("dB"), "TripVoiceBoost", .5, -6, 15, 1,
+			[] { return TripSound::DriverVoiceBoostDb; }, [](double V) { TripSound::DriverVoiceBoostDb = float(V); }).Starts(11.5);
 		P.Number(TEXT("Road Trip crowd loudness at full density"), TEXT("%"), "TripCrowdFloor", 5, 10, 100, 0,
 			[] { return TripSound::CrowdEaseFloor * 100.0; }, [](double V) { TripSound::CrowdEaseFloor = float(V / 100.0); }).Starts(28);
 		P.Number(TEXT("Road Trip crowd ducking under boss signs and voice"), TEXT("dB"), "TripCrowdDuck", .5, -14, 0, 1,

@@ -462,8 +462,7 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 	const double Now = FSoundFile::Clock();
 	const bool bTripSound = TripSound::Active();
 	if (bTripSound && !TripSound::AllowBoardSound(Name, Now)) return;
-	const FString NameStr = bTripSound ? Name.ToString() : FString();
-	const bool bTripCrowd = bTripSound && (S->bCrowd || NameStr.StartsWith(TEXT("goose_")) || NameStr.StartsWith(TEXT("breaker_")) || (NameStr.StartsWith(TEXT("kite_")) && !NameStr.StartsWith(TEXT("kite_captain_"))) || NameStr.StartsWith(TEXT("carrier_")));
+	const bool bTripCrowd = bTripSound && (S->bCrowd || Name == "goose_hit" || Name == "goose_wipeout" || Name == "kite_hit" || Name == "kite_fall" || Name == "kite_crash");
 	const float Ease = S->bCrowd ? CrowdEase : 0.f;
 	const float GapMul = bTripCrowd ? TripSound::CrowdGapScale(CrowdEase) : (1.f + 2.5f * Ease);
 	if (Now - S->Started < S->Gap * GapMul) return;

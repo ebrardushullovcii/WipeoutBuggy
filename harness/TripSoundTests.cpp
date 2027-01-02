@@ -18,6 +18,7 @@
 #include "TripSave.h"
 #include "TripSettings.h"
 #include "TripShows.h"
+#include "TripSound.h"
 #include "TripTables.h"
 #include <algorithm>
 #include <cmath>
@@ -304,10 +305,12 @@ namespace
 		auto Starts = [&](const char* P) { return Fam.rfind(P, 0) == 0; };
 		if (const auto It = Bank.FamilyGroup.find(Fam); It != Bank.FamilyGroup.end() && It->second == "Drivers") return EStem::DriverVoice;
 		if (Starts("music")) return EStem::Music;
-		if (Fam == "crowd_far" || Fam == "crowd_big" || Starts("surfer_") || Starts("small_") || Starts("goose_") || Starts("breaker_") || Starts("kite_") && !Starts("kite_captain_") || Starts("carrier_") || Starts("worrier_") || Starts("comber_") || Starts("melon_") || Starts("sneak_") || Starts("hitch_") || Starts("builder_") || Starts("balloon_") || Starts("lullaby_") || Starts("twins_") || Starts("tire_"))
+		if (Fam == "crowd_far" || Fam == "crowd_big" || Starts("surfer_") || Starts("small_") || Fam == "goose_hit" || Fam == "goose_wipeout" || Fam == "kite_hit" || Fam == "kite_fall" || Fam == "kite_crash")
 			return EStem::Crowd;
-		if (Fam == "car_hit" || Fam == "car_wrecked" || Fam == "car_critical" || Fam == "car_critical_loop" || Fam == "van_ram_hit" || Fam == "king_wave_break")
+		if (Fam == "car_hit" || Fam == "car_wrecked" || Fam == "car_critical" || Fam == "car_critical_loop" || Fam == "van_ram_hit")
 			return EStem::Hits;
+		if (Fam == "van_hit" || Fam == "king_hit" || Fam == "king_plug" || Fam == "shark_rider_hit" || Fam == "kite_captain_hit" || Fam == "thermidor_hit" || Fam == "brenda_hit" || Fam == "baggage_hit" || Fam == "klaus_hit" || Fam == "gouda_hit")
+			return EStem::Weapons;
 		if (Starts("van_") || Starts("tiny_") || Starts("shark_rider_") || Starts("kite_captain_") || Starts("thermidor_") || Starts("brenda_") || Starts("baggage_") || Starts("klaus_") || Starts("gouda_") || Starts("king_") || Fam == "wave_last_rush" || Fam == "boss_sign")
 			return EStem::BossSigns;
 		if (Starts("xp_") || Starts("loot_") || Starts("chest_") || Starts("ui_") || Starts("round_") || Starts("wave_") || Fam == "unlock_new" || Fam == "evolve" || Fam == "jackpot" || Fam == "car_repair" || Fam == "car_repair_done")
@@ -724,20 +727,170 @@ namespace
 				Report << "    " << ToUtf8(*P.Key.ToString()) << " req=" << P.Value << " heard=" << Hc << "\n";
 			}
 			Say(Clipped == 0 && Master.PeakDb < 0.f, "min " + std::to_string(Caps[w].Minute) + " wav has 0 clipped samples (peak " + std::to_string(Master.PeakDb) + " dBFS)");
+			const FStemMetrics& Cr = Stems[int(EStem::Crowd)];
+			const FStemMetrics& Hi = Stems[int(EStem::Hits)];
+			const FStemMetrics& Bo = Stems[int(EStem::BossSigns)];
+			const FStemMetrics& Vo = Stems[int(EStem::DriverVoice)];
+			Say(Bo.ActiveBlocks > 0 && Bo.PeakDb > Cr.PeakDb && Bo.ActiveRmsDb > Cr.ActiveRmsDb,
+				"min " + std::to_string(Caps[w].Minute) + " BossSigns (" + std::to_string(Bo.PeakDb) + "/" + std::to_string(Bo.ActiveRmsDb) + ") louder than Crowd (" + std::to_string(Cr.PeakDb) + "/" + std::to_string(Cr.ActiveRmsDb) + ")");
+			Say(Hi.ActiveBlocks > 0 && Hi.PeakDb > Cr.PeakDb && Hi.ActiveRmsDb > Cr.ActiveRmsDb,
+				"min " + std::to_string(Caps[w].Minute) + " Hits (" + std::to_string(Hi.PeakDb) + "/" + std::to_string(Hi.ActiveRmsDb) + ") louder than Crowd (" + std::to_string(Cr.PeakDb) + "/" + std::to_string(Cr.ActiveRmsDb) + ")");
+			Say(Vo.ActiveBlocks > 0 && Vo.PeakDb > Cr.PeakDb && Vo.ActiveRmsDb > Cr.ActiveRmsDb,
+				"min " + std::to_string(Caps[w].Minute) + " DriverVoice (" + std::to_string(Vo.PeakDb) + "/" + std::to_string(Vo.ActiveRmsDb) + ") louder than Crowd (" + std::to_string(Cr.PeakDb) + "/" + std::to_string(Cr.ActiveRmsDb) + ")");
 		}
 		std::fflush(stdout);
+	}
+
+	void RunEventTests(FTripCheck& Say, const std::string& Repo)
+	{
+		FSoundBank Bank;
+		Bank.Scan(Repo);
+		Say(!Bank.WavPaths.empty(), "art/sound wav bank present (" + std::to_string(Bank.WavPaths.size()) + " wavs)");
+
+		ARoadTrip* T = Say.Open(11);
+		if (!T || !T->GetSounds()) { Say(false, "open Road Trip for sound event tests"); return; }
+		USoundBoard& Board = *T->GetSounds();
+		Bank.LoadInto(Board);
+		TripSound::Reload();
+
+		// 1. Every row in data/trip_sound.csv maps to an existing sound family in sounds.csv with real .wav files on disk,
+		//    and actually triggers USoundBoard::Heard when played.
+		const TArray<FTripSoundCue>& All = TripSound::All();
+		Say(All.Num() >= 120, "trip_sound.csv loaded (" + std::to_string(All.Num()) + " events)");
+
+		int HeardCount = 0;
+		std::string LastFile;
+		USoundBoard::Heard = [&](const FString& File, const FVector*, float, float) { ++HeardCount; LastFile = ToUtf8(*File); };
+
+		int MissingInBank = 0, SilentEvents = 0;
+		std::string FirstBad;
+		for (const FTripSoundCue& Cue : All)
+		{
+			const USoundBoard::FSound* S = Board.All.Find(Cue.Sound);
+			if (!S || S->Files.IsEmpty())
+			{
+				++MissingInBank;
+				if (FirstBad.empty()) FirstBad = ToUtf8(*Cue.Event.ToString()) + "->" + ToUtf8(*Cue.Sound.ToString());
+				continue;
+			}
+			// Reset cooldown clock between unit checks so every event can audition cleanly.
+			TripSound::Begin(*T);
+			for (auto& P : Board.All) P.Value.Started = -100.0;
+			for (auto& G : Board.Groups) G.Value = -100.0;
+			HeardCount = 0;
+			const bool bOk = TripSound::Play2D(*T, Cue.Event);
+			if (!bOk || HeardCount == 0)
+			{
+				++SilentEvents;
+				if (FirstBad.empty()) FirstBad = ToUtf8(*Cue.Event.ToString()) + " (silent)";
+			}
+		}
+		Say(MissingInBank == 0, "every trip_sound.csv entry exists in sounds.csv with wav files" + (FirstBad.empty() ? "" : " (first bad: " + FirstBad + ")"));
+		Say(SilentEvents == 0, "every trip_sound.csv event produces audible output" + (FirstBad.empty() ? "" : " (first bad: " + FirstBad + ")"));
+
+		// 2. All 10 bosses have distinct arrival sounds and audible phase/sign/open/defeat cues.
+		const TCHAR* Bosses[] = { TEXT("SurfVan"), TEXT("SharkRider"), TEXT("BoardGiant"), TEXT("KiteCaptain"), TEXT("LordThermidor"), TEXT("BigBrenda"), TEXT("ExcessBaggage"), TEXT("CuckooKlaus"), TEXT("PlanetGouda"), TEXT("SurferKing") };
+		const TCHAR* Acts[] = { TEXT("Charge"), TEXT("Slam"), TEXT("Rain"), TEXT("Summon"), TEXT("Drop"), TEXT("Arena"), TEXT("Donuts"), TEXT("Fins"), TEXT("Rows"), TEXT("Swing"), TEXT("Bombs"), TEXT("Pincers"), TEXT("Carousel"), TEXT("Clock"), TEXT("Ripples") };
+		std::set<std::string> BossArriveFamilies;
+		int BossSilent = 0;
+		for (const TCHAR* B : Bosses)
+		{
+			TripSound::Begin(*T);
+			for (auto& P : Board.All) P.Value.Started = -100.0;
+			HeardCount = 0; LastFile.clear();
+			TripSound::BossArrive(*T, FName(B));
+			if (HeardCount == 0) ++BossSilent;
+			else BossArriveFamilies.insert(FamilyOfStem(LastFile));
+		}
+		for (const TCHAR* A : Acts)
+		{
+			TripSound::Begin(*T);
+			for (auto& P : Board.All) P.Value.Started = -100.0;
+			HeardCount = 0;
+			TripSound::BossSign(*T, "SurfVan", FName(A), T->Car()->GetActorLocation());
+			if (HeardCount == 0) ++BossSilent;
+		}
+		Say(BossSilent == 0 && BossArriveFamilies.size() == 10, "all 10 bosses have unique arrival sounds and all 15 boss signs are audible (" + std::to_string(BossArriveFamilies.size()) + "/10 unique)");
+
+		// 3. All 15 drivers have audible special sounds, all 8 land hazards have audible sounds, and all trip_shows.csv Arrive cues play.
+		const TCHAR* Drivers[] = { TEXT("NanaNitro"), TEXT("BigTuna"), TEXT("DJCoconut"), TEXT("CaptainCrumbs"), TEXT("Pinchy"), TEXT("ProfessorPuddle"), TEXT("TinaTorque"), TEXT("LuckyLou"), TEXT("SirFloats"), TEXT("Kevin"), TEXT("Brrnard"), TEXT("ScaredyCrow"), TEXT("BellaForte"), TEXT("CaptainJetlag"), TEXT("AuntieGravity") };
+		std::set<std::string> DriverSpecialFamilies;
+		int DriverSilent = 0;
+		for (const TCHAR* D : Drivers)
+		{
+			TripSound::Begin(*T);
+			for (auto& P : Board.All) P.Value.Started = -100.0;
+			HeardCount = 0; LastFile.clear();
+			TripSound::Special(*T, FName(D), T->Car()->GetActorLocation());
+			if (HeardCount == 0) ++DriverSilent;
+			else DriverSpecialFamilies.insert(FamilyOfStem(LastFile));
+		}
+		Say(DriverSilent == 0 && DriverSpecialFamilies.size() == 15, "all 15 driver specials have unique audible sounds (" + std::to_string(DriverSpecialFamilies.size()) + "/15 unique)");
+
+		const TCHAR* Hazards[] = { TEXT("BigWaves"), TEXT("OpenGates"), TEXT("Rockfall"), TEXT("Broadside"), TEXT("Popcorn"), TEXT("Landing"), TEXT("Avalanche"), TEXT("Meteors") };
+		int HazardSilent = 0;
+		for (const TCHAR* H : Hazards)
+		{
+			TripSound::Begin(*T);
+			for (auto& P : Board.All) P.Value.Started = -100.0;
+			HeardCount = 0;
+			TripSound::LandHazard(*T, FName(H));
+			if (HeardCount == 0) ++HazardSilent;
+		}
+		Say(HazardSilent == 0, "all 8 land hazards are audible");
+
+		int ShowsChecked = 0, ShowSilent = 0;
+		TripTables::Read(TEXT("trip_shows.csv"), [&](const FDataRow& R)
+		{
+			const FString Snd = R.Text("Sound");
+			if (Snd.IsEmpty()) return;
+			++ShowsChecked;
+			for (auto& P : Board.All) P.Value.Started = -100.0;
+			HeardCount = 0;
+			Board.Play(FName(*Snd), nullptr, 1.f);
+			if (HeardCount == 0) ++ShowSilent;
+		});
+		Say(ShowsChecked >= 10 && ShowSilent == 0, "all " + std::to_string(ShowsChecked) + " trip_shows.csv Sound cues are audible");
+
+		// 4. TripSave round-trip: saving and resuming a trip keeps sound cues live without stale fatigue lockout.
+		FTripSave::Forget();
+		Say.Drive(T, 22.f);
+		FTripSave::Keep(*T);
+		Say(FTripSave::Has(), "TripSave kept before resume");
+		FTripSave::GoOnNext();
+		ARoadTrip* T2 = Say.Open(12);
+		bool bResumedOk = false;
+		if (T2 && T2->GetSounds())
+		{
+			Bank.LoadInto(*T2->GetSounds());
+			for (auto& P : T2->GetSounds()->All) P.Value.Started = -100.0;
+			HeardCount = 0;
+			bResumedOk = TripSound::Active() && TripSound::Play2D(*T2, "ExitOpen") && HeardCount > 0;
+		}
+		Say(bResumedOk, "sound system stays active and audible after TripSave resume");
+		FTripSave::Forget();
+
+		// 5. Normal-round isolation: outside Road Trip, TripSound hooks are complete no-ops.
+		TripSound::End();
+		const bool bNeutral = !TripSound::Active()
+			&& TripSound::CrowdLoopScale(1.f) == 1.f
+			&& TripSound::CrowdShotScale(1.f) == 1.f
+			&& TripSound::CrowdGapScale(1.f) == 1.f
+			&& TripSound::DriverVoiceScale(1.f) == 1.f
+			&& TripSound::HitScale(1.f) == 1.f
+			&& TripSound::AllowBoardSound("xp_small", 0.01);
+		Say(bNeutral, "normal rounds are completely unchanged when TripSound is inactive");
+
+		USoundBoard::Heard = nullptr;
 	}
 }
 
 static FTripMore SoundTests("sound", [](FTripCheck& Say)
 {
 	const std::string Repo = FHarnessFiles::Project.empty() ? ".." : FHarnessFiles::Project + "/..";
+	RunEventTests(Say, Repo);
 	if (const char* Dir = std::getenv("TRIP_SOUND_CAPTURE"); Dir && *Dir)
 	{
 		RunCapture(Say, Repo, Dir);
-	}
-	else
-	{
-		Say(true, "sound test harness ready");
 	}
 });
