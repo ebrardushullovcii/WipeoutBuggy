@@ -206,6 +206,8 @@ private:
 	void Show(FName Piece, const FVector& At, const FQuat& Turn, float Size, float Radius, const FLinearColor& Color, bool bFlat = false);
 	/** Pieces that a stage without real bosses wants to see. */
 	TMap<FName, TArray<FTransform>> Staged;
+	/** How big they are, for the ring around the mouse. Only tower defense changes it. */
+	float Bigger = 1.f;
 
 	// FreshFights.cpp
 	bool Lobster(FSurfer& S, FMind& M, float Dt);

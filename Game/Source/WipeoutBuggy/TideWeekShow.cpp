@@ -489,7 +489,7 @@ void FTideBoard::ShowEvents(SMenuScreens& M, FPainter& P, float X)
 	// ---- and go
 	const FKeyName Key = FGameSettings::Get().Hint(EAct::Accept);
 	const FVector2f Go(M.W-590,M.H-134), Sized(560,104);
-	if (bOld) MenuKit::Tag(P,{Half,Box.Y-22},TEXT("This replaces the game you could continue"),EPlate::Red,FString(),false,22,EAlign::Center);
+	if (bOld) MenuKit::Tag(P,{Half,Box.Y-22},TEXT("This ends your waiting game"),EPlate::Red,FString(),false,22,EAlign::Center);
 	if (EventCard == 0) M.Button(P,"StartDay",bDay ? EPlate::Cream : EPlate::Mustard,Go,Sized,bDay ? TEXT("Play it again") : TEXT("Defend the tank"),42,[this,&M] { StartDay(M); },&Key,false);
 	else if (!bOpen) M.Button(P,Starts[EventCard],EPlate::Off,Go,Sized,TEXT("Win on one island first"),34,[&M,Id = Starts[EventCard]] { M.Shake(Id); },nullptr,true);
 	else if (EventCard == 1)

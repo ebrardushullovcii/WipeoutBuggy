@@ -408,7 +408,10 @@ float ATideLand::Rise(FVector2D World, const FSpot& S) const
 	const float Bed = FMath::Min(Z, FMath::Max(-Cut + .02f * V.N, Water - .3f));
 	const float Bridge = FMath::Max(Smooth(16.f, 34.f, S.Along), Smooth(-3.f, 1.f, S.In));
 	const float Way = S.bOver && Hilly() ? 0.f : Smooth(Half + (Hilly() ? 2.9f : 1.5f), Half - .2f, S.Road + .22f * V.N + .1f * V.Q);
-	return (FMath::Lerp(Z, FMath::Lerp(Bed, -Cut + .02f * V.N, Bridge), Way) + S.Lift) * 100.f;
+	const float Top = FMath::Lerp(Z, FMath::Lerp(Bed, -Cut + .02f * V.N, Bridge), Way);
+	// The floor of the sea ends somewhere. It sinks out of sight before that, or its edge would be a line in the water.
+	const float Rim = FMath::Min(FMath::Min(World.Y - West, East - World.Y), FMath::Min(World.X - South, North - World.X)) * .01f;
+	return (Top - 60.f * FMath::Square(Smooth(26.f, 0.f, Rim)) * Smooth(Water - 2.5f, Water - 5.f, Top) + S.Lift) * 100.f;
 }
 
 /** How much of a painted pattern is at a place, from 0 to 1. X is metres away from the player, Y to the right. */
@@ -466,8 +469,8 @@ FLinearColor ATideLand::Paint(FVector2D World, const FSpot& S, float Up, float S
 		FLinearColor Rock = Mix(Hex(L.RockA), Hex(L.RockB), Layer * .75f + .25f * Smooth(-.6f, .6f, Q));
 		Rock = Rock * (1.f + .1f * Grit); Rock.A = 1.f; // on a wall every point is a metre high, and more would look like combed hair
 		// Small banks get no stones, so they stay meadow.
-		float Bare = Smooth(.86f, 1.12f, Steep + .12f * N + .1f * Q);
-		if (Bare > 0.f && Walls > 0.f && L.Stone != EStone::Model && L.Stone != EStone::Crystal)
+		float Bare = Smooth(.86f, 1.12f, Steep + .12f * N + .1f * Q) * Smooth(-11.f, -8.f, H0);
+		if (Bare > 0.f && Walls > 0.f && L.Stone != EStone::Model)
 		{
 			const auto At = [&](double X_, double Y_) { return double(Height(ToBoard(World + FVector2D(X_, Y_)))); };
 			const FVector2D Down = FVector2D(At(-120, 0) - At(120, 0), At(0, -120) - At(0, 120)).GetSafeNormal();
@@ -769,6 +772,7 @@ void ATideLand::Light(bool bSky)
 }
 
 float ATideLand::Begins(int32 Island) { return Theme(Island).Starts; }
+float ATideLand::Ends(int32 Island) { return Theme(Island).Ends; }
 
 void ATideLand::Tinge(FLinearColor By)
 {

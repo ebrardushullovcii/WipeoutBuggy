@@ -255,13 +255,16 @@ void FTideBoard::ShowJourney(SMenuScreens& M, FPainter& P, float X)
 		// ---- the map, on paper
 		const FVector2f Sheet(Left,126), Size(Room,Floor-142);
 		P.Plate(EPlate::Cream,Sheet,Size);
-		const float Pitch = (Size.X-40)/Tide::Stops, Card_ = FMath::Min(Pitch-24,156.f), Tall = Card_*.84f;
+		const float Pitch = (Size.X-40)/Tide::Stops, Card_ = FMath::Min(Pitch-42,156.f), Tall = Card_*.9f; // room for the roads between two columns
 		const auto Where = [&](int C, int L) { const float Wave_ = C == Tide::Stops-1 ? 0.f : float((C*37+L*53)%3-1)*20; return Sheet+FVector2f(20+Pitch*(float(C)+.5f),Size.Y*(C == Tide::Stops-1 ? .5f : .18f+.32f*float(L))+Wave_); };
-		for (int C = 0; C+1 < Tide::Stops; ++C) for (int L = 0; L < Tide::Lanes; ++L) for (int N = 0; N < Tide::Lanes; ++N) if (Tour.At(C,L).Roads >> N & 1)
+		// The roads on from the one being looked at stand out, and are drawn last. That's what makes the choice.
+		for (int Pass = 0; Pass < 2; ++Pass) for (int C = 0; C+1 < Tide::Stops; ++C) for (int L = 0; L < Tide::Lanes; ++L) for (int N = 0; N < Tide::Lanes; ++N) if (Tour.At(C,L).Roads >> N & 1)
 		{
+			const bool bOn = C == Column && L == Lane && C >= At;
+			if (bOn != (Pass == 1)) continue;
 			const bool bWent = C+1 < At && Tour.Path[C] == L && Tour.Path[C+1] == N, bCan = C+1 == At && Tour.Path[C] == L && bMap, bLost = C+1 < At || (C+1 == At && Tour.Path[C] != L);
-			const FVector2f Out(Card_*.5f+6,0);
-			Road(P,Where(C,L)+Out,Where(C+1,N)-Out,bWent ? Teal : bCan ? Red : Hex(0x6B5A44,bLost ? .25f : .7f),bWent || bCan ? 8.f : 5.f);
+			const FVector2f Out(Card_*.5f,0);
+			Road(P,Where(C,L)+Out,Where(C+1,N)-Out,bWent ? Teal : bCan ? Red : bOn ? Hex(0xB0458A) : Hex(0x6B5A44,bLost ? .2f : .5f),bWent || bCan || bOn ? 9.f : 5.f);
 		}
 		for (int C = 0; C < Tide::Stops; ++C) for (int L = 0; L < Tide::Lanes; ++L)
 		{
@@ -280,9 +283,9 @@ void FTideBoard::ShowJourney(SMenuScreens& M, FPainter& P, float X)
 			else if (!bPast)
 			{
 				// What comes before it, its rule, and what it gives.
-				if (!bBeen) WayBadge(Q,{4,20},21,O.Before);
-				if (O.Sign) Badge(Q,{Box.X-4,20},21,SignArt(O),Red);
-				if (C+1 < Tide::Stops) Badge(Q,{Box.X-4,Box.Y-44},21,LootArt(O),Green);
+				if (!bBeen) WayBadge(Q,{15,18},20,O.Before);
+				if (O.Sign) Badge(Q,{Box.X-15,18},20,SignArt(O),Red);
+				if (C+1 < Tide::Stops) Badge(Q,{Box.X-15,Box.Y-50},20,LootArt(O),Green);
 				else Q.Standing(RiderArt(O.Boss),{Box.X*.5f-46,-46},{92,104});
 			}
 			P.Layer = Q.Layer;

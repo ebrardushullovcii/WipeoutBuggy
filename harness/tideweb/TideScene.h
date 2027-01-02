@@ -193,7 +193,9 @@ struct FTideScene : FTideEye
 		if (B.bSetup) return;
 		const Tide::Point C = B.Aimed();
 		const bool bPlaces = B.Tool >= 0 && !G.Finished() && C.X >= 64 && C.X < 1430 && C.Y > 116 && C.Y < 969, bYes = bPlaces && G.Ground(C) == Tide::Site::Clear;
-		for (int I = 0; I < int(Tide::Islands[G.Map].Squares.size()); ++I) { const auto& Q = Tide::Islands[G.Map].Squares[I]; Disc(P, Q.At, 44, FTideBoard::Tint(Q.Kind), G.Free(I) ? .55f : .3f); }
+		for (int I = 0; I < int(Tide::Islands[G.Map].Squares.size()); ++I) { const auto& Q = Tide::Islands[G.Map].Squares[I]; if (!G.More.Pads.empty() && std::none_of(G.More.Pads.begin(), G.More.Pads.end(), [&Q](Tide::Point A) { return Tide::Distance(A, Q.At) < 1; })) continue; Disc(P, Q.At, 44, FTideBoard::Tint(Q.Kind), G.Free(I) ? .55f : .3f); }
+		// The places of a puzzle shine until a tower stands there.
+		for (const Tide::Point A : G.More.Pads) { const bool bFree = G.Ground(A) == Tide::Site::Clear; Disc(P, A, 52 + (bFree ? 5 * FMath::Sin(G.Time * 3) : 0), FLinearColor(.02f, .9f, .8f), bFree ? .85f : .25f); if (bFree) Disc(P, A, 34, FLinearColor(1, .97f, .85f), .9f); }
 		if (bPlaces)
 		{
 			const FLinearColor Color = bYes ? FLinearColor(.05f, .8f, .75f) : FLinearColor(1, .1f, .03f);

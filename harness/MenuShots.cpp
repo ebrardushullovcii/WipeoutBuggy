@@ -120,7 +120,6 @@ int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::st
 	// Back on the title, as somebody who has been everywhere: what is there for today only.
 	printf("tower defense today: %s, and for somebody new: %s\n", TCHAR_TO_UTF8(*B.DayWaits()), FTideBoard().DayWaits().IsEmpty() ? "nothing" : "something"); // a test reads no saves, so its sign stays plain here
 	 FRaceClub::SetMark(Menu->Me(), TEXT("met"), 1);
-	for (const char* Name : { "Races" }) { Menu->Open(EMenu::Title); Menu->Spots.Focus(Name); Save(std::string("title-today-") + Name); }
 	// The journey: who drives, the map, everything that lies between two islands, and how it ends.
 	B.Game.Life = 20; B.bSetup = true; B.View = EView::Journey; B.ToursWon = 3; B.TourStep = 2; B.Driver = 1; Menu->PageAt = Menu->Now; Save("tour-start");
 	B.Tour = Tide::SetOut(7, 0, 1); B.bOnTour = true; B.Tour.Cash = 130; Sizes("tour-map");
@@ -147,5 +146,7 @@ int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::st
 		B.Back(*Menu); B.View = EView::Islands;
 	}
 	printf("%d of %d buttons out of reach\n", Lost, Walked);
+	// Last, because leaving Tower Defense throws the board away that B stands for.
+	for (const char* Name : { "Races" }) { Menu->Open(EMenu::Title); Menu->Spots.Focus(Name); Save(std::string("title-today-") + Name); }
 	return Lost ? 1 : 0;
 }

@@ -348,10 +348,10 @@ OUT void tide_open()
 OUT void tide_key(const char* Name) { Menu->Press(FKey(FName(FString(UTF8_TO_TCHAR(Name))))); }
 OUT void tide_touch(int On) { FTideBoard::bTouch = On; }
 /** The mouse or a finger, in design pixels. */
-OUT void tide_move(float X, float Y) { Menu->MouseAt = { X, Y }; if (!Menu->bAsking) Menu->Defense->PointAt(*Menu); const FName Was = Menu->Spots.Current; if (Menu->Spots.Hover(Menu->MouseAt) && Was != Menu->Spots.Current) Menu->Hop(); }
+OUT void tide_move(float X, float Y) { Menu->MouseAt = { X, Y }; Menu->bPointing = true; if (!Menu->bAsking) Menu->Defense->PointAt(*Menu); const FName Was = Menu->Spots.Current; if (Menu->Spots.Hover(Menu->MouseAt) && Was != Menu->Spots.Current) Menu->Hop(); }
 /** The button or the finger goes up: whoever draws a road on the workbench lets go of it. */
 OUT void tide_up(float X, float Y) { Menu->MouseAt = { X, Y }; if (!Menu->bAsking) { Menu->Defense->PointAt(*Menu); Menu->Defense->LetGo(*Menu); } }
-OUT void tide_click(float X, float Y) { Menu->MouseAt = { X, Y }; if (!Menu->bAsking) Menu->Defense->PointAt(*Menu); if (Menu->Spots.Hover(Menu->MouseAt)) Menu->Spots.Act(); }
+OUT void tide_click(float X, float Y) { Menu->MouseAt = { X, Y }; Menu->bPointing = true; if (!Menu->bAsking) Menu->Defense->PointAt(*Menu); if (Menu->Spots.Hover(Menu->MouseAt)) Menu->Spots.Act(); }
 /** What is under this place, by its name. */
 OUT const char* tide_under(float X, float Y) { const FName Was = Menu->Spots.Current; const bool bHit = Menu->Spots.Hover({ X, Y }); Said = bHit ? Utf(Menu->Spots.Current.ToString()) : ""; Menu->Spots.Focus(Was); return Said.c_str(); }
 OUT void tide_spot(const char* Name, float* To) { const FVector2f M = Menu->Spots.MiddleOf(FName(FString(UTF8_TO_TCHAR(Name)))); To[0] = M.X; To[1] = M.Y; }

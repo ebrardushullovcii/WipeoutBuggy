@@ -100,7 +100,7 @@ namespace TideGround
 	const FMood Fall{ 6.f, { 1, .8f, .54f }, 1.75f, { .86f, .93f, 1 }, { .34f, .27f, .12f }, { .78f, .84f, .88f }, { .36f, .6f, .84f }, { .07f, .32f, .78f }, .45f, .5f, .0034f, { .68f, .74f, .82f }, .2f, 6700, .02f, 1, 0, 20 };
 	const FMood MoonNight{ 5.4f, { .96f, .94f, 1 }, 1.35f, { .62f, .64f, 1 }, { .4f, .3f, .16f }, { .1f, .09f, .32f }, { .03f, .03f, .14f }, { .005f, .006f, .04f }, .4f, .5f, .0012f, { .12f, .11f, .34f }, .2f, 6600, 0, 1, 0, -10 };
 	const FMood Storm{ 5.6f, { 1, .62f, .4f }, 1.7f, { .74f, .74f, .98f }, { .4f, .2f, .12f }, { 1, .5f, .3f }, { .56f, .36f, .5f }, { .1f, .1f, .34f }, .42f, .5f, .0044f, { .88f, .5f, .42f }, .24f, 6500, 0, 1.02f, 0, 30 };
-	const FMood Gala{ 5.2f, { 1, .6f, .44f }, 1.8f, { .78f, .66f, 1 }, { .34f, .2f, .34f }, { 1, .46f, .46f }, { .5f, .28f, .62f }, { .07f, .06f, .34f }, .42f, .5f, .003f, { .74f, .4f, .62f }, .42f, 6500, .02f, 1.04f, 0, 36 };
+	const FMood Gala{ 5.2f, { 1, .7f, .54f }, 2.1f, { .78f, .66f, 1 }, { .34f, .2f, .34f }, { 1, .46f, .46f }, { .5f, .28f, .62f }, { .07f, .06f, .34f }, .42f, .5f, .003f, { .74f, .4f, .62f }, .42f, 6500, .02f, .95f, 0, 36 };
 	const FMood Milk{ 6.3f, { 1, .9f, .76f }, 1.8f, { 1, .92f, .9f }, { .36f, .3f, .24f }, { .62f, .9f, .94f }, { .26f, .68f, .88f }, { .04f, .3f, .74f }, .45f, .5f, .003f, { .6f, .86f, .92f }, .2f, 6800, .03f, 1, 0, 8 };
 
 	// ---- small scenes for open lawns. Everything is half as big again as on the big maps, or nobody sees it from up there.
@@ -262,8 +262,8 @@ namespace TideGround
 
 	FTheme KingsStage()
 	{
-		FTheme T = Coast(); T.Starts = .8f; T.Mood = Gala; // his party starts when the sun goes down
-		T.LawnA = 0xb4a6da; T.LawnB = 0xe8d2f0; T.Shade = 0x9a90c8; T.TrailA = 0xdc4a50; T.TrailB = 0xf47c6c; T.MudA = 0xc89a5a; T.MudB = 0xe8c68a; T.SandA = 0xe8b898; T.SandB = 0xf8d4b4; T.RockA = 0x5248a4; T.RockB = 0xc8c0ff;
+		FTheme T = Coast(); T.Starts = .15f; T.Ends = .4f; T.Mood = Gala; // his party starts when the sun goes down
+		T.LawnA = 0xc6b8e2; T.LawnB = 0xdecfee; T.Shade = 0xb4aad8; T.TrailA = 0xdc4a50; T.TrailB = 0xf47c6c; T.MudA = 0xc89a5a; T.MudB = 0xe8c68a; T.SandA = 0xe8b898; T.SandB = 0xf8d4b4; T.RockA = 0x8a7ccc; T.RockB = 0xc8c0ff;
 		T.Trees = { { TEXT("Plants/Palm_##_LOD0"), 5, .9f, 1.25f, 12 }, { TEXT("Maps/Airport/Plants/Blossom_##_LOD0"), 3, .8f, 1.1f, 10 } };
 		T.Bushes = { { TEXT("Maps/Airport/Plants/Azalea_##_LOD0"), 3, .9f, 1.5f, 8 }, { TEXT("Plants/Heliconia_##_LOD0"), 6, 1.1f, 1.9f, 10 } };
 		T.Flowers = { { TEXT("Maps/Airport/Plants/Tulip_##_LOD0"), 6, 1.3f, 2.f, 3 } };
@@ -278,7 +278,7 @@ namespace TideGround
 		// Fires along the road and flags on every edge
 		T.Stakes = TEXT("Props/Flame_Orange"); T.StakeSize = 2.1f;
 		T.Finds = { { { TEXT("Props/Flame_Orange") }, 2.4f, 26, 3, EWhere::Rim }, { { RED("Harbour_flag") }, 1.5f, 14, 3, EWhere::Rim, true }, { { TEXT("Props/CongaDrum") }, 5.f, 8, 3, EWhere::Meadow }, { { TEXT("Props/JammedGold") }, 1.1f, 5, 5, EWhere::Meadow, true }, { { TEXT("Props/Flame_Orange") }, 3.f, 12, 4, EWhere::Sand }, { { RED("Deck_chairs") }, 1.2f, 8, 3.6f, EWhere::Sand }, { { RED("Regatta_boat_5") }, 1.3f, 9, 5, EWhere::Water } };
-		T.Drawn = { { EDraw::Crown, { 1143, 871 }, 18, 0xffce4a, .8f }, { EDraw::Crown, { 300, 840 }, 18, 0xffce4a, .8f }, { EDraw::Star, { 922, 442 }, 15, 0xffce4a, .7f } }; T.Rubble = .28f; T.Chunk = 1.5f; T.Movers = { { SHIP("Duck_boat"), 3, 1.8f, 1.5f, 0 }, { RED("Regatta_boat_1"), 3, 2.4f, 1.6f, 180 } }; T.Scenes = { Feast(), Drums(), PinkBath(), Concert(), Buffet(), Bed(TEXT("Maps/Airport/Plants/Tulip_03_LOD0"), 2.6f, 13, 2.f, { { { TEXT("Props/GoldCrown") }, 0, 0, 1.1f, 180 } }, 2) }; T.Stone = EStone::Crystal; 
+		T.Drawn = { { EDraw::Crown, { 1143, 871 }, 18, 0xffce4a, .8f }, { EDraw::Crown, { 300, 840 }, 18, 0xffce4a, .8f }, { EDraw::Star, { 922, 442 }, 15, 0xffce4a, .7f } }; T.Rubble = .17f; T.Blades = 1100; T.Drifts = 12; T.Chunk = 1.5f; T.Movers = { { SHIP("Duck_boat"), 3, 1.8f, 1.5f, 0 }, { RED("Regatta_boat_1"), 3, 2.4f, 1.6f, 180 } }; T.Scenes = { Feast(), Drums(), PinkBath(), Concert(), Buffet(), Bed(TEXT("Maps/Airport/Plants/Tulip_03_LOD0"), 2.6f, 13, 2.f, { { { TEXT("Props/GoldCrown") }, 0, 0, 1.1f, 180 } }, 2) }; T.Stone = EStone::Crystal; 
 		return T;
 	}
 

@@ -7,7 +7,7 @@
 
 namespace
 {
-	constexpr uint8 Magic = 0xB7, Version = 2;
+	constexpr uint8 HomeMagic = 0xB7, HomeVersion = 2;
 	enum EKind : uint8 { KAsk = 1, KHere };
 	ISocketSubsystem* Sockets() { return ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM); }
 }
@@ -147,7 +147,7 @@ TArray<IRaceLink::FOpenRace> FRaceHomeLink::Nearby() const { TArray<FOpenRace> L
 void FRaceHomeLink::Ask()
 {
 	FRaceWriter W;
-	W.U8(Magic); W.U8(Version); W.U8(KAsk); W.Text(Wanted, 8);
+	W.U8(HomeMagic); W.U8(HomeVersion); W.U8(KAsk); W.Text(Wanted, 8);
 	for (int32 i = 0; i < Ports; ++i)
 	{
 		const TSharedRef<FInternetAddr> Everybody = Sockets()->CreateInternetAddr();
@@ -166,7 +166,7 @@ void FRaceHomeLink::Tick()
 	{
 		AskAt = Time + 0.7;
 		FRaceWriter W;
-		W.U8(Magic); W.U8(Version); W.U8(KAsk); W.Text(FString(), 8);
+		W.U8(HomeMagic); W.U8(HomeVersion); W.U8(KAsk); W.Text(FString(), 8);
 		for (int32 i = 0; i < Ports; ++i) if (const TSharedPtr<FInternetAddr> At = Address(Direct, FirstPort + i)) SendTo(*At, W.B);
 	}
 	if (!Socket || (!bLooking && Is != EState::Looking)) return;
@@ -179,17 +179,17 @@ void FRaceHomeLink::Tick()
 
 bool FRaceHomeLink::HearAsking(const TSharedRef<FInternetAddr>& From, const TArray<uint8>& Bytes)
 {
-	if (Bytes.Num() < 3 || Bytes[0] != Magic) return false;
+	if (Bytes.Num() < 3 || Bytes[0] != HomeMagic) return false;
 	FRaceReader In(Bytes);
 	In.U8();
-	if (In.U8() != Version) return true;
+	if (In.U8() != HomeVersion) return true;
 	const uint32 Kind = In.U8();
 	const FString Code = In.Text(8);
 	if (In.bBad) return true;
 	if (Kind == KAsk && Is == EState::Open && Wanted.IsEmpty() && (Code.IsEmpty() || Code == MyCode))
 	{
 		FRaceWriter W;
-		W.U8(Magic); W.U8(Version); W.U8(KHere); W.Text(MyCode, 8); W.Text(About, 48); W.U8(People); W.U8(bOnline);
+		W.U8(HomeMagic); W.U8(HomeVersion); W.U8(KHere); W.Text(MyCode, 8); W.Text(About, 48); W.U8(People); W.U8(bOnline);
 		SendTo(*From, W.B);
 	}
 	if (Kind == KHere && !Direct.IsEmpty() && Now() < DirectTo) { Goal = Text(*From); Direct.Reset(); return true; }

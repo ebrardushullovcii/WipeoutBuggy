@@ -4,6 +4,7 @@
 #include "TideArt.h"
 #include "GameSettings.h"
 #include "TideCareer.h"
+#include "SafeFile.h"
 #include "MenuKit.h"
 #include "TideMakerShow.h"
 
@@ -218,25 +219,29 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 	if (bNew) return;
 	bool bCan = false;
 	for (int B = 0; B < Tide::Benches; ++B) bCan |= Tide::Bought(Shop,B) < Tide::BenchSteps && ShellsLeft() >= Tide::BenchCost[Tide::Bought(Shop,B)];
-	struct FPlace { const TCHAR* Id; FString Title, Under, Art; EView To; FName First; bool bCalls; };
+	// Two doors after the first game, three more with the first win and two with the second. Whatever somebody has used already stays.
+	const bool bTests = FSafeFile::IsTest() && !bFew; // tests go through every door
+	const int Won_ = bAll || bTests ? 99 : Wins();
+	struct FPlace { const TCHAR* Id; FString Title, Under, Art; EView To; FName First; bool bCalls; bool bOpen = true; };
 	const FString Solved_ = FString::Printf(TEXT("%d of %d solved"),PuzzlesWon(),int(Tide::Puzzles.size()));
 	const FPlace Places[] =
 	{
-		{ TEXT("Today"), TEXT("Events"), EventLine(), FString(), EView::Today, "EventDay", !Beaten(Today()) },
-		{ TEXT("Journey"), TEXT("The journey"), TourLine(), TEXT("secret-map"), EView::Journey, bOnTour ? FName(Tour.Over() ? "TourAgain" : "TourGo") : FName("SetOut"), bOnTour && !Tour.Over() },
-		{ TEXT("Puzzles"), TEXT("Puzzles"), Solved_, TEXT("dominoes"), EView::Puzzles, FName(*FString::Printf(TEXT("Puzzle%d"),Puzzling)), false },
+		{ TEXT("Today"), TEXT("Events"), EventLine(), FString(), EView::Today, "EventDay", !Beaten(Today()), Won_ > 1 || LastDay > 0 || DaysWon > 0 },
+		{ TEXT("Journey"), TEXT("The journey"), TourLine(), TEXT("secret-map"), EView::Journey, bOnTour ? FName(Tour.Over() ? "TourAgain" : "TourGo") : FName("SetOut"), bOnTour && !Tour.Over(), Won_ > 0 || bOnTour || ToursWon > 0 },
+		{ TEXT("Puzzles"), TEXT("Puzzles"), Solved_, TEXT("dominoes"), EView::Puzzles, FName(*FString::Printf(TEXT("Puzzle%d"),Puzzling)), false, !Tide::Puzzles.empty() && (Won_ > 0 || PuzzlesWon() > 0) },
 		{ TEXT("Workshop"), TEXT("Workshop"), FString::Printf(TEXT("%d shell%s to spend"),ShellsLeft(),ShellsLeft() == 1 ? TEXT("") : TEXT("s")), FString(), EView::Workshop, "Bench0", bCan },
-		{ TEXT("Souvenirs"), TEXT("Souvenirs"), FString::Printf(TEXT("%d of %d found"),FMath::CountBits64(uint64(Tide::Earned(AllStars()))),Tide::Souvenirs), UTF8_TO_TCHAR(Tide::Shelf[0].Art), EView::Souvenirs, "Back", false },
+		{ TEXT("Souvenirs"), TEXT("Souvenirs"), FString::Printf(TEXT("%d of %d found"),FMath::CountBits64(uint64(Tide::Earned(AllStars()))),Tide::Souvenirs), UTF8_TO_TCHAR(Tide::Shelf[0].Art), EView::Souvenirs, "Back", false, Won_ > 0 },
 		{ TEXT("Book"), TEXT("The book"), TEXT("Surfers, towers, legends"), TEXT("enemy-surfer"), EView::Book, "Page0", false },
-		{ TEXT("Maker"), TEXT("Your islands"), TEXT("Draw one, or paste one"), FString(), EView::Maker, "Maker", false },
+		{ TEXT("Maker"), TEXT("Your islands"), TEXT("Draw one, or paste one"), FString(), EView::Maker, "Maker", false, Won_ > 1 || Drawn() },
 	};
 	// As many as fit between the title and the islands, and a little closer together when there are many.
 	int Row = 0;
-	const int Rows = int(UE_ARRAY_COUNT(Places))-(Tide::Puzzles.empty() ? 1 : 0);
+	int Rows = 0;
+	for (const FPlace& Of : Places) Rows += Of.bOpen;
 	const float Apart = FMath::Min(103.f,(M.H-436)/float(Rows)), Less = (103-Apart)*.5f;
 	for (const FPlace& Of : Places)
 	{
-		if (Of.To == EView::Puzzles && Tide::Puzzles.empty()) continue;
+		if (!Of.bOpen) continue;
 		const int I = Row++;
 		const FName Id(Of.Id);
 		const FVector2f At(34,126+float(I)*Apart), Size(344,Apart-15);
@@ -254,4 +259,5 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 		P.Layer = Q.Layer;
 		M.Add(Id,At,Size,[this,&M,To = Of.To,Sits = Of.First] { if (To == EView::Maker) { M.PageAt = M.Now; OpenMaker(M); return; } View = To; M.PageAt = M.Now; M.Sound(TEXT("ui_click"),3); M.Spots.Focus(Sits); },true);
 	}
+	if (Rows < int(UE_ARRAY_COUNT(Places))) P.Text(Won_ > 0 ? TEXT("More with your next win") : TEXT("Win an island, and the journey opens"),{206,130+float(Rows)*Apart},EFont::ExtraBold,24,Cream,EAlign::Center,4);
 }

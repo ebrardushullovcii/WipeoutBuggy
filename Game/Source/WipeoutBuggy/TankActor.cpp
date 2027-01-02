@@ -192,8 +192,8 @@ void ATankActor::Animate(float Dt, ARoundGame& Round, const FTowerView* View)
 	}
 	bVisualsInit = true;
 
-	const float Surface = FMath::Lerp(12.6f, 19.7f, FMath::Clamp(Level, 0.f, 1.f)), Slosh = float(FMath::Sin(Clock * 7.0)) * Wobble * 25.f;
-	Place(Wave, FVector(0, 0, Surface * 100.f - (Wave != INDEX_NONE ? Pieces[Wave].Pivot.Z : 0.f) + Slosh), FRotator(float(FMath::Sin(Clock * 5.0)) * Wobble * 2.f, float(FMath::Fmod(Clock * -16.0, 360.0)), 0));
+	const float Surface = FMath::Lerp(12.6f, 19.7f, FMath::Clamp(Level, 0.f, 1.f)), Slosh = float(FMath::Sin(Clock * 7.0)) * Wobble * 25.f + float(FMath::Sin(Clock * 9.0)) * Scared * 70.f;
+	Place(Wave, FVector(0, 0, Surface * 100.f - (Wave != INDEX_NONE ? Pieces[Wave].Pivot.Z : 0.f) + Slosh), FRotator(float(FMath::Sin(Clock * 5.0)) * Wobble * 2.f + float(FMath::Sin(Clock * 6.3)) * Scared * 7.f, float(FMath::Fmod(Clock * -16.0, 360.0)), 0));
 	const float ColScaleZ = FMath::Max((Surface - 11.1f) / 8.6f, 0.02f);
 	if (FMath::Abs(ColScaleZ - LastColScaleZ) > 0.0005f)
 	{
@@ -208,7 +208,7 @@ void ATankActor::Animate(float Dt, ARoundGame& Round, const FTowerView* View)
 		if (NeedleL != INDEX_NONE) Pieces[NeedleL].Part->SetRelativeRotation(FQuat(FVector::ForwardVector, -Dial));
 	}
 
-	Place(Goggles, FVector(0, 0, float(FMath::Sin(Clock * (Look == 2 ? 17.0 : 1.7))) * (Look == 2 ? 5.f : 8.f)), FRotator(0, Face, float(FMath::Sin(Clock * 31.0)) * Wobble * 2.f));
+	Place(Goggles, FVector(0, 0, float(FMath::Sin(Clock * (Look == 2 ? 17.0 : 1.7))) * (Look == 2 ? 5.f : 8.f) + float(FMath::Abs(FMath::Sin(Clock * 10.0))) * Scared * 170.f), FRotator(0, Face, float(FMath::Sin(Clock * 31.0)) * (Wobble * 2.f + Scared * 5.f)));
 	const float Side = FMath::Clamp(FMath::FindDeltaAngleDegrees(Face, Want), -18.f, 18.f);
 	for (const int32 E : Eyes) Place(E, FVector::ZeroVector, FRotator(0, Side + float(FMath::Sin(Clock * .9)) * 4.f, 0));
 	if (Blink != INDEX_NONE && bBlinkNow != bWasBlinking) { bWasBlinking = bBlinkNow; Pieces[Blink].Part->SetVisibility(bBlinkNow); }

@@ -13,7 +13,7 @@ using namespace Sign;
 namespace PassportPage
 {
 	struct FKind { const TCHAR* Title; const TCHAR* None; const TCHAR* NoneWhat; };
-	static const FKind Kinds[int32(EGift::Count)] = {
+	static const FKind GiftKinds[int32(EGift::Count)] = {
 		{ TEXT("On the roof"), TEXT("Nothing"), TEXT("An empty roof. Better for the fuel, worse for the mood.") },
 		{ TEXT("Horns"), TEXT("The usual horn"), TEXT("The one the car came with. It has always done its job.") },
 		{ TEXT("After a win"), TEXT("No show"), TEXT("You win, you nod, you drive on.") },
@@ -44,7 +44,7 @@ namespace PassportPage
 		int32 Parts(int32 Kind) const { const FIntPoint G = Grid(); return FMath::DivideAndRoundUp(Of(Kind).Num() + 1, G.X * G.Y); }
 	};
 	static FString Much(int32 N, const TCHAR* One, const TCHAR* More) { return FString::Printf(TEXT("%d %s"), N, N == 1 ? One : More); }
-	static const FLinearColor Shadow(.07f, .11f, .16f, 1.f);
+	static const FLinearColor CardShadow(.07f, .11f, .16f, 1.f);
 }
 using namespace PassportPage;
 
@@ -98,7 +98,7 @@ void SMenuScreens::Passport(FPainter& P)
 	const float Each = (Size.X + 10.f) / Num;
 	for (int32 i = First; i < int32(EGift::Count); ++i)
 	{
-		const FString Name = i < 0 ? FString(Waits > 1 ? FString::Printf(TEXT("%d gifts!"), Waits) : FString(TEXT("A gift!"))) : FString(Kinds[i].Title);
+		const FString Name = i < 0 ? FString(Waits > 1 ? FString::Printf(TEXT("%d gifts!"), Waits) : FString(TEXT("A gift!"))) : FString(GiftKinds[i].Title);
 		Button(P, FName(*FString::Printf(TEXT("GiftTab%d"), i + 1)), i == GiftTab ? EPlate::Mustard : i < 0 ? EPlate::Red : EPlate::Navy, { At.X + (i - First) * Each, At.Y }, { Each - 10.f, 66 }, Name, R.bPhone ? 24 : Num > 4 ? 22 : 25,
 			[this, i] { Sound(TEXT("ui_click"), 3); ShowGifts(i); }, nullptr, true);
 	}
@@ -195,7 +195,7 @@ void SMenuScreens::GiftChoice(const FPainter& P, FVector2f At, FVector2f Size)
 		if (bOn) Q.FocusRing({ 0, 0 }, Card);
 		Q.Plate(bOn ? EPlate::Teal : EPlate::Navy, { 0, 0 }, Card);
 		const float In = Width - 44.f;
-		MenuKit::Fitted(Q, Kinds[int32(G->Kind)].Title, { Width * .5f, 20 }, In, EFont::ExtraBold, 26, Foam, EAlign::Center);
+		MenuKit::Fitted(Q, GiftKinds[int32(G->Kind)].Title, { Width * .5f, 20 }, In, EFont::ExtraBold, 26, Foam, EAlign::Center);
 		const float Words = 46.f + LineCount(G->What, In, Font(EFont::Bold, 26)) * 31.f, Pic = High - 66.f - Words - 32.f;
 		const float Hop = bOn && !FGameSettings::Live.bCalm ? FMath::Abs(FMath::Sin(float(Now) * 4.f)) * 10.f : 0.f;
 		Q.Standing(G->Icon, { 22, 60 - Hop }, { In, Pic });
@@ -237,7 +237,7 @@ void SMenuScreens::GiftShelf(FPainter& P, FVector2f At, FVector2f Size)
 		if (bOn) Q.FocusRing({ 0, 0 }, Card);
 		Q.Plate(bWorn ? EPlate::Teal : EPlate::Navy, { 0, 0 }, Card);
 		const float Foot = 44.f;
-		if (G) Q.Standing(G->Icon, { 20, 18 }, { Width - 40.f, High - Foot - 26.f }, bHas ? FLinearColor::White : Shadow);
+		if (G) Q.Standing(G->Icon, { 20, 18 }, { Width - 40.f, High - Foot - 26.f }, bHas ? FLinearColor::White : CardShadow);
 		else
 		{
 			const FVector2f Mid(Width * .5f, (High - Foot + 10.f) * .5f);
@@ -246,10 +246,10 @@ void SMenuScreens::GiftShelf(FPainter& P, FVector2f At, FVector2f Size)
 			const FVector2f Slash[] = { Mid + FVector2f(-Rad * .68f, Rad * .68f), Mid + FVector2f(Rad * .68f, -Rad * .68f) };
 			Q.Line(Slash, Hex(0xFBF0D0, .6f), 9.f);
 		}
-		MenuKit::Fitted(Q, G ? G->Title : FString(Kinds[GiftTab].None), { Width * .5f, High - Foot }, Width - 24.f, EFont::ExtraBold, 25, bHas ? Cream : Hex(0xFBF0D0, .6f), EAlign::Center);
+		MenuKit::Fitted(Q, G ? G->Title : FString(GiftKinds[GiftTab].None), { Width * .5f, High - Foot }, Width - 24.f, EFont::ExtraBold, 25, bHas ? Cream : Hex(0xFBF0D0, .6f), EAlign::Center);
 		if (bWorn) Q.Piece(TEXT("check"), { Width - 48.f, 10 }, { 36, 36 });
 		P.Layer = FMath::Max(P.Layer, Q.Layer);
-		if (bOn) Says = !G ? FString(Kinds[GiftTab].NoneWhat) : bHas ? G->What : G->What + TEXT(" A full page may bring it.");
+		if (bOn) Says = !G ? FString(GiftKinds[GiftTab].NoneWhat) : bHas ? G->What : G->What + TEXT(" A full page may bring it.");
 		Add(Id, Here, Card, [this, G, bHas]
 		{
 			// Horns can be listened to before somebody has them.

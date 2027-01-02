@@ -21,7 +21,7 @@ Both modes are on hold. **This test has never run on Windows:** on 31 December i
 - Each `-Only` writes over `Saved/modes-report.txt`. `run.sh` keeps one per step.
 - Both speed runs are drawn without a window, at 1920 x 1080, Ultra and 100 %. The average is good for comparing. The slowest pictures aren't the same as in a real window, so measure those there before promising anything.
 - `run.sh` won't measure speed while `turns/together` exists, because a compile could run beside it. `ALONE=0` measures anyway.
-- When the line is limited to other folders (`turns/only`), a step waits an hour, or `ONLYWAIT` minutes, and then stops with a message. It used to wait forever.
+- When the line is limited to other folders (`turns/only`), a step waits three hours, or `ONLYWAIT` minutes, and then stops with a message. It used to wait forever.
 
 ## Look at these in the pictures
 
