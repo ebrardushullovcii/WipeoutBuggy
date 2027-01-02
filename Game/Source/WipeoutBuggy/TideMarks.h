@@ -60,6 +60,8 @@ public:
 	void End();
 	/** Paints the shared parts of all towers of a kind, whatever new ones have come since the last picture. */
 	void Dye(const FTowerArt& Art);
+	/** Whether joined towers (FTowerSkin) can wear a colour of their own. Their paint needs what Tools/build_tower_skins.py gives it. */
+	static bool DyesSkins();
 	void Dye(ATowerActor& MergedTower, int32 Which);
 
 	/** How high a tower stands on its stage, in cm. */
@@ -71,30 +73,23 @@ public:
 private:
 	struct FDyed { TWeakObjectPtr<UMaterialInstanceDynamic> Paint; FLinearColor Was, Color; FName Name; };
 	void Dye(UMeshComponent& C, const FLinearColor& Color);
+	void DyeSkin(UMeshComponent& C, int32 Kind);
+	void DyeOne(UMaterialInstanceDynamic* Paint, FName Name, const FLinearColor& Was, const FLinearColor& Color);
 	/** The copy of a merged tower's paint that can leave things out, see Tools/build_tide.py. The same one if there is none. */
 	UMaterialInterface* Cut(UMaterialInterface* Paint, int32 Which);
 	TMap<TPair<TWeakObjectPtr<UMaterialInterface>, int32>, TStrongObjectPtr<UMaterialInstanceDynamic>> Cuts;
 	bool bWasOne = true;
-	UMaterialInterface* Plain(const FLinearColor& Color, float Glow = 0.f);
 	FLinearColor Mix(const FDyed& D) const;
-	struct FShape { FInstancePool Pool; };
-	enum class EShape : uint8 { Cylinder, Sphere, Cube, Cone };
-	struct FShapeKey
+	enum class EShape : uint8 { Cylinder, Sphere, Cube, Cone, Num };
+	/** All of one shape are one draw: color and glow go along with each. */
+	struct FPen
 	{
-		EShape Kind = EShape::Cylinder;
-		uint32 R = 0, G = 0, B = 0, A = 0, Glow = 0;
-		bool operator==(const FShapeKey& O) const { return Kind == O.Kind && R == O.R && G == O.G && B == O.B && A == O.A && Glow == O.Glow; }
-		friend uint32 GetTypeHash(const FShapeKey& K)
-		{
-			uint32 H = HashCombine(GetTypeHash(K.Kind), K.R);
-			H = HashCombine(H, K.G);
-			H = HashCombine(H, K.B);
-			H = HashCombine(H, K.A);
-			return HashCombine(H, K.Glow);
-		}
+		FInstancePool& To;
+		float Paint[4];
+		void Add(const FTransform& At) const { To.Add(At, MakeArrayView(Paint)); }
 	};
-	FInstancePool& Pool(EShape Kind, const FLinearColor& Color, float Glow = 0.f);
-	TMap<FShapeKey, TUniquePtr<FShape>> Shapes;
+	FPen Pool(EShape Kind, const FLinearColor& Color, float Glow = 0.f);
+	FInstancePool Shapes[uint8(EShape::Num)];
 	TSet<TWeakObjectPtr<UMeshComponent>> Seen;
 	TMap<TPair<TWeakObjectPtr<UMaterialInterface>, FString>, TStrongObjectPtr<UMaterialInstanceDynamic>> Paints;
 	TArray<FDyed> All;

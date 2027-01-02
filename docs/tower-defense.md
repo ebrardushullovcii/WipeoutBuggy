@@ -44,6 +44,31 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp $(bash har
 | Four Winds | The wind turns with every wave | Whoever has it behind them runs |
 | The Roundabout | The exit closes: everybody takes the ring once more | Build where they come past twice |
 | The King's Stage | An encore: they walk in time with the music | Hit them when they stand |
+| Carousel | Free rides: the turntable goes all the way round | Everything on it gets a turn on every side |
+| Stepping Stones | A whale jumps over the road and throws them far back | Catch them when they come again |
+| Gold Mile | Happy hour: surfers pay the gold price everywhere | Keep your abilities for it |
+| Extension Cord | A power cut: towers far from a socket go dark | Two cables from a socket are always safe |
+| Lookout | Low clouds: high towers don't see far | The ones at the bottom don't mind |
+| Spring Cleaning | A flea market: everybody stops at three stalls | Aim there |
+| Iceberg | Black ice: they slide, but fall after one push | Slow them down |
+| Lighthouse Point | Full beam: the light gets twice as wide | More towers are in it than ever |
+| Bargain Bay | A closing sale: for a few seconds everything is half price | Buy while they walk |
+| Lost in the Corn | Something presses the corn flat | Everybody sees everything |
+
+**Ten islands have a rule of their own** that changes how you build there. The sign says it when a game begins, and so does the island page. The rules are in `TideQuirks.cpp`, the islands with their roads, waves, events and jobs in `TideFarIslands.cpp`, how they look in `TideFarLooks.cpp`, and what shows the rule in `TideQuirkShow.cpp`. An island gets one by a `Custom` in its table, and all others play exactly as before.
+
+| Island | Its rule |
+|---|---|
+| Carousel | After every wave, the turntable moves on by a quarter, with every tower on it |
+| Stepping Stones | Every rock has room for one tower |
+| Gold Mile | On gold, surfers pay triple. Before it, only half |
+| Extension Cord | A tower needs a socket close by, or a neighbour with power |
+| Lookout | The higher a tower stands, the farther it sees |
+| Spring Cleaning | Six heaps of junk lie on good places. Your driver clears one in 20 seconds by standing next to it, and it pays XP |
+| Iceberg | Every five waves a floe drifts off with its towers, and all their XP comes back |
+| Lighthouse Point | A beam goes round. In it, towers work twice as fast |
+| Bargain Bay | Every wave another tower is half price, upgrades too |
+| Lost in the Corn | Towers can't see through the corn |
 
 **How `TideCrew` shows a match:** it reads `Tide::Match` and never changes it. It fills a round that isn't played (`ARoundGame::bStage`) with the real classes: `ATowerActor` for towers, `ACrowd` for surfers and bosses, `AFxField` for effects. Each tower attacks with its own real act, and damage there counts for nothing, because the match decides who is hit. A merged tower is two real halves joined by the game's own merging. Heroes are the drivers (`FShownCar`), each in a car of their own, because from above nobody sees who's at the wheel. Everything is shown larger than it is, or it would be too small from up there. Some effects are smaller on a stage, because a cloud or tornado seen from above hides who is under it.
 
@@ -77,7 +102,7 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp $(bash har
 
 **After every fifth wave you pick one of three prizes,** and it stays for the rest of the game. There are 24. Half make you stronger in a plain way, such as longer reach, harder hits, more XP or a second crate. The other half change how you play: towers that hit harder alone or next door to each other, surfers who topple those beside them, new towers with the first step of both paths, a car that speeds up the towers near it, a Backwash that comes back a second time. In 60 games each on three islands, a robot that took only one prize won up to about 20 of 100 games more than without any, and the strongest are the plain ones, so none of the new ones is a must. The game waits while you choose. The same game always offers the same three, so the game of the day stays the same for everybody, and "No mercy" has none. What you have shows in a row at the top left. The list is `Rewards` in `TideRules.cpp`, and `TIDE_PRIZE=3 /tmp/tide 100 1 1 1 0` counts games in which everybody takes that one first (-1 is none).
 
-**You hear what matters without looking.** All choices of sounds are in `TideSound.cpp`, and the board only says what happened. Shots and falling surfers stay underneath and get quieter the more of them there are. These come through, and everything else steps back for them: a leak, a boss winding up (the warning from the rounds, then the hit or what stopping it in time does), a crate, a full Backwash, a finished wave, a tower's big steps and a legend's trick. Every legend has a sound of its own. Below 35% life the tank's alarm goes on. The first of each special surfer in a wave says who is coming, towers talk when they are built or chosen, and everything that isn't allowed says so. `build/play tidesound <repo>` checks that every sound exists and is heard, and `build/play tidetape` with [sound_mix.py](../harness/sound_mix.py) makes a recording of a whole game without Unreal and measures it.
+**You hear what matters without looking.** All choices of sounds are in `TideSound.cpp`, and the board only says what happened. Shots and falling surfers stay underneath and get quieter the more of them there are. These come through, and everything else steps back for them: a leak, a boss winding up (the warning from the rounds, then the hit or what stopping it in time does), a crate, a full Backwash, a finished wave, a tower's big steps and a legend's trick. Every legend has a sound of its own. Below 35% life the tank's alarm goes on. The first of each special surfer in a wave says who is coming, towers talk when they are built or chosen, and everything that isn't allowed says so. `build/play tidesound <repo>` checks that every sound exists and is heard, and `build/play tidetape` with [sound_mix.py](../harness/sound_mix.py) makes a recording of a whole game without Unreal and measures it. The start and the end of a wave have seven versions each, and whatever was heard again and again steps back for a minute or two (`Worn` in `TideSound.cpp`, a slider in F1), so a long game doesn't get on anybody's nerves.
 
 **Bosses make an entrance.** The first of each kind comes with the sound from the rounds, a big sign with name and weak spot, a camera that leans in and slow motion; when one falls there is a short slow motion too. The camera stays put while a tower is selected or being placed, and any key or click gives the island back. At the wheel there is only the sound. F1 can let in one boss after the other.
 
@@ -118,7 +143,7 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp $(bash har
 | Back | Esc | B |
 
 - **A game** is 20 waves on Easy, 30 on Medium, 40 on Hard and 50 on Storm, with a boss every tenth, and the rules can go on for ever after that. A new kind of surfer comes on its own first, and after a hard wave comes an easy one. All lives left give three stars, 10 or more two.
-- **Twelve islands and the king's own,** and each asks for another plan: long ones to learn on (Sunscreen Bay, Rubber Ring, Lazy River), crossings, two roads or a tide that picks the road every wave (Cactus Crossing, Flip-Flop, Twin Piers, Low Tide), little room or little time (Slippery Slope, Sandcastle, Rush Hour), and two for experts (Short Cut, Four Winds). The first seven are open from the start, the next three after two wins, the last two after five.
+- **Twenty-three islands and the king's own.** Ten have a rule of their own. The others ask for different plans: long ones to learn on (Sunscreen Bay, Rubber Ring, Lazy River), crossings, two roads or a tide that picks the road every wave (Cactus Crossing, Flip-Flop, Twin Piers, Low Tide), little room or little time (Slippery Slope, Sandcastle, Rush Hour), and two for experts (Short Cut, Four Winds). How many wins open an island is its `Opens` in the tables. There are always a few new ones to choose from, and the king waits behind 13 wins.
 - **How hard it is,** counted over 200 games for each island and level: a bot that plans, hires a hero and finishes its upgrades wins 100, 98, 97 and 80 of 100 on Easy, Medium, Hard and Storm, one that only looks for good places 99, 81, 62 and 14, and one that builds anywhere 95, 30, 7 and 0. Each island is balanced with its own health in `TideIslands.cpp`. A boss has less health on a short road, because there is less time to beat it. Count again after every change to towers or riders.
 - **Where on the road waves are stopped:** about 70% of them between a third and three quarters of the way (`play reach`). Before that, half of them never got past the first third, and four towers at the entrance won nearly every game on all three levels. Three things changed that. New surfers wear a swim ring that lets only a quarter of every hit through, until it slips off after 30% of the road (bosses have none). Whoever loses too many seconds in one place gets stubborn and walks on, and can be held again further along. And everybody walks at a slightly different pace, so a wave stretches out. Four towers at the entrance now win about 55, 10 and 10 of 100.
 - **How many surfers one can still tell apart:** about 35 to 45 at 1080p. It isn't the number that hides them, it's the pile: where towers hold a crowd, only a third of 45 kites could be seen well. So surfers push apart, whoever is held in one place for long gets stubborn, and waves are spread out so that few have more on the road at once.
@@ -130,6 +155,7 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp $(bash har
 - **A game that waits** is one line in `FTideBoard::Keep`. Everything new goes into `KeepMore` and `ResumeMore` under a name of its own.
 - **Talents:** at levels 3, 6 and 9 the driver picks one of two (`TideTalents.cpp`, 54 in all). The cards come up when the wave is over and the prize is taken. Without a pick nothing of it runs. What was picked stands on the driver's card, and the book has a chapter for all drivers.
 - **Legends** are for the very end: Storm and endless games. A tower with six steps on one path takes in two more of its kind with five steps on the other, for about 3,900 XP, and both are gone. There is one for each kind of tower and only one of a kind in a game. Each does one great trick every five seconds by itself. `TideLegends.cpp` has them all, and `harness/tide/legends.cpp` weighs each against the three towers it was made from. They stand in a chapter of their own in the book. To see them: `-MenuTest=tideisles -TideLegends`.
+- **After the last wave** it goes on for as long as it holds. Right away, and again after every fifth wave, come three bargains: a prize each, and a curse with it. There are fifteen curses in three strengths (`TideCurses.cpp`), and taking one again makes it stronger. Each of them is aimed at one way to build, never only at health: raincoats hurt whoever lives off water, union rules whoever builds the same tower five times, beach rent whoever builds many small ones. The score counts waves, more on a harder level, and four points for every strength of a curse a wave was survived with. So it pays to take one that hurts. What was carried stands on the last page, and the best score of each island on its plate.
 - **Twenty-one kinds of surfers, ten bosses.** Hits are made of water, cold, wind, lightning, blows, spines or heat, and every surfer is weak or tough against some of it. Armour takes a fixed bite out of every hit, so it's bad news for many small ones. Flyers need a tower that reaches up. Against the plain Kite there are three good answers, so nobody has to buy the Giant fan: the fan blows him down, lightning strikes him, and the lighthouse burns holes in his kite. The one in the box has to be found first, and some put towers to sleep, which Max Volume prevents. Holding or pushing the same surfer again works less each time.
 - **Heroes** are the drivers, one per game and free. They get better after every wave, learn a trick at level 4 and one at 8, and can't be bought better. Kevin copies another one, a different one each time.
 - **Twelve special rules** for a whole game: less pay, all XP at the start, no breaks, bigger big ones, faster surfers, boxes, more bosses, six towers at most, only some towers (three kinds), and one life.
@@ -144,7 +170,7 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp $(bash har
 - **Time trials** change every Monday and Friday: 15 waves on one island with eight kinds of towers and a driver that are given. The clock only runs during a wave, so thinking is free, and as soon as everybody is out of the sea the next wave can be sent. A lost life costs three seconds. Gold is a quarter over the time the waves need by themselves, silver 60 percent over it, and bronze is for holding out. They bring three, two or one shell, and the best time is kept with what the clock said at each wave.
 - **Both events are the same for everybody and need no server:** the date decides. They share the Events page with the game of the day, three postcards with the chosen one on the right, and open with the first win. Nothing from the workshop, the souvenirs or the beach bag comes along.
 - **How hard the events are** (200 games each, [`weekly.cpp`](../harness/tide/weekly.cpp)): of the average robots 98% get past the giant's first tier, 48% past the third and 4% past the last. Of the good ones 41% and 85% beat all five. With six towers picked by chance no tower is needed and none is enough: with or without any one of them the share changes by 20 points at most, and of the fifteen kinds alone only lightning and the fan ever beat all five tiers, in the hands of a good player and in at most 3 of 10 games. The robots win about nine in ten trials, and gold only when they call the waves early. `weekly` checks the rules, `weekly giants`, `weekly teams` and `weekly trials` measure, and `weekly tune` finds how much health each boss needs to be as hard as the others.
-- **Pictures of the events:** `-MenuTest=tideweek` clicks through all of it. `-TideWeeks=3` takes another week and `-TideTier=2` begins with that tier.
+- **Pictures of the events:** `-MenuTest=tideweek` clicks through all of it. `-TideWeeks=3` takes another week `-TideTier=2` begins with that tier and `-TideTrial` goes straight to the time trial.
 - **Twelve souvenirs** (their own page on the island page, and a line in F1 for all or none) come with 2 to 90 stars and then help a little in every game: some XP, two more lives, wet surfers who stay wet, or a life ring that saves the tank once. All together they lift random line-ups on Hard from about a third to about three quarters of the games, so Hard gets friendlier the more of the mode somebody has finished. The game of the day goes without them, and counts how many days in a row somebody won.
 - **Leaving:** a game is saved after every purchase between waves. The island page then has a Continue button, and it goes on with the wave you were in.
 - **Music:** songs of its own, made with code: a calm one between waves, a march and a ska song that take turns with the island's map, a tango for the king, and two endings. Their parts come in as the road fills up, and bosses have their own part. See [art/sound](../art/sound/README.md#tower-defense-and-road-trip).
@@ -171,9 +197,24 @@ node play.js out/tide.html /tmp/game 3 1 7            # island 3, Medium, the se
 ```
 
 - **New pictures for the browser:** when a tower, a surfer or an island looks different, start `/Game/Maps/Tide` with `-TideSprites=<empty folder> -TideOnly=towers -ResX=1920 -ResY=1080` (or `merged`, `heroes`, `tank`, `riders`, `bosses`, or `kind4` for one tower) and `-dpcvars=r.TextureStreaming=0`. The islands want `-TideOnly=isles -ResX=2340 -ResY=1080`. It takes everybody on a green and a purple floor and closes itself. `sprites.py <folders>` makes see-through pictures of that, and `pack.py` puts them into `harness/tideweb/real`, which is in Git.
+- **Checks of the islands' own rules:** `harness/tide/quirks.cpp` plays each one and sees whether it does what its line says. It's part of `check.sh`.
+- **Pictures of an island's rule:** the same with `-MenuTest=tideisles -TideRules -TideFrom=13 -TideTo=13`: as it lies there, with a tower in hand, and in a fight.
 - **Pictures of an island's event:** the same with `-MenuTest=tideisles -TideEvents -TideFrom=3 -TideTo=3`.
 - **Pictures of an island:** start `/Game/Maps/Tide` with `-MenuTest=tideworld -MenuTag=name`, and `-TideIsland=5` for another one. It puts up twelve towers and starts wave 14.
 - **Tests in the real game:** `Test-Menus.ps1 -Tests tide,tidewin,tidelose` builds and merges, wins a whole game with mouse and keys, and loses one.
+
+## How long endless lasts
+
+Counted on 2 January 2027 with `bargains robots 200 <island> -1 <robot>`, 200 games each. The median of the last wave, and the median score.
+
+| | Easy | Medium | Hard | Storm |
+|---|---|---|---|---|
+| Sunscreen Bay, average robot | 73, 6,532 | 76, 6,460 | 79, 6,538 | 83, 6,444 |
+| Sunscreen Bay, careful robot | 79, 7,412 | 83, 7,592 | 92, 8,988 | 96, 9,220 |
+| Twin Piers, average robot | 76, 6,968 | 76, 6,460 | 79, 6,538 | 83, 6,444 |
+| Twin Piers, careful robot | 83, 8,016 | 85, 7,920 | 96, 9,768 | 99, 9,880 |
+
+Nine in ten games end by wave 108, and none went past 119. The score of the same robot is nearly the same on every level, so levels can be compared. `bargains curses` shows what each curse does to each kind of crew, and `bargains check` tests the rules.
 
 ## How many towers it takes
 

@@ -53,4 +53,15 @@ def make_tide_merged():
     say('the paints of merged towers in tower defense')
 
 
-ROUND_STAGES += (('tide', make_tide), ('tidemerged', make_tide_merged))
+def make_tide_marks():
+    """One paint for everything FTideMarks puts together from plain shapes. Colour and glow come with each shape, so all drums are one draw, and not one for each colour."""
+    m = fresh('M_TideMarks', MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
+    m.set_editor_property('used_with_instanced_static_meshes', True)
+    color = g.node('PerInstanceCustomData3Vector', data_index=0)
+    g.out(color, 'BASE_COLOR'); g.out(g.num(.55), 'ROUGHNESS'); g.out(g.num(0), 'METALLIC'); g.out(g.num(.4), 'SPECULAR')
+    g.out(g.mul(color, g.node('PerInstanceCustomData', data_index=3)), 'EMISSIVE_COLOR')
+    MEL.recompile_material(m); EAL.save_loaded_asset(m)
+    say('the paint of stages, flags and crowns in tower defense')
+
+
+ROUND_STAGES += (('tide', make_tide), ('tidemerged', make_tide_merged), ('tidemarks', make_tide_marks))

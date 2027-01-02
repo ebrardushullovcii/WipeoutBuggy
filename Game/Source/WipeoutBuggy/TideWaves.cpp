@@ -1,5 +1,6 @@
 // Who comes, wave by wave: the forty everybody meets, ten more for Storm, each island's own six, and the Surfer king's court.
 #include "TideDefense.h"
+#include "TideFarIslands.h"
 #include "TideMoreIslands.h"
 #include <algorithm>
 #include <cmath>
@@ -201,7 +202,7 @@ namespace Tide
 		{ Captain, Giant, Gouda },
 		{ Van, Captain, Baggage }
 	};
-	static_assert(sizeof(Bosses) / sizeof(Bosses[0]) + ExtraMaps == Throne, "Bosses plus ExtraMaps must cover every regular island before Throne");
+	static_assert(sizeof(Bosses) / sizeof(Bosses[0]) + ExtraMaps + FarMaps == Throne, "Bosses plus ExtraMaps and FarMaps must cover every regular island before Throne");
 	/** For islands that players draw: the wave everybody meets, with Local for its boss. Past the written ones the last twenty come again, each round with more. */
 	Set PlainWave(int Number)
 	{
@@ -243,6 +244,12 @@ namespace Tide
 				int Three[3] = {};
 				ExtraBosses(Slot, Three);
 				BuildIsland(Three, ExtraOwnWaves(Slot));
+			}
+			for (int Slot = 0; Slot < FarMaps; ++Slot)
+			{
+				int Three[3] = {};
+				FarBosses(Slot, Three);
+				BuildIsland(Three, FarWaves(Slot));
 			}
 			auto Last = Court();
 			for (Set& S : Last) Close(S);

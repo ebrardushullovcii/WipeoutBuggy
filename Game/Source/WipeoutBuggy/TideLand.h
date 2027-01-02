@@ -66,7 +66,7 @@ public:
 	static void Again();
 
 private:
-	struct FSpot { float In = 0, Road = 1e6f, Along = 0, Side = 0, Pool = 1e6f, Lift = 0; int32 Way = 0; bool bOver = false; };
+	struct FSpot { float In = 0, Road = 1e6f, Along = 0, Side = 0, Pool = 1e6f, Kept = 1e6f, Lift = 0; int32 Way = 0; bool bOver = false; };
 	/** Where a place is: how far inside the shore, how far from the road and so on, all in metres. */
 	FSpot Look(FVector2D World) const;
 	/** Whether this island has hills, and how many metres they lift a place. */

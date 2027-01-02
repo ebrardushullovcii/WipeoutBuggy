@@ -67,51 +67,32 @@ void FTideMarks::Setup(AActor* InOwner) { Clear(); Owner = InOwner; }
 
 void FTideMarks::Clear()
 {
-	for (auto& S : Shapes) if (S.Value->Pool.Mesh && IsValid(S.Value->Pool.Mesh)) S.Value->Pool.Mesh->DestroyComponent();
+	for (FInstancePool& S : Shapes) { if (S.Mesh && IsValid(S.Mesh)) S.Mesh->DestroyComponent(); S = FInstancePool(); }
 	// The towers' models outlive this, and whoever dyes them next has to find them as they came. Else they get darker with every game.
 	for (const FDyed& D : All) if (UMaterialInstanceDynamic* M = D.Paint.Get()) M->SetVectorParameterValue(D.Name, D.Was);
-	Shapes.Reset(); Seen.Reset(); Paints.Reset(); Cuts.Reset(); All.Reset();
+	Seen.Reset(); Paints.Reset(); Cuts.Reset(); All.Reset();
 	WasStrong = WasBright = WasLifted = -1.f;
 }
 
-UMaterialInterface* FTideMarks::Plain(const FLinearColor& Color, float Glow)
+FTideMarks::FPen FTideMarks::Pool(EShape Kind, const FLinearColor& Color, float Glow)
 {
-	UMaterialInterface* Atlas = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_Atlas.M_Atlas"));
-	if (!Atlas) return nullptr;
-	UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Atlas, Owner.Get());
-	M->SetVectorParameterValue("Tint", Color * .75f);
-	M->SetScalarParameterValue("Rough", .55f);
-	if (Glow > 0.f) { M->SetVectorParameterValue("GlowColor", Color); M->SetScalarParameterValue("Glow", Glow); }
-	return M;
-}
-
-FInstancePool& FTideMarks::Pool(EShape Kind, const FLinearColor& Color, float Glow)
-{
-	const auto Bits = [](float V)
-	{
-		const float Clean = V == 0.f ? 0.f : V;
-		uint32 Out = 0;
-		FMemory::Memcpy(&Out, &Clean, sizeof(Out));
-		return Out;
-	};
-	const FShapeKey Key{ Kind, Bits(Color.R), Bits(Color.G), Bits(Color.B), Bits(Color.A), Bits(Glow) };
-	TUniquePtr<FShape>& S = Shapes.FindOrAdd(Key);
-	if (!S)
+	FInstancePool& S = Shapes[uint8(Kind)];
+	if (!S.Mesh)
 	{
 		static const TCHAR* const ShapeNames[] = { TEXT("Cylinder"), TEXT("Sphere"), TEXT("Cube"), TEXT("Cone") };
 		const TCHAR* Shape = ShapeNames[uint8(Kind)];
-		S = MakeUnique<FShape>();
+		UMaterialInterface* Paint = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_TideMarks.M_TideMarks"));
 		if (UStaticMesh* Model = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), Shape, Shape)).TryLoad()))
-			S->Pool.Mesh = FInstancePool::Make(Owner.Get(), Model, 0, true, true, 8, Plain(Color, Glow));
-		S->Pool.Begin();
+			S.Mesh = FInstancePool::Make(Owner.Get(), Model, 4, true, true, 64, Paint);
+		S.Begin();
 	}
-	return S->Pool;
+	return { S, { Color.R * .75f, Color.G * .75f, Color.B * .75f, Glow } };
 }
 
-void FTideMarks::Begin() { for (auto& S : Shapes) S.Value->Pool.Begin(); }
+void FTideMarks::Begin() { for (FInstancePool& S : Shapes) S.Begin(); }
 void FTideMarks::End()
 {
-	for (auto& S : Shapes) S.Value->Pool.End();
+	for (FInstancePool& S : Shapes) if (S.Mesh) S.End();
 	if (bWasOne != bOneThing)
 	{
 		bWasOne = bOneThing;
@@ -323,6 +304,34 @@ void FTideMarks::Dye(UMeshComponent& C, const FLinearColor& Color)
 	}
 }
 
+bool FTideMarks::DyesSkins()
+{
+	const UMaterialInterface* Paint = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Art/Materials/M_TowerSkin.M_TowerSkin"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	FLinearColor Is;
+	return Paint && Paint->GetVectorParameterValue(FHashedMaterialParameterInfo("Dye"), Is);
+}
+
+void FTideMarks::DyeOne(UMaterialInstanceDynamic* Paint, FName Name, const FLinearColor& Was, const FLinearColor& Color)
+{
+	// Several joined meshes of one kind share their paint.
+	if (!Paint || All.ContainsByPredicate([&](const FDyed& D) { return D.Paint == Paint && D.Name == Name; })) return;
+	const FDyed D{ Paint, Was, Color, Name };
+	Paint->SetVectorParameterValue(Name, Mix(D));
+	All.Add(D);
+}
+
+/** A whole tower in one mesh has one paint for everything. What's a lamp in there knows that itself. */
+void FTideMarks::DyeSkin(UMeshComponent& C, int32 Kind)
+{
+	constexpr float Nobody = -1.f, Roads = 51.f; // the boards on Norbert's post, by their place in tower_parts.json
+	for (int32 i = 0; i < C.GetNumMaterials(); ++i)
+	{
+		UMaterialInstanceDynamic* Paint = Cast<UMaterialInstanceDynamic>(C.GetMaterial(i));
+		DyeOne(Paint, "Dye", FLinearColor::White, Towers[Kind].CopyWithNewOpacity(TideMarksLocal::Lift(Kind, FString())));
+		DyeOne(Paint, "DyeOne", FLinearColor(1.f, 1.f, 1.f, Kind == Tide::Signpost ? Roads : Nobody), Towers[Kind].CopyWithNewOpacity(TideMarksLocal::Lift(Kind, TEXT("S6_Roads"))));
+	}
+}
+
 void FTideMarks::Dye(const FTowerArt& Art)
 {
 	static const TCHAR* const Folders[Tide::Kinds] = { TEXT("WaterCannon"), TEXT("Freezer"), TEXT("GiantFan"), TEXT("LightningTower"), TEXT("Decoy"), TEXT("Whirlpool"), TEXT("RampTower"), TEXT("Lighthouse"),
@@ -331,6 +340,12 @@ void FTideMarks::Dye(const FTowerArt& Art)
 	{
 		if (Seen.Contains(C) || !C->GetStaticMesh()) return;
 		const FString Path = C->GetStaticMesh()->GetPathName();
+		if (Path.Contains(TEXT("/TowerSkins/")))
+		{
+			for (int32 K = 0; K < Tide::Kinds; ++K) if (Path.Contains(FString(TEXT("/SM_")) + Folders[K] + TEXT("_"))) DyeSkin(*C, K);
+			Seen.Add(C);
+			return;
+		}
 		for (int32 K = 0; K < Tide::Kinds; ++K) if (Path.Contains(FString(TEXT("/")) + Folders[K] + TEXT("/"))) { Dye(*C, Towers[K].CopyWithNewOpacity(TideMarksLocal::Lift(K, Path))); return; }
 		Seen.Add(C);
 	});

@@ -338,6 +338,39 @@ namespace
 		}
 	}
 
+	// After the last wave: a bargain, its curse, and the same game again after a break.
+	void TestBoardBargains()
+	{
+		Storage.clear();
+		SMenuScreens M;
+		FTideBoard B;
+		B.Begin(0, 1, 0, 4711);
+		B.Game.Skip(B.Game.Last() + 1);
+		B.Game.State = Tide::Phase::Won;
+		B.GoOn(M);
+		Want(B.Asks() == FTideBoard::EAsk::Bargain && B.Game.Endless, "bargains: going on deals the first one");
+		const int Curse = B.Game.More.Offered[2], Prize = B.Game.Three[2];
+		{
+			// Left while choosing: the same three lie there again.
+			B.Keep();
+			FTideBoard Again;
+			Want(Again.Resume() && Again.Asks() == FTideBoard::EAsk::Bargain && Again.Game.More.Offered[2] == Curse && Again.Game.Three[2] == Prize, "bargains: the same three after a break");
+		}
+		B.Dealt = .1f; B.TakePrize(M, 2);
+		Want(B.Game.Bargaining(), "bargains: no accident with a key still held");
+		B.Dealt = 1.f; B.TakePrize(M, 2);
+		Want(!B.Game.Bargaining() && B.Game.More.Ranks[Curse] == 1 && B.Game.Won(Tide::Prize(Prize)) && B.Game.More.bNoBag, "bargains: the prize and the curse are there, and the bag stays shut");
+		B.Game.More.Carried = 7; B.Game.Wave += 3; B.Keep();
+		const int Score = B.Game.Score();
+		FTideBoard Back;
+		Want(Back.Resume() && Back.Game.More.Ranks[Curse] == 1 && Back.Game.More.Bargains == 1 && Back.Game.More.bNoBag && Back.Game.Score() == Score && Score > 300, "bargains: curse and score survive a break");
+		Want(Back.Asks() == FTideBoard::EAsk::Nothing, "bargains: no second one before its wave");
+		++Back.Game.Wave; Back.Game.State = Tide::Phase::Lost; Back.Save(); // the wave that was lost counts for nothing
+		Want(Back.bNewScore && Back.HighScore[0] == Score, "bargains: the best score is written down");
+		FTideBoard Later;
+		Want(Later.HighScore[0] == Score, "bargains: and read again");
+	}
+
 	// =========================================================================
 	// 3. UNDO AFTER EACH ACTION THROUGH FTideBoard
 	// =========================================================================
@@ -762,6 +795,7 @@ int main()
 {
 	TestBoardCareerSaveLoad();
 	TestBoardPrizes();
+	TestBoardBargains();
 	TestBoardUndo();
 	TestBoardMergeGoals();
 	TestBoardLeaveAndResumeMidWave();

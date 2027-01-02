@@ -64,7 +64,7 @@ namespace Tide
 	void Match::Meet(Unit& U)
 	{
 		U.Id = ++Ids;
-		U.Armour = (Visitors[U.Type].Armour + (More.Rank(Curse::Hats) ? 2.f + 3.f*float(More.Rank(Curse::Hats)) : 0.f)) * (1 + float(Deep())*.05f);
+		U.Armour = (Visitors[U.Type].Armour + (More.Rank(Curse::Hats) ? 3.f + 5.f*float(More.Rank(Curse::Hats)) : 0.f)) * (1 + float(Deep())*.05f);
 		U.Trick = 2.5f + Roll()*1.5f;
 		U.Own = U.Boss() || U.Type == Chain ? 1.f : .9f + Roll()*.2f;
 		if (Rule().Boxes && !U.Boss() && !U.Is(Stays) && U.Id%5 == 0) U.Boxed = 1;
@@ -518,15 +518,15 @@ namespace Tide
 				return false;
 			}
 		}
-		if (const int R = More.Rank(Curse::Stowaways); R && !U.Boss() && !U.Is(Stays) && U.Type != Kid && U.Id%unsigned(5-R) == 0) for (int I = 0; I < 2; ++I) Coming.push_back({ Kid, U.Along - 20 - float(I)*34, U.Way });
+		if (const int R = More.Rank(Curse::Stowaways); R && !U.Boss() && !U.Is(Stays) && U.Type != Kid && U.Id%unsigned(5-R) == 0) for (int I = 0; I < 2; ++I) Coming.push_back({ Kid, U.Along + 30 + float(I)*40, U.Way });
 		if (U.Type == Carrier) for (int I = 0; I < 4; ++I) Coming.push_back({ Kid, U.Along - float(I)*34, U.Way });
 		int Drop = Visitors[U.Type].Bounty;
-		if (Feast > 0 && !U.Is(Stays)) Drop += 2;
+		if (Feast > 0 && !U.Is(Stays)) Drop += 1;
 		bool bStolen = false;
 		if (U.Type != Comber && !U.Boss())
 			for (Unit& F : Pack) if (F.Type == Comber && !F.Away() && &F != &U && Distance(F.Pos,U.Pos) < 135) { F.Purse += Drop; bStolen = true; break; }
 		if (U.Type == Comber) Drop += U.Purse*5/4; else if (!bStolen) Drop += U.Purse;
-		if (!bStolen) Coins += int(std::lround(Pay() * float(Drop)));
+		if (!bStolen) Coins += int(std::lround(Pay() * float(Drop) * Worth(U.Way,U.Along)));
 		++Popped; if (U.Boss()) { Bow(U); ++Book.Bosses; if (Won(Prize::Wanted)) Coins += int(300*Pay()); }
 		Charge = std::min(SeaAt(),Charge+1);
 		return true;
@@ -535,7 +535,7 @@ namespace Tide
 	// The helicopter carries the first ones home again.
 	bool Match::Rescue(Unit& U)
 	{
-		if (U.Boss()) return false;
+		if (U.Boss() || (Endless && WaveAge > 240)) return false;
 		for (auto& T : Towers)
 			for (const Arm* W : { static_cast<const Arm*>(&T), static_cast<const Arm*>(&T.Mate) })
 				if (W->Type == Guard && W->B >= 6 && T.Caught < 8)

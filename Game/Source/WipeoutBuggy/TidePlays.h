@@ -69,6 +69,7 @@ private:
 	FStill* Still(FName Path);
 	FBox BoxOf(FName Piece);
 	TMap<FName, FBox> Boxes;
+	TSet<FName> Asked;
 	TMap<FName, FString> Paths;
 	TMap<FName, TUniquePtr<FStill>> Stills;
 	TArray<FTidePlay> Plays;
