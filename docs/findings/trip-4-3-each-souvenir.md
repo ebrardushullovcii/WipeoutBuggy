@@ -42,16 +42,20 @@ In progress (measuring baseline and all 70 souvenirs in short pushed batches). R
 - **`PaperCrown` takes +25% damage for 0 damage output:** Stuns non-bosses every 12s (`~5/min`) and drops coins, while adding `+25% DamageTaken` permanently (including against bosses). `1x` fell to **1/4 wins (-50%)** on seeds 1..4; stacking `3x` only widens the stun radius from 17m to 21m without increasing stun duration or coins.
 - **`WaspNest` price is mild compared to its AoE:** At `1x`/`3x`, `WaspNest` deals **3.2% / 6.0%** of total trip damage (`~48–63 triggers/min`) while costing only **~55–58 HP** total across a 22-minute trip (**8/8 wins** across 1x and 3x so far).
 - **`GlassDuck` breaks ~1.2–1.6 times/min:** Spends ~37–46% of the trip broken (`-25%` damage) and ~54–63% whole (`+45%` / `+90%` damage), while each shatter deals a 12m AoE burst (`0.62%` / `2.01%` direct damage share) that cuts incoming damage (`dHeal ~ -150 HP`).
+- **`FireworkCrate` is a huge AoE powerhouse despite ~300 HP self-damage:** Fires `~8.9 times/min` (`1x`: **5.99%**, `3x`: **10.35%** of all trip damage!) and hits the player with its own red-spot rocket ~3 times/min (**260–310 HP self-hurt**), yet still won **8/8** trips across 1x and 3x because `Costs` cannot kill the car and the 5–9 rockets clear crowds every 6 seconds.
+- **`PawnShark` rarely bites after minute 1:** Because CoastRoad earns ~60 gas money/min, paying 5 gas money/min (`0.98 bad/min`) leaves only **~2 HP mean self-damage** (one bite at minute 1 when broke). Even with `Water At4` active, it contributed a modest **1.17% / 1.85%** damage share (`3/4` at 1x, `2/4` at 3x).
 
 ## Measured Results (Updated Per Batch)
 
-Baseline (`None x0`, n=40): **75.0% wins** (30/40), mean damage 6213090084, mean total healed 661 HP. Coverage: **12/140** souvenir configs with >=4 seeds, **0/140** with 40 seeds.
+Baseline (`None x0`, n=40): **75.0% wins** (30/40), mean damage 6213090084, mean total healed 661 HP. Coverage: **15/140** souvenir configs with >=4 seeds, **0/140** with 40 seeds.
 
 | Souvenir | R | Sets | n(1/3) | 1x Win% (Δ) | 1x Dmg% | 1x Trig/m | 1x Heal | 1x Self | 3x Win% (Δ) | 3x Dmg% | 3x Trig/m | 3x Heal | 3x Self |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `WaspNest` | 2 | Animals | 4/4 | 100.0% (+25.0) | 3.19% | 63.27 | 0 | 55 | 100.0% (+25.0) | 5.97% | 47.56 | 0 | 58 |
 | `PaperCrown` | 2 | Party | 4/4 | 25.0% (-50.0) | 0.00% | 4.95 | 0 | 0 | 75.0% (+0.0) | 0.00% | 4.98 | 0 | 0 |
+| `GooseInTheBack` | 1 | Animals | 4/4 | 25.0% (-50.0) | 0.96% | 7.43 | 0 | 93 | 100.0% (+25.0) | 0.77% | 7.47 | 0 | 93 |
 | `FireworkCrate` | 2 | Fire | 4/4 | 100.0% (+25.0) | 5.99% | 8.81 | 0 | 260 | 100.0% (+25.0) | 10.35% | 8.98 | 0 | 310 |
 | `SundaeDash` | 1 | Speed | 4/4 | 100.0% (+25.0) | 0.00% | 2.95 | 0 | 0 | 100.0% (+25.0) | 0.00% | 2.91 | 0 | 0 |
 | `PawnShark` | 2 | Water,Animals | 4/4 | 75.0% (+0.0) | 1.17% | 7.41 | 0 | 2 | 50.0% (-25.0) | 1.85% | 8.35 | 0 | 2 |
 | `GlassDuck` | 2 | Weird | 4/4 | 100.0% (+25.0) | 0.62% | 2.44 | 0 | 0 | 75.0% (+0.0) | 2.01% | 3.06 | 0 | 0 |
+| `DiscountGas` | 1 | Fire | 4/0 | 75.0% (+0.0) | 0.61% | 33.93 | 0 | 155 | - | - | - | - | - |
