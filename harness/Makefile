@@ -64,6 +64,9 @@ $(OUT)/own/TripFuzz.o: TripFuzz.cpp TripBot.h $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/TripSaveTests.o: TripSaveTests.cpp TripBot.h $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
+# Every piece of Road Trip has a file of tests of its own, and none needs a line here.
+$(OUT)/own/Trip%Tests.o: Trip%Tests.cpp TripMore.h $(OUT)/game.pch
+	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/TripRouteTests.o: TripRouteTests.cpp TripBot.h $(OUT)/game.pch
 	@mkdir -p $(@D); $(CXX) $(FLAGS) -fno-access-control -MMD -MP -include $(GAME)/WipeoutBuggyPCH.h -c $< -o $@
 $(OUT)/own/TripScreenShots.o: TripScreenShots.cpp TripBot.h $(OUT)/game.pch

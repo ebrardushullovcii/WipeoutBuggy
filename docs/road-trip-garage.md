@@ -55,5 +55,7 @@ What stays between trips goes into the book: `FTripBook::Get().Note("Ladder.Bugg
 ## How to check it
 
 - `harness/build/play tripkeys ..` has to end with "0 failed", and `play tripfuzz .. --regress` too.
+- `python3 harness/trip_tables.py` finds rows the game would skip without a word, names that don't exist and challenges nobody can meet.
+- `play tripmore ..` runs the tests of all pieces, and `play tripmore .. dares` one of them. A piece has its own in `harness/Trip<Piece>Tests.cpp`, and `harness/TripMore.h` shows how. No shared file needs a line for it.
 - `python3 harness/trip_screens.py /tmp/out` makes a picture of every page without Unreal.
 - `play builds .. career 4 10` drives four players who start with nothing through ten trips each.
