@@ -118,7 +118,8 @@ namespace Tide
 		for (const Group& G : Next().Groups)
 		{
 			if (!bHigh && Visitors[G.Type].Is(Flies)) return G.Type;
-			if (!bSight && Visitors[G.Type].Is(Hides)) return G.Type;
+			if (!bSight && (Visitors[G.Type].Is(Hides) || (Rule().Boxes && !Visitors[G.Type].Is(Chief | Stays))))
+				return Visitors[G.Type].Is(Hides) ? G.Type : Sneak;
 		}
 		return -1;
 	}

@@ -327,6 +327,12 @@ namespace
 			H.Advance(.05);
 			Want(H.Pack[1].Along >= 295.f, "stuck surfers are not pushed backward by Elbow");
 		}
+		{
+			// Special delivery boxes ordinary surfers from wave 1, so Blind() must warn when no tower sees into boxes.
+			Match G; G.Begin(0,1,6,1); G.Coins = 9000; unsigned Dice = 7;
+			Want(G.Build(Cannon,Best(G,Kits[Cannon].Reach,Dice)) >= 0 && G.Blind() == Sneak, "Special delivery warns when no tower sees into boxes");
+			Want(G.Build(Light,Best(G,Kits[Light].Reach,Dice)) >= 0 && G.Blind() < 0, "Special delivery warning clears once a Lighthouse is built");
+		}
 		// Every rider alone against a mixed team. Nobody may get stuck or be impossible.
 		for (int R = 0; R < Riders; ++R) if (R != Castle && R != Egg)
 		{
