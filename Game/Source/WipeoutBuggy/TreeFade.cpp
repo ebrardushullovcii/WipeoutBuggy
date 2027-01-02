@@ -121,8 +121,9 @@ void FTreeFade::Update(UWorld* World, const FVector& Eye, const FVector& Car, fl
 	{
 		TargetStrength = FMath::Clamp(Strength, 0.f, 1.f);
 		RadiusCm = FMath::Clamp(Reach * 100.f, 50.f, 800.f);
-		NearStartCm = 180.f;
-		NearOverCm = 240.f;
+		// Short near-lens taper (80 cm, 1/3 of the original 240 cm) so trunks/leaves near the lens are either solid or gone.
+		NearStartCm = 220.f;
+		NearOverCm = 80.f;
 	}
 
 	const float SafeDt = FMath::Clamp(Dt, 0.f, 0.1f);

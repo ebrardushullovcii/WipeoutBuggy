@@ -11,8 +11,9 @@ if (PixDepth > 4500.0) return 1.0;
 float Strength = saturate(Fade.x);
 if (Strength <= 0.001) return 1.0;
 
-// 1. Near-lens safety dissolve so leaves right on the glass never block the screen.
-float NearVis = Fade.w > 1.0 ? lerp(1.0 - Strength, 1.0, saturate((PixDepth - Fade.z) / Fade.w)) : 1.0;
+// 1. Near-lens safety dissolve: short taper going all the way to 0 (gone) so trunks/leaves near the glass never linger as a dot grid.
+float NearAlpha = Fade.w > 1.0 ? smoothstep(0.0, 1.0, saturate((PixDepth - Fade.z) / Fade.w)) : 1.0;
+float NearVis = lerp(1.0, NearAlpha, saturate(Strength * 2.0));
 
 // 2. Soft capsule/cone corridor from Eye to just in front of Car. Nothing beside or behind the car fades.
 float SightVis = 1.0;
