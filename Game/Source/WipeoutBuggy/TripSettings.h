@@ -10,7 +10,11 @@ namespace TripSettings
 	/** Enemies and bosses: how hard their own moves hit, how long you're warned, and how long a boss rests between two moves. */
 	inline float Danger = 1.f, Warning = 1.f, BossRest = 1.f;
 	/** How much of the car a new level repairs. */
-	inline float LevelHeal = .1f;
+	inline float LevelHeal = .13f;
+	/** From level 5 to 22 each level costs so many times as much as the last. */
+	inline float LevelGrowth = 1.28f;
+	/** Luck for the cards of a new level, on top of the car's own. With 1, half of them give two levels at once and a quarter three. So a trip stops less often, and every stop counts. */
+	inline float CardLuck = 1.f;
 	/** A chest with one more of a souvenir you have goes into the car without a stop. */
 	inline bool bOnlyCard = true;
 	/** How hard the crowd hits. */
