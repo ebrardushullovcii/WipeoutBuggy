@@ -262,6 +262,11 @@ struct FTideBoard
 	void FillBag(bool bFirst);
 	void BagHud(SMenuScreens& M, Sign::FPainter& P);
 	void UseHelper(SMenuScreens& M, int Which);
+	/** Free play: all the XP, a tank that holds, any wave and any surfer. Nothing of it counts. */
+	bool bPlayful = false;
+	int Guinea = 0;
+	void StartFree();
+	void FreeHud(SMenuScreens& M, Sign::FPainter& P);
 	FString JobWords;
 	float JobFor = 0;
 	static inline int Benchful = 0;

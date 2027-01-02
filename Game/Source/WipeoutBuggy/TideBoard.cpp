@@ -189,11 +189,13 @@ FString FTideBoard::Also(const TCHAR* Key) const
 /** What other files want to find again in a game that waits. One line each, and its twin in ResumeMore. */
 void FTideBoard::KeepMore()
 {
+	if (bPlayful) Also(TEXT("free"),TEXT("1"));
 	if (Game.Helped || Game.Bags) Also(TEXT("bag"),FString::Printf(TEXT("%d,%d"),Game.Helped,Game.Bags));
 }
 
 void FTideBoard::ResumeMore()
 {
+	bPlayful = bPretend = Also(TEXT("free")).Len() > 0;
 	TArray<FString> Sand;
 	Also(TEXT("bag")).ParseIntoArray(Sand,TEXT(","));
 	if (Sand.Num() == 2) { Game.Helped = FMath::Clamp(FCString::Atoi(*Sand[0]),0,Tide::MostHelp); Game.Bags = FMath::Clamp(FCString::Atoi(*Sand[1]),0,Tide::Sandbags); }
@@ -473,7 +475,7 @@ void FTideBoard::Begin(int Which, int Difficulty, int Rule, unsigned Luck, int C
 	Hide();
 	Game.Hire(Known(Driver) ? Driver : 0,Game.Door());
 	Bowled = 0; BowledFor = Spoke = 0; Greets = Game.Towers.empty() ? -1 : Game.Towers[0].Star;
-	Lost.Reset(); bHelped = bPretend = false; Undone.Reset(); Began.Reset(); Tally = FreshFor = 0; Fresh = -1; CardOf = 0;
+	Lost.Reset(); bHelped = bPretend = bPlayful = false; Undone.Reset(); Began.Reset(); Tally = FreshFor = 0; Fresh = -1; CardOf = 0;
 	FMemory::Memzero(Leaks);
 	Plants.Reset();
 	for (int J = 0; J < 900 && Plants.Num() < 13; ++J)
@@ -517,6 +519,7 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	if (M.Owner.IsValid())
 		if (const UTunePanel* F1 = M.Owner->GetGameInstance()->GetSubsystem<UTunePanel>(); F1 && F1->IsOpen()) return;
 	Game.Tune = Settings; Game.Tune.Gifts = Taken(); Game.Tune.Shop = Improved();
+	if (bPlayful) { Game.Tune.Invincible = true; Game.Coins = 99999; }
 	if (Greets >= 0) { Say(M,Greets,TEXT("start")); Greets = -1; Spoke = 5; }
 	CheckJobs(M); JobFor -= Dt; Learn(Dt);
 	Spoke -= Dt; if ((Entering <= 0 && Falling <= 0) || !Below()) Toast -= Dt; Ringed -= Dt; Tally -= Dt; FreshFor -= Dt;
@@ -547,7 +550,9 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	const int Pace = bWheel ? 1 : Speed;
 	if (bWheel) Drive(M,Dt);
 	const double Pacing = Slowed();
+	const bool bTries = Game.Tries();
 	Game.Advance(double(Dt)*Pace*Pacing);
+	if (bPlayful && bTries && Game.State == Tide::Phase::Ready) --Game.Wave; // only surfers to try, so it is still the same wave
 	Bosses(M,Dt);
 	if (Game.Spent && !bSpent) { Ringed = 3.2f; Play(M,TEXT("lifeguard_rescue"),1,.9f); }
 	Listen(M,float(Dt*Pace*Pacing));
@@ -869,7 +874,7 @@ void FTideBoard::Tuning(FTunePage& P, UTunePanel&)
 	P.Action(TEXT("Let the next boss in"),[] { if (auto* B = Live; B && !B->bSetup && !B->Game.Finished()) { static int Next = Tide::Van; B->Greeted = 0; B->Game.Only(Next,1); if (++Next >= Tide::Riders) Next = Tide::Van; } });
 	ClubTuning(P); SchoolTuning(P);
 	P.Action(TEXT("Pick a prize now"),[] { if (auto* B = Live; B && !B->bSetup) B->Game.Deal(true); });
-	P.Action(TEXT("Give all prizes back"),[] { if (auto* B = Live) { B->Game.Taken = 0; for (int& I : B->Game.Three) I = -1; } });
+	P.Action(TEXT("Give all prizes back"),[] { if (auto* B = Live) { auto& G = B->Game; if (G.Won(Tide::Prize::Lives)) { G.Full = FMath::Max(1, G.Full - 6); G.Life = FMath::Min(G.Life, G.Full); } G.Taken = 0; for (int& I : G.Three) I = -1; G.Support(); } });
 	// Only to look at, so neither of them counts.
 	const auto Finish = [](bool bWon) { if (auto* B = Live; B && !B->bSetup && !B->Game.Finished()) { B->bPretend = true; B->Game.Life = bWon ? B->Game.Full : 0; B->Game.State = bWon ? Tide::Phase::Won : Tide::Phase::Lost; } };
 	P.Action(TEXT("See how a win ends"),[Finish] { Finish(true); });
