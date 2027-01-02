@@ -142,8 +142,8 @@ struct FTripCurios : FTripExtra
 
 	void BurstPinata(ARoadTrip& Trip, int32 Count, const FVector& At, const FVector2f& Way)
 	{
-		const int32 Drops = FMath::Min(6 + 2 * Count, 14);
-		const float EachXp = FMath::Max(2.f, Trip.Need() * (.025f + .008f * FMath::Min(Count - 1, 3)));
+		const int32 Drops = FMath::Min(5 + Count, 9);
+		const float EachXp = FMath::Clamp(Trip.Need() * (.012f + .004f * FMath::Min(Count - 1, 3)), 2.f, 16.f);
 		for (int32 i = 0; i < Drops; ++i)
 		{
 			const float Ang = i * UE_TWO_PI / float(Drops) + Dice.FRand() * .25f;
@@ -604,7 +604,7 @@ struct FTripCurios : FTripExtra
 					for (int32 i = 0; i < 6; ++i)
 					{
 						const float A = i * UE_TWO_PI / 6.f;
-						Trip.DropXp(CurioGround(Trip, OmenAt + FVector2f(FMath::Cos(A), FMath::Sin(A)) * 320.f, 55.f), FMath::Max(3.f, Trip.Need() * .03f));
+						Trip.DropXp(CurioGround(Trip, OmenAt + FVector2f(FMath::Cos(A), FMath::Sin(A)) * 320.f, 55.f), FMath::Clamp(Trip.Need() * .018f, 2.f, 18.f));
 					}
 					Fx.Burst(OmenPos + FVector(0., 0., 120.), 20, 1.3f, CurioViolet, CurioGold, .9f);
 					Trip.Noise2D("LootRare");
@@ -641,7 +641,7 @@ struct FTripCurios : FTripExtra
 			if (PinataCarry >= Need && PinataCd <= 0.f)
 			{
 				PinataCarry = 0;
-				PinataCd = 7.f;
+				PinataCd = 14.f;
 				BurstPinata(Trip, N, At, Way);
 			}
 		}
