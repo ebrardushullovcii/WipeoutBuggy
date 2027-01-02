@@ -6629,6 +6629,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "after_win_resume", true, TestEndSequence, "Dam" },
 		{ "after_win_focus", true, TestEndFocus, "Dam" },
 		{ "after_win_replay", true, TestWinTwice, "Dam" },
+		{ "after_win_fingers", true, TestEndFingers, "Dam" },
 		{ "after_win_disk", true, TestEndDiskFailure, "Dam" },
 		{ "after_loss_close", true, TestEndingLoss, "Dam" },
 		{ "instant_finish", true, TestInstantFinish, "Dam" },
