@@ -107,6 +107,7 @@ void AMenuTest::Fill()
 	if (Name == TEXT("gate")) { FillGate(); return; }
 	if (Name == TEXT("auto")) { FillAuto(); return; }
 	if (Name == TEXT("picture")) { FillPicture(); return; }
+	if (Name == TEXT("licenses")) { FillLicenses(); return; }
 	if (Name == TEXT("phonedrive")) { FillPhoneDrive(); return; }
 	if (Name == TEXT("phonetexts")) { FillPhoneTexts(); return; }
 	if (Name == TEXT("phoneedges")) { FillPhoneEdges(); return; }

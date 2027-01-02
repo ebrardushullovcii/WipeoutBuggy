@@ -37,7 +37,7 @@ void SMenuScreens::PhoneSheetFor(bool bTop)
 	if (!Fingers::Has()) { Around = FMargin(0.f); return; }
 	if (!Fingers::Used()) { PhoneSheet(1080, 1920); return; }
 	if (bTop && bAsking) { PhoneSheet(Asked.bPad ? 860 : 760, 1000); return; }
-	if (bTop && bCredits) { PhoneSheet(800, 1240); return; }
+	if (bTop && bCredits) { if (Licenses.IsOpen()) PhoneSheet(820, 1400); else PhoneSheet(800, 1240); return; }
 	if (bTop && HasThumb() && Thumb.IsCovered()) { const FVector2f Room = Thumb.TopRoom(); PhoneSheet(Room.X, Room.Y); return; }
 	switch (Page)
 	{
@@ -69,6 +69,13 @@ void SMenuScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 	FWorldOff::Busy(1.5);
 	FPhoneHeat::Busy(1.5);
 	const float Unit = FMath::Max(Owner->ViewScale(), .01f);
+	if (bCredits && Licenses.IsOpen() && !bAsking)
+	{
+		bFinger = false;
+		MouseAt = (Pixels / Unit - FVector2f(Around.Left, Around.Top)) / FMath::Max(Fit, .01f);
+		Licenses.Finger(Type, MouseAt, 1.f / FMath::Max(Fit, .01f));
+		return;
+	}
 	if (HasThumb() && !bAsking)
 	{
 		bFinger = false;
@@ -335,5 +342,5 @@ bool SMenuScreens::Moves() const
 {
 	if (!IsOpen()) return true;
 	return Now - PageAt < (Page == EMenu::Result ? 3. : .8) || Page == EMenu::Meet || (Page == EMenu::Title && !FGameSettings::Live.bCalm) || bGoing || bArriving || !LeaveTo.IsNone() || Settle.IsUp()
-		|| Paper.Num() || bDragging || bFinger || (bAsking && (Asked.Seconds > 0.f || Now - AskedAt < .5)) || Now - ShakeAt < .5 || FMath::Abs(ShownPoints - Me().Points()) > .5f;
+		|| Paper.Num() || bDragging || bFinger || Licenses.Moves() || (bAsking && (Asked.Seconds > 0.f || Now - AskedAt < .5)) || Now - ShakeAt < .5 || FMath::Abs(ShownPoints - Me().Points()) > .5f;
 }

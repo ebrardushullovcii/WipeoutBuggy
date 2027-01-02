@@ -44,7 +44,7 @@ The title asks once per computer whether the game may flash: "Play it calm" swit
 | Code, models, pictures, sounds | Our own, made with AI tools |
 | Drivers' voices | Computed in `art/sound/source/voice.py`. No recordings, no real voices |
 | Songs named `music_*_new_*` | Generated with Google Flow Music. Whether the sold version keeps them is open. Our own earlier pieces are still in the game, and F1 → Sound → Battle music plays each one |
-| Fonts in the game | SIL Open Font License, licenses go along |
+| Fonts in the game | SIL Open Font License, licenses go along. On an iPhone every license text is under Credits, **All licenses**. `Game/Tools/phone_licenses.py` packs them, and `build-ios.sh` stops when they are not in the finished app |
 | Lettering painted on models | Painted with fonts from Windows and macOS. Only pictures of words ship, never a font. [Microsoft allows exactly that in games](https://learn.microsoft.com/typography/fonts/font-faq). Apple's terms allow showing text with its fonts and say nothing about such pictures. Use the open fonts in `art/screens/fonts` for new lettering |
 | Unreal Engine | Credits have Epic's two sentences, and the license agreement says that Epic gives no warranty. Renew the year every January. Epic wants a release form before the first sale |
 | Names | The weapon Sharknado is called Shark-go-round for players, because the other name is a film. Inside the code it's still `Sharknado` |

@@ -214,6 +214,7 @@ void SMenuScreens::Open(EMenu To)
 	if ((IsPrep() || To == EMenu::Result) && !Me().CanUse("Car", Pick.Car)) Pick.Car = Me().CanUse("Car", Me().Loadout().Car) ? Me().Loadout().Car : FName("Buggy");
 	if (To == EMenu::Meet) { MeetStep = 0; MeetShown = NAME_None; Spots.Focus("Take"); }
 	bAsking = bCredits = bListening = bDragging = bGoing = false;
+	Licenses.Close();
 	Thumb.Uncover(); Thumb.LetGo();
 	ListOf = NAME_None; Draft.Reset();
 	Me().Notice = To == EMenu::Title ? Me().Notice : FString();
@@ -253,6 +254,8 @@ bool SMenuScreens::Press(const FKey& Raw, bool bRepeat)
 	const bool bBack = K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right || K == EKeys::RightMouseButton, bGo = K == EKeys::Enter || K == EKeys::SpaceBar || K == EKeys::Gamepad_FaceButton_Bottom;
 	if (bAsking && bBack && Asked.bEscCloses) { bAsking = false; Spots.ForgetButtons(); Spots.Focus(Before); Sound(TEXT("ui_back"), 2); return true; }
 	if (bAsking) { if (bBack) Answer(false); else if (bGo) Spots.Act(); return true; }
+	if (bCredits && Licenses.IsOpen()) { if (bBack) Licenses.Back(); else if (bGo) Spots.Act(); if (!Licenses.IsOpen()) Spots.Focus("Licenses"); return true; }
+	if (bCredits && bGo && Spots.Is("Licenses")) { Spots.Act(); return true; }
 	if (bCredits) { if (bBack || bGo) { bCredits = false; Spots.ForgetButtons(); Spots.Focus("Credits"); Sound(TEXT("ui_back"), 2); } return true; }
 
 	if (HasThumb() && Thumb.IsCovered()) { if (bBack) Thumb.Uncover(true); else if (bGo) Spots.Act(); return true; }
@@ -307,6 +310,7 @@ bool SMenuScreens::Press(const FKey& Raw, bool bRepeat)
 void SMenuScreens::Step(FVector2f D)
 {
 	if (bListening || bGoing) return;
+	if (bCredits && Licenses.IsOpen() && !bAsking) { Licenses.Step(D); return; }
 	if (Page == EMenu::Hard && !bAsking) { if (D.X != 0.f) StepHard(D.X > 0.f ? 1 : -1); return; }
 	if (Page == EMenu::Map && !bAsking)
 	{
@@ -635,6 +639,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	if (bUnder && Fingers::Has()) { My->PhoneSheetFor(true); P.Geo = PhonePainter(All).Geo; ++P.Layer; }
 	My->bUnder = false;
 	if (bAsking) My->Question(P);
+	else if (bCredits && Licenses.IsOpen()) My->Licenses.Paint(P, W, H, Dt);
 	else if (bCredits) My->Credits(P);
 	else if (bThumbTop) My->Thumb.Top(P, W, H);
 	else if (!ListOf.IsNone()) My->Choices(P);
@@ -858,6 +863,15 @@ void SMenuScreens::WarnOfFlashes()
 	Ask(MoveTemp(Q));
 }
 
+void SMenuScreens::OpenLicenses()
+{
+	if (Page != EMenu::Title) Open(EMenu::Title);
+	bCredits = true;
+	Licenses.Say = [this](const TCHAR* Name, int32 Versions) { Sound(Name, Versions); };
+	Licenses.Open();
+	Sound(TEXT("ui_click"), 3);
+}
+
 void SMenuScreens::Credits(FPainter& P)
 {
 	const FKeyName KeyBack = FGameSettings::Get().Hint(EAct::Back);
@@ -873,10 +887,11 @@ void SMenuScreens::Credits(FPainter& P)
 	const bool bPhone = FPhoneHeat::On() || Fingers::Has();
 	for (const auto& R : Rows)
 	{
-		if (bPhone && FCString::Strcmp(R.Key, TEXT("All licenses")) == 0) continue; // no loose Licenses folder on iPhone yet
+		if (bPhone && FCString::Strcmp(R.Key, TEXT("All licenses")) == 0) continue; // there it is a page, see the button below
 		P.Text(R.Key, { At.X + 56, Y }, EFont::ExtraBold, 29, Mustard);
 		Y += P.Wrapped(R.Value, { At.X + 382, Y }, 742, EFont::Bold, 29, Cream, 1.2f) + 16;
 	}
+	if (bPhone) Button(P, "Licenses", EPlate::Teal, { At.X + 306, At.Y + Size.Y - 118 }, { 320, 76 }, TEXT("All licenses"), 32, [this] { OpenLicenses(); }, nullptr, true);
 	Button(P, "CloseCredits", EPlate::Cream, { At.X + 56, At.Y + Size.Y - 118 }, { 230, 76 }, TEXT("Back"), 32, [this] { bCredits = false; Spots.ForgetButtons(); Spots.Focus("Credits"); Sound(TEXT("ui_back"), 2); }, &KeyBack, false, true);
 }
 

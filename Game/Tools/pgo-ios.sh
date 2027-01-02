@@ -44,6 +44,7 @@ build_and_repack() {
     -Project="$game/WipeoutBuggy.uproject" -WaitMutex "$pgo_flag"
   print "==> Repackaging IOS $config (reusing cooked data)"
   cp $game/../data/*.csv $game/../data/*.bin.gz $game/Content/Data/
+  python3 $game/Tools/phone_licenses.py --engine "$ue" # the texts under Credits
   python3 "$game/Tools/ios_parts.py"
   local maps=()
   [[ -n $map_arg ]] && maps=(-map="$map_arg")

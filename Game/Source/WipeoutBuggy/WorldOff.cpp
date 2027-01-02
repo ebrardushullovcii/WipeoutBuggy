@@ -312,7 +312,7 @@ namespace WorldOffLocal
 		}
 	} LifecycleHooksInstance;
 
-	static FTunePageMaker Page(TEXT("Menus on a phone"), 13, [](FTunePage& P, UTunePanel&)
+	static FTunePageMaker Page(TEXT("Menus on a phone"), 13, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Picture;
 		P.Switch(TEXT("Still picture behind pause, chests and results"), "WorldOffStill",
@@ -327,6 +327,7 @@ namespace WorldOffLocal
 			[] { return double(FWorldOff::RestPictures); },
 			[](double V) { FWorldOff::RestPictures = FMath::Clamp(FMath::RoundToInt(V), 0, 60); FPhoneHeat::Wake(); })
 			.Starts(10.0).EveryCar();
+		P.Action(TEXT("Read the licenses under Credits"), [Me = &Panel] { if (UWorld* World = Me->World()) if (const ARoundController* C = Cast<ARoundController>(World->GetFirstPlayerController()); C && C->Menu() && C->Menu()->CoversWorld()) C->Menu()->OpenLicenses(); });
 		P.Action(TEXT("Status right now"), nullptr, [] { return FWorldOff::Summary(); });
 	}, [](UWorld*) { return FWorldOff::Enabled(); });
 }

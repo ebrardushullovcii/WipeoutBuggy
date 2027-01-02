@@ -107,7 +107,7 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	if (!Race || !Me || !Race->GetTrack()) return Layer;
 	FPainter P(Out, Geo, Layer, Owner.IsValid() && Owner->UsingGamepad());
 	Spots.Begin();
-	if (Race->GetWipe() > 0.f)
+	if (Race->GetWipe() > 0.f && !(Owner.IsValid() && Owner->IsStopped())) // a pause would hold it still, right over the picture
 	{
 		// A wave washes over the screen while the car is put back.
 		const float K = Race->GetWipe(), Top = H * (1.f - K) - 60.f;

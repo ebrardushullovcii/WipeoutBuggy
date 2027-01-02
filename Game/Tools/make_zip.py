@@ -66,7 +66,8 @@ def licenses(engine):
     """{name in the folder Licenses: bytes}. Nothing of this is in Git, because Unreal's files don't belong there."""
     out = {}
     for name, source in FONTS.items():
-        file = GAME.parent / "art/screens/fonts" / source
+        places = GAME.parent / "art/screens/fonts" / source, GAME / "Content/UI/Fonts" / source  # a checkout without the art has them beside the imported fonts
+        file = next((p for p in places if p.is_file()), places[0])
         if not file.is_file(): raise Wrong(f"The license {file} is missing.")
         out[name] = windows_text(text_of(file))
     folder = engine / "Source/ThirdParty/Licenses"

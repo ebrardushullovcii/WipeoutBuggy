@@ -389,7 +389,8 @@ void FFingerSettings::List(FPainter& P)
 	const float Wide = Columns > 1 ? 340.f : 460.f, High = FMath::Min(112.f, (H - 260.f) / Lines);
 	const FVector2f Size(FMath::Max(Columns * Wide + 80.f, 560.f), Lines * High + 240.f), At((W - Size.X) * .5f, (H - Size.Y) * .5f);
 	P.Plate(EPlate::Rivets, At, Size);
-	P.Text(R->Label, { At.X + Size.X * .5f, At.Y + 32 }, EFont::Sign, 48, Mustard, EAlign::Center);
+	const float Px = FMath::Min(48.f, 48.f * (Size.X - 70.f) / FMath::Max(Measure(R->Label, Font(EFont::Sign, 48)).X, 1.f));
+	P.Text(R->Label, { At.X + Size.X * .5f, At.Y + 32 + (48.f - Px) * .7f }, EFont::Sign, Px, Mustard, EAlign::Center);
 	const float Left = At.X + (Size.X - Columns * Wide) * .5f;
 	const int32 V = FGameSettings::Get().Num(R->Key);
 	for (int32 i = 0; i < Many; ++i)

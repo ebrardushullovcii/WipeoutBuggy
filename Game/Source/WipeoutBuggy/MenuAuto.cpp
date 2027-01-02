@@ -17,6 +17,9 @@
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "MenuScreens.h"
 #include "MenuTest.h"
+#include "Misc/App.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "Profile.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -267,4 +270,67 @@ void AMenuTest::FillPhoneEdges()
 	// The longest thing anybody is ever told. It has to stay as big as every other call.
 	Stops.Add({ TEXT("long_call"), 1.f, [this] { Round->News.Trick = Round->Crowd()->Clock(); Round->News.TrickText = TEXT("The Big Cheese gives you 3 points"); Round->News.TrickWorth = TEXT("You swept 12 surfers off their waves"); }, nullptr, true });
 	Stops.Add({ TEXT("saw_some"), .1f, nullptr, [Seen] { UE_LOG(LogTemp, Display, TEXT("MENU: saw %d times words, and %d times only an arrow"), Seen->X, Seen->Y); return Seen->X >= 10; }, false });
+}
+
+/** -MenuTest=licenses with -faketouches -PhoneHeat: every license text, from Credits. A finger throws the long list, pulls its handle and reads the longest text, and no word may be missing. */
+void AMenuTest::FillLicenses()
+{
+	const auto Pixels = [this](FVector2f At) { return (At * Menu->Fit + FVector2f(Menu->Around.Left, Menu->Around.Top)) * Player->ViewScale(); };
+	const auto Finger = [this](ETouchType::Type Type, FVector2f At) { Player->InputTouch(FTouchId(IPlatformInputDeviceMapper::Get().GetDefaultInputDevice(), ETouchIndex::Touch1), Type, FVector2D(At), 1.f, FPlatformTime::Cycles64()); };
+	const auto Tap = [this, Pixels, Finger](FName Id) { const FVector2f At = Pixels(Menu->Spots.MiddleOf(Id)); Finger(ETouchType::Began, At); Then([Finger, At] { Finger(ETouchType::Ended, At); }); };
+	const auto Drag = [this, Pixels, Finger](FVector2f A, FVector2f B)
+	{
+		Finger(ETouchType::Began, Pixels(A));
+		for (int32 i = 1; i <= 6; ++i) Then([Finger, At = Pixels(FMath::Lerp(A, B, i / 6.f))] { Finger(ETouchType::Moved, At); });
+		Then([Finger, At = Pixels(B)] { Finger(ETouchType::Ended, At); });
+	};
+	typedef FLicensePage::EWhere E;
+	const auto Is = [this](E To) { return [this, To] { return Menu->Licenses.Where == To; }; };
+	const TSharedRef<float> Slowest = MakeShared<float>(0.f);
+	const TSharedRef<int32> Longest = MakeShared<int32>(0);
+	Always = [Slowest] { *Slowest = FMath::Max(*Slowest, float(FApp::GetDeltaTime())); };
+	// What is on the screen has to be all that is in the file, in the same order. Only spaces at the ends of lines may go.
+	const auto Whole = [this](int32 Row)
+	{
+		FString Text;
+		FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/Licenses/texts.txt")));
+		if (!Menu->Licenses.Lines.IsValid() || !Menu->Licenses.Rows.IsValidIndex(Row)) return false;
+		FString Shown = FString::Join(*Menu->Licenses.Lines, TEXT(""));
+		Shown.ReplaceInline(TEXT(" "), TEXT("")); Text.ReplaceInline(TEXT(" "), TEXT("")); Text.ReplaceInline(TEXT("\n"), TEXT("")); Text.ReplaceInline(TEXT("\r"), TEXT(""));
+		float Widest = 0.f;
+		for (int32 i = 0; i < Menu->Licenses.Lines->Num(); i += 7) Widest = FMath::Max(Widest, Sign::Measure((*Menu->Licenses.Lines)[i], Sign::Font(Sign::EFont::Bold, 24.f)).X);
+		UE_LOG(LogTemp, Display, TEXT("MENU: %s: %d letters in %d lines, the widest %.0f of %.0f"), *Menu->Licenses.Title, Shown.Len(), Menu->Licenses.Lines->Num(), Widest, Menu->W);
+		return Shown.Len() > 200 && Text.Contains(Shown, ESearchCase::CaseSensitive) && Widest < Menu->W - 100.f;
+	};
+	Stops = {
+		{ TEXT("title_there"), 20.f, nullptr, [this] { return Menu->Spots.MiddleOf("Credits").X > 0.f && Menu->Now - Menu->PageAt > 2.; }, false, true },
+		{ TEXT("credits"), 1.f, [Tap] { Tap("Credits"); }, [this] { return Menu->bCredits; } },
+		{ TEXT("licenses"), 1.f, [Tap] { Tap("Licenses"); }, [this, Is] { return Is(E::First)() && Menu->Licenses.Listed.Num() == 3 && Menu->Licenses.Rows.Num() > 1000; } },
+		{ TEXT("barlow"), 1.f, [Tap] { Tap("License_1"); }, [Is, Whole] { return Is(E::Text)() && Whole(1); } },
+		{ TEXT("text_scrolls"), .8f, [Drag] { Drag({ 500.f, 700.f }, { 540.f, 300.f }); }, [this, Is] { return Is(E::Text)() && Menu->Licenses.Scroll > 300.f; } },
+		{ TEXT("barlow_back"), .6f, [Tap] { Tap("LicenseBack"); }, Is(E::First), false },
+		{ TEXT("unreal"), 1.f, [Tap] { Tap("License_3"); }, [this, Is] { return Is(E::Unreal)() && Menu->Licenses.Listed.Num() > 1000; } },
+		{ TEXT("about"), 1.f, [Tap] { Tap("License_0"); }, [Is, Whole] { return Is(E::Text)() && Whole(3); } },
+		{ TEXT("about_back"), .6f, [Tap] { Tap("LicenseBack"); }, Is(E::Unreal), false },
+		// A throw: it goes on after the finger is gone, and no text opens.
+		{ TEXT("list_glides"), 2.f, [Drag] { Drag({ 500.f, 700.f }, { 530.f, 250.f }); }, [this, Is] { UE_LOG(LogTemp, Display, TEXT("MENU: thrown to %.0f"), Menu->Licenses.Scroll); return Is(E::Unreal)() && Menu->Licenses.Scroll > 700.f; } },
+		{ TEXT("handle"), .8f, [this, Drag] { Drag({ Menu->W - 36.f, 160.f }, { Menu->W - 36.f, Menu->H - 20.f }); }, [this, Is] { return Is(E::Unreal)() && Menu->Licenses.Scroll > Menu->Licenses.Most() - 5.f; } },
+		{ TEXT("to_the_longest"), .4f, [this, Longest]
+		{
+			FLicensePage& L = Menu->Licenses;
+			int32 At = 0;
+			for (int32 i = 0; i < L.Listed.Num(); ++i) if (L.Rows[L.Listed[i]].Bytes > L.Rows[L.Listed[At]].Bytes) At = i;
+			*Longest = At; L.Scroll = FMath::Clamp(At * 94.f - 200.f, 0.f, L.Most()); L.Glide = 0.f;
+		}, nullptr, false },
+		{ TEXT("longest"), 1.5f, [Tap, Longest, Slowest] { *Slowest = 0.f; Tap(FName(*FString::Printf(TEXT("License_%d"), *Longest))); }, [this, Is, Longest, Slowest, Whole]
+		{
+			const float Was = *Slowest;
+			UE_LOG(LogTemp, Display, TEXT("MENU: the longest text was there after %.0f ms, the slowest picture meanwhile took %.0f ms"), Menu->Licenses.LastRead * 1000., Was * 1000.f);
+			return Is(E::Text)() && Menu->Licenses.Lines.IsValid() && Menu->Licenses.Lines->Num() > 5000 && Menu->Licenses.LastRead < 1. && Was < .1f && Whole(Menu->Licenses.Listed[*Longest]);
+		} },
+		{ TEXT("longest_end"), .8f, [this, Drag] { Drag({ Menu->W - 36.f, 160.f }, { Menu->W - 36.f, Menu->H - 20.f }); }, [this] { return Menu->Licenses.Scroll > Menu->Licenses.Most() - 5.f; } },
+		{ TEXT("longest_back"), .6f, [Tap] { Tap("LicenseBack"); }, [this, Is, Longest] { return Is(E::Unreal)() && Menu->Licenses.Scroll > FMath::Min(*Longest * 94.f - 250.f, Menu->Licenses.Most() - 5.f); } },
+		{ TEXT("unreal_back"), .6f, [Tap] { Tap("LicenseBack"); }, Is(E::First), false },
+		{ TEXT("credits_again"), .6f, [Tap] { Tap("LicenseBack"); }, [this, Is] { return Is(E::Closed)() && Menu->bCredits; } },
+		{ TEXT("title"), .6f, [Tap] { Tap("CloseCredits"); }, [this] { return !Menu->bCredits && Menu->Current() == EMenu::Title; } } };
 }

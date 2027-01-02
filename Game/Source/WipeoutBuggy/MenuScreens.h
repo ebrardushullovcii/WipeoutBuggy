@@ -8,6 +8,7 @@
 #include "Components/AudioComponent.h"
 #include "GameSettings.h"
 #include "FingerSettings.h"
+#include "LicensePage.h"
 #include "Profile.h"
 #include "Settle.h"
 #include "SignKit.h"
@@ -124,6 +125,8 @@ public:
 	bool CanWait() const;
 	/** Everything that can be merged, leveled, built or bought. Which of its pages, or -1 for the usual one. */
 	void OpenBook(int32 Part = -1);
+	/** Credits, and right on to the license texts. */
+	void OpenLicenses();
 	/** The question about flashing lights was answered on this computer. */
 	static constexpr const TCHAR* FlashHint = TEXT("Flashes");
 	/** F1 and its own test: it comes even where a robot plays. */
@@ -347,6 +350,8 @@ private:
 
 	FAsk Asked;
 	bool bAsking = false, bCredits = false;
+	/** Over the credits, on a phone. */
+	FLicensePage Licenses{ Spots };
 	double AskedAt = 0;
 	FName Before;
 

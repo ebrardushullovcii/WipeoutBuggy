@@ -15,11 +15,13 @@ compile)
 pack|repack)
   cp $game/../data/*.csv $game/../data/*.bin.gz $game/Content/Data/
   python3 $game/Tools/ios_parts.py
+  python3 $game/Tools/phone_licenses.py --engine "$ue" # the texts under Credits
   cook=(-cook -iterativecooking); [[ $1 == repack ]] && cook=(-skipcook)
   [[ -n $IOS_FULLCOOK ]] && cook=(-cook -AdditionalCookerOptions=-fullcook)
   maps=(); [[ -n $2 ]] && maps=(-map=$2)
   "$ue/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$game/WipeoutBuggy.uproject" -noP4 -platform=IOS -clientconfig=$config \
-    -skipbuild -nocompileeditor $cook -stage -pak -iostore -package -distribution -nodebuginfo -unattended -utf8output -manifests $maps ;;
+    -skipbuild -nocompileeditor $cook -stage -pak -iostore -package -distribution -nodebuginfo -unattended -utf8output -manifests $maps
+  python3 $game/Tools/phone_licenses.py --check "$(command ls -td $HOME/Library/Developer/Xcode/Archives/*/WipeoutBuggy*.xcarchive | head -1)" ;;
 upload)
   read_ini() { sed -n "s/^$1=//p" $game/Config/UserEngine.ini | head -1; }
   archive=$(command ls -td $HOME/Library/Developer/Xcode/Archives/*/WipeoutBuggy*.xcarchive | head -1); print "Archive: $archive"
