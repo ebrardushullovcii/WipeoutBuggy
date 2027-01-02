@@ -149,7 +149,7 @@ void FTideBoard::ShowBook(SMenuScreens& M, Sign::FPainter& P, float X)
 		P.Text(TEXT("Weak against"), { Left, At.Y + 620 }, EFont::ExtraBold, 29, Green);
 		P.Text(TideBookLocal::Listed(V.Weak), { Left + 230, At.Y + 620 }, EFont::Bold, 31, Cream);
 		P.Text(TEXT("Shrugs off"), { Left, At.Y + 672 }, EFont::ExtraBold, 29, Sign::Hex(0xFF8A70));
-		P.Text(V.Tough ? TideBookLocal::Listed(V.Tough) + (V.Armour > 0 ? TEXT(", and armor stops small hits") : TEXT("")) : V.Armour > 0 ? FString(TEXT("armor stops small hits")) : FString(TEXT("nothing")), { Left + 230, At.Y + 672 }, EFont::Bold, 31, Cream);
+		P.Text(V.Tough ? TideBookLocal::Listed(V.Tough) + (V.Armour > 0 ? TEXT(", and armour stops small hits") : TEXT("")) : V.Armour > 0 ? FString(TEXT("armour stops small hits")) : FString(TEXT("nothing")), { Left + 230, At.Y + 672 }, EFont::Bold, 31, Cream);
 		return;
 	}
 	if (Chapter == 1 && Entry == Tide::Kinds)

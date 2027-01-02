@@ -631,7 +631,7 @@ FString FTideBoard::TourAdvice() const
 	if (Tour.Cash >= 60) return FString::Printf(TEXT("You still had %d dollars. Roads with a shop turn them into prizes."),Tour.Cash);
 	if (Tour.Lost > Tour.Full) return TEXT("The tank leaked a lot on the way. A repair in time is worth more than a prize too late.");
 	if (Prizes_ < Tour.Done) return TEXT("Prizes add up. Take the islands that give one, and the strong towers do the rest.");
-	return TEXT("Look at the last boss before you go, and pick islands whose rule doesn't hurt your favorite towers.");
+	return TEXT("Look at the last boss before you go, and pick islands whose rule doesn't hurt your favourite towers.");
 }
 
 static FTunePageMaker JourneyPage(TEXT("Tower Defense: journey"), 75, [](FTunePage& P, UTunePanel&)

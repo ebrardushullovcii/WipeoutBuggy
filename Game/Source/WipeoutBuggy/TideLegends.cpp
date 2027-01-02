@@ -35,17 +35,17 @@ namespace Tide
 	}
 
 	const LegendInfo LegendTable[Kinds] = {
-		{ Cannon,   "King Tide",         "A scalding wall of water sweeps every road and strips all armor.", 3800, 5.2f, Anywhere, 1.85f, .82f, 45.f },
+		{ Cannon,   "King Tide",         "A scalding wall of water sweeps every road and strips all armour.", 3800, 5.2f, Anywhere, 1.85f, .82f, 45.f },
 		{ Ice,      "Glacier Express",   "Drops a hailstorm on the biggest crowd and shatters frozen foes.",  3800, 5.0f, 165.f,    1.85f, .82f, 40.f },
 		{ Fan,      "Eye of the Gale",   "A roaring vortex grounds every flyer and flings crowds skyward.",   3800, 5.0f, Anywhere, 1.85f, .82f, 50.f },
 		{ Zap,      "National Grid",     "Ten thousand volts for ten surfers, the wet and heavy ones first.",      3900, 4.6f, Anywhere, 2.00f, .80f, 45.f },
 		{ Decoy,    "Main Attraction",   "Red-carpet stampede: the crowd piles in, burns and pays more XP.",    3800, 4.8f, 240.f,    1.90f, .82f, 45.f },
-		{ Whirlpool,"Bermuda Plughole",  "Opens a giant sinkhole that drags crowds down and strips armor.",  3900, 5.2f, 210.f,    1.90f, .82f, 45.f },
+		{ Whirlpool,"Bermuda Plughole",  "Opens a giant sinkhole that drags crowds down and strips armour.",  3900, 5.2f, 210.f,    1.90f, .82f, 45.f },
 		{ Ramp,     "Grand Stunt Arena", "A squad of flaming buggies leaps the road and bowls the lot over.", 3800, 4.4f, 210.f,    2.25f, .78f, 45.f },
 		{ Light,    "Solar Flare",       "Blinds the whole island in white heat. Nowhere left to hide.",      3900, 5.2f, Anywhere, 1.85f, .82f, 60.f },
 		{ Guard,    "Coastguard HQ",     "Sends out a rescue cutter that clears the lane and mends the tank.",3800, 4.8f, Anywhere, 2.15f, .78f, 50.f },
 		{ Volume,   "Festival Stage",    "Turns the whole island up to eleven and rattles surfers loose.",   4200, 5.5f, 320.f,    1.85f, .85f, 60.f },
-		{ Urchin,   "Headmistress",      "Blankets every road in giant armored urchins that never miss.",    3800, 4.4f, Anywhere, 2.45f, .75f, 45.f },
+		{ Urchin,   "Headmistress",      "Blankets every road in giant armoured urchins that never miss.",    3800, 4.4f, Anywhere, 2.45f, .75f, 45.f },
 		{ Crab,     "Grand Landlord",    "A crushing snap for the biggest foes anywhere. Bosses pay rent.",3900, 4.4f, Anywhere, 2.00f, .80f, 50.f },
 		{ Shirt,    "World Cup XI",      "Signs a whole squad at once, and their tackles hit like trucks.",   3800, 5.2f, 290.f,    1.85f, .82f, 45.f },
 		{ Signpost, "Motorway Network",  "Sends a convoy of double-deckers roaring up every road at once.",   3800, 4.6f, Anywhere, 2.20f, .78f, 45.f },

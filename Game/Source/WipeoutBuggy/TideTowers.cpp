@@ -17,7 +17,7 @@ namespace Tide
 		{ "Lighthouse", "lighthouse", "Searchlight", "Lookout", "Burns from far away and sees what others can't.", 110, 290, 1.5f, 14, Heat, true },
 		{ "Lifeguard", "lifeguard", "Patrol", "Rescue", "Tackles runners two at a time and patches up the tank.", 95, 190, 1.4f, 13, Blow, false },
 		{ "Max Volume", "max", "Big talk", "Audiobook", "Never shoots. Towers around him hit harder and stay awake.", 120, 200, 1, 0, 0, false },
-		{ "Auntie Ouch", "ouch", "Playtime", "Sharp lessons", "Puts sleeping urchins on the road. Armor doesn't help.", 75, 170, 1.6f, 18, Spine, false },
+		{ "Auntie Ouch", "ouch", "Playtime", "Sharp lessons", "Puts sleeping urchins on the road. Armour doesn't help.", 75, 170, 1.6f, 18, Spine, false },
 		{ "Sublet", "sublet", "Property", "Always moving", "Pinches whoever has the most health.", 115, 210, 1.4f, 36, Blow, false, Aim::Strong },
 		{ "Tank Topps", "topps", "Team spirit", "Star signing", "Whoever gets a free shirt fights for you.", 100, 210, 2.5f, 11, Blow, false },
 		{ "Norbert", "norbert", "Scenic route", "Rush hour", "Sends a surfer a long way back down the road.", 100, 185, 2.5f, 14, Blow, false },
@@ -53,7 +53,7 @@ namespace Tide
 			  { "Ten-ton bottom", "Lands harder and wider" }, { "Firework shorts", "Every landing burns" }, { "Blockbuster", "Ability: rocket onto the biggest group", 30 } } },
 		{ // Whirlpool
 			{ { "Wider bowl", "Bigger pools, and dizzy surfers take more damage" }, { "Stir it up", "Spins them for longer" }, { "Three of a kind", "Three whirlpools at once" },
-			  { "Dizzy", "They swing their boards around and hit each other" }, { "Heavy duty", "The big ones get stuck and lose their armor" }, { "Maelstrom", "Ability: swallow everyone in reach, twice the damage", 40 } },
+			  { "Dizzy", "They swing their boards around and hit each other" }, { "Heavy duty", "The big ones get stuck and lose their armour" }, { "Maelstrom", "Ability: swallow everyone in reach, twice the damage", 40 } },
 			{ { "Strong pull", "Hurts more" }, { "Soaked", "Stay wet for much longer" }, { "Plughole", "Nearly beaten surfers go down the drain" },
 			  { "Big gulp", "Takes a big bite out of the strongest" }, { "Blocked pipes", "Whoever goes down comes up as a geyser" }, { "Royal Flush", "Ability: flush everyone in reach to the start, bosses halfway", 45 } } },
 		{ // Ramp
@@ -80,10 +80,10 @@ namespace Tide
 			{ { "Bigger class", "More urchins" }, { "Field trip", "They walk farther before their nap" }, { "Hopscotch", "Whoever hops lands on the next one" },
 			  { "Recess", "Urchins also roll straight at surfers" }, { "Sleepover", "A second class naps right by the tank" }, { "School's Out", "Ability: the whole school rolls up every road", 35 } },
 			{ { "Extra pointy", "Steps hurt more" }, { "Splinters", "Whoever stepped on one limps" }, { "Big Sister", "Giant urchins that last for many steps" },
-			  { "Growing pains", "Big Sister hurts more with every step" }, { "Steel toecaps", "Takes the armor off and hits the big ones harder" }, { "Please Sit Down", "Ability: a giant beanbag on the strongest. Not a beanbag", 25 } } },
+			  { "Growing pains", "Big Sister hurts more with every step" }, { "Steel toecaps", "Takes the armour off and hits the big ones harder" }, { "Please Sit Down", "Ability: a giant beanbag on the strongest. Not a beanbag", 25 } } },
 		{ // Sublet
 			{ { "Door knocker", "His claw hits harder" }, { "Housewarming", "Hot coals burn whoever he hits" }, { "Beach villa", "Sits on a whole group" },
-			  { "Nosy neighbors", "Two old lobsters throw flowerpots too" }, { "Extension", "Flattens the big ones" }, { "Grand Hotel", "Ability: the strongest eight check in", 30 } },
+			  { "Nosy neighbours", "Two old lobsters throw flowerpots too" }, { "Extension", "Flattens the big ones" }, { "Grand Hotel", "Ability: the strongest eight check in", 30 } },
 			{ { "Running shoes", "Hits faster" }, { "Long lease", "Goes farther from home" }, { "Camper van", "Runs people over on the way" },
 			  { "House keys", "His claw hits 50% harder" }, { "Flatmates", "Three small crabs come along" }, { "Worldwide Shipping", "Mails himself under the biggest group anywhere" } } },
 		{ // Tank Topps
@@ -100,7 +100,7 @@ namespace Tide
 			{ { "Long gloves", "Pays 26 XP after every wave" }, { "Bigger vault", "Pays 30 XP, plus up to 45 the later it gets" }, { "Gold card", "Pays 44 XP plus the extra" },
 			  { "Coupons", "Upgrades near her cost 15% less" }, { "Rainy day fund", "Pays double while the tank is under half" }, { "Dividend Day", "Every wave one upgrade up to 700 XP is free" } },
 			{ { "Small print", "Her shell snaps at surfers" }, { "Credit", "You may go 150 XP below zero" }, { "The loan shark", "He bites the strongest surfer" },
-			  { "Better credit", "You may go 700 XP below zero" }, { "Repo men", "Takes the armor off everyone in reach" }, { "Hostile Takeover", "Ability: take a third of the strongest, a tenth of a boss", 20 } } }
+			  { "Better credit", "You may go 700 XP below zero" }, { "Repo men", "Takes the armour off everyone in reach" }, { "Hostile Takeover", "Ability: take a third of the strongest, a tenth of a boss", 20 } } }
 	};
 	const Guide Guides[Kinds] = {
 		{ "Sprays a small group. Wet surfers take double damage from lightning.", { "Wider blasts and waves", "One long, hard jet" }, { ForCrowds, ForStrong }, { NoSign, ForFar } },
@@ -113,7 +113,7 @@ namespace Tide
 		{ "Burns from far away, kites even more. Sees the ones who hide.", { "Hotter light and more beams", "Helps towers nearby see and reach farther" }, { ForCrowds, ForHelp }, { ForFar, ForFar } },
 		{ "Tackles runners two at a time, and repairs the tank after each wave.", { "More and stronger lifeguards", "Stops groups and saves the tank" }, { ForCrowds, ForSlow }, { NoSign, ForHelp } },
 		{ "Doesn't attack. Towers near him hit 15% harder and never fall asleep.", { "Towers nearby hit harder", "The best towers nearby work faster" }, { ForHelp, ForHelp }, { NoSign, NoSign } },
-		{ "Puts spiny urchins on the road. They hurt, armor or not.", { "More urchins in more places", "Bigger urchins that hurt more" }, { ForCrowds, ForStrong }, { NoSign, ForCrowds } },
+		{ "Puts spiny urchins on the road. They hurt, armour or not.", { "More urchins in more places", "Bigger urchins that hurt more" }, { ForCrowds, ForStrong }, { NoSign, ForCrowds } },
 		{ "Pinches the surfer with the most health.", { "Hits harder and wider", "Faster, and walks anywhere" }, { ForStrong, ForStrong }, { ForCrowds, ForFar } },
 		{ "Throws a free shirt. Whoever wears it fights for you for a while.", { "More surfers on your team", "Fewer players, but stronger ones" }, { ForCrowds, ForStrong }, { NoSign, NoSign } },
 		{ "Sends one surfer a long way back down the road.", { "Sends back more, and farther", "A bus runs them over" }, { ForSlow, ForCrowds }, { NoSign, NoSign } },
@@ -128,7 +128,7 @@ namespace Tide
 
 	const Recipe Recipes[Merges] = {
 		{ Cannon, Ice, "Slushie Machine", "slushie-machine", "Blue slush floods the road. Everyone is stuck in it.", 6.5f, 0, 135, 1.5f, 0, .5f },
-		{ Cannon, Fan, "Car Wash", "car-wash", "Giant brushes sweep the road back and scrub off armor.", 5.5f, 0, 170, 0, 170, 0 },
+		{ Cannon, Fan, "Car Wash", "car-wash", "Giant brushes sweep the road back and scrub off armour.", 5.5f, 0, 170, 0, 170, 0 },
 		{ Cannon, Zap, "Eel of Fortune", "eel-of-fortune", "Spins its wheel and shocks every wet surfer on the island.", 7, Anywhere, 75, .3f, 0, 0 },
 		{ Cannon, Decoy, "Dunk Tank", "dunk-tank", "They line up to dunk it and get dunked themselves.", 4.5f, 155, 175, 2.2f, 0, 0 },
 		{ Ice, Fan, "Snow Globe", "snow-globe", "Traps a group in a giant snow globe and shakes it.", 6, 110, 110, 2.4f, 0, 0 },

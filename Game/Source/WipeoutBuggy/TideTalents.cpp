@@ -15,7 +15,7 @@ namespace Tide
 				{ "Front porch", "repair", "Parked, Nana guards nearby towers from sleep and bosses." }
 			},
 			{
-				{ "Brick inside", "critical-hits", "Every fourth swing cracks armor and sends them flying." },
+				{ "Brick inside", "critical-hits", "Every fourth swing cracks armour and sends them flying." },
 				{ "Spare handbag", "more-at-once", "Flings a second bag at the surfer closest to the tank." }
 			},
 			{
@@ -45,12 +45,12 @@ namespace Tide
 				{ "Breadcrumb trail", "snacks", "Rammed surfers weaken. Every second one pays 1 XP more when beaten." }
 			},
 			{
-				{ "Swoop and steal", "golden-duck", "Gull pecks pop swim rings and chip off surfer armor." },
+				{ "Swoop and steal", "golden-duck", "Gull pecks pop swim rings and chip off surfer armour." },
 				{ "Flock call", "air-time", "Pecks up to five targets and hits flyers much harder." }
 			},
 			{
 				{ "All you can eat", "magnet", "Snack time drops a crate and speeds up gull pecks." },
-				{ "Harbor raid", "tsunami", "Seagull swarm soaks everyone and drives flyers back." }
+				{ "Harbour raid", "tsunami", "Seagull swarm soaks everyone and drives flyers back." }
 			}
 		},
 		// 3: Professor Puddle
@@ -61,7 +61,7 @@ namespace Tide
 			},
 			{
 				{ "Double suds", "bigger-area", "Every second bubble bursts twice and holds the crowd." },
-				{ "Acid rain", "critical-hits", "Bubbles strip armor and leave soaked surfers fragile." }
+				{ "Acid rain", "critical-hits", "Bubbles strip armour and leave soaked surfers fragile." }
 			},
 			{
 				{ "Pop and splash", "chain-reaction", "Bubble trouble bursts around each trapped surfer." },
@@ -71,27 +71,27 @@ namespace Tide
 		// 4: Pinchy
 		{
 			{
-				{ "Sideways scuttle", "part-tires", "Drives faster; rams pierce armor and charge big pinches." },
+				{ "Sideways scuttle", "part-tires", "Drives faster; rams pierce armour and charge big pinches." },
 				{ "Ambush claw", "cactus-hug", "Parked, more pinches are big and they break boss moves." }
 			},
 			{
 				{ "Clean clip", "hot-potato", "Big pinches finish surfers under a quarter health." },
-				{ "Two claws", "more-at-once", "Pinches a second surfer beside the first, chipping armor." }
+				{ "Two claws", "more-at-once", "Pinches a second surfer beside the first, chipping armour." }
 			},
 			{
 				{ "Boss cracker", "enemy-boss", "Big pinch breaks boss wind-ups and leaves them dazed." },
-				{ "Pinch parade", "faster-firing", "Snip snap splashes onto neighbors around each pinch." }
+				{ "Pinch parade", "faster-firing", "Snip snap splashes onto neighbours around each pinch." }
 			}
 		},
 		// 5: Brrnard
 		{
 			{
-				{ "Plow through", "frost-exhaust", "Ramming freezes surfers solid and leaves them brittle." },
+				{ "Snowplough", "frost-exhaust", "Ramming freezes surfers solid and leaves them brittle." },
 				{ "Cool head", "ice-crack", "Parked, nearby towers hit slowed and frozen surfers harder." }
 			},
 			{
 				{ "Deep freeze", "longer-lasting", "Every third breath freezes the front surfer solid." },
-				{ "Frostbite", "critical-hits", "Breath strips armor and weakens everyone it chills." }
+				{ "Frostbite", "critical-hits", "Breath strips armour and weakens everyone it chills." }
 			},
 			{
 				{ "Shatter snap", "chain-reaction", "Cold snap makes frozen surfers burst when beaten." },
@@ -105,7 +105,7 @@ namespace Tide
 				{ "Lookout post", "show-off", "Parked, spots hidden boxes for nearby towers and shoots far." }
 			},
 			{
-				{ "Jump scare", "bounce", "Startled surfers drop armor and weaken; third shot holds." },
+				{ "Jump scare", "bounce", "Startled surfers drop armour and weaken; third shot holds." },
 				{ "Crow flock", "more-at-once", "Grounds flyers, hits them harder and reaches further." }
 			},
 			{
@@ -125,7 +125,7 @@ namespace Tide
 			},
 			{
 				{ "Lead boots", "part-suspension", "Heavy feet holds surfers still and cools down sooner." },
-				{ "Hard landing", "grudge", "Zero gravity halves armor, stops boss moves and hits bosses harder." }
+				{ "Hard landing", "grudge", "Zero gravity halves armour, stops boss moves and hits bosses harder." }
 			}
 		},
 		// 8: Kevin the intern

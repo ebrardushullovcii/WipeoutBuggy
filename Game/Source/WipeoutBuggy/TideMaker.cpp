@@ -271,7 +271,7 @@ namespace Tide
 			Sum += R.Length;
 			if (R.Length < 800) All.push_back({ Trouble::Short, true, R.At(R.Length * .5f), "This road is too short. They'd be at the tank before you've built anything." });
 			else if (R.Length < 1500 && Roads.size() == 1) All.push_back({ Trouble::Short, false, R.At(R.Length * .5f), "A short road. A few more bends give towers more time." });
-			if (R.Length > 9000) All.push_back({ Trouble::Long, true, R.At(R.Length * .5f), "This road is too long. Nobody has that much vacation." });
+			if (R.Length > 9000) All.push_back({ Trouble::Long, true, R.At(R.Length * .5f), "This road is too long. Nobody has that much holiday." });
 		}
 		if (Sum > 17000 && All.empty()) All.push_back({ Trouble::Long, true, Tank, "All these roads together are too long. Make one of them shorter." });
 		// Side by side with itself, closer than a road is wide

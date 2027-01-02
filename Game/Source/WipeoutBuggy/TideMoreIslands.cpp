@@ -110,7 +110,7 @@ namespace Tide
 		{
 			static const Job List[JobsEach] = {
 				{ "Full circle", Task::Dry, 0, 1 },
-				{ "Center lane", Task::Few, 5, 1 },
+				{ "Centre lane", Task::Few, 5, 1 },
 				{ "One more lap", Task::Merge, 2, 1 },
 				{ "Roundabout jam", Task::Ram, 200, 1 }
 			};

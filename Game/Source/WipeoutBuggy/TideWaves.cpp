@@ -24,7 +24,7 @@ namespace Tide
 				{ "Pool noodles", { { Noodles, 8, 1.3f }, { Surfer, 14, .7f, 5 } } },
 				{ "Rubber ducks", { { Rubber, 12, .9f }, { Heavy, 5, 1.7f, 5 } } },
 				{ "School trip", { { Kid, 34, .4f } } },
-				{ "Mom brought snacks", { { Mum, 2, 5.f, 1 }, { Heavy, 7, 1.5f }, { Surfer, 8, .8f, 6 } } },
+				{ "Mum brought snacks", { { Mum, 2, 5.f, 1 }, { Heavy, 7, 1.5f }, { Surfer, 8, .8f, 6 } } },
 				{ "First boss", { { Surfer, 10, .9f }, { Local, 1, 1, 5 }, { Kid, 10, .6f, 12 } } },
 				{ "Nobody in this box", { { Sneak, 5, 2.f, 1 }, { Surfer, 10, .9f } } },
 				{ "No running!", { { Leader, 3, 5.f }, { Kid, 28, .5f, .4f } } },
@@ -55,7 +55,7 @@ namespace Tide
 				{ "The whole kitchen", { { Pans, 20, .95f }, { Lullaby, 5, 3.f, 2 } } },
 				{ "Rush at sunset", { { Leader, 8, 2.f }, { Kid, 50, .3f, .5f }, { Rubber, 24, .55f, 6 } } },
 				{ "Last bus home", { { Van, 5, 3.4f, 1 }, { Melon, 5, 2.4f, 2 }, { Hunter, 7, 1.6f, 4 }, { Hitcher, 7, 1.6f, 1 }, { Carrier, 12, 1.f, 3 } } },
-				{ "Everyone's favorite boss", { { Local, 1, 1, 6 }, { Pans, 10, 1.4f }, { Noodles, 24, .7f, 3 }, { Mum, 5, 3.f, 8 } } },
+				{ "Everyone's favourite boss", { { Local, 1, 1, 6 }, { Pans, 10, 1.4f }, { Noodles, 24, .7f, 3 }, { Mum, 5, 3.f, 8 } } },
 				// From here on only Storm.
 				{ "The calm before", { { Surfer, 50, .35f }, { Kid, 30, .35f, 6 } } },
 				{ "Double-deckers", { { Van, 6, 3.f, 1 }, { Carrier, 20, .8f, 2 } } },
@@ -81,7 +81,7 @@ namespace Tide
 				{ // Sunscreen Bay: a day at the beach
 					{ "Ice cream queue", { { Kid, 20, .5f }, { Mum, 3, 4.f, 2 } } }, { "Volleyball match", { { Surfer, 14, .5f }, { Roller, 3, 2.f, 3 }, { Twins, 10, .7f, 5 } } },
 					{ "Sandcastle contest", { { Builder, 6, 2.4f }, { Kid, 20, .5f, 3 } } }, { "Sunburnt and cross", { { Heavy, 20, .7f }, { Rubber, 10, .8f, 3 } } },
-					{ "Parasol squall", { { Kite, 30, .5f }, { Surfer, 20, .5f, 2 } } }, { "Full parking lot", { { Van, 3, 5.f }, { Carrier, 10, 1.3f, 2 }, { Kid, 30, .35f, 4 } } } },
+					{ "Parasol squall", { { Kite, 30, .5f }, { Surfer, 20, .5f, 2 } } }, { "Full car park", { { Van, 3, 5.f }, { Carrier, 10, 1.3f, 2 }, { Kid, 30, .35f, 4 } } } },
 				{ // Rubber Ring: everything that floats
 					{ "Ring toss", { { Rubber, 22, .6f } } }, { "Inflatable army", { { Rubber, 16, .6f }, { Balloon, 3, 2.5f, 2 } } },
 					{ "Round and round", { { Roller, 8, 1.3f }, { Rubber, 14, .7f, 2 } } }, { "Pool party", { { Noodles, 20, .6f }, { Rubber, 24, .5f, 2 } } },
@@ -107,7 +107,7 @@ namespace Tide
 					{ "Night swim", { { Lullaby, 6, 2.4f }, { Noodles, 14, .8f, 2 } } }, { "Treasure map", { { Comber, 9, 1.6f }, { Sneak, 16, .8f, 2 } } },
 					{ "Dark clouds", { { Kite, 28, .5f }, { Lullaby, 6, 2.6f, 2 }, { Balloon, 5, 2.4f, 3 } } }, { "Ghost ship", { { Sneak, 30, .5f }, { Van, 3, 5.f, 2 }, { Lullaby, 5, 3.f, 1 } } } },
 				{ // Slippery Slope: fast, and then faster
-					{ "Sled race", { { Kid, 30, .4f }, { Leader, 3, 4.f, 1 } } }, { "Out of brakes", { { Roller, 11, .9f }, { Kid, 12, .5f, 4 } } },
+					{ "Sledge race", { { Kid, 30, .4f }, { Leader, 3, 4.f, 1 } } }, { "Out of brakes", { { Roller, 11, .9f }, { Kid, 12, .5f, 4 } } },
 					{ "Ski school", { { Leader, 5, 2.4f }, { Kid, 30, .35f, .5f } } }, { "Snowball fight", { { Kid, 44, .3f }, { Builder, 6, 2.2f, 2 } } },
 					{ "Snowslide", { { Roller, 22, .7f }, { Heavy, 14, 1.f, 1 } } }, { "Downhill final", { { Roller, 20, .7f }, { Leader, 8, 2.f, 1 }, { Twins, 30, .4f, 3 } } } },
 				{ // Sandcastle: builders everywhere

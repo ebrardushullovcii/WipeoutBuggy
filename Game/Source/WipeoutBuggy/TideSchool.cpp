@@ -15,7 +15,7 @@ namespace TideSchoolLocal
 		{ TEXT("Pick one of two paths"), TEXT("Yellow bars show what changes. One path goes to 6, the other to 2"), 40 },
 		{ TEXT("Your driver can hit them too"), TEXT("Right-click the road, and the car goes straight through the crowd"), 14 },
 		{ TEXT("Or take the wheel yourself"), TEXT("Press Drive, and again when you want to build"), 14 },
-		{ TEXT("Colored places help a tower"), TEXT("Each sign says what it gives: put the right tower on it"), 12 },
+		{ TEXT("Coloured places help a tower"), TEXT("Each sign says what it gives: put the right tower on it"), 12 },
 		{ TEXT("The Backwash is full"), TEXT("It washes everybody back towards the sea. Keep it for a bad moment"), 12 },
 		{ TEXT("A tower has an ability now"), TEXT("Press its picture on the left when the road is full"), 14 },
 		{ TEXT("Two towers can become one"), TEXT("Pick one and press Merge. It shows what they become"), 16 },

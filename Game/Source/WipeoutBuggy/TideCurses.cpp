@@ -17,7 +17,7 @@ namespace Tide
 		{ "Prima donna", "disco-ball", { "Your best tower sleeps for the first 12 seconds of a wave.", "Your best tower sleeps for the first 24 seconds of a wave.", "Your best tower sleeps for the first 36 seconds of a wave." }, "Max Volume wakes it, a second star helps" },
 		{ "Kite fever", "enemy-flyer", { "Every fourth plain surfer comes by kite.", "Every third plain surfer comes by kite.", "Every second plain surfer comes by kite." }, "Towers that reach up, and a fan" },
 		{ "Cardboard season", "enemy-sneak", { "Every fourth surfer hides in a box.", "Every third surfer hides in a box.", "Every second surfer hides in a box." }, "A lighthouse, and urchins" },
-		{ "Tin hats", "tinfoil-hat", { "Everybody wears a little armor.", "Everybody wears proper armor.", "Everybody wears a lot of armor." }, "Big hits, spines and heat" },
+		{ "Tin hats", "tinfoil-hat", { "Everybody wears a little armour.", "Everybody wears proper armour.", "Everybody wears a lot of armour." }, "Big hits, spines and heat" },
 		{ "Lazy day", "sun-hat", { "Abilities take half as long again, the Backwash needs 8 more.", "Abilities take twice as long, the Backwash needs 16 more.", "Abilities take far longer, the Backwash needs 24 more." }, "Towers that work without a button" },
 		{ "Stowaways", "car-lost-luggage", { "One in four carries two nippers in the luggage.", "One in three carries two nippers in the luggage.", "One in two carries two nippers in the luggage." }, "Hit whole crowds, near the end too" },
 		{ "Downhill", "banana-board", { "On the last stretch everybody is half as fast again.", "On the last stretch everybody is twice as fast.", "On the last stretch everybody is far more than twice as fast." }, "Stop them in the middle of the road" }
