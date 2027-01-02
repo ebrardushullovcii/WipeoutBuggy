@@ -2,6 +2,7 @@
 
 #include "MenuScreens.h"
 #include "TideDefense.h"
+#include "TideSound.h"
 #include "SafeFile.h"
 
 struct FTideBoard;
@@ -106,6 +107,9 @@ struct FTideBoard
 	void Step(FVector2f D);
 	void Shift(FVector2f By);
 	void Tell(const FString& Words) { Message = Words; Toast = 2.2f; }
+	/** Says why not, and it sounds like that. */
+	void Refuse(const FString& Words) { Tell(Words); FTideSound::Did = FTideSound::EDid::Refused; }
+	void Backwash();
 	/** The riders this player has met, one bit each, and whose card is up. */
 	uint32 Met = 0;
 	int Card = -1;
@@ -195,7 +199,6 @@ struct FTideBoard
 	/** The way in and out, as a button. */
 	void WheelButton(SMenuScreens& M, Sign::FPainter& P, FVector2f At, FVector2f Size);
 	static FString Called(int What) { return UTF8_TO_TCHAR((What < Tide::Kinds ? Tide::Kits[What].Name : Tide::Cast[What - Tide::Kinds].Name)); }
-	static void Say(SMenuScreens& M, int Hero, const TCHAR* What);
 	// TideCard.cpp: what a tower does and what an upgrade changes.
 	/** Towers along the bottom, in the real level. The browser keeps them on the right, because its pictures were taken for that. */
 	bool Below() const { return Eye && !bThrough; }
