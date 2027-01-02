@@ -20,9 +20,9 @@ namespace
 	{
 		if (Kind < 0) return;
 		if (Kind < TowerSigns::Count) { TowerSigns::Draw(P,Kind,C,R); return; }
-		P.Circle(C,R,Kind == Tide::ForXp ? Hex(0x9A6410) : Hex(0xF05F8D),FMath::Max(1.7f,R*.15f),Ink);
-		if (Kind == Tide::ForXp) { P.Star(C,R*.68f,Mustard); return; }
-		P.Fill(C-FVector2f(R*.58f,R*.19f),{R*1.16f,R*.38f},Cream,2); P.Fill(C-FVector2f(R*.19f,R*.58f),{R*.38f,R*1.16f},Cream,2);
+		P.Circle(C,R,Kind == Tide::ForXp ? Mustard : Hex(0xF08FB6),FMath::Max(1.7f,R*.15f),Ink);
+		if (Kind == Tide::ForXp) { P.Star(C,R*.68f,Ink); return; }
+		P.Fill(C-FVector2f(R*.58f,R*.19f),{R*1.16f,R*.38f},Ink,2); P.Fill(C-FVector2f(R*.19f,R*.58f),{R*.38f,R*1.16f},Ink,2);
 	}
 	const TCHAR* Job(int Kind)
 	{
@@ -60,14 +60,14 @@ namespace
 
 bool FTideBoard::Open(int Type) const
 {
-	if (bAll || Game.Play || Day >= 0 || Type >= Tide::Kinds) return true;
+	if (bAll || bPlayful || Game.Play || Day >= 0 || Type >= Tide::Kinds) return true;
 	for (int I = 0; I < Tide::Kinds; ++I) if (Tide::Arrives[I] == Type) return I < Crew;
 	return true;
 }
 
 void FTideBoard::Meet()
 {
-	if (bAll || Game.Play || Day >= 0 || Crew >= Tide::Kinds) return;
+	if (bAll || bPlayful || Game.Play || Day >= 0 || Crew >= Tide::Kinds) return;
 	Fresh = Tide::Arrives[Crew++]; FreshFor = 14;
 	Write();
 }
@@ -81,7 +81,7 @@ void FTideBoard::Remember(const Tide::Match& Was)
 
 void FTideBoard::Undo(SMenuScreens& M)
 {
-	if (Undone.IsEmpty() || Game.State != Tide::Phase::Ready) { Tell(TEXT("Nothing to undo")); return; }
+	if (Undone.IsEmpty() || Game.State != Tide::Phase::Ready) { Refuse(TEXT("Nothing to undo")); return; }
 	Game = Undone.Pop();
 	Game.Effects.clear();
 	Selected = Tool = -1; bMerge = false;
@@ -178,7 +178,7 @@ void FTideBoard::Tray(SMenuScreens& M, FPainter& P)
 		M.Add("TideGnorman",At,Size,[this,&M]
 		{
 			Tool = Selected = -1; bMerge = false; M.Sound(TEXT("ui_click"),3);
-			if (Game.Gnome.Is == Tide::Angler::Sitting) { Tell(TEXT("He only sits down once in a game")); return; }
+			if (Game.Gnome.Is == Tide::Angler::Sitting) { Refuse(TEXT("He only sits down once in a game")); return; }
 			const bool bPut = Game.Gnome.Is == Tide::Angler::InHand;
 			Game.Gnome = Tide::Angler();
 			if (bPut) return;
@@ -230,7 +230,7 @@ FString FTideBoard::Gives(int Kind)
 	}
 }
 
-FLinearColor FTideBoard::Tint(int Kind) { return Kind < TowerSigns::Count ? TowerSigns::Color(Kind) : Hex(0xF05F8D); }
+FLinearColor FTideBoard::Tint(int Kind) { return Kind < TowerSigns::Count ? TowerSigns::Color(Kind) : Kind == Tide::ForXp ? Mustard : Hex(0xF08FB6); }
 
 bool FTideBoard::Helps(int Kind, int Type)
 {
@@ -418,7 +418,7 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 				P.Text(FString::FromInt(N),Dot+FVector2f(19,4),EFont::Black,20,bShut ? Hex(0x5B7288) : Cream,EAlign::Center);
 				if (bPlanned && N == T.Goal[Path]) P.Star(Dot+FVector2f(35,2),11,Mustard);
 				if (P.bPad && N == Tide::Steps && T.Next(Path).Price && Path == (T.Goal[1] > T.Goal[0] ? 1 : T.Goal[0] ? 0 : T.Lead())) P.Key(FGameSettings::Get().Hint(EAct::Goal),Dot+FVector2f(18,-30),.7f);
-				M.Add(Tile(Path,N),Dot,{38,33},[this,&M,Path,N,Now] { if (N <= Now) return; if (!Game.Plan(Selected,Path,N)) Tell(TEXT("Only one path goes past 2")); else { M.Sound(TEXT("ui_click"),3); Keep(); } },true);
+				M.Add(Tile(Path,N),Dot,{38,33},[this,&M,Path,N,Now] { if (N <= Now) return; if (!Game.Plan(Selected,Path,N)) Refuse(TEXT("Only one path goes past 2")); else { M.Sound(TEXT("ui_click"),3); Keep(); } },true);
 			}
 		}
 		Down += 392;
@@ -482,7 +482,7 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 		M.Add("Fuse",Pos,Box,[this] { Merge(); },true);
 		Down += 62;
 	}
-	static const TCHAR* Aims[] = { TEXT("Aims at the first"), TEXT("Aims at the last"), TEXT("Aims at the strongest"), TEXT("Aims at the closest") };
+	static const TCHAR* Aims[] = { TEXT("Aim: first"), TEXT("Aim: last"), TEXT("Aim: strongest"), TEXT("Aim: closest") };
 	const FKeyName AimKey{ TEXT("T"), TEXT("RS") };
 	const bool bAims = T.Star >= 0 || T.Merge >= 0 || (T.Type != Tide::Volume && (T.Type != Tide::Bank || T.B > 0)); // nobody to aim at otherwise
 	if (bAims) M.Button(P,"Aim",EPlate::Teal,At+FVector2f(22,Down+2),{294,54},Aims[int(T.Prefer)],20,[this] { Aim(); },bTouch ? nullptr : &AimKey,true);

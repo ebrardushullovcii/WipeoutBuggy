@@ -9,13 +9,6 @@ namespace Tide
 {
 	namespace TideLegendsLocal
 	{
-		inline float DistSq(Point LeftPos, Point RightPos)
-		{
-			const float Dx = LeftPos.X - RightPos.X;
-			const float Dy = LeftPos.Y - RightPos.Y;
-			return Dx * Dx + Dy * Dy;
-		}
-
 		inline size_t CountCluster(const std::vector<Unit>& AllUnits, Point Center, float Radius)
 		{
 			size_t Found = 0;
@@ -230,7 +223,7 @@ namespace Tide
 				for (size_t RecvIdx = 0; RecvIdx < TowerCount; ++RecvIdx)
 				{
 					Structure& Recv = Towers[RecvIdx];
-					if (RecvIdx == GiverIdx || TideLegendsLocal::DistSq(Recv.Pos, Giver.Pos) > AuraR2) continue;
+					if (RecvIdx == GiverIdx || DistSq(Recv.Pos, Giver.Pos) > AuraR2) continue;
 					Recv.High = true;
 					Recv.Fast *= 1.25f;
 					Recv.Far *= 1.15f;
@@ -241,7 +234,7 @@ namespace Tide
 				for (size_t RecvIdx = 0; RecvIdx < TowerCount; ++RecvIdx)
 				{
 					Structure& Recv = Towers[RecvIdx];
-					if (RecvIdx == GiverIdx || TideLegendsLocal::DistSq(Recv.Pos, Giver.Pos) > AuraR2) continue;
+					if (RecvIdx == GiverIdx || DistSq(Recv.Pos, Giver.Pos) > AuraR2) continue;
 					Recv.Fast *= 1.25f;
 				}
 				break;
@@ -409,7 +402,7 @@ namespace Tide
 			}
 			for (Structure& Ally : Towers)
 			{
-				if (TideLegendsLocal::DistSq(Ally.Pos, Tower.Pos) <= TowerReach * TowerReach)
+				if (DistSq(Ally.Pos, Tower.Pos) <= TowerReach * TowerReach)
 				{
 					Ally.Hurry = std::max(Ally.Hurry, 2.5f);
 				}
@@ -605,7 +598,7 @@ namespace Tide
 			}
 			for (Structure& Ally : Towers)
 			{
-				if (TideLegendsLocal::DistSq(Ally.Pos, Tower.Pos) <= Info.Radius * Info.Radius)
+				if (DistSq(Ally.Pos, Tower.Pos) <= Info.Radius * Info.Radius)
 				{
 					Ally.Hurry = std::max(Ally.Hurry, 2.2f);
 				}

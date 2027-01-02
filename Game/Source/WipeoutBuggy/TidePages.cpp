@@ -290,7 +290,7 @@ void FTideBoard::Rules(SMenuScreens& M, Sign::FPainter& P, float X)
 	P.Text(bHas ? TEXT("You have this medal") : TEXT("Win like this for its medal"),{Box.X+280,Box.Y+430+Said},EFont::ExtraBold,28,bHas ? Green : Foam,EAlign::Center);
 	P.Text(FString::Printf(TEXT("%s:  %d of %d medals"),UTF8_TO_TCHAR(Tide::Islands[Island].Name),Has,Many),{Box.X+280,M.H-130-252+130-58},EFont::ExtraBold,27,Cream,EAlign::Center);
 	M.Button(P,"Rule0",Twist ? EPlate::Cream : EPlate::Mustard,{M.W-590,M.H-218},{560,72},TEXT("The usual game"),30,[Take] { Take(0); },nullptr,true);
-	P.Text(TEXT("Pick a medal to play with its rule"),{M.W-310,M.H-112},EFont::ExtraBold,28,Cream,EAlign::Center,4);
+	M.Button(P,"FreePlay",EPlate::Teal,{M.W-590,M.H-122},{560,72},TEXT("Free play: try anything"),30,[this,&M] { bRules = false; StartFree(); M.Sound(TEXT("ui_click"),3); },nullptr,true);
 }
 
 // ---------------------------------------------------------------- how it ended
@@ -406,6 +406,14 @@ void FTideBoard::ShowEnd(SMenuScreens& M, Sign::FPainter& P, float X)
 		Q.Standing(RiderArt(Who),B+FVector2f(56,102-Hop),{280,310});
 		Q.Text(TEXT("For next time"),B+FVector2f(376,54),EFont::Sign,38,Mustard);
 		Q.Wrapped(Advice(),B+FVector2f(376,118),456,EFont::Bold,34,Cream,1.2f);
+		P.Layer = Q.Layer;
+	}
+	if (R > 0)
+	{
+		// What came into the beach bag.
+		const FPainter Q = P.Faded(R);
+		float BX = B.X+46;
+		for (const int I : Brought) BX += MenuKit::Tag(Q,{BX,B.Y+476},FString::Printf(TEXT("In your bag: %s"),UTF8_TO_TCHAR(Tide::Bag[I].Name)),EPlate::Mustard,UTF8_TO_TCHAR(Tide::Bag[I].Art),false,25)+14;
 		P.Layer = Q.Layer;
 	}
 	const int New = ShellsEarned()-ShellsBefore, Left = ShellsLeft();

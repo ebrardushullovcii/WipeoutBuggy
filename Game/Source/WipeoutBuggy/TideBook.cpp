@@ -21,10 +21,10 @@ namespace TideBookLocal
 	{
 		if (Kind < 0) return;
 		if (Kind < TowerSigns::Count) { TowerSigns::Draw(P, Kind, C, R); return; }
-		P.Circle(C, R, Kind == Tide::ForXp ? Sign::Hex(0x9A6410) : Sign::Hex(0xF05F8D), R * .15f, Sign::Hex(0x0E1B28));
-		if (Kind == Tide::ForXp) { P.Star(C, R * .68f, Sign::Mustard); return; }
-		P.Fill(C - FVector2f(R * .58f, R * .19f), { R * 1.16f, R * .38f }, Sign::Cream, 2);
-		P.Fill(C - FVector2f(R * .19f, R * .58f), { R * .38f, R * 1.16f }, Sign::Cream, 2);
+		P.Circle(C, R, Kind == Tide::ForXp ? Sign::Mustard : Sign::Hex(0xF08FB6), R * .15f, Sign::Hex(0x0E1B28));
+		if (Kind == Tide::ForXp) { P.Star(C, R * .68f, Sign::Ink); return; }
+		P.Fill(C - FVector2f(R * .58f, R * .19f), { R * 1.16f, R * .38f }, Sign::Ink, 2);
+		P.Fill(C - FVector2f(R * .19f, R * .58f), { R * .38f, R * 1.16f }, Sign::Ink, 2);
 	}
 	/** Everyone who walks by themselves. What others leave on the road is no page of its own. */
 	const TArray<int>& Folk()
