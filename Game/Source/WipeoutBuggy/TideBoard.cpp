@@ -460,7 +460,7 @@ void FTideBoard::Cheer(SMenuScreens& M, float From, float To)
 	const auto Now = [From,To](float At) { return From < At && To >= At; };
 	if (Game.State == Tide::Phase::Won)
 	{
-		if (Now(-4.f)) Play(M,TEXT("music_win"),1,.8f*Tunes);
+		if (Now(-4.f)) Play(M,TEXT("music_tide_win"),1,.8f*Tunes);
 		for (int I = 0; I < 7; ++I) if (Now(-3.4f+I*.42f)) Play(M,TEXT("decoy_fireworks"),4,.55f*Loud);
 		if (Now(-3.3f)) Play(M,TEXT("race_crowd_cheer"),3,.6f*Loud);
 		if (const int H = Game.Hired(); H >= 0 && Now(-2.4f)) FTideSound::Say(M,Game.Towers[H].Star,TEXT("win"));
@@ -468,7 +468,7 @@ void FTideBoard::Cheer(SMenuScreens& M, float From, float To)
 	else
 	{
 		for (int I = 0; I < 4; ++I) if (Now(-3.4f+I*.55f)) Play(M,TEXT("surfer_voice_cheer"),6,.6f*Loud);
-		if (Now(-1.6f)) Play(M,TEXT("music_lose"),1,.8f*Tunes);
+		if (Now(-1.6f)) Play(M,TEXT("music_tide_lose"),1,.8f*Tunes);
 		if (const int H = Game.Hired(); H >= 0 && Now(-.6f)) FTideSound::Say(M,Game.Towers[H].Star,TEXT("lose"));
 	}
 }

@@ -248,6 +248,8 @@ struct FTideBoard
 	/** How loud each part of the music should be: the calm tune, then groove, drive, tune, wild and boss. All of them run side by side. */
 	static constexpr int Parts = 6;
 	void Score(float (&Want)[Parts]) const;
+	/** Which song this wave, or the next one while nobody fights, should have. */
+	int32 Song() const;
 	float Heat = 0, Mixed[Parts] = {};
 	void Mix(float Dt);
 	/** Lets the parts sound. In MenuTide.cpp, and in the browser's own file. */
