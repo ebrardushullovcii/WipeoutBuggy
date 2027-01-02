@@ -197,7 +197,13 @@ void FTripBook::Reload() { bInfos = false; TripShop::Reload(); TripCards::Reload
 
 FString FTripBook::Text() const
 {
-	TSharedRef<FJsonObject> Root = Loaded(); // what this version doesn't know stays in the file
+	return WriteJson(Loaded());
+}
+
+FString FTripBook::WriteJson(const TSharedRef<FJsonObject>& Root) const
+{
+	double Ver = 0.;
+	if (!Root->TryGetNumberField(TEXT("version"), Ver) || !FMath::IsFinite(Ver) || Ver < 1.) Root->SetNumberField(TEXT("version"), 1.);
 	Put(Root, TEXT("Totals"), Totals); Put(Root, TEXT("Bests"), Bests); Put(Root, TEXT("Done"), Done); Put(Root, TEXT("Tricks"), Tricks);
 	Put(Root, TEXT("CarBest"), CarBest); Put(Root, TEXT("CarWins"), CarWins); Put(Root, TEXT("Bought"), Bought); Put(Root, TEXT("Paid"), Paid);
 	Put(Root, TEXT("Home"), Home); Put(Root, TEXT("Unseen"), Unseen); Put(Root, TEXT("Notes"), Notes);
@@ -230,8 +236,7 @@ void FTripBook::Save() const
 	if (FSafeFile::IsTest()) return;
 	FSafeFile File(BookName, false);
 	FSafeFile::EFound Found;
-	File.Load(Found);
-	File.SaveText(Text());
+	File.SaveText(WriteJson(File.Load(Found)));
 	FModeTrophies::Saved();
 }
 
