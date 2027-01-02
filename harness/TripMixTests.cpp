@@ -56,6 +56,16 @@ int TestTripSound(const std::string& Repo)
 	TripSettings::Density = 0.f; // nobody else makes a noise
 	T.Meta.Decide = [](const TArray<FTripCard>&) { return 0; };
 	for (int i = 0; i < 120; ++i) Q.Step(1 / 60.f);
+	// The garage has the calm tune, before a trip and in the middle of one, and the road has the battle.
+	{
+		const auto Plays = [&](const TCHAR* Of) { float Most = 0.f; for (const auto& S : T.GetSounds()->All) if (S.Key.ToString().StartsWith(Of)) Most = FMath::Max(Most, S.Value.Level); return Most; };
+		for (int k = 0; k < 400; ++k) Q.Step(1 / 60.f);
+		Expect(Plays(TEXT("music_build")) == 0.f && Plays(TEXT("music_battle")) > .3f, "the road has no music");
+		T.Screens().Open(T); UGameplayStatics::SetGamePaused(Q.W, true); for (int k = 0; k < 240; ++k) Q.Step(1 / 60.f);
+		Expect(Plays(TEXT("music_build")) > .5f, "the garage has no music"); Expect(Plays(TEXT("music_battle")) < .01f, "the battle goes on in the garage");
+		T.Screens().bOpen = false; UGameplayStatics::SetGamePaused(Q.W, false); for (int k = 0; k < 120; ++k) Q.Step(1 / 60.f);
+		Expect(Plays(TEXT("music_build")) == 0.f, "the garage's tune goes on on the road");
+	}
 	// Every name in quotes after one of the calls that play something, and those in the table of shows.
 	std::set<std::string> All;
 	for (const auto& File : std::filesystem::directory_iterator(Repo + "/Game/Source/WipeoutBuggy"))

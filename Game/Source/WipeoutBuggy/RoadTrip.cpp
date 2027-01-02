@@ -276,7 +276,7 @@ void ARoadTrip::Tick(float Dt)
 	Jobs.Draw(*this);
 	MomentDraw();
 	CarLightDraw(Safe);
-	{ const FTripTest::FTimed Timed(FTripTest::Rest); Effects->Draw(); Sounds->Follow(Safe); }
+	{ const FTripTest::FTimed Timed(FTripTest::Rest); Effects->Draw(); Sounds->bRests = false; Sounds->Follow(Safe); }
 	FaceBoss(Safe);
 	Beat.Hide(*Surfers);
 	if (IsOver() || bAtFinish) FinishNow();
@@ -285,7 +285,7 @@ void ARoadTrip::Tick(float Dt)
 /** While the world stands still. Weapons stop humming and the music steps back, as in a round, and at the end the driver has the last word. */
 void ARoadTrip::Quiet(float RealDt)
 {
-	if (Sounds) Sounds->Follow(RealDt);
+	if (Sounds) { Sounds->bRests = Pages.IsOpen(); Sounds->Follow(RealDt); }
 	if (LastWords <= 0.f || (LastWords -= RealDt) > 0.f || !FGameSettings::Live.bTalk) return;
 	if (UDriverVoice* Voice = GetWorld()->GetSubsystem<UDriverVoice>()) Voice->Now(!IsOver() && bAtFinish ? EDriverLine::Win : EDriverLine::Lose);
 }
