@@ -5,12 +5,13 @@
 // Build with ASan + UBSan:
 //   S=Game/Source/WipeoutBuggy
 //   g++ -std=c++20 -O2 -g -fsanitize=address,undefined -fno-omit-frame-pointer -pthread \
-//       -I$S harness/tide/fuzz.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape}.cpp -o /tmp/fuzz
+//       -I$S harness/tide/fuzz.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Talents,Islands,Career,Waves,Events,Shape}.cpp -o /tmp/fuzz
 // Usage:
 //   /tmp/fuzz [games=2000] [base_seed=1] [--det-all]
 //   /tmp/fuzz one <seed>
 //   /tmp/fuzz regress
 #include "TideCareer.h"
+#include "TideTalents.h"
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -73,6 +74,7 @@ namespace
 			H.Int(T.bPacked ? 1 : 0); H.Int(T.bDrives ? 1 : 0); H.Int(T.bWheel ? 1 : 0);
 			H.Pt(T.Pos); H.Pt(T.Goto); H.Flt(T.Heading); H.Flt(T.Pace); H.Flt(T.Fuel);
 			H.Flt(T.Ready); H.Flt(T.Again); H.Flt(T.Asleep); H.Flt(T.Dealt);
+			H.Int(T.Talent[0]); H.Int(T.Talent[1]); H.Int(T.Talent[2]); H.Flt(T.TalentClock);
 		}
 		H.Int(int(G.Pack.size()));
 		for (const Unit& U : G.Pack)
@@ -127,15 +129,22 @@ namespace
 				return Bad("non-finite tower field at idx " + std::to_string(I));
 			for (const Point& Tp : T.Turns) if (!OkP(Tp)) return Bad("non-finite Turn point on hero");
 			if (T.Paid < 0) return Bad("negative Paid on tower " + std::to_string(I));
+			if (!OkF(T.TalentClock)) return Bad("non-finite TalentClock on tower " + std::to_string(I));
 			if (T.Star >= 0)
 			{
 				++HeroCount;
 				if (I + 1 != G.Towers.size()) return Bad("hero is not last in Towers list");
 				if (T.Star >= Heroes || T.Role < 0 || T.Role >= Heroes - 1) return Bad("invalid hero Star/Role");
 				if (T.Level < 1 || T.Level > TopLevel) return Bad("invalid hero level: " + std::to_string(T.Level));
+				for (int K = 0; K < TalentTiers; ++K)
+				{
+					if (T.Talent[K] < -1 || T.Talent[K] >= TalentChoices) return Bad("invalid hero talent choice");
+					if (T.Talent[K] >= 0 && T.Level < TalentLevels[K]) return Bad("talent picked below required level");
+				}
 			}
 			else
 			{
+				for (int K = 0; K < TalentTiers; ++K) if (T.Talent[K] != -1) return Bad("non-hero tower has talent");
 				if (T.Type < 0 || T.Type >= Kinds) return Bad("invalid tower Type: " + std::to_string(T.Type));
 				if (T.A < 0 || T.A > Steps || T.B < 0 || T.B > Steps) return Bad("tower tier out of bounds");
 				if (T.Merge < 0 && T.A > SideSteps && T.B > SideSteps) return Bad("plain tower broke 6/2 path limit");
@@ -418,7 +427,21 @@ namespace
 			}
 			return;
 		}
-		if (Roll < 92) // Backwash & Crates
+		if (Roll < 90) // Hero talents (legal & illegal)
+		{
+			const int Wait = G.TalentWaiting();
+			if (Wait >= 0)
+			{
+				if (Rng() % 5 == 0) G.PickTalent(Wait, (Rng() % 2 == 0) ? -1 : TalentChoices);
+				G.PickTalent(Wait, int(Rng() % TalentChoices));
+			}
+			else
+			{
+				G.PickTalent(int(Rng() % 5) - 1, int(Rng() % 4) - 1);
+			}
+			return;
+		}
+		if (Roll < 94) // Backwash & Crates
 		{
 			if (Rng() % 2 == 0) G.Ring();
 			else if (G.Parcels.size() < 2 && (Rng() % 8 == 0)) G.Drop();
@@ -496,6 +519,12 @@ namespace
 				G.Take(3);  // illegal
 				G.Take(int(Rng() % 3));
 			}
+			for (int Wait = G.TalentWaiting(); Wait >= 0; Wait = G.TalentWaiting())
+			{
+				G.PickTalent(Wait, -1); // illegal
+				G.PickTalent(Wait, TalentChoices); // illegal
+				if (!G.PickTalent(Wait, int(Rng() % TalentChoices))) break;
+			}
 			const int Between = 8 + int(Rng() % 13);
 			for (int K = 0; K < Between && !G.Finished(); ++K)
 			{
@@ -523,6 +552,7 @@ namespace
 					if (G.Wave >= MaxWaves && GoEndless) break;
 				}
 				if (G.Choosing()) G.Take(int(Rng() % 3));
+				if (const int Wait = G.TalentWaiting(); Wait >= 0) G.PickTalent(Wait, int(Rng() % TalentChoices));
 				if (Chunks % 6 == 0) RandomAction(G, Rng, (Chunks % 24 == 0));
 				// Occasionally try illegal Send() while Running.
 				if (Chunks % 23 == 0) G.Send();

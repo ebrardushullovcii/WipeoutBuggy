@@ -1,5 +1,6 @@
 // Standalone harness for the overhead mode. Build with the game's TideDefense, TideTowers, TideRiders and TideIslands.cpp, no Unreal headers needed.
 #include "TideCareer.h"
+#include "TideTalents.h"
 #include <algorithm>
 #include <cassert>
 #include <cstdio>
@@ -762,28 +763,39 @@ namespace
 						}
 				}
 
+				const bool bWantPark =
+					(Car.Star == 0 && Car.Talent[0] == 1) || (Car.Star == 1 && Car.Talent[0] == 1) ||
+					(Car.Star == 3 && Car.Talent[0] == 1) || (Car.Star == 4 && Car.Talent[0] == 1) ||
+					(Car.Star == 5 && Car.Talent[0] == 1) || (Car.Star == 6 && Car.Talent[0] == 1) ||
+					(Car.Star == 7 && Car.Talent[0] == 1) || (Car.Star == 8 && Car.Talent[0] == 1);
+				const bool bWantDrive =
+					(Car.Star == 0 && Car.Talent[0] == 0) || (Car.Star == 1 && Car.Talent[1] == 1) ||
+					(Car.Star == 2 && Car.Talent[0] == 1) || (Car.Star == 3 && Car.Talent[0] == 0) ||
+					(Car.Star == 4 && Car.Talent[0] == 0) || (Car.Star == 5 && Car.Talent[0] == 0) ||
+					(Car.Star == 6 && Car.Talent[0] == 0) || (Car.Star == 7 && Car.Talent[0] == 0) ||
+					(Car.Star == 8 && (Car.Talent[0] == 0 || Car.Talent[1] == 1));
 				// Priority 5: Reveal unrevealed Sneak or ram furthest ground threat / strip swim rings.
 				if (Pri > 5 && UnseenU)
 				{
 					Pri = 5; Target = UnseenU->Pos; bOvershoot = true;
 				}
-				else if (Pri > 6 && FrontGround && GroundShare >= .34f)
+				else if (Pri > 6 && FrontGround && (bWantDrive ? GroundShare >= .22f : !bWantPark && GroundShare >= .34f))
 				{
 					Pri = 6; Target = FrontGround->Pos; bOvershoot = true;
 				}
-				else if (Pri > 7 && FloatFront && AshoreN >= 4)
+				else if (Pri > 7 && FloatFront && AshoreN >= (bWantDrive ? 2 : 4) && !bWantPark)
 				{
 					Pri = 7; Target = FloatFront->Pos; bOvershoot = true;
 				}
-				else if (Pri > 8 && (Car.Role == 0 || Car.Role == 1 || Car.Role == 7 || Game.Won(Prize::Pit)))
+				else if (Pri > 8 && (bWantPark || Car.Role == 0 || Car.Role == 1 || Car.Role == 7 || Game.Won(Prize::Pit)))
 				{
-					// Park beside our core cluster so hero aura / Pit crew buffs towers!
+					// Park beside our core cluster so hero aura / Pit crew / parked talent buffs towers!
 					Point Sum{ 0.f, 0.f }; int N = 0;
 					for (const auto& T : Game.Towers) if (T.Star < 0 && T.Type != Bank && T.Type != Volume) { Sum = Sum + T.Pos; ++N; }
 					if (N > 0)
 					{
 						const Point Mid = Sum * (1.f / float(N));
-						if (Distance(Car.Pos, Mid) > 155.f) { Pri = 8; Target = Mid; bOvershoot = false; }
+						if (Distance(Car.Pos, Mid) > (bWantPark ? 95.f : 155.f)) { Pri = 8; Target = Mid; bOvershoot = false; }
 					}
 				}
 
@@ -979,17 +991,110 @@ namespace
 				if (!Game.Upgrade(Best,Way)) return;
 			}
 		}
+		int ChooseTalent(int Tier)
+		{
+			const int H = Game.Hired();
+			if (H < 0) return 0;
+			const Structure& Car = Game.Towers[size_t(H)];
+			if (Skill == 0) return int(Dice() % TalentChoices);
+
+			// Playstyle tilt per tier so robots explore both sides of each choice rather than locking onto one.
+			float Bias0 = (float(int(Dice() % 101)) - 50.f) * .02f; // [-1, +1]
+			int NearTowers = 0, AirTowers = 0, SlowTowers = 0, ZapTowers = 0;
+			for (const auto& T : Game.Towers)
+			{
+				if (T.Star >= 0) continue;
+				if (Distance(T.Pos, Car.Pos) <= PitReach + 40.f) ++NearTowers;
+				if (T.High || Kits[T.Type].Air) ++AirTowers;
+				if (T.Has(Ice) || T.Has(Whirlpool)) ++SlowTowers;
+				if (T.Has(Zap)) ++ZapTowers;
+			}
+			const Forecast F = ReadAhead();
+			const bool bMultiRoad = Game.Roads.size() > 1;
+			const bool bActiveL3 = (Car.Star == 2) ? (Car.Talent[0] == 1) : (Car.Talent[0] == 0);
+
+			if (Tier == 0)
+			{
+				// Choice 0 = driving / crates (Crumbs: crates); Choice 1 = parked aura (Crumbs: ramming).
+				if (Car.Star == 2)
+				{
+					Bias0 += bMultiRoad ? .25f : -.10f;
+					Bias0 += (Skill == 1) ? .15f : -.15f;
+				}
+				else
+				{
+					Bias0 += (Skill == 2 ? .22f : Skill == 1 ? -.18f : 0.f);
+					Bias0 += bMultiRoad ? .20f : -.10f;
+					Bias0 += (NearTowers >= 3) ? -.25f : .15f;
+					if (Car.Star == 3 && ZapTowers > 0) Bias0 -= .20f; // Lab assistant wets for Zap
+					if (Car.Star == 5 && SlowTowers > 0) Bias0 -= .20f; // Cool head amps Ice
+					if (Car.Star == 7 && F.FlySoon && AirTowers < 2) Bias0 += .20f; // Orbit drive grounds flyers
+				}
+			}
+			else if (Tier == 1)
+			{
+				switch (Car.Star)
+				{
+				case 0: Bias0 += F.ArmourSoon ? .25f : -.20f; break;
+				case 1: Bias0 += bActiveL3 ? -.30f : .25f; break;
+				case 2: Bias0 += F.FlySoon ? -.30f : .25f; break;
+				case 3: Bias0 += F.ArmourSoon ? -.25f : .20f; break;
+				case 4: Bias0 += (F.BossSoon || Game.Level >= 2) ? .20f : -.20f; break;
+				case 5: Bias0 += F.ArmourSoon ? -.25f : .20f; break;
+				case 6: Bias0 += F.FlySoon ? -.30f : .25f; break;
+				case 7: Bias0 += (F.BossSoon || F.FlySoon) ? .20f : -.20f; break;
+				case 8: Bias0 += bActiveL3 ? -.25f : .25f; break;
+				default: break;
+				}
+			}
+			else
+			{
+				switch (Car.Star)
+				{
+				case 0: Bias0 += bActiveL3 ? -.25f : .25f; break;
+				case 1: Bias0 += (NearTowers >= 4) ? -.20f : .20f; break;
+				case 2: Bias0 += F.FlySoon ? -.25f : .20f; break;
+				case 3: Bias0 += bMultiRoad ? -.20f : .20f; break;
+				case 4: Bias0 += F.BossSoon ? .25f : -.20f; break;
+				case 5: Bias0 += bMultiRoad ? -.25f : .20f; break;
+				case 6: Bias0 += F.BossSoon ? .25f : -.20f; break;
+				case 7: Bias0 += F.BossSoon ? -.20f : .20f; break;
+				case 8: Bias0 += bMultiRoad ? -.15f : .15f; break;
+				default: break;
+				}
+			}
+			return Bias0 >= 0.f ? 0 : 1;
+		}
+		void PickWaitingTalents()
+		{
+			static const bool bNoTalents = std::getenv("TIDE_NO_TALENTS") != nullptr;
+			if (bNoTalents) return;
+			for (int Tier = Game.TalentWaiting(); Tier >= 0; Tier = Game.TalentWaiting())
+				if (!Game.PickTalent(Tier, ChooseTalent(Tier))) break;
+		}
 		void Act()
 		{
+			PickWaitingTalents();
 			if (Skill == 4) { Act4(); return; }
 			if (Skill == 0) return;
 			if (Game.Pack.size() >= 8 && Game.Charge == 30) Game.Ring();
-			// The best bot drives at whoever has come farthest, and turns round once it's through.
+			// Skill 2 drives aggressively unless it took a parked-aura talent.
 			if (const int H = Game.Hired(); Skill == 2 && H >= 0 && !Game.Towers[H].bDrives)
 			{
-				const Unit* First = nullptr;
-				for (const Unit& U : Game.Pack) if (!U.Away() && !U.Aloft() && (!First || U.Along > First->Along)) First = &U;
-				if (First) { const Point To = First->Pos, From = Game.Towers[H].Pos; const float D = std::max(1.f,Distance(To,From)); if (!Game.Go(To + (To-From)*(80/D))) Game.Go(To); }
+				const Structure& Car = Game.Towers[size_t(H)];
+				const bool bParkTalent = (Car.Star != 2 && Car.Talent[0] == 1);
+				if (!bParkTalent)
+				{
+					const Unit* First = nullptr;
+					for (const Unit& U : Game.Pack) if (!U.Away() && !U.Aloft() && (!First || U.Along > First->Along)) First = &U;
+					if (First) { const Point To = First->Pos, From = Car.Pos; const float D = std::max(1.f,Distance(To,From)); if (!Game.Go(To + (To-From)*(80/D))) Game.Go(To); }
+				}
+				else
+				{
+					Point Sum{ 0.f, 0.f }; int N = 0;
+					for (const auto& T : Game.Towers) if (T.Star < 0 && T.Type != Bank && T.Type != Volume) { Sum = Sum + T.Pos; ++N; }
+					if (N > 0) { const Point Mid = Sum * (1.f / float(N)); if (Distance(Car.Pos, Mid) > 105.f) Game.Go(Mid); }
+				}
 			}
 			for (int I = 0; I < int(Game.Towers.size()); ++I) for (int Slot = 0; Slot < 2; ++Slot)
 			{
@@ -1012,6 +1117,7 @@ namespace
 		while (!Game.Finished() && (!Until || Game.Wave < Until))
 		{
 			P.Shop();
+			P.PickWaitingTalents();
 			if (Game.Choosing())
 			{
 				// The two simple ones take what comes, the one who plans what helps towers most. TIDE_PRIZE makes everybody take one kind first, or none with -1.
