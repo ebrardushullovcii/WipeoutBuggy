@@ -135,8 +135,7 @@ jobs:
 
       - name: Run mechanics and core harness checks
         run: |
-          python3 harness/harness.py test --mechanics
-          python3 harness/harness.py test --tables
-          python3 harness/harness.py test --code
-          python3 harness/harness.py test --determinism
-          python3 harness/ios_unseen_check.py
+          node sim/check-data.mjs
+          python3 harness/harness.py mechanics
+          python3 harness/harness.py saves
+          python3 harness/harness.py risk
