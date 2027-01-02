@@ -23,7 +23,7 @@ static FTripMore Trims("trims", [](FTripCheck& Say)
 	{
 		++Each[int32(X.Kind)];
 		if (!Art.Has(X.Piece, X.Clip)) Say(false, Str(X.Name.ToString()) + " is a model with that move");
-		if (!std::filesystem::exists("art/screens/img/icons/" + Str(X.Icon) + ".png")) Say(false, Str(X.Name.ToString()) + " has a picture");
+		if (const std::string Png = "art/screens/img/icons/" + Str(X.Icon) + ".png"; !std::filesystem::exists(Png) && !std::filesystem::exists("../" + Png)) Say(false, Str(X.Name.ToString()) + " has a picture");
 		if (X.What.IsEmpty() || X.Scale <= 0.f || (X.Kind == EKind::Horn && X.Sound.IsNone())) Say(false, Str(X.Name.ToString()) + " is complete");
 	}
 	Say(Each[0] >= 15 && Each[1] >= 10 && Each[2] >= 12 && Each[3] >= 8 && Each[4] >= 8, "there is enough of every kind");

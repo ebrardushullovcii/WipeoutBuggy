@@ -120,13 +120,13 @@ static FTripMore OwnRoute("ownroute", [](FTripCheck& Say)
 	T = Say.Open(4); Hud = nullptr; Say.Drive(T, .5f); T->bWonTrip = true; T->Meta.End(*T);
 	Say(Book.Total("OwnFriend") == 1.f && Book.Total("OwnSix") == 1.f, "a friend's route with six lands counts for both");
 
-	// The grid of routes with keys: every tile and every level, up and down.
+	// The grid of routes with keys: every tile, every level and the barefoot switch at the end, up and down.
 	T->Pages.Open(*T, FTripPages::Routes); T->Pages.bWaiting = false; Paint();
 	const int32 Many = T->Pages.Many(), Levels = TripRoutes::Levels().Num(); bool bGrid = true;
 	for (int32 i = 0; i < Many; ++i)
 	{
-		T->Pages.Selected = i; for (int k = 0; k < 4; ++k) Press(EKeys::Down); bGrid = bGrid && T->Pages.Selected >= Many - Levels;
-		Press(EKeys::Up); bGrid = bGrid && T->Pages.Selected < Many - Levels;
+		T->Pages.Selected = i; for (int k = 0; k < 4; ++k) Press(EKeys::Down); bGrid = bGrid && T->Pages.Selected >= Many - 1 - Levels && T->Pages.Selected < Many - 1;
+		Press(EKeys::Up); bGrid = bGrid && (T->Pages.Selected < Many - 1 - Levels || T->Pages.Selected == Many - 1);
 	}
 	Say(bGrid, "down leads to the levels from everywhere, and up leads back");
 	Book.Forget(); Book.Read(Was); FTripSave::Forget();
