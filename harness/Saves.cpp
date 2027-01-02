@@ -61,6 +61,7 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundSave.h"
+#include "RoundScreens.h"
 #include "SafeFile.h"
 #include "SaveWriter.h"
 #include "Serialization/JsonSerializer.h"
