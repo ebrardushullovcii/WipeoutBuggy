@@ -84,6 +84,7 @@ namespace
 		P.Switch(TEXT("Weapons are balanced for a trip"), "TripWeaponTable", [] { return bWeaponTable; }, [](bool b) { bWeaponTable = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Help for a small first weapon"), TEXT("x"), "TripFirstHelp", .25, 0, 4, 2, [] { return FirstHelp; }, [](double V) { FirstHelp = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("Light under the car"), TEXT("x"), "TripCarLight", .1, 0, 3, 1, [] { return CarLight; }, [](double V) { CarLight = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("Arrow over the car in a thick crowd"), TEXT("x"), "TripCarMark", .25, 0, 2, 2, [] { return CarMark; }, [](double V) { CarMark = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("A crowd turns its noise down"), TEXT("%"), "TripCrowdEase", 10, 0, 100, 0, [] { return CrowdEase * 100.0; }, [](double V) { CrowdEase = float(V / 100.0); }).Starts(100).EveryCar();
 		P.Number(TEXT("Effects stay calm around the car for"), TEXT("m"), "TripCalmNear", 1, 0, 30, 0, [] { return CalmNear; }, [](double V) { CalmNear = float(V); }).Starts(6).EveryCar();
 		P.Number(TEXT("What is left of them right beside it"), TEXT("x"), "TripCalmLeft", .1, 0, 1, 1, [] { return CalmLeft; }, [](double V) { CalmLeft = float(V); }).Starts(.4).EveryCar();
