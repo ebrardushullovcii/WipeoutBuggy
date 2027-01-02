@@ -2,6 +2,7 @@
 #include "MenuScreens.h"
 #include "SettingsDiagram.h"
 #include "ControlsPage.h"
+#include "LegacyPad.h"
 #include "Engine/Engine.h"
 #include "GameFramework/GameUserSettings.h"
 #include "RoundController.h"
@@ -244,7 +245,7 @@ void SMenuScreens::Preview(FPainter& P, const FSettingRow* Row)
 	const FName Key = Row ? Row->Key : NAME_None;
 	const FString Title = Tabs == 2 ? FString(FGameSettings::NameOf((EAct)Act)) : Row ? FString(Row->Label) : FString();
 	const FString What = Tabs == 2 ? FString(TEXT("Pick a button, then press the new one. Choose + to add a shortcut.")) : Row ? FString(Row->What) : FString();
-	const FString Note = Tabs == 2 ? ControlsPage::Note((EAct)Act,Device) : Key == "dead" ? TEXT("Let go of the left stick to test it.") : TEXT("");
+	const FString Note = Tabs == 2 ? ControlsPage::Note((EAct)Act,Device) : Key == "dead" ? TEXT("Let go of the left stick to test it.") : Key == "vib" && LegacyPad::NeedsCableForRumble() ? TEXT("Rumble works with the cable.") : TEXT("");
 	// There is room for two lines. With more the sign gets longer, so its frame never runs through them.
 	const float More = FMath::Max(LineCount(What, 684, Font(EFont::Bold, 31)) - 2, 0) * 31.f * 1.24f;
 	P.Plate(EPlate::Navy, At, { 744, (Note.IsEmpty() ? 612.f : 742.f) + More });

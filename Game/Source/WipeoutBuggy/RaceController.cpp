@@ -10,6 +10,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
 #include "MenuScreens.h"
+#include "PadRumble.h"
 #include "Profile.h"
 #include "Misc/App.h"
 #include "RaceData.h"
@@ -35,6 +36,7 @@ void ARaceController::BeginPlay()
 	SAssignNew(Holder, SWeakWidget).PossiblyNullContent(Panel);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport()) V->AddViewportWidgetContent(Holder.ToSharedRef(), 10);
 	SetInputMode(FInputModeGameOnly());
+	BindCarRumble();
 	if (FApp::IsUnattended()) return;
 	// Nobody should lose a race to a doorbell: it waits when its window or the gamepad is gone.
 	bWatchesWindow = true;
@@ -53,8 +55,20 @@ void ARaceController::PauseForPad()
 	bPadGone = bStopped;
 }
 
+void ARaceController::BindCarRumble()
+{
+	ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn());
+	if (!Car || BoundCar.Get() == Car) return;
+	BoundCar = Car;
+	Car->OnLanded.AddWeakLambda(this, [this](const FBuggyLanding& L, float)
+	{
+		if (L.Impact > 3.f) PadRumble::Pulse(this, bPadNow, PadRumble::EKind::Landing, FMath::Clamp(L.Impact / 16.f, .15f, 1.f));
+	});
+}
+
 void ARaceController::ReleaseControls()
 {
+	PadRumble::Stop(this);
 	Held.Interrupt();
 	Looked = FVector2f::ZeroVector;
 	if (Panel) Panel->SettingsInput(EKeys::LeftMouseButton, IE_Released);
@@ -73,6 +87,7 @@ void ARaceController::PauseForWindow(const TCHAR* Why)
 
 void ARaceController::EndPlay(const EEndPlayReason::Type Reason)
 {
+	PadRumble::Stop(this);
 	if (WindowFocus.IsValid() && FSlateApplication::IsInitialized()) FSlateApplication::Get().OnApplicationActivationStateChanged().Remove(WindowFocus);
 	if (Pads.IsValid()) IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().Remove(Pads);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport(); V && Holder) V->RemoveViewportWidgetContent(Holder.ToSharedRef());
@@ -96,6 +111,7 @@ void ARaceController::Stop(bool bOn, bool bAskAgain)
 	if (!bOn) bPadGone = false;
 	Resume = !bOn && FGameSettings::Live.bCountdown && Race && Race->GetPhase() == ERacePhase::Race ? 1.8f : 0.f;
 	if (bOn && Panel) Panel->Paused(bAskAgain);
+	if (bOn) PadRumble::Stop(this);
 	SetPause(bOn || Resume > 0.f);
 	if (Race && Race->GetSound()) Race->GetSound()->Hold(bOn || Resume > 0.f);
 	// Keys that were down when the game paused must not stay stuck afterwards.
@@ -105,6 +121,7 @@ void ARaceController::Stop(bool bOn, bool bAskAgain)
 
 void ARaceController::Again()
 {
+	PadRumble::Stop(this);
 	bPadGone = bStopped = false; Resume = 0.f;
 	SetPause(false);
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
@@ -114,6 +131,7 @@ void ARaceController::Again()
 
 void ARaceController::GoOn()
 {
+	PadRumble::Stop(this);
 	const FName To = GetRace() ? GetRace()->Course().OpensMap : NAME_None;
 	SetPause(false);
 	if (UProfile* Mine = UProfile::Get(this); Mine && Mine->CanUse("Map", To))
@@ -126,12 +144,14 @@ void ARaceController::GoOn()
 
 void ARaceController::GoRace(FName Race)
 {
+	PadRumble::Stop(this);
 	SetPause(false);
 	UGameplayStatics::OpenLevel(this, FName(*FRaceData::Get().Track(Race).Level()));
 }
 
 void ARaceController::Leave(bool bGarage)
 {
+	PadRumble::Stop(this);
 	if (GetRace()) SMenuScreens::LastRace = GetRace()->Course().Name;
 	SMenuScreens::FirstPage = bGarage ? EMenu::Garage : EMenu::Map;
 	SetPause(false);
@@ -199,7 +219,22 @@ void ARaceController::PlayerTick(float Dt)
 	// The window only tells when it goes away. Somebody who looked at something else while the race loaded was gone before that, so the race waits for them too.
 	if (bWatchesWindow && !bStopped && FSlateApplication::IsInitialized() && !FSlateApplication::Get().IsActive()) PauseForWindow(TEXT("was away while loading"));
 	if (Resume > 0.f) { Resume -= Real; if (Resume <= 0.f) { Resume = 0.f; SetPause(false); if (GetRace() && GetRace()->GetSound()) GetRace()->GetSound()->Hold(false); } }
+	BindCarRumble();
+	PadRumble::Tick(Real);
+	const ARaceDirector* Race = GetRace();
+	const bool bDone = Race && Race->GetPhase() == ERacePhase::Done;
+	if (bDone && !bWasDone) PadRumble::Stop(this);
+	bWasDone = bDone;
 	const bool bModal = Panel->IsModal();
+	if (!bStopped && !bModal && !bDone && Resume <= 0.f)
+	{
+		BoostRumbleRest = FMath::Max(BoostRumbleRest - Real, 0.f);
+		const ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn());
+		const bool bBoost = Car && Car->GetState().bBoosting;
+		if (bBoost && !bBoostWas && BoostRumbleRest <= 0.f) { PadRumble::Pulse(this, bPadNow, PadRumble::EKind::Boost); BoostRumbleRest = 0.4f; }
+		bBoostWas = bBoost;
+	}
+	else bBoostWas = false;
 	// The duck marks the choice, and the mouse keeps its normal pointer wherever it can do something. Only driving and gamepads go without.
 	const UTunePanel* Tune = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
 	const bool bTune = Tune && Tune->IsOpen(), bMouse = bTune || bModal;

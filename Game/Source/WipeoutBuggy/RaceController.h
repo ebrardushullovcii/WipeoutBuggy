@@ -56,9 +56,11 @@ private:
 	/** How far the mouse has moved since the last look around, see DriveCamera.h. */
 	FVector2f Looked = FVector2f::ZeroVector;
 	void LookAround(bool bMayLook);
-	bool bPadNow = false, bStopped = false, bStickFree = false;
+	bool bPadNow = false, bStopped = false, bStickFree = false, bBoostWas = false, bWasDone = false;
 	/** The mouse belongs to a menu right now, and not to the driving. */
 	bool bMouseInMenus = false;
-	float Resume = 0.f, StepWait = 0.f;
+	float Resume = 0.f, StepWait = 0.f, BoostRumbleRest = 0.f;
+	TWeakObjectPtr<class ABuggyPawn> BoundCar;
+	void BindCarRumble();
 	FMenuPointer Pointer;
 };
