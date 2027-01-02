@@ -10,8 +10,8 @@ namespace Tide
 			{ "Full throttle", "Every tower works at double speed for 6 seconds", 58 }, { "What's in that bag?", "Knocks down everyone on the island, hardest the strongest", 60 } },
 		{ "DJ Coconut", "driver-dj-coconut", "Throws coconuts to the beat. Towers near him work faster.", 250, 215, .55f, 20, Blow, true,
 			{ "Drop the beat", "Everyone in reach has to dance", 25 }, { "Encore", "Every other tower's ability is ready again", 55 } },
-		{ "Captain Crumbs", "driver-captain-crumbs", "His seagull pecks at three at a time. Finds a little XP after every wave.", 300, 230, 1, 5, Wind, true,
-			{ "Snack time", "Everyone beaten in the next 10 seconds pays 2 XP more", 50 }, { "Seagull swarm", "Gulls hit everyone and bring flyers down", 50 } },
+		{ "Captain Crumbs", "driver-captain-crumbs", "His seagull pecks at three at a time. Finds a little XP after every wave.", 300, 250, 1, 8, Wind, true,
+			{ "Snack time", "Everyone beaten in the next 10 seconds pays 2 XP more", 65 }, { "Seagull swarm", "Gulls hit everyone and bring flyers down", 60 } },
 		{ "Professor Puddle", "driver-professor-puddle", "Blows bubbles that soak a whole group.", 240, 215, 1.1f, 13, Water, true,
 			{ "Bubble trouble", "Puts the strongest ten in bubbles", 40 }, { "Pop quiz", "Waves roll up every path and wash off all armour", 55 } },
 		{ "Pinchy", "driver-pinchy", "Pinches one at a time. Every sixth pinch hurts five times as much.", 280, 210, .5f, 29, Spine, true,
@@ -351,7 +351,7 @@ namespace Tide
 		case 2: for (Unit* U : In) { Pin(*U,4); Weaken(*U,4,.35f); } break;
 		case 3: for (auto& F : Towers) if (F.Star < 0) F.Ready = 0; break;
 		case 4: Feast = 10; break;
-		case 5: for (Unit* U : All) { if (U->Is(Flies)) U->Low = 6; U->Shown = 1.e6f; Hurt(&T,*U,Wind,36*M); } break;
+		case 5: for (Unit* U : All) { if (U->Is(Flies)) U->Low = 6; U->Shown = 1.e6f; Hurt(&T,*U,Wind,28*M); } break;
 		case 6:
 		{
 			auto Rich = All;
