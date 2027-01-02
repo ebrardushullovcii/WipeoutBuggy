@@ -21,6 +21,8 @@ struct FPhoneDetail
 	static inline bool bRaces = false;
 	/** How strong the streaks at the edges of the picture are, compared with the PC. They cover a small screen more. */
 	static inline float Lines = 0.5f;
+	/** A race draws less than a round. So neither the minutes driven before it nor a phone that is only warm make its picture poorer. A hot one still does. */
+	static inline bool bRaceFresh = true;
 	/** Called four times a second. */
 	static void Update(const ABuggyPawn* Car);
 	static void Start();
