@@ -152,6 +152,7 @@ void AMenuTest::FillTide()
 	// -TideBlind draws only the buttons. A whole game takes minutes then and not hours on a computer without a graphics card, and every click still goes through the real camera.
 	if (FParse::Param(FCommandLine::Get(), TEXT("TideBlind"))) SMenuScreens::bBlind = true;
 	if (Name == TEXT("tidetrip")) { FillTideTrip(); return; }
+	if (FillTideModes()) return;
 	if (Name == TEXT("tideweek")) { FillTideWeek(); return; }
 	if (Name == TEXT("tidemenus")) { FillTideMenus(); return; }
 	if (Name == TEXT("tidepad"))
@@ -458,7 +459,7 @@ void AMenuTest::FillTideGame(bool bWin)
 }
 
 /** A crew all along the road, each a different way up. */
-static void TideTeam(FTideBoard* D, int Most, int Star, int Wave, float Tough)
+void TideTeam(FTideBoard* D, int Most, int Star, int Wave, float Tough)
 {
 	if (!D) return;
 	Tide::Match& G = D->Game;
@@ -484,7 +485,7 @@ static void TideTeam(FTideBoard* D, int Most, int Star, int Wave, float Tough)
 }
 
 /** Nothing left to load for a few pictures in a row. */
-static bool TideStill(int32& Calm)
+bool TideStill(int32& Calm)
 {
 #if WITH_EDITOR
 	const bool bBusy = GShaderCompilingManager->IsCompiling() || FTextureCompilingManager::Get().GetNumRemainingTextures() || FStaticMeshCompilingManager::Get().GetNumRemainingMeshes();

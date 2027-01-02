@@ -43,6 +43,7 @@ FTideBoard::FTideBoard()
 			int32 Wave = 0;
 			if (Data->TryGetNumberField(ScoreKey(I,D,TEXT("wave")),Wave)) Farthest[I][D] = FMath::Max(Wave,0);
 		}
+	for (int I = 0; I < Tide::Maps; ++I) if (int32 Had = 0; Data->TryGetNumberField(ScoreKey(I,0,TEXT("endless")),Had)) HighScore[I] = FMath::Max(Had,0);
 	for (int I = 0; I < Tide::Maps; ++I) { double Won = 0; if (Data->TryGetNumberField(ScoreKey(I,0,TEXT("medals")),Won)) Medals[I] = uint32(FMath::Max(Won,0.)); }
 	for (int I = 0; I < Tide::Maps; ++I) { double Did = 0; if (Data->TryGetNumberField(ScoreKey(I,0,TEXT("jobs")),Did)) JobsDone[I] = uint32(FMath::Clamp(Did,0.,double((1 << Tide::JobsEach)-1))); }
 	if (double Had = 0; Data->TryGetNumberField(TEXT("Shop"),Had)) Shop = (unsigned long long)(FMath::Max(Had,0.)) & Tide::Everything;
@@ -88,7 +89,9 @@ void FTideBoard::Save()
 		return;
 	}
 	const int Stars = StarsNow();
-	if (Best[Island][Level] >= Stars && Farthest[Island][Level] >= Game.Wave && bSaved) return;
+	bNewScore = Game.Score() > HighScore[Island];
+	HighScore[Island] = FMath::Max(HighScore[Island],Game.Score());
+	if (!bNewScore && Best[Island][Level] >= Stars && Farthest[Island][Level] >= Game.Wave && bSaved) return;
 	const int Before = Wins();
 	const unsigned Had = Tide::Earned(AllStars());
 	Best[Island][Level] = FMath::Max(Best[Island][Level],Stars);
@@ -116,6 +119,7 @@ void FTideBoard::Write()
 	Data->SetBoolField(TEXT("Drove"),bDrove);
 	if (bGnorman) Data->SetBoolField(TEXT("Gnorman"),true);
 	if (DaysWon) { Data->SetNumberField(TEXT("DayLast"),LastDay); Data->SetNumberField(TEXT("DayRow"),Streak); Data->SetNumberField(TEXT("DayLongest"),Longest); Data->SetNumberField(TEXT("DayWins"),DaysWon); }
+	for (int I = 0; I < Tide::Maps; ++I) if (HighScore[I]) Data->SetNumberField(ScoreKey(I,0,TEXT("endless")),double(HighScore[I]));
 	for (int I = 0; I < Tide::Maps; ++I) if (Medals[I]) Data->SetNumberField(ScoreKey(I,0,TEXT("medals")),double(Medals[I]));
 	for (int I = 0; I < Tide::Maps; ++I)
 		for (int D = 0; D < Tide::Levels; ++D)
@@ -165,6 +169,7 @@ void FTideBoard::KeepMore()
 	if (bPlayful) Also(TEXT("free"),TEXT("1"));
 	if (Game.Helped || Game.Bags) Also(TEXT("bag"),FString::Printf(TEXT("%d,%d"),Game.Helped,Game.Bags));
 	if (Game.Odd.Angle > 0 || Game.Odd.Owes > 0 || Game.Odd.Tidy || Game.Odd.Broken) Also(TEXT("odd"),FString::Printf(TEXT("%.4f,%.4f,%u,%d"),Game.Odd.Angle,Game.Odd.Owes,Game.Odd.Tidy,Game.Odd.Broken));
+	KeepCurses();
 }
 
 void FTideBoard::ResumeMore()
@@ -178,6 +183,7 @@ void FTideBoard::ResumeMore()
 	Also(TEXT("odd")).ParseIntoArray(Turn,TEXT(","));
 	if (Turn.Num() == 4) { Game.Odd.Tidy = unsigned(FCString::Atoi(*Turn[2])) & 255u; Game.Odd.Broken = FMath::Clamp(FCString::Atoi(*Turn[3]),0,8); Game.Odd.Angle = FMath::Clamp(FCString::Atof(*Turn[0]),0.f,7.f); Game.Odd.Owes = FMath::Clamp(FCString::Atof(*Turn[1]),0.f,14.f); }
 	Game.Odd.bTrust = false;
+	ResumeCurses();
 }
 
 void FTideBoard::Forget()
@@ -370,7 +376,7 @@ bool FTideBoard::Unlocked(int Which) const { return bAll || Wins() >= Tide::Isla
 
 void FTideBoard::GoOn(SMenuScreens& M)
 {
-	Game.Endless = true; Game.State = Tide::Phase::Ready;
+	Game.GoOn();
 	Delay = 2.8f; M.Sound(TEXT("ui_click"),3);
 	Tell(TEXT("Now it never ends"));
 }
@@ -542,7 +548,7 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	else if (Was == Tide::Phase::Running && Game.State == Tide::Phase::Ready)
 	{
 		Delay = 2.8f;
-		Tell(FString::Printf(TEXT("Wave %d clear!    +%d XP"),Game.Wave,Game.Saved) + Split());
+		Tell(Game.Saved < 0 ? FString::Printf(TEXT("Wave %d clear!    The rent took %d XP"),Game.Wave,-Game.Saved) : FString::Printf(TEXT("Wave %d clear!    +%d XP"),Game.Wave,Game.Saved) + Split());
 		Play(M,TEXT("wave_clear"),1,.7f*FTideSound::Alerts);
 		Tally = 4; Meet();
 		Keep();
