@@ -40,6 +40,7 @@ int TapeTide(const std::string& Repo, const std::string& Out, const std::vector<
 int TestModes(const std::string& Repo, const std::string& Maps, const std::string& Only);
 int TestTripMore(const std::string& Repo, const std::string& Only);
 int TestTripFuzz(const std::string& Repo, const std::vector<std::string>& Args);
+int TestTripFuzzExtras(const std::string& Repo, const std::vector<std::string>& Args);
 int TestTripSound(const std::string& Repo);
 int TapeTrip(const std::string& Repo, const std::string& Out, const std::vector<std::string>& More); int TapeArms(const std::string& Repo, const std::string& Out, const std::vector<std::string>& More);
 int TestLand(const std::string& Repo, int Seeds, double Seconds);
@@ -192,6 +193,7 @@ int main(int N, char** A)
 	if (N >= 4 && std::string(A[1]) == "modes") return TestModes(A[2], A[3], N > 4 ? A[4] : "");
 	if (N >= 3 && std::string(A[1]) == "tripmore") return TestTripMore(A[2], N > 3 ? A[3] : "");
 	if (N >= 3 && std::string(A[1]) == "tripfuzz") return TestTripFuzz(A[2], std::vector<std::string>(A + 3, A + N));
+	if (N >= 3 && std::string(A[1]) == "tripfuzzextras") return TestTripFuzzExtras(A[2], std::vector<std::string>(A + 3, A + N));
 	if (N == 3 && std::string(A[1]) == "tripsound") return TestTripSound(A[2]);
 	if (N >= 4 && std::string(A[1]) == "triptape") return TapeTrip(A[2], A[3], std::vector<std::string>(A + 4, A + N));
 	if (N >= 4 && std::string(A[1]) == "armtape") return TapeArms(A[2], A[3], std::vector<std::string>(A + 4, A + N));
