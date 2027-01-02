@@ -18,18 +18,25 @@
 #include "RHIStats.h"
 #include "SpeedCount.h"
 #include "SpeedSwitches.h"
+#include "TripTest.h"
+#include "UObject/UObjectGlobals.h"
 #include "UObject/UObjectIterator.h"
 
 namespace PaceTestLocal
 {
-	struct FPicture { float Wall = 0, Game = 0, Render = 0, Rhi = 0, Draws = 0, Triangles = 0, Sent = 0, Rebuilt = 0, Loads = 0, Parts[FFrameCost::Num] = {}; };
+	struct FPicture { float Wall = 0, Game = 0, Render = 0, Rhi = 0, Draws = 0, Triangles = 0, Sent = 0, Rebuilt = 0, Loads = 0, Clean = 0, Stage[5] = {}, Trip[FTripTest::Count] = {}, Parts[FFrameCost::Num] = {}; };
 	static TWeakObjectPtr<UWorld> World;
 	static FString Name;
 	static TArray<FPicture> Seen;
 	static FSpeedCount::FRow Counts;
 	static TMap<FName, FSpeedCount::FRow> Owners;
 	static int32 Want = 0, Skip = 0, Looks = 0, Loads = 0;
-	static double Last = 0;
+	static double Last = 0, CleanFrom = 0, Clean = 0, TripWas[FTripTest::Count] = {};
+	static FDelegateHandle Cleans, Cleaned;
+	/** What the engine was at, from the start of one picture to the next: before the world, until its actors, the actors, the end of the world and the screens with the handover to the drawing. */
+	static const TCHAR* const Stages[] = { TEXT("before_world_ms"), TEXT("until_actors_ms"), TEXT("actors_ms"), TEXT("end_of_world_ms"), TEXT("screens_and_handover_ms") };
+	static double StageMs[5] = {}, StageFrom = 0;
+	static void Stamp(int32 Done) { const double T = FPlatformTime::Seconds(); StageMs[Done] += (T - StageFrom) * 1000.; StageFrom = T; }
 	static FDelegateHandle Each;
 	constexpr int32 Rest = 4;
 
@@ -56,6 +63,11 @@ namespace PaceTestLocal
 		Line(TEXT("instances_sent"), [](const FPicture& P) { return P.Sent; });
 		Line(TEXT("groups_rebuilt"), [](const FPicture& P) { return P.Rebuilt; });
 		Line(TEXT("loads"), [](const FPicture& P) { return P.Loads; });
+		Line(TEXT("clean_up_ms"), [](const FPicture& P) { return P.Clean; });
+		for (int32 i = 0; i < 5; ++i) Line(Stages[i], [i](const FPicture& P) { return P.Stage[i]; });
+		static const TCHAR* const TripParts[] = { TEXT("trip_people"), TEXT("trip_weapons"), TEXT("trip_ground"), TEXT("trip_shows"), TEXT("trip_rest"), TEXT("trip_all") };
+		static_assert(UE_ARRAY_COUNT(TripParts) == FTripTest::Count);
+		for (int32 i = 0; i < FTripTest::Count; ++i) Line(TripParts[i], [i](const FPicture& P) { return P.Trip[i]; });
 		for (int32 i = 0; i < FFrameCost::Num; ++i) Line(*FString::Printf(TEXT("part_%s"), FFrameCost::Name(i)), [i](const FPicture& P) { return P.Parts[i]; });
 		const auto Row = [](const FSpeedCount::FRow& R, double Share) { FString T; for (int32 i = 0; i < FSpeedCount::Num; ++i) T += FString::Printf(TEXT("%s\"%s\":%.1f"), i ? TEXT(",") : TEXT(""), FSpeedCount::Name(i), R.N[i] * Share); return T; };
 		// The slowest pictures one by one, because an average hides them.
@@ -67,7 +79,9 @@ namespace PaceTestLocal
 		for (const int32 At : Slow)
 		{
 			const FPicture& P = Seen[At];
-			Out += FString::Printf(TEXT("%s\n{\"at\":%d,\"game_ms\":%.1f,\"loads\":%.0f"), At == Slow[0] ? TEXT("") : TEXT(","), At, P.Game, P.Loads);
+			Out += FString::Printf(TEXT("%s\n{\"at\":%d,\"game_ms\":%.1f,\"wall_ms\":%.1f,\"loads\":%.0f,\"clean_up_ms\":%.1f"), At == Slow[0] ? TEXT("") : TEXT(","), At, P.Game, P.Wall, P.Loads, P.Clean);
+			for (int32 i = 0; i < 5; ++i) if (P.Stage[i] > 1) Out += FString::Printf(TEXT(",\"%s\":%.1f"), Stages[i], P.Stage[i]);
+			for (int32 i = 0; i < FTripTest::Count; ++i) if (P.Trip[i] > 1) Out += FString::Printf(TEXT(",\"%s\":%.1f"), TripParts[i], P.Trip[i]);
 			for (int32 i = 0; i < FFrameCost::Num; ++i) if (P.Parts[i] > 1) Out += FString::Printf(TEXT(",\"%s\":%.1f"), FFrameCost::Name(i), P.Parts[i]);
 			Out += TEXT("}");
 		}
@@ -117,6 +131,10 @@ namespace PaceTestLocal
 		P.Draws = GNumDrawCallsRHI[0]; P.Triangles = GNumPrimitivesDrawnRHI[0] * .001f;
 		P.Sent = FSpeedLab::LastInstancesUploaded; P.Rebuilt = FSpeedLab::LastProxiesRebuilt; P.Loads = Waits;
 		for (int32 i = 0; i < FFrameCost::Num; ++i) P.Parts[i] = float(FFrameCost::Last[i]);
+		P.Clean = float(Clean); Clean = 0;
+		Stamp(4);
+		for (int32 i = 0; i < 5; ++i) { P.Stage[i] = float(StageMs[i]); StageMs[i] = 0; }
+		for (int32 i = 0; i < FTripTest::Count; ++i) { P.Trip[i] = float(FTripTest::Took[i] - TripWas[i]); TripWas[i] = FTripTest::Took[i]; }
 		const bool bDone = Seen.Num() >= Want;
 		// Looking through the world takes long, so the pictures around it don't count.
 		if (Seen.Num() % FMath::Max(Want / 5, 1) == 0) { ++Looks; Counts.Add(FSpeedCount::Now(World.Get(), &Owners)); Skip = Rest; }
@@ -147,6 +165,15 @@ void FPaceTest::Start(UWorld* InWorld, const FString& InName, int32 Pictures)
 	Seen.Reset(Want); Counts = {}; Owners.Reset();
 	bBlind = FParse::Param(FCommandLine::Get(), TEXT("PaceBlind")) && World->GetGameViewport();
 	Hide(World.Get(), bBlind);
+	if (!Cleans.IsValid())
+	{
+		Cleans = FCoreUObjectDelegates::GetPreGarbageCollectDelegate().AddLambda([] { CleanFrom = FPlatformTime::Seconds(); });
+		FWorldDelegates::OnWorldTickStart.AddLambda([](UWorld* W, ELevelTick, float) { if (W == World.Get()) Stamp(0); });
+		FWorldDelegates::OnWorldPreActorTick.AddLambda([](UWorld* W, ELevelTick, float) { if (W == World.Get()) Stamp(1); });
+		FWorldDelegates::OnWorldPostActorTick.AddLambda([](UWorld* W, ELevelTick, float) { if (W == World.Get()) Stamp(2); });
+		FWorldDelegates::OnWorldTickEnd.AddLambda([](UWorld* W, ELevelTick, float) { if (W == World.Get()) Stamp(3); });
+		Cleaned = FCoreUObjectDelegates::GetPostGarbageCollect().AddLambda([] { Clean += (FPlatformTime::Seconds() - CleanFrom) * 1000.; });
+	}
 	Last = FPlatformTime::Seconds();
 	Each = FCoreDelegates::OnBeginFrame.AddStatic(&Picture);
 	UE_LOG(LogTemp, Display, TEXT("PACE: begin %s"), *Name);
