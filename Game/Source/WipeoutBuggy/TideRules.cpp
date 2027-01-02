@@ -64,7 +64,7 @@ namespace Tide
 		{ "Pit crew", "repair", "Towers near your car work 30% faster." },
 		{ "Applause", "loud-speakers", "Every ability makes all towers twice as fast for 7 seconds." },
 		{ "Second helping", "personal-wave", "The Backwash comes back a second time." },
-		{ "Wanted poster", "cowboy-hat", "Every boss pays 120 XP more." }
+		{ "Wanted poster", "cowboy-hat", "Every boss pays 300 XP more." }
 	};
 	bool Match::Deal(bool bGift)
 	{
