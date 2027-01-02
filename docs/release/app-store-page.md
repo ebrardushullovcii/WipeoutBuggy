@@ -39,7 +39,86 @@ Answer for the whole game: cartoon or fantasy violence is frequent and mild. Eve
 
 **Data Not Collected**, as long as the app sends nothing to us or to others. That stays true with saves in the player's own iCloud and with Game Center, which Apple runs. It stops being true with crash reports that go to us, statistics or online play.
 
-Apple also wants a privacy manifest (`PrivacyInfo.xcprivacy`) in the app, naming why it uses things like file times, free disk space and saved settings. None was found in the iPhone branch on 2 January. Unreal can add one while packaging, so look inside the finished app.
+**Advertising ID: no, and nothing asks for tracking.** Checked on 2 January 2027 in the source of Unreal 5.9 and the settings of the iPhone version:
+
+- Apple's AdSupport is in the app because Unreal's `Core` always links it (`Core.Build.cs`). Our own code doesn't touch it.
+- One function in Unreal could read the ID, `GetUniqueAdvertisingId`, and nothing in the engine or the game calls it. The plug-ins for Facebook, TapJoy and Adjust, which also use AdSupport, are not in the game.
+- `bEnableAdvertisingIdentifier=False` in `IOSEngine.ini` is right, but it may do less than it says: Epic delivers `Core` ready-made, and Epic's own default is True. Even then the ID would be [all zeros](https://developer.apple.com/documentation/adsupport/asidentifiermanager/advertisingidentifier), because the game never asks for permission to track.
+- Once per finished app, on the Mac: `strings -a <app>/WipeoutBuggy | grep -i advertisingIdentifier`. No line means that not even the unused function is left. A line changes no answer, but explains a question from Apple.
+
+Apple also wants a privacy manifest (`PrivacyInfo.xcprivacy`) in the app, naming why it uses things like file times, free disk space and saved settings. None was found in the iPhone branch on 2 January. Unreal packs `Game/Build/IOS/Resources/PrivacyInfo.xcprivacy` by itself as soon as that file exists. Look inside the finished app.
+
+## License agreement
+
+It has to go in as a custom one: App Information → License Agreement → Edit, for all countries, as plain text. Paste [our agreement](<../../Game/Store/License agreement.txt>) and then the part below, which only belongs in the App Store. Apple's [minimum terms](https://www.apple.com/legal/internet-services/itunes/appstore/dev/minterms/), compared on 2 January 2027:
+
+| Apple wants | In our agreement | In the part below |
+|---|---|---|
+| 1. It's between us and the player, not with Apple, and we answer for the game | Half: Apple isn't named | Yes |
+| 2. Not transferable, on Apple devices the player owns or controls, and Family Sharing works | Half: "on as many devices as the store allows" | Yes |
+| 3. Support is our job, not Apple's | No | Yes |
+| 4. Apple refunds the price if a warranty isn't met, and owes nothing else | No | Yes |
+| 5. Claims about the game go to us. Our liability isn't limited further than the law allows | Only the second half | Yes |
+| 6. We answer if somebody says the game breaks their rights | No | Yes |
+| 7. The player isn't in a country under a US embargo or on a US list | No | Yes |
+| 8. Our name, address, phone number and email | No | Filled in **only in App Store Connect, never here** |
+| 9. The player keeps to other contracts that apply | Half: only the store's terms | Yes |
+| 10. Apple may enforce the agreement | No | Yes |
+
+**Number 8 makes them public in every country,** because the agreement is linked on the store page. A lawyer should read the whole text before it goes in.
+
+```
+10. ONLY FOR THE GAME FROM THE APP STORE
+
+Apple. This agreement is between you and us only, not with Apple. We, not
+Apple, are responsible for the game and what is in it. Where this agreement
+and the Apple Media Services Terms and Conditions disagree about how you may
+use the game, Apple's terms count.
+
+Your license. You can't transfer it to anybody else. You may use the game on
+any Apple-branded products that you own or control, as the Usage Rules in the
+Apple Media Services Terms and Conditions allow. Other accounts connected with
+yours through Family Sharing or volume purchasing may use it too.
+
+Support. We alone are responsible for maintenance and support. Apple has no
+obligation whatsoever to provide any.
+
+Warranty. We alone are responsible for any warranty, whether we gave it or the
+law implies it, as far as it isn't effectively excluded. If the game doesn't
+meet a warranty that applies, you may tell Apple, and Apple will refund the
+price you paid for it. To the maximum extent permitted by law, Apple has no
+other warranty obligation whatsoever for the game. Any other claims, losses,
+liabilities, damages, costs or expenses because it doesn't meet a warranty are
+our responsibility alone.
+
+Claims. We, not Apple, are responsible for claims by you or others about the
+game or about having or using it. That includes product liability, claims that
+the game doesn't meet a legal or regulatory requirement, and claims under
+consumer protection, privacy or similar laws.
+
+Rights of others. If somebody claims that the game, or your having and using
+it, infringes their intellectual property rights, we, not Apple, are solely
+responsible for the investigation, defense, settlement and discharge of that
+claim.
+
+Where you are. You confirm that you are not in a country that is subject to a
+U.S. Government embargo or that the U.S. Government has designated as a
+"terrorist supporting" country, and that you are not on any U.S. Government
+list of prohibited or restricted parties.
+
+Other contracts. When you use the game you must keep to the terms of others
+that apply to you, such as your contract for mobile data.
+
+Apple's rights. Apple and its subsidiaries are third party beneficiaries of
+this agreement. Once you accept it, Apple has the right, and is deemed to have
+accepted the right, to enforce it against you.
+
+Questions, complaints and claims go to:
+{name}
+{address}
+{phone number}
+{email address}
+```
 
 ## Notes for Apple's review
 
