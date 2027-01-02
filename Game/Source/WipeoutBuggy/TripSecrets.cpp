@@ -265,7 +265,7 @@ struct FTripSecrets : FTripExtra
 	{
 		Zone = NAME_None; ZoneIdx = INDEX_NONE; Active = nullptr;
 		Anchor = FVector::ZeroVector; Points.Reset(); AnchorYaw = 0.f;
-		StepIdx = 0; Meter = 0.f; Timer = 0.f; LastAngle = 0.f;
+		StepIdx = 0; ToysWere = 0; Meter = 0.f; Timer = 0.f; LastAngle = 0.f;
 		WarnWait = 0.f; RingWait = 0.f; bHasAngle = false; bSolvedHere = false;
 	}
 
@@ -281,6 +281,7 @@ struct FTripSecrets : FTripExtra
 	{
 		ResetActive();
 		SeenThisTrip.Reset();
+		LookWait = 0.f; BellWait = 0.f; bWasBoosting = false;
 	}
 
 	static FVector SnapPoint(const ARoadTrip& Trip, const FVector2D& XY)
