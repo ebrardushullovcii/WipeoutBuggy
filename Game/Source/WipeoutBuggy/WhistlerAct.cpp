@@ -251,30 +251,35 @@ public:
 
 	void DrawCrew(FPropArt& Art)
 	{
-		const FName Usual = A >= 3 ? FName("GuardMuscle") : A >= 2 ? FName("GuardCap") : FName("Guard");
+		static const FName N_GuardMuscle("GuardMuscle"), N_GuardCap("GuardCap"), N_Guard("Guard");
+		static const FName N_GrabCarrier("Grab_Carrier"), N_CarryRunCarrier("CarryRun_Carrier"), N_TossCarrier("Toss_Carrier");
+		static const FName N_Stand("Stand"), N_Arrive("Arrive"), N_Run("Run"), N_Block("Block"), N_Cheer("Cheer"), N_Flex("Flex");
+		static const FName N_ScoopUp("ScoopUp"), N_Grab("Grab"), N_ArmfulRun("ArmfulRun"), N_CarryRun("CarryRun"), N_ArmfulToss("ArmfulToss"), N_Toss("Toss");
+		const FName Usual = A >= 3 ? N_GuardMuscle : A >= 2 ? N_GuardCap : N_Guard;
+		bLifts = Art.Has(Usual, N_GrabCarrier) && Art.Has(Usual, N_CarryRunCarrier) && Art.Has(Usual, N_TossCarrier);
+		if (Crew.IsEmpty()) return;
 		const auto Put = [&](FName Piece, const FTransform& At, FName Clip, float Time, bool bLoop, FPropMemo& Memo, float Fade = 1.f)
 		{
 			if (!Art.Has(Piece)) return;
 			const float Long = Art.Seconds(Piece, Clip);
 			Art.Put(Piece, At, Clip, bLoop && Long > 0.f ? FMath::Fmod(FMath::Max(Time, 0.f), Long) : FMath::Clamp(Time, 0.f, Long), &Memo, Fade);
 		};
-		bLifts = Art.Has(Usual, "Grab_Carrier") && Art.Has(Usual, "CarryRun_Carrier") && Art.Has(Usual, "Toss_Carrier");
 		for (FGuard& G : Crew)
 		{
 			if (G.Duty == EDuty::Leap && G.T < 0.f) continue;
-			FName Clip = "Stand"; float Time = G.T * G.Speed; bool bLoop = true; float Fade = 1.f, Size = 1.f;
+			FName Clip = N_Stand; float Time = G.T * G.Speed; bool bLoop = true; float Fade = 1.f, Size = 1.f;
 			switch (G.Duty)
 			{
-			case EDuty::Leap: Clip = "Arrive"; Time = 0.f; bLoop = false; break;
-			case EDuty::Flop: Clip = "Arrive"; Time = G.T; bLoop = false; break;
+			case EDuty::Leap: Clip = N_Arrive; Time = 0.f; bLoop = false; break;
+			case EDuty::Flop: Clip = N_Arrive; Time = G.T; bLoop = false; break;
 			case EDuty::Stand:
-				Clip = G.bRuns ? FName("Run") : G.Has.Num() || G.bWaits ? FName("Block") : R.GetPhase() == ERoundPhase::Won ? FName("Cheer") : FMath::Fmod(Clock + G.Look, 12.f) < 6.4f ? FName("Flex") : FName("Stand");
+				Clip = G.bRuns ? N_Run : G.Has.Num() || G.bWaits ? N_Block : R.GetPhase() == ERoundPhase::Won ? N_Cheer : FMath::Fmod(Clock + G.Look, 12.f) < 6.4f ? N_Flex : N_Stand;
 				Time = G.bRuns ? G.Steps : Clock + G.Look;
 				break;
-			case EDuty::Fetch: Clip = "Run"; Time = G.Steps; break;
-			case EDuty::Grab: Clip = G.bHunk ? FName("ScoopUp") : G.bBig ? FName("Grab_Carrier") : FName("Grab"); bLoop = false; break;
-			case EDuty::Carry: Clip = G.bHunk ? FName("ArmfulRun") : G.bBig ? FName("CarryRun_Carrier") : FName("CarryRun"); break;
-			case EDuty::Toss: Clip = G.bHunk ? FName("ArmfulToss") : G.bBig ? FName("Toss_Carrier") : FName("Toss"); bLoop = false; break;
+			case EDuty::Fetch: Clip = N_Run; Time = G.Steps; break;
+			case EDuty::Grab: Clip = G.bHunk ? N_ScoopUp : G.bBig ? N_GrabCarrier : N_Grab; bLoop = false; break;
+			case EDuty::Carry: Clip = G.bHunk ? N_ArmfulRun : G.bBig ? N_CarryRunCarrier : N_CarryRun; break;
+			case EDuty::Toss: Clip = G.bHunk ? N_ArmfulToss : G.bBig ? N_TossCarrier : N_Toss; bLoop = false; break;
 			// Closes in, holds on as long as it takes, and pushes away.
 			case EDuty::Wrestle:
 				Size = G.Big;

@@ -745,6 +745,7 @@ float ACrowd::Ground(const FVector2f& At, float FromZ)
 		FGroundHeights::FHoles Holes;
 		Holes.From = FromZ;
 		bool bAll = true;
+		bool bAnyHit = false;
 		for (int32 i = 0; i < 3; ++i)
 		{
 			FHitResult Hit;
@@ -754,23 +755,23 @@ float ACrowd::Ground(const FVector2f& At, float FromZ)
 			Found[i] = bHit ? (float)Hit.ImpactPoint.Z : FromZ;
 			Holes.Found[i] = Found[i]; Holes.bHit[i] = bHit;
 			bAll &= bHit;
+			bAnyHit |= bHit;
 		}
 		const float Mid = Middle(Found);
-		// On a repeat hole miss (ocean/void or partial edge with rising FromZ), prove the empty sky ceiling once so higher queries reuse it cleanly.
-		if (bWasHole && !bAll && FromZ < 9700.f)
+		// On a repeat open-sky miss (ocean/void with rising FromZ), prove the entire sky up to 100 m completely empty
+		// before raising Holes.From (a downward ray that hits a high bridge could miss a lower overhang, so only accept 0 hits).
+		if (bWasHole && !bAnyHit && FromZ < 9700.f)
 		{
-			float SafeCeiling = 9700.f;
-			for (int32 i = 0; i < 3; ++i)
+			bool bSkyClear = true;
+			for (int32 i = 0; i < 3 && bSkyClear; ++i)
 			{
 				FHitResult UpHit;
 				FCollisionQueryParams Q(SCENE_QUERY_STAT(CrowdGround), true);
 				const float PX = X * 100.f + Points[i].X, PY = Y * 100.f + Points[i].Y;
 				if (GetWorld()->LineTraceSingleByObjectType(UpHit, FVector(PX, PY, 10000.f), FVector(PX, PY, FromZ + 300.f), FCollisionObjectQueryParams(ECC_WorldStatic), Q))
-				{
-					SafeCeiling = FMath::Min(SafeCeiling, float(UpHit.ImpactPoint.Z) - 301.f);
-				}
+					bSkyClear = false;
 			}
-			Holes.From = FMath::Max(FromZ, SafeCeiling);
+			if (bSkyClear) Holes.From = 9700.f;
 		}
 		// A miss can also mean that somebody looked from too low, so it only counts for others who are no higher.
 		if (bAll) { Heights.Add(X, Y, Mid); Heights.Holes.Remove(Here); } else Heights.Holes.Add(Here, Holes);

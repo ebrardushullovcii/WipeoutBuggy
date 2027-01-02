@@ -198,7 +198,8 @@ namespace
 	{
 		if (!At || bHighPriority || bMusic) return false;
 		static const TSet<FName> CrowdGroups = { "Surfers", "Enemies", "Tower breakers" };
-		if (CrowdGroups.Contains(Group) || Name == "tough_hit") return true;
+		static const FName N_ToughHit("tough_hit");
+		if (CrowdGroups.Contains(Group) || Name == N_ToughHit) return true;
 		if (AwayCm <= 2500.0) return false;
 		static const TSet<FName> TowerGroups = {
 			"Water cannon", "Freezer", "Giant fan", "Lightning tower", "Decoy",
@@ -441,7 +442,8 @@ void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch
 #if defined(WB_HARNESS)
 	if (Requested) Requested(Event);
 #endif
-	if (bOwnEnd && (Event == "Win" || Event == "Lose")) return;
+	static const FName N_Win("Win"), N_Lose("Lose"), N_UpgradeTop("UpgradeTop"), N_CannonFlood("CannonFlood"), N_IceAge("IceAge"), N_LootMerge("LootMerge"), N_WhaleFlop("WhaleFlop"), N_PinballFire("PinballFire");
+	if (bOwnEnd && (Event == N_Win || Event == N_Lose)) return;
 	const TArray<FCue>* List = Cues().Find(Event);
 	if (!List)
 	{
@@ -469,9 +471,9 @@ void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch
 	}
 	else
 		for (const FCue& C : *List) if (C.Chance >= 1.f || FMath::FRand() < C.Chance) Start(C.Sound, At, Volume * C.Volume, C.Pitch * Pitch, C.Delay, C.From);
-	if (Event == "UpgradeTop" || Event == "CannonFlood" || Event == "IceAge") DuckTime = Event == "UpgradeTop" ? 3.5f : 3.f;
-	if (Event == "LootMerge") DuckTime = 4.f; else if (Event == "WhaleFlop") DuckTime = FMath::Max(DuckTime, 0.8f);
-	if (Event == "PinballFire") BumperStep = 0;
+	if (Event == N_UpgradeTop || Event == N_CannonFlood || Event == N_IceAge) DuckTime = Event == N_UpgradeTop ? 3.5f : 3.f;
+	if (Event == N_LootMerge) DuckTime = 4.f; else if (Event == N_WhaleFlop) DuckTime = FMath::Max(DuckTime, 0.8f);
+	if (Event == N_PinballFire) BumperStep = 0;
 	if (AFinds::IsBig(Event)) DuckTime = 3.f;
 	static const TMap<FName, float> Quiet = { { "KickerTen", 3.f }, { "KickerGold", 1.5f }, { "GurgleMaelstrom", 4.f }, { "GurgleRoyal", 3.f }, { "GlareNoon", 4.f }, { "WhistlerHunk", 3.f }, { "MaxKeynote", 6.f }, { "TowersMerge", 3.f }, { "ToppsMatch", 4.f }, { "OuchSchool", 2.5f }, { "SubletHotel", 3.f }, { "NorbertRush", 3.f }, { "NorbertKnot", 2.f }, { "ClamDividend", 2.5f }, { "DecoyPremiere", 5.f }, { "DecoyDeath", 5.f }, { "jackpot", 3.f } }; // the music steps back this long
 	if (const float* For = Quiet.Find(Event)) DuckTime = FMath::Max(DuckTime, *For);
@@ -483,8 +485,10 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 	if (!S || !IsValid(Place) || !GEngine || (!GEngine->UseSound() && !Heard)) return;
 	// Surfers can still be swinging at towers while the score is up. Let the last hit ring out,
 	// but don't call the player back to defend a tower after the round is over.
+	static const FName N_TowerAlarm("tower_alarm"), N_TowerHit("tower_hit"), N_BreakerSmash("breaker_smash"), N_CarrierAttack("carrier_attack");
+	static const FName N_SurferBonk("surfer_bonk"), N_ToughHit("tough_hit"), N_Drivers("Drivers");
 	if (bQuietResults && Round && Round->IsOver() &&
-		(Name == "tower_alarm" || Name == "tower_hit" || Name == "breaker_smash" || Name == "carrier_attack" || Name.ToString().EndsWith(TEXT("_knocked")))) return;
+		(Name == N_TowerAlarm || Name == N_TowerHit || Name == N_BreakerSmash || Name == N_CarrierAttack || Name.ToString().EndsWith(TEXT("_knocked")))) return;
 	if (Delay > 0.f)
 	{
 		// Later, from the beginning. A sound that is stopped to wait is gone for good, because it cleans up after itself.
@@ -499,14 +503,14 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 	}
 	const double Now = FSoundFile::Clock();
 	if (Now - S->Started < S->Gap) return;
-	if (Name == "surfer_bonk" || Name == "tough_hit")
+	if (Name == N_SurferBonk || Name == N_ToughHit)
 	{
 		// In a thick crowd they become one long rattle. A skipped one still counts, or the next would come a moment later instead.
 		HitsNow = HitsNow * FMath::Exp(float(HitAt - Now)) + 1.f; HitAt = Now;
 		if (HitsNow > 5.f && FMath::FRand() < ThinHits) { S->Started = Now; return; }
 	}
 	double* Talked = Groups.Find(S->Group);
-	if (Talked && S->GroupGap > 0.f && Now - *Talked < (S->Group == "Drivers" ? DriverPause : S->GroupGap)) return;
+	if (Talked && S->GroupGap > 0.f && Now - *Talked < (S->Group == N_Drivers ? DriverPause : S->GroupGap)) return;
 	// In the building view the world is quiet.
 	if (At && Round && Round->IsBuilding()) return;
 	FVector Ear = FVector::ZeroVector;
@@ -516,7 +520,7 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 
 	const bool bPhoneAudio = FPhoneUnseen::SoundCull() && !S->bMusic && !Heard;
 	const bool bDroppable = bPhoneAudio && IsDroppablePhoneSound(Name, S->Group, S->bAlways, S->bMusic, At, Away);
-	const float MixGain = S->Group == "Drivers" ? EffectVolume : EffectVolume * FGameSettings::Live.Effects;
+	const float MixGain = S->Group == N_Drivers ? EffectVolume : EffectVolume * FGameSettings::Live.Effects;
 	const float EstGain = Volume * (At ? ApproxAtten(Away) : 1.f) * MixGain;
 	if (bDroppable)
 	{
