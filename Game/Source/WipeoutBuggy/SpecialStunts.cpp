@@ -538,6 +538,13 @@ bool FSpecialEnemies::Saves(FSurfer& S)
 	return true;
 }
 
+float FSpecialEnemies::TwinWakes(const FSurfer& S) const
+{
+	const FJob* J = Find(S);
+	const FJob* O = J ? Jobs.Find(J->Partner) : nullptr;
+	return O && O->bHangs ? FMath::Clamp(float(1. - (Crowd->Clock() - O->Since) / FMath::Max(Num("WakeSeconds"), .1f)), 0.f, 1.f) : -1.f;
+}
+
 void FSpecialEnemies::RunTwins()
 {
 	for (FSurfer& S : Crowd->Surfers)

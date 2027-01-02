@@ -156,6 +156,7 @@ private:
 	friend class FTripTest;
 	friend class FTripWalk;
 	friend struct FTripFoes;
+	friend struct FTripFolk;
 	friend struct FTripMeta;
 	friend struct FTripJourney;
 	friend struct FTripJobs;
