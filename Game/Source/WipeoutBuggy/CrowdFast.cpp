@@ -1002,7 +1002,7 @@ void FCrowdFast::DrawCrowd(ACrowd& Crowd, float Dt, TArray<FDrawPrep>& Scratch)
 		P.Data[7] = 0.f;
 		if (!bNoGear && S.Kind == 0 && FEnemyDress::bGear) Crowd.Newer.Dress.Add(S, P.Lod, P.Tf, P.Was, Nums);
 		if (!bNoGear && P.bSpecialJob) Crowd.Special.Carry(S, P.Lod, P.Tf, P.Was, Nums);
-		if (ACrowd::bShadowStandIns && P.Lod < 3 && K.Shade.Mesh) K.Shade.Add(P.Tf, P.Tf, Nums);
+		if (ACrowd::bShadowStandIns && P.Lod < FSpeedLab::CrowdShadowLod && K.Shade.Mesh) K.Shade.Add(P.Tf, P.Tf, Nums);
 
 		if (!bNoGear && S.Clip == ESurferClip::Stuffed && S.Kind == 0)
 		{

@@ -62,6 +62,8 @@ struct FSpeedLab
 	static inline bool bStandInTowerJoined = false;
 	static inline bool bStandInSimpleWater = false;
 	static inline bool bStandInSimpleBuggyTank = false;
+	/** Surfer LOD cutoff for shadow casting (0=none, 1=12m, 2=30m, 3=60m), bound to wb.CrowdShadowLod. */
+	static inline int32 CrowdShadowLod = 3;
 
 	// ---- Behind camera, far away, hidden, proxy rebuilds
 	static inline bool bCullBehindCam = false;

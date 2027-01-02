@@ -52,6 +52,7 @@
 #include "Problems.h"
 #include "OneGame.h"
 #include "PhoneHeat.h"
+#include "PhonePicture.h"
 #include "Profile.h"
 #include "PuffField.h"
 #include "Problems.h"
@@ -82,6 +83,7 @@
 #include "MaxAct.h"
 #include "NewCars.h"
 #include "PathLines.h"
+#include "TowerShadows.h"
 #include "TowerSquares.h"
 #include "TowerActor.h"
 #include "TowerSale.h"
@@ -6441,8 +6443,8 @@ namespace
 		Expect(LiveSitAfterScare == 0, std::string(Tag) + ": Sitting must have 0 live gulls immediately after Scare");
 		Expect(Birds->Sitting->GetInstanceCount() == SitCapBeforeScare, std::string(Tag) + ": Sitting must not resize immediately when emptied");
 
-		// Keep scaring so none re-land during the 6.0 s quiet window, then verify Sitting hides and shrinks to 0.
-		for (int32 k = 0; k < 12; ++k) { Birds->Scare(FVector::ZeroVector, 1e7f); StepWorld(World, 0.5f); }
+		// Keep scaring every 0.05 s so no gull re-lands mid-window, then verify Sitting hides and shrinks to 0.
+		for (int32 k = 0; k < 120; ++k) { Birds->Scare(FVector::ZeroVector, 1e7f); StepWorld(World, 0.05f); }
 		Expect(!Birds->Sitting->IsVisible(), std::string(Tag) + ": Sitting must hide after idle window");
 		Expect(Birds->Sitting->GetInstanceCount() == 0, std::string(Tag) + ": Sitting must shrink to 0 after 5 quiet seconds");
 
@@ -6454,6 +6456,75 @@ namespace
 
 	static void TestBirdsPcShadowsAndNoParked() { CheckBirdsMode(false); }
 	static void TestBirdsPhoneNoShadowAndNoParked() { CheckBirdsMode(true); }
+
+	static void TestPhoneShadowsSurviveChanges()
+	{
+		const std::string Dir = FreshDir("phone_shadows");
+		FHarnessFiles::Saved = Dir + "/saved/";
+		const FString Switches = FString::Printf(TEXT("-PhoneHeat -RoundTest=idle -Waves=Normal -Difficulty=Medium -Seed=79 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str()));
+		UWorld* World = FStage::Open(Switches, 79);
+		Expect(World != nullptr && FPhoneHeat::On(), "phone_shadows: expected -PhoneHeat active");
+		FPhoneHeat::ApplyShadowDefaultsOnce();
+		Expect(FTowerShadows::Version == 3, "phone_shadows: TowerShadowVersion must default to 3 on phones");
+		Expect(ACrowd::bShadowStandIns, "phone_shadows: ShadowStandIns must default to true on phones");
+
+		// Simulate cycling quality presets and shadow steps (Cool/Balanced/Best + pic_shadows 0/1/2).
+		for (const FPhoneHeat::EWant Want : { FPhoneHeat::EWant::Cool, FPhoneHeat::EWant::Balanced, FPhoneHeat::EWant::Best })
+		{
+			FPhoneHeat::Choose(Want, true);
+			Expect(FTowerShadows::Version == 3, "phone_shadows: TowerShadowVersion must survive preset change");
+			Expect(ACrowd::bShadowStandIns, "phone_shadows: ShadowStandIns must survive preset change");
+		}
+		for (int32 S = 0; S < 3; ++S)
+		{
+			FPhonePicture::Set("pic_shadows", S);
+			Expect(FTowerShadows::Version == 3, "phone_shadows: TowerShadowVersion must survive pic_shadows change");
+			Expect(ACrowd::bShadowStandIns, "phone_shadows: ShadowStandIns must survive pic_shadows change");
+		}
+
+		// When warm/near shadows set CrowdShadowLod=2, a hidden LOD2 stand-in (K.Shade) must keep CastShadow=true,
+		// while a non-stand-in LOD2 crowd mesh drops CastShadow at CrowdShadowLod=2, and CrowdShadowLod=0 turns K.Shade off.
+		AActor* Host = World->SpawnActor<AActor>();
+		UStaticMesh* Lod2 = NewObject<UStaticMesh>(Host, FName("/Game/Art/Crowd/Surfer_2"));
+		UInstancedStaticMeshComponent* Shade = NewObject<UInstancedStaticMeshComponent>(Host);
+		Shade->SetStaticMesh(Lod2);
+		Shade->SetHiddenInGame(true);
+		Shade->SetCastHiddenShadow(true);
+		Shade->SetCastShadow(true);
+		Shade->RegisterComponent();
+
+		UInstancedStaticMeshComponent* VisibleLod2 = NewObject<UInstancedStaticMeshComponent>(Host);
+		VisibleLod2->SetStaticMesh(Lod2);
+		VisibleLod2->SetHiddenInGame(false);
+		VisibleLod2->SetCastHiddenShadow(false);
+		VisibleLod2->SetCastShadow(true);
+		VisibleLod2->RegisterComponent();
+
+		FSpeedLab::CrowdShadowLod = 2;
+		FSpeedSwitches::Tick(World, 1.0f);
+		Expect(Shade->CastShadow != 0, "phone_shadows: hidden K.Shade stand-in must keep CastShadow when CrowdShadowLod=2");
+		Expect(VisibleLod2->CastShadow == 0, "phone_shadows: visible LOD2 crowd mesh must drop CastShadow when CrowdShadowLod=2");
+		FSpeedLab::CrowdShadowLod = 0;
+		FSpeedSwitches::Tick(World, 1.0f);
+		Expect(Shade->CastShadow == 0, "phone_shadows: K.Shade stand-in must drop CastShadow when CrowdShadowLod=0");
+		FSpeedLab::CrowdShadowLod = 3;
+		FSpeedSwitches::Tick(World, 1.0f);
+		Expect(Shade->CastShadow != 0, "phone_shadows: K.Shade stand-in must restore CastShadow when CrowdShadowLod=3");
+
+		// Map reload must keep both phone shadow optimizations enabled.
+		UWorld* World2 = FStage::Open(Switches, 80);
+		Expect(World2 != nullptr, "phone_shadows: second map open failed");
+		Expect(FTowerShadows::Version == 3, "phone_shadows: TowerShadowVersion must survive map change");
+		Expect(ACrowd::bShadowStandIns, "phone_shadows: ShadowStandIns must survive map change");
+
+		// Verify sea_phone.hlsl uses FloorMap depth and never reads SceneDepth / SceneColor.
+		std::string PhoneSeaHlsl;
+		Expect(FHarnessFiles::Read(FHarnessFiles::Project + "Tools/shaders/sea_phone.hlsl", PhoneSeaHlsl), "phone_shadows: missing sea_phone.hlsl");
+		Expect(PhoneSeaHlsl.find("Sea.Floor(") != std::string::npos, "phone_shadows: sea_phone.hlsl must sample FloorMap");
+		Expect(PhoneSeaHlsl.find("SceneZ") == std::string::npos, "phone_shadows: sea_phone.hlsl must not reference SceneZ");
+		Expect(PhoneSeaHlsl.find("SceneDepth") == std::string::npos, "phone_shadows: sea_phone.hlsl must not reference SceneDepth");
+		Expect(PhoneSeaHlsl.find("SceneColor") == std::string::npos, "phone_shadows: sea_phone.hlsl must not reference SceneColor");
+	}
 
 	static void TestBirdsFastTurnAndLateDraws()
 	{
@@ -6787,6 +6858,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "birds_pc_shadows_and_no_parked", TestBirdsPcShadowsAndNoParked },
 		{ "birds_phone_no_shadow_and_no_parked", TestBirdsPhoneNoShadowAndNoParked },
 		{ "birds_fast_turn_and_late_draws", TestBirdsFastTurnAndLateDraws },
+		{ "phone_shadows_survive_changes", TestPhoneShadowsSurviveChanges },
 		{ "empty_pools_and_corn_start_hidden", TestEmptyPoolsAndCornStartHidden },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.

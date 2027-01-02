@@ -135,9 +135,8 @@ namespace SpeedParts
 	static bool bCeilingShadowOff = false;
 	static TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>> UnregEmptyComps;
 	/** Surfers cast shadows up to this LOD (0 = never, 1 = LOD0 <=12m, 2 = <=30m, 3 = all). Driven by scalability or F1. */
-	static int32 CrowdShadowLod = 3;
 	static int32 CrowdShadowLodSeen = 3;
-	static FAutoConsoleVariableRef CVarCrowdShadowLod(TEXT("wb.CrowdShadowLod"), CrowdShadowLod, TEXT("Surfer LOD cutoff for shadow casting (0=none, 1=12m, 2=30m, 3=60m)."), ECVF_Scalability);
+	static FAutoConsoleVariableRef CVarCrowdShadowLod(TEXT("wb.CrowdShadowLod"), FSpeedLab::CrowdShadowLod, TEXT("Surfer LOD cutoff for shadow casting (0=none, 1=12m, 2=30m, 3=60m)."), ECVF_Scalability);
 	static FAutoConsoleVariableRef CVarCrowdLodScale(TEXT("wb.CrowdLodScale"), FSpeedSwitches::CrowdNear, TEXT("Surfer LOD distance scale."), ECVF_Scalability);
 	static FAutoConsoleVariableRef CVarMergedLodScale(TEXT("wb.MergedLodScale"), FSpeedSwitches::MergedNear, TEXT("Merged tower LOD distance scale."), ECVF_Scalability);
 	static bool bTowerShadowsOff = false;
@@ -417,11 +416,14 @@ namespace SpeedParts
 			const int32 Grp = ClassifyComponent(*Comp, MeshPath, MeshName);
 
 			bool bWantShadowOff = false;
-			if (Grp == VG_Crowd && CrowdShadowLod < 3)
+			if (Grp == VG_Crowd && FSpeedLab::CrowdShadowLod < 3)
 			{
 				const int32 PathLen = MeshPath.Len();
-				if (CrowdShadowLod == 0) bWantShadowOff = true;
-				else if (PathLen > 2 && MeshPath[PathLen - 2] == TEXT('_') && (MeshPath[PathLen - 1] - TEXT('0')) >= CrowdShadowLod) bWantShadowOff = true;
+				if (FSpeedLab::CrowdShadowLod == 0) bWantShadowOff = true;
+				// K.Shade is the hidden shadow stand-in (LOD2 mesh) casting for LOD < CrowdShadowLod; keep it casting whenever CrowdShadowLod > 0.
+				else if (!(ACrowd::bShadowStandIns && Comp->bHiddenInGame && Comp->bCastHiddenShadow)
+					&& PathLen > 2 && MeshPath[PathLen - 2] == TEXT('_') && (MeshPath[PathLen - 1] - TEXT('0')) >= FSpeedLab::CrowdShadowLod)
+					bWantShadowOff = true;
 			}
 			else if ((Grp == VG_Towers || Grp == VG_MergedTowers) && bTowerShadowsOff) bWantShadowOff = true;
 
@@ -1391,7 +1393,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 	AddOff("TowersGone", TEXT("Towers"), TEXT("Towers: meshes hidden"), [](bool bOff) { bGone[VG_Towers] = bOff; bGone[VG_MergedTowers] = bOff; bDirtyScan = true; });
 	AddVar("SkinNear", TEXT("Towers"), TEXT("One-mesh towers get lighter nearer"), TEXT("wb.TowerSkinLodScale"), { { TEXT("At 70% of the way"), 0.7f }, { TEXT("At half the way"), 0.5f }, { TEXT("At a third"), 0.33f } });
 	AddVar("SkinLast", TEXT("Towers"), TEXT("One-mesh towers: lightest version"), TEXT("wb.TowerSkinLast"), { { TEXT("Without the one from 200 m on"), 3.f }, { TEXT("Only the two finest"), 1.f }, { TEXT("Always the finest"), 0.f } });
-	AddVar("TowerShadowVersion", TEXT("Towers"), TEXT("One-mesh towers: shadow of a lighter version"), TEXT("wb.TowerShadowVersion"), { { TEXT("At least the second"), 1.f }, { TEXT("At least the third"), 2.f }, { TEXT("At least the fourth"), 3.f } });
+	AddVar("TowerShadowVersion", TEXT("Towers"), TEXT("One-mesh towers: shadow of a lighter version"), TEXT("wb.TowerShadowVersion"), { { TEXT("At least the second"), 1.f }, { TEXT("At least the third"), 2.f }, { TEXT("At least the fourth"), 3.f }, { TEXT("Always their own"), 0.f } });
 	AddOwn("TowerFarShadows", TEXT("Towers"), TEXT("One-mesh towers: shadows far away"),
 		{ { TEXT("Follow every move"), float(FTowerSkin::Never) }, { TEXT("Stand still from 65 m on"), 2.f }, { TEXT("Stand still from 120 m on"), 3.f } },
 		[](float V)
@@ -1708,7 +1710,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		{
 			const bool bOn = V > 0.5f;
 			FSpeedLab::bStandInCrowdBlobs = bOn;
-			CrowdShadowLod = bOn ? 0 : 3;
+			FSpeedLab::CrowdShadowLod = bOn ? 0 : 3;
 			bDirtyScan = true;
 		}, false, true);
 	AddOwn("StandInCrowdCards", TEXT("StandIns"), TEXT("STAND-IN: far surfers (>28 m) -> 1-DC 2-tri flat cards"),
@@ -1788,7 +1790,7 @@ TArray<FSpeedSwitch>& FSpeedSwitches::All()
 		FSpeedLab::bNoSurferDraw = bOff;
 		FSpeedLab::bNoSurferAnim = bOff;
 		bSurferWpoOff = bOff;
-		CrowdShadowLod = bOff ? 0 : 3;
+		FSpeedLab::CrowdShadowLod = bOff ? 0 : 3;
 		bGone[VG_Crowd] = bOff;
 		bDirtyScan = true;
 	});
@@ -2073,10 +2075,10 @@ void FSpeedSwitches::Tick(UWorld* World, float Dt)
 	using namespace SpeedParts;
 	if (!World) return;
 	TickSmartOcc(World, Dt);
-	if (CrowdShadowLod != CrowdShadowLodSeen) { CrowdShadowLodSeen = CrowdShadowLod; bDirtyScan = true; }
+	if (FSpeedLab::CrowdShadowLod != CrowdShadowLodSeen) { CrowdShadowLodSeen = FSpeedLab::CrowdShadowLod; bDirtyScan = true; }
 	if (FSpeedLab::bStandInSimpleBuggyTank) UpdateStandInProxies(World);
 	bool bNeedScan = bDirtyScan || TouchedComps.Num() > 0 || TouchedSkyLights.Num() > 0 || TouchedSkelComps.Num() > 0
-		|| CrowdShadowLod < 3 || bTowerShadowsOff || bSurferWpoOff
+		|| FSpeedLab::CrowdShadowLod < 3 || bTowerShadowsOff || bSurferWpoOff
 		|| bDisableWorldPhysics || bCullBehindShadows || bCullFarMeshes || bDisableHiddenShadows
 		|| FSpeedLab::bNoDriver || FSpeedLab::bStandInSimpleWater || FSpeedLab::bStandInTowerJoined || FSpeedLab::bStandInSimpleBuggyTank
 		|| StandInWaterComp.IsValid() || StandInTowerComp.IsValid() || StandInHeroComp.IsValid();
