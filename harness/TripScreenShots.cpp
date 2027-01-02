@@ -15,6 +15,7 @@
 #include "SignKit.h"
 #include "TripBook.h"
 #include "TripDares.h"
+#include "TripDeals.h"
 #include "TripExtras.h"
 #include "TripLadders.h"
 #include "TripSettings.h"
@@ -89,6 +90,15 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out)
 		const auto Dare = [&](const char* Which, bool bMet) { FJsonObject O; O.SetStringField(TEXT("dare"), Which); O.SetNumberField(TEXT("dareFuel"), 7.); O.SetBoolField(TEXT("dareMet"), bMet); TheTripDares().Resume(*T, O); };
 		Dare("OnFumes", false); DriveTo(T->News.RoundSeconds + .3f, nullptr); T->bAtFinish = false; Dare("OnFumes", false); Save(*Screen, "dare-drive"); T->bPauseTrip = true; Save(*Screen, "dare-pause"); T->bPauseTrip = false;
 		T->bAtFinish = true; Dare("LostAndFound", true); T->Pages.EndReveal(); Save(*Screen, "dare-won"); Dare("LostAndFound", false); Save(*Screen, "dare-late"); T->bAtFinish = false; TripDares::Want(NAME_None); TheTripDares().Leave(); FJsonObject None; TheTripDares().Resume(*T, None);
+	}
+	{
+		// Deals at the roadside: an offer sign on the road, and active deal timers with curses.
+		TripDeals::ClearNow(*T); TripDeals::OfferNow(*T, "BloodChest", true); Save(*Screen, "deal-offer");
+		TripDeals::AcceptNow(*T); TripDeals::OfferNow(*T, "CursedCard", true); TripDeals::AcceptNow(*T);
+		TripDeals::OfferNow(*T, "EliteBet", true); TripDeals::AcceptNow(*T);
+		TripDeals::OfferNow(*T, "RushHour", true); TripDeals::AcceptNow(*T);
+		TripDeals::OfferNow(*T, "EarlyBoss", true); Save(*Screen, "deal-active");
+		TripDeals::ClearNow(*T);
 	}
 	T->SaveTrip(); T->bAtFinish = true; Save(*Screen, "end-won"); T->bAtFinish = false;
 	{ const auto Was = T->Phase; T->Phase = ERoundPhase::Lost; Save(*Screen, "end-wreck", "wipeout"); T->Phase = Was; }
