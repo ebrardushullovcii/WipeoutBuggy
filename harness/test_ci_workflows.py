@@ -62,8 +62,7 @@ class WorkflowTests(unittest.TestCase):
 
     def test_check_stacked_release_pr_without_extra_push_runs(self):
         for flow in (BUILD, workflow("guardrails.yml")):
-            want = ["next", "main", "pad/rumble"] if flow is BUILD else ["next", "main"]
-            self.assertEqual(flow["on"]["push"], {"branches": want})
+            self.assertEqual(flow["on"]["push"], {"branches": ["next", "main"]})
             self.assertEqual(flow["on"]["pull_request"], {
                 "branches": ["next", "main", "play/everything-after-137"]
             })
