@@ -57,6 +57,8 @@ struct FTideMaker
 	ETool Tool = ETool::Draw;
 	Tide::Verdict Judges;
 	/** Surfers who walk along the road that has just been drawn, and the tank at its end. Nobody shoots and nobody loses. Nothing until the ground is there. */
+	/** The wave at which a game that was left waits for the island on the shelf, or 0. */
+	int Waits() const;
 	const Tide::Match* Walkers() const { return WalksOn == Tide::Grounds && WalksOn ? &Walk : nullptr; }
 	/** With keys or a gamepad: the pen is on the island, and whether it draws. */
 	bool bPen = false, bDown = false;
@@ -118,8 +120,6 @@ private:
 	void Settle();
 	/** A game that waited since the last start brings its island along. This looks up whose it is, so that its pages and buttons are about that one. */
 	void Recognise();
-	/** The wave at which a game that was left waits for the island on the shelf, or 0. */
-	int Waits() const;
 	void Stroll(float Dt);
 	void Undo(SMenuScreens& M);
 	bool Stops() const;
