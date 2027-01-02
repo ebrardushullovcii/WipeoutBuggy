@@ -1071,6 +1071,54 @@ namespace
 			S.TearDown();
 		}
 
+		// Regression 5: Saving while an open Chest screen is showing must not duplicate the chest, and saving during an open Rule screen must preserve rulesOwed
+		{
+			ResetTripSettings();
+			FTripSave::Forget();
+			FTripBook::Get().Forget();
+			FTripBook::Get().OpenAll();
+			FTripSession S;
+			bool bOk = S.Open(TEXT("-TripSeed=5"), 5);
+			if (bOk) { S.T->News.ExactSeconds = 25.0; S.T->News.RoundSeconds = 25.f; }
+			for (int32 i = 0; bOk && i < 10; ++i) bOk = S.Step(1.f / 60.f, false);
+			if (bOk)
+			{
+				// Open a chest screen (prizes are applied immediately on open)
+				S.T->Loot()->Boxes.Reset();
+				S.T->Loot()->Incoming = 1;
+				for (int32 i = 0; bOk && i < 20 && !S.T->IsPicking(); ++i) bOk = S.Step(1.f / 60.f, true);
+				bOk = bOk && S.T->IsPicking() && S.T->Meta.About() == ETripPick::Chest && S.T->Loot()->Incoming == 0;
+			}
+			if (bOk)
+			{
+				bOk = FTripSave::Keep(*S.T) && FTripSave::Has();
+				S.TearDown();
+				FTripSave::GoOnNext();
+				if (bOk) bOk = S.Open(TEXT("-TripSeed=5001"), 5001);
+				// Reloaded trip must NOT spawn a duplicate chest on the road
+				if (bOk) bOk = S.T->Loot()->Boxes.IsEmpty() && S.T->Loot()->Incoming == 0;
+			}
+			if (bOk)
+			{
+				// Now open a Rule pick screen and save before picking a rule
+				S.T->Meta.RulesOwed = 1;
+				for (int32 i = 0; bOk && i < 20 && !S.T->IsPicking(); ++i) bOk = S.Step(1.f / 60.f, true);
+				bOk = bOk && S.T->IsPicking() && S.T->Meta.About() == ETripPick::Rule && S.T->Meta.RulesOwed == 0;
+			}
+			if (bOk)
+			{
+				bOk = FTripSave::Keep(*S.T) && FTripSave::Has();
+				S.TearDown();
+				FTripSave::GoOnNext();
+				if (bOk) bOk = S.Open(TEXT("-TripSeed=5002"), 5002);
+				// Reloaded trip must still owe that rule!
+				if (bOk) bOk = S.T->Meta.RulesOwed == 1;
+			}
+			Say(bOk, "bug5: saving during open chest does not duplicate chest, saving during open rule preserves rulesOwed");
+			S.TearDown();
+			FTripSave::Forget();
+		}
+
 		std::printf("%d failed\n", Failed);
 		return Failed ? 1 : 0;
 	}
