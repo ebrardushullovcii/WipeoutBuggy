@@ -492,7 +492,7 @@ namespace Tide
 			{
 				if (++N > Most) break;
 				Hold(*U,A >= 2 ? 1.35f : .95f,A >= 4);
-				Hurt(&T,*U,Blow,P*(A >= 3 ? 6.f : B >= 1 ? 2.6f : 1.f));
+				Hurt(&T,*U,Blow,P*((A >= 3 ? 6.f : 1.f) + (B >= 1 ? 1.6f : 0.f)));
 				if (A >= 5 && !U->Purse) U->Purse = 2;
 			}
 			break;
