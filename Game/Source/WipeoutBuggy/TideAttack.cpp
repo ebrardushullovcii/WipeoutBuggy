@@ -33,6 +33,18 @@ namespace Tide
 			}
 			return I / (T.Fast * (T.Hurry > 0 ? 2.f : 1.f));
 		}
+		inline float DistSq(Point A, Point B)
+		{
+			const float X = A.X - B.X, Y = A.Y - B.Y;
+			return X * X + Y * Y;
+		}
+		size_t CountNear(const std::vector<Unit>& All, Point C, float R)
+		{
+			size_t N = 0;
+			const float R2 = R * R;
+			for (const Unit& U : All) if (!U.Away() && DistSq(C, U.Pos) <= R2) ++N;
+			return N;
+		}
 	}
 
 	// Per path, found by measuring with harness/tide/towers.cpp. It counts in full from the third step on.
@@ -58,7 +70,8 @@ namespace Tide
 	std::vector<Unit*> Match::Near(Point C, float R)
 	{
 		std::vector<Unit*> Found;
-		for (Unit& U : Pack) if (!U.Away() && Distance(C,U.Pos) <= R) Found.push_back(&U);
+		const float R2 = R * R;
+		for (Unit& U : Pack) if (!U.Away() && DistSq(C,U.Pos) <= R2) Found.push_back(&U);
 		return Found;
 	}
 	std::vector<Unit*> Match::Pick(const Structure& T, const Arm& W, float Reach, int Count)
@@ -66,8 +79,9 @@ namespace Tide
 		std::vector<Unit*> Found;
 		const bool bSight = T.Sight || W.Type == Light;
 		const float Sky = W.Type == Fan && W.B >= 3 ? Reach*1.8f : Reach;
+		const float Reach2 = Reach * Reach, Sky2 = Sky * Sky;
 		for (Unit& U : Pack)
-			if (Can(T,W,U) && (!U.Unseen() || bSight) && Distance(T.Pos,U.Pos) <= (U.Aloft() ? Sky : Reach)) Found.push_back(&U);
+			if (Can(T,W,U) && (!U.Unseen() || bSight) && DistSq(T.Pos,U.Pos) <= (U.Aloft() ? Sky2 : Reach2)) Found.push_back(&U);
 		const auto Left = [this](const Unit* U) { return Roads[U->Way].Length - U->Along; };
 		const auto Before = [&](const Unit* L, const Unit* R)
 		{
@@ -75,7 +89,7 @@ namespace Tide
 			{
 			case Aim::Last: return Left(L) > Left(R);
 			case Aim::Strong: return L->Health != R->Health ? L->Health > R->Health : Left(L) < Left(R);
-			case Aim::Close: return Distance(T.Pos,L->Pos) < Distance(T.Pos,R->Pos);
+			case Aim::Close: return DistSq(T.Pos,L->Pos) < DistSq(T.Pos,R->Pos);
 			default: return Left(L) < Left(R);
 			}
 		};
@@ -234,9 +248,13 @@ namespace Tide
 			if (!N && Won(Prize::Lonely)) T.Strong *= 1.35f;
 			if (N && Won(Prize::Neighbours)) T.Strong *= 1 + .05f*float(std::min(4,N));
 		}
-		std::vector<std::vector<float>> Fast(Kinds+1, std::vector<float>(Towers.size())), Strong = Fast, Far = Fast;
-		std::vector<float> Reach;
-		for (size_t G = 0; G < Towers.size(); ++G)
+		const size_t Count = Towers.size();
+		thread_local std::vector<float> FastBuf, StrongBuf, FarBuf;
+		thread_local std::vector<std::pair<int,size_t>> Best;
+		FastBuf.assign(size_t(Kinds+1) * Count, 0.f);
+		StrongBuf.assign(size_t(Kinds+1) * Count, 0.f);
+		FarBuf.assign(size_t(Kinds+1) * Count, 0.f);
+		for (size_t G = 0; G < Count; ++G)
 		{
 			Structure& Giver = Towers[G];
 			if (Giver.Asleep > 0) continue;
@@ -245,30 +263,30 @@ namespace Tide
 				const int A = W->A, B = W->B;
 				if (W->Type != Volume && W->Type != Bank && W->Type != Fan && W->Type != Zap && W->Type != Light && W->Type != Guard && Giver.Star < 0) continue;
 				const float R = Giver.Reach(*W) + (W->Type == Light ? -90.f : 0.f);
-				std::vector<std::pair<int,size_t>> Best;
-				for (size_t I = 0; I < Towers.size(); ++I)
+				const float R2 = R > 0.f ? R * R : -1.f;
+				Best.clear();
+				for (size_t I = 0; I < Count; ++I)
 				{
 					Structure& T = Towers[I];
-					const float D = Distance(T.Pos,Giver.Pos);
-					const bool bNear = D <= R;
-					const auto Give = [I](std::vector<std::vector<float>>& To, int Kind, float V) { To[Kind][I] = std::max(To[Kind][I], V); };
+					const bool bNear = DistSq(T.Pos,Giver.Pos) <= R2;
+					const auto Give = [I, Count](std::vector<float>& To, int Kind, float V) { float& Slot = To[size_t(Kind)*Count + I]; Slot = std::max(Slot, V); };
 					if (W->Type == Volume)
 					{
 						constexpr float Talk[Steps+1] = { .15f, .22f, .28f, .4f, .52f, .66f, .85f };
-						if ((I != G || Giver.Merge >= 0) && (bNear || B >= 6)) { Give(Strong,Volume,Giver.Loud > 0 ? 1.4f : Talk[A]); T.Steady = true; }
+						if ((I != G || Giver.Merge >= 0) && (bNear || B >= 6)) { Give(StrongBuf,Volume,Giver.Loud > 0 ? 1.4f : Talk[A]); T.Steady = true; }
 						if (I != G && B >= 1 && (bNear || B >= 5) && T.Type != Volume && T.Type != Bank) Best.push_back({ -T.Paid, I });
 					}
 					if (Giver.Star >= 0 && bNear && I != G)
 					{
-						if (Giver.Role == 1) Give(Fast,Kinds,.14f + .012f*float(Giver.Level));
-						if (Giver.Role == 0) Give(Strong,Kinds,.08f + .01f*float(Giver.Level));
+						if (Giver.Role == 1) Give(FastBuf,Kinds,.14f + .012f*float(Giver.Level));
+						if (Giver.Role == 0) Give(StrongBuf,Kinds,.08f + .01f*float(Giver.Level));
 						if (Giver.Role == 7) T.High = true;
 						continue;
 					}
 					if (I == G || !bNear) { if (I == G && W->Type == Guard && B >= 4) T.Steady = true; if (!(W->Type == Light && B >= 6)) continue; }
-					if (W->Type == Fan) { if (B >= 1) Give(Fast,Fan,.1f); if (B >= 2) T.High = true; if (B >= 5) Give(Far,Fan,.2f); }
-					if (W->Type == Zap && B >= 4) Give(Fast,Zap,B >= 5 ? .25f : .2f);
-					if (W->Type == Light) { if (B >= 1) Give(Far,Light,B >= 6 ? .25f : .12f); if (B >= 2) T.Sight = true; }
+					if (W->Type == Fan) { if (B >= 1) Give(FastBuf,Fan,.1f); if (B >= 2) T.High = true; if (B >= 5) Give(FarBuf,Fan,.2f); }
+					if (W->Type == Zap && B >= 4) Give(FastBuf,Zap,B >= 5 ? .25f : .2f);
+					if (W->Type == Light) { if (B >= 1) Give(FarBuf,Light,B >= 6 ? .25f : .12f); if (B >= 2) T.Sight = true; }
 					if (W->Type == Guard && B >= 4) T.Steady = true;
 					if (W->Type == Bank && W->A >= 4) if (!T.bTip) { T.Cheap *= .85f; T.bTip = true; }
 				}
@@ -277,14 +295,15 @@ namespace Tide
 				const size_t Tapes = B >= 5 ? 5 : B >= 3 ? 3 : 1;
 				for (size_t I = 0; I < std::min(Tapes, Best.size()); ++I)
 				{
-					float& F = Fast[Volume][Best[I].second]; F = std::max(F, B >= 6 ? .6f : B >= 4 ? .45f : B >= 2 ? .35f : .2f);
-					if (B >= 4) { float& S = Strong[Bank][Best[I].second]; S = std::max(S, B >= 6 ? .4f : .2f); }
+					float& F = FastBuf[size_t(Volume)*Count + Best[I].second]; F = std::max(F, B >= 6 ? .6f : B >= 4 ? .45f : B >= 2 ? .35f : .2f);
+					if (B >= 4) { float& S = StrongBuf[size_t(Bank)*Count + Best[I].second]; S = std::max(S, B >= 6 ? .4f : .2f); }
 				}
 			}
 		}
-		for (size_t I = 0; I < Towers.size(); ++I) for (int K = 0; K <= Kinds; ++K)
+		for (size_t I = 0; I < Count; ++I) for (int K = 0; K <= Kinds; ++K)
 		{
-			Towers[I].Fast *= 1 + Fast[K][I]; Towers[I].Strong *= 1 + Strong[K][I]; Towers[I].Far *= 1 + Far[K][I];
+			const size_t At = size_t(K)*Count + I;
+			Towers[I].Fast *= 1 + FastBuf[At]; Towers[I].Strong *= 1 + StrongBuf[At]; Towers[I].Far *= 1 + FarBuf[At];
 		}
 	}
 
@@ -598,7 +617,7 @@ namespace Tide
 			if (B >= 6)
 			{
 				Unit* Best = &First; size_t Most = 0;
-				for (Unit* U : Group(T.Pos,Reach)) if (const size_t N = Near(U->Pos,85).size(); N > Most) { Most = N; Best = U; }
+				for (Unit* U : Group(T.Pos,Reach)) if (const size_t N = CountNear(Pack,U->Pos,85); N > Most) { Most = N; Best = U; }
 				Marks.push_back(Best);
 			}
 			else Marks.push_back(&First);
@@ -742,7 +761,8 @@ namespace Tide
 		else
 		{
 			size_t Most = 0;
-			for (Unit* U : Near(T.Pos,T.Reach())) if (const auto G = Near(U->Pos,R.Radius); G.size() > Most) { Most = G.size(); C = U->Pos; In = G; }
+			for (Unit* U : Near(T.Pos,T.Reach())) if (const size_t N = CountNear(Pack,U->Pos,R.Radius); N > Most) { Most = N; C = U->Pos; }
+			if (Most > 0) In = Near(C,R.Radius);
 		}
 		if (R.A == Cannon && R.B == Zap) In.erase(std::remove_if(In.begin(),In.end(),[](Unit* U){ return U->Wet <= 0; }),In.end());
 		if (In.empty()) { T.Special = .3f; return; }
@@ -834,7 +854,7 @@ namespace Tide
 					break;
 				}
 				Unit* Best = nullptr; size_t Most = 0;
-				for (Unit* U : All) if (const size_t N = Near(U->Pos,140).size(); N > Most) { Most = N; Best = U; }
+				for (Unit* U : All) if (const size_t N = CountNear(Pack,U->Pos,140); N > Most) { Most = N; Best = U; }
 				if (Best) { const Point C = Best->Pos; EffectAt(Cue::Blast,T.Pos,C,Decoy,.7f,140); for (Unit* U : Near(C,140)) { Hurt(&T,*U,Blow|Heat,75*M); Hold(*U,1,true); } }
 				break;
 			}
