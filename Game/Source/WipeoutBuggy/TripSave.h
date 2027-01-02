@@ -12,7 +12,7 @@ class FJsonObject;
  */
 struct FTripSave
 {
-	// ---- F1, page "Road Trip route"
+	// ---- F1, page "Survival route"
 	static inline bool bOn = true;
 
 	/** One is waiting that this version can play. */

@@ -4,6 +4,7 @@
 #include "Dom/JsonObject.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Misc/CommandLine.h"
 #include "RaceClub.h"
 #include "RaceDirector.h"
 #include "RaceFeel.h"
@@ -120,7 +121,7 @@ void ARaceClubGhost::Tick(float Dt)
 	const float T = Race->GetClock();
 	if (Race->GetPhase() == ERacePhase::Race && !Me->bFinished)
 		while (Mine.Num() * Every <= T && Mine.Num() < 10000) Mine.Add({ Me->Car->GetBody()->GetComponentLocation(), Me->Car->GetBody()->GetComponentRotation(), Me->Spot.S });
-	else if (Race->GetPhase() == ERacePhase::Done && !bKept && Me->bFinished && Race->IsNewBest() && !Race->IsTest())
+	else if (Race->GetPhase() == ERacePhase::Done && !bKept && Me->bFinished && Race->IsNewBest() && (!Race->IsTest() || FString(FCommandLine::Get()).Contains(TEXT("-ProfileDir=")))) // a robot's drive only ever lands in a folder a test has named
 	{
 		bKept = true;
 		Mine.Add({ Me->Car->GetBody()->GetComponentLocation(), Me->Car->GetBody()->GetComponentRotation(), Me->Spot.S });

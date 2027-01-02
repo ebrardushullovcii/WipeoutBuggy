@@ -209,8 +209,8 @@ namespace
 		P.Number(TEXT("Sounds of crowd and weapons, at most"), TEXT("per second"), "TripMostSounds", 1, 2, 60, 0, [] { return TripSound::Most; }, [](double V) { TripSound::Most = float(V); }).Starts(20).EveryCar();
 		P.Number(TEXT("Cards of a new level open"), TEXT("%"), "TripLevelSound", 5, 0, 150, 0, [] { return TripSound::Level * 100.; }, [](double V) { TripSound::Level = float(V) * .01f; }).Starts(50).EveryCar();
 		P.Choice(TEXT("Hear a moment (Enter)"), "TripHear", [] { TArray<FString> Names; for (const TripSound::FMoment& One : TripSound::Moments()) Names.Add(One.Label); return Names; }, [] { return Which; }, [](int32 V) { Which = V; }).Starts(0)
-			.OnEnter([Me] { if (ARoadTrip* T = ARoadTrip::In(Me->World())) { if (TripSound::Moments().IsValidIndex(Which)) T->Noise2D(TripSound::Moments()[Which].Sound); } else Me->Say(TEXT("Start a Road Trip first")); });
-		P.Choice(TEXT("Hear a weapon of Road Trip (Enter)"), "TripHearWeapon", [] { TArray<FString> Names; for (const TripSound::FMoment& One : TripSound::Weapons()) Names.Add(One.Label); return Names; }, [] { return WhichWeapon; }, [](int32 V) { WhichWeapon = V; }).Starts(0)
-			.OnEnter([Me] { if (ARoadTrip* T = ARoadTrip::In(Me->World())) { if (TripSound::Weapons().IsValidIndex(WhichWeapon)) T->Noise2D(TripSound::Weapons()[WhichWeapon].Sound); } else Me->Say(TEXT("Start a Road Trip first")); });
+			.OnEnter([Me] { if (ARoadTrip* T = ARoadTrip::In(Me->World())) { if (TripSound::Moments().IsValidIndex(Which)) T->Noise2D(TripSound::Moments()[Which].Sound); } else Me->Say(TEXT("Start Survival first")); });
+		P.Choice(TEXT("Hear a weapon of Survival (Enter)"), "TripHearWeapon", [] { TArray<FString> Names; for (const TripSound::FMoment& One : TripSound::Weapons()) Names.Add(One.Label); return Names; }, [] { return WhichWeapon; }, [](int32 V) { WhichWeapon = V; }).Starts(0)
+			.OnEnter([Me] { if (ARoadTrip* T = ARoadTrip::In(Me->World())) { if (TripSound::Weapons().IsValidIndex(WhichWeapon)) T->Noise2D(TripSound::Weapons()[WhichWeapon].Sound); } else Me->Say(TEXT("Start Survival first")); });
 	});
 }

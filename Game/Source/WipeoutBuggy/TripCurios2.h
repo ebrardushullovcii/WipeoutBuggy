@@ -9,7 +9,7 @@ struct FTripExtra;
 /** Ten souvenirs with a price, ten without one, and eight rules that bosses leave behind. What each one does is in TripCurios2.cpp, its words are in data/trip_cards.csv. */
 namespace TripCurios2
 {
-	// ---- F1, page "Road Trip souvenirs 2"
+	// ---- F1, page "Survival souvenirs 2"
 	/** How hard they hit, and how much the bad side of some of them costs. 1 is as they are. */
 	inline float Power = 1.f, Price = 1.f;
 	/** How often they come: 2 is twice as often. */

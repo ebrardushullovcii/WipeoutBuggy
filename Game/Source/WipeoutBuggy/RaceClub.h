@@ -74,6 +74,8 @@ struct FRaceClub
 	using FStart = FRaceStart;
 	/** From the menus to the race's level. The level takes it when it opens. */
 	static inline TOptional<FStart> Next;
+	/** -RaceClub=Trial:SaltRush, -RaceClub=Duel:Lime or -RaceClub=<a race in one line>, for a race test without the menus. Nothing without it. */
+	static FStart Asked();
 	/** The race that is loaded. Nothing for a test's own race or one from a report. */
 	static inline FStart Now;
 	static bool IsOn() { return Now.For != ERaceFor::Nothing; }

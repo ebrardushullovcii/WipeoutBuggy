@@ -24,7 +24,7 @@ public:
 	const FLine& Now() const { return Line; }
 	void Reset() { *this = FTripTips(); }
 
-	// ---- the F1 page "Road Trip upgrades"
+	// ---- the F1 page "Survival upgrades"
 	static inline bool bOn = true;
 	/** The next tip of the list for eight seconds, whatever you know already. */
 	static void ShowNext() { bShowNext = true; }

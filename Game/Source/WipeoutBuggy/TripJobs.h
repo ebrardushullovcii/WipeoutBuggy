@@ -24,7 +24,7 @@ struct FTripJobInfo
  */
 struct FTripJobs
 {
-	// ---- F1, page "Road Trip jobs"
+	// ---- F1, page "Survival jobs"
 	static inline bool bOn = true;
 	/** Seconds into a stretch until the first offer, and from the end of a job to the next. */
 	static inline float First = 35.f, Gap = 50.f;

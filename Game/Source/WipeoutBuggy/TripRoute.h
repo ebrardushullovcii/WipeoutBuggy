@@ -53,7 +53,7 @@ struct FTripExit
  */
 struct FTripJourney
 {
-	// ---- F1, page "Road Trip route"
+	// ---- F1, page "Survival route"
 	static inline bool bExits = true;
 	/** Seconds from a beaten boss to the exits, and metres from the car to them and to each side. */
 	static inline float OpensAfter = 4.f, Ahead = 120.f, Aside = 27.f;
