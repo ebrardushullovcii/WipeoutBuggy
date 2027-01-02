@@ -157,7 +157,7 @@ void FTideBoard::AdvanceTogether(double Seconds)
 void FTideBoard::TypeCode(SMenuScreens& M, TCHAR C)
 {
 	if (!FriendLine || Friends) return;
-	if (!FTogether::Type(FriendCode,C)) { M.Shake("FriendCode"); return; }
+	if (!FTogether::Type(FriendCode,C)) { M.Shake("Code"); return; }
 	FriendWrong.Reset(); M.Hop();
 	if (!FriendCode.Contains(TEXT(".")) && FriendCode[0] > '9' && FriendLine->IsCode(FriendCode)) JoinFriend(M,FriendCode);
 }
@@ -166,7 +166,7 @@ bool FTideBoard::FriendKey(SMenuScreens& M, const FKey& K)
 {
 	if (!bSetup || View != EView::Friend || Friends) return false;
 	if (K == EKeys::BackSpace || K == EKeys::Gamepad_FaceButton_Left) { FriendCode = FriendCode.LeftChop(1); M.Hop(); return true; }
-	if (K == EKeys::Enter && FriendCode.Contains(TEXT("."))) { if (FriendLine && FriendLine->IsCode(FriendCode)) JoinFriend(M,FriendCode); else M.Shake("FriendCode"); return true; }
+	if (K == EKeys::Enter && FriendCode.Contains(TEXT("."))) { if (FriendLine && FriendLine->IsCode(FriendCode)) JoinFriend(M,FriendCode); else M.Shake("Code"); return true; }
 	if (K.IsGamepadKey()) return false;
 	const TCHAR C = FTogether::Typed(K);
 	if (C) TypeCode(M,C);
@@ -250,7 +250,7 @@ void FTideBoard::FriendHud(SMenuScreens& M, FPainter& P) const
 	else if (F.GetCode().Len())
 	{
 		P.Plate(EPlate::Navy,{X,112},{420,66});
-		P.Text(TEXT("FriendCode for a friend"),{X+20,128},EFont::ExtraBold,25,Cream);
+		P.Text(TEXT("Code for a friend"),{X+20,128},EFont::ExtraBold,25,Cream);
 		MenuKit::Fitted(P,F.GetCode(),{X+400,116},170,EFont::Sign,42,Mustard,EAlign::Right);
 	}
 }
@@ -266,8 +266,7 @@ bool FTideBoard::FriendEnd(SMenuScreens& M, FPainter& P, FVector2f Big, FVector2
 	}
 	else
 	{
-		int Next = -1;
-		if (Game.State == Tide::Phase::Won) for (int I = 1; I < Tide::Maps && Next < 0; ++I) if (Unlocked((Island+I)%Tide::Maps)) Next = (Island+I)%Tide::Maps;
+		const int Next = Following();
 		if (Next >= 0) M.Button(P,"Onward",EPlate::Mustard,Big,{Wide,108},FString::Printf(TEXT("On to %s"),UTF8_TO_TCHAR(Tide::Islands[Next].Name)),42,[this,&M,Next] { OpenForFriend(M,Next); },&Key,false);
 		M.Button(P,"Again",Next >= 0 ? EPlate::Cream : EPlate::Mustard,Next >= 0 ? Small : Big,Next >= 0 ? FVector2f(396,84) : FVector2f(Wide,108),Game.State == Tide::Phase::Won ? TEXT("Play again") : TEXT("Try again"),Next >= 0 ? 30 : 46,[this,&M] { OpenForFriend(M,Island); },Next >= 0 ? nullptr : &Key,false);
 		if (Next >= 0) { M.Button(P,"Islands",EPlate::Cream,Small+FVector2f(420,0),{Wide-420,84},TEXT("Leave"),30,Out,nullptr,true); return true; }

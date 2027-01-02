@@ -1,8 +1,16 @@
 // Two games of tower defense played by two robots over a made-up network, in one process and on a clock of their own. See docs/tower-defense-together.md.
 // play tidefriends                               everything: good and bad connections, coming in late, leaving, wrong bytes, and computers that calculate a little differently
 // play tidefriends one <ms one way> <ms uneven> <share lost> <minutes> [seed]
+// play tidepair <repo>                           two whole boards, with everything two people can do on them
 #include "CoreMinimal.h"
 #include "TideFriends.h"
+#include "Stage.h"
+#include "MenuScreens.h"
+#include "TideBoard.h"
+#include "TideSound.h"
+#include "TunePanel.h"
+#include <string>
+#include <unistd.h>
 #include <cstdio>
 #include <cstdlib>
 #include <deque>
@@ -192,4 +200,136 @@ int TestTideFriends(const std::vector<std::string>& W)
 	for (const FCase& One : All) { Bad += !Play(One, Seed); ++Seed; }
 	std::printf("%s\n", Bad ? "SOMETHING IS WRONG" : "all good");
 	return Bad ? 1 : 0;
+}
+
+// ---- two boards, as two people have them in front of them
+
+namespace
+{
+	/** An island seen straight from above. */
+	struct FFlatEye : FTideEye
+	{
+		virtual FVector2f Spot(Tide::Point At, float Up) const override { return { At.X, At.Y - Up * .01f }; }
+		virtual Tide::Point Under(FVector2f At) const override { return { At.X, At.Y }; }
+		virtual void Over(const FTideBoard&, const Sign::FPainter&) const override {}
+	};
+	struct FSide
+	{
+		TSharedPtr<SMenuScreens> Menus = MakeShared<SMenuScreens>();
+		FTideBoard& B() { return *Menus->Defense; }
+		FSide() { Menus->Page = EMenu::Defense; Menus->Defense = MakeShared<FTideBoard>(); }
+	};
+}
+
+int TidePair(const std::string& Repo)
+{
+	FHarnessFiles::Saved = "/tmp/tidepair/" + std::to_string(getpid()) + "/";
+	FStage::Wake(Repo); FStage::LoadMap("", TEXT("Blank")); FStage::Open(TEXT("-TripSeed=3"), 3);
+	FFlatEye Flat; FTideBoard::Eye = &Flat;
+	FAir Air; Air.Delay = .03; Air.Uneven = .01; Air.Lost = .02; Air.Dice.seed(4);
+	int Wrong = 0, Asked = 0;
+	const auto Expect = [&](bool b, const char* What) { ++Asked; if (!b) { ++Wrong; std::printf("WRONG: %s\n", What); } };
+	FSide Sides[2];
+	FTideBoard& A = Sides[0].B(); FTideBoard& B = Sides[1].B();
+	const auto As = [&](int I) -> SMenuScreens& { FTideBoard::Live = &Sides[I].B(); return *Sides[I].Menus; };
+	const auto Run = [&](double Seconds, TFunction<bool()> Until = nullptr)
+	{
+		for (double T = 0.; T < Seconds; T += 1. / 60.)
+		{
+			Air.Time += 1. / 60.; FApp::Now_ += 1. / 60.;
+			for (int I = 0; I < 2; ++I) { SMenuScreens& M = As(I); M.Now = FApp::Now_; M.Defense->Update(M, 1 / 60.f); }
+			if (Until && Until()) return true;
+		}
+		return !Until;
+	};
+	// A game that waits stays what it is, whatever the two do.
+	A.Begin(2, 1); As(0); A.Game.Coins = 5000; A.Pick(0); for (const Tide::Point P : { Tide::Point{ 530, 367 }, Tide::Point{ 640, 520 }, Tide::Point{ 400, 600 }, Tide::Point{ 820, 420 } }) { A.Cursor = P; A.Tool = 0; A.Place(As(0)); }
+	A.Keep(); const FString Waits = A.Kept; const int Stood = A.Game.Built(); Expect(Waits.Len() > 0, "a game alone is kept");
+	A.bSetup = true; A.Gifts = 255;
+
+	A.Island = 0; A.Level = 1; A.FriendLine = MakeShared<FAirLink>(Air, 0);
+	A.OpenForFriend(As(0), 0);
+	Expect(!A.bSetup && A.Own() >= 0 && A.Taken() == 0 && A.Improved() == 0, "the host begins at once, without souvenirs");
+	Run(1);
+	B.View = FTideBoard::EView::Friend; B.FriendLine = MakeShared<FAirLink>(Air, 1);
+	B.JoinFriend(As(1), TEXT("TEST"));
+	Expect(Run(5, [&] { return !B.bSetup; }), "the friend comes in");
+	Run(.5);
+	Expect(B.Island == 0 && B.Level == 1 && B.Seat() == 1 && A.Seat() == 0, "on the same island");
+	Expect(A.Game.Hired(0) >= 0 && A.Game.Hired(1) >= 0 && A.Own() != B.Own() && A.Game.Towers[A.Own()].Star != B.Game.Towers[B.Own()].Star, "two cars, two drivers");
+	Expect(A.Bare() && B.Bare(), "and nothing built yet");
+
+	// Open ground for the towers.
+	std::vector<Tide::Point> Free;
+	for (int I = 0; I < 4000 && Free.size() < 8; ++I) { const Tide::Point P{ float(120 + I * 379 % 1250), float(170 + I * 211 % 760) }; bool bFar = A.Game.Ground(P) == Tide::Site::Clear && Tide::Distance(A.Game.Snap(P), P) < .01f; /* not on a special square, which would pull it */ for (const auto& O : Free) bFar &= Tide::Distance(O, P) > 110; if (bFar) Free.push_back(P); }
+	Expect(Free.size() == 8, "there is room");
+	const auto Build = [&](int Side, int Type, Tide::Point P) { FTideBoard& X = Sides[Side].B(); SMenuScreens& M = As(Side); X.Tool = -1; X.Pick(Type); X.Cursor = P; X.Place(M); };
+	A.Game.Coins = 3000; A.Friends->Anew(A.Game, TEXT("x")); Run(.5);
+	Expect(B.Game.Coins == 3000, "one purse");
+	// Both in the same moment.
+	Build(0, 0, Free[0]); Build(1, 1, Free[1]);
+	Expect(A.Game.Built() == 1 && B.Game.Built() == 1, "each sees their own at once");
+	Run(.5);
+	Expect(A.Game.Built() == 2 && B.Game.Built() == 2 && A.Game.Coins == B.Game.Coins, "and both a moment later");
+	B.Selected = Tide::Standing(B.Game, Free[1]); A.Selected = Tide::Standing(A.Game, Free[0]);
+	Expect(A.MayUndo() != B.MayUndo(), "only who built last can take it back");
+	As(0); A.Sell(); Run(.5);
+	Expect(B.Game.Built() == 1 && B.Game.Valid(B.Selected) && B.Game.Towers[B.Selected].Type == 1, "the chosen tower stays chosen when another one goes");
+	B.Buy(As(1), 0); B.Aim(); Run(.5);
+	Expect(A.Game.Towers[Tide::Standing(A.Game, Free[1])].A == 1 && int(A.Game.Towers[Tide::Standing(A.Game, Free[1])].Prefer) == 1, "upgrades and aims arrive");
+	Expect(B.MayUndo() && !A.MayUndo(), "the friend may undo the upgrade");
+	B.Undo(As(1)); Run(.5);
+	Expect(A.Game.Towers[Tide::Standing(A.Game, Free[1])].A == 0, "and does");
+	A.Selected = A.Game.Hired(1); { const int Was = int(A.Game.Towers[A.Selected].Prefer); As(0); A.Aim(); Run(.3); Expect(int(A.Game.Towers[A.Game.Hired(1)].Prefer) == Was, "nobody gives orders to the other's driver"); } A.Selected = -1;
+	for (int I = 2; I < 8; ++I) Build(I % 2, I % 4, Free[I]);
+	B.Selected = Tide::Standing(B.Game, Free[1]); B.SaveUp(As(1)); Run(.5);
+
+	B.Launch(As(1)); Run(.5);
+	Expect(A.Game.State == Tide::Phase::Running && B.Game.State == Tide::Phase::Running, "either of them sends the wave");
+	A.Launch(As(0)); Run(.4); const double Stands = B.Game.Time; Run(.5);
+	Expect(A.bPaused && B.bPaused && B.Game.Time == Stands, "either of them stops the clock");
+	B.Launch(As(1)); Run(.4); Expect(!A.bPaused && !B.bPaused, "and lets it go on");
+	As(0); A.Faster(); Run(.3); Expect(B.Speed == 2, "and makes it faster");
+	B.AtWheel(As(1), true); B.Pressed.Add(EKeys::W);
+	const Tide::Point From = A.Game.Towers[A.Game.Hired(1)].Pos; Run(2);
+	Expect(Tide::Distance(From, A.Game.Towers[A.Game.Hired(1)].Pos) > 40 && Tide::Distance(B.Game.Towers[B.Own()].Pos, A.Game.Towers[A.Game.Hired(1)].Pos) < 60, "the friend drives, and the host sees it");
+	B.AtWheel(As(1), false); B.Pressed.Reset();
+	// F1 is for both.
+	FTideBoard::Settings.Speed = 1.5f; Run(1); Expect(B.Game.Tune.Speed == 1.5f, "the host's F1 menu counts for both"); FTideBoard::Settings.Speed = 1.f;
+	Expect(Run(200, [&] { return A.Game.State != Tide::Phase::Running; }), "the wave ends"); Run(1);
+	Expect(A.Game.Wave == B.Game.Wave && A.Game.Life == B.Game.Life, "the same for both");
+	Expect(A.Kept == Waits, "the game that waits is still there");
+	// Five waves later there is a prize for both, and either takes it.
+	for (int Wave = 0; Wave < 6 && !A.Game.Choosing() && !A.Game.Finished(); ++Wave)
+	{
+		for (int I = 0; I < 2; ++I) if (Sides[I].B().Asks() == FTideBoard::EAsk::Talent) { Run(.5); Sides[I].B().TakePrize(As(I), I); Run(.5); }
+		if (A.Game.Choosing()) break;
+		A.Game.Life = A.Game.Full; A.Launch(As(0)); Run(300, [&] { return A.Game.State != Tide::Phase::Running; }); Run(.5);
+	}
+	Expect(A.Asks() == FTideBoard::EAsk::Prize && B.Asks() == FTideBoard::EAsk::Prize, "a prize lies on both tables");
+	Run(.5); B.TakePrize(As(1), 1); Run(.6);
+	Expect(!A.Game.Choosing() && A.Game.Taken == B.Game.Taken && A.Game.Taken != 0, "and one of them takes it");
+	for (int I = 0; I < 2; ++I) for (int N = 0; N < 3 && Sides[I].B().Asks() == FTideBoard::EAsk::Talent; ++N) { Run(.5); Sides[I].B().TakePrize(As(I), I); Run(.5); }
+	Expect(A.Asks() == FTideBoard::EAsk::Nothing && B.Asks() == FTideBoard::EAsk::Nothing, "then the tables are empty");
+	// Lost, and once more.
+	A.Game.Life = 1; for (auto& T : A.Game.Towers) if (T.Star < 0) T.Asleep = 1.e5f; A.Game.Charge = 0;
+	A.Launch(As(0));
+	Expect(Run(300, [&] { return A.Game.Finished() && B.Game.Finished(); }), "both see the end"); Run(6);
+	Expect(B.Ended > 0 && A.Ended > 0, "and the page after it");
+	A.OpenForFriend(As(0), 1); Run(1);
+	Expect(!B.Game.Finished() && B.Island == 1 && B.Game.Map == 1 && B.Own() >= 0 && B.Ended < 0 && A.Game.Seats == 2, "the next island for both");
+	for (int I = 0; I < Tide::Maps; ++I) for (int D = 0; D < Tide::Levels; ++D) if (A.Best[I][D] || A.Farthest[I][D] || B.Best[I][D] || B.Farthest[I][D]) Expect(false, "nothing of it counts");
+	Build(1, 0, [&] { for (int I = 0; I < 4000; ++I) { const Tide::Point P{ float(120 + I * 379 % 1250), float(170 + I * 211 % 760) }; if (B.Game.Ground(P) == Tide::Site::Clear) return P; } return Tide::Point{}; }());
+	Run(1); Expect(A.Game.Built() == 1, "building goes on there");
+	// The host goes home.
+	As(0); A.LeaveFriend(); A.bSetup = true; Run(1);
+	Expect(B.Friends && !B.bSetup && B.Seat() == 0 && B.Own() >= 0 && B.Game.Seats == 1 && B.Game.Built() == 1, "the friend keeps the island");
+	B.Launch(As(1)); Run(3); Expect(B.Game.State == Tide::Phase::Running && B.Game.Time > 0, "and plays on");
+	As(1); B.LeaveFriend(); B.bSetup = true;
+	// And alone again.
+	As(0); Expect(A.Resume() && !A.Friends && A.Seat() == 0 && A.Game.Built() == Stood && !A.bPretend, "the game from before goes on alone");
+	A.Level = 1; Expect(A.Kept == Waits, "as it was");
+	FTideBoard::Eye = nullptr;
+	std::printf("two boards: %d things looked at, %d wrong\n", Asked, Wrong);
+	return Wrong;
 }

@@ -138,6 +138,7 @@ private:
 	friend class AMenuTest;
 	friend class ARaceTest;
 	friend struct FTogetherTest;
+	friend struct FFriendTest;
 	friend struct FUpgradeBook;
 	friend struct FRaceClubPage;
 	friend struct FClubShots;

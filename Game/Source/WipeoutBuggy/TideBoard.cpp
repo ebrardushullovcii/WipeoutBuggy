@@ -347,6 +347,7 @@ int FTideBoard::Wins() const
 int FTideBoard::Following() const
 {
 	if (Day >= 0 || Game.State != Tide::Phase::Won) return -1;
+	if (Friends) { for (int I = 1; I < Tide::Maps; ++I) if (Unlocked((Island+I)%Tide::Maps)) return (Island+I)%Tide::Maps; return -1; } // nothing counts, so simply the next one
 	for (int I = 1; I < Tide::Maps; ++I)
 	{
 		const int To = (Island + I) % Tide::Maps;

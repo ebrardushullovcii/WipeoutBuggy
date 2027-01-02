@@ -199,7 +199,6 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 	// ---- everything else there is, on planks at the left. A new player has enough to look at without them.
 	const FKeyName Back_ = FGameSettings::Get().Hint(EAct::Back);
 	M.Button(P,"Back",EPlate::Cream,{30,30},{240,66},TEXT("Back"),26,[this,&M] { Back(M); },&Back_,true,true);
-	if (bNew) return;
 	bool bCan = false;
 	for (int B = 0; B < Tide::Benches; ++B) bCan |= Tide::Bought(Shop,B) < Tide::BenchSteps && ShellsLeft() >= Tide::BenchCost[Tide::Bought(Shop,B)];
 	const bool bDone = Beaten(Today());
@@ -213,9 +212,11 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 		{ TEXT("Friend"), TEXT("With a friend"), TEXT("Two cars, one island"), TEXT("tank-face-calm"), EView::Friend, "OpenTide", false },
 	};
 	const int Planks = UE_ARRAY_COUNT(Places) - (bThrough ? 1 : 0); // a browser page can't reach another one
-	for (int I = 0; I < Planks; ++I)
+	// Somebody new may have come only to play with a friend.
+	const int Alone = bNew ? bThrough ? Planks : Planks-1 : 0;
+	for (int I = 0; I < Planks-Alone; ++I)
 	{
-		const FPlace& Of = Places[I];
+		const FPlace& Of = Places[I+Alone];
 		const FName Id(Of.Id);
 		const FVector2f At(34,128+I*FMath::Min(112.f,(H-330.f-128.f)/Planks)), Size(344,90);
 		const bool bOn = M.On(Id);

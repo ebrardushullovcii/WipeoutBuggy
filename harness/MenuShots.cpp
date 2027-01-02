@@ -11,6 +11,8 @@
 #include "RoundGame.h"
 #include "SignKit.h"
 #include "TideBoard.h"
+#include "RaceLink.h"
+#include "TideFriends.h"
 #include <filesystem>
 #include <fstream>
 #include <unistd.h>
@@ -81,6 +83,20 @@ int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::st
 	using EView = FTideBoard::EView;
 	for (const auto& [View, Name] : { std::pair<EView, const char*>{ EView::Workshop, "tide-workshop" }, { EView::Souvenirs, "tide-souvenirs" }, { EView::Today, "tide-today" }, { EView::Book, "tide-book" } }) { B.View = View; Menu->PageAt = Menu->Now; Save(Name); }
 	for (int i = 1; i < 5; ++i) { B.View = EView::Book; B.Chapter = i; B.Entry = 1; Save("tide-book-" + std::to_string(i)); }
+	{
+		// Playing with a friend: the page, the code on the island, and somebody there.
+		struct FPaperLink : IRaceLink
+		{
+			virtual FString Name() const override { return TEXT("Paper"); } virtual void Host() override {} virtual void Join(const FString&) override {} virtual void Stop() override {}
+			virtual EState State() const override { return EState::Open; } virtual FString GetCode() const override { return TEXT("HKTR"); } virtual FString HostAddress() const override { return TEXT("p0"); }
+			virtual void Send(const FString&, const TArray<uint8>&) override {} virtual bool Receive(FString&, TArray<uint8>&) override { return false; }
+			virtual TArray<FOpenRace> Nearby() const override { return { { TEXT("WMPQ"), TEXT("Tower defense: Turtle Bay, Medium"), 1 }, { TEXT("KXRA"), TEXT("Tower defense: Coconut Cay, Hard"), 2 }, { TEXT("AAAA"), TEXT("Salt Rush"), 3 } }; }
+		};
+		B.View = EView::Friend; B.FriendLine = MakeShared<FPaperLink>(); B.FriendCode = TEXT("HK"); Menu->PageAt = Menu->Now; Sizes("tide-friend");
+		B.OpenForFriend(*Menu, 0); Save("tide-friend-waits");
+		B.Game.Join(3); B.Friends->Is = FTideFriends::EState::Together; B.Friends->Heard = B.Friends->Link->Now() + 1000.; Save("tide-friend-here");
+		B.Game.Wave = 20; B.Game.State = Tide::Phase::Won; B.Ended = 0; Save("tide-friend-won", 3.f); B.LeaveFriend(); B.bSetup = true;
+	}
 	B.View = EView::Islands; B.Island = 0; B.bRules = true; Save("tide-rules"); B.bRules = false;
 	B.bPretend = true; B.Begin(0, 1); Save("tide-game"); B.Game.Coins = 90000; for (const auto& [K, At, N] : { std::tuple<int, Tide::Point, int>{ 0, { 700, 330 }, 812 }, { 1, { 520, 620 }, 377 }, { 3, { 940, 560 }, 291 } }) if (B.Game.Build(K, At)) B.Game.Towers.back().Kills = N; B.NewJobs = 5; B.ShellsBefore = B.ShellsEarned() - 4; B.Game.Wave = 20; B.Game.Popped = 1480; B.Game.State = Tide::Phase::Won; B.Ended = 0; Save("tide-won", 3.f);
 	B.Begin(0, 1); B.Game.Wave = 13; B.Game.Popped = 801; B.Game.Life = 0; B.Game.State = Tide::Phase::Lost; B.Ended = 0; Save("tide-lost", 3.f);
