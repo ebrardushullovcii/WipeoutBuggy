@@ -328,7 +328,7 @@ namespace Tide
 		const auto Drain = [&](Unit& U)
 		{
 			if (U.Boss() || U.Health <= 0 || U.Health > U.Max * (B >= 4 ? .3f : .2f)) return;
-			Hurt(&T,U,Water,1.e6f,true);
+			Hurt(&T,U,Water,std::max(1.e6f, U.Health * 16.f),true);
 			U.Health = std::min(U.Health, 0.f);
 			if (B >= 5) { Blast(U.Pos,95); for (Unit* F : Group(U.Pos,95)) Hurt(&T,*F,Water,P*1.6f); }
 		};
