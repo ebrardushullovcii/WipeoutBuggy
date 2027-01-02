@@ -180,3 +180,13 @@ CarCollector,No parking left,FullCars,Total,8,Money,3000,SmallFleet,False,False,
 OldFriends,Old friends,FullDrivers,Total,1,Feature,Passenger,None,False,False,Bring a driver to step 7
 FullBus,Full bus,FullDrivers,Total,3,Feature,Carpool,OldFriends,False,False,Bring three drivers to step 7
 OddHabits,Odd habits,CarRules,Total,4,Money,600,None,False,False,Bring four cars to step 5
+FirstDeal,Shaking hands,Deals,Total,1,Money,100,None,False,False,Take a deal at the roadside
+RegularCustomer,Regular customer,Deals,Total,3,Feature,DealDiscount,FirstDeal,False,False,Take 3 deals at the roadside
+FinePrint,Read the fine print,DealCurses,Trip,2,Feature,DealInsurance,None,False,False,Take 2 shady upgrades in one trip
+BountyHunter,Easy money,DealBetsWon,Total,3,Feature,DealGrace,None,False,False,Win 3 elite bets at the roadside
+EarlyBird,No waiting around,DealBossesWon,Total,3,Feature,DealBossLoot,None,False,False,Wake 3 bosses early and beat them
+CrowdSurfing,Bring them all,DealRushesWon,Total,3,Feature,DealPayout,None,False,False,Survive 3 double trouble deals
+LightWeight,Weight reduction,DealSwaps,Total,4,Feature,DealShopper,None,False,False,Visit the chop shop 4 times
+BloodMoney,Plenty to spare,DealBlood,Total,5,Money,300,None,False,False,Open 5 blood chests at the roadside
+DealMaker,Art of the deal,Deals,Trip,4,Money,500,FirstDeal,False,False,Take 4 deals in one trip
+HighRoller,Never say no,Deals,Total,25,Money,1200,RegularCustomer,False,False,Take 25 deals at the roadside
