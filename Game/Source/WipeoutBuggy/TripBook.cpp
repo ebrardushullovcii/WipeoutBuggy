@@ -17,6 +17,7 @@
 #include "TripSpecial.h"
 #include "TripSettings.h"
 #include "TripTables.h"
+#include "TripTrims.h"
 
 struct FTripGoalInfo
 {
@@ -103,6 +104,7 @@ namespace
 			TripTables::Read(Kind == "Ware" ? TEXT("trip_shop.csv") : TEXT("trip_zones.csv"), [&](const FDataRow& R) { if (FName(*R.Cells[0]) == Name) Out = R.Text("DisplayName"); });
 			return Out;
 		}
+		if (Kind == "Trim") { const TripTrims::FTrim* T = TripTrims::Find(Name); return T ? T->Title : Name.ToString(); }
 		if (Kind == "Badge") { const FTripSet* Set = FTripSets::Find(Name); return Set ? Set->Title : Name.ToString(); }
 		if (Kind == "Car" || Kind == "Driver")
 		{
@@ -123,6 +125,7 @@ namespace
 		if (Kind == "Trophy") return TEXT("Trophy");
 		if (Kind == "Dare") return TEXT("Dare");
 		if (Kind == "Look") return TEXT("Look");
+		if (Kind == "Trim") return TEXT("Car stuff");
 		if (const FTripPart* P = TripCards::Find(Name)) return TripCards::KindName(P->Kind);
 		return FGameData::Get().TripTable(TEXT("weapons")).Find(Name) ? TEXT("Weapon") : TEXT("Effect");
 	}

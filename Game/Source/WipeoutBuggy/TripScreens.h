@@ -5,6 +5,7 @@
 #include "RaceSettings.h"
 #include "SignKit.h"
 #include "TripDeck.h"
+#include "TitleCar.h"
 #include "TripOwnRoute.h"
 
 class ARoadTrip;
@@ -18,8 +19,9 @@ struct FTripPages
 {
 	friend struct FTripDares;
 	friend struct FTripDaily;
+	friend class FTripWalk;
 	/** In the order of the garage: drive, grow, collect. Those from Dares on are made of tiles, see TripExtras.h. */
-	enum EPage : uint8 { Routes, Cars, Drivers, Weapons, Badges, Dares, Daily, Vacation, Shop, Ranks, Home, Goals, Album, Secrets, Scrapbook, Records, Count };
+	enum EPage : uint8 { Routes, Cars, Drivers, Weapons, Badges, Dares, Daily, Vacation, Shop, Trims, Ranks, Home, Goals, Album, Secrets, Scrapbook, Records, Count };
 
 	/** Set by the menu: the next trip opens with the garage. Whoever restarts goes straight back on the road. */
 	static inline bool bFirst = false;
@@ -51,6 +53,12 @@ struct FTripPages
 	/** How much smaller the pages are on a narrow screen. The mouse has to know. */
 	float Smaller = 1.f;
 	FTripDeck Deck;
+	/** A picture of the car with what it wears, for the page of car stuff. */
+	FTitleCar Model;
+	void ShowModel(ARoadTrip& Trip);
+	FName ModelOf;
+	double ModelAt = 0.;
+	bool bModel = false;
 	/** Where an own route is put together. It lies over the page of routes. */
 	FTripMapDesk Desk;
 	Sign::FSpots Spots;

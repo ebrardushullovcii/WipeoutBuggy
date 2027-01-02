@@ -10,6 +10,7 @@
 #include "TripSets.h"
 #include "TripSigns.h"
 #include "TripTables.h"
+#include "TripTrims.h"
 
 using namespace TripSigns;
 
@@ -31,6 +32,22 @@ void FTripPages::PaintTiles(const FPainter& P, ARoadTrip& Trip, const FTripTileP
 	PaintShelf(P, Trip, All, { 34, Y }, { Room, H - Y - (Line.IsEmpty() ? 40.f : 86.f) });
 	if (!Line.IsEmpty()) MenuKit::Fitted(P, Line, { 38, H - 70.f }, Room - 8.f, EFont::ExtraBold, 29, Cream, EAlign::Left, 5);
 	if (All.IsValidIndex(Selected)) PaintSide(P, Trip, All[Selected], Of.Verb(All[Selected]), W, H);
+}
+
+/** On the page of car stuff the real car stands beside the tiles, with the thing that is looked at on it. It's a single picture, so it costs nothing while nobody moves on. */
+void FTripPages::ShowModel(ARoadTrip& Trip)
+{
+	static const FName None;
+	const FTripTilePage* Of = bOpen && Page == Trims ? TilesOf(Trims) : nullptr;
+	if (!Of) { if (!ModelOf.IsNone()) { ModelOf = None; Model.Prepare(nullptr, None, None, false); } return; }
+	const TArray<FTripTile> All = Of->Tiles(Filter);
+	const FName Look = All.IsValidIndex(Selected) ? All[Selected].Name : None;
+	const FTripBook& Book = FTripBook::Get();
+	FTitleCar::FDress Dress = TripTrims::Picture(Look);
+	// Whoever runs through the tiles doesn't get a car built for each of them.
+	if (Dress.Key != ModelOf) { ModelOf = Dress.Key; ModelAt = Now; }
+	if (Now - ModelAt > .12) Model.Prepare(Trip.GetWorld(), Book.Car(), Book.Driver(), Dress);
+	bModel = Now - ModelAt > .12;
 }
 
 void FTripPages::PaintChoices(const FPainter& P, ARoadTrip& Trip, float W, float H)
