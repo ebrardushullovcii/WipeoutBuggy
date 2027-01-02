@@ -1047,7 +1047,7 @@ namespace Tide
 					bGift |= W->A >= 6;
 				}
 			}
-			if (T.Star >= 0) { Teach(T,40+5*Deep()); if (T.Role == 2) Paid += int(float(2+T.Level/3)*Pay()); if (bAnyTalent) TalentEvening(T); }
+			if (T.Star >= 0) { Teach(T,40+5*Deep()); if (T.Role == 2) Paid += int(float(1+T.Level/4)*Pay()); if (bAnyTalent) TalentEvening(T); }
 			if (bQuiet)
 			{
 				T.Special = T.Asleep = T.Hurry = T.Loud = 0; T.bPacked = false; T.Caught = 0;
