@@ -151,7 +151,7 @@ bool FSafeFile::Slowly()
 
 FString FSafeFile::MakeText(const TSharedRef<FJsonObject>& Root)
 {
-	// A file without this counts as broken, and whoever wrote it would lose everything at the next start.
+	// Read takes a file without a version for a broken one. Road Trip and Tower Defense wrote none, and everything won there was gone at the next start.
 	if (!Root->HasField(TEXT("version"))) Root->SetNumberField(TEXT("version"), 1);
 	FString Out;
 	FJsonSerializer::Serialize(Root, TJsonWriterFactory<>::Create(&Out));

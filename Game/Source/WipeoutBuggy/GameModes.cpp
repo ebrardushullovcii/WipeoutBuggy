@@ -1,6 +1,5 @@
 #include "GameModes.h"
 #include "TripTables.h"
-#include "TunePanel.h"
 
 namespace GameModesList
 {
@@ -16,12 +15,6 @@ namespace GameModesList
 		});
 		return Out;
 	}
-
-	static FTunePageMaker Page(TEXT("Game modes"), 43, [](FTunePage& P, UTunePanel&)
-	{
-		P.Group = ETuneGroup::Rounds;
-		P.Switch(TEXT("The menu also shows game modes that aren't finished"), "ShowUnfinishedModes", [] { return FGameModes::bShowUnfinished; }, [](bool b) { FGameModes::bShowUnfinished = b; }).Starts(0).EveryCar();
-	});
 }
 
 FGameModes::FStarter::FStarter(FName Mode, FStart Start) { GameModesList::Starters().Add(Mode, MoveTemp(Start)); }
@@ -37,7 +30,7 @@ const FModeInfo* FGameModes::Find(FName Mode) { return All().FindByPredicate([Mo
 TArray<const FModeInfo*> FGameModes::Shown()
 {
 	TArray<const FModeInfo*> Out;
-	for (const FModeInfo& M : All()) if ((M.bReady || bShowUnfinished) && GameModesList::Starters().Contains(M.Name)) Out.Add(&M);
+	for (const FModeInfo& M : All()) if (M.bReady && GameModesList::Starters().Contains(M.Name)) Out.Add(&M);
 	return Out;
 }
 

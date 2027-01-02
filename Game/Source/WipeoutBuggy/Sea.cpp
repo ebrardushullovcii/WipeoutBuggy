@@ -1,4 +1,7 @@
 #include "Sea.h"
+#include "PhoneCpu.h"
+#include "PhonePace.h"
+#include "PhoneSleep.h"
 #include "SpeedSwitches.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Async/ParallelFor.h"
@@ -139,6 +142,7 @@ ASea::ASea()
 	RootComponent = Sheet;
 	Sheet->SetMobility(EComponentMobility::Movable);
 	Sheet->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Sheet->SetGenerateOverlapEvents(false);
 	Sheet->SetCanEverAffectNavigation(false);
 	Sheet->SetCastShadow(false);
 	Drops = CreateDefaultSubobject<UPuffField>("Drops");
@@ -293,7 +297,7 @@ void ASea::ShowShore()
 	NextShore = Time + .2;
 	Finding = MakeShared<FNewShore>();
 	Finding->Level = Level;
-	FindWork = UE::Tasks::Launch(TEXT("Shoreline"), [this, New = Finding]
+	FindWork = FPhoneSleep::LaunchFrugal(TEXT("Shoreline"), [this, New = Finding]
 	{
 		TArray<float> High;
 		High.SetNumUninitialized(W * H);
@@ -424,12 +428,19 @@ void ASea::Step()
 	}
 	Doing.Reset();
 	constexpr float C2 = 0.085f; // waves run at about 5.8 m/s
-	TArray<float> Next, Soft;
-	Next.SetNumZeroed(Side * Side); Soft.SetNumZeroed(Side * Side);
+	NextBuf.SetNumUninitialized(Side * Side, EAllowShrinking::No);
+	SoftBuf.SetNumUninitialized(Side * Side, EAllowShrinking::No);
+	// Clear border rows/columns once per step instead of zeroing the entire 144 KB buffer.
+	FMemory::Memzero(NextBuf.GetData(), Side * sizeof(float));
+	FMemory::Memzero(NextBuf.GetData() + (Side - 1) * Side, Side * sizeof(float));
+	FMemory::Memzero(SoftBuf.GetData(), Side * sizeof(float));
+	FMemory::Memzero(SoftBuf.GetData() + (Side - 1) * Side, Side * sizeof(float));
 	for (int32 y = 1; y < Side - 1; ++y)
 	{
 		const float* N = Now.GetData() + y * Side; const float* B = Before.GetData() + y * Side; const float* F = Foam.GetData() + y * Side;
-		float* O = Next.GetData() + y * Side; float* S = Soft.GetData() + y * Side;
+		float* O = NextBuf.GetData() + y * Side; float* S = SoftBuf.GetData() + y * Side;
+		O[0] = O[Side - 1] = 0.f;
+		S[0] = S[Side - 1] = 0.f;
 		for (int32 x = 1; x < Side - 1; ++x)
 		{
 			const float Lap = N[x - 1] + N[x + 1] + N[x - Side] + N[x + Side] - 4.f * N[x];
@@ -437,9 +448,9 @@ void ASea::Step()
 			S[x] = (F[x] + .035f * (F[x - 1] + F[x + 1] + F[x - Side] + F[x + Side] - 4.f * F[x])) * .983f;
 		}
 	}
-	Before = MoveTemp(Now);
-	Now = MoveTemp(Next);
-	Foam = MoveTemp(Soft);
+	Swap(Before, Now);
+	Swap(Now, NextBuf);
+	Swap(Foam, SoftBuf);
 }
 
 void ASea::Show()
@@ -467,14 +478,21 @@ void ASea::Tick(float Dt)
 	Super::Tick(Dt);
 	Dt = FMath::Min(Dt, 0.05f); // a long picture is followed by a normal one, not by a burst of drops
 	if (FSpeedLab::bNoWater) return;
+	if (FPhoneSleep::IsWorldQuiet(GetWorld())) return;
 	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
 	const FViewCull& View = FViewCull::Current(GetWorld());
 	const bool bUseView = FViewCull::bCutSafe && View.bHasCamera;
 	if (!bUseView && !Cam) return;
 	const FVector Eye = bUseView ? View.Eye : Cam->GetCameraLocation();
 	const FVector Fwd = bUseView ? View.Forward : Cam->GetCameraRotation().Vector();
-	Sheet->SetWorldLocation(FVector(Eye.X, Eye.Y, GetActorLocation().Z));
-	Sheet->ResetSceneVelocity(); // the sheet follows the camera, the water on it doesn't
+	if (!FPhoneSleep::SleepIdle() || FVector2D::DistSquared(FVector2D(Eye.X, Eye.Y), LastSheetXY) > 1.0)
+	{
+		LastSheetXY = FVector2D(Eye.X, Eye.Y);
+		Sheet->SetWorldLocation(FVector(Eye.X, Eye.Y, GetActorLocation().Z));
+		Sheet->ResetSceneVelocity(); // the sheet follows the camera, the water on it doesn't
+	}
+	if (FPhonePace::SkipBetweenWorld()) return;
+	if (FPhonePace::IsPacing()) Dt = FMath::Min(FPhonePace::StepDt(), 0.05f);
 
 	const float Level = GetActorLocation().Z;
 	const FVector Front = Eye + Fwd.GetSafeNormal2D() * 1500.f;
@@ -483,10 +501,14 @@ void ASea::Tick(float Dt)
 	Quiet += Dt;
 
 	// ---- Waterfalls churn up the water, throw drops and hang in a cloud of mist
-	for (const FSeaFall& F : Falls)
+	const float SeaNow = GetWorld()->GetTimeSeconds();
+	const bool bCheckFalls = !Falls.IsEmpty() && (!FPhoneSleep::SleepIdle() || SeaNow >= FallsSleepUntil);
+	bool bAnyNearFall = false;
+	if (bCheckFalls) for (const FSeaFall& F : Falls)
 	{
 		const float Far = FVector::Dist(Eye, F.Foot);
 		if (Far > 16000.f) continue;
+		bAnyNearFall = true;
 		const bool bLow = F.Foot.Z < Level + 150.f;
 		const FVector Foot(F.Foot.X, F.Foot.Y, FMath::Max(F.Foot.Z, Level));
 		for (int32 k = 0; bLow && k < 3; ++k)
@@ -516,21 +538,29 @@ void ASea::Tick(float Dt)
 			Drops->Add(P);
 		}
 	}
+	if (bCheckFalls && !bAnyNearFall && FPhoneSleep::SleepIdle())
+	{
+		const float Step = FPhoneSleep::WeatherLightStep();
+		FallsSleepUntil = SeaNow + (Step > 0.f ? Step : 0.2f);
+	}
 	Drops->Advance(Dt);
 	Mist->Advance(Dt);
 
 	if (Quiet > 6.f || !RippleMap) { Pokes.Reset(); return; }
+	const uint64 RippleFrame = FPhonePace::IsPacing() ? FPhonePace::FullFrameCount() : GFrameCounter;
+	if (FPhoneCpu::Instances() && (RippleFrame & 1)) return; // 30 Hz ripple updates + texture uploads on phone
 	if (bStepped) Show(); // nothing new to send otherwise
 	bStepped = false;
 	MoveWindow(Front);
+	const bool bPhoneInst = FPhoneCpu::Instances();
 	Debt = FMath::Min(Debt + Dt * 60.f, 3.f);
-	const int32 Steps = (int32)Debt;
-	Debt -= Steps;
+	const int32 Steps = bPhoneInst ? 1 : (int32)Debt;
+	Debt = bPhoneInst ? 0.f : (Debt - Steps);
 	if (Steps < 1) return;
-	Doing = MoveTemp(Pokes);
+	Swap(Doing, Pokes);
 	Pokes.Reset();
 	bStepped = true;
-	Work = UE::Tasks::Launch(TEXT("Ripples"), [this, Steps] { for (int32 i = 0; i < Steps; ++i) Step(); });
+	Work = FPhoneSleep::LaunchFrugal(TEXT("Ripples"), [this, Steps] { for (int32 i = 0; i < Steps; ++i) Step(); });
 }
 
 // ---------------------------------------------------------------- drops

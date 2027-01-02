@@ -183,7 +183,7 @@ namespace Tide
 		const int Now = Way ? W.B : W.A, Other = Way ? W.A : W.B;
 		O.Title = Way ? Kits[W.Type].Right : Kits[W.Type].Left;
 		O.Tier = Now;
-		if (Now >= Steps) return O;
+		if (Now >= std::min(Steps, Roof)) return O;
 		const Rung& R = Rungs[W.Type][Way][Now];
 		O.Name = R.Name; O.Line = R.Line;
 		O.Locked = Now >= SideSteps && Other > SideSteps;
@@ -207,7 +207,7 @@ namespace Tide
 		if (!Valid(Index) || Path < 0 || Path > 1 || Towers[size_t(Index)].Star >= 0 || Towers[size_t(Index)].bLegend) return false;
 		Structure& T = Towers[size_t(Index)];
 		const Offer Mine = T.Next(Path), Other = T.Next(1-Path);
-		if (Step <= Mine.Tier || Step > Steps || T.Goal[Path] == Step) { T.Goal[Path] = 0; return true; }
+		if (Step <= Mine.Tier || Step > std::min(Steps, T.Roof) || T.Goal[Path] == Step) { T.Goal[Path] = 0; return true; }
 		if (T.Merge < 0 && Step > SideSteps)
 		{
 			if (Other.Tier > SideSteps) return false;
@@ -267,7 +267,7 @@ namespace Tide
 	}
 	int Match::RecipeFor(int First, int Second) const
 	{
-		if (!Valid(First) || !Valid(Second) || First == Second) return -1;
+		if (!Valid(First) || !Valid(Second) || First == Second || Rule().Apart) return -1;
 		const auto& L = Towers[First];
 		const auto& R = Towers[Second];
 		if (L.Merge >= 0 || R.Merge >= 0 || L.bLegend || R.bLegend || L.Star >= 0 || R.Star >= 0 || Distance(L.Pos,R.Pos) > 280 || L.A+L.B < MergeNeeds || R.A+R.B < MergeNeeds) return -1;

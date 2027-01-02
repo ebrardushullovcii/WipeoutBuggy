@@ -276,31 +276,43 @@ namespace Tide
 				return true;
 			};
 			const auto CanSeed = [&](Point B) { const int N = std::max(2, int(Distance(From, B) / 4)); for (int K = 1; K <= N; ++K) if (!Passable(From + (B - From) * (float(K) / N))) return false; return true; };
-			thread_local std::vector<float> Cost;
+			thread_local std::vector<float> Cost, DistTo;
 			thread_local std::vector<int> Back;
+			thread_local std::vector<uint32_t> Stamp;
+			thread_local uint32_t Gen = 0;
 			thread_local std::vector<std::pair<float, int>> Heap;
 			thread_local std::vector<Point> Net;
-			Cost.assign(size_t(GW * GH), 1e9f);
-			Back.assign(size_t(GW * GH), -1);
+			const size_t TotalCells = size_t(GW * GH);
+			if (Stamp.size() < TotalCells)
+			{
+				Cost.resize(TotalCells);
+				DistTo.resize(TotalCells);
+				Back.resize(TotalCells);
+				Stamp.assign(TotalCells, 0);
+			}
+			if (++Gen == 0) { Stamp.assign(Stamp.size(), 0); Gen = 1; }
 			Heap.clear();
-			const float InvCell = 1.f / float(GridCell);
-			const auto HEst = [GridCell, To](Point P) { return Distance(P, To) / float(GridCell) * .99f; };
+			const float CellF = float(GridCell);
+			const float InvCell = 1.f / CellF;
 			int Last = -1; float Left = 1e9f;
-			const float SeedRange = float(GridCell) * 2.f;
+			const float SeedRange = CellF * 2.f;
 			const int SX = int(std::floor(From.X * InvCell)), SY = int(std::floor(From.Y * InvCell));
 			for (int Y = std::max(0, SY - 2); Y <= std::min(GH - 1, SY + 2); ++Y)
 				for (int X = std::max(0, SX - 2); X <= std::min(GW - 1, SX + 2); ++X)
 				{
 					const int I = Y * GW + X;
 					if (!Open[size_t(I)]) continue;
-					const Point M = MidAt(I);
+					const Point M{ (X + .5f) * CellF, (Y + .5f) * CellF };
 					const float D = Distance(M, From);
 					if (D <= SeedRange && CanSeed(M))
 					{
-						const float G0 = D / float(GridCell);
+						const float G0 = D / CellF;
+						Stamp[size_t(I)] = Gen;
 						Cost[size_t(I)] = G0;
+						Back[size_t(I)] = -1;
 						const float ToD = Distance(M, To);
-						Heap.push_back({ G0 + ToD / float(GridCell) * .99f, I });
+						DistTo[size_t(I)] = ToD;
+						Heap.push_back({ G0 + ToD / CellF * .99f, I });
 						if (ToD < Left) { Left = ToD; Last = I; }
 					}
 				}
@@ -319,9 +331,12 @@ namespace Tide
 					}
 				}
 				if (First < 0) { OutLeft = 1e9f; return {}; }
+				Stamp[size_t(First)] = Gen;
 				Cost[size_t(First)] = 0;
+				Back[size_t(First)] = -1;
 				const float ToD = Distance(MidAt(First), To);
-				Heap.push_back({ ToD / float(GridCell) * .99f, First });
+				DistTo[size_t(First)] = ToD;
+				Heap.push_back({ ToD / CellF * .99f, First });
 				Last = First; Left = ToD;
 			}
 			std::make_heap(Heap.begin(), Heap.end(), std::greater<>());
@@ -330,11 +345,11 @@ namespace Tide
 				std::pop_heap(Heap.begin(), Heap.end(), std::greater<>());
 				const auto [F, I] = Heap.back(); Heap.pop_back();
 				const float C = Cost[size_t(I)];
-				const Point MI = MidAt(I);
-				const float ToD = Distance(MI, To);
-				if (F > C + ToD / float(GridCell) * .99f + 1e-3f) continue;
-				if (ToD < Left) { Left = ToD; Last = I; if (Left <= float(GridCell) * .75f) break; }
+				const float ToD = DistTo[size_t(I)];
+				if (F > C + ToD / CellF * .99f + 1e-3f) continue;
+				if (ToD < Left) { Left = ToD; Last = I; if (Left <= CellF * .75f) break; }
 				const int CX = I % GW, CY = I / GW;
+				const Point MI{ (CX + .5f) * CellF, (CY + .5f) * CellF };
 				for (int Y = -1; Y <= 1; ++Y)
 				{
 					const int B = CY + Y;
@@ -345,9 +360,22 @@ namespace Tide
 						if ((!X && !Y) || A < 0 || A >= GW) continue;
 						const int J = B * GW + A;
 						if (!Open[size_t(J)]) continue;
-						if (X && Y && (!Open[size_t(I + X)] || !Open[size_t(I + Y * GW)]) && (!bDiagMid || !Passable((MI + MidAt(J)) * .5f))) continue;
+						const Point MJ{ (A + .5f) * CellF, (B + .5f) * CellF };
+						if (X && Y && (!Open[size_t(I + X)] || !Open[size_t(I + Y * GW)]) && (!bDiagMid || !Passable((MI + MJ) * .5f))) continue;
 						const float N = C + (X && Y ? 1.4142136f : 1.f);
-						if (N < Cost[size_t(J)]) { Cost[size_t(J)] = N; Back[size_t(J)] = I; Heap.push_back({ N + HEst(MidAt(J)), J }); std::push_heap(Heap.begin(), Heap.end(), std::greater<>()); }
+						const bool bFresh = Stamp[size_t(J)] != Gen;
+						if (bFresh || N < Cost[size_t(J)])
+						{
+							if (bFresh)
+							{
+								Stamp[size_t(J)] = Gen;
+								DistTo[size_t(J)] = Distance(MJ, To);
+							}
+							Cost[size_t(J)] = N;
+							Back[size_t(J)] = I;
+							Heap.push_back({ N + DistTo[size_t(J)] / CellF * .99f, J });
+							std::push_heap(Heap.begin(), Heap.end(), std::greater<>());
+						}
 					}
 				}
 			}

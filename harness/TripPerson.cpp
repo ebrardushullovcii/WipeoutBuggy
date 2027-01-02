@@ -353,8 +353,8 @@ int32 FTripPerson::PickCard(ARoadTrip& Trip)
 	if (Cards.IsEmpty()) return 0;
 	if (Trip.Meta.About() == ETripPick::Merge)
 	{
-		// Almost everybody merges two weapons into a super weapon, though a first-evening player occasionally keeps both out of curiosity.
-		const float MergeChance = Impl->Kind == EPersonKind::Evening ? 0.78f : Impl->Kind == EPersonKind::Regular ? 0.96f : 0.99f;
+		// Almost everybody merges two weapons into a super weapon, though a first-evening player sometimes keeps both out of curiosity.
+		const float MergeChance = Impl->Kind == EPersonKind::Evening ? 0.60f : Impl->Kind == EPersonKind::Regular ? 0.96f : 0.99f;
 		if (Cards.Num() > 1 && Dice.FRand() > MergeChance) return Cards.Num() - 1;
 		return 0;
 	}
@@ -719,6 +719,8 @@ void FTripPerson::Drive(ARoadTrip& Trip, float Dt)
 	bool bTunnelMissedDanger = false;
 	for (const FTripDanger& D : Eye.Dangers)
 	{
+		// A first-evening player doesn't yet recognize every ground warning ring/lane on sight.
+		if (Impl->Kind == EPersonKind::Evening && (((int32(D.Born * 97.) + D.Owner) & 0x7fffffff) % 100) >= 55) continue;
 		const float EffMargin = FMath::Max(40.f, 220.f - P.MarginErrorCm);
 		bool bThreat = false;
 		const float MaxLook = Impl->Kind == EPersonKind::Evening ? 14.f : Impl->Kind == EPersonKind::Regular ? 18.f : 22.f;

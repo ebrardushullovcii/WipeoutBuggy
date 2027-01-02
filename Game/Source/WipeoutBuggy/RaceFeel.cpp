@@ -6,6 +6,8 @@
 #include "CarModels.h"
 #include "GameData.h"
 #include "GameSettings.h"
+#include "PhoneDetail.h"
+#include "PhoneHeat.h"
 #include "RaceController.h"
 #include "RaceGameMode.h"
 #include "RaceMarks.h"
@@ -139,7 +141,7 @@ void FRaceFeel::MakeFaster(UBuggyTuning& T, bool bFaster)
 float FRaceFeel::LinesNow(const ABuggyPawn& Car)
 {
 	const FNow& Now = Car.RaceNow;
-	return Now.bOn && !FGameSettings::Live.bCalm ? FMath::Clamp(Strength * Lines * (0.3f * FMath::SmoothStep(0.75f, 1.f, Now.Fast) + 1.1f * Now.Boost), 0.f, 1.8f) : 0.f;
+	return Now.bOn && !FGameSettings::Live.bCalm ? FMath::Clamp(Strength * Lines * (FPhoneHeat::On() ? FPhoneDetail::Lines : 1.f) * (0.3f * FMath::SmoothStep(0.75f, 1.f, Now.Fast) + 1.1f * Now.Boost), 0.f, 1.8f) : 0.f;
 }
 
 void FRaceFeel::NeedBend(float Much)
@@ -170,7 +172,9 @@ namespace RaceFeelPage
 	{
 		UTunePanel* Me = &Panel;
 		Share(P, TEXT("ALL OF IT: how fast a race feels (0 is as it was before)"), "RaceFeel", 10, 200, FRaceFeel::Strength);
+#if !PLATFORM_IOS
 		P.Switch(TEXT("FASTER RACES: faster cars on a longer track, from the next time a race loads"), "RaceFast", [] { return FRaceFeel::bFast; }, [](bool b) { FRaceFeel::bFast = b; }).EveryCar();
+#endif
 		Share(P, TEXT("Motion blur"), "RaceFeelBlur", 5, 100, FRaceFeel::Blur);
 		Share(P, TEXT("Camera height, of your own"), "RaceFeelLow", 4, 130, FRaceFeel::Low);
 		Share(P, TEXT("Camera distance, of your own"), "RaceFeelNear", 4, 130, FRaceFeel::Near);

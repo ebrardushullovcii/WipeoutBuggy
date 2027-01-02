@@ -62,75 +62,8 @@ FString FTideBoard::WonLine() const
 	return Line.IsEmpty() ? FString(TEXT("This beach is safe. For now.")) : Line;
 }
 
-/** The two buttons in the corners of the island page. */
-void FTideBoard::Doors(SMenuScreens& M, FPainter& P, float X)
-{
-	const bool bDone = Beaten(Today());
-	M.Button(P,"Today",bDone ? EPlate::Teal : EPlate::Mustard,{X+250,28},{350,71},bDone ? TEXT("Won today's game") : TEXT("Game of the day"),29,[this,&M] { View = EView::Today; M.Sound(TEXT("ui_click"),3); M.Spots.Focus("StartDay"); },nullptr,true);
-	ShopDoor(M,P,X);
-	M.Button(P,"Souvenirs",EPlate::Navy,{X+1610,28},{280,71},TEXT("Souvenirs"),29,[this,&M] { View = EView::Souvenirs; M.Sound(TEXT("ui_click"),3); M.Spots.Focus("Back"); },nullptr,true);
-}
-
-void FTideBoard::ShowShelf(SMenuScreens& M, FPainter& P, float X)
-{
-	const int Have = AllStars();
-	const unsigned Mine = Tide::Earned(Have);
-	P.Text(TEXT("Souvenirs"),{X+960,24},EFont::Sign,72,Mustard,EAlign::Center,6,5);
-	P.Text(FString::Printf(TEXT("You have %d of %d stars. Each souvenir helps a little in every game."),Have,Tide::Maps*Tide::Levels*3),{X+960,122},EFont::ExtraBold,31,Cream,EAlign::Center,4);
-	for (int I = 0; I < Tide::Souvenirs; ++I)
-	{
-		const Tide::Souvenir& S = Tide::Shelf[I];
-		const bool bMine = Mine >> I & 1;
-		const FVector2f At(X+114+572*(I%3),188+212*(I/3)), Size(544,194);
-		P.Plate(bMine ? EPlate::Navy : EPlate::Off,At,Size);
-		P.Standing(UTF8_TO_TCHAR(S.Art),At+FVector2f(18,22),{150,150},bMine ? FLinearColor::White : FLinearColor(.34f,.4f,.48f));
-		Snug(P,UTF8_TO_TCHAR(S.Name),At+FVector2f(186,24),336,EFont::Sign,33,bMine ? Mustard : Cream,EAlign::Left);
-		P.Wrapped(UTF8_TO_TCHAR(S.Line),At+FVector2f(186,72),336,EFont::Bold,26,Cream,1.08f);
-		if (bMine) continue;
-		P.Star(At+FVector2f(200,164),14,Mustard);
-		P.Text(FString::Printf(TEXT("%d more"),S.Stars-Have),At+FVector2f(224,147),EFont::ExtraBold,26,Mustard);
-	}
-	M.Button(P,"Back",EPlate::Cream,{X+33,28},{200,71},TEXT("Back"),30,[this,&M] { Back(M); },nullptr,true);
-}
-
-void FTideBoard::ShowDay(SMenuScreens& M, FPainter& P, float X)
-{
-	const int Now = Today();
-	const Tide::Dare D = Tide::Daily(Now);
-	const Tide::Island& Isle = Tide::Islands[D.Map];
-	const Tide::Twist& Rule = Tide::Twists[D.Play];
-	P.Text(TEXT("Game of the day"),{X+960,24},EFont::Sign,72,Mustard,EAlign::Center,6,5);
-	P.Text(TEXT("The same for everybody, without souvenirs or the workshop. Tomorrow brings another."),{X+960,122},EFont::ExtraBold,31,Cream,EAlign::Center,4);
-	P.Plate(EPlate::Navy,{X+194,196},{748,560});
-	Little(P,D.Map,{X+218,220},2.2f);
-	P.Plate(EPlate::Navy,{X+970,196},{756,560});
-	const float Mid = X+1348;
-	Snug(P,UTF8_TO_TCHAR(Isle.Name),{Mid,226},690,EFont::Sign,52,Mustard);
-	P.Text(FString::Printf(TEXT("%s: %d waves, %d %s"),Grade[D.Level],Tide::WavesOn(D.Map,D.Level),Rule.Lives ? Rule.Lives : Tide::Grades[D.Level].Lives,Rule.Lives == 1 ? TEXT("life") : TEXT("lives")),{Mid,304},EFont::ExtraBold,31,Cream,EAlign::Center);
-	P.Fill({X+1010,364},{676,4},Hex(0x0E1B28,.6f));
-	Snug(P,UTF8_TO_TCHAR(Rule.Name),{Mid,390},690,EFont::Sign,40,Cream);
-	P.Wrapped(UTF8_TO_TCHAR(Rule.Line),{X+1010,452},676,EFont::Bold,31,Cream,1.1f,EAlign::Center);
-	// The last seven days in a row, as far as they are won.
-	P.Fill({X+1010,560},{676,4},Hex(0x0E1B28,.6f));
-	const int Run = InRow();
-	for (int I = 0; I < 7; ++I)
-	{
-		const bool bHas = I < (Run ? (Run-1)%7+1 : 0);
-		const FVector2f C(Mid+float(I-3)*84,620);
-		P.Circle(C,33,bHas ? Mustard : Hex(0x0E1B28,.7f),4,bHas ? Ink : Hex(0x5B7288));
-		P.Star(C,20,bHas ? Cream : Hex(0x5B7288));
-	}
-	P.Text(Longest ? FString::Printf(TEXT("%s in a row. Your best: %d"),*Days(Run),Longest) : FString(TEXT("Win every day and count how far you get.")),{Mid,680},EFont::ExtraBold,28,Cream,EAlign::Center);
-	if (Beaten(Now)) P.Text(TEXT("You've won today's game."),{X+960,800},EFont::ExtraBold,31,Mustard,EAlign::Center,4);
-	else if (!Waiting().IsEmpty()) P.Text(TEXT("This replaces the game you could continue."),{X+960,800},EFont::ExtraBold,31,Cream,EAlign::Center,4);
-	M.Button(P,"StartDay",EPlate::Mustard,{X+674,880},{572,111},Beaten(Now) ? TEXT("Play it again") : TEXT("Defend the tank"),42,[this,&M] { StartDay(M); },nullptr,true);
-	M.Button(P,"Back",EPlate::Cream,{X+33,28},{200,71},TEXT("Back"),30,[this,&M] { Back(M); },nullptr,true);
-}
-
 void FTideBoard::Bosses(SMenuScreens& M, float Dt)
 {
-	// The van honks by itself.
-	static const TCHAR* const Entrances[] = { nullptr, TEXT("kite_captain_entrance"), TEXT("shark_rider_entrance"), TEXT("tiny_entrance"), TEXT("thermidor_entrance"), TEXT("brenda_entrance"), TEXT("baggage_entrance"), TEXT("klaus_entrance"), TEXT("gouda_entrance"), TEXT("king_entrance") };
 	Entering = FMath::Max(Entering-Dt,0.f); Falling = FMath::Max(Falling-Dt,0.f);
 	unsigned Latest = Newcomer;
 	for (const Tide::Unit& U : Game.Pack)
@@ -140,7 +73,7 @@ void FTideBoard::Bosses(SMenuScreens& M, float Dt)
 		if (U.Id <= Newcomer) continue;
 		Latest = FMath::Max(Latest,U.Id);
 		const int Which = U.Type-Tide::Van;
-		if (Entrances[Which]) Play(M,Entrances[Which],1,.8f*Loud);
+		FTideSound::Enters(M,Which);
 		// The camera only leans in for the first of a kind. Later ones are old friends.
 		bStares = !(Greeted >> Which & 1); Greeted |= 1u << Which;
 		Guest = U.Type; Spotlit = U.Pos; Entering = Enters; Falling = 0;
@@ -235,7 +168,7 @@ void FTideBoard::TakePrize(SMenuScreens& M, int Which)
 		Dealt = 0;
 		Undone.Reset();
 		Play(M,TEXT("loot_choose"),3,.8f);
-		Say(M,Star,TEXT("boost"));
+		FTideSound::Say(M,Star,TEXT("boost"));
 		Tell(FString::Printf(TEXT("%s learned: %s"),UTF8_TO_TCHAR(Tide::Cast[Star].Name),UTF8_TO_TCHAR(Tide::TalentOf(Star,Tier,Which).Name)));
 		Delay = FMath::Max(Delay,2.f);
 		Keep();

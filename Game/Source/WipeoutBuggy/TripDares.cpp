@@ -7,6 +7,7 @@
 //   Glass .2                never more health than this share
 //   Fast 45                 slower than this for three seconds hurts
 //   Air 5, Drift 6          longer than this without a jump or a drift hurts
+//   Hops 7                  the car hops by itself after so many seconds on the ground
 //   Gentle .015             everybody the car drives into costs this share of its health
 //   Fuel 35 .03             a tank in seconds, and how much each beaten surfer adds
 //   Swap 25                 all weapons turn into others every so many seconds
@@ -14,6 +15,10 @@
 //   Bosses 50               a boss every so many seconds
 //   Boss Name 30            this one after so many seconds
 //   Pairs, NoRolls          every boss brings a second one, and no card can be rolled or thrown out
+//   Elites 50               somebody important every so many seconds
+//   Toll .15                every new land costs this share of a full car
+//   Rust .0016              the car loses this share every second, down to a third
+// Trips of the day and detours are made of them too, see TripRules.h.
 #include "TripDares.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -24,7 +29,10 @@
 #include "RoadTrip.h"
 #include "TripBook.h"
 #include "TripCards.h"
+#include "TripDaily.h"
+#include "TripDetours.h"
 #include "TripExtras.h"
+#include "TripRules.h"
 #include "TripSettings.h"
 #include "TripSigns.h"
 #include "TripTables.h"
@@ -32,33 +40,22 @@
 
 using namespace TripSigns;
 
+TArray<FTripRule> TripRules::In(const FString& Text)
+{
+	TArray<FTripRule> Out;
+	TArray<FString> Each; Text.ParseIntoArray(Each, TEXT("|"));
+	for (const FString& E : Each)
+	{
+		TArray<FString> Words; E.ParseIntoArray(Words, TEXT(" "));
+		if (Words.IsEmpty() || Words[0] == TEXT("None")) continue;
+		FTripRule R; R.What = FName(*Words[0]); Words.RemoveAt(0); R.Args = MoveTemp(Words); Out.Add(MoveTemp(R));
+	}
+	return Out;
+}
+
 namespace
 {
-	struct FTripRule { FName What; TArray<FString> Args; float Num(int32 I, float Else = 0.f) const { return Args.IsValidIndex(I) ? FCString::Atof(*Args[I]) : Else; } };
-
-	TArray<FTripRule> RulesIn(const FString& Text)
-	{
-		TArray<FTripRule> Out;
-		TArray<FString> Each; Text.ParseIntoArray(Each, TEXT("|"));
-		for (const FString& E : Each)
-		{
-			TArray<FString> Words; E.ParseIntoArray(Words, TEXT(" "));
-			if (Words.IsEmpty() || Words[0] == TEXT("None")) continue;
-			FTripRule R; R.What = FName(*Words[0]); Words.RemoveAt(0); R.Args = MoveTemp(Words); Out.Add(MoveTemp(R));
-		}
-		return Out;
-	}
-
-	struct FDare
-	{
-		FName Name, Route, Level, Car, Driver, Count, Prize;
-		FString Title, What, Trophy, PrizeWhat;
-		int32 Needs = 0;
-		FString Icon;
-		float Amount = 1.f, Limit = 0.f, Value = 0.f;
-		TArray<FTripRule> Rules, Stats;
-		FName Key() const { return FName(*(TEXT("Dare@") + Name.ToString())); }
-	};
+	using FDare = FTripDare;
 
 	const TArray<FDare>& Dares()
 	{
@@ -71,12 +68,29 @@ namespace
 			D.Route = R.Name("Route"); D.Level = R.Name("Level"); D.Car = R.Name("Car"); D.Driver = R.Name("Driver");
 			D.Icon = R.Text("Icon"); D.Count = R.Name("Count"); D.Amount = FMath::Max(R.Num("Amount"), .01f); D.Limit = R.Num("Limit") * 60.f;
 			D.Trophy = R.Text("Trophy"); D.Prize = R.Name("Prize"); D.Value = R.Num("Value"); D.PrizeWhat = R.Text("PrizeWhat");
-			D.Rules = RulesIn(R.Text("Rules")); D.Stats = RulesIn(R.Text("Stats"));
+			D.Rules = TripRules::In(R.Text("Rules")); D.Stats = TripRules::In(R.Text("Stats"));
 			Out.Add(D);
 		});
 		return Out;
 	}
-	const FDare* Find(FName Name) { return Name.IsNone() ? nullptr : Dares().FindByPredicate([Name](const FDare& D) { return D.Name == Name; }); }
+	const FDare* Find(FName Name)
+	{
+		if (Name.IsNone()) return nullptr;
+		static TMap<FName, TSharedPtr<FDare>> Made;
+		if (const TSharedPtr<FDare>* Has = Made.Find(Name)) return Has->Get();
+		if (const FDare* D = Dares().FindByPredicate([Name](const FDare& X) { return X.Name == Name; })) return D;
+		const TSharedPtr<FDare> D = MakeShared<FDare>(); D->Name = Name;
+		if (!TripDaily::Make(Name, *D) && !TripDetours::Make(Name, *D)) return nullptr;
+		Made.Add(Name, D);
+		return D.Get();
+	}
+
+	FTripBook::FLoan LoanOf(const FDare* D)
+	{
+		FTripBook::FLoan L;
+		if (D) { L.Dare = D->Name; L.Car = D->Car; L.Driver = D->Driver; L.Route = D->Route; L.Level = D->Level; L.Gun = D->Gun; L.Seed = D->Seed; L.bFair = D->bFair; L.bOwn = D->bWhole; }
+		return L;
+	}
 
 	struct FBag { FName Name; FString Title, What, Icon; float Pay = 0.f; TArray<FTripRule> Rules, Stats; FName Key() const { return FName(*(TEXT("Luggage.") + Name.ToString())); } };
 	const TArray<FBag>& Bags()
@@ -85,7 +99,7 @@ namespace
 		if (Out.Num()) return Out;
 		TripTables::Read(TEXT("trip_luggage.csv"), [](const FDataRow& R)
 		{
-			Out.Add({ FName(*R.Cells[0]), R.Text("DisplayName"), R.Text("What"), R.Text("Icon"), R.Num("Pay"), RulesIn(R.Text("Rules")), RulesIn(R.Text("Stats")) });
+			Out.Add({ FName(*R.Cells[0]), R.Text("DisplayName"), R.Text("What"), R.Text("Icon"), R.Num("Pay"), TripRules::In(R.Text("Rules")), TripRules::In(R.Text("Stats")) });
 		});
 		return Out;
 	}
@@ -115,7 +129,9 @@ struct FTripDares : FTripExtra
 	/** Trophies that were on the shelf when the trip began. */
 	TMap<FName, float> Won;
 	float Pay = 0.f;
-	bool bMet = false, bLate = false;
+	bool bMet = false, bLate = false, bPaid = false;
+	int32 Medal = 0, LandsWas = 1;
+	float NextElite = 0.f;
 	float SlowFor = 0.f, GroundFor = 0.f, StraightFor = 0.f, Fuel = 0.f, FuelMost = 0.f, NextSwap = 0.f, Hurt = 0.f, NextHurt = 0.f, GrownAt = 0.f, NextBoss = 0.f;
 	int32 RammedWas = 0, KillsWas = 0, PairFor = 0, LevelsLeft = 0;
 	bool bCalled = false;
@@ -128,15 +144,19 @@ struct FTripDares : FTripExtra
 		const FName Was = Mine;
 		*this = FTripDares();
 		const FTripBook& Book = FTripBook::Get();
-		for (const FDare& One : Dares()) if (IsMet(One)) Won.FindOrAdd(One.Prize) += One.Value;
-		if (D) { Mine = D->Name; Rules = D->Rules; Extra = D->Stats; return; }
+		if (!D || !D->bFair) for (const FDare& One : Dares()) if (IsMet(One)) Won.FindOrAdd(One.Prize) += One.Value;
+		if (D) { Mine = D->Name; Rules = D->Rules; Extra = D->Stats; }
+		if (D && !D->bWhole) return;
 		if (!Book.IsOpen("Feature", "Luggage")) return;
 		for (const FBag& B : Bags()) if (IsPacked(B)) { Rules.Append(B.Rules); Extra.Append(B.Stats); Pay += B.Pay; }
 	}
 
 	virtual void Start(ARoadTrip& Trip) override
 	{
-		Take(Find(FTripBook::Get().Loan.Dare));
+		const FDare* D = Find(FTripBook::Get().Loan.Dare);
+		Take(D);
+		// Some cars begin with a weapon that needs a hand, and nobody has bought anything here.
+		if (D && D->bFair && Trip.Weapons->Load.Weapons.Num()) Trip.Weapons->Load.Weapons[0].Level = FMath::Max(Trip.Weapons->Load.Weapons[0].Level, 2);
 		if (const FTripRule* R = Rule("Fuel")) Fuel = FuelMost = R->Num(0, 30.f);
 		if (const FTripRule* R = Rule("Levels")) LevelsLeft = int32(R->Num(0));
 		if (Rule("NoRolls")) Trip.Meta.Rolls = Trip.Meta.Throws = 0;
@@ -193,6 +213,11 @@ struct FTripDares : FTripExtra
 			if (GroundFor > R->Num(0) - 1.5f) Shout = TEXT("Jump!");
 			if (GroundFor > R->Num(0)) Costs(.06f * Dt);
 		}
+		if (const FTripRule* R = Rule("Hops"))
+		{
+			GroundFor = Time < 4.f || Car.GroundedWheels < 3 || Trip.Moment.HoldLeft > 0.f ? 0.f : GroundFor + Dt;
+			if (GroundFor > R->Num(0)) { GroundFor = 0.f; Trip.Car()->Hop(900.f); Trip.Noise("CannonSplash", Trip.Car()->GetActorLocation(), .6f, 1.7f); }
+		}
 		if (const FTripRule* R = Rule("Drift"))
 		{
 			StraightFor = Time < 6.f || Car.bDrifting ? 0.f : StraightFor + Dt;
@@ -227,8 +252,29 @@ struct FTripDares : FTripExtra
 		{
 			if (Trip.BossId && PairFor != Trip.BossId) { PairFor = Trip.BossId; Trip.Foes.SendBoss(Trip, 70.f); }
 		}
+		if (const FTripRule* R = Rule("Elites"))
+		{
+			if (NextElite <= 0.f) NextElite = Time + R->Num(0);
+			if (Time >= NextElite && !Trip.IsPicking()) { NextElite = Time + R->Num(0); if (Trip.Surfers->Alive() < TripSettings::Limit) Trip.Foes.SendElite(Trip); }
+		}
+		if (const FTripRule* R = Rule("Toll"); R && Trip.Journey.Lands.Num() > LandsWas)
+		{
+			Trip.Health = FMath::Min(Trip.Health, FMath::Max(Trip.Health - Trip.MaxHealth * R->Num(0), Trip.MaxHealth * .1f));
+			Trip.Say(FString::Printf(TEXT("Toll booth   /   That's %d%% of a car, please"), FMath::RoundToInt(R->Num(0) * 100.f)), true);
+			Trip.Noise2D("Denied");
+		}
+		LandsWas = Trip.Journey.Lands.Num();
+		if (const FTripRule* R = Rule("Rust"); R && Trip.Health > Trip.MaxHealth / 3.f && Trip.Moment.HoldLeft <= 0.f) Trip.Health -= Trip.MaxHealth * R->Num(0) * Dt;
 		if (Hurt > 0.f && Time >= NextHurt) { NextHurt = Time + .5f; Trip.HurtCar(Hurt * Trip.MaxHealth, TEXT("Dare"), nullptr); Hurt = 0.f; }
-		if (!D || bMet || bLate || Trip.IsOver()) return;
+		if (!D || D->bWhole || bMet || bLate || Trip.IsOver()) return;
+		while (D->Medals.IsValidIndex(Medal) && Now(Trip, *D) >= D->Medals[Medal])
+		{
+			++Medal;
+			if (Medal >= D->Medals.Num()) break;
+			Trip.Say(TripDaily::MedalTitle(Medal) + TEXT("!   /   ") + TripDaily::MedalTitle(Medal + 1) + (D->Count == "Minutes" ? FString::Printf(TEXT(" at %d minutes"), FMath::RoundToInt(D->Medals[Medal])) : FString::Printf(TEXT(" for %d bosses"), FMath::RoundToInt(D->Medals[Medal]))), true);
+			Trip.Noise2D("Trick");
+			Trip.Effects->Confetti(Trip.Buggy->GetActorLocation() + FVector(0, 0, 160), 40);
+		}
 		if (Now(Trip, *D) >= D->Amount) Meet(Trip, *D);
 		else if (D->Limit > 0.f && Time >= D->Limit) { bLate = true; Trip.bAtFinish = true; Trip.Noise2D("Denied"); }
 	}
@@ -238,8 +284,11 @@ struct FTripDares : FTripExtra
 	void Meet(ARoadTrip& Trip, const FDare& D)
 	{
 		bMet = true;
-		Trip.Meta.Count(D.Key(), 1.f);
-		if (!IsMet(D)) Trip.Meta.Count("Dares", 1.f);
+		if (D.Medals.IsEmpty())
+		{
+			Trip.Meta.Count(D.Key(), 1.f);
+			if (!IsMet(D)) Trip.Meta.Count("Dares", 1.f);
+		}
 		Trip.Noise2D("Win");
 		Trip.Effects->Confetti(Trip.Buggy->GetActorLocation() + FVector(0, 0, 160), 90);
 		Trip.bAtFinish = true;
@@ -269,12 +318,17 @@ struct FTripDares : FTripExtra
 	virtual void End(ARoadTrip& Trip) override
 	{
 		if (Pay > 0.f && Trip.bWonTrip) { Trip.Meta.Best("LuggageWin", Pay * 100.f); }
+		const FDare* D = Find(Mine);
+		if (!D || bPaid) return;
+		if (D->Medals.Num()) { bPaid = true; TripDaily::Bank(Trip, *D, Medal, Now(Trip, *D)); }
+		else if (D->bWhole && Trip.bWonTrip) { bPaid = true; TripDetours::Won(Trip, *D); }
 	}
 
 	virtual void Keep(FJsonObject& Out) const override
 	{
 		Out.SetStringField(TEXT("dare"), Mine.ToString());
 		Out.SetNumberField(TEXT("dareFuel"), Fuel); Out.SetNumberField(TEXT("dareLevels"), LevelsLeft); Out.SetBoolField(TEXT("dareCalled"), bCalled); Out.SetNumberField(TEXT("dareBoss"), NextBoss); Out.SetNumberField(TEXT("dareSwap"), NextSwap); Out.SetNumberField(TEXT("dareGrown"), GrownAt); Out.SetBoolField(TEXT("dareMet"), bMet);
+		Out.SetNumberField(TEXT("dareMedal"), Medal); Out.SetNumberField(TEXT("dareElite"), NextElite); Out.SetBoolField(TEXT("darePaid"), bPaid);
 	}
 
 	virtual void Resume(ARoadTrip& Trip, const FJsonObject& From) override
@@ -282,11 +336,12 @@ struct FTripDares : FTripExtra
 		FString Which; From.TryGetStringField(TEXT("dare"), Which);
 		const FDare* D = Find(FName(*Which));
 		Take(D);
-		FTripBook::Get().Loan = D ? FTripBook::FLoan{ D->Name, D->Car, D->Driver, D->Route, D->Level } : FTripBook::FLoan();
+		FTripBook::Get().Loan = LoanOf(D);
 		const auto Num = [&From](const TCHAR* Of) { double V = 0.; From.TryGetNumberField(Of, V); return float(V); };
 		if (const FTripRule* R = Rule("Fuel")) FuelMost = R->Num(0, 30.f);
 		Fuel = Num(TEXT("dareFuel")); LevelsLeft = int32(Num(TEXT("dareLevels"))); NextBoss = Num(TEXT("dareBoss")); NextSwap = Num(TEXT("dareSwap")); GrownAt = Num(TEXT("dareGrown"));
 		From.TryGetBoolField(TEXT("dareCalled"), bCalled); From.TryGetBoolField(TEXT("dareMet"), bMet);
+		Medal = int32(Num(TEXT("dareMedal"))); NextElite = Num(TEXT("dareElite")); From.TryGetBoolField(TEXT("darePaid"), bPaid); LandsWas = Trip.Journey.Lands.Num();
 		RammedWas = Trip.News.Rammed; KillsWas = Trip.News.Kills;
 	}
 
@@ -299,8 +354,19 @@ struct FTripDares : FTripExtra
 		}
 		const FDare* D = Find(Mine);
 		if (!D) return;
+		if (D->bWhole)
+		{
+			const float Wide = Measure(D->Title, Font(EFont::Sign, 22)).X + 36.f;
+			const FVector2f At(30.f, TripExtras::PlaceLeft(50.f));
+			P.Plate(EPlate::Navy, At, { Wide, 50.f });
+			P.Text(D->Title, At + FVector2f(18.f, 12.f), EFont::Sign, 22, Mustard);
+			TripExtras::Cover(At, { Wide, 50.f });
+			return;
+		}
 		const bool bFuel = FuelMost > 0.f;
-		const FVector2f At(20.f, 82.f), Size(330.f, bFuel ? 128.f : 98.f);
+		const float Stars = D->Medals.Num() ? 30.f : 0.f;
+		const FVector2f Size(330.f, (bFuel ? 128.f : 98.f) + Stars), At(30.f, TripExtras::PlaceLeft(Size.Y));
+		TripExtras::Cover(At, Size);
 		P.Plate(EPlate::Navy, At, Size);
 		P.Text(D->Title, At + FVector2f(18, 12), EFont::Sign, Fit(D->Title, EFont::Sign, 22, D->Limit > 0.f ? 212.f : 294.f), Mustard);
 		if (D->Limit > 0.f) { const float Left = FMath::Max(D->Limit - Trip.News.RoundSeconds, 0.f); P.Text(Watch(Left), At + FVector2f(312, 8), EFont::Black, 28, Left < 30.f ? Red : Cream, EAlign::Right); }
@@ -308,7 +374,13 @@ struct FTripDares : FTripExtra
 		P.Bar(At + FVector2f(18, 50), { 294, 26 }, Has / D->Amount, Mustard, 9, true);
 		const FString Line = D->Count == "Minutes" ? Watch(Has * 60.f) + TEXT(" / ") + Watch(D->Amount * 60.f) : Number(FMath::FloorToInt(Has)) + TEXT(" / ") + Number(FMath::RoundToInt(D->Amount));
 		P.Text(Line, At + FVector2f(165, 50), EFont::Black, 21, Cream, EAlign::Center, 3);
-		if (bFuel) { P.Text(TEXT("Fuel"), At + FVector2f(18, 86), EFont::ExtraBold, 20, Cream); P.Bar(At + FVector2f(70, 88), { 242, 18 }, Fuel / FuelMost, Fuel < 8.f ? Red : Teal, 7, true); }
+		for (int32 i = 0; i < D->Medals.Num(); ++i) 
+		{
+			// Each star stands under the place on the bar where it's earned.
+			const FVector2f S = At + FVector2f(18.f + 294.f * D->Medals[i] / D->Amount - (i + 1 == D->Medals.Num() ? 12.f : 0.f), 94.f);
+			P.Star(S, 15.f, Cream); P.Star(S, 11.f, i < Medal ? TripDaily::MedalColor(i + 1) : Hex(0x33465C));
+		}
+		if (bFuel) { P.Text(TEXT("Fuel"), At + FVector2f(18, 86 + Stars), EFont::ExtraBold, 20, Cream); P.Bar(At + FVector2f(70, 88 + Stars), { 242, 18 }, Fuel / FuelMost, Fuel < 8.f ? Red : Teal, 7, true); }
 	}
 
 	static void Go(ARoadTrip& Trip) { Trip.Pages.Again(Trip); }
@@ -317,7 +389,7 @@ struct FTripDares : FTripExtra
 
 	struct FPage : FTripTilePage
 	{
-		virtual TArray<FString> Filters() const override { return { TEXT("Dares"), TEXT("Extra luggage"), TEXT("Trophies") }; }
+		virtual TArray<FString> Filters() const override { return { TEXT("Dares"), TEXT("Extra luggage"), TEXT("Trophies"), TEXT("Detours") }; }
 		virtual int32 Columns() const override { return 5; }
 
 		virtual TArray<FTripTile> Tiles(int32 Filter) const override
@@ -335,6 +407,7 @@ struct FTripDares : FTripExtra
 				}
 				return Out;
 			}
+			if (Filter == 3) return TripDetours::Tiles();
 			const int32 Met = HowManyMet();
 			for (const FDare& D : Dares())
 			{
@@ -372,13 +445,14 @@ struct FTripDares : FTripExtra
 		virtual FString Verb(const FTripTile& Tile) const override
 		{
 			if (const FBag* B = Bags().FindByPredicate([&Tile](const FBag& X) { return X.Name == Tile.Name; })) return !Tile.bOpen ? FString() : IsPacked(*B) ? TEXT("Take out") : TEXT("Pack it");
+			if (const FDare* D = Find(Tile.Name); D && D->bWhole) return Tile.bOpen ? FString(TEXT("Drive it")) : FString();
 			return Tile.bOpen && Tile.bCar ? FString(TEXT("I dare")) : FString();
 		}
 
 		virtual FString Line() const override
 		{
 			const float More = TripDares::ExtraPay();
-			return FString::Printf(TEXT("%d of %d dares won"), HowManyMet(), Dares().Num()) + (More > 0.f ? TEXT("      Extra luggage pays ") + Percent(More) + TEXT(" more") : FString());
+			return FString::Printf(TEXT("%d of %d dares won      "), HowManyMet(), Dares().Num()) + TripDetours::Line() + (More > 0.f ? TEXT("      Extra luggage pays ") + Percent(More) + TEXT(" more") : FString());
 		}
 	} Shown;
 
@@ -391,8 +465,14 @@ FTripExtra& TheTripDares() { return Only(); }
 bool TripDares::Is(FOver& Out)
 {
 	const FDare* D = Find(Only().Mine);
-	if (!D) return false;
+	if (!D || D->bWhole) return false;
 	Out.Name = D->Name; Out.Title = D->Title; Out.bMet = Only().bMet; Out.bLate = Only().bLate;
+	if (D->Medals.Num())
+	{
+		Out.bDay = true; Out.Medal = Only().Medal;
+		Out.Line = Out.Medal ? TripDaily::MedalTitle(Out.Medal) + TEXT(" medal") : D->What;
+		return true;
+	}
 	Out.Line = Out.bMet ? TEXT("You won: ") + D->Trophy + TEXT(". ") + D->PrizeWhat : D->What;
 	return true;
 }
@@ -400,10 +480,15 @@ bool TripDares::Is(FOver& Out)
 void TripDares::Want(FName Dare)
 {
 	const FDare* D = Find(Dare);
-	FTripBook::Get().Loan = D ? FTripBook::FLoan{ D->Name, D->Car, D->Driver, D->Route, D->Level } : FTripBook::FLoan();
+	FTripBook::Get().Loan = LoanOf(D);
 }
 
-void TripDares::SameAgain() { Want(Only().Mine); }
+void TripDares::SameAgain() { Want(TripDetours::After(Only().Mine)); }
+void TripDares::Restore() { Want(Only().Mine); }
+FName TripDares::Running() { return Only().Mine; }
+bool TripDares::IsOrdinary() { const FDare* D = Find(FTripBook::Get().Loan.Dare); return !D || D->bWhole; }
+bool TripDares::HasRule(FName What) { const FDare* D = Find(FTripBook::Get().Loan.Dare); return D ? D->Rules.ContainsByPredicate([What](const FTripRule& R) { return R.What == What; }) : Only().Rule(What) != nullptr; }
+bool TripDares::Detour(FString& Title, FString& Next) { const FDare* D = Find(Only().Mine); if (!D || !D->bWhole) return false; Title = D->Title; const FDare* N = Find(TripDetours::After(D->Name)); Next = N && N != D ? N->Title + TEXT(": ") + N->What : FString(); return true; }
 
 float TripDares::Packed() { return Only().Pay; }
 float TripDares::ExtraPay() { float More = 0.f; if (FTripBook::Get().IsOpen("Feature", "Luggage")) for (const FBag& B : Bags()) if (IsPacked(B)) More += B.Pay; return More; }
@@ -422,7 +507,7 @@ namespace
 {
 	FTunePageMaker DaresPage(TEXT("Road Trip dares"), 47, [](FTunePage& P, UTunePanel& Panel)
 	{
-		P.Group = ETuneGroup::Maps;
+		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
 		const auto OnTrip = [](UWorld* World) { return ARoadTrip::In(World) != nullptr; };
 		P.Choice(TEXT("Start this dare (Enter)"), NAME_None, [] { TArray<FString> All; for (const FDare& D : Dares()) All.Add(D.Title + TEXT(" / ") + D.What); return All; }, [] { return TestDare; }, [](int32 I) { TestDare = I; })

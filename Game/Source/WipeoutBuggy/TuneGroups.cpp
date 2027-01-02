@@ -85,6 +85,7 @@ const TCHAR* FTuneGroups::NameOf(ETuneGroup Group)
 	case ETuneGroup::Surfers: return TEXT("Surfers & bosses");
 	case ETuneGroup::Rounds: return TEXT("Rounds");
 	case ETuneGroup::Maps: return TEXT("Maps & races");
+	case ETuneGroup::Modes: return TEXT("Game modes");
 	case ETuneGroup::Picture: return TEXT("Picture, sound & speed");
 	case ETuneGroup::Tests: return TEXT("Tests");
 	default: return TEXT("More");

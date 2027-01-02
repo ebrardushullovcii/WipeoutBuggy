@@ -2,6 +2,7 @@
 
 #include "MenuScreens.h"
 #include "TideDefense.h"
+#include "TideSound.h"
 #include "SafeFile.h"
 
 struct FTideBoard;
@@ -29,8 +30,6 @@ struct FTideBoard
 	int Best[Tide::Maps][Tide::Levels] = {};
 	/** The last wave anybody saw there. */
 	int Farthest[Tide::Maps][Tide::Levels] = {};
-	static constexpr int PerPage = 6;
-	int Shelf = 0;
 	TArray<FVector2f> Plants;
 	int Island = 0, Level = 0, Tool = -1, Selected = -1, Page = 0, Speed = 1;
 	Tide::Point Cursor{ 530, 367 };
@@ -72,9 +71,7 @@ struct FTideBoard
 	static float Wide(const SMenuScreens& M) { return M.W; }
 	static float Tall(const SMenuScreens& M) { return M.H; }
 	static float Shrunk(const SMenuScreens& M) { return M.Fit; }
-	static bool Offered();
 	static bool Start(UWorld* World);
-	static void Choices(SMenuScreens& M, Sign::FPainter& P);
 	static void Tuning(class FTunePage& P, class UTunePanel& Panel);
 	/** Carry: the souvenirs of a game that is continued. */
 	void Begin(int Which, int Difficulty, int Rule = 0, unsigned Luck = 0, int Carry = -1);
@@ -85,6 +82,16 @@ struct FTideBoard
 	void Flying(const Sign::FPainter& P, bool bLow = true, bool bHigh = true) const;
 	void Panel(SMenuScreens& M, Sign::FPainter& P, float X);
 	void Choose(SMenuScreens& M, Sign::FPainter& P, float X);
+	// TideIslesPage.cpp: the page with all islands.
+	void ShowIslands(SMenuScreens& M, Sign::FPainter& P);
+	void Scenery(SMenuScreens& M, Sign::FPainter& P, int Which, bool bBlurred, float Dim) const;
+	static FString Photo(int Which);
+	static FName CardId(int Which) { return Which == Tide::Throne ? FName("King") : FName(*FString::Printf(TEXT("Island%d"),Which)); }
+	bool FirstTime() const;
+	// TidePages.cpp: what is behind the signs, and how a game ends.
+	void Frame(SMenuScreens& M, Sign::FPainter& P, const FString& Title, int Which);
+	void ShellPurse(const Sign::FPainter& P, float Right) const;
+	void ShowEnd(SMenuScreens& M, Sign::FPainter& P, float X);
 	void PointAt(SMenuScreens& M);
 	void Pick(int Type);
 	void Place(SMenuScreens& M);
@@ -106,6 +113,9 @@ struct FTideBoard
 	void Step(FVector2f D);
 	void Shift(FVector2f By);
 	void Tell(const FString& Words) { Message = Words; Toast = 2.2f; }
+	/** Says why not, and it sounds like that. */
+	void Refuse(const FString& Words) { Tell(Words); FTideSound::Did = FTideSound::EDid::Refused; }
+	void Backwash();
 	/** The riders this player has met, one bit each, and whose card is up. */
 	uint32 Met = 0;
 	int Card = -1;
@@ -195,7 +205,6 @@ struct FTideBoard
 	/** The way in and out, as a button. */
 	void WheelButton(SMenuScreens& M, Sign::FPainter& P, FVector2f At, FVector2f Size);
 	static FString Called(int What) { return UTF8_TO_TCHAR((What < Tide::Kinds ? Tide::Kits[What].Name : Tide::Cast[What - Tide::Kinds].Name)); }
-	static void Say(SMenuScreens& M, int Hero, const TCHAR* What);
 	// TideCard.cpp: what a tower does and what an upgrade changes.
 	/** Towers along the bottom, in the real level. The browser keeps them on the right, because its pictures were taken for that. */
 	bool Below() const { return Eye && !bThrough; }
@@ -262,6 +271,7 @@ struct FTideBoard
 	void FillBag(bool bFirst);
 	void BagHud(SMenuScreens& M, Sign::FPainter& P);
 	void UseHelper(SMenuScreens& M, int Which);
+	void OpenBag(SMenuScreens& M, bool bOpen);
 	/** Free play: all the XP, a tank that holds, any wave and any surfer. Nothing of it counts. */
 	bool bPlayful = false;
 	int Guinea = 0;
@@ -272,7 +282,6 @@ struct FTideBoard
 	static inline int Benchful = 0;
 	/** What there was when this game began, for the last page. */
 	int ShellsBefore = 0;
-	void EndShells(SMenuScreens& M, Sign::FPainter& P, float X);
 	int ShellsEarned() const;
 	int ShellsLeft() const;
 	unsigned long long Improved() const;
@@ -280,7 +289,6 @@ struct FTideBoard
 	void ShowJobs(SMenuScreens& M, const Sign::FPainter& P, FVector2f At, bool bLive) const;
 	void JobHud(SMenuScreens& M, Sign::FPainter& P);
 	void ShowShop(SMenuScreens& M, Sign::FPainter& P, float X);
-	void ShopDoor(SMenuScreens& M, Sign::FPainter& P, float X);
 	static void ClubTuning(class FTunePage& P);
 	/** Storm is for islands that were won on Hard. */
 	bool Dares(int Which, int Hardness) const { return Hardness < 3 || bAll || Best[Which][2] > 0; }
@@ -331,7 +339,6 @@ struct FTideBoard
 	void WinDay();
 	/** The days won in a row, if today can still carry them on. */
 	int InRow() const { return LastDay >= Today() - 1 ? Streak : 0; }
-	void Doors(SMenuScreens& M, Sign::FPainter& P, float X);
 	void ShowShelf(SMenuScreens& M, Sign::FPainter& P, float X);
 	void ShowDay(SMenuScreens& M, Sign::FPainter& P, float X);
 	void Warn(SMenuScreens& M, Sign::FPainter& P, float X);

@@ -12,6 +12,7 @@
 #include "CoreMinimal.h"
 #include "Dom/JsonObject.h"
 #include "GameModes.h"
+#include "MenuKit.h"
 #include "MenuScreens.h"
 #include "TideBoard.h"
 #include "TideCareer.h"
@@ -49,6 +50,8 @@ namespace Sign
 	void FPainter::FocusRing(FVector2f, FVector2f, float, const FLinearColor&) const {}
 	void FPainter::Image(const FString&, FVector2f, FVector2f, const FLinearColor&, float) const { ++Layer; }
 	void FPainter::Piece(const FString&, FVector2f, FVector2f, const FLinearColor&, float) const { ++Layer; }
+	void FPainter::Rope(float, float) const { ++Layer; }
+	void Drop(float, float& Y, float& Angle) { Y = Angle = 0; }
 	void FPainter::Standing(const FString&, FVector2f, FVector2f, const FLinearColor&) const { ++Layer; }
 	float FPainter::Text(const FString& S, FVector2f, EFont, float Px, const FLinearColor&, EAlign, float, float) const { Layer += 2; return float(S.Len()) * Px * .55f; }
 	float FPainter::TextSame(const FString& S, FVector2f, EFont, float Px, const FLinearColor&, EAlign, float, float) const { return float(S.Len()) * Px * .55f; }
@@ -71,6 +74,13 @@ namespace Sign
 	void FSpots::Act() { if (const FSpot* S = Get()) if (const TFunction<void()> Do = S->Act) Do(); }
 }
 
+// What MenuKitPhoto.cpp does with Slate.
+namespace MenuKit
+{
+	void Photo(const Sign::FPainter& P, const FString&, FVector2f, FVector2f, float, FVector2f, const FLinearColor&) { ++P.Layer; }
+	void Blur(const Sign::FPainter& P, FVector2f) { ++P.Layer; }
+}
+
 using namespace Sign;
 void SMenuScreens::Add(FName Id, FVector2f At, FVector2f Size, TFunction<void()> Act, bool bNoDuck, float Perch) { if (!bUnder) Spots.Add({ Id, At, Size, MoveTemp(Act), bNoDuck, {}, Perch }); }
 void SMenuScreens::Button(FPainter&, FName Id, EPlate, FVector2f At, FVector2f Size, const FString&, float, TFunction<void()> Act, const FKeyName*, bool bNoDuck, bool) { Add(Id, At, Size, MoveTemp(Act), bNoDuck); }
@@ -87,6 +97,8 @@ FTideBoard::~FTideBoard() { if (Live == this) Live = nullptr; }
 void Ribbon(const Sign::FPainter&, const TArray<FVector2f>&, float, const FLinearColor&) {}
 void FTideBoard::Band() {}
 void FTideBoard::Play(SMenuScreens&, const TCHAR*, int32, float) {}
+void FTideSound::Hum(const TCHAR*, float, float) {}
+float FTideSound::Talk() { return 1; }
 
 TSharedRef<FJsonObject> FSafeFile::Load(EFound& Found)
 {

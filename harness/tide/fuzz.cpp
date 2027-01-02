@@ -5,7 +5,7 @@
 // Build with ASan + UBSan:
 //   S=Game/Source/WipeoutBuggy
 //   g++ -std=c++20 -O2 -g -fsanitize=address,undefined -fno-omit-frame-pointer -pthread \
-//       -I$S harness/tide/fuzz.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape,Legends,Talents,MoreIslands,Curses}.cpp -o /tmp/fuzz
+//       -I$S harness/tide/fuzz.cpp $(bash harness/tide/rules.sh) -o /tmp/fuzz
 // Usage:
 //   /tmp/fuzz [games=2000] [base_seed=1] [--det-all]
 //   /tmp/fuzz one <seed>
@@ -589,7 +589,8 @@ namespace
 				if (auto F = CheckInvariants(G, "mid-wave step", CheckC); F.Failed)
 					return { true, F.Why, 0, G.Wave, G.State };
 			}
-			if (G.State == Phase::Running)
+			// In a game whose waves come by themselves, the last endless wave is left while it still runs.
+			if (G.State == Phase::Running && Chunks > 1300)
 				return { true, "wave exceeded 1300 chunks without finishing", 0, G.Wave, G.State };
 		}
 
