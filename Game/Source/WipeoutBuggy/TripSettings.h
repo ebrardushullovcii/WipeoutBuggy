@@ -53,6 +53,9 @@ namespace TripSettings
 	inline float BossTires = 0.f;
 	/** How long a boss is open after a big move, the share of his health a hit with the car takes then, how long his fight should last (0 leaves his health alone), and how wide the king's arena is in metres (0 is none). */
 	inline float BossOpen = 4.f, BossRam = .08f, BossLength = 75.f, KingCourt = 46.f;
+	/** Bosses change the fight once at half health, how long their extra warnings last, and how hard they hit. */
+	inline bool bBossSecondHalf = true;
+	inline float SecondHalfWarn = 1.f, SecondHalfPower = 1.f;
 	/** Endless: how fast it gets worse after the win. 0 leaves it as it was. */
 	inline float Overtime = 1.f;
 	inline bool bThemes = true, bJobs = true, bElites = true;

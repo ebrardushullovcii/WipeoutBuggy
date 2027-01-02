@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "TripFolk.h"
+#include "TripSecondHalf.h"
 
 class ARoadTrip;
 struct FBuggyLanding;
@@ -105,6 +106,7 @@ struct FTripBoss
 	TArray<TArray<FName>> Acts;
 	bool bDives = false;
 	FVector2f Aim = FVector2f::ZeroVector, Way = FVector2f::ZeroVector;
+	FTripBossSecondHalf SecondHalf;
 };
 
 /** One row of data/trip_minutes.csv and of data/trip_bosses.csv. */
@@ -234,6 +236,7 @@ private:
 	friend class FTripShows;
 	friend struct FTripFolk;
 	friend struct FTripSave;
+	friend struct FTripSecondHalf;
 	TMap<int32, FTripMind> Minds;
 	TMap<int32, FTripLine> Lines;
 	TArray<FTripBoss> Alive;

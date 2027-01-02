@@ -687,6 +687,7 @@ private:
 	friend class ARoadTrip;
 	friend struct FTripFoes;
 	friend struct FTripFolk;
+	friend struct FTripSecondHalf;
 	friend struct FCrowdFast;
 	static int32 CellOf(float V) { return FCrowdCells<300>::Of(V); }
 	void FillCells();

@@ -1,0 +1,11 @@
+Name,Trigger,Title,Hint,Sound,EffectSound,Warn,Cooldown,Damage,Radius,Length,Extra
+SurfVan,0.5,open doors,Drive up his open back doors,VanDoorsOpen,KickerLaunch,1.3,8.5,9,2.4,34,0.1
+SharkRider,0.5,sharks loose,Ram the loose sharks when they surface,SharkDives,SharkHurt,1.35,8,9,2.5,34,2
+BoardGiant,0.5,behind his board,Shots bounce off. Drive round behind him,TinySmash,TinyBlock,1.35,9,10,0.5,9,0
+KiteCaptain,0.5,up and away,Tear out his three pegs,CaptainSwitch,FanBoost,1.35,11,6,3,16,0
+LordThermidor,0.5,hot butter,Keep the butter between you and him,ThermidorBell,ThermidorTip,1.35,10,9,4.6,14,0
+BigBrenda,0.5,hatch time,Smash the eggs before they hatch,KeithCrows,EggOmelette,1.3,12,9,4.2,17,4.8
+ExcessBaggage,0.5,lost control,Knock his suitcases back at him,BaggageBurst,BaggageUnpack,1.35,10,8,2.8,13,0
+CuckooKlaus,0.5,five to twelve,Drive around him ahead of the hand,KlausMidnight,KlausCuckoo,1.4,10,10,0.5,14,0.1
+PlanetGouda,0.5,cheese moon,Hit a cheese pad and land on him,GoudaRing,GoudaBounce,1.35,9,9,6.5,7,13.5
+SurferKing,0.5,royal break,Stay in the calm spot three times,KingTantrum,KingWaveBreaks,1.6,14,9,6.5,12,0

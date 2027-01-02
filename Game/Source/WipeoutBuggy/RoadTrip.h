@@ -180,6 +180,7 @@ private:
 	friend struct FTripCurios;
 	friend struct FTripCurios2;
 	friend struct FTripDriverRanks;
+	friend struct FTripSecondHalf;
 	/** Enemies and bosses, and what stays between trips. Whatever they need to remember goes into their own headers, not in here. */
 	FTripFoes Foes;
 	FTripMeta Meta;
