@@ -7,7 +7,6 @@
 #include "Misc/Parse.h"
 #include "PuffField.h"
 #include "SafeFile.h"
-#include "SharpUpscalePage.h"
 #include "SharedSettings.h"
 #include "SpeedSwitches.h"
 #include "SunShadows.h"
@@ -157,11 +156,11 @@ namespace FastModeLocal
 		{
 			// Fast without TSR: FXAA before our single-pass edge-aware spatial upscaler (SGSR 1 or FSR 1).
 			// Zero Tonemapper.Sharpen so nothing is sharpened twice; WildPicture's FSharpUpscaler handles PrimaryUpscale.
+			// Leave r.Sharp.Strength to F1 > Sharp enlarging so live strength tweaks apply immediately.
 			SetVarInt(TEXT("r.AntiAliasingMethod"), 1);
 			SetVarInt(TEXT("r.FXAA.Quality"), 4);
 			SetVarFloat(TEXT("r.Tonemapper.Sharpen"), 0.f);
 			SetVarInt(TEXT("r.Sharp.Method"), SmoothPresetIdx == 5 ? 1 : 2);
-			SetVarFloat(TEXT("r.Sharp.Strength"), FSharpUpscale::Strength());
 			return;
 		}
 		// Lean / Low TSR at 100% history: keeps edges crisp & dithered weapon clouds translucent.

@@ -32,7 +32,6 @@ namespace LowVramPoolLocal
 	static void DetectOnce()
 	{
 		if (bDetected) return;
-		bDetected = true;
 #if !PLATFORM_IOS
 		if (FApp::CanEverRender())
 		{
@@ -42,6 +41,10 @@ namespace LowVramPoolLocal
 			RealMem.SharedMB = BytesToMB(Stats.SharedSystemMemory);
 		}
 		RealMem.SystemRamMB = BytesToMB(int64(FPlatformMemory::GetStats().TotalPhysical));
+		// Latch once the RHI reports real memory; if queried before RHI init, retry on Refresh().
+		if (RealMem.DedicatedMB > 0 || RealMem.SharedMB > 0) bDetected = true;
+#else
+		bDetected = true;
 #endif
 	}
 
