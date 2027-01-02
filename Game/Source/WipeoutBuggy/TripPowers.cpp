@@ -49,11 +49,14 @@ void ARoadTrip::Landed(const FBuggyLanding& Touch, float Earned)
 	if (!Touch.bClean) { Chain = 0; ChainLeft = 0.f; return; }
 	if (Touch.AirTime < .33f) return;
 	const int32 Flips = FMath::FloorToInt(FMath::Abs(Touch.Flips) + .3f);
-	const int32 Bonus = FMath::RoundToInt(TripSettings::Tricks * (1 + Chain + Flips * 4) * (Touch.BigAir() ? 2 : 1));
+	// Late in a trip a level costs thousands, so a landing is worth a small share of it: one in 500 for each point.
+	const int32 Points = (1 + Chain + Flips * 4) * (Touch.BigAir() ? 2 : 1);
+	const int32 Bonus = FMath::RoundToInt(TripSettings::Tricks * Points * FMath::Max(1.f, Need() * .002f));
 	if (Bonus > 0)
 	{
 		TakeStars(Bonus, 0);
-		Say(FString::Printf(TEXT("Clean landing   /   +%d XP"), Bonus));
+		// Every little hop has its sound. Only the ones worth telling about say so.
+		if (Points > 1) Say(FString::Printf(TEXT("Clean landing   /   +%d XP"), Bonus));
 		if (Sounds) Sounds->Play("TripLandClean", nullptr, 1.f, 1.f + .05f * FMath::Min(Chain + Flips, 6));
 	}
 	Chain = 0; ChainLeft = 0.f;

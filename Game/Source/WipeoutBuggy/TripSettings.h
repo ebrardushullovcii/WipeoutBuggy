@@ -17,6 +17,7 @@ namespace TripSettings
 	inline float CardLuck = 1.f;
 	/** A chest with one more of a souvenir you have goes into the car without a stop. */
 	inline bool bOnlyCard = true;
+	inline float MostLuck = 1.5f; // in a chest
 	/** How hard the crowd hits. */
 	inline float Contact = .85f;
 	/** The crowd around the car: metres they keep from it, how many jump at it at once, how hard one such jump hits, how long you see it coming, and how long a full car lasts among them at least. */
@@ -91,7 +92,7 @@ namespace TripSettings
 	inline float DriftFor = .9f;
 	inline float CalmNear = 6.f, CalmLeft = .4f;
 	/** So many percent of the picture one thing of the player's may fill before it gets smaller. 0: as much as it likes. */
-	inline float OneThing = 4.f;
+	inline float OneThing = 2.5f;
 	/** The share of the shots a boss gets that could go at anybody. */
 	inline float BossFirst = .5f;
 	/** Metres at which a weapon that picks its target still finds a boss in front of the car, and whether the trip's own table of weapons counts. */

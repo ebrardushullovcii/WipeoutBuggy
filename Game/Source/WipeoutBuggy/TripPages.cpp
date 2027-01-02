@@ -57,6 +57,8 @@ namespace
 			[] { return LevelGrowth; }, [](double V) { LevelGrowth = float(V); }).Starts(1.28).EveryCar();
 		P.Number(TEXT("Luck of every new level's cards"), TEXT(""), "TripCardLuck", .1, 0, 2, 1,
 			[] { return CardLuck; }, [](double V) { CardLuck = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("Luck stops counting in chests at"), TEXT(""), "TripMostLuck", .25, 0, 10, 2,
+			[] { return MostLuck; }, [](double V) { MostLuck = float(V); }).Starts(1.5).EveryCar();
 		P.Switch(TEXT("Chests with another one of a souvenir don't stop the trip"), "TripOnlyCard", [] { return bOnlyCard; }, [](bool V) { bOnlyCard = V; }).Starts(1).EveryCar();
 		P.Number(TEXT("Clean landing XP"), TEXT("x"), "TripTricks", .25, 0, 6, 2,
 			[] { return Tricks; }, [](double V) { Tricks = float(V); }).Starts(1).EveryCar();

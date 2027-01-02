@@ -230,7 +230,7 @@ private:
 	{
 		if (!bBiggerRoll) return FMath::Clamp(Tuned(RollSize) * W.Reach / (Tuned(RollReach) * 100.f), 0.5f, 2.4f);
 		const float BaseReach = W.L && W.L->Reach > 0.f ? W.L->Reach * 100.f : Tuned(RollReach) * 100.f;
-		return FMath::Clamp(Tuned(RollSize) * W.Reach / FMath::Max(BaseReach, 1.f), 0.5f, 4.5f);
+		return FMath::Clamp(Tuned(RollSize) * W.Reach / FMath::Max(BaseReach, 1.f), 0.5f, FWeaponShow::MostOfView > 0.f ? 2.6f : 4.5f); // in Survival the crowd has to stay in sight behind him
 	}
 
 	void Step(int32 i, float Dt)

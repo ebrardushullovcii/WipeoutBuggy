@@ -442,12 +442,17 @@ void FTripMeta::DealLevel(ARoadTrip& Trip, TConstArrayView<FName> NotThese)
 
 const FTripPart* FTripMeta::RandomSouvenir(float Luck, bool bRare)
 {
-	const float R = Dice.FRand();
-	const int32 Rarity = R < .06f + .1f * Luck ? 2 : R < .34f + .3f * Luck || bRare ? 1 : 0;
-	TArray<const FTripPart*> Pool, Any;
-	for (const FTripPart& P : TripCards::All()) if (P.Kind == ETripCard::Souvenir && Allowed(P.Name)) { Any.Add(&P); if (P.Rarity == Rarity) Pool.Add(&P); }
-	const TArray<const FTripPart*>& From = Pool.Num() ? Pool : Any;
-	return From.Num() ? From[Dice.RandHelper(From.Num())] : nullptr;
+	// Luck stops counting somewhere. Without an end, lucky pennies brought more pennies, and every chest was the one rare thing a new garage has.
+	const float L = FMath::Min(Luck, TripSettings::MostLuck), Gold = .06f + .1f * L, Rest = .28f + .2f * L;
+	const float Shares[3] = { bRare ? 0.f : 1.f - Gold - Rest, bRare ? 1.f - Gold : Rest, Gold };
+	TArray<const FTripPart*> Any; int32 Of[3] = {};
+	for (const FTripPart& P : TripCards::All()) if (P.Kind == ETripCard::Souvenir && Allowed(P.Name)) { Any.Add(&P); ++Of[FMath::Clamp(P.Rarity, 0, 2)]; }
+	// What is on the car several times already comes up less and less often.
+	TArray<float> Weights; float All = 0.f;
+	for (const FTripPart* P : Any) { const int32 R = FMath::Clamp(P->Rarity, 0, 2); All += Weights.Add_GetRef(Shares[R] / Of[R] / (1.f + Souvenir(P->Name))); }
+	float X = Dice.FRand() * All;
+	for (int32 i = 0; i < Any.Num(); ++i) if (Weights[i] > 0.f && (X -= Weights[i]) <= 0.f) return Any[i];
+	return Any.Num() ? Any.Last() : nullptr;
 }
 
 /** A chest has one prize, sometimes three, rarely five. Most are souvenirs, and the others make something better that is on the car already. */
