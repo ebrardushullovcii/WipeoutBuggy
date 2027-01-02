@@ -81,6 +81,7 @@ void ARoadTrip::Choose(int32 Index)
 bool ARoadTrip::Press(const FKey& Key)
 {
 	if (!Chests || bStopping) return false;
+	if (Journey.IsBetween()) return true;
 	// The driver's special is on the key that throws things in a round.
 	if (!Pages.WantsMouse(*this) && TripSettings::bSpecials && FGameSettings::Get().Uses(EAct::Item1, Key)) { if (!Meta.Special.Press(*this, Meta) && Meta.Special.Left <= 0.f) Noise2D("TrickNo"); return true; }
 	if (Key == EKeys::LeftMouseButton) { if (!Pages.WantsMouse(*this)) return false; Pages.Click(*this); return true; }
@@ -92,6 +93,7 @@ bool ARoadTrip::Press(const FKey& Key)
 	{
 		const int32 Count = Meta.Cards(*this).Num();
 		if (!Count) return false;
+		SelectedCard = FMath::Clamp(SelectedCard, 0, Count - 1);
 		if (!Pages.Deck.IsReady()) return true;
 		if (Key == EKeys::Left || Key == EKeys::Gamepad_DPad_Left) { SelectedCard = (SelectedCard + Count - 1) % Count; Noise2D("Click"); }
 		else if (Key == EKeys::Right || Key == EKeys::Gamepad_DPad_Right) { SelectedCard = (SelectedCard + 1) % Count; Noise2D("Click"); }
@@ -106,7 +108,7 @@ bool ARoadTrip::Press(const FKey& Key)
 			else Noise2D("Denied");
 		}
 		else if (Key == EKeys::R || Key == EKeys::Gamepad_FaceButton_Left) { if (Meta.Roll(*this)) { SelectedCard = 0; Noise2D("LootOpen"); } else Noise2D("Denied"); }
-		else if (Key == EKeys::X || Key == EKeys::Gamepad_FaceButton_Top) { if (Meta.Throw(*this, SelectedCard)) { SelectedCard = FMath::Min(SelectedCard, Meta.Cards(*this).Num() - 1); Noise2D("Click"); } else Noise2D("Denied"); }
+		else if (Key == EKeys::X || Key == EKeys::Gamepad_FaceButton_Top) { if (Meta.Throw(*this, SelectedCard)) { SelectedCard = FMath::Clamp(SelectedCard, 0, FMath::Max(Meta.Cards(*this).Num() - 1, 0)); Noise2D("Click"); } else Noise2D("Denied"); }
 		else if (bEnter || Key == EKeys::SpaceBar) Choose(SelectedCard);
 		else if (Key == EKeys::One) Choose(0);
 		else if (Key == EKeys::Two) Choose(1);
@@ -125,4 +127,4 @@ bool ARoadTrip::Press(const FKey& Key)
 	return false;
 }
 
-void ARoadTrip::PauseTrip() { FTripSave::Keep(*this); bPauseTrip = true; Noise2D("BuildOpen"); UGameplayStatics::SetGamePaused(this, true); }
+void ARoadTrip::PauseTrip() { if (Journey.IsBetween()) return; FTripSave::Keep(*this); bPauseTrip = true; Noise2D("BuildOpen"); UGameplayStatics::SetGamePaused(this, true); }
