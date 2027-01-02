@@ -239,4 +239,4 @@ CurioPaperAirplane,Folded wings,BestAir,Trip,5,Card,PaperAirplane,None,False,Fal
 CurioCrystalBall,Roadside fortune,Zones,Trip,6,Card,CrystalBall,None,False,False,See 6 lands in one trip
 CurioPinata,Party smash,Bosses,Total,16,Card,Pinata,None,False,False,Beat 16 bosses
 CurioMagnetBell,Dinner bell,Stars,Total,200000,Card,MagnetBell,None,False,False,"Pick up 200,000 stars"
-CurioNitroSticker,Painted faster,TopSpeedSeconds,Total,6000,Card,NitroSticker,None,False,False,Drive at top speed for 125 minutes in total
+CurioNitroSticker,Painted faster,TopSpeedSeconds,Total,6000,Card,NitroSticker,None,False,False,Drive at top speed for 100 minutes in total
