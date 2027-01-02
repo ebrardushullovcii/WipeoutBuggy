@@ -1,0 +1,212 @@
+"""Road Trip's Rush Hour and The Big Nap: Red Light Fred, Lefty, what the lands do by themselves, and the things that stand around there.
+An event's sound starts with its sign: 1.7 to 3 s of warning, and then it comes past. The bosses' moves are in TripPatterns.cpp."""
+from effects import *
+from effects import _thunk, _pop
+from band import marimba, vibes
+from bosses import diesel
+from enemies import honk
+from loot import coins
+from racing import creak, people
+from trip_fresh import laugh, motor
+from weapons import rubber, whistle
+from weapons2 import gurgle, ratchet
+from water import splash
+
+F, L, E, T = "Road Trip: Red Light Fred", "Road Trip: Lefty", "Road Trip: what the new lands do", "Road Trip: things in the new lands"
+
+
+def bell(r, f=1250, v=1.0, l=.5): return v * modes(np.array([1, 2.02, 2.97]) * f, [l, l * .5, l * .25], [1, .4, .2], l * 1.6, .0006)
+def relay(r, v=1.0):
+    x = np.zeros(secs(.12)); add(x, click(r, 620), 0, v); add(x, _thunk(r, .1, 2.2), .004, .5 * v); return x
+def voice(r, vow, pts, d, small=.95, breath=.15, v=1.0):
+    """One word of somebody: vowels spread over d, pitch as points."""
+    return v * say(r, [(d * k / max(len(vow) - 1, 1), q) for k, q in enumerate(vow)] if len(vow) > 1 else [(0, vow), (d, vow)], pts, [(0, 0), (min(.04, d / 5), 1), (d * .75, .8), (d, 0)], d, small, breath)
+
+
+# ---------------------------------------------------------------- Red Light Fred
+
+@fx("trip_fred_comes", F, "Red Light Fred is on duty: a whistle, three relays, heavy boots, and his bell.", 1, -15.5, 1, 1500, 0, prio="high", real=((1.8, 4.0), (150, 2800), (0, 1.8), (.1, 3.4), "a traffic light that takes its job seriously"), note="When he appears. Carries far")
+def _(r, i):
+    x = np.zeros(secs(3.4)); add(x, whistle([(0, 2150), (.35, 2230)], .35, .05, .02, r), .05, .55); add(x, whistle([(0, 2150), (.18, 2000)], .18, .05, .02, r), .46, .5)
+    for k in range(3): add(x, relay(r), .80 + .30 * k, 1.0); add(x, _thunk(r, .8, .75), .82 + .30 * k, 1.0); add(x, bell(r, 980 + 130 * k, .5, .3), .82 + .30 * k)
+    add(x, voice(r, "oa", [(0, 120), (.25, 175), (.7, 105)], .7, .8, .2), 1.8, 1.1)
+    for k in range(7): add(x, bell(r, 1320, .5, .18), 2.35 + .075 * k)
+    return x
+
+
+@fx("trip_fred_runs", F, "He crosses the street himself, and he doesn't look left or right.", 2, -17, 1, 1500, 0, prio="high", real=((.8, 2.1), (150, 2700), (0, 1.5), (.1, 1.8), "a lamp post in a hurry"), note="Before a charge")
+def _(r, i):
+    f = (1, 1.14)[i]; x = np.zeros(secs(1.6))
+    for k in range(7): add(x, _thunk(r, .3, 1.1 + .1 * (k % 2)), .05 + .32 * (1 - .87 ** k) / .2, .6 + .07 * k); add(x, modes(np.array([340, 720]) * f, [.10, .05], [1, .5], .2, .0008), .05 + .32 * (1 - .87 ** k) / .2, .35)
+    add(x, whistle([(0, 1700 * f), (.5, 2400 * f)], .5, .05, .03, r), .35, .5); add(x, voice(r, "ea", [(0, 150 * f), (.4, 230 * f)], .4, .8, .25), .85, .8)
+    return x
+
+
+@fx("trip_fred_red", F, "RED. A relay falls, his buzzer hums, and a clock counts down what you still may drive. At the end it turns green.", 2, -17, 1, 800, 0, prio="high", real=((2.0, 2.8), (200, 2800), (0, 2.3), (.3, 2.6), "a crossing you know too well"), note="2.1 s until he looks. The bell is the green light")
+def _(r, i):
+    d = 2.1; f = (1, 1.12)[i]; x = np.zeros(secs(2.7)); t = tline(d - .05)
+    add(x, relay(r), 0, 1.4); add(x, lp(np.tanh(2 * np.sin(TAU * 118 * f * t) + np.sin(TAU * 236 * f * t)), 800, 1) * env([(0, 0), (.02, 1), (d - .1, .8), (d - .05, 0)], d - .05), .02, .30)
+    at, g = .12, .34
+    while at < d - .06: add(x, modes(np.array([1020, 2050]) * f, [.05, .02], [1, .4], .09, .0006), at, .75); add(x, _thunk(r, .08, 2.4), at, .3); at += g; g = max(.08, g * .84)
+    add(x, relay(r), d, 1.2); add(x, bell(r, 1480 * f, .55, .5), d + .02); add(x, bell(r, 1980 * f, .4, .5), d + .12)
+    return x
+
+
+@fx("trip_fred_blinks", F, "He has had enough of this street: all three lights at once, and his bell doesn't stop.", 1, -16, 1, 2000, 0, prio="high", real=((1.0, 2.6), (150, 2800), (0, 1.8), (.05, 2.2), "a traffic light having a day"), note="When he changes his moves")
+def _(r, i):
+    x = np.zeros(secs(2.1))
+    for k in range(8): add(x, relay(r), .05 + .09 * k, 1.0); add(x, bell(r, (980, 1180, 1390)[k % 3], .5, .15), .05 + .09 * k)
+    add(x, voice(r, "ao", [(0, 130), (.2, 210), (.8, 95)], .8, .78, .35), .75, 1.3); add(x, _thunk(r, .9, .65), 1.45, 1.2); return x
+
+
+@fx("trip_fred_falls", F, "Fred is beaten: his bulbs pop one after the other, he falls over like a lamp post, and behind him everybody starts to drive.", 1, -15, 1, 3000, 0, prio="high", real=((2.0, 4.6), (150, 2800), (0, 2.6), (.1, 4.0), "the end of a long red phase"), note="When he falls")
+def _(r, i):
+    x = np.zeros(secs(4.1))
+    for k in range(3): add(x, _pop(r, 1.5 - .2 * k), .05 + .24 * k, .8); add(x, bp(white(r, secs(.2)), 1500, 3200, 1) * np.exp(-tline(.2) / .05), .06 + .24 * k, .35)
+    add(x, creak(r, .8, [(0, 90), (.8, 30)]), .7, .9); add(x, _thunk(r, 1.1, .5), 1.5, 1.4); add(x, modes([170, 365, 610, 980], [.5, .3, .2, .1], [1, .7, .5, .3], .9, .0008), 1.5, .9); add(x, bell(r, 1150, .5, .6), 1.56)
+    for k, (at, f) in enumerate(((2.15, 330), (2.35, 392), (2.62, 294), (2.9, 440), (3.1, 349))): add(x, honk(r, f, .16 + .08 * (k % 2)), at, .5)
+    add(x, lp(people(r, 1.2, 7, lambda q: q.uniform(0, .4), .8, 1.3), 3000), 2.5, .5); return x
+
+
+# ---------------------------------------------------------------- Lefty
+
+@fx("trip_lefty_comes", L, "Lefty hops in: a wet sock on a wooden floor, and a whimper for the other one.", 1, -15.5, 1, 1500, 0, prio="high", real=((1.8, 4.0), (150, 2600), (0, 2.6), (.05, 3.4), "a lonely sock the size of a bus"), note="When he appears. Carries far")
+def _(r, i):
+    x = np.zeros(secs(3.4))
+    for k in range(3): at = .05 + .48 * k; add(x, rubber(r, 110 + 12 * k, .3, .5, .2, .5), at, .8); add(x, _thunk(r, .7, .7), at + .24, 1.1); add(x, bp(white(r, secs(.18)), 250, 1300, 1) * np.exp(-tline(.18) / .05), at + .24, .7)
+    add(x, voice(r, "ou", [(0, 190), (.3, 290), (.8, 240), (1.3, 130)], 1.3, .8, .25), 1.6, 1.2); add(x, squeak(r, [(0, 420), (.2, 560), (.4, 380)], .42, .3, 900), 2.85, .35)
+    return x
+
+
+@fx("trip_lefty_leaps", L, "He coils up and jumps. Somebody in there is enjoying it.", 2, -17, 1, 1500, 0, prio="high", real=((.8, 2.0), (200, 2600), (0, 1.3), (.1, 1.7), "a spring in a sock"), note="Before a leap or a charge")
+def _(r, i):
+    f = (1, 1.15)[i]; x = np.zeros(secs(1.6)); add(x, creak(r, .45, [(0, 40 * f), (.45, 95 * f)]), 0, .8); add(x, lp(boing(r, 120 * f, .7), 2200, 1), .46, .8); add(x, whoosh(r, .6, 350, 1900, .5), .46, .9)
+    add(x, voice(r, "ui", [(0, 210 * f), (.5, 420 * f)], .5, .85, .2), .5, .9); return x
+
+
+@fx("trip_lefty_snap", L, "He holds on with his toe and stretches ... and stretches ... and lets go. SNAP!", 3, -16.5, 1, 800, 0, prio="high", real=((1.6, 2.5), (150, 2600), (0, 2.0), (.1, 2.2), "a rubber band you can drive on"), note="1.7 s of stretching, then it snaps")
+def _(r, i):
+    f = (1, 1.18, .86)[i]; d = 1.7; t = tline(d); x = np.zeros(secs(2.4))
+    p = np.interp(t, [0, 1.5, d], [95, 290, 310]) * f; ph = TAU * np.cumsum(p * (1 + .03 * np.sin(TAU * 11 * t))) / SR
+    add(x, bp(np.tanh(2.2 * np.sin(ph) + .8 * np.sin(2 * ph)) * (.5 + .5 * np.abs(np.sin(ph / 9))), 130, 1900, 1) * env([(0, 0), (.1, .35), (1.6, 1), (d, 0)], d), 0, .55); add(x, creak(r, 1.5, [(0, 25), (1.5, 130)]), .1, .5)
+    add(x, _thunk(r, .7, .8 * f), d, 1.2); add(x, bp(white(r, secs(.1)), 500, 2600, 1) * np.exp(-tline(.1) / .015), d, 1.2); add(x, lp(boing(r, 150 * f, .6), 2400, 1), d + .01, .8)
+    return x
+
+
+@fx("trip_lefty_hole", L, "He has found a hole in himself, and somebody is going to pay for it.", 1, -16, 1, 2000, 0, prio="high", real=((1.0, 2.6), (150, 2600), (0, 1.8), (.1, 2.2), "a sock that has read its own label"), note="When he changes his moves")
+def _(r, i):
+    x = np.zeros(secs(2.2))
+    for k in range(16): add(x, bp(white(r, secs(.03)), 400, 1900, 1) * np.exp(-tline(.03) / .008), .03 + .028 * k, .7)
+    add(x, voice(r, "a", [(0, 220), (.1, 330), (.35, 300)], .35, .85, .3), .6, .9); add(x, voice(r, "ao", [(0, 110), (.3, 170), (.9, 80)], .9, .75, .4), 1.0, 1.3); add(x, _thunk(r, .8, .65), 1.5, .9); return x
+
+
+@fx("trip_lefty_falls", L, "Lefty is beaten. A thread comes loose, he gets shorter and shorter, and at the end there is a ball of wool and, very far away, the other sock.", 1, -15, 1, 3000, 0, prio="high", real=((2.0, 4.6), (150, 2700), (0, 3.4), (.05, 4.0), "a jumper on a nail"), note="When he falls")
+def _(r, i):
+    x = np.zeros(secs(4.2)); add(x, ratchet(r, 1.9, 75), .05, .7); add(x, motor(r, 1.9, [(0, 120), (1.9, 420)], .5), .05, .4); add(x, voice(r, "oi", [(0, 170), (1.9, 560)], 1.9, .9, .25), .1, .9)
+    add(x, _pop(r, .8), 2.05, 1.0)
+    for k in range(4): add(x, _thunk(r, .3, .9 + .2 * k), 2.15 + .55 * (1 - .6 ** k) / .4 * .6, .9 * .7 ** k)
+    add(x, voice(r, "ui", [(0, 520), (.2, 640), (.5, 470)], .5, 1.5, .2), 3.3, .45)
+    for k, m in enumerate((71, 67, 64)): add(x, vibes(m, .9), 3.35 + .16 * k, .35)
+    return x
+
+
+# ---------------------------------------------------------------- What the lands do
+
+@fx("trip_wheel_loose", E, "The Ferris wheel comes off its stand: a bolt, a long creak, and then it rolls with everybody still on it.", 1, -16.5, 1, 4000, 0, prio="high", real=((4.0, 7.0), (150, 2600), (0, 4.5), (.5, 6.0), "a fairground with one thing too many on the road"), note="2D with its sign. 2.8 s later it starts to roll")
+def _(r, i):
+    x = np.zeros(secs(6.4)); add(x, click(r, 600), 0, 1.0); add(x, modes([760, 1620], [.3, .15], [1, .5], .5, .0006), .02, .6); add(x, creak(r, 2.3, [(0, 28), (1.4, 60), (2.3, 110)]), .3, 1.0)
+    w = 3.9; t = tline(w); add(x, bp(pink(r, len(t), -1.2), 60, 500) * (.6 + .4 * np.sin(TAU * 2.6 * t)) * env([(0, 0), (.6, 1), (2.6, .8), (w, 0)], w), 2.4, 2.4)
+    for k in range(9): add(x, _thunk(r, .5, .8), 2.6 + .36 * k, .8 * (1 - k / 12)); add(x, bell(r, 900 + 140 * (k % 3), .25, .2), 2.66 + .36 * k)
+    for k in range(5): l = r.uniform(.8, 1.4); f = r.uniform(300, 560); add(x, voice(r, "ai", [(0, f), (.2, f * 1.3), (l, f * .75)], l, 1.1, .2), 2.5 + .5 * k + r.uniform(0, .3), .30)
+    return x
+
+
+@fx("trip_light_green", E, "The light is green for the first time since 1987. Ding, a second of disbelief, and then all of them at once.", 1, -16.5, 1, 4000, 0, prio="high", real=((4.0, 7.0), (150, 2800), (0, 5.0), (.5, 6.0), "every driver in town"), note="2D with its sign. They come 3 s later")
+def _(r, i):
+    x = np.zeros(secs(6.4)); add(x, relay(r), .02, 1.2); add(x, bell(r, 1480, .8, .7), .05); add(x, bell(r, 1980, .6, .7), .22)
+    for k in range(6): add(x, ratchet(r, .22, 9), 1.0 + .17 * k, .25)                                  # starters
+    w = 5.0; t = tline(w)
+    for k, f in enumerate((58, 71, 83)): ph = TAU * np.cumsum(np.interp(t, [0, 1.2, 3.2, w], [f * .8, f, f * 2.2, f * 1.9])) / SR; add(x, lp(np.tanh(2.5 * np.sin(ph) + np.sin(2 * ph + k)), 700, 1) * env([(0, 0), (.8, .5), (2.4, 1), (w - .8, .8), (w, 0)], w), 1.3, .32)
+    at = 1.4
+    while at < 5.6: add(x, honk(r, r.choice([262, 294, 330, 349, 392, 440, 494]), r.uniform(.10, .4)), at, r.uniform(.3, .6)); at += r.uniform(.12, .42)
+    return x
+
+
+@fx("trip_sweeper", E, "The street sweeper is here, once a year: a horn, a diesel and two very large brushes.", 1, -16.5, 1, 4000, 0, prio="high", real=((4.0, 7.0), (150, 2800), (0, 5.0), (.5, 6.2), "a machine with one job"), note="2D with its sign. It comes 2.8 s later")
+def _(r, i):
+    d = 6.3; t = tline(d); x = np.zeros(secs(d)); add(x, honk(r, 196, .5), .05, .9); add(x, honk(r, 196, .3), .65, .8); up = env([(0, .1), (2.6, .6), (3.6, 1), (5.2, .8), (d, 0)], d)
+    ph = TAU * np.cumsum(np.interp(t, [0, 2.6, d], [38, 46, 44])) / SR; add(x, lp(np.tanh(3 * np.sin(ph) + 2 * np.sin(2 * ph)), 500, 1) * up, 0, .40)
+    add(x, bp(white(r, len(t)), 700, 2600, 1) * (.35 + .65 * np.abs(np.sin(TAU * 1.9 * t)) ** 2) * up, 0, .50); add(x, bp(pink(r, len(t), -.8), 250, 900) * (.5 + .5 * np.sin(TAU * 3.8 * t)) * up, 0, .7)
+    for k in range(5): add(x, bell(r, 1100, .22, .15), 1.3 + .8 * k)
+    return x
+
+
+@fx("trip_roll_over", E, "Somebody turns over: a snore that gets stuck, the springs of the largest bed there is, and a blanket like surf.", 1, -16.5, 1, 4000, 0, prio="high", real=((4.0, 7.0), (120, 2400), (0, 5.0), (.5, 6.2), "a giant who sleeps on his other side now"), note="2D with its sign. The wave comes 3 s later")
+def _(r, i):
+    x = np.zeros(secs(6.3)); add(x, voice(r, "oa", [(0, 72), (.9, 88), (1.2, 60)], 1.2, .62, .7), .05, 1.2); add(x, voice(r, "u", [(0, 95), (.3, 120), (.7, 80)], .7, .62, .3), 1.5, 1.2)
+    for k in range(4): add(x, lp(boing(r, (88, 70, 102, 78)[k], .9), 1500, 1), 2.1 + .32 * k, .6); add(x, creak(r, .5, [(0, 30), (.5, 55)]), 2.1 + .32 * k, .5)
+    w = 3.6; add(x, bp(pink(r, secs(w), -.9), 180, 1700) * env([(0, 0), (1.3, 1), (2.1, .8), (w, 0)], w), 2.6, 1.7); add(x, voice(r, "ou", [(0, 130), (.9, 75)], .9, .62, .6), 5.1, .9); return x
+
+
+@fx("trip_cat_bed", E, "The cat is on the bed. It purrs, it has seen you, and it is a big one.", 1, -17, 1, 4000, 0, prio="high", real=((2.5, 5.0), (120, 2600), (0, 3.4), (.2, 4.4), "a cat as large as a weather front"), note="2D with its sign. The first paw comes 1.7 s later")
+def _(r, i):
+    d = 4.3; t = tline(d); x = np.zeros(secs(d))
+    add(x, say(r, [(0, "i"), (.25, "a"), (.7, "a"), (1.1, "u")], [(0, 230), (.3, 340), (.7, 310), (1.1, 170)], [(0, 0), (.08, .8), (.4, 1), (1.1, 0)], 1.1, .8, .2), .05, 1.0)
+    add(x, bp(pink(r, len(t), -1), 90, 620) * (.5 + .5 * np.sin(TAU * 23 * t)) ** 2 * (.55 + .45 * np.sin(TAU * .9 * t + 2)) * env([(0, 0), (1.3, 1), (3.5, .9), (d, 0)], d), 0, 2.6)
+    for k in range(5): add(x, bp(white(r, secs(.06)), 900, 2600, 1) * np.exp(-tline(.06) / .012), 1.25 + .07 * k, .5)
+    return x
+
+
+@fx("trip_cat_paw", E, "A paw comes down on the blanket. Soft, and far too large.", 5, -17.5, 1, 150, 4, real=((.3, 1.0), (80, 1700), (0, .2), (.02, .8), "a mattress that fell on a mattress"), note="Up to 16 of them, one after the other")
+def _(r, i):
+    f = (1, .88, 1.1, .94, 1.18)[i]; x = np.zeros(secs(.9)); add(x, _thunk(r, .6, (.95, .78, 1.1, .85, 1.25)[i]), 0, .9); add(x, bp(white(r, secs(.25)), 150, 1100, 1) * np.exp(-tline(.25) / .06), 0, 1.0); add(x, lp(boing(r, 95 * f, .5), 1300, 1), .06, .3)
+    if i % 2: add(x, bell(r, 1700 * f, .12, .12), .05)                                                 # it wears a collar
+    return x
+
+
+# ---------------------------------------------------------------- Things that stand around. The car runs into them all the time, so they are short and there are many of each
+
+@fx("trip_toy_coins", T, "A parking meter falls over and gives everything back.", 5, -21.5, 1, 100, 3, real=((.3, 1.1), (250, 3000), (0, .5), (.03, .9), "a broken piggy bank"), note="CityMeter")
+def _(r, i):
+    f = (1, 1.13, .9, 1.06, .95)[i]; x = np.zeros(secs(.95)); add(x, modes(np.array([410, 890, 1500]) * f, [.10, .06, .03], [1, .6, .3], .2, .0006), 0, .9); add(x, _thunk(r, .2, 1.5), 0, .6); add(x, coins(r, 5 + 2 * i, .5, 1600, 3300), .08, .7); return x
+
+
+@fx("trip_toy_paper", T, "A mailbox or a stack of newspapers bursts. Nobody was waiting for any of it.", 5, -22, 1, 100, 3, real=((.3, 1.0), (400, 3000), (0, .6), (.03, .9), "a pillow fight in an office"), note="CityMail, CityNews")
+def _(r, i):
+    f = (1, 1.15, .87, 1.08, .94)[i]; x = np.zeros(secs(.95)); add(x, _pop(r, .8 * f), 0, .7); add(x, _thunk(r, .2, 1.4 * f), 0, .6)
+    for k in range(9 + i): at = .04 + .55 * (k / 11) ** 1.2 + r.uniform(0, .02); add(x, bp(white(r, secs(.07)), 700 * f, 2600, 1) * np.sin(np.pi * tline(.07) / .07) ** 2, at, .7 * (1 - at))
+    return x
+
+
+@fx("trip_toy_pole", T, "A bus stop goes down. It has waited long enough.", 4, -21, 1, 100, 3, real=((.3, 1.2), (180, 2600), (0, .3), (.03, 1.0), "a sign that gives up"), note="CityStop")
+def _(r, i):
+    f = (1, 1.12, .9, 1.05)[i]; x = np.zeros(secs(1.0)); add(x, _thunk(r, .3, 1.2), 0, .8)
+    for at, v in ((0, .9), (.30, .6), (.41, .4), (.48, .25)): add(x, modes(np.array([285, 640, 1180, 1830]) * f, [.22, .14, .08, .04], [1, .7, .4, .2], .45, .0006), at, v)
+    return x
+
+
+@fx("trip_toy_spout", T, "A hydrant opens: pshhh, and up with everybody.", 4, -20.5, 1, 200, 2, real=((.6, 1.5), (300, 3000), (0, .7), (.05, 1.3), "a street that wants to be a beach"), note="CityHydrant")
+def _(r, i):
+    f = (1, 1.12, .9, 1.05)[i]; d = 1.3; x = np.zeros(secs(d)); add(x, modes(np.array([520, 1130]) * f, [.12, .06], [1, .5], .2, .0006), 0, .8); add(x, bp(white(r, secs(d - .05)), (450, 800, 300, 620)[i], (2700, 3200, 2000, 2400)[i], 1) * env([(0, 0), (.06, 1), ((.5, .25, .8, .4)[i], .6), (d - .05, 0)], d - .05), .03, .9); add(x, bp(pink(r, secs(.9), -1), 150, 800) * env([(0, 0), (.08, 1), (.9, 0)], .9), .03, .9); return x
+
+
+@fx("trip_toy_pigeon", T, "Pigeons take off, and they have something to say about it.", 5, -22, 1, 200, 2, real=((.4, 1.2), (300, 2700), (0, .7), (.03, 1.0), "a meeting that was interrupted"), note="CityPigeon")
+def _(r, i):
+    f = (1, 1.15, .88, 1.07, .94)[i]; x = np.zeros(secs(1.1)); at = 0.0; g = .055
+    for k in range(11): add(x, bp(white(r, secs(.05)), 350 * f, 1700, 1) * np.sin(np.pi * tline(.05) / .05), at, .9 * (1 - k / 14)); at += g; g *= 1.05
+    for a, l in ((.05, .16), (.25, .22)): t = tline(l); add(x, np.sin(TAU * np.cumsum(430 * f * (1 + .12 * np.sin(np.pi * t / l)) * np.ones(len(t))) / SR) * (.6 + .4 * np.sin(TAU * 27 * t)) * np.sin(np.pi * t / l), a, .45)
+    return x
+
+
+@fx("trip_toy_soft", T, "A cushion, a sock or a night light: pff.", 6, -22.5, 1, 80, 4, real=((.2, .8), (150, 2200), (0, .3), (.02, .7), "somebody sits down"), note="NapSock, NapCushion, NapLight")
+def _(r, i):
+    f = (1, 1.2, .85, 1.1, .92, 1.3)[i]; x = np.zeros(secs(.7)); add(x, _thunk(r, .3, .9 * f), 0, .8); add(x, bp(white(r, secs(.3)), 250 * f, 1400 * f, 1) * np.exp(-tline(.3) / .07), 0, .9)
+    if i % 2: add(x, squeak(r, [(0, 430 * f), (.10, 620 * f), (.2, 400 * f)], .22, .3, 900), .05, .35)
+    return x
+
+
+@fx("trip_toy_wood", T, "A pin, a crayon, a spool or a thimble rolls away over the blanket.", 7, -22.5, 1, 80, 4, real=((.2, .9), (200, 2800), (0, .3), (.02, .8), "a sewing box on the stairs"), note="NapPin, NapCrayon, NapSpool, NapThimble, NapFelt, NapPom, CityPot")
+def _(r, i):
+    f = (1, 1.17, .86, 1.3, .94, 1.08, .8)[i]; x = np.zeros(secs(.75)); at, g = 0.0, .13
+    for k in range(5 + i % 3): add(x, modes(np.array([520, 1210, 2050]) * f * r.uniform(.95, 1.05), [.035, .02, .012], [1, .5, .25], .1, .0006), at, .9 * .78 ** k); at += g; g *= .84
+    add(x, _thunk(r, .15, 1.8 * f), 0, .5); return x

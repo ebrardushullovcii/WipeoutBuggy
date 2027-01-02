@@ -1,4 +1,4 @@
-"""Road Trip's eight lands. The car brings its band, and each land lends it one musician too many.
+"""Road Trip's nine lands. The car brings its band, and each land lends it one musician too many.
 Every piece has a tune, chords, a bass and instruments of its own. The bones are the same: what runs runs through, and where the band
 holds its breath the land answers, not the traffic."""
 from trip import *
@@ -161,6 +161,47 @@ moon = Land(lambda: Piece("trip_moon", "A A B C A B", dict(A="em em c c g g b7 b
     lambda p: [*p.boss(low_blow(trombone, brass), ((0, 0, 1.8), (2, 1, 1.8)), ((0, 1), (1.5, .6), (2, .9), (3.5, .5)), wide=tunnel()), place(theremin(p.s, p.bars(lambda l, k, c, o: [dict(b=o, n=top(c, 1)[0] + (12 if k % 2 else 0), len=3.4, v=.6)]), 1.0, .0004, .02), .3, .8, tunnel(), .45)])
 
 
+# ---- Lunatic Park: the carousel organ got loose, and the brake of the roller coaster with it
+def calliope(n, d, v=.8, i=0): return mix(recorder(n, d, i, v), .55 * recorder(n + 12, d, i + 1, v), .25 * organ(n, d, v, .3, 7.1))
+
+
+@functools.lru_cache(None)
+def riders(i=0, v=1.0):
+    """Four people on a roller coaster who had all said they weren't afraid."""
+    from voice import say
+    r = rng(f"riders{i}")
+    x = np.zeros(int(1.9 * SR))
+    for k in range(4):
+        l, f, at = r.uniform(.9, 1.4), r.uniform(330, 610), int(r.uniform(0, .25) * SR)
+        y = say(r, [(0, "a"), (l, "i")], [(0, f), (.25, f * 1.3), (l, f * .7)], [(0, 0), (.06, 1), (l * .7, .8), (l, 0)], l, 1.1, .2)[:len(x) - at]
+        x[at:at + len(y)] += .3 * v * y
+    return x
+
+
+park = Land(lambda: Piece("trip_park", "A A B C A B", dict(A="em em b7 b7 em g am b7", B="c d g em am b7 em b7", C="em em am am c b7 em b7"), dict(
+    A=("""b5! - . g5 - . e5 f#5      | g5 - . e5 - . b4 .        | a5! - . f#5 - . d#5 e5    | f#5 - d#5 - b4 - . .
+          b5! - . g5 - . e5 f#5      | g5 - b5 - d6 - b5 .       | c6! b5 a5 g5 - e5 c5 -    | b4 - d#5 - f#5 - . .""",
+       """b5! - . g5 - . e5 f#5      | g5 - . e5 - . b4 .        | a5! - . f#5 - . d#5 e5    | f#5 - d#5 - b4 - . .
+          b5! - . g5 - . e5 f#5      | g5 - b5 - d6 - b5 .       | c6! b5 a5 g5 - e5 a5 -    | b5! . b5 . b5! - . ."""),
+    B=("""g5~ - - - e5 - c5 -        | f#5~ - - - a5 - f#5 -     | b5~ - - - g5 - d5 -       | g5~ - - - e5 - - -
+          c6~ - - - a5 - e5 -        | d#5 - f#5 - a5 - f#5 -    | g5~ - - - b5 - g5 -       | a5 - f#5 - d#5 - b4 -""",),
+    C=("""e5! . e5 g5 . b5 e5! .     | . . . . . . . .           | a5! . a5 c6 . e5 a5! .    | . . . . . . . .
+          g5 - c6 - g5 - e5 -        | f#5 - a5 - f#5 - d#5 -    | e5! - g5 - b5 - g5 -      | f#5 a5 f#5 d#5 b4 - d#5 -""",))),
+    lambda p: [p.tuned(each(p, ((0, 0), (1, 1), (2, 0), (3, 1)), lambda c, b, w: dict(b=b, n=root(c) + (0 if not w else 7 if root(c) < 44 else -5), len=.45, v=.9)), tuba, 0, .2, lot(), 1.3), p.bass([(0, 0, .8, .3), (3, 7, .5, .4), (4, 0, .8, .3), (7, 7, .5, .4)], .9),
+               p.tuned(stabs(p, ((.5, .2), (1.5, .2), (2.5, .2), (3.5, .2)), 0, 3, .7), accordion, .4, .35, lot(), .7), tap(p, "7.77", lambda i, v: click_chain(i, v), -.5, .7), thud(p), tap(p, "....8.......8...", rim, -.25, .8),
+               p.play(answers(p, ((1, 0),)), lambda e: riders(e["id"] % 6), .2, .8, tunnel(), .9), p.play(p.bars(lambda l, k, c, o: [dict(b=o + 3.5)] if k % 4 == 3 else []), lambda e: ship_bell(e["id"], .7, 86), .45, .6, lot(), .5), blinker(p, .4)],
+    lambda p: [*grooves(p, "9.......9.......", "....9.55....9575", "hat", "9.5.9.5.9.5.9.5."), p.ringing([(0, .8, .9), (1.5, .4, .6), (2, .8, .9), (3, .4, .7)], .5, .4), p.tuned(stabs(p, ((0, .25), (.75, .25), (1.5, .4), (3, .3)), 0, 3, .7), brass, -.45, .4, lot(), .55), p.play(each(p, ((1,), (3,)), lambda c, b: dict(b=b, v=.8)), lambda e: clap(e["id"], e["v"], 9), -.4, .6, lot(), .8)],
+    lambda p: [p.tuned(p.lead("A", "C"), calliope, -.1, .5, lot(), 1.3), p.tuned(p.lead("B"), accordion, .1, .6, lot(), 1.4), p.guitar(p.lead(up=-12), .25, .5), p.tuned(p.lead("A"), lambda n, d, v, i: glock(n, 0, v), .4, .5, lot(), .45)],
+    lambda p: [runs(p, (0, 1, 2, 3, 2, 1, 2, 3), lambda n, d, v, i: glock(n, 0, v), .7), runs(p, (3, 1, 2, 0, 3, 1, 2, 0), lambda n, d, v, i: marimba(n, .3, v), .7, 12, -.45), p.tuned(stabs(p, ((0, .25), (.75, .25), (1.5, .25), (2.5, .25), (3, .4)), 12), organ, -.5, .4, lot(), .6), p.picking(.1, .45, 0), *p.rolls(), tap(p, "9.7.9.77", tambourine, .6, .55)],
+    lambda p: [*p.boss(low_blow(trombone, tuba), ((0, 0, .6), (.75, 0, .5), (1.5, 1, .4), (2, 1, 1.7)), ((0, 1), (.75, .6), (1.5, .7), (2, .95), (3, .6)), True, wide=tunnel()), p.play(p.bars(lambda l, k, c, o: [dict(b=o + .125 * q, v=.5 + .04 * q) for q in range(8)] if k % 4 == 3 else []), lambda e: ship_bell(e["id"], e["v"], 91), .5, .4, lot(), .35), p.play(each(p, ((0, 3.4),), lambda c, b, d: dict(b=b, c=c, d=d)), lambda e: choir(tuple(x - 12 for x in top(e["c"], 3)), e["d"] * p.s.beat, 1, "a", e["id"], .85), 0, .8, tunnel(), .5)])
+
+
+@functools.lru_cache(None)
+def click_chain(i=0, v=1.0):
+    """One link of the chain that pulls the cars up."""
+    return .5 * ratchet(i % 4, v, .06)
+
+
 @functools.lru_cache(None)
 def cocos(i=0, v=1.0):
     from redwater import coconut
@@ -172,7 +213,7 @@ def jaw(n, d, v):
     return jaw_harp(n, d, v)
 
 
-LANDS = dict(coast=coast, redwater=redwater, dam=dam, ship=ship, corn=corn, airport=airport, ski=ski, moon=moon)
+LANDS = dict(coast=coast, redwater=redwater, dam=dam, ship=ship, corn=corn, airport=airport, ski=ski, moon=moon, park=park)
 SET = {"trip_" + n: (l.piece, l.layers) for n, l in LANDS.items()}
 run(SET, {})
 if __name__ == "__main__":

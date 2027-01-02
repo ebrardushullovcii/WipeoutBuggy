@@ -91,6 +91,31 @@ def _(r, i):
     return loop_filter(x, lambda z: hp(z, 70, 3)) + distant(y, room(rng("the other side of the valley"), 2.3, 2400, 11), .6, 4200)
 
 
+@fx("place_park_loop", "Background", "Lunatic Park: a carousel organ that never stops, a roller coaster with people on it, a shooting gallery, and a generator behind a tent.", 1, -38, 1, loop=True, note=RULES % "Lunatic Park")
+def _(r, i):
+    d = 60.0
+    x = .30 * loop_of(lambda s: bp(pink(r, secs(s), -1.3), 60, 420), d, 3)
+    t = tline(d); x += .035 * np.sin(TAU * 50 * t) * (.8 + .2 * np.sin(TAU * 3 * t)) + .02 * np.sin(TAU * 100 * t)
+    y = np.zeros(secs(d))
+    tune = (76, 0, 71, 72, 71, 67, 69, 0, 66, 67, 64, 0, 71, 0, 67, 69, 67, 64, 66, 0, 63, 64, 59, 0)   # the carousel, in three, far away
+    for k in range(144):
+        at, m = k * d / 144, tune[k % 24]
+        if k % 3: add_wrapped(y, sum(np.sin(TAU * 440 * 2 ** ((n - 69) / 12) * tline(.16)) for n in ((59, 64) if k % 12 < 6 else (57, 63))) * env([(0, 0), (.01, 1), (.16, 0)], .16), at, .035)
+        if m:
+            q = tline(.34); f = 440 * 2 ** ((m - 69) / 12)
+            add_wrapped(y, (np.sin(TAU * f * q + .25 * np.sin(TAU * 6 * q)) + .4 * np.sin(TAU * 2 * f * q) + .15 * np.sin(TAU * 3 * f * q)) * env([(0, 0), (.02, 1), (.26, .8), (.34, 0)], .34), at, .075)
+    for at in (6.0, 27.0, 46.0):                                   # click click click ... and down they go
+        for k in range(22): add_wrapped(y, modes([420, 980, 1700], [.03, .02, .01], [1, .5, .3], .05, .0006), at + .16 * k, .16)
+        w = 3.2; add_wrapped(y, bp(pink(r, secs(w), -1), 120, 900) * env([(0, 0), (.8, 1), (2.4, .7), (w, 0)], w), at + 3.7, .5)
+        for k in range(5):
+            l, f = r.uniform(.8, 1.5), r.uniform(330, 560)
+            add_wrapped(y, bp(say(r, [(0, "a"), (l, "i")], [(0, f), (.25, f * 1.35), (l, f * .8)], [(0, 0), (.06, 1), (l * .7, .8), (l, 0)], l, 1.1, .2), 400, 2500), at + 3.9 + r.uniform(0, .9), .17)
+    for at in (17.0, 38.5, 57.0):                                  # the shooting gallery, and somebody wins something
+        for k in range(4): add_wrapped(y, bp(white(r, secs(.05)), 500, 2400) * np.exp(-tline(.05) / .008), at + r.uniform(.25, .5) * k, .22)
+        for k in range(7): add_wrapped(y, modes([1180, 2390], [.12, .05], [1, .3], .2, .0008), at + 2.1 + .08 * k, .07)
+    return loop_filter(x, lambda z: hp(z, 50, 3)) + distant(y, room(rng("the far end of the park"), 2.0, 2600, 11), .6, 3400)
+
+
 @fx("place_moon_loop", "Background", "Moon Beach: the big quiet, somebody breathing in a goldfish bowl, a radio that beeps, and cheese that settles.", 1, -38, 1, loop=True, note=RULES % "the moon")
 def _(r, i):
     d = 60.0

@@ -255,7 +255,7 @@ def _second_tune(w):
     return out
 
 
-MODES = ["tide", "tide_b", "tide_king", "trip", "trip_b", "trip_last"] + ["trip_" + w for w in ("coast", "redwater", "dam", "ship", "corn", "airport", "ski", "moon")]
+MODES = ["tide", "tide_b", "tide_king", "trip", "trip_b", "trip_last"] + ["trip_" + w for w in ("coast", "redwater", "dam", "ship", "corn", "airport", "ski", "moon", "park")]
 PLACES = [w + b for w in ("ship", "corn", "airport", "ski", "moon") for b in ("", "_b")] + MODES
 
 

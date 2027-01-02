@@ -6,8 +6,8 @@
     They only play together with the maps' pieces that were made with code too. */
 struct FModeMusic
 {
-	static constexpr int32 First = 100, Pieces = 14;
-	/** TripCoast and the seven behind it are Road Trip's lands, in the order of Lands(). */
+	static constexpr int32 First = 100, Pieces = 15;
+	/** TripCoast and the eight behind it are Road Trip's lands, in the order of Lands(). */
 	enum EPiece : int32 { Tide = First, TideB, TideKing, Trip, TripB, TripLast, TripCoast };
 	static const TArray<FName>& Lands();
 

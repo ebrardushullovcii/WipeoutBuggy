@@ -80,7 +80,7 @@ private:
 	void Strike(ARoadTrip& Trip, struct FSurfer& Who, const FTripShow& S, const FVector2f& Out);
 	void Remove(FLive& L);
 	/** What falls from the sky in a boss's own move: the claw of the one in the park. */
-	struct FDrop { double Born = 0, Lands = 0; FVector2f At = FVector2f::ZeroVector; float Turn = 0.f; UStaticMeshComponent* Open = nullptr; UStaticMeshComponent* Shut = nullptr; bool bDone = false; };
+	struct FDrop { double Born = 0, Lands = 0; FVector2f At = FVector2f::ZeroVector; float Turn = 0.f; UStaticMeshComponent* Open = nullptr; UStaticMeshComponent* Shut = nullptr; bool bFell = false, bDone = false, bRose = false; };
 	TArray<FDrop> Drops;
 	void DrawDrops(ARoadTrip& Trip);
 	// Of the lands that no map has, in TripShowsNew.cpp.
