@@ -390,10 +390,14 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 
 ### How Tower Defense plays · 2 January 2027
 
-- **How hard it is:** counted with a robot that plays like an average player, over all islands, it wins about 79 of 100 games on Medium, 49 on Hard and 9 on Storm. Real players will differ, so these numbers only keep the levels apart.
+- **How hard it is:** counted with a robot that plays like an average player, over all islands, it wins about 80 of 100 games on Medium, 54 on Hard and 10 on Storm. Real players will differ, so these numbers only keep the levels apart.
 - **After every third wave a race is offered, never forced.** Nothing in the fight waits for it, and a win on any level is possible without one.
 - **Islands that players draw themselves are played and shared as a code.** They have their own list and give no stars, so nobody can collect stars on an island made to be easy.
 - **Bosses get furious at half their health,** and each of the 14 merged towers has one big attack of its own.
+- **The first wipeout comes quickly.** In the first three waves surfers hurry until they reach a tower, twice as fast as usual. After that nothing is faster, so the levels stay as hard as they are.
+- **New things open one at a time.** The first game opens the workshop and the book, the first win opens the journey and the puzzles, the second opens the events and your own islands. Whoever used one of them before keeps it.
+- **You can see a defeat coming.** Once a wave has taken a fifth of your lives, the curbs on the way out turn red and the water in the goal sloshes.
+- **A trick that needs somebody to hit waits** until somebody is there, and isn't used up for nothing.
 
 ### Edge arrows · 29 December 2026
 
