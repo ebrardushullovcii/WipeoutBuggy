@@ -16,6 +16,7 @@
 #include "RaceFeel.h"
 #include "RaceGameMode.h"
 #include "RaceScreens.h"
+#include "RaceNet.h"
 #include "RaceTrack.h"
 #include "RoundController.h"
 #include "SignKit.h"
@@ -26,6 +27,7 @@
 #include <unistd.h>
 
 void DrawTogether(SMenuScreens& M, const std::function<void(const char*)>& Save); // RaceNetPlay.cpp
+void EndTogether(ARaceDirector* Race, bool bAll);
 
 namespace
 {
@@ -235,6 +237,15 @@ int TestRaceClub(const std::string& Repo, const std::string& Maps, const std::st
 	}
 	M->Open(EMenu::Races); Save(*M, "70-cup-waits"); M->ClubPage->Show(FRaceClubPage::Trials); Save(*M, "71-trials"); M->ClubPage->Show(FRaceClubPage::Duels); Save(*M, "72-duels"); M->ClubPage->Show(FRaceClubPage::Card); Save(*M, "73-card"); M->Open(EMenu::Title); Save(*M, "74-title");
 	DrawTogether(*M, [&](const char* Name) { Save(*M, Name); });
+	FStage::Wanted = "SaltRush";
+	if (ARaceDirector* Race = OpenRace(W))
+	{
+		const TSharedPtr<SRaceScreens> Screen = Signs(Cast<ARaceController>(W->GetFirstPlayerController()));
+		Check(Race->GetRacers().Num() == 8 && FRaceNet::Now(), TEXT("eight friends on the grid"));
+		EndTogether(Race, false); Look(*Screen); Save(*Screen, "82-friends-waiting", "race-finish");
+		EndTogether(Race, true); Look(*Screen); Save(*Screen, "83-friends-result", "race-finish");
+		FRaceNet::Get().Leave();
+	}
 	std::printf(Bad ? "%d BAD\n" : "all good\n", Bad); std::fflush(stdout); _exit(Bad ? 1 : 0);
 }
 

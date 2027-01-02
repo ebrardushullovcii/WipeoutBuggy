@@ -413,9 +413,13 @@ void FRaceNet::Hear(const FString& From, const TArray<uint8>& Bytes)
 				T->Pings.RemoveAll([Time](const FTalk::FPing& P) { return Time - P.At > 4.; });
 				TArray<FTalk::FPing> Best = T->Pings;
 				Best.Sort([](const FTalk::FPing& A, const FTalk::FPing& B) { return A.Trip < B.Trip; });
-				const int32 Of = FMath::Max(Best.Num() / 4, 1);
-				double Sum = 0.; for (int32 i = 0; i < Of; ++i) Sum += Best[i].Ahead;
-				T->Ahead = Sum / Of;
+				// The middle ones of those, so that a broken packet can't turn the clock.
+				const int32 Of = FMath::Min(FMath::Max(Best.Num() / 4, 5), Best.Num());
+				Best.SetNum(Of);
+				Best.Sort([](const FTalk::FPing& A, const FTalk::FPing& B) { return A.Ahead < B.Ahead; });
+				const int32 Side = Of / 3;
+				double Sum = 0.; for (int32 i = Side; i < Of - Side; ++i) Sum += Best[i].Ahead;
+				T->Ahead = Sum / (Of - 2 * Side);
 			}
 		}
 		T->Out.RemoveAll([Got](const FTalk::FNews& M) { return int16(Got - M.Id) >= 0; });

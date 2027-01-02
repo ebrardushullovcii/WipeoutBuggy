@@ -12,6 +12,7 @@
 #include "RaceHomeLink.h"
 #include "RaceNet.h"
 #include "RaceRival.h"
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -112,7 +113,10 @@ namespace
 		if (const std::string Cut = W.For("cut", I, ""); !Cut.empty()) std::sscanf(Cut.c_str(), "%lf-%lf", &Link->CutFrom, &Link->CutTo);
 		const uint64 Seed = uint64(W.Num("seed", 1));
 		Link->Dice.seed(Seed * 1000 + uint64(I));
-		Link->Skew = 1000. + I * 137.31;
+		Link->Skew = std::atof(W.For("skew", I, std::to_string(1000. + I * 137.31)).c_str()); // how long this computer has been on
+		// Somebody who comes in while the others race. Waits in the lobby, and only says who the host is.
+		const double Late = std::atof(W.For("late", I, "0").c_str());
+		int OnTime = 0; for (int P = 0; P < Players; ++P) OnTime += std::atof(W.For("late", P, "0").c_str()) <= 0.;
 		const double Fps = std::atof(W.For("fps", I, "60").c_str()), Leave = std::atof(W.For("leave", I, "0").c_str()), Crash = std::atof(W.For("crash", I, "0").c_str());
 		FRaceNet::SendRate = float(W.Num("rate", FRaceNet::SendRate)); FRaceNet::RivalRate = float(W.Num("rivalrate", FRaceNet::RivalRate)); FRaceTape::Soft = float(W.Num("soft", FRaceTape::Soft));
 
@@ -127,12 +131,32 @@ namespace
 		const auto Wait = [&](double Dt) { T += Dt; ++GFrameCounter; Link->Until(T); Net.Tick(); };
 		if (I == 0) Net.Host(Link, Me, Race);
 		for (int i = 0; i < 5; ++i) Wait(1 / 60.);
+		if (Late > 0.)
+		{
+			while (T < Late) { T += 1 / 60.; Link->Until(T); }
+			// Every game can be the host by now, so it asks each of them until one answers.
+			for (int P = 0; P < Players && Net.GetState() != FRaceNet::EState::Lobby; ++P)
+			{
+				if (P == I || Link->To[size_t(P)] < 0) continue;
+				Net.Join(Link, Me, TEXT("TEST")); Link->Goal = FString::Printf(TEXT("p%d"), P);
+				for (int i = 0; i < 120 && Net.GetState() == FRaceNet::EState::Joining; ++i) Wait(1 / 60.);
+			}
+			std::string Events; int Was = -1;
+			const int Slot = Net.GetMe(); const bool bWaits = Net.IsWaitingForNext();
+			while (T < W.Num("seconds", 400) && Net.GetState() == FRaceNet::EState::Lobby && std::any_of(Link->To.begin(), Link->To.end(), [](int S) { return S >= 0; }))
+			{
+				if (Net.GetHost() != Was) { Was = Net.GetHost(); Events += (Events.empty() ? "" : ",") + std::to_string(Was); }
+				Wait(1 / 60.);
+			}
+			std::ofstream(FHarnessFiles::Saved + "late.json") << "{\"slot\":" << Slot << ",\"waits\":" << bWaits << ",\"hosts\":[" << Events << "]}";
+			return Slot < 0 ? 2 : 0;
+		}
 		if (I > 0) Net.Join(Link, Me, TEXT("TEST"));
 		while (!bOpen && T < 20.)
 		{
 			Wait(1 / 60.);
-			if (Net.GetState() == FRaceNet::EState::Lobby && Net.GetPeople().Num() == Players && !Net.Person(Net.GetMe())->bReady) Net.SetReady(true);
-			bool bAll = Net.GetPeople().Num() == Players; for (const FRacePerson& P : Net.GetPeople()) bAll &= P.bReady;
+			if (Net.GetState() == FRaceNet::EState::Lobby && Net.GetPeople().Num() == OnTime && !Net.Person(Net.GetMe())->bReady) Net.SetReady(true);
+			bool bAll = Net.GetPeople().Num() == OnTime; for (const FRacePerson& P : Net.GetPeople()) bAll &= P.bReady;
 			if (I == 0 && bAll && T > 1.) Net.Start();
 			if (Net.GetState() == FRaceNet::EState::Off) { std::fprintf(stderr, "off: %s\n", TCHAR_TO_UTF8(*Net.GetProblem())); return 2; }
 		}
@@ -158,6 +182,7 @@ namespace
 		double Over = -1., PingSum = 0.; int PingCount = 0;
 		int64 BytesAtGo = -1; double GoneAt = 0.;
 		std::string Events; int WasHost = Net.GetHost();
+		float ClockWas = -1000.f, Jump = 0.f;
 		for (int Frame = 0; T - Begin < Most; ++Frame)
 		{
 			const double Dt = 1. / Fps;
@@ -165,6 +190,8 @@ namespace
 			if (Leave > 0. && Director->GetClock() > Leave) { Net.Leave(); Link->Until(T + 1. / Fps); break; }
 			if (Crash > 0. && Director->GetClock() > Crash) break; // gone without a word
 			World->Step(float(Dt));
+			if (ClockWas > -999.f && ClockWas > -3.f) Jump = FMath::Max(Jump, FMath::Abs(Director->GetClock() - ClockWas - float(Dt)));
+			ClockWas = Director->GetClock();
 			if (Net.GetHost() != WasHost) { WasHost = Net.GetHost(); Events += "[\"host\"," + std::to_string(Director->GetClock()) + "," + std::to_string(WasHost) + "],"; }
 			if (BytesAtGo < 0 && Director->GetClock() > 0.f) { BytesAtGo = Net.Counts.BytesOut; GoneAt = T; }
 			for (const FRacer& X : Director->Racers)
@@ -181,7 +208,7 @@ namespace
 		}
 		std::ofstream F(FHarnessFiles::Saved + "result.json");
 		const double Ran = T - GoneAt;
-		F << "{\"me\":" << I << ",\"lobby\":" << LobbyTook << ",\"clock\":" << Director->GetClock() << ",\"ping\":" << (PingCount ? PingSum / PingCount : -1) << ",\"kbit_out\":" << (Net.Counts.BytesOut - std::max<int64>(BytesAtGo, 0)) * 8 / std::max(Ran, 1.) / 1000
+		F << "{\"me\":" << I << ",\"lobby\":" << LobbyTook << ",\"clock\":" << Director->GetClock() << ",\"clockjump\":" << Jump << ",\"ping\":" << (PingCount ? PingSum / PingCount : -1) << ",\"kbit_out\":" << (Net.Counts.BytesOut - std::max<int64>(BytesAtGo, 0)) * 8 / std::max(Ran, 1.) / 1000
 			<< ",\"packets_out\":" << Net.Counts.PacketsOut << ",\"refused\":" << Net.Counts.Refused << ",\"rams\":" << Net.Counts.Rams << ",\"rams_heard\":" << Net.Counts.RamsHeard << ",\"rams_counted\":" << Net.Counts.RamsCounted << ",\"host\":" << Net.GetHost()
 			<< ",\"problem\":\"" << TCHAR_TO_UTF8(*Net.GetProblem()) << "\",\"events\":[" << (Events.empty() ? "" : Events.substr(0, Events.size() - 1)) << "],\"order\":[";
 		bool bFirst = true;
@@ -249,6 +276,10 @@ static int PlayHome()
 		Check(Until(4, [&] { return Net.GetPeople().Num() == 1 && Net.IsHost(); }), "the host now");
 		FRealHome Late; Late.Look(true);
 		Check(Until(4, [&] { Late.Tick(); return Late.Nearby().Num() == 1; }) && Late.Nearby()[0].Code == Net.GetCode() && Late.Nearby()[0].People == 1, "still found by others, under the same code");
+		// And by address, although it isn't the first door there any more.
+		FRaceNet& Net2 = *new FRaceNet; TSharedRef<FRaceHomeLink> Link2 = MakeShared<FRealHome>();
+		Net2.Join(Link2, Me, TEXT("127.0.0.1"));
+		Check(Until(4, [&] { Link2->Tick(); Net2.Tick(); return Net2.GetState() == FRaceNet::EState::Lobby && Net.GetPeople().Num() == 2; }), "joined at the address of somebody who became the host");
 		_exit(0);
 	}
 	int Bad = 0;
@@ -280,7 +311,18 @@ void DrawTogether(SMenuScreens& M, const std::function<void(const char*)>& Save)
 	const struct { const char* Who; const char* Name; const char* Car; bool bReady; } Friends[] = { { "BigTuna", "Big Tuna", "MonsterTruck", true }, { "NanaNitro", "Nana Nitro 2", "Buggy", false } };
 	for (const auto& F : Friends) { FRacePerson P = Me; P.Slot = Net.People.Num(); P.Key = uint32(P.Slot); P.Name = F.Name; P.Driver = F.Who; P.Car = F.Car; P.bReady = F.bReady; Net.People.Add(P); Net.Talks.Add(P.Slot).Heard = Net.Link->Now(); Net.Talks[P.Slot].Trip = 0.021 * P.Slot; }
 	Save("81-lobby");
-	Net.Leave(); M.Open(EMenu::Races);
+	// Eight of them start, for the page after the race. See EndTogether.
+	for (const char* Who : { "BigTuna", "NanaNitro", "BigTuna", "NanaNitro", "BigTuna" }) { FRacePerson P = Me; P.Slot = Net.People.Num(); P.Key = uint32(P.Slot); P.Driver = Who; P.Name = FString::Printf(TEXT("Friend %d"), P.Slot); Net.People.Add(P); Net.Talks.Add(P.Slot).Heard = Net.Link->Now() + 1e6; }
+	Net.Start();
+}
+
+/** The race of DrawTogether has loaded, and is over at once. bAll: for everybody, or some still drive. */
+void EndTogether(ARaceDirector* Race, bool bAll)
+{
+	int32 n = 0;
+	Race->Phase = ERacePhase::Done; Race->DoneAge = 3.f; Race->Clock = 130.f; Race->FirstFinish = 110.f;
+	for (FRacer& X : Race->Racers) { ++n; X.bFinished = bAll ? n != 3 : n % 3 != 0; X.bGone = n == 4; X.bLeft = n == 5; X.Time = X.bFinished ? 110.f + n * 1.7f : 0.f; X.Spot.S = 900.f; }
+	Race->FirstFinish = bAll ? 60.f : 110.f;
 }
 
 int PlayNet(const std::string& Repo, const std::string& Maps, const std::string& Map, const std::vector<std::string>& Args)

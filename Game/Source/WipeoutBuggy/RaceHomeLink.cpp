@@ -122,10 +122,10 @@ void FRaceHomeLink::Join(const FString& Code)
 	Stop();
 	if (!Open(false)) { Is = EState::Failed; return; }
 	MyCode = Code.ToUpper();
-	if (const TSharedPtr<FInternetAddr> Direct = Code.Contains(TEXT(".")) ? Address(Code, FirstPort) : nullptr)
+	if (const TSharedPtr<FInternetAddr> There = Code.Contains(TEXT(".")) ? Address(Code, FirstPort) : nullptr)
 	{
-		Goal = Text(*Direct);
-		if (!Code.Contains(TEXT(":"))) { this->Direct = Code; DirectTo = Now() + 12.; }
+		Goal = Text(*There);
+		if (!Code.Contains(TEXT(":"))) { Direct = Code; DirectTo = Now() + 12.; }
 	}
 	else Goal = At;
 	Wanted = MyCode;
