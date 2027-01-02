@@ -16,8 +16,8 @@ namespace Tide
 			{ "Bubble trouble", "Puts the strongest ten in bubbles", 40 }, { "Pop quiz", "Waves roll up every path and wash off all armour", 45 } },
 		{ "Pinchy", "driver-pinchy", "Pinches one at a time. Every sixth pinch hurts five times as much.", 280, 210, .5f, 25, Spine, true,
 			{ "Big pinch", "One terrible pinch for the strongest", 25 }, { "Snip snap", "Twenty pinches all over the island", 50 } },
-		{ "Brrnard", "driver-brrnard", "His breath slows everyone in front of him.", 240, 205, 1, 26, Cold, true,
-			{ "Cold snap", "Freezes everyone in reach", 35 }, { "Snowed in", "Snowmen on every path", 55 } },
+		{ "Brrnard", "driver-brrnard", "His breath slows everyone in front of him.", 240, 205, 1, 17, Cold, true,
+			{ "Cold snap", "Freezes everyone in reach", 26 }, { "Snowed in", "Snowmen on every path", 42 } },
 		{ "Scaredy Crow", "driver-scaredy-crow", "Startles them so much that they jump back.", 240, 200, 1.1f, 28, Blow, true,
 			{ "Boo!", "Everyone in reach runs back", 35 }, { "Haunted beach", "The whole island turns round and runs", 70 } },
 		{ "Auntie Gravity", "driver-auntie-gravity", "Pulls flyers down, and lets her neighbours hit them.", 270, 200, 1.7f, 11, Shock, true,
@@ -374,8 +374,8 @@ namespace Tide
 			}
 			break;
 		}
-		case 10: for (Unit* U : In) { Pin(*U,3.5f); Hurt(&T,*U,Cold,16*M); } break;
-		case 11: Everywhere(Item::Snowman,12,44,18*M,0,5,6); break;
+		case 10: for (Unit* U : In) { Pin(*U,3.5f); Hurt(&T,*U,Cold,26*M); } break;
+		case 11: Everywhere(Item::Snowman,12,44,28*M,0,5,6); break;
 		case 12: for (Unit* U : In) { Push(*U,420,true); Hurt(&T,*U,Blow,16*M); } break;
 		case 13: Curtain = 6; break;
 		case 14: for (Unit* U : All) { if (U->Is(Flies)) U->Low = 7; Chill(*U,7,.3f); Weaken(*U,7,.2f); } break;
