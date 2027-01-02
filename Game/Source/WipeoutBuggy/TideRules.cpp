@@ -57,7 +57,7 @@ namespace Tide
 		{ "Lone wolf", "last-stand", "Towers that stand alone hit 35% harder." },
 		{ "Good neighbours", "more-at-once", "Towers hit 8% harder for each tower next door, up to 32%." },
 		{ "Starter kit", "garage-bolt", "New towers come with the first step of both paths." },
-		{ "Savings jar", "golden-duck", "After every wave you earn 6% on saved XP, up to 80 XP." },
+		{ "Savings jar", "golden-duck", "After every wave you earn 15% on saved XP, up to 120 XP." },
 		{ "Second wind", "life-ring-8", "Every wave that loses no life brings one back." },
 		{ "Last straw", "hot-potato", "Surfers under an eighth of their health fold on the next hit." },
 		{ "Thin ice", "ice-crack", "Slowed surfers take 20% more damage." },
