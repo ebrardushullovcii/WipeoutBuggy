@@ -443,7 +443,7 @@ private:
 		FString What, Worth;
 		if (R.NoticeLeft > 0.f && IsLanding(R.Notice)) { R.Notice.Split(TEXT("   /   "), &What, &Worth); What += TEXT("!"); }
 		else if (R.Feel.CallLeft > 0.f) { What = R.Feel.Call + TEXT("!"); Worth = R.Chain > 1 ? FString::Printf(TEXT("%d in a row   +%d XP"), R.Chain, R.Feel.Paid) : FString::Printf(TEXT("+%d XP"), R.Feel.Paid); }
-		else if (R.Chain > 1) { What = FString::Printf(TEXT("%d in a row"), R.Chain); Worth = TEXT("Jump and land clean to bank it"); }
+		else if (R.Chain > 1) { What = FString::Printf(TEXT("%d in a row"), R.Chain); Worth = TEXT("Land on your wheels to keep the points"); }
 		else return;
 		const FPainter C = P.Group({ 34, S().H - 446 - 110 }, { 900, 110 }, SRoundScreens::CallSize, -4.f, { 0, 1 }).Faded(FMath::Min(1.f, FMath::Max3(R.NoticeLeft, R.ChainLeft, R.Feel.CallLeft) * 4.f));
 		C.Text(What, { 0, -6 }, EFont::Sign, 68, Mustard, EAlign::Left, 7, 6);
