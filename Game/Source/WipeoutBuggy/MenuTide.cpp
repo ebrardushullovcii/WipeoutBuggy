@@ -18,6 +18,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Components/AudioComponent.h"
+#include "SoundBoard.h"
 #include "UObject/StrongObjectPtr.h"
 
 /** For films made on a computer without sound: -TideNotes writes down what would be heard and when, so that it can be mixed in afterwards. */
@@ -33,12 +34,17 @@ void FTideBoard::Play(SMenuScreens& M, const TCHAR* Name, int32 Versions, float 
 	double& Then = Last.FindOrAdd(Name, -1.);
 	if (M.Now - Then < .09 && M.Now >= Then) return;
 	Then = M.Now;
+	// On the island the sound table decides how many of them there may be. The film notes need the name of every file, so they go the other way.
+	if (FTideSound::Ears && !Notes()) { FTideSound::Ears->Play(Name, nullptr, Volume); return; }
 	const FString File = Versions > 1 ? FString::Printf(TEXT("%s_%02d"), Name, FMath::RandRange(1, Versions)) : FString(Name);
 	if (Notes()) UE_LOG(LogTemp, Display, TEXT("NOTE %.3f %s %.3f"), Sign::FilmTime, *File, Volume);
 	TStrongObjectPtr<USoundWave>& Sound = Heard.FindOrAdd(File);
 	if (!Sound) Sound.Reset(LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *File, *File), nullptr, LOAD_NoWarn | LOAD_Quiet));
 	if (Sound && M.Owner.IsValid()) UGameplayStatics::PlaySound2D(M.Owner.Get(), Sound.Get(), FGameSettings::Live.Effects * Volume);
 }
+
+void FTideSound::Hum(const TCHAR* Name, float Want, float Dt) { if (Ears) Ears->Hum(Name, Want, Dt); }
+float FTideSound::Talk() { return FGameSettings::Live.bTalk ? FGameSettings::Live.Voice : 0.f; }
 
 void Ribbon(const Sign::FPainter& P, const TArray<FVector2f>& Path, float Thick, const FLinearColor& Color)
 {
@@ -108,7 +114,7 @@ void FTideBoard::Band()
 		if (!Band_[I])
 			if (USoundWave* S = Tone(I ? FMapMusic::Layer(Piece_, I - 1) : FName("music_build")))
 				if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(World, S, .0001f, 1.f, 0.f, nullptr, true, false)) { C->bIsUISound = true; Band_[I].Reset(C); }
-		if (Band_[I]) Band_[I]->SetVolumeMultiplier(FMath::Max(Mixed[I] * Tunes * FGameSettings::Live.Music, .0001f));
+		if (Band_[I]) Band_[I]->SetVolumeMultiplier(FMath::Max(Mixed[I] * Tunes * FTideSound::Song() * FGameSettings::Live.Music, .0001f));
 	}
 }
 
