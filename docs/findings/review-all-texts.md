@@ -1,11 +1,24 @@
 # Review of All Player-Facing Texts (All Modes)
 
-**Coverage status (Batch 2 of 3 — Main Game & Tower Defense complete):**
-- **Read in full — Main Game (`origin/next` at `66e7260bd`):** All 39 player-facing CSV tables in `data/` (`weapons.csv`, `weapon_evolutions.csv`, `effects.csv`, `towers.csv`, `tower_upgrades.csv` [180 rows], `merged_towers.csv`, `cars.csv`, `car_extras.csv`, `garage_upgrades.csv` [600 rows, math-verified against `cars.csv` + `garage_stats.csv`], `drivers.csv`, `enemies.csv`, `enemy_tips.csv`, `boss_tips.csv`, `maps.csv`, `map_roads.csv`, `unlocks.csv`, `tank_hats.csv`, `items.csv`, `wheel_fields.csv`, `reactions.csv`, `race_tracks.csv`, `race_places.csv`, `race_rivals.csv`, `race_items.csv`, `difficulties.csv`, `merge_effect_stats.csv`, plus cross-checks against `Challenges.cpp`, `TankHats.cpp`, `MaxAct.cpp`, `Weapon*.cpp`) and player-facing strings across 61 UI/gameplay C++ files in `Game/Source/WipeoutBuggy/`.
-- **Read in full — Tower Defense (`origin/claude/project-thread-u5ix0m` at `e83f3d55a`):** `data/modes.csv` and all player-facing strings across the 94 `Tide*` files (including `TideTowers.cpp`, `TideHeroes.cpp`, `TideRiders.cpp`, `TideCurses.cpp`, `TideLegends.cpp`, `TideTalents.cpp`, `TideRules.cpp`, `TideWaves.cpp`, `TideIslands.cpp`, `TideMoreIslands.cpp`, `TideFarIslands.cpp`, `TideBag.cpp`, `TideCareer.cpp`, `TideEvents.cpp`, `TideBook.cpp`, `TideCard.cpp`, `TideBoard.cpp`, `TideClub.cpp`, `TideCurseShow.cpp`, `TideMaker.cpp`, `TideMakerShow.cpp`, `TidePaint.cpp`, `TidePages.cpp`, `TideQuirkShow.cpp`, `TideRace.cpp`, `TideRaceShow.cpp`, `TideSchool.cpp`, `TideShelf.cpp`, `TideWeek.cpp`, `TideWeekShow.cpp`, `TideWheel.cpp`), with numeric/mechanic cross-checks against `TideDefense.cpp`, `TideAttack.cpp`, `TideCurses.cpp`, `TideRules.cpp`, `TideBag.cpp`, `TideCareer.cpp`, `TideLegends.cpp`, `TideTalents.cpp`, `TideHeroes.cpp`, and `TideWeek.cpp`.
-- **Not read yet (coming in Batch 3):** Road Trip (`origin/claude/project-thread-9mcjwf` at `18c58f3a4` — `data/trip_*.csv` and `Trip*.cpp`) and the unified Cross-Mode Summary.
+**Coverage status (Complete — all 3 modes read in full):**
+- **Main Game (`origin/next` at `66e7260bd`):** Read all 39 player-facing CSV tables in `data/` (including all 180 rows of `tower_upgrades.csv` and all 600 rows of `garage_upgrades.csv` math-verified against `cars.csv` + `garage_stats.csv`) and player-facing strings across 61 UI/gameplay C++ files in `Game/Source/WipeoutBuggy/`.
+- **Tower Defense (`origin/claude/project-thread-u5ix0m` at `e83f3d55a`):** Read `data/modes.csv` and all player-facing strings across the 94 `Tide*` files, with numeric/mechanic verification against `TideDefense.cpp`, `TideAttack.cpp`, `TideCurses.cpp`, `TideRules.cpp`, `TideBag.cpp`, `TideCareer.cpp`, `TideLegends.cpp`, `TideTalents.cpp`, `TideHeroes.cpp`, and `TideWeek.cpp`.
+- **Road Trip (`origin/claude/project-thread-9mcjwf` at `18c58f3a4`):** Read all 35 `data/trip_*.csv` tables and all `Game/Source/WipeoutBuggy/Trip*.cpp` UI/gameplay files, with line-by-line numeric verification against `Trip*.cpp`, `RoadTrip.cpp`, `Loadout.cpp`, and `Arsenal.cpp`.
+- **What wasn't done:** No live Unreal Engine / iPhone pixel rendering was run (machine time is reserved for reading); phone-length findings are based on string character counts and UI box widths in C++ (`Fitted`/`Wrapped`/`Fit`/`Block`), and are flagged as layout-risk recommendations rather than pixel-measured clips. No game code or data was modified on this branch.
 
-Findings are ordered **worst first**: factual/mechanic contradictions, wrong/internal names exposed to players, broken wording/typos, naming/spelling inconsistencies, and phone-width length issues. No game code or data is changed on this branch; suggested fixes are given as diffs inside this report.
+Findings are ordered **worst first** within each section, with old and new text side by side and suggested diffs where certain. Any unverified speculation is explicitly marked as a **Guess**.
+
+### Worst-First Highlights Across All Modes
+1. **Broken promises / dead rewards (Road Trip `18c58f3a4`):** `GoldenTicket` card promises `+1 roll` but `TripMeta.cpp:559` only checks `SpareKey` (grants **0 rolls**); two dare trophies (`Everything`, `TheyAreHere`) grant `ExtraHits 0.05`, which `Loadout.cpp:91` rounds to **0** (both trophies do nothing).
+2. **Wrong mechanic / missing condition (all 3 modes):**
+   - **Main Game:** `data/tank_hats.csv:10` (`Surfer king's crown`) omits `"and win"`, yet `TankHats.cpp:183-188` requires winning the round.
+   - **Tower Defense:** `TideTalents.cpp:128` (`Hard landing`) says `"doubles bosses"` (reads like duplicating bosses) when `TideTalents.cpp:684-689` deals heavy bonus damage to bosses.
+   - **Road Trip:** `TripBook.cpp:575,589` shows `8/8` locked on `WorldTour` (there are 9 lands); `trip_cards.csv:57` (`GlassDuck`) hides its `-25%` damage penalty; `trip_laps.csv:10` (`LastCallLap`) claims armor-piercing instead of `+35%` damage taken / `-25%` repairs; `trip_shop.csv:40` (`LunchBox`) says `"from the last one"` when it gives a random souvenir; `trip_features.csv:23` (`DealGrace`) says `Extra minutes` when it adds **6 seconds**; `trip_meetings.csv:8` (`Penguin`) phrases `-10%` health cost as a bonus; `trip_dares.csv:34` (`Everything`) omits double enemy damage and 8 free levels.
+3. **Raw internal IDs / broken runtime text:**
+   - **Road Trip:** `TripSecrets.cpp:125` prints raw CamelCase `DeckCaptain` / `RunwayLights`; `TripAlbum.cpp:182-191` has unreachable duplicate `if` branches and broken Ware icons; `TripDaily.cpp:204,206,249` prints `"starts with the couch surfing"`, `"1 bosses"`, `"1 medals"`; `TripStop.cpp:229,298,425` hardcodes `Six` / `20`, calls weekly/surprise trips `"every day"`, and prints `?.`/`!.`.
+   - **Main Game:** `data/tower_upgrades.csv:175` calls `Clamantha` by its internal ID `"Banks"`; `data/wheel_fields.csv:12` and `GameSettings.cpp:78` call the boost gauge `"the boost board"` / `"the board"`.
+4. **Wrong input prompts & British slang on phones (Tower Defense):** `TideMakerShow.cpp:837` labels the eraser `"Rubber"` (British slang); `TideSchool.cpp`, `TideBoard.cpp:440`, `TideCard.cpp:460`, and `TideMakerShow.cpp` tell phone/gamepad users to `"Click"` / `"Draw with the mouse"`.
+5. **Cross-mode dialect & naming split:** Main Game and Road Trip use US English (`Worried mom`, `armor`, `color`, `Cotton candy`), while Tower Defense uses British English in **45+ player-facing strings** (`Worried mum`, `armour` ×23, `neighbours` ×4, `Coloured`, `Harbour`, `Snow plough`, `Candy floss`, `Centre`, `favourite`, `Full car park`, `Sledge`, `holiday`). Plus 60+ duplicate titles across and within modes, and strings up to **210 characters** on phone cards.
 
 ---
 
@@ -365,5 +378,162 @@ All numeric claims in `TideCurses.cpp` (all 15 curses × 3 ranks), `TideRules.cp
 
 ---
 
-*(Batch 3 — Road Trip `18c58f3a4` and Cross-Mode Summary — will be appended next.)*
+## Part 3 — Road Trip (`origin/claude/project-thread-9mcjwf` at `18c58f3a4`)
+
+*(Note: Non-reserved C++ bug fixes below were already implemented and regression-tested separately on branch `trip-jobs/4-9-new-words`; this review documents `origin/claude/project-thread-9mcjwf` at `18c58f3a4` as it currently stands, without changing any code or data here.)*
+
+### 1. [CRITICAL / HIGH — Proven code bugs where code breaks its own text]
+
+#### 1.1 `GoldenTicket` card grants **0 rolls** despite promising `+1 roll`
+- **Where:** `Game/Source/WipeoutBuggy/TripMeta.cpp:559` & `data/trip_cards.csv:107`
+- **How to trigger:** Pick up `Golden ticket` (`Stat=Luck 0.12`, `Stat2=Rolls 1`) during a Road Trip and check your card-roll count on the next level-up.
+- **How bad:** `FTripMeta::Give` only grants rolls when `Name == "SpareKey"`. For `GoldenTicket`, `"Rolls"` is silently placed in `Sums`, which nothing reads — players get **0 rolls**.
+```diff
+--- a/Game/Source/WipeoutBuggy/TripMeta.cpp
++++ b/Game/Source/WipeoutBuggy/TripMeta.cpp
+@@ -556,7 +556,8 @@
+ 	if (P->Stat == "Money") { Money += int32(P->Value) * Many; return; }
+-	if (Name == "SpareKey") { Rolls += int32(P->Value) * Many; return; }
++	if (P->Stat == "Rolls") { Rolls += int32(P->Value) * Many; if (P->Stat2.IsNone()) return; }
++	if (P->Stat2 == "Rolls") Rolls += int32(P->Value2) * Many;
+```
+
+#### 1.2 Two dare trophies (`Everything`, `TheyAreHere`) round to **0** and do nothing
+- **Where:** `data/trip_dares.csv:34, 38` & `Game/Source/WipeoutBuggy/Loadout.cpp:91`
+- **How to trigger:** Win the `Everything` and/or `They are here` dares — both award `Prize=ExtraHits, Value=0.05` (`"A little more goes through on every trip"`).
+- **How bad:** `Loadout.cpp:91` computes `Power.ExtraHits += FMath::RoundToInt(V)`. Even winning **both** dares totals `0.10`, which rounds to **0**. Neither trophy has any gameplay effect.
+- **Proposed fix:** Change `Prize` in `data/trip_dares.csv:34,38` to a float stat (e.g., `Damage,0.02` → `"Weapons hit 2% harder on every trip"`), or store fractional pierce chance in `Loadout.cpp`.
+
+#### 1.3 `Around the world` (`WorldTour`) unlock shows **8 / 8** while still locked (9 lands exist)
+- **Where:** `Game/Source/WipeoutBuggy/TripBook.cpp:575, 589-590`
+- **How to trigger:** Drive through 8 of the 9 lands in `data/trip_zones.csv` (`Park` / `Lunatic Park` was added as the 9th), then open the Route book on `Around the world`.
+- **How bad:** `IsRouteOpen` requires all 9 lands, while the book text says `"Drive through all eight lands"` with `Need = 8.f` — the progress bar shows `8 / 8` on a locked route!
+- **Old vs New:** `"Drive through all eight lands"` → `FString::Printf(TEXT("Drive through all %d lands"), TripTables::Lands().Num())` (with `Need = float(TripTables::Lands().Num())`).
+
+#### 1.4 Raw CamelCase internal IDs shown on screen for secret Looks, and hardcoded `8` lands
+- **Where:** `Game/Source/WipeoutBuggy/TripSecrets.cpp:125, 965`
+- **How to trigger:** Complete a land secret that unlocks a Look (`ShipDeck`, `AirportRunway`, `CoastBuoys`, `ParkPinball`) — the popup prints `"Look: DeckCaptain. ..."`, `"Look: RunwayLights. ..."`, etc. F1 menu line 965 prints `"%d of 8 found"` despite 9 secrets.
+- **Old vs New:** Map `D.Reward` to friendly titles (`Deck captain`, `Runway lights`, `Brass compass`, `Grand explorer`) and use `AllDefs().Num()` at line 965.
+
+#### 1.5 Unreachable duplicate `if` branches, wrong Ware icon, wrong text in `TripAlbum.cpp`
+- **Where:** `Game/Source/WipeoutBuggy/TripAlbum.cpp:19, 163, 182-191`
+- **How to trigger:** Open the Road Trip Album: inspect any entry seen once (`"1 times so far"`), read the Home page (`"8 of a kind always do"` when `Least()` at line 117 is **3** for Stunts/Rules), inspect a Target unlock (`"Everything hits 10% harder"` when `RoadTrip.cpp:435` only boosts **weapons**), or reveal a shop Ware (fabricates `"shop-" + FLootScreen::Icon(Name)` instead of reading `Icon` from `trip_shop.csv`). Lines 187–191 are unreachable dead duplicates of lines 182–186.
+
+#### 1.6 Broken runtime phrasing & singular/plural bugs in `TripDaily.cpp`, `TripStop.cpp`, `TripShop.cpp`, `TripVacation.cpp`, `TripHud.cpp`, `TripCurios2.cpp`, `TripMeta.cpp`
+- **Where & Old vs New:**
+
+| File & Line | Trigger | Old | New |
+|---|---|---|---|
+| `TripDaily.cpp:204` | Daily/weekly starting with phrase weapon (`Couch surfing`, `Hold the line`) | `" and starts with the " + Title.ToLower()` → `"starts with the couch surfing"` | `" and starts with " + Title` |
+| `TripDaily.cpp:206` | Best daily/weekly record = 1 boss | `"Your best: 1 bosses"` | `"Your best: 1 boss"` |
+| `TripDaily.cpp:249` | 1 daily medal earned | `"1 medals on 1 day"` | `"1 medal on 1 day"` |
+| `TripStop.cpp:229` | Pause menu with modified `TripSettings` | `"Six of them and 20 minutes win the trip."` (hardcoded) | Read `TripSettings::BossGoal` and `TripSettings::GoalSeconds / 60` |
+| `TripStop.cpp:298` | Win a Weekly or Surprise trip | `". There is a new one every day"` (checks `Dare.bDay`, true for weekly/surprise too) | Branch by daily / weekly / surprise |
+| `TripStop.cpp:425`, `TripMeta.cpp:276` | Goal title ending in `!` or `?` (`Stop thief!`, `Are we there yet?`) | `"Almost: Stop thief!. ..."` / `"Are we there yet?!"` | Omit trailing `.` or `!` when title already ends in `!` or `?` |
+| `TripShop.cpp:80` | 1 gas money short of shop item | `", and 1 are still missing"` (plural bug + Germanism *fehlen noch*) | `", you need 1 more"` |
+| `TripVacation.cpp:256` | Any 60 s vacation stop | `"1 minutes"` | `"1 minute"` |
+| `TripHud.cpp:325` | Final second of a roadside job | `"1 seconds"` | `"1 second"` |
+| `TripCurios2.cpp:234` | Loan shark takes payment | `"The shark takes his rate"` (Germanism *Rate*) | `"The shark takes his cut"` |
+
+---
+
+### 2. [HIGH — Wrong facts & missing numbers across Road Trip CSVs (Old vs New)]
+
+| File:Line (ID) | Verified Code Reality | Old | New |
+|---|---|---|---|
+| `trip_features.csv:23` (`DealGrace`) | `TripDeals.cpp:324` adds **6 seconds**, NOT minutes | `Extra minutes` | `Extra seconds` (or `Borrowed time`) |
+| `trip_shop.csv:40` (`LunchBox`) | `TripMeta.cpp:73` gives a **random** souvenir, not from last trip | `Every trip starts with a souvenir from the last one. One more with every level` | `Every trip starts with a random souvenir. One more with every level` |
+| `trip_cards.csv:57` (`GlassDuck`) | `TripCurios2.cpp:661` applies **−25% damage** during the 18 s mend | `Weapons hit 45% harder until the car gets hit. Then it bursts, and takes 18 seconds to mend` | `Weapons hit 45% harder until hit. Then it bursts: 25% softer for 18 s while mending` |
+| `trip_laps.csv:10` (`LastCallLap`) | `TripLaps.cpp:299`: `+35% DamageTaken`, `-25% Repairs` (does NOT pierce armor) | `Bosses come back sooner and hit right through half your armor` | `Bosses return sooner, hits hurt 35% more and repairs heal 25% less` |
+| `trip_meetings.csv:8` (`Penguin`) | `GetA = Hurt .1\|Spare 1` — `-10%` health is a **cost**, not a gift! | `One more spare day and a tenth of the car's health` | `One more spare day for a tenth of the car's health` |
+| `trip_meetings.csv:7,9,11,13,15` | `Wedding`/`Photographer`/`Crab`/`Parking`/`Dog` hide `-12%` to `-18%` HP costs or `+15%` repair | e.g. `Two chests and your patience` / `Two levels. He was faster` | State the exact HP cost/repair (e.g. `Two chests for 12% health (and your patience)`) |
+| `trip_dares.csv:34` (`Everything`) | `Crowd .8` (+80%, not double), `FoeHits 1` (double enemy damage!), `Levels 8` | `Double the crowd and new weapons every 15 seconds. Last 8 minutes` | `80% more surfers, double enemy hits, 8 levels and new weapons every 15 s. Last 8 minutes` |
+| `trip_dares.csv:32` (`CloseCalls`) | `Gentle .01` costs 1% HP per ram, does NOT fail the dare | `Drive past 60 surfers by a hair in 5 minutes and into none of them` | `Close-shave 60 surfers in 5 minutes. Every bumper hit costs health` |
+| `trip_dares.csv:21` (`PocketSize`) | `CarSize -.55`, `Ram -.3`, `FoeHits .8` (+80% enemy hits) | `The car is half as big and ramming hurts more than it helps. Last 8 minutes` | `Nearly half-sized car, weaker ram, and surfers hit 80% harder. Last 8 minutes` |
+| `trip_dares.csv:40,25,41,35,36,2,20,27` | Omit major active modifiers (e.g. `GlassKing` 30% HP & 20 levels; `CheeseRush` 4× boss HP & 16 levels; `StraightToTheKing` 4.5× boss HP) | e.g. `Hardly any health and a boss every minute. Beat 3 in 7 minutes` | State exact HP %, starting levels, and boss health multipliers |
+| `trip_cards.csv:29` (`SpeedTicket`) | `TripStunts.cpp:162`: `10%` on surfers, only **`1.2%`** on bosses (which it targets!) | `At top speed the biggest one near you gets fined 10% health every 3 seconds` | `At top speed the toughest surfer nearby loses 10% health every 3 s (1.2% on bosses)` |
+| `trip_cards.csv:51` (`WaspNest`) | `TripCurios2.cpp:132-138`: stings **twice as fast** after hit, not harder | `Wasps sting everybody near the car, and harder after it gets hit. Then they sting you too` | `Wasps sting everybody nearby, twice as fast after you're hit. Then they sting you too` |
+| `trip_cards.csv:79` (`BuoyBell`) | `TripSecrets.cpp:488-496`: also fires a 14 m shockwave every 4 s on boost start | `Boost fills 10% faster and ramming hits 15% harder` | `Boost fills 10% faster, ramming hits 15% harder, and boosting rings a shockwave` |
+| `trip_cards.csv:27,55,98` | `SnowGlobe` doesn't freeze bosses; `SundaeDash` fades 50%→5%→-20%; `DiscoKeychain` also bursts & heals 4% | *(see old texts)* | Clarify boss immunity, fade, and heal/burst |
+| `trip_features.csv:27,35,36` | `"every other trip"` means alternating trips in English; code runs on **every normal trip** | `...on every other trip` | `...on every normal trip` |
+| `trip_features.csv:18` (`LapVeto`) | `TripLaps.cpp:260`: adds normal card roll & throw-out, does not toss a lap prize | `Toss a lap prize` / `Every new endless lap gives an extra swap and toss` | `Fresh lap hand` / `Every new endless lap gives one more card roll and throw-out` |
+| `trip_features.csv:39` (`SideTrip`) | `TripVacation.cpp:376,439,617`: 4 choices only after driving stops, not Shop/Meeting | `One more keepsake to choose from after every stop` | `One more keepsake to choose from after every driving stop` |
+| `trip_goals.csv:271-272` | Both read `DayMedals` (daily + weekly + surprise); L271 omits surprise, L272 omits weekly! | `trips of the day or of the week` / `trips of the day or surprise trips` | `daily, weekly or surprise trips` (both lines) |
+| `trip_goals.csv:283` & `trip_challenges.csv:29` | 10 routes and 9 lands exist now (not 9 routes / 8 lands) | `Win all ten steps on nine routes` / `See all 8 kinds of land in one trip` | `Win 90 detour steps in total` / `See 8 kinds of land in one trip` |
+| `trip_goals.csv:63`, `trip_challenges.csv:6-7`, `trip_awards.csv:2-7` | `Count=Wins`: wrecking does not count, only winning does | `Finish 8 trips` / `Finish {T}` | `Win 8 trips` / `Win {T}` |
+| `trip_shop.csv:11,16,17,47` | `SparkPlugs` & `Wax` boost weapons+rams+stunts; `RacingFuel` & `Wings` boost **weapons only** | `Everything hits...` (`RacingFuel`/`Wings`/`Wax`), `Weapons hit...` (`SparkPlugs`) | Match exact scope (`Weapons and rams` vs `Weapons`) |
+| `trip_luggage.csv:2` (`TourBus`) | `Crowd .35` (+35%, not 1/3) | `A third more people on the road` | `35% more people on the road` |
+| `trip_ranks.csv:31,101,85,115,243` | `MonsterTruck10` omits ram/armor; `StretchLimo10` omits +1.5% XP; 3 rows omit `0.3 s` | *(omits stats)* | Add exact bonuses (`0.3 s`, ram/armor, +1.5% XP) |
+| `trip_ranks.csv:158-256` (15 Driver S7 rows) | `TripDriverRanks.cpp:39` copies `"A second special to choose: ..."` verbatim into live HUD tips | `A second special to choose: <desc>` | Strip prefix in HUD tips (show only in garage ladder) |
+| `trip_laps.csv:15,16,21`, `trip_deals.csv:2,6`, `trip_keepsakes.csv:7` | Omit secondary stat bonuses (`+20% MaxHealth`, `+50% AirDamage`/`+25% Stunts`, `+20% TopSpeed`, `+10% FoeHealth`/`-12% Repairs`, `+12% FireRate`, `Regen 0.2`) | *(secondary stats omitted)* | Mention all active modifiers |
+
+---
+
+### 3. [MEDIUM — UK spelling leaks, grammar, collisions & phone-long lines (Road Trip)]
+- **UK spelling leaks in US-English Road Trip:**
+  - `data/trip_secrets.csv:4`: `Dry Harbour` → `Dry harbor` (plus all 9 rows `trip_secrets.csv:2-10` use Title Case instead of sentence case)
+  - `data/trip_laps.csv:11`: `Chequered flag` → `Checkered flag`
+  - `data/trip_meetings.csv:13`: `apologise` → `apologize`
+  - `data/trip_shop.csv:35`: `almost a metre` → `0.8 m` (or `meter`)
+  - `data/trip_vacations.csv:6`: `Ski holiday` → `Ski vacation` (or `Ski trip`, matching `"vacation money"` everywhere)
+  - `data/trip_arms.csv:3,13`, `data/trip_arm_evolutions.csv:3`: `phone box` (UK) → `phone booth`
+- **Inconsistent terms within Road Trip:** `roll`/`throw out` vs `swap and toss`; `teach a weapon its trick` vs `Evolve 40 weapons`; `doughnuts` vs `full circles` vs `circles`; `close shaves` vs `near misses` vs `by a hair`; `km`/`m` vs `mile`/`miles` (`trip_features.csv:8`, `TripLadders.cpp:139`); `Hold your ground at N sights` vs `Visit 30 sights`; `critical hits` vs `chance to hit much harder`.
+- **Grammar:** `trip_cards.csv:88,94,100` plural verbs after singular `"Every..."` (`slow`→`flash bright and slow`, `blast`→`burst`, `lob`→`launch`); `trip_dares.csv:12` `"none of them is fit"` → `"half as sturdy"`; `trip_awards.csv:3-5` lowercase `medium`/`hard`/`wipeout` vs capitalized difficulty labels.
+- **Name collisions within Road Trip (30+ distinct duplicate titles):** `Last call` / `Last Call` (Route vs Airport land), `Are we there yet?` / `Are we there yet` (two goals in the same list!), `Rush hour` (4 different things), `Running on fumes` (3 things), `Lost property` (3 things), `Lost and found` (3 things), `Crosswind`, `Holiday traffic`, `Hot sauce`, `Barbecue`, `No brakes`, `Thin ice`, `Odd jobs`, `Crop circle`, `Tourist trap`, `Honeymoon`, `Guest list`, `Red carpet`, `Growth spurt`, `Full house`, `Pull the plug`, `Night shift`, `Down the drain`, `Garage sale`, `Petting zoo`, `Two for one`, `Heavy traffic`, `Open road`, `Back seat` vs `Folding back seat`.
+- **Phone-long strings in Road Trip (>90 chars):**
+  - `TripBook.cpp:515`: `"Every trip starts with one of this set. With two: %s. With four: %s. With six: %s"` expands to **260+ characters** in one paragraph — split with `\n` per tier.
+  - `TripVacation.cpp:731` (117c), `TripVacation.cpp:728` (104c)
+  - `trip_ranks.csv:214` (116c), `L11` (111c), `L91` (109c), `L179` (107c), `L207` (105c)
+  - `trip_secrets.csv:9` (111c), `L6` (107c)
+  - `trip_letters.csv:45` (110c), `L24` (104c), `L38` (103c)
+  - `trip_arms.csv:23` (`PawnShop`, 101c), `L14` (`PyramidScheme`, 98c), `L13` (`ConferenceCall`, 90c)
+  - `trip_cards.csv:52` (`PaperCrown`, 94c), `L60` (`BlackCat`, 92c); `trip_features.csv:27` (`Breakfast`, 93c).
+
+---
+
+## Part 4 — Cross-Mode Consistency & Phone Readiness Summary
+
+### 1. US vs British English Split (Biggest Cross-Mode Tone/Spelling Issue)
+- **Main Game (`origin/next`):** US English (`armor`, `color`, `Worried mom`, `tires`, `favorite`, `parking`), with 1 player-facing UK leak (`Kerbs` in `data/race_places.csv:73`).
+- **Road Trip (`18c58f3a4`):** US English (`armor`, `tire`, `Cotton candy`, `vacation`, `license`, `traveler`), with 6 player-facing UK leaks (`Dry Harbour`, `Chequered flag`, `apologise`, `metre`, `Ski holiday`, `phone box`).
+- **Tower Defense (`e83f3d55a`):** Heavily British English across **45+ player-facing strings** (`Worried mum` / `Mum`, `armour`/`armoured` ×23, `neighbours` ×4, `Coloured`, `Harbour`, `Snow plough`/`Snowplough`, `Centre`, `favourite`, `Candy floss`, `Full car park`, `Sledge race`, `holiday`, and **`Rubber`** for eraser).
+- **Recommendation:** Standardize all three modes on **US English** (matching Main Game & Road Trip).
+
+### 2. Same Game Entities Named or Pronounced Differently Across Modes
+
+| Entity | Main Game (`origin/next`) | Tower Defense (`e83f3d55a`) | Road Trip (`18c58f3a4`) | Recommendation |
+|---|---|---|---|---|
+| Worried Mom enemy | `Worried mom` (`enemies.csv:15`) | `Worried mum` (`TideRiders.cpp:16`, `TideWaves.cpp:27`) | `Worried mom` (shared `enemies.csv`) | Unify on **`Worried mom`** |
+| Surfer Leader enemy | `Surfer leader` (`enemies.csv`) | `Loudmouth` (`TideRiders.cpp:15`) | `Surfer leader` | Keep short TD nickname only if intentional, otherwise unify |
+| Kitchen Armor enemy | `Surfer in kitchen armor` | `Pots and pans` (`TideRiders.cpp:19`) | `Surfer in kitchen armor` | Same as above (note `armour` → `armor` in TD blurb) |
+| Small Surfer enemy | `Small surfer` (`enemies.csv:3`) | `Nipper` (`TideRiders.cpp:11`) | `Small surfer` | Same as above |
+| Lightning Tower | `Lightning tower` (`towers.csv:5`) | `Lightning` (`TideTowers.cpp:13`), but `lightning tower` (`TidePaint.cpp:589`) | — | Unify on **`Lightning tower`** (or keep short card label consistent) |
+| Lifeguard Post | `Lifeguard post` (`towers.csv:10`) | `Lifeguard` (`TideTowers.cpp:18`) | — | Unify on **`Lifeguard post`** |
+| Clamantha tower | `Clamantha` (`towers.csv:16`), `"Banks"` (`tower_upgrades.csv:175`), `"he"` (`L181`) | `Clamantha`, `"she"`/`"her"` (`TideTowers.cpp:101-102`, `TideCard.cpp:111`) | — | Fix `"Banks"` → `"Clamanthas"` and unify pronoun to **`she`/`her`** |
+| Surf Van boss | `Surf van` (`it`) | `Surf van` (`Its` — `TideRiders.cpp:33`) | `Surf van` (`He` — `trip_bosses.csv:2`) | Unify pronoun (`It`/`Its`) |
+| Cotton Candy | — | `Candy floss` (`TideFarIslands.cpp:184`) | `Cotton candy` (`trip_jobs.csv:22`) | Unify on **`Cotton candy`** |
+| Boost meter | `"boost"` / `"boost tank"`, `"boost board"` (`wheel_fields.csv:12`, `GameSettings.cpp:78`) | `"boost"` | `"boost"` / `"tank"` | Replace `"board"` with **`boost`** / **`tank`** |
+
+### 3. Names Reused Across Multiple Modes (Top Offenders)
+- **`Rush hour`** — 6 different meanings across TD & Road Trip (TD Island, TD Norbert path & tier 6, RT Challenge, RT Daily, RT Minute, RT Vacation Stop).
+- **`Thin ice`** — 4 different meanings (TD Prize, TD Job, RT Dare, RT Daily).
+- **`Night shift`** — 4 different meanings (TD Wave, TD Job, RT Route, RT Motel choice).
+- **`Belly flop`** — 4 different meanings (MG Reaction, MG/TD Lifeguard tier 4, MG Monster Truck trick, TD Boss move).
+- **`Night bus`** — 3 different meanings (TD Beach Bag helper, TD Weekly Boss, RT Merged Weapon).
+- **`Demolition derby`** — 3 different meanings (TD Wave, TD Job, RT Ram Set).
+- **`Short Cut`**, **`Snow Globe`**, **`Wet socks`**, **`Flying circus`**, **`Crowd surf`**, **`Blockbuster`**, **`Loan shark`**, **`Second helping`**, **`Housewarming`**, **`Everything Must Go`** — each appears in 2 modes with different mechanics.
+
+### 4. Phone Screen Priority List (Top 10 Longest Player-Facing Texts Across All Modes)
+*(Layout risk assessed from character count + C++ UI box widths; **not** pixel-tested on an iPhone screen.)*
+1. `TripBook.cpp:515` (Road Trip, ~260+ chars expanded) — single-line set summary; split with `\n`.
+2. `TideBook.cpp:170` (TD, 210 chars) — Gnorman book entry; trim to ~140 chars.
+3. `TideBook.cpp:99` (TD, 184 chars) — Legends explanation; trim to ~119 chars.
+4. `GameSettings.cpp:88` (Main, 127 chars) & `GameSettings.cpp:80` (121 chars) — Settings help text; trim to ≤90 chars.
+5. `data/unlocks.csv:6` (Main, 121 chars) & `L7` (116 chars) — Race unlock text; trim to ≤85 chars.
+6. `TripVacation.cpp:731` (Road Trip, 117 chars) & `trip_ranks.csv:214` (116 chars) — Vacation end & driver rank text.
+7. `GameSettings.cpp:66` (Main, 115 chars) & `TideWeekShow.cpp:433` (TD, 113 chars) — Motion setting & Boss of the Week blurb.
+8. `data/race_tracks.csv:6` (Main, 110 chars) & `trip_letters.csv:45` (Road Trip, 110 chars) — Race loss text & driver letter.
+9. `trip_arms.csv:23` (Road Trip, 101 chars) & `data/car_extras.csv:15` (Main, 100 chars) — Weapon & car trick cards.
+10. `TideWeekShow.cpp:456` (TD, 100 chars) & `data/tower_upgrades.csv:61` (Main, 99 chars) — Time trial blurb & Decoy tier-6 card.
+
 
