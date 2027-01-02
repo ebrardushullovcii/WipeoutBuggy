@@ -8,6 +8,7 @@ cd "$(dirname "$0")/../.."
 S=Game/Source/WipeoutBuggy; O=${OUT:-harness/build/tide}; GAMES=${GAMES:-12}; mkdir -p "$O"
 # The rules are all files that need nothing of Unreal, so a new one is in by itself.
 RULES=$(grep -LE '#include "([A-SU-Z]|Tide(Board|Art|World|Crew|Marks|Land|Looks|IslandShow|Lens)\.h|Tune|Tower)' $S/Tide*.cpp)
+RULES=$(echo $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,MoreIslands,Career,Waves,Events,Shape}.cpp)
 CXX=${CXX:-g++}; BAD=0
 one() { $CXX -std=c++20 -O2 -pthread -Wshadow -I$S "harness/tide/$1.cpp" $RULES -o "$O/$1" 2> "$O/$1.err" || { echo "$1 does not compile, see $O/$1.err"; return 1; }; }
 for T in towers merges legends talents fuzz play; do one $T & done
