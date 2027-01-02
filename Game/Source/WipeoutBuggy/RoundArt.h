@@ -16,6 +16,10 @@ class FRoundArt
 public:
 	/** The round knows its towers, map and car. Everything for it starts to come. */
 	static void Start(ARoundGame& Round);
+	/** Tower defense has a round that never begins (bStage), so nobody calls Start for it. Everything its matches can show comes in the background while the player still picks an island: these things first, then the crowd. */
+	static void Stage(ARoundGame& Round, const TArray<FString>& Things);
+	/** This can come next in tower defense, so it loads in the background. Asking again costs nothing. */
+	static void Ahead(const ARoundGame& Round, const TArray<FString>& Things);
 	/** Everyone who can walk around on this map, all at once instead of one after the other. Waits for them. */
 	static void FetchCrowd(FName Map);
 	/** Starts loading this map's crowd meshes asynchronously in the background without waiting. */

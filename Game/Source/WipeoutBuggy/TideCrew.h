@@ -29,6 +29,8 @@ public:
 	/** From the match's 1920 by 1080 places to the world, with the height of the ground there. */
 	using FPlace = TFunction<FVector(Tide::Point)>;
 	/** Once an island stands. Unit is how many cm one step on the board is. */
+	/** Everything a match can show, for FRoundArt::Stage: the towers as they are built and the drivers in their cars. What comes later is asked for in AskNext. */
+	static void ArtOf(TArray<FString>& Things);
 	void Setup(const Tide::Match* InMatch, float InUnit, FPlace InPlace);
 	/** After every Match::Advance. Dt is how much the match has moved on, so nothing at all while it's paused. */
 	void Show(float Dt);
@@ -131,6 +133,7 @@ private:
 	FSurfer* SurferOf(FRiderShown& R) const;
 	void MakeRoads();
 	void SetTowers();
+	void AskNext(const Tide::Structure& S);
 	ATowerActor* Raise(FName Name, const FVector& Where, int32 A, int32 B);
 	static void Grow(ATowerActor& T, FName Name, int32 A, int32 B);
 	static void Enlarge(ATowerActor& T, float Recoil = 0.f, float Big = 1.f);

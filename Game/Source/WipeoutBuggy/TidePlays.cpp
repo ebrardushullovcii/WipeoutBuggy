@@ -3,6 +3,7 @@
 #include "FxField.h"
 #include "FxStrips.h"
 #include "GameFramework/Actor.h"
+#include "RoundArt.h"
 
 void FTidePlays::Setup(AActor* InOwner)
 {
@@ -44,6 +45,13 @@ float FTidePlays::Fit(FName Piece, float Tall, float Wide)
 
 void FTidePlays::Put(FName Piece, const FVector& Foot, float Yaw, float Tall, FName Clip, float Time, FPropMemo* Memo, const FVector& Stretch, float Wide)
 {
+	if (const FString* Known = Paths.Find(Piece); Known && !Boxes.Contains(Piece) && !FSoftObjectPath(*Known).ResolveObject())
+	{
+		// The first time it comes from the disk in the background and is there a moment later. Waiting for it would hold up the picture.
+		bool bAsked = false;
+		Asked.Add(Piece, &bAsked);
+		if (bAsked || FRoundArt::Soon(Props, Piece, *Known, Owner->GetWorld())) return;
+	}
 	const FTransform At(FPropArt::Facing(Yaw), Foot, Stretch * Fit(Piece, Tall, Wide));
 	if (Paths.Contains(Piece)) Props.Put(Piece, At, Clip, Time, Memo);
 	else if (FStill* S = Still(Piece)) S->Pool.Add(At);
