@@ -264,7 +264,7 @@ void ATideRace::See(ACameraActor& Eye, float Dt)
 	if (Near <= 0.f) return;
 	if (Buggy) { Lens = Buggy->CameraPlace(); LensFov = Buggy->CameraFov(); Focus = Buggy->GetActorLocation(); }
 	// Nearer by the same share in every moment, so neither end of the way is a jolt. In between it looks at the car.
-	const double S = FMath::InterpEaseInOut(0., 1., double(Near), 2.2);
+	const double S = FMath::InterpEaseInOut(0., 1., Near, 2.2f);
 	const FVector High = Eye.GetActorLocation() - Focus, Low = Lens.GetLocation() - Focus;
 	const double Far = FMath::Exp(FMath::Lerp(FMath::Loge(FMath::Max(High.Size(), 1.)), FMath::Loge(FMath::Max(Low.Size(), 1.)), S));
 	const FQuat Round = FQuat::Slerp(FQuat::Identity, FQuat::FindBetweenVectors(High, Low), FMath::SmoothStep(.35, 1., S));

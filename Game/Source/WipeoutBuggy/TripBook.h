@@ -202,6 +202,7 @@ public:
 
 private:
 	FTripBook();
+	FString WriteJson(const TSharedRef<class FJsonObject>& Root) const;
 	void Save() const;
 	float NowOf(const struct FTripGoalInfo& G) const;
 	FTripGoal Show(const FTripGoalInfo& G) const;

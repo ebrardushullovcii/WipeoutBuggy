@@ -18,8 +18,8 @@ namespace
 {
 	double HonkedAt = -100.;
 	constexpr float BusySeconds = 1.1f, BetweenHonks = .45f;
-	const FLinearColor Colors[] = { FLinearColor(.95f, .25f, .2f), FLinearColor(1.f, .72f, .1f), FLinearColor(.1f, .75f, .7f), FLinearColor(.4f, .11f, .89f), FLinearColor(1.f, .35f, .65f) };
-	FLinearColor Any() { return Colors[FMath::RandRange(0, int32(UE_ARRAY_COUNT(Colors)) - 1)]; }
+	const FLinearColor GiftColors[] = { FLinearColor(.95f, .25f, .2f), FLinearColor(1.f, .72f, .1f), FLinearColor(.1f, .75f, .7f), FLinearColor(.4f, .11f, .89f), FLinearColor(1.f, .35f, .65f) };
+	FLinearColor Any() { return GiftColors[FMath::RandRange(0, int32(UE_ARRAY_COUNT(GiftColors)) - 1)]; }
 }
 
 AGiftShow::AGiftShow()
@@ -206,13 +206,13 @@ void AGiftShow::DrawShow(float Dt)
 	else if (G->Piece == "UFO")
 	{
 		Circle(3, 420.f, 420.f, 46.f, 90.f, G->Idle, 40.f);
-		for (int32 i = 0; i < 3; ++i) { const float D = Facing + i * 120.f + (bCalm ? 0.f : Age * 46.f); Fx->LightBeam(Around(D, 420.f, 400.f), Around(D, 420.f, Low), 150.f * K * In, Colors[i + 1], .8f, .25f); }
+		for (int32 i = 0; i < 3; ++i) { const float D = Facing + i * 120.f + (bCalm ? 0.f : Age * 46.f); Fx->LightBeam(Around(D, 420.f, 400.f), Around(D, 420.f, Low), 150.f * K * In, GiftColors[i + 1], .8f, .25f); }
 	}
 	else if (G->Piece == "DiscoBall")
 	{
 		const float Down = FMath::Lerp(1100.f, 470.f, FMath::Clamp(Age / .8f, 0.f, 1.f));
 		Plays.Put(G->Piece, Around(Facing, 0.f, Down), Facing + Age * 60.f, G->Tall * K, G->Idle, Age, &Ring[11]);
-		for (int32 i = 0; i < 5; ++i) Fx->LightBeam(Around(0.f, 0.f, Down + 60.f), Around(Facing + i * 72.f + (bCalm ? 0.f : Age * 70.f), 520.f, Low), 90.f * K * In, Colors[i], .9f, .3f);
+		for (int32 i = 0; i < 5; ++i) Fx->LightBeam(Around(0.f, 0.f, Down + 60.f), Around(Facing + i * 72.f + (bCalm ? 0.f : Age * 70.f), 520.f, Low), 90.f * K * In, GiftColors[i], .9f, .3f);
 		for (int32 i = 0; i < 6; ++i) { const float D = Facing + i * 60.f; Plays.Put(G->Busy, Around(D, 430.f, Low), D + 180.f, FMath::Max(185.f * K * In, 1.f), FMath::Fmod(Age + i, 6.f) < 3.f ? FName("Flex") : FName("Cheer"), FMath::Fmod(Age + i * .4f, 3.f), &Ring[i]); }
 	}
 	if (bBeat && G->Tall > 0.f) Fx->Confetti(Around(FMath::FRandRange(0.f, 360.f), 300.f, 420.f), 10);

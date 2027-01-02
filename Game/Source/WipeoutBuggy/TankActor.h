@@ -24,6 +24,8 @@ public:
 	void Animate(float Dt, ARoundGame& Round, const FTowerView* View = nullptr);
 	/** Marks the 44 non-animated tank shell pieces Static so VSM keeps them cached instead of redrawing every frame. */
 	static inline bool bStaticSplit = true;
+	/** From 0 to 1: how afraid it is of who comes up the road. Its eyes jump and the water swashes. Only Tower Defense sets it. */
+	float Scared = 0.f;
 	void SyncMobility();
 
 private:

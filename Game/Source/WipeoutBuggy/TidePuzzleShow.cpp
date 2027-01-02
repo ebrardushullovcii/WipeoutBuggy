@@ -14,6 +14,9 @@ namespace TidePuzzleShowLocal
 {
 	static MenuKit::FSpring Lift[64];
 	int All() { return int(Tide::Puzzles.size()); }
+	/** How far the last try of a puzzle came, because that tells more than that it failed. */
+	static int TriedOn = -1, TriedOut = 0;
+	int Crowded(const Tide::Puzzle& Z) { int N = 0; for (const auto& W : Z.Waves) for (const Tide::Group& G : W) N += G.Count; return N; }
 	void Stars(const FPainter& P, FVector2f Middle, int Have, float Radius, const FLinearColor& Dark)
 	{
 		for (int S = 0; S < 3; ++S) P.Star(Middle+FVector2f(float(S-1)*Radius*2.3f,0),Radius,S < Have ? Mustard : Dark);
@@ -117,6 +120,13 @@ void FTideBoard::ShowPads(const FPainter& P) const
 	}
 }
 
+FString FTideBoard::PlacesLeft() const
+{
+	int Free = 0;
+	for (const Tide::Point A : Game.More.Pads) Free += Game.Ground(A) == Tide::Site::Clear;
+	return Free ? FString::Printf(TEXT("%d of %d places free"),Free,int(Game.More.Pads.size())) : FString(TEXT("Every place is taken"));
+}
+
 void FTideBoard::ShowPuzzles(SMenuScreens& M, FPainter& P, float X)
 {
 	namespace L = TidePuzzleShowLocal;
@@ -170,7 +180,13 @@ void FTideBoard::ShowPuzzles(SMenuScreens& M, FPainter& P, float X)
 	float Y = In.Y+74+226*Size+18;
 	if (!bOpen) { P.Wrapped(TEXT("Solve one of the earlier ones first."),{In.X,Y+40},492,EFont::Bold,32,Cream,1.15f,EAlign::Center); return; }
 	Y += P.Wrapped(UTF8_TO_TCHAR(Z.Ask),{In.X,Y},492,EFont::Bold,30,Cream,1.12f,EAlign::Center)+14;
-	L::Crowd(P,Z,{In.X+10,Y});
+	Y = L::Crowd(P,Z,{In.X+10,Y});
+	// What it lends you.
+	const float Shelf = M.H-150-58-92;
+	if (Y+float(Z.Hexes.size())*58 < Shelf) L::Curses(P,Z,{In.X+10,Y+4},480);
+	int Lent = 0, Nth = 0;
+	for (int T = 0; T < Tide::Kinds; ++T) Lent += Z.Kinds >> T & 1;
+	for (int T = 0; T < Tide::Kinds; ++T) if (Z.Kinds >> T & 1) P.Standing(TideArt::Art(T),{Mid-45+(float(Nth++)-float(Lent-1)*.5f)*94,Shelf},{90,84});
 	for (int S = 3; S > 1; --S)
 	{
 		const FVector2f Row(In.X+6+float(3-S)*256,M.H-150-58);
@@ -192,8 +208,8 @@ void FTideBoard::PuzzleHud(SMenuScreens& M, FPainter& P, float X)
 	const FVector2f At(Below() ? 20.f : X+30,182);
 	const FString Ask = UTF8_TO_TCHAR(Z.Ask), Hint = UTF8_TO_TCHAR(Z.Hint);
 	const auto High = [Wide](const FString& Words) { return 27.f*FMath::CeilToFloat(Measure(Words,Font(EFont::Bold,25)).X*1.08f/(Wide-44)); };
-	const float Lines = High(Ask), More = bHint ? High(Hint)+14 : 0, Waves = Z.Waves.size() > 1 ? float(Z.Waves.size())*56 : 0, Bad = float(Z.Hexes.size())*58;
-	P.Plate(EPlate::Navy,At,{Wide,64+Lines+More+Waves+Bad+132});
+	const float Lines = High(Ask), More = bHint ? High(Hint)+14 : 0, Waves = Z.Waves.size() > 1 ? float(Z.Waves.size())*56 : 0, Bad = float(Z.Hexes.size())*58, Last = L::TriedOn == Riddle ? 34 : 0;
+	P.Plate(EPlate::Navy,At,{Wide,64+Lines+More+Waves+Bad+Last+132});
 	Fitted(P,FString::Printf(TEXT("%d. %s"),Riddle+1,UTF8_TO_TCHAR(Z.Name)),At+FVector2f(22,14),Wide-44,EFont::Sign,33,Mustard,EAlign::Left);
 	float Y = At.Y+60;
 	P.Wrapped(Ask,{At.X+22,Y},Wide-44,EFont::Bold,25,Cream,1.06f);
@@ -201,6 +217,7 @@ void FTideBoard::PuzzleHud(SMenuScreens& M, FPainter& P, float X)
 	if (Waves > 0) Y = L::Crowd(P,Z,{At.X+22,Y});
 	if (Bad > 0) Y = L::Curses(P,Z,{At.X+22,Y+2},Wide-44);
 	if (bHint) { P.Wrapped(Hint,{At.X+22,Y},Wide-44,EFont::Bold,25,Mustard,1.06f); Y += More; }
+	if (Last > 0) { Fitted(P,FString::Printf(TEXT("Last try: %d of %d were out"),L::TriedOut,L::Crowded(Z)),{At.X+22,Y},Wide-44,EFont::ExtraBold,25,Hex(0xFF9C7A),EAlign::Left); Y += Last; }
 	// What it takes, and what it would be now.
 	for (int S = 3; S > 1; --S)
 	{
@@ -220,7 +237,9 @@ void FTideBoard::PuzzleEnd(SMenuScreens& M, FPainter& P, float X)
 	if (Game.State != Tide::Phase::Won)
 	{
 		P.Text(TEXT("One got through!"),{Mid,400},EFont::Black,96,Red,EAlign::Center,10);
-		P.Text(TEXT("Your towers are still there. Change something."),{Mid,530},EFont::ExtraBold,36,Cream,EAlign::Center,5);
+		// Surfers who split or hide can make it more than came.
+		L::TriedOn = Riddle; L::TriedOut = FMath::Min(Game.Popped,L::Crowded(Z)-1);
+		P.Text(FString::Printf(TEXT("%d of %d were out. Your towers are still there, change something."),L::TriedOut,L::Crowded(Z)),{Mid,530},EFont::ExtraBold,36,Cream,EAlign::Center,5);
 		M.Add("Again",{0,0},{M.W,1080},[this] { PlanPuzzle(); },true);
 		return;
 	}

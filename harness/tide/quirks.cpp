@@ -2,6 +2,7 @@
 // Build: S=Game/Source/WipeoutBuggy; g++ -std=c++20 -O2 -pthread -Wshadow -I$S harness/tide/quirks.cpp $(bash harness/tide/rules.sh) -o /tmp/quirks
 #include "TideDefense.h"
 #include "TideFarIslands.h"
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <string>
@@ -135,6 +136,26 @@ int main()
 		Match G = New(Quirk::Maze); const Custom& C = CustomOf(G.Map); const Point A = C.Where[0].At, B = C.Where[1].At, M = (A + B) * .5f, D = B - A; const float L = std::sqrt(D.X * D.X + D.Y * D.Y);
 		const Point Side{ -D.Y / L * 60, D.X / L * 60 }; Want(G.Hidden(M + Side, M - Side) && !G.Hidden(M + Side, M + Side * 2), "maze: nobody sees through a hedge");
 		for (const auto& Q : Islands[G.Map].Squares) { int Sees = 0; for (float X = 0; X < G.Road.Length; X += 10) Sees += Distance(G.Road.At(X), Q.At) < 200 && !G.Hidden(Q.At, G.Road.At(X)); Want(Sees >= 8, "maze: the square at " + std::to_string(int(Q.At.X)) + " sees some road"); }
+	}
+	{
+		// Everybody comes along one road, and at the fork they go for the tank with more in it.
+		Match G = New(Quirk::Fork); const float At = G.ForkAt(); const Point T[2] = { G.Roads[0].Nodes.back(), G.Roads[1].Nodes.back() };
+		Want(G.Tanks() == 2 && At > 600 && Distance(T[0], T[1]) > 200, "fork: two tanks, well apart");
+		for (float A = 0; A < At; A += 9) if (Distance(G.Roads[0].At(A), G.Roads[1].At(A)) > 1) { Want(false, "fork: one road up to the fork"); break; }
+		for (const Point& P : T) { Want(G.Ground(P + Point{ 0, 100 }) != Site::Clear, "fork: nobody builds at a tank"); bool bCar = false; for (int K = 0; K < 24; ++K) { Match D = G; D.Hire(0, Spot(D, { 740, 480 })); bCar |= D.Go(P + Point{ 125 * std::cos(K * .2618f), 125 * std::sin(K * .2618f) }); } Want(bCar, "fork: the driver gets to both"); }
+		const auto Goes = [At](Match& M, int (&Ways)[2], bool bOnce = true) { M.Tune.Invincible = true; std::vector<unsigned> Seen; M.Send(); for (int K = 0; K < 4000 && M.State == Phase::Running; ++K) { M.Advance(.05); while (M.Choosing()) M.Take(0); for (const Unit& U : M.Pack) { if (U.Along < At - 1 && U.Way != 0) Ways[0] = -999; if (!U.bTurned || (bOnce && std::find(Seen.begin(), Seen.end(), U.Id) != Seen.end())) continue; Seen.push_back(U.Id); ++Ways[U.Way]; } } };
+		int Left[2] = {}, Right[2] = {}, Even[2] = {}, Sour[2] = {};
+		{ Match M = G; M.Odd.Had = M.Life; M.Odd.Tilt = 6; Goes(M, Left); } { Match M = G; M.Odd.Had = M.Life; M.Odd.Tilt = -6; Goes(M, Right); } { Match M = G; Goes(M, Even); }
+		Want(Left[0] > 5 && !Left[1] && Right[1] > 5 && !Right[0], "fork: all go for the fuller one");
+		Want(Even[0] > 2 && std::abs(Even[0] - Even[1]) <= 1, "fork: two equals take turns");
+		// Lemonade beats water.
+		{ Match M = G; M.Wave = 2; M.Odd.Had = M.Life; const int Way = M.Chosen(3); Want(Way == 0 || Way == 1, "lemonade: the sign knows the tank"); M.Odd.Tilt = Way ? 6.f : -6.f; Goes(M, Sour); Want(Sour[Way] > 5 && !Sour[1 - Way], "lemonade: everybody wants some"); }
+		// What is lost comes out of the right tank, and both together are the lives.
+		const int Full = G.Life; const float One = G.Filled(0); G.Spill(1, 4);
+		Want(G.Life == Full - 4 && std::abs(G.Filled(0) - One) < .001f && G.Filled(1) < One && G.Thirsty() == 0, "fork: a hit empties its own tank");
+		Want(std::abs(G.Filled(0) + G.Filled(1) - 2 * G.Life / float(G.Full)) < .001f, "fork: both tanks are all the lives");
+		for (int K = 0; K < 200 && G.Life > 0; ++K) { G.Spill(K % 3 ? 0 : 1, 1); Want(G.Filled(0) >= 0 && G.Filled(1) >= 0 && G.Filled(0) <= 1 && G.Filled(1) <= 1, "fork: no tank is less than empty"); }
+		Want(G.Life == 0 && G.Filled(0) == 0 && G.Filled(1) == 0, "fork: over when both are empty");
 	}
 	if (!Bad) std::printf("all rules of the islands hold\n");
 	return Bad ? 1 : 0;

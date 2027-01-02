@@ -246,9 +246,13 @@ def _(r, i):
 @fx("trip_roll_over", E, "Somebody turns over: a snore that gets stuck, the springs of the largest bed there is, and a blanket the size of a field.", 1, -16.5, 1, 4000, 0, prio="high", real=((4.0, 7.0), (120, 2400), (0, 5.0), (.4, 6.2), "a giant who sleeps on his other side now"), note="2D with its sign. The wave comes 3 s later")
 def _(r, i):
     x = np.zeros(secs(6.3)); add(x, voice(r, "oa", [(0, 72), (.9, 88), (1.2, 60)], 1.2, .62, .7), .05, 1.2); add(x, voice(r, "u", [(0, 95), (.3, 120), (.7, 80)], .7, .62, .3), 1.5, 1.2)
-    for k in range(4): add(x, lp(boing(r, (88, 70, 102, 78)[k], .9), 1500, 1), 2.1 + .32 * k, .6); add(x, creak(r, .5, [(0, 30), (.5, 55)]), 2.1 + .32 * k, .5)
-    for at, l, v in ((2.5, .9, .6), (3.15, .8, .9), (3.75, 1.0, 1.0)): q = tline(l); rub = np.maximum(lp(white(r, len(q) + 4800), 22)[4800:], 0); add(x, bp(white(r, len(q)), 220, 1250, 1) * rub / (rub.max() + 1e-9) * env([(0, 0), (l * .3, 1), (l, 0)], l), at, 1.5 * v)   # the blanket is dragged along, in three goes
-    add(x, _thunk(r, 1.0, .45), 4.45, 1.5); add(x, bp(pink(r, secs(.6), -1), 120, 700) * env([(0, 0), (.04, 1), (.6, 0)], .6), 4.45, 1.0); add(x, lp(boing(r, 62, .8), 900, 1), 4.55, .5); add(x, voice(r, "ou", [(0, 130), (.9, 75)], .9, .62, .6), 5.1, .9); return x
+    for k, (at, l, a, b, v) in enumerate(((2.0, .30, 46, 74, .9), (2.36, .22, 70, 52, .7), (2.66, .36, 40, 66, 1.0), (3.12, .20, 78, 60, .6), (3.38, .42, 58, 34, 1.0), (3.9, .24, 44, 62, .7), (4.2, .2, 60, 40, .6))):   # an old mattress: every spring creaks for itself, and none of them together
+        add(x, creak(r, l, [(0, a), (l, b)], (420 + 40 * (k % 3), 860 + 70 * (k % 2), 1500)), at, 1.5 * v); f = (310, 365, 280, 410, 330, 300, 385)[k]
+        t = tline(.5); add(x, np.sin(TAU * np.cumsum(f * (1 + .05 * np.sin(TAU * 13 * t) * np.exp(-t / .15))) / SR) * np.exp(-t / .1) + .4 * np.sin(TAU * f * 2.7 * t) * np.exp(-t / .05), at + l * .8, .3 * v)
+    l = 2.5; q = tline(l); add(x, bp(pink(r, len(q), -.7), 160, 900, 1) * env([(0, 0), (.9, .5), (1.9, 1), (l, 0)], l), 2.05, 1.5)               # the blanket comes along, slowly
+    q = tline(.9); add(x, np.sin(TAU * np.cumsum(58 + 46 * np.exp(-q / .07)) / SR) * env([(0, 0), (.03, 1), (.25, .55), (.9, 0)], .9), 4.45, 1.5)
+    add(x, lp(pink(r, secs(1.1), -1), 420) * env([(0, 0), (.06, 1), (.3, .45), (1.1, 0)], 1.1), 4.42, 2.4)                                      # whump, and the air goes out of the pillows
+    add(x, voice(r, "ou", [(0, 130), (.9, 75)], .9, .62, .6), 5.1, .9); return x
 
 
 @fx("trip_cat_bed", E, "The cat is on the bed. It purrs, it has seen you, and it is a big one.", 1, -17, 1, 4000, 0, prio="high", real=((2.5, 5.0), (120, 2600), (0, 3.4), (.2, 4.4), "a cat as large as a weather front"), note="2D with its sign. The first paw comes 1.7 s later")
@@ -257,8 +261,9 @@ def _(r, i):
     l = 1.35; q = tline(l); p = np.interp(q, [0, .12, .45, .8, l], [330, 470, 560, 430, 190]) * (1 + .012 * np.sin(TAU * 6 * q)); ph = TAU * np.cumsum(p) / SR   # me-OW: a thin start, an open middle, and it sinks into the purr
     src = sum(np.sin(h * ph) / h ** .7 for h in range(1, 12)); cut = np.interp(q, [0, .15, .5, .9, l], [700, 1900, 1650, 950, 420])
     add(x, lp(svf(src, cut, 3.2)[1] + .35 * src * (p / 560), 3200, 1) * env([(0, 0), (.06, .6), (.4, 1), (.9, .8), (l, 0)], l), .05, .75)
-    add(x, bp(pink(r, len(t), -1), 90, 620) * (.5 + .5 * np.sin(TAU * 23 * t)) ** 2 * (.55 + .45 * np.sin(TAU * .9 * t + 2)) * env([(0, 0), (1.3, 1), (3.5, .9), (d, 0)], d), 0, 2.6)
-    for k in range(5): add(x, bp(white(r, secs(.06)), 900, 2600, 1) * np.exp(-tline(.06) / .012), 1.25 + .07 * k, .5)
+    swell = (.25 + .75 * np.sin(np.pi * np.clip((t - .9) / 1.6 % 1, 0, 1)) ** 1.3) * env([(0, 0), (.9, 0), (1.3, 1), (3.7, .9), (d, 0)], d)          # two long breaths, and she is pleased with both
+    ph = TAU * np.cumsum(25 + 2 * np.sin(TAU * t / 1.6)) / SR; throat = lp(sum(np.sin(h * ph + .7 * h * h) / h ** .35 for h in range(2, 20)), 420, 1)
+    add(x, throat * swell, 0, .11); add(x, bp(pink(r, len(t), -.9), 180, 900) * (.78 + .22 * np.sin(ph)) * swell, 0, 1.7)
     return x
 
 

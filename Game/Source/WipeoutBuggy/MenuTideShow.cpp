@@ -9,6 +9,7 @@
 #include "TideTalents.h"
 #include "Engine/World.h"
 #include "InputCoreTypes.h"
+#include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
@@ -123,6 +124,34 @@ namespace MenuTideShowLocal
 		}); };
 		for (int K = Tide::Van; K <= Tide::King; ++K) for (int Did = 0; Did < (K == Tide::Van || K == Tide::Thermidor || K == Tide::Gouda ? 2 : 1); ++Did)
 			if (const FString Which = FString::Printf(TEXT("boss%d_%d"), K - Tide::Van, Did); Picked(Which)) Add(Which, 1.5f, Boss(K, Did == 0 && K == Tide::Klaus ? 2 : Did), Yes);
+		// -TidePick=moves (or moves9 for one): every move half wound up, right before it hits, and what comes after it. Then stopped in the middle, and worn down.
+		const auto Winds = [Board](float Until) { return TFunction<void()>([Board, Until]
+		{
+			FTideBoard* D = Board();
+			if (!D) return;
+			for (int I = 0; I < 900; ++I)
+			{
+				const Tide::Unit* Its = nullptr;
+				for (const Tide::Unit& U : D->Game.Pack) if (U.Boss()) Its = &U;
+				if (!Its || (Until >= 0.f ? Its->Plan && Its->Wind <= Its->WindFull * Until : !Its->Plan)) break;
+				D->Game.Advance(.01);
+			}
+		}); };
+		for (int K = Tide::Van; K <= Tide::King; ++K) for (int Did = 0; Did < (K == Tide::Van || K == Tide::Thermidor || K == Tide::Gouda ? 2 : 1); ++Did)
+		{
+			const FString Each = FString::Printf(TEXT("moves%d"), K - Tide::Van), Which = FString::Printf(TEXT("%s_%d"), *Each, Did);
+			if (!Picked(TEXT("moves")) && !Picked(Each)) continue;
+			Add(Which + TEXT("go"), .2f, Boss(K, K == Tide::Klaus || K == Tide::Brenda ? 2 : Did), Yes, false);
+			Add(Which + TEXT("half"), .2f, Winds(.5f), Yes);
+			Add(Which + TEXT("hit"), .2f, Winds(.1f), Yes);
+			Add(Which + TEXT("land"), .2f, Winds(-1.f), Yes, false);
+			Add(Which + TEXT("after"), 5.f, nullptr, Yes);
+		}
+		if (Picked(TEXT("worn"))) for (int K = Tide::Van; K <= Tide::King; ++K)
+		{
+			Add(TEXT("worngo"), .2f, Boss(K, 0), Yes, false);
+			Add(FString::Printf(TEXT("worn%d"), K - Tide::Van), 6.f, [Board] { if (FTideBoard* D = Board()) for (Tide::Unit& U : D->Game.Pack) if (U.Boss()) { U.Plan = 0; U.Trick = 9.f; U.Stage = 2; U.Health = U.Max * .3f; } }, Yes);
+		}
 		// Gnorman: hidden in his corner, on his bucket, and with each kind of catch on the line.
 		const auto Gnome = [Board](int Kind, float When) { return TFunction<void()>([Board, Kind, When]
 		{
@@ -246,6 +275,37 @@ namespace MenuTideShowLocal
 			Add(TEXT("settle"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true);
 			for (int I = 0; I < 3; ++I) Add(FString::Printf(TEXT("heroshots_%c"), TCHAR('a' + I)), .4f, nullptr, Yes);
 		}
+		for (int Set = 0; Set < 6; ++Set) if (const FString Name = FString::Printf(TEXT("talent%d%c"), Tide::TalentLevels[Set / 2], TCHAR('a' + Set % 2)); Picked(Name))
+		{
+			// Every driver with one and the same of their six talents, at the moment it works: on the way, landed, and the big ones landed.
+			Add(TEXT("put"), .5f, [Board, Alone, Set]
+			{
+				Alone(0, -1, false)();
+				FTideBoard* D = Board();
+				if (!D) return;
+				auto& All = D->Game.Towers; All.assign(Tide::Heroes + 4, All[0]);
+				for (int K = 0; K < int(All.size()); ++K)
+				{
+					Tide::Structure& T = All[K]; T.Id = 9700 + K; T.A = T.B = 0;
+					if (K >= Tide::Heroes) { T.Type = K - Tide::Heroes; T.A = 2; T.Wait = 99; T.Pos = { 455.f + (K - Tide::Heroes) * 250.f, 535.f }; continue; }
+					T.Type = Tide::Kinds; T.Star = T.Role = K; T.Level = 9; T.Wait = 0; T.Ready = T.Again = 0; T.Pos = { 330.f + K % 5 * 250.f, K < 5 ? 430.f : 640.f };
+					T.Talent[Set / 2] = Set % 2;
+				}
+			}, Yes, false);
+			Add(TEXT("settle"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true);
+			Add(Name + TEXT("_way"), .22f, [Board]
+			{
+				FTideBoard* D = Board();
+				if (!D) return;
+				++D->Game.Book.Crates;
+				for (Tide::Structure& T : D->Game.Towers) if (T.Star >= 0)
+				{
+					T.Shots += 12; T.TalentClock = 3.f; T.Ready = T.Again = 40.f;
+					D->Game.Effects.push_back({ Tide::Cue::Ram, T.Pos, T.Pos, 0, .42f, .4f, 1.f });
+				}
+			}, Yes);
+			Add(Name + TEXT("_there"), .2f, nullptr, Yes); Add(Name + TEXT("_big"), .7f, nullptr, Yes);
+		}
 		if (Picked(TEXT("ranks")))
 		{
 			// From left to right at level 5, 6, 12, and again. Then the first ones get their sixth and twelfth while somebody looks.
@@ -261,6 +321,31 @@ namespace MenuTideShowLocal
 			Add(TEXT("settle"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true);
 			Add(TEXT("ranks_a"), .4f, nullptr, Yes);
 			Add(TEXT("ranks_b"), .25f, [Board] { if (FTideBoard* D = Board()) for (Tide::Structure& T : D->Game.Towers) if (T.Star >= 0 && T.Level < 12) T.Level = T.Level == 5 ? 6 : 12; }, Yes);
+		}
+		if (Picked(TEXT("tank")))
+		{
+			// The tank with fewer and fewer lives, then a few, many, and many with nearly no lives on the last stretch.
+			const auto Empty = [Board](float Share, int Many)
+			{
+				return TFunction<void()>([Board, Share, Many]
+				{
+					FTideBoard* D = Board();
+					if (!D) return;
+					Tide::Match& G = D->Game;
+					G.Towers.clear(); G.Pack.clear(); G.Things.clear(); G.Effects.clear(); G.Parcels.clear(); G.Skip(9);
+					G.Life = FMath::Max(1, FMath::RoundToInt(G.Full * Share));
+					if (G.Tanks() > 1) G.Odd.Tilt = G.Life * .4f;
+					D->Met = ~0u; D->Card = -1; D->Greeted = ~0u; D->Newcomer = ~0u; D->Entering = 0;
+					FApp::SetFixedDeltaTime(Many ? 1. / 15. : .3); // the water takes two seconds to get there
+					if (!Many) return;
+					G.Only(Tide::Surfer, Many); G.Send();
+					for (int I = 0; I < 1500 && int(G.Pack.size()) < Many; ++I) { G.Advance(.1); for (Tide::Unit& U : G.Pack) U.Along = FMath::Min(U.Along, G.Roads[U.Way].Length * .4f); }
+					for (int K = 0; K < int(G.Pack.size()); ++K) { Tide::Unit& U = G.Pack[K]; U.Along = U.Far = G.Roads[U.Way].Length * (.9f - .25f * K / FMath::Max(Many, 8)); U.Ashore = true; U.Max = U.Health = 1.e7f; }
+					G.Advance(.05);
+				});
+			};
+			for (const int Left : { 100, 70, 45, 20, 5 }) Add(FString::Printf(TEXT("tank_%d"), Left), 12.f, Empty(Left * .01f, 0), Yes);
+			Add(TEXT("tank_few"), 9.f, Empty(1.f, 4), Yes); Add(TEXT("tank_many"), 9.f, Empty(1.f, 30), Yes); Add(TEXT("tank_last"), 9.f, Empty(.15f, 20), Yes);
 		}
 		if (Picked(TEXT("after")))
 		{
@@ -321,7 +406,7 @@ namespace MenuTideShowLocal
 		FFileHelper::LoadFileToStringArray(Lines, *File);
 		TArray<TArray<FString>> Blocks;
 		for (const FString& Line : Lines) { if (Line.StartsWith(TEXT("wave"))) Blocks.AddDefaulted(); if (Blocks.Num() && !Line.IsEmpty()) Blocks.Last().Add(Line); }
-		const auto Put = [Board](const TArray<FString>& Block, float Share) { return TFunction<void()>([Board, Block, Share]
+		const auto Put = [Board](const TArray<FString>& Block, float Share, bool bFight = false, bool bLate = false) { return TFunction<void()>([Board, Block, Share, bFight, bLate]
 		{
 			FTideBoard* D = Board();
 			if (!D) return;
@@ -351,10 +436,25 @@ namespace MenuTideShowLocal
 			G.Skip(Num(1)); G.Life = Num(2); G.Coins = Num(3);
 			D->Met = ~0u; D->Card = -1; D->Greeted = ~0u; D->Newcomer = ~0u; D->Entering = 0; D->Selected = -1;
 			for (int& One : G.Three) One = -1;
+			// -TideRank=9 -TideTook=1: a driver of that level, with the second of every two talents.
+			int Rank = 0, Took = 0;
+			FParse::Value(FCommandLine::Get(), TEXT("TideRank="), Rank);
+			FParse::Value(FCommandLine::Get(), TEXT("TideTook="), Took);
+			if (const int H = G.Hired(); H >= 0 && Rank > 0)
+			{
+				G.Towers[H].Level = FMath::Max(G.Towers[H].Level, Rank);
+				for (int Tier = 0; Tier < Tide::TalentTiers; ++Tier) G.PickTalent(Tier, Took);
+			}
 			// Where the wave is at its thickest, found out on a copy.
 			G.Send();
+			if (bLate) G.Tune.Damage = .3f; // towers far too weak, so that many get through
 			Tide::Match Copy = G; float Most = 0, When = 0;
-			for (float S = 0; S < 120 && Copy.State == Tide::Phase::Running; S += .5f) { Copy.Advance(.5); if (const float Here = float(Copy.Pack.size()); Here > Most) { Most = Here; When = S; } }
+			for (float S = 0; S < 120 && Copy.State == Tide::Phase::Running; S += .5f) { Copy.Advance(.5); 
+				// Or at its busiest: as many as possible near a tower.
+				float Here = float(Copy.Pack.size());
+				if (bFight) { Here = 0; for (const Tide::Unit& U : Copy.Pack) for (const Tide::Structure& T : Copy.Towers) if (Tide::Distance(U.Pos, T.Pos) < 150.f) { ++Here; break; } }
+				if (bLate) { Here = 0; for (const Tide::Unit& U : Copy.Pack) Here += U.Along > Copy.Roads[U.Way].Length * .8f; }
+				if (Here > Most) { Most = Here; When = S; } }
 			for (float S = 0; S < When * Share; S += .1f) G.Advance(.1);
 		}); };
 		for (const TArray<FString>& Block : Blocks)
@@ -363,6 +463,17 @@ namespace MenuTideShowLocal
 			if (!Picked(W[1])) continue;
 			Add(FString::Printf(TEXT("wave%s_early"), *W[1]), 1.5f, Put(Block, .35f), Yes);
 			Add(FString::Printf(TEXT("wave%s_thick"), *W[1]), 1.5f, Put(Block, 1.f), Yes);
+			Add(FString::Printf(TEXT("wave%s_fight"), *W[1]), 1.5f, Put(Block, 1.f, true), Yes);
+			Add(FString::Printf(TEXT("wave%s_fight2"), *W[1]), 1.f, nullptr, Yes);
+			if (FParse::Param(FCommandLine::Get(), TEXT("TideLate"))) { Add(FString::Printf(TEXT("wave%s_late"), *W[1]), 4.f, Put(Block, 1.f, false, true), Yes); for (int I = 0; I < 3; ++I) Add(FString::Printf(TEXT("wave%s_later%d"), *W[1], I), 6.f, nullptr, Yes); }
+			// With -TideRank: the next few times a talent of the driver works.
+			int Rank = 0;
+			FParse::Value(FCommandLine::Get(), TEXT("TideRank="), Rank);
+			if (Rank > 0) for (int I = 0; I < 4; ++I)
+			{
+				Add(FString::Printf(TEXT("wave%s_talent%d"), *W[1], I), 400.f, nullptr, [Yes] { return Yes() && ATideCrew::TalentsLanded > 0; }, true, true);
+				Add(TEXT("on"), 1.2f, nullptr, Yes, false);
+			}
 		}
 	}
 }
@@ -437,6 +548,8 @@ void AMenuTest::FillTideShow()
 	Stops = {
 		{ TEXT("pick"), 1.f, [Board, Island, Part] { FTideBoard::bAll = true; if (auto* D = Board()) { D->bSetup = true; D->Island = Island; D->Level = Part == 1 ? 0 : 2; } }, Yes, false },
 		{ TEXT("start"), 1.f, [this] { Point("StartTide"); Press(EKeys::Enter); }, Yes, false },
+		// On its way to the button the pointer passes over other islands and picks one of them.
+		{ TEXT("island"), .5f, [Board, Island, Part] { if (auto* D = Board(); D && D->Island != Island) { D->Begin(Island, Part == 1 ? 0 : 2); } }, [Board, Island] { return Board() && Board()->Island == Island; }, false },
 		{ TEXT("stage"), 1.5f, Stage, Yes, false },
 		// Once through, so that everything it needs is loaded and compiled. Then again from the start.
 		{ TEXT("warm"), .5f, [this, Calm] { *Calm = 0; Press(EKeys::SpaceBar); }, Yes, false },
@@ -452,7 +565,7 @@ void AMenuTest::FillTideShow()
 		Stops.Add({ MoveTemp(StopName), Seconds, MoveTemp(Do), MoveTemp(Check), bShot, bUntil });
 	};
 	const MenuTideShowLocal::FStopSink Add{ Push };
-	if (Part == 4 || Part == 7) Stops.SetNum(6); // no film, so once through is enough
+	if (Part == 4 || Part == 7) Stops.SetNum(7); // no film, so once through is enough
 	if (Part == 4)
 	{
 		MenuTideShowLocal::FillPart4(Add, Board, Yes, Picked, Calm, Ready, Only);

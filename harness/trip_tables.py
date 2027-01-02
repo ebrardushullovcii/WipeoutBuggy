@@ -87,6 +87,18 @@ for s in T.get('trip_stops', []):
 for k in T.get('trip_keepsakes', []):
     for c in ('Stat', 'Stat2'):
         if k[c] != 'None' and k[c] not in known: bad.append(f'keepsake {k["Name"]}: nothing uses {k[c]}')
+# Freight: the customer, the picture, the stats and what it can't stand.
+ways = {'Hurt', 'Land', 'Ram', 'Drift', 'Boost', 'Always', 'Slow', 'Fast', 'Near', 'Quiet', 'Ring', 'Blast', 'Surprise'}
+known |= names(T['trip_shop']) and {r['Stat'] for r in T['trip_shop']} | {w.split()[0] for r in T['trip_luggage'] for w in r['Stats'].split('|')}
+pictures = DATA.parent / 'art/screens/img/icons'
+for f in T.get('trip_freight', []) + T.get('trip_customers', []):
+    for c in ('Stats', 'Better', 'Worse'):
+        for w in f.get(c, 'None').split('|'):
+            if w.split()[0] not in known: bad.append(f'{f["Name"]}: nothing uses {w}')
+    for w in f.get('Rules', 'Hurt').split('|'):
+        if w.split()[0] not in ways: bad.append(f'{f["Name"]}: nobody knows the rule {w}')
+    if f.get('Customer', f['Name']) not in names(T['trip_customers']): bad.append(f'{f["Name"]}: there is no customer {f["Customer"]}')
+    if not (pictures / f'{f["Icon"]}.png').exists(): bad.append(f'{f["Name"]}: no picture {f["Icon"]}.png')
 for m in T.get('trip_meetings', []):
     for c in ('GetA', 'GetB'):
         for e in m[c].split('|'):

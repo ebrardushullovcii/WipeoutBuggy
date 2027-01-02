@@ -72,6 +72,8 @@ struct FRaceFeel
 	 * The old one stays and shows again whenever the track is as it was. For the menu, before a race, and for the race that is loaded.
 	 */
 	static FName RecordOf(FName Track) { return RecordName(Track, bFast && HasLong(Track), LongerFor(Track) > 1.f); }
+	/** The one everybody races for: the track as the game comes, whatever F1 says. */
+	static FName BoardRecord(FName Track) { return RecordName(Track, HasLong(Track), Track == "SaltRush"); }
 	static FName RecordNow(FName Track) { return RecordName(Track, IsLong(), IsFast()); }
 	/** Is there a longer version of this track, a level of its own that Tools/stretch_race.py made? And is it the one that is loaded? */
 	static bool HasLong(FName Track);

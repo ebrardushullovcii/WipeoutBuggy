@@ -24,7 +24,7 @@ def ah(r, f0, f1, d, a="o", b="a", size=1.0, breath=.2):
 
 
 def _far(r, i):
-    """What happens on the ten newer islands, in the order of Tide::Happens from FreeRide on."""
+    """What happens on the eleven newer islands, in the order of Tide::Happens from FreeRide on."""
     x = np.zeros(secs(2.2))
     if i == 0:                                                     # free rides: a barrel organ gets up to speed
         at = .05
@@ -56,13 +56,16 @@ def _far(r, i):
         for k in range(7): add(x, bell(1050 * (1, 1.03)[k % 2], .3), .03 + .085 * k, .5)
         for k in range(12): add(x, _thunk(r, .1, r.uniform(1.4, 2)), .6 + .075 * k + r.uniform(0, .03), .5)
         add(x, lp(people(r, .8, 5, lambda q: q.uniform(0, .2), .9, 1.35), 3200), .75, .45); add(x, coins(r, 8, .4, 1500, 3200), 1.3, .5)
+    elif i == 10:                                                  # lemonade: ice cubes in a glass as big as a house, and a long pull on a straw
+        for k in range(5): f = (900, 1120, 780, 1010, 860)[k]; add(x, modes([f, f * 1.6, f * 2.4], [.12, .08, .05], [1, .5, .3], .25, .0007), .03 + .09 * k, .55); add(x, _pop(r, 1.2 + .1 * k), .06 + .09 * k, .4)
+        add(x, gurgle(r, .8, 240, 620, 16), .6, .9); add(x, ah(r, 300, 430, .5, "a", "a", 1, .25), 1.5, .7); add(x, bell(1180, .5), 1.5, .3)
     else:                                                          # a saucer: a wobbling saw from another world, and the corn lies down
         d = 1.5; t = tline(d); f = 430 + 130 * np.sin(TAU * 5.2 * t) + 120 * t; add(x, (np.sin(TAU * np.cumsum(f) / SR) + .3 * np.sin(TAU * np.cumsum(f * 2.01) / SR)) * env([(0, 0), (.3, 1), (1.1, .8), (d, 0)], d), .02, .5)
         add(x, water(r, .9, 500, 2400), 1.0, .8)
     return x
 
 
-@fx("tide_far", T, "Something happens on one of the ten newer islands. One for each, in the order of Tide::Happens from FreeRide on.", 10, -18, 1, 1500, 0, prio="high", real=((.9, 2.2), (120, 2800), (0, 1.9), (.03, 2.0), "a beach town with a full calendar"), note="Free rides, the whale, happy hour, power cut, low clouds, flea market, black ice, full beam, closing sale, crop circles")
+@fx("tide_far", T, "Something happens on one of the eleven newer islands. One for each, in the order of Tide::Happens from FreeRide on.", 11, -18, 1, 1500, 0, prio="high", real=((.9, 2.2), (120, 2800), (0, 1.9), (.03, 2.0), "a beach town with a full calendar"), note="Free rides, the whale, happy hour, power cut, low clouds, flea market, black ice, full beam, closing sale, crop circles, lemonade")
 def _(r, i): return _far(r, i)
 
 
@@ -128,8 +131,10 @@ def _(r, i):
 
 @fx("tide_ring_bursts", T, "One of the rubber rings around the giant bursts. It was under a lot of pressure.", 6, -17, 1, 200, 3, prio="high", real=((.35, 1.3), (110, 2700), (0, .7), (.01, 1.0), "a paddling pool and a nail"), note="Instead of balloon_pops and strike_sign. Many times a game")
 def _(r, i):
-    x = np.zeros(secs(1.2)); add(x, _pop(r, .5 + .05 * i), .01, 1.0); add(x, _thunk(r, .4, .6 + .06 * i), .01, 1.2); add(x, bp(white(r, secs(.1)), 400, 2400, 1) * np.exp(-tline(.1) / .02), .01, 1.0)
-    d = (.5, .38, .6, .45, .55, .4)[i]; add(x, squeak(r, [(0, 420 + 50 * i), (d * .5, 300 + 30 * i), (d, 130)], d, .4, 900), .1, .28); q = tline(d); c = np.interp(q, [0, d], [2300, 650]); add(x, svf(white(r, len(q)), c, 1.3)[1] * (.75 + .25 * np.sin(TAU * np.cumsum(np.interp(q, [0, d], [34, 11])) / SR)) * env([(0, 0), (.02, 1), (d * .7, .7), (d, 0)], d), .08, .8); add(x, rubber(r, 110 + 12 * i, .3, .3, .2, .4), .12 + d, .5)
+    x = np.zeros(secs(1.3)); add(x, _pop(r, .6 + .06 * i), .008, 1.5); add(x, _thunk(r, .16, .9 + .08 * i), .008, .6)            # one pop
+    d = (.72, .56, .86, .64, .78, .5)[i]; q = tline(d); c = np.interp(q, [0, d], [(1500, 1700, 1350, 1600, 1250, 1800)[i], 520])            # and then only air that gets tired
+    hiss = svf(pink(r, len(q), -.3), c, 1.1)[1] * env([(0, 0), (.03, 1), (d * .35, .6), (d, 0)], d) * (1 + .12 * np.sin(TAU * np.cumsum(np.interp(q, [0, d], [17 + i, 7])) / SR)); add(x, hiss, .035, .8)
+    if i % 2: add(x, rubber(r, 150 + 12 * i, .2, .2, .2, .3), .02 + d, .2)
     return x
 
 
@@ -137,13 +142,15 @@ def _(r, i):
 def _(r, i):
     x = np.zeros(secs(2.0)); f = (150, 128, 172, 140)[i]
     at = .03; add(x, gurgle(r, .35, 260, 420, 14), at, .5); at += .26                                 # the lips go in
-    for k, g in enumerate(((.25, .31, .22), (.21, .19, .33, .24), (.34, .25, .27), (.2, .29, .18, .31))[i]):
+    for k, g in enumerate(((.33, .18, .42), (.21, .19, .33, .24), (.2, .38, .24), (.2, .29, .18, .31))[i]):
         d = .2; q = tline(d); p = f * (1.25 - .07 * k) * (1 + .9 * (q / d) ** 1.5)                    # glug: a hollow tank, and a big bubble that goes up in it
         b = np.sin(TAU * np.cumsum(p) / SR) * np.sin(np.pi * np.clip(q / d, 0, 1)) ** .7
         add(x, b + .45 * svf(pink(r, len(q), -.5), p * 3.1, 5)[1] * np.sin(np.pi * q / d), at, 1.0); add(x, .35 * b, at + .07, 1.0)
         for w in range(2): add(x, _pop(r, r.uniform(1.0, 1.7)), at + .12 + .05 * w, .35)
         at += g
-    add(x, ah(r, f * .8, f * .58, .5, "a", "o", .62, .45), at + .14, .9)
+    if i == 0: add(x, ah(r, f * .8, f * .58, .5, "a", "o", .62, .45), at + .14, .9)                     # only the first one is sorry that it's over
+    elif i == 2: add(x, ah(r, f * .9, f * .74, .55, "a", "a", .7, .8), at + .12, .6); add(x, bp(pink(r, secs(.6), -.4), 500, 2200) * env([(0, 0), (.08, 1), (.6, 0)], .6), at + .12, .8)
+    else: q = tline(.28); add(x, np.sin(TAU * np.cumsum(f * (1.5 - .8 * q / .28)) / SR) * env([(0, 0), (.03, 1), (.28, 0)], .28), at + .05, 1.0); add(x, _thunk(r, .2, .7), at + .26, .6)
     return x
 
 

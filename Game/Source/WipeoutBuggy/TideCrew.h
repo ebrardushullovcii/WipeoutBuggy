@@ -79,6 +79,15 @@ public:
 	static inline bool bWipeouts = true, bTowerShots = true;
 	/** What level 6 and the top level look like on a driver's car. */
 	static inline bool bRanks = true;
+	/** The last stretch of a road and its tank show that a crowd gets close. See TideDanger.cpp. */
+	static inline bool bDanger = true;
+	/** A talent's thing flies, slams or grows when the talent works. */
+	static inline bool bTalentWork = true;
+	/** How many talents have just landed in the last picture, for the tests. */
+	static inline int32 TalentsLanded = 0;
+	/** Where the driver's face belongs right now, because that was the driver and no tower: Share goes from 0 to 1. The level's paint draws them. */
+	struct FTalentFace { Tide::Point Where; int32 Driver = 0; float Share = 0.f; FLinearColor Color; };
+	static inline TArray<FTalentFace> TalentFaces;
 	/** Wide towers stand a little back from the road. */
 	static inline bool bStepAside = true;
 	/** One small thing for each path, until the tower itself shows it. See TideKeepsake.cpp. */
@@ -93,6 +102,7 @@ public:
 	static inline float AftermathSeconds = 1.3f, AftermathSize = 1.f;
 	/** Bosses burst each time another quarter of their health is gone. */
 	static inline bool bBossActs = true;
+	static inline bool bBossMoves = true;
 	/** How much the beaten fly off in the way of the tower that got them, 0 to 1 and more. */
 	static inline float WipeStyle = 1.f;
 	/** What a driver has learned rides along on, behind and above the car, this many times as big. */
@@ -101,6 +111,9 @@ public:
 	static inline TArray<TPair<FName, FName>> Parade;
 
 private:
+	/** A talent at work: how long already, or below 0 for not at all. Share is for the ones that help the towers around. */
+	struct FTalentWork { float Age = -1.f, Wait = 0.f, Share = 0.f, Glow = 0.f; bool bLanded = false; unsigned Whom = 0; Tide::Point Spot; FVector From = FVector::ZeroVector, To = FVector::ZeroVector; };
+	struct FTalentsSeen { int32 Shots = 0, Role = -2, Crates = 0; float Clock = 0.f, Ready = 0.f, Again = 0.f; };
 	struct FTowerShown
 	{
 		/** Where a merged one stands so that its one big thing is in the middle of its stage. */
@@ -139,7 +152,12 @@ private:
 		/** The figure from the passport. */
 		FPropMemo Gift;
 		FVector Tail = FVector::ZeroVector;
+		/** What its talents are doing right now, and the numbers of the last picture. See TideTalentWork.cpp. */
+		FTalentWork Work[3];
+		FTalentsSeen Talents;
 	};
+	/** What stands for a talent, out of the things in props.json. */
+	struct FTalentThing { FName Piece, Idle, Busy; float Tall = 400.f; };
 	struct FRiderShown
 	{
 		int32 Id = 0;
@@ -157,6 +175,13 @@ private:
 		bool bFurious = false;
 		/** How many quarters of its health a boss had lost in the last picture. */
 		int32 Act = -1;
+		/** The movement a boss is in, for how long, and what follows. What it was winding up in the last picture, how worn it looks, and seconds until that changes. See TideBossShow.cpp. */
+		FName Move, MoveNext;
+		float MoveTime = 0.f, Tears = 0.f;
+		int32 Plan = 0, Worn = 0, DidMoves = 0;
+		bool bStopped = false;
+		/** Where a charge took it, and how far it still is from there back to the road. */
+		FVector Stood = FVector::ZeroVector, Back = FVector::ZeroVector;
 		/** Which kind of tower left something on them, for how long already, and how much of it is there. */
 		int32 Left = -1;
 		float LeftFor = 0.f, LeftShare = 0.f;
@@ -199,6 +224,9 @@ private:
 	void DrawParade();
 	/** See TideTalentShow.cpp. */
 	void DrawTalents(const Tide::Structure& S, FTowerShown& Shown);
+	static FTalentThing TalentThing(int32 Driver, int32 Tier, int32 Choice);
+	void WorkTalents(const Tide::Structure& S, FTowerShown& Shown, float Dt);
+	bool Helped(const Tide::Structure& Driver, const Tide::Structure& Tower) const;
 	void Feel(const Tide::Effect& E);
 	void NeedAftermath();
 	void Aftermath(FRiderShown& R, FSurfer& S, float Dt);
@@ -223,6 +251,12 @@ private:
 	void Hang(const Tide::Unit& U, FSurfer& S) const;
 	void DrawStages(float Dt);
 	void NeedKeepsakes();
+	void DrawDanger(float Dt);
+	bool BossMove(const Tide::Unit& U, FRiderShown& R, FSurfer& S, float Dt);
+	void BossPose(FSurfer& S, FName Clip, float Time);
+	float BossSeconds(const FSurfer& S, FName Clip) const;
+	TArray<float, TInlineAllocator<4>> Dangers;
+	float DangerRun = 0.f, Spills[2] = { 0.f, 0.f };
 	bool bKeepsakesAsked = false;
 	void DrawKeepsakes(const Tide::Structure& S, const FVector& Foot, float Pop);
 	FTideMarks Marks;
@@ -255,6 +289,14 @@ private:
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	/** Shots and splashes ask the world how high the ground is. This is what they find when the island itself has nothing to feel. */
 	UPROPERTY() TObjectPtr<UBoxComponent> Floor;
+	/** The second tank, where the road forks. The first is the round's own. */
+	UPROPERTY() TObjectPtr<class ATankActor> Other;
+	/** How full each of them was, and when somebody last got there. */
+	float TankWas[2] = { 1.f, 1.f };
+	double TankHits[2] = { -100, -100 };
+	TArray<ATankActor*, TInlineAllocator<2>> Tanks() const;
+	/** The round has one tank, so it has to know each one's health and last hit just before that one moves. */
+	void Mind(int32 Tank) const;
 	TMap<unsigned, FTowerShown> Towers;
 	TArray<int32> FreeSites;
 	TMap<unsigned, FRiderShown> Riders;

@@ -51,19 +51,20 @@ namespace Tide
 	}
 	std::vector<float> Numbers(const Rules& R)
 	{
-		return { R.Boldness, R.Speed, R.Damage, R.Income, R.Health, R.Through, R.Slips, R.Squares, R.Ram, R.Parcels, R.Invincible ? 1.f : 0.f, float(R.Events), ForTwo, R.Rings, R.Skittles, R.bHonks ? 1.f : 0.f };
+		return { R.Boldness, R.Speed, R.Damage, R.Income, R.Health, R.Through, R.Slips, R.Squares, R.Ram, R.Parcels, R.Invincible ? 1.f : 0.f, float(R.Events), ForTwo, R.Rings, R.Skittles, R.bHonks ? 1.f : 0.f, R.Eager };
 	}
 	Rules FromNumbers(const std::vector<float>& N)
 	{
 		Rules R;
 		R.Races = 0; // one would drive and the other one watch
 		float* const Into[] = { &R.Boldness, &R.Speed, &R.Damage, &R.Income, &R.Health, &R.Through, &R.Slips, &R.Squares, &R.Ram, &R.Parcels };
-		if (N.size() != std::size(Into)+6) return R;
+		if (N.size() != std::size(Into)+7) return R;
 		for (size_t I = 0; I < std::size(Into); ++I) if (std::isfinite(N[I])) *Into[I] = std::clamp(N[I],0.f,100.f);
 		R.Invincible = N[10] > .5f; R.Events = N[11] > 1.5f ? 2 : N[11] > .5f ? 1 : 0;
 		if (std::isfinite(N[13])) R.Rings = std::clamp(N[13],0.f,100.f);
 		if (std::isfinite(N[14])) R.Skittles = std::clamp(N[14],0.f,100.f);
 		R.bHonks = N[15] > .5f;
+		if (std::isfinite(N[16])) R.Eager = std::clamp(N[16],0.f,100.f);
 		return R;
 	}
 
@@ -95,7 +96,7 @@ namespace Tide
 			for (int S = 0; S < G.Seats; ++S) if (G.TalentWaiting(S) >= 0) return -1;
 			return G.Choosing() ? -1 : Yes(G.Send());
 		case Order::Endless: if (G.State != Phase::Won) return -1; G.GoOn(); return 0;
-		case Order::Tune: G.Tune = FromNumbers(O.Numbers); if (O.Numbers.size() == 16 && std::isfinite(O.Numbers[12])) ForTwo = std::clamp(O.Numbers[12],.1f,10.f); return 0;
+		case Order::Tune: G.Tune = FromNumbers(O.Numbers); if (O.Numbers.size() == 17 && std::isfinite(O.Numbers[12])) ForTwo = std::clamp(O.Numbers[12],.1f,10.f); return 0;
 		case Order::Join: return Yes(G.Join(O.A));
 		case Order::Leave: G.Leave(O.A); return 0;
 		default: return -1;
@@ -161,7 +162,7 @@ namespace Tide
 			Is(X,U.Pos); Pick(X,U.Type,Tide::Riders); Pick(X,U.Way,Ways);
 			All(X,U.Lane,U.Washed,U.Ashore,U.Floats,U.Far,U.Own,U.Stuck,U.Along,U.Health,U.Max,U.Wet,U.Slow,U.Held,U.Hot,U.Flash,U.Age,U.Trick,U.Id,U.Pair,U.Burner);
 			All(X,U.Armour,U.SlowBy,U.Burn,U.Weak,U.WeakBy,U.Shown,U.Low,U.Tired,U.Spur,U.Tilt,U.bHooked,U.Down,U.Under,U.Soft,U.Side,U.SideHit,U.Beat,U.Lost);
-			All(X,U.Stage,U.Ring,U.Purse,U.Throws,U.Hit,U.Iced,U.Boxed,U.Worn,U.Team,U.Struck,U.SideFull,U.Linked);
+			All(X,U.Stage,U.Ring,U.Purse,U.Throws,U.Hit,U.Iced,U.Boxed,U.Worn,U.Team,U.Struck,U.SideFull,U.Linked,U.bTurned,U.bMet);
 			Pick(X,U.Plan,Moves); All(X,U.Wind,U.WindFull,U.MarkWide,U.MarkAlong); Is(X,U.Mark); All(X,U.Grit,U.GritFull,U.Did);
 			Is(X,U.Stray); All(X,U.Rides,U.Shakes); Pick(X,U.Host,2);
 		}
@@ -170,7 +171,7 @@ namespace Tide
 	template<class S> static void WalkRules(S& X, Rules& R)
 	{
 		All(X,R.Boldness,R.Speed,R.Damage,R.Income,R.Health,R.Through,R.Slips,R.Squares,R.Ram,R.Parcels,R.Invincible,R.Gifts);
-		unsigned Low = unsigned(R.Shop), High = unsigned(R.Shop >> 32); All(X,Low,High,R.Events,R.Races,R.Rings,R.Skittles,R.bHonks); R.Shop = Low | static_cast<unsigned long long>(High) << 32;
+		unsigned Low = unsigned(R.Shop), High = unsigned(R.Shop >> 32); All(X,Low,High,R.Events,R.Races,R.Rings,R.Skittles,R.bHonks,R.Eager); R.Shop = Low | static_cast<unsigned long long>(High) << 32;
 	}
 
 	struct Walker
@@ -190,7 +191,7 @@ namespace Tide
 			for (int& C : E.Offered) Pick(X,C,Curses,-1);
 			Oddity& O = G.Odd;
 			All(X,O.Angle,O.Owes,O.Pace,O.Tidy); for (float& W : O.Work) X.Is(W);
-			All(X,O.Broken,O.Ray,O.bLit,O.Seen,O.Again,O.bTrust);
+			All(X,O.Broken,O.Ray,O.bLit,O.Seen,O.Again,O.bTrust,O.Tilt,O.Had); Pick(X,O.Next,2); // a road goes by this number
 			if (O.Broken < 0 || O.Broken > 8 || std::abs(O.Angle) > 1000 || std::abs(O.Owes) > 1000) X.bBad = true;
 			Cheer& H = G.Hoop;
 			Is(X,H.Pos); All(X,H.Left,H.Wait,H.Row,H.Dice);

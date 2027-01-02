@@ -55,6 +55,15 @@ namespace Tide
 		for (const Trail& T : Roads) D = std::min(D, T.From(P));
 		return D;
 	}
+	bool Match::NearTank(Point P, float Margin) const
+	{
+		for (const Trail& T : Roads)
+		{
+			const Point D = P - T.Nodes.back();
+			if (D.X*D.X + D.Y*D.Y < Margin*Margin) return true;
+		}
+		return false;
+	}
 	bool Match::Send()
 	{
 		if (State != Phase::Ready || Roads.empty()) return false;
@@ -86,7 +95,7 @@ namespace Tide
 	{
 		if (!std::isfinite(P.X) || !std::isfinite(P.Y)) return Site::Beach;
 		if ((Inland(Map,P) < 48 || P.Y < 177 || P.Y > 914) && !Afloat(P)) return Site::Beach;
-		if (From(P) < 76 || Distance(P,Road.Nodes.back()) < 123) return Site::Road;
+		if (From(P) < 76 || NearTank(P,123)) return Site::Road;
 		for (const Pool& W : Islands[Map].Pools) if (Distance(P,W.At) < W.Radius + 30) return Site::Water;
 		if (!More.Pads.empty() && std::none_of(More.Pads.begin(), More.Pads.end(), [P](Point A) { return Distance(P,A) < 1; })) return Site::Occupied;
 		for (const Pool& W : Islands[Map].Stands) if (Distance(P,W.At) < W.Radius + 30) return Site::Occupied;
@@ -193,7 +202,7 @@ namespace Tide
 		for (auto& U : Pack) U.Washed = false;
 		Surge = 0;
 		for (const Trail& T : Roads) Surge = std::max(Surge, T.Length);
-		EffectAt(Cue::Horn,Road.Nodes.back(),Road.Nodes.back(),0,.7f);
+		for (const Trail& T : Roads) if (&T == &Roads.front() || Distance(T.Nodes.back(),Roads.front().Nodes.back()) > 40) EffectAt(Cue::Horn,T.Nodes.back(),T.Nodes.back(),0,.7f);
 		return true;
 	}
 	void Match::Release()
@@ -216,7 +225,9 @@ namespace Tide
 		if (More.bCursed && Along <= 0) Type = Swapped(Type);
 		Unit U;
 		U.Type = Type;
-		U.Way = Which >= 0 ? Which % Count : Dry() >= 0 ? Dry() : Act.Road >= 0 && Events[Map].What == Happens::Ferry ? Act.Road : Turn % Count;
+		const bool bForked = CustomOf(Map).What == Quirk::Fork && Along < ForkAt();
+		U.bTurned = !bForked;
+		U.Way = bForked ? 0 : Which >= 0 ? Which % Count : Dry() >= 0 ? Dry() : Act.Road >= 0 && Events[Map].What == Happens::Ferry ? Act.Road : Turn % Count;
 		// Side by side, so that a crowd is a crowd and not one long caterpillar. Bosses keep to the middle.
 		constexpr float Lanes[] = { -20, 20, 0 };
 		U.Lane = U.Boss() ? 0.f : Lanes[Turn / Count % 3];
@@ -355,7 +366,7 @@ namespace Tide
 			bEchoed = true;
 			for (auto& U : Pack) U.Washed = false;
 			for (const Trail& T : Roads) Surge = std::max(Surge, T.Length);
-			EffectAt(Cue::Horn,Road.Nodes.back(),Road.Nodes.back(),0,.7f);
+			for (const Trail& T : Roads) if (&T == &Roads.front() || Distance(T.Nodes.back(),Roads.front().Nodes.back()) > 40) EffectAt(Cue::Horn,T.Nodes.back(),T.Nodes.back(),0,.7f);
 		}
 		Rushed -= Dt; Curtain -= Dt; Feast -= Dt;
 		if ((Regroup -= Dt) <= 0) { Regroup = .2f; Mingle(); Support(); }
@@ -407,7 +418,7 @@ namespace Tide
 				const int Takes = U.Boss() ? std::max(1,int(std::ceil(float(Visitors[U.Type].Leak) * U.Health / U.Max))) : Visitors[U.Type].Leak;
 				const int Caught = std::min(Bags,Takes);
 				Bags -= Caught;
-				if (!Tune.Invincible) Life = std::max(0,Life-Takes+Caught);
+				Spill(U.Way,Takes-Caught);
 				Book.Leaked += Takes;
 				EffectAt(Cue::Leak,U.Pos,U.Pos,U.Type,.6f,float(Takes));
 				U.Lost = 2;

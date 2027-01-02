@@ -60,6 +60,7 @@ namespace
 
 bool FTideBoard::Open(int Type) const
 {
+	if (Riddle >= 0 && Type < Tide::Kinds) return Game.Allows(Type); // a puzzle shows only what it lends
 	if (bAll || bPlayful || Game.Play || Shared() || Type >= Tide::Kinds) return true;
 	for (int I = 0; I < Tide::Kinds; ++I) if (Tide::Arrives[I] == Type) return I < Crew;
 	return true;
@@ -128,8 +129,8 @@ void FTideBoard::Tray(SMenuScreens& M, FPainter& P)
 	TArray<int> Kinds;
 	if (Page == 2) for (int I = 0; I < Tide::Heroes; ++I) Kinds.Add(Tide::Kinds+I);
 	else for (const int K : Tide::Arrives) if (Open(K)) Kinds.Add(K);
-	const bool bMore = Page != 2 && Kinds.Num() < Tide::Kinds, bHeroes = Page == 2 || Kinds.Num() > 4;
-	const bool bGnome = bGnorman && Page != 2;
+	const bool bMore = Page != 2 && Kinds.Num() < Tide::Kinds && Riddle < 0, bHeroes = Page == 2 || (Kinds.Num() > 4 && Riddle < 0);
+	const bool bGnome = bGnorman && Page != 2 && Riddle < 0;
 	const int Cells = Kinds.Num()+(bGnome ? 1 : 0)+(bMore ? 1 : 0)+(bHeroes ? 1 : 0), Lines = (M.W-40)/Cells < 92 ? 2 : 1, Across = FMath::DivideAndRoundUp(Cells,Lines);
 	// Most islands know all towers, and then they stand side by side in one row: picture, name and price below each other.
 	const float Gap = 7, High = 120, Wide = FMath::Min(250.f,(M.W-40+Gap)/Across-Gap), Left = (M.W-Across*(Wide+Gap)+Gap)*.5f;

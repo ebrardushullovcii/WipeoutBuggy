@@ -177,7 +177,19 @@ void FTideMarks::Stage(const Tide::Structure& S, const FVector& Foot, double Top
 		for (int32 i = 0; i < FMath::Min(Steps[Side], 3); ++i)
 		{
 			const float Sway = 26.f * FMath::Sin(Clock * 5.f - i * 1.1f + S.Id) * (i + 1) / 3.f;
-			Pool(EShape::Cube, Cloth).Add(FTransform(FRotator(0, Sway * .6f, 0), At + FVector(Sway, Left * (110.f + i * 190.f) * Cut, High - 200.f * Cut), FVector(.14f, 2.05f * Cut, (3.7f - i * .55f) * Cut)));
+			const FQuat Hangs = FRotator(0, Sway * .6f, 0).Quaternion();
+			const FVector Board = At + FVector(Sway, Left * (110.f + i * 190.f) * Cut, High - 200.f * Cut);
+			const float Tall = (3.7f - i * .55f) * Cut;
+			Pool(EShape::Cube, Cloth).Add(FTransform(Hangs, Board, FVector(.14f, 2.05f * Cut, Tall)));
+			// A dark hem, and a stripe like a soldier's for each step: one on each board, and a gold second one from the fourth step on.
+			for (const float Edge : { -1.f, 1.f }) Pool(EShape::Cube, TideInk).Add(FTransform(Hangs, Board + FVector(0, 0, Edge * Tall * 50.f), FVector(.2f, 2.05f * Cut, .26f * Cut)));
+			if (i + 1 == FMath::Min(Steps[Side], 3)) Pool(EShape::Cube, TideInk).Add(FTransform(Hangs, Board + Hangs.RotateVector(FVector(0, Left * 102.f * Cut, 0)), FVector(.2f, .26f * Cut, Tall + .26f * Cut)));
+			const bool bTwo = Steps[Side] > 3 + i;
+			for (int32 k = 0; k < (bTwo ? 2 : 1); ++k) for (const float Half : { -1.f, 1.f })
+			{
+				const FVector Slant = FVector(0, Left, -Half).GetSafeNormal(), Mid(-12.f, Left * ((bTwo ? k * 74.f - 37.f : 0.f) + 4.f) * Cut, Half * 42.f * Cut);
+				Pool(EShape::Cube, k ? TideGold : Cloth.GetLuminance() > .25f ? TideInk : TideCream, k ? .5f : 0.f).Add(FTransform(Hangs * FQuat::FindBetweenNormals(FVector::YAxisVector, Slant), Board + Hangs.RotateVector(Mid), FVector(.12f, 1.4f * Cut, .36f * Cut)));
+			}
 		}
 	}
 	if (Most < 6) return;
@@ -222,15 +234,15 @@ void FTideMarks::Rank(const FVector& Middle, int32 Level, const FLinearColor& Co
 	}
 }
 
-void FTideMarks::Buoy(const FVector& Foot, float Size, float Turn)
+void FTideMarks::Buoy(const FVector& Foot, float Size, float Turn, float Lean)
 {
 	// A lifebuoy that leans back a little, so the camera looks through its hole.
-	const FQuat Lean = FRotator(-35.f, Turn, 0).Quaternion();
+	const FQuat Tips = FRotator(Lean, Turn, 0).Quaternion();
 	const float R = 230.f * Size;
 	for (int32 i = 0; i < 20; ++i)
 	{
 		const float A = i * PI / 10.f;
-		const FVector At = Foot + FVector(0, 0, R + 60.f * Size) + Lean.RotateVector(FVector(0, FMath::Cos(A), FMath::Sin(A)) * R);
+		const FVector At = Foot + FVector(0, 0, R + 60.f * Size) + Tips.RotateVector(FVector(0, FMath::Cos(A), FMath::Sin(A)) * R);
 		Pool(EShape::Sphere, i % 5 < 2 ? FLinearColor(1.f, .04f, .015f) : TideCream, .15f).Add(FTransform(FQuat::Identity, At, FVector(1.45f * Size)));
 	}
 }
@@ -243,6 +255,16 @@ void FTideMarks::Bang(const FVector& Over, float Size, float Left, float Clock)
 	Pool(EShape::Sphere, BangRed, 1.f).Add(FTransform(FQuat::Identity, At, FVector(1.5f * Big)));
 	Pool(EShape::Cone, BangRed, 1.f).Add(FTransform(FRotator(180, 0, 0), At + FVector(0, 0, 330.f * Big), FVector(2.1f, 2.1f, 4.2f) * Big));
 	Pool(EShape::Sphere, BangRed, 1.f).Add(FTransform(FQuat::Identity, At + FVector(0, 0, 530.f * Big), FVector(2.05f, 2.05f, 1.2f) * Big));
+}
+
+void FTideMarks::Curb(const FVector& Middle, float Yaw, float Long, float Lit, float Size)
+{
+	const FQuat Lies = FRotator(0, Yaw, 0).Quaternion();
+	const FLinearColor Red(.9f, .01f, .004f);
+	// On sand a bright red looks pink, so the curb stays deep red with a dark foot, and only the light that runs past shines.
+	Pool(EShape::Cube, TideInk).Add(FTransform(Lies, Middle + FVector(0, 0, 8.f * Size), FVector(Long / 100.f, 1.15f * Size, .5f * Size)));
+	Pool(EShape::Cube, Red, .3f * Lit).Add(FTransform(Lies, Middle + FVector(0, 0, 35.f * Size), FVector(Long / 100.f, .75f * Size, .9f * Size)));
+	Pool(EShape::Sphere, Lit > .55f ? FLinearColor(1.f, .42f, .02f) : Red, .1f + .8f * Lit * Lit).Add(FTransform(Lies, Middle + FVector(0, 0, 95.f * Size), FVector((1.1f + 1.3f * Lit) * Size)));
 }
 
 void FTideMarks::Ball(const FVector& At, const FVector& Back, float Size, const FLinearColor& Color)

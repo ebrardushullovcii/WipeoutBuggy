@@ -16,6 +16,7 @@
 #include "TripSets.h"
 #include "TripSigns.h"
 #include "TripTrims.h"
+#include "TripFreight.h"
 
 using namespace TripSigns;
 
@@ -91,20 +92,20 @@ void FTripPages::PaintFrame(const FPainter& P, ARoadTrip& Trip, float W, float H
 	PaintTabs(P, W);
 }
 
-/** Three parts, and below them the pages of the open one: each says what is picked there or how far one is. A red number says how much is new. */
+/** Four parts, and below them the pages of the open one: each says what is picked there or how far one is. A red number says how much is new. */
 void FTripPages::PaintTabs(const FPainter& P, float W)
 {
-	static const TCHAR* const Parts[] = { TEXT("Drive"), TEXT("Grow"), TEXT("Collect") };
+	static const TCHAR* const Parts[] = { TEXT("Drive"), TEXT("Specials"), TEXT("Grow"), TEXT("Collect") };
 	static FTabSays Says[Count];
 	static double AskedAt = -100.;
 	static int32 AskedFor = -1;
-	static float PartNew[3];
+	static float PartNew[4];
 	const FTripBook& Book = FTripBook::Get();
 	const int32 Part = TripGarage::Pages[Page].Part;
 	if (const int32 For = Page * 1000 + Filter; FMath::Abs(Now - AskedAt) > .25 || For != AskedFor)
 	{
 		AskedAt = Now; AskedFor = For;
-		PartNew[0] = PartNew[1] = PartNew[2] = 0;
+		for (float& New : PartNew) New = 0;
 		for (int32 k = 0; k < Count; ++k)
 		{
 			FTabSays& S = Says[k] = FTabSays();
@@ -124,6 +125,7 @@ void FTripPages::PaintTabs(const FPainter& P, float W)
 			case Badges: if (const FTripSet* Set = FTripSets::Find(Picked(Book.Badges()))) { S.Icon = FLootScreen::Icon(Set->Members[0]); S.Color = Set->Color; S.bDisc = true; } break;
 			case Goals: { int32 Done = 0, All = 0; for (const FTripGoal& G : Book.Goals()) { Done += G.bDone; ++All; } S.Line = FString::Printf(TEXT("%d of %d done"), Done, All); break; }
 			case Shop: case Ranks: case Album: if (const FTripTilePage* Tiles = TilesOf(EPage(k))) S.Line = Tiles->Line(); break;
+			case Freight: if (const TripFreight::FPiece* F = TripFreight::Find(TripFreight::Picked())) { S.Line = TEXT("Packed"); S.Icon = F->Icon; } else S.Line = TEXT("3 offers"); break;
 			case Trims: S.Line = FString::Printf(TEXT("%d of %d"), TripTrims::Owned(), TripTrims::All().Num()); break;
 			case Scrapbook: S.Line = FString::Printf(TEXT("%d of %d found"), TripScrapbook::LettersAnswered() + TripScrapbook::PlatesFound() + TripRecipes::Found() + TripBossPhotos::Taken(), TripScrapbook::Letters().Num() + TripScrapbook::Plates().Num() * TripScrapbook::PlateLevels + TripRecipes::All().Num() + TripBossPhotos::Most()); break;
 			default: S.Line = TripGarage::Pages[k].About; break;
@@ -132,14 +134,15 @@ void FTripPages::PaintTabs(const FPainter& P, float W)
 	}
 
 	const float Mid = W * .5f;
-	for (int32 i = 0; i < 3; ++i)
+	const float PartWide = FMath::Min((W - 580.f) / 4.f, 275.f); // between Back and the money, close enough to Back for the arrow keys
+	for (int32 i = 0; i < 4; ++i)
 	{
 		const FName Id(*FString::Printf(TEXT("Part%d"), i));
-		const FVector2f At(Mid + (i - 1.5f) * 250.f + 6.f, 22.f), Size(238, 70);
+		const FVector2f At(Mid + (i - 2.f) * PartWide + 6.f, 22.f), Size(PartWide - 12.f, 70);
 		const FPainter Q = P.Group(At, Size, Spots.Is(Id) && i != Part ? 1.04f : 1.f);
 		if (Spots.Is(Id)) Q.FocusRing({ 0, 0 }, Size);
 		Q.Plate(i == Part ? EPlate::Mustard : EPlate::Navy, { 0, 0 }, Size);
-		MenuKit::Fitted(Q, Parts[i], { Size.X * .5f, 13 }, Size.X - 60.f, EFont::Sign, 34, i == Part ? Ink : Cream, EAlign::Center);
+		MenuKit::Fitted(Q, Parts[i], { Size.X * .5f, 13 }, Size.X - 44.f, EFont::Sign, 34, i == Part ? Ink : Cream, EAlign::Center);
 		MenuKit::News(Q, { Size.X - 12.f, 12.f }, int32(PartNew[i]), Now, FGameSettings::Live.bCalm);
 		P.Layer = Q.Layer;
 		Spots.Add({ Id, At, Size, [this, i] { if (TripGarage::Pages[Page].Part != i) TurnTo(LastIn[i]); }, true });
@@ -303,7 +306,7 @@ void FTripPages::PaintSide(const FPainter& P, ARoadTrip& Trip, const FTripTile& 
 	const float Long = C.bCar ? FMath::Min(Pic * 1.7f, Wide - 60.f) : Pic * .94f;
 	const FPainter Q = P.Group(Mid - FVector2f(Long, Pic * .94f) * .5f, { Long, Pic * .94f }, Grow, C.bCar ? 0.f : Sway);
 	FPainter Stand = P;
-	if (Page == Trims && bModel && Model.DrawPair(Stand, Mid + FVector2f(0, Pic * .5f), { Wide - 36.f, Pic })) P.Layer = Stand.Layer;
+	if ((Page == Trims || (Page == Freight && Filter == 0)) && bModel && Model.DrawPair(Stand, Mid + FVector2f(0, Pic * .5f), { Wide - 36.f, Pic })) P.Layer = Stand.Layer;
 	else { Face(Q, C, { 0, C.bCar ? Sway : 0.f }, { Long, Pic * .94f }); P.Layer = Q.Layer; }
 	float Y = 24.f + Pic + 6.f;
 	MenuKit::Fitted(P, C.bHidden ? FString(TEXT("???")) : C.Title, Box + FVector2f(Wide * .5f, Y), Words, EFont::Sign, 46, Mustard, EAlign::Center);

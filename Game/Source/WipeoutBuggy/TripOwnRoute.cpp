@@ -476,7 +476,7 @@ void FTripMapDesk::Paint(const FPainter& P, ARoadTrip& Trip, FSpots& Spots, floa
 		MenuKit::Fitted(P, FString::Printf(TEXT("%d%%"), FMath::RoundToInt(TripOwnRoute::Pays(M) * Level.Money * 100.f)), Pay + FVector2f(Size.X * .5f, 34), Size.X - 20.f, EFont::ExtraBold, 30, Cream, EAlign::Center);
 	}
 	// A friend types nothing: the code goes into any message and comes back out of it.
-	const float CodeY = 306.f, CodeHigh = PH - CodeY - 26.f;
+	const float CodeY = 306.f, CodeHigh = FMath::Min(PH - CodeY - 26.f, 196.f);
 	P.Fill(Side + FVector2f(28, CodeY), { TripGarage::Plate - 56.f, CodeHigh }, Ink.CopyWithNewOpacity(.6f), 14);
 	const bool bSays = Now - SaidAt < 3.5;
 	MenuKit::Fitted(P, bSays ? Said : FString(TEXT("The code of this route")), Side + FVector2f(TripGarage::Plate * .5f, CodeY + 10.f), TripGarage::Plate - 90.f, EFont::Bold, 23, bSays ? Mustard : Cream, EAlign::Center);

@@ -13,7 +13,7 @@
 
 namespace
 {
-	constexpr uint8 Magic = 0xB6;
+	constexpr uint8 RaceMagic = 0xB6;
 	enum EKind : uint8 { KHello = 1, KNo, KData };
 	/** Everything about times goes as tenths of a millisecond, in 32 bits. It starts over after five days, and a computer can be on for longer. So only the distance between two times means something. */
 	uint32 Tenths(double Seconds) { return uint32(uint64(int64(FMath::FloorToDouble(Seconds * 10000.)))); }
@@ -21,11 +21,11 @@ namespace
 	/** The same distance without the rounds of five days that may be in it. */
 	double Fold(double Seconds) { constexpr double Round = 429496.7296; return Seconds - Round * FMath::FloorToDouble(Seconds / Round + 0.5); }
 	/** The race's clock begins below zero. */
-	constexpr double Bias = 1000.;
+	constexpr double ClockBias = 1000.;
 	enum EFlag : uint32 { FBoost = 1, FDrift = 2, FDown = 4, FFall = 8, FGhost = 16, FMercy = 32, FHold = 64, FSpin = 128 };
 	/** A number nobody can guess, and never zero. Not from FGuid: on Linux that one begins with the time, so two games that open together got the same. */
 	uint32 Secret() { static std::random_device Dice; return Dice() | 1; }
-	float R(const TCHAR* Key) { return FRaceData::Get().Rule(Key); }
+	float RaceWord(const TCHAR* Key) { return FRaceData::Get().Rule(Key); }
 
 	FString Clean(const FString& Name)
 	{
@@ -65,8 +65,8 @@ FRaceNet& FRaceNet::Get()
 	return One;
 }
 
-TArray<uint8> FRaceNet::No(const FString& Why) { FRaceWriter W; W.U8(Magic); W.U8(Version); W.U8(KNo); W.Text(Why, 80); return W.B; }
-bool FRaceNet::IsHello(const TArray<uint8>& B) { return B.Num() > 3 && B[0] == Magic && B[2] == KHello; }
+TArray<uint8> FRaceNet::No(const FString& Why) { FRaceWriter W; W.U8(RaceMagic); W.U8(Version); W.U8(KNo); W.Text(Why, 80); return W.B; }
+bool FRaceNet::IsHello(const TArray<uint8>& B) { return B.Num() > 3 && B[0] == RaceMagic && B[2] == KHello; }
 
 FRaceSetup FRaceNet::Usual() { FRaceSetup S; S.Rivals = 4; S.Seed = 1; S.bFullCar = true; return S; }
 
@@ -296,7 +296,7 @@ int32 FRaceNet::Post(int32 Slot, FTalk& T, const TArray<uint8>& Cars, int32 Firs
 	if (!To || !Self || To->Address.IsEmpty()) return T.Out.Num();
 	const double Time = Link->Now();
 	FRaceWriter W;
-	W.U8(Magic); W.U8(Version); W.U8(KData);
+	W.U8(RaceMagic); W.U8(Version); W.U8(KData);
 	W.U32(Session); W.U8(Me); W.U32(Self->Key);
 	W.U16(++T.SeqOut);
 	W.U32(Tenths(Time));
@@ -358,7 +358,7 @@ void FRaceNet::Listen()
 void FRaceNet::Hear(const FString& From, const TArray<uint8>& Bytes)
 {
 	FRaceReader In(Bytes);
-	if (In.U8() != Magic) return;
+	if (In.U8() != RaceMagic) return;
 	const uint32 Theirs = In.U8(), Kind = In.U8();
 	if (In.bBad) return;
 	if (Theirs != Version)
@@ -533,7 +533,7 @@ void FRaceNet::Tick()
 	if (State == EState::Joining && Link->State() == IRaceLink::EState::Open && Time >= HelloAt)
 	{
 		HelloAt = Time + 0.4;
-		FRaceWriter W; W.U8(Magic); W.U8(Version); W.U8(KHello); W.U32(Hello);
+		FRaceWriter W; W.U8(RaceMagic); W.U8(Version); W.U8(KHello); W.U32(Hello);
 		FRacePerson P = Mine; P.Slot = 0; P.Address.Reset(); Write(W, P);
 		Link->Send(Link->HostAddress(), W.B);
 	}
@@ -822,7 +822,7 @@ void FRaceNet::Before(ARaceDirector& Race, float& Dt)
 	if (State != EState::Racing || Racing.Get() != &Race) return;
 	FRacePerson* Self = People.FindByPredicate([this](const FRacePerson& P) { return P.Slot == Me; });
 	if (Self && !Self->bLoaded && !FShaderPrep::HoldsRace()) { Self->bLoaded = true; TellAll(News(ENews::Loaded)); }
-	const double Count = R(TEXT("CountSeconds")) + 0.7;
+	const double Count = RaceWord(TEXT("CountSeconds")) + 0.7;
 	if (!bGo && IsHost() && EverybodyLoaded())
 	{
 		GoAt = Link->Now() + Count + 0.3;
@@ -865,7 +865,7 @@ int32 FRaceNet::Focus(const ARaceDirector& Race) const
 bool FRaceNet::AnyoneDriving(const ARaceDirector& Race) const
 {
 	// Whoever takes too long after the first one is out of time in their own game, so nobody waits for them.
-	if (Race.FirstFinish >= 0.f && Race.Clock - Race.FirstFinish > R(TEXT("GiveUpSeconds"))) return false;
+	if (Race.FirstFinish >= 0.f && Race.Clock - Race.FirstFinish > RaceWord(TEXT("GiveUpSeconds"))) return false;
 	return Race.Clock < ARaceDirector::MostSeconds && Race.Racers.ContainsByPredicate([](const FRacer& X) { return X.IsHuman() && !X.bFinished && !X.bGone; });
 }
 
@@ -880,7 +880,7 @@ void FRaceNet::WriteCars(ARaceDirector& Race, FRaceWriter& W, bool bRivals)
 		if (X.bAway || (!X.bPlayer && !bRivals)) continue;
 		FCarMoment Is;
 		if (!(X.bPlayer ? X.Car->LastMoment(Is) : X.Rival->LastMoment(Is))) continue;
-		const double When = Is.T + Later + Bias;
+		const double When = Is.T + Later + ClockBias;
 		if (Base < 0.) { Base = When; W.U32(Tenths(Base)); }
 		const FBuggyInput& In = X.bPlayer ? X.Car->UsedInput() : X.Rival->Input;
 		const FBuggyState& S = X.State();
@@ -908,7 +908,7 @@ void FRaceNet::HearCars(int32 From, FRaceReader& In)
 	ARaceDirector* Race = Racing.Get();
 	if (!Race || !bGo || !bLater) return;
 	int32 N = In.U8();
-	const double Base = In.U32() * 0.0001 - Bias;
+	const double Base = In.U32() * 0.0001 - ClockBias;
 	for (; N > 0 && !In.bBad; --N)
 	{
 		const int32 Id = In.U8();

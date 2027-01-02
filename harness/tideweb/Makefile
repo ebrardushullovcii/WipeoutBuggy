@@ -7,7 +7,9 @@ FLAGS := -std=c++20 -fms-extensions -O2 -ffp-contract=off -fno-exceptions -fno-m
 # The game's files and the shims lie side by side in one folder, so every "include" finds the shim first.
 # A friend on another computer needs the game's own network, so TideWeb.cpp only says that nobody is there.
 # The island in 3D needs Unreal. The browser shows pictures of it (sprites.py) from the same camera (TideLens.h), and TideScene.h puts everybody on it.
-REAL := $(foreach F,TideWorld TideLand TideLooks TideIslandShow TideLandTest TideCrew TideMarks TideSprites TidePlays TideHitShow TideLegendShow TideTalentShow TideFriends TideWithFriend TideRaceWorld,$(GAME)/$(F).cpp $(GAME)/$(F).h)
+# Whatever needs one of these headers draws in Unreal's world, so new files of that kind are left out by themselves.
+REAL := $(shell grep -lE '#include "Tide(Crew|IslandShow|Land|World|Life|Stones|Looks|Marks|Friends)\.h"' $(GAME)/Tide*.cpp) $(GAME)/TidePlays.cpp
+REAL += $(REAL:.cpp=.h)
 TIDE := $(filter-out $(GAME)/MenuTide.cpp $(REAL),$(wildcard $(GAME)/Tide*.cpp)) $(GAME)/TowerSignsDraw.cpp $(GAME)/MenuKit.cpp
 NEED := $(filter-out $(REAL),$(wildcard $(GAME)/Tide*)) $(GAME)/TowerSigns.h $(GAME)/TowerSignsDraw.cpp $(GAME)/MenuKit.h $(GAME)/MenuKit.cpp $(GAME)/GameModes.h $(GAME)/TuneMenu.h $(GAME)/TuneGroups.h
 OBJ  := $(patsubst $(GAME)/%.cpp,$(B)/%.o,$(TIDE)) $(B)/TideWeb.o $(patsubst $(H)/engine/%.cpp,$(B)/engine/%.o,$(wildcard $(H)/engine/*.cpp))

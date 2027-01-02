@@ -929,7 +929,6 @@ namespace
 	// =========================================================================
 	void TestBoardPuzzles()
 	{
-		if (Tide::Puzzles.empty()) return; // the list comes from puzzles.cpp
 		SMenuScreens M;
 		FSlateWindowElementList Out; FWebGeo Geo;
 		Sign::FPainter P(Out, Geo, 0, false);
@@ -952,6 +951,7 @@ namespace
 			{
 				if (Of.Merge >= 0) continue;
 				B.Tool = Of.Type; B.Cursor = Tide::Puzzles[I].Pads[size_t(Of.Pad)]; B.Place(M);
+				B.Tool = -1; B.Selected = int(B.Game.Towers.size())-1;
 				for (int K = 0; K < Of.A; ++K) B.Buy(M, 0);
 				for (int K = 0; K < Of.B; ++K) B.Buy(M, 1);
 			}

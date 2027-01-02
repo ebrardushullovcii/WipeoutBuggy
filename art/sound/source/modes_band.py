@@ -8,15 +8,18 @@ from redwater import anvil, whistler
 class Piece(Piece):
     """A piece that decides itself where it holds its breath, and who doesn't.
     rest: {"C1": "", "C5": "bd"}: the bars without a tune, and who plays on there: b bass, d drums, c chords and runs, r the ringing guitar, x the boss.
+    low: letters whose tune belongs to the low horns, so nobody who just plays along plays it.
     stops: the bars of C where the band only plays hits. clear: bars where the ringing guitar leaves room, though the tune goes on."""
 
-    def __init__(self, name, form, chords, tune_, rest=None, stops=(0, 1, 2, 3), rolls=4, clear=()):
+    def __init__(self, name, form, chords, tune_, rest=None, stops=(0, 1, 2, 3), rolls=4, clear=(), low=""):
         super().__init__(name, form, chords, tune_)
-        self.stops, self.every, self.clear, self.who = stops, rolls, clear, ""
+        self.stops, self.every, self.clear, self.who, self.low = stops, rolls, clear, "", low
         self.rest = {"C1": "", "C3": ""} if rest is None else rest
         empty = {f"{l}{k}" for l in self.text for k, b in enumerate(q for q in self.text[l][0].replace("\n", "|").split("|") if q.strip()) if b.split() == REST.split()}
         assert empty == set(self.rest), (name, empty)
         self.gaps = [q for q in sorted(self.rest)]
+
+    def lead(self, *letters, **k): return super().lead(*(letters or [l for l in self.text if l not in self.low]), **k)
 
     def hold(self, l, k): return f"{l}{k}" in self.rest and not (self.who and self.who in self.rest[f"{l}{k}"])
 

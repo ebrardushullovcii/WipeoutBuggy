@@ -8,7 +8,7 @@
 # Every -Only writes over Saved/modes-report.txt, so each step's report is kept beside the logs in Saved/modes-pc.
 T=/d/UnrealSetup/turn.sh; B='/c/Program Files/Git/bin/bash.exe'; cd "$(dirname "$0")/../../.." || exit 1
 H=$PWD/Game/Saved/modes-pc; mkdir -p "$H"
-ONLY=/d/UnrealSetup/turns/only; ONLYWAIT=${ONLYWAIT:-60}   # minutes to wait for a limit to go away
+ONLY=/d/UnrealSetup/turns/only; ONLYWAIT=${ONLYWAIT:-180}   # minutes to wait for a limit to go away
 export LATER=1 OTHERLOOK=3 GAMESPARE=32000 GAMELEAST=32000   # the last two: no compiling either while somebody plays
 # The line can be limited to certain folders. Then it takes jobs from those only, and this one waits for nothing when its own is among them.
 allowed() { [ ! -e "$ONLY" ] || tr '\\' / < "$ONLY" | tr -d '\r' | grep -iqF -e "$(cygpath -m "$PWD")" -e "$PWD"; }

@@ -12,9 +12,9 @@
 
 namespace
 {
-	FName Mode_, Before;
-	double Last = -1.;
-	float Waiting = 0.f, Since = 0.f;
+	FName Mode_, ModeBefore;
+	double LastLook = -1.;
+	float TuneWaits = 0.f, ShownSince = 0.f;
 
 	/** Which mode is being played in this world, and how far it is. None in the menus, in a moment for a picture and in everything that plays by itself. */
 	FName Now(UWorld* World, double& Progress)
@@ -68,25 +68,25 @@ FPassportCount Passport::Count()
 void Passport::Play(FName Mode, double Progress, float Seconds)
 {
 	// Something else began, or the same once more: what was waiting belonged to the old one and never came to anything.
-	if (Mode != Before || Progress < Last) { Before = Mode; Last = Progress; Waiting = 0.f; return; }
-	Waiting = FMath::Min(Waiting + Seconds, Number("MostPause") * 60.f);
-	if (Progress == Last) return;
-	Last = Progress;
+	if (Mode != ModeBefore || Progress < LastLook) { ModeBefore = Mode; LastLook = Progress; TuneWaits = 0.f; return; }
+	TuneWaits = FMath::Min(TuneWaits + Seconds, Number("MostPause") * 60.f);
+	if (Progress == LastLook) return;
+	LastLook = Progress;
 	FTrophies& All = FTrophies::Get();
-	All.Add("PlaySeconds", Waiting);
-	All.Add(FName(*(TEXT("PlaySeconds_") + Mode.ToString())), Waiting);
+	All.Add("PlaySeconds", TuneWaits);
+	All.Add(FName(*(TEXT("PlaySeconds_") + Mode.ToString())), TuneWaits);
 	int32 Modes = 0;
 	for (const TCHAR* M : { TEXT("Wipeout"), TEXT("Survival"), TEXT("TowerDefense"), TEXT("Races") }) Modes += All.Counted(FName(*(FString(TEXT("PlaySeconds_")) + M))) > 0.;
 	All.Best("ModesPlayed", Modes);
-	Waiting = 0.f;
+	TuneWaits = 0.f;
 }
 
 void Passport::Watch(UWorld* World, float Dt)
 {
 	// Once a second is enough. After a hitch or a laptop's sleep, what is missing wasn't played.
-	if ((Since += FMath::Min(Dt, .5f)) < 1.f) return;
-	const float Seconds = Since;
-	Since = 0.f;
+	if ((ShownSince += FMath::Min(Dt, .5f)) < 1.f) return;
+	const float Seconds = ShownSince;
+	ShownSince = 0.f;
 	double Progress = 0.;
 	Mode_ = World ? Now(World, Progress) : NAME_None;
 	// A pause keeps what is waiting: the wave goes on afterwards.

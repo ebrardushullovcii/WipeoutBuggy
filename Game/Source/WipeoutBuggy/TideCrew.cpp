@@ -5,6 +5,7 @@
 #include "CarModels.h"
 #include "GiftShow.h"
 #include "Crowd.h"
+#include "CrowdClothes.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/StaticMesh.h"
@@ -95,6 +96,20 @@ void ATideCrew::ArtOf(TArray<FString>& Things)
 	for (const TCHAR* Paint : { TEXT("M_TideMerged"), TEXT("M_TideMergedGlass"), TEXT("M_TideMergedOne"), TEXT("M_TideMergedOneFar") }) Things.Add(FString::Printf(TEXT("/Game/Art/Materials/%s.%s"), Paint, Paint));
 }
 
+TArray<ATankActor*, TInlineAllocator<2>> ATideCrew::Tanks() const
+{
+	TArray<ATankActor*, TInlineAllocator<2>> All;
+	if (Round && Round->WaterTank) All.Add(Round->WaterTank);
+	if (Other) All.Add(Other);
+	return All;
+}
+
+void ATideCrew::Mind(int32 Tank) const
+{
+	Round->TankHealth = Round->TankMax * FMath::Clamp(Match->Filled(Tank), 0.f, 1.f);
+	Round->News.TankHit = TankHits[Tank];
+}
+
 void ATideCrew::Setup(const Tide::Match* InMatch, float InUnit, FPlace InPlace)
 {
 	Clear();
@@ -104,6 +119,7 @@ void ATideCrew::Setup(const Tide::Match* InMatch, float InUnit, FPlace InPlace)
 	// As high as the road, so whatever lands there lies on it.
 	SetActorLocation(FVector(Tank.X, Tank.Y, Tank.Z - 100.f));
 	if (!bTook) { bTook = true; WasNear = FSpeedSwitches::CrowdNear; WasMerged = FSpeedSwitches::MergedNear; WasFar = FViewCull::FxMaxDistM; bWasThrottled = FTowerArt::bThrottleFar; bWasCulled = FTowerArt::bCullSmall; bWasSkins = FTowerSkin::bEnabled; WasReach = AFxStrips::Reach; WasPuffs = FViewCull::MaxGlobalPuffs; }
+	FCrowdClothes::bOnBoard = true;
 	// The camera is as far away as a driver never is. Everything still moves, down to the smallest piece.
 	FViewCull::FxMaxDistM = 1500.f;
 	AFxStrips::Reach = 150000.f;
@@ -129,6 +145,8 @@ void ATideCrew::Setup(const Tide::Match* InMatch, float InUnit, FPlace InPlace)
 	Round->Surfers = GetWorld()->SpawnActor<ACrowd>();
 	Round->Effects = GetWorld()->SpawnActor<AFxField>();
 	Round->WaterTank = GetWorld()->SpawnActor<ATankActor>(Tank, FRotator(0, TideFacing, 0));
+	if (Match->Tanks() > 1) Other = GetWorld()->SpawnActor<ATankActor>(At(Match->Roads[1].At(Match->Roads[1].Length)), FRotator(0, TideFacing, 0));
+	for (int32 I = 0; I < 2; ++I) { TankWas[I] = Match->Filled(I); TankHits[I] = -100; }
 	Round->Surfers->Setup(Round, &Round->Roads);
 	// There's no walking grid for these islands, and nobody needs one: the match knows the way.
 	FWalkGrid None;
@@ -180,7 +198,8 @@ void ATideCrew::Clear()
 		while (!Round->Towers.IsEmpty()) if (ATowerActor* T = Round->Towers.Pop()) T->Destroy();
 		if (Round->Surfers) { Round->Surfers->Clear(); Round->Surfers->Destroy(); }
 		if (Round->Effects) Round->Effects->Destroy();
-		if (Round->WaterTank) Round->WaterTank->Destroy();
+		for (ATankActor* T : Tanks()) T->Destroy();
+		Other = nullptr;
 		if (Round->Weapons) Round->Weapons->Destroy();
 		Round->Weapons = nullptr; Round->Surfers = nullptr; Round->Effects = nullptr; Round->WaterTank = nullptr;
 		// Nothing of this island may roll on into the next one, which can have fewer roads.
@@ -189,7 +208,7 @@ void ATideCrew::Clear()
 	}
 	Towers.Reset(); FreeSites.Reset(); Riders.Reset(); PackNear.Reset(); Eggs.Reset(); Castles.Reset(); Tosses.Reset(); Beacons.Reset(); Laters.Reset(); Tracers.Reset(); Plays.Clear(); Memos.Reset(); States.Reset(); Rumble = 0.f; Down = 0.f; Flood = -1.f; bEnded = false;
 	Match = nullptr; Clock = 0; Heard = -1; Turn = 0;
-	if (bTook) { bTook = false; FSpeedSwitches::CrowdNear = WasNear; FSpeedSwitches::MergedNear = WasMerged; FViewCull::FxMaxDistM = WasFar; FTowerArt::bThrottleFar = bWasThrottled; FTowerArt::bCullSmall = bWasCulled; FTowerSkin::bEnabled = bWasSkins; AFxStrips::Reach = WasReach; AFxStrips::Bigger = UPuffField::Bigger = 1.f; FViewCull::MaxGlobalPuffs = WasPuffs; FGlare::StageSpot = 1.f; }
+	if (bTook) { bTook = false; FCrowdClothes::bOnBoard = false; FSpeedSwitches::CrowdNear = WasNear; FSpeedSwitches::MergedNear = WasMerged; FViewCull::FxMaxDistM = WasFar; FTowerArt::bThrottleFar = bWasThrottled; FTowerArt::bCullSmall = bWasCulled; FTowerSkin::bEnabled = bWasSkins; AFxStrips::Reach = WasReach; AFxStrips::Bigger = UPuffField::Bigger = 1.f; FViewCull::MaxGlobalPuffs = WasPuffs; FGlare::StageSpot = 1.f; }
 }
 
 void ATideCrew::EndPlay(const EEndPlayReason::Type Reason)
@@ -679,8 +698,9 @@ void ATideCrew::SetRiders(float Dt)
 		else if (bIce) S.FrozenUntil = Now + U.Held;
 
 		Aftermath(R, S, Dt);
-		const bool bFlinches = Flinches(U, R, S, Dt);
-		if (R.Hop > 0.f) Crowd.Play(S, ESurferClip::Spun);
+		const bool bMoves = U.Boss() && BossMove(U, R, S, Dt), bFlinches = Flinches(U, R, S, Dt);
+		if (bMoves) {}
+		else if (R.Hop > 0.f) Crowd.Play(S, ESurferClip::Spun);
 		else if (bIce) { Crowd.Play(S, ESurferClip::Run); S.ClipRate = 0.f; }
 		else if (R.Lying > .15f) Crowd.Play(S, ESurferClip::Slide);
 		else if (R.Lying > 0.f) Crowd.Play(S, ESurferClip::GetUp, 2.2f);
@@ -785,24 +805,25 @@ void ATideCrew::End(bool bWon)
 	const FVector Tank = Round->WaterTank->GetActorLocation();
 	// The show from the passport, in the size of the towers here.
 	if (bWon) if (AGiftShow* G = AGiftShow::Make(GetWorld())) G->Celebrate(Tank, TideFacing, CarSize * 1.6f);
-	if (!bWon)
+	if (!bWon) for (const ATankActor* Its : Tanks())
 	{
 		// The glass goes first, then everything that was in there, and the sea takes it.
+		const FVector Tank_ = Its->GetActorLocation();
 		Rumble = 1.f;
 		Flood = 0.f;
-		AFxStrips::Play(this, FStrip("Foam_Pop", Tank + TideUp * 700., 6.f));
-		Round->Effects->Burst(Tank + TideUp * 900., 60, 6.f, FLinearColor(.55f, .85f, 1.f), FLinearColor::White, .3f, 1500.f);
-		for (int32 i = 0; i < 16; ++i) Laters.Add({ .1f + i * .11f, [this, Tank, i]
+		AFxStrips::Play(this, FStrip("Foam_Pop", Tank_ + TideUp * 700., 6.f));
+		Round->Effects->Burst(Tank_ + TideUp * 900., 60, 6.f, FLinearColor(.55f, .85f, 1.f), FLinearColor::White, .3f, 1500.f);
+		for (int32 i = 0; i < 16; ++i) Laters.Add({ .1f + i * .11f, [this, Tank_, i]
 		{
 			const float A = i * 2.4f, Far = 300.f + i * 130.f;
-			const FVector Where = Tank + FVector(FMath::Cos(A), FMath::Sin(A), 0) * Far;
+			const FVector Where = Tank_ + FVector(FMath::Cos(A), FMath::Sin(A), 0) * Far;
 			Round->Effects->Splash(Where + TideUp * 90., 2.6f, EFxLook::Water, FVector(FMath::Cos(A), FMath::Sin(A), 0) * 900.);
 			AFxStrips::Play(this, FStrip("Foam_Pop", Where, 2.4f));
 			if (i % 4 == 0) Rumble = FMath::Max(Rumble, .6f);
 		} });
-		return;
 	}
-	Beacons.Add({ Tank, 0.f, 3.4f, 1100.f, FLinearColor(1.f, .78f, .25f) });
+	if (!bWon) return;
+	for (const ATankActor* Its : Tanks()) Beacons.Add({ Its->GetActorLocation(), 0.f, 3.4f, 1100.f, FLinearColor(1.f, .78f, .25f) });
 	static const FLinearColor Colors[] = { { 1.f, .25f, .12f }, { .1f, .8f, .9f }, { 1.f, .75f, .15f }, { 1.f, .35f, .65f }, { .45f, 1.f, .35f } };
 	for (int32 i = 0; i < 20; ++i) Laters.Add({ .5f + i * .2f, [this, Tank, i]
 	{
@@ -920,7 +941,7 @@ void ATideCrew::ShowCues(float Dt)
 			if (E.Total > .5f) Beacons.Add({ At(E.To), 0.f, .7f, 300.f, FLinearColor(1.f, .85f, .35f) }); // a hero learned something
 			break;
 		case Tide::Cue::Warn:
-			for (TPair<unsigned, FRiderShown>& R : Riders) if (FSurfer* S = SurferOf(R.Value); S && S->Info->bBoss && FVector::Dist2D(S->Pos, At(E.From)) < 500.f) Round->Surfers->Play(*S, ESurferClip::Attack, .7f, true);
+			if (!bBossMoves) for (TPair<unsigned, FRiderShown>& R : Riders) if (FSurfer* S = SurferOf(R.Value); S && S->Info->bBoss && FVector::Dist2D(S->Pos, At(E.From)) < 500.f) Round->Surfers->Play(*S, ESurferClip::Attack, .7f, true);
 			break;
 		case Tide::Cue::Land:
 			if (E.Size <= 0.f) break;
@@ -952,7 +973,18 @@ void ATideCrew::ShowCues(float Dt)
 			Beacons.Add({ At(E.To), 0.f, 1.f, 500.f, FLinearColor(.05f, .8f, .8f) });
 			Fx.Confetti(At(E.To) + TideUp * 500., 20 + 10 * E.Type);
 			break;
-		case Tide::Cue::Leak: Rumble = FMath::Max(Rumble, .35f); break;
+		case Tide::Cue::Leak:
+			Rumble = FMath::Max(Rumble, .35f);
+			// The more lives it takes, the more water leaves the tank.
+			if (bDanger)
+			{
+				const float Much = FMath::Clamp(E.Size / 10.f, .1f, 1.f);
+				FVector Closest = At(E.To); double Far = 1.e30;
+				for (const ATankActor* Its : Tanks()) if (const double D = FVector::DistSquared2D(Its->GetActorLocation(), At(E.To)); D < Far) { Far = D; Closest = Its->GetActorLocation(); }
+				Round->Effects->Splash(Closest + TideUp * (2200. * TankSize), 1.3f + 2.4f * Much);
+				Round->Effects->Ring(Closest + TideUp * 50., 1500.f + 1800.f * Much, FLinearColor(1.f, .08f, .03f), .5f);
+			}
+			break;
 		case Tide::Cue::Parcel: Laters.Add({ .95f, [this, Where = At(E.To)] { Round->Effects->Burst(Where + TideUp * 60., 26, 1.4f, FLinearColor(.95f, .8f, .5f), FLinearColor::White); Rumble = FMath::Max(Rumble, .3f); } }); break;
 		case Tide::Cue::Opened:
 			if (E.Type < 0 && Match->Race.bTowed) break; // a race gate bursts by itself, and a pillar of light would hide the real car behind it
@@ -1041,7 +1073,7 @@ void ATideCrew::ShowTrick(const Tide::Effect& E, const Tide::Structure* By)
 			Rumble = FMath::Max(Rumble, .5f);
 			AFxStrips::Play(this, FStrip("Shock_Ring", Where + TideUp * 30., 1.1f, "Red"));
 			Fx.Foam(Where + TideUp * 100., 1.6f);
-			for (TPair<unsigned, FRiderShown>& R : Riders) if (FSurfer* S = SurferOf(R.Value); S && S->Info->bBoss && FVector::Dist2D(S->Pos, Where) < 400.f) Round->Surfers->Play(*S, ESurferClip::Attack, 1.f, true);
+			if (!bBossMoves) for (TPair<unsigned, FRiderShown>& R : Riders) if (FSurfer* S = SurferOf(R.Value); S && S->Info->bBoss && FVector::Dist2D(S->Pos, Where) < 400.f) Round->Surfers->Play(*S, ESurferClip::Attack, 1.f, true);
 			return;
 		}
 		// Somebody uses an ability: light from above, and a ring that runs out as far as it works.
@@ -1119,10 +1151,10 @@ void ATideCrew::DrawCues(float Dt)
 			return Tide::Inland(Match->Map, P) > 0 ? At(P).Z : 0.;
 		};
 		if (const int32 Many = FMath::Clamp(FMath::CeilToInt(UE_TWO_PI * Far / (430.f * Big)), 6, 24); Rise > 0.f)
-			for (int32 i = 0; i < Many; ++i)
+			for (const ATankActor* Its : Tanks()) for (int32 i = 0; i < Many; ++i)
 			{
 				FFxWave W;
-				W.Yaw = i * 360.f / Many; W.At = Tank + FRotator(0, W.Yaw, 0).Vector() * Far; W.At.Z = Ground(W.At);
+				W.Yaw = i * 360.f / Many; W.At = Its->GetActorLocation() + FRotator(0, W.Yaw, 0).Vector() * Far; W.At.Z = Ground(W.At);
 				W.Size = Big; W.Rise = Rise;
 				Fx.Wave(W);
 			}
@@ -1193,12 +1225,16 @@ void ATideCrew::Show(float Dt)
 	SetTowers();
 	if (Match->Life != Life)
 	{
-		if (Match->Life < Life) Round->News.TankHit += 1.; // the board plays the sound
-		Life = Match->Life;
+		Life = Match->Life; // the board plays the sound
 	}
 	FGlare::StageSpot = FMath::Lerp(1.f, .5f, Down);
-	Round->TankHealth = Round->TankMax * FMath::Clamp(float(Life) / FMath::Max(Match->Full, 1), 0.f, 1.f);
-	Round->WaterTank->SetLook(Round->TankLook());
+	for (int32 I = 0; I < Tanks().Num(); ++I)
+	{
+		const float Now = Match->Filled(I);
+		if (Now < TankWas[I] - .001f) TankHits[I] = TankHits[I] < 0 ? 1. : TankHits[I] + 1.;
+		TankWas[I] = Now;
+		Mind(I); Tanks()[I]->SetLook(Round->TankLook());
+	}
 	// How many walk close to each of them, on foot and in the air apart. The pack does not change across substeps.
 	const int32 PackCount = int32(Match->Pack.size());
 	PackNear.Reset();
@@ -1271,6 +1307,8 @@ void ATideCrew::DrawStages(float Dt)
 	const FFrameCost::FScope Cost(FFrameCost::TowerParts);
 	Marks.bFromTheCar = Down > .5f;
 	Marks.bLegendHeads = bLegendShow;
+	TalentsLanded = 0;
+	TalentFaces.Reset();
 	Marks.Begin();
 	{
 		int32 Many = 0;
@@ -1281,7 +1319,7 @@ void ATideCrew::DrawStages(float Dt)
 	{
 		FTowerShown* Shown = S.Star < 0 ? Towers.Find(S.Id) : nullptr;
 		ATowerActor* T = Shown ? Shown->Actor.Get() : nullptr;
-		if (S.Star >= 0) if (FTowerShown* Hero = Towers.Find(S.Id)) { DrawTalents(S, *Hero); DrawRank(S, *Hero, Dt); }
+		if (S.Star >= 0) if (FTowerShown* Hero = Towers.Find(S.Id)) { WorkTalents(S, *Hero, Dt); DrawTalents(S, *Hero); DrawRank(S, *Hero, Dt); }
 		if (!T) continue;
 		Shown->Pop = FMath::Max(Shown->Pop - Dt * 1.8f, 0.f);
 		Shown->Recoil = FMath::Max(Shown->Recoil - Dt * 5.f, 0.f);
@@ -1552,6 +1590,15 @@ void ATideCrew::DrawThings()
 			FFxWave W; W.At = Where; W.Yaw = Yaw; W.Size = Wide / 420.f; W.Rise = FMath::Min(1.f, 3.f * X.Life / FMath::Max(X.Total, .1f)); Fx.Wave(W); break; }
 		case Tide::Item::Swell: // rolls the other way, and higher
 		{
+			if (bBossMoves)
+			{
+				// The one he rides in a round: it rises behind him, rolls down the road and breaks at the end.
+				const float Gone = X.Total - X.Life;
+				Plays.Put("KingsWave", Where, Yaw + 180.f, 1500.f * Share(), X.Life < .5f ? FName("Break") : Gone < .5f ? FName("Rise") : FName("Roll"), X.Life < .5f ? .5f - X.Life : Gone < .5f ? Gone : Gone - .5f);
+				Fx.WarningDisc(Where + TideUp * 22., Wide, FLinearColor(1.f, .12f, .03f), .3f);
+				if (Turn % 3 == 0) Fx.Foam(Where + TideUp * 100., 1.6f);
+				break;
+			}
 			FFxWave W; W.At = Where; W.Yaw = Yaw + 180.f; W.Size = Wide / 300.f; W.Rise = FMath::Min(1.f, 3.f * X.Life / FMath::Max(X.Total, .1f)); Fx.Wave(W);
 			Fx.WarningDisc(Where + TideUp * 22., Wide, FLinearColor(1.f, .12f, .03f), .3f);
 			break;
@@ -1629,6 +1676,7 @@ void ATideCrew::Draw(float Dt)
 	NeedKeepsakes();
 	Plays.Begin();
 	DrawStages(Dt);
+	DrawDanger(Dt);
 	TMap<const ATowerActor*, const FTowerShown*> Known;
 	for (const TPair<unsigned, FTowerShown>& Shown : Towers) Known.Add(Shown.Value.Actor.Get(), &Shown.Value);
 	for (ATowerActor* T : Round->Towers)
@@ -1653,8 +1701,7 @@ void ATideCrew::Draw(float Dt)
 	if (ATowerActor* T = Cast<ATowerActor>(Ghostly)) { Enlarge(*T); T->Animate(Dt, true); }
 	FGlare::FlushSharedShorts(*Round);
 	if (Round->TowerArt) { Round->TowerArt->EndFrame(); Marks.Dye(*Round->TowerArt); }
-	Round->WaterTank->SetActorScale3D(FVector(TankSize));
-	Round->WaterTank->Animate(Dt, *Round, &View);
+	for (int32 I = 0; I < Tanks().Num(); ++I) { Mind(I); Tanks()[I]->SetActorScale3D(FVector(TankSize)); Tanks()[I]->Animate(Dt, *Round, &View); }
 	DrawNests();
 	Round->Surfers->Draw(Dt);
 	Round->Tornadoes.Reset(); // the match has its own, and DrawThings draws those
@@ -1686,6 +1733,9 @@ void ATideCrew::Tuning(FTunePage& P)
 	P.Number(TEXT("Whoever stands on a legendary tower"), TEXT("x"), "TideLegendMascot", .05, .3, 2, 2, [] { return double(LegendMascot); }, [](double V) { LegendMascot = float(V); }).Starts(1);
 	P.Switch(TEXT("Wide towers stand a little back from the road"), "TideStepAside", [] { return bStepAside; }, [](bool b) { bStepAside = b; }).Starts(1);
 	P.Switch(TEXT("A small thing for each path on the towers' stages"), "TideKeepsakes", [] { return bKeepsakes; }, [](bool b) { bKeepsakes = b; }).Starts(1);
+	P.Number(TEXT("How blue slowed surfers turn"), TEXT("x"), "TideColdLook", .1, 0, 1, 1, [] { return double(FCrowdClothes::ColdOnBoard); }, [](double V) { FCrowdClothes::ColdOnBoard = float(V); }).Starts(.2);
+	P.Switch(TEXT("A driver's talent shows when it works"), "TideTalentWork", [] { return bTalentWork; }, [](bool b) { bTalentWork = b; }).Starts(1);
+	P.Switch(TEXT("Road and tank warn when a crowd gets close"), "TideDanger", [] { return bDanger; }, [](bool b) { bDanger = b; }).Starts(1);
 	P.Switch(TEXT("Lamps and a crown for drivers of level 6 and 12"), "TideRanks", [] { return bRanks; }, [](bool b) { bRanks = b; }).Starts(1);
 	P.Number(TEXT("With many towers: how much smaller they and their flags get"), TEXT("%"), "TideRoom", 10, 0, 200, 0, [] { return double(FTideMarks::Thins * 100.f); }, [](double V) { FTideMarks::Thins = float(V) / 100.f; }).Starts(100);
 	P.Number(TEXT("Towers, times their real size"), TEXT("x"), "TideTowerSize", .05, .5, 2.5, 2, [] { return double(TowerSize); }, [](double V) { TowerSize = float(V); }).Starts(1.38);
@@ -1708,6 +1758,7 @@ void ATideCrew::Tuning(FTunePage& P)
 	P.Switch(TEXT("A hit leaves something on surfers, so you see which tower it was"), "TideAftermath", [] { return bAftermath; }, [](bool b) { bAftermath = b; }).Starts(1);
 	P.Number(TEXT("For how long"), TEXT("s"), "TideAftermathSeconds", .1, .2, 5, 1, [] { return double(AftermathSeconds); }, [](double V) { AftermathSeconds = float(V); }).Starts(1.3);
 	P.Number(TEXT("How big that is"), TEXT("x"), "TideAftermathSize", .1, .2, 3, 1, [] { return double(AftermathSize); }, [](double V) { AftermathSize = float(V); }).Starts(1);
+	P.Switch(TEXT("Bosses use their own moves, and their looks wear down"), "TideBossMoves", [] { return bBossMoves; }, [](bool b) { bBossMoves = b; }).Starts(1);
 	P.Switch(TEXT("Bosses burst at every quarter of their health"), "TideBossActs", [] { return bBossActs; }, [](bool b) { bBossActs = b; }).Starts(1);
 	P.Number(TEXT("Beaten surfers go the way their tower sends them"), TEXT("%"), "TideWipeStyle", 10, 0, 200, 0, [] { return double(WipeStyle) * 100.; }, [](double V) { WipeStyle = float(V * .01); }).Starts(100);
 	P.Switch(TEXT("Beaten surfers fly off"), "TideWipeouts", [] { return bWipeouts; }, [](bool b) { bWipeouts = b; }).Starts(1);

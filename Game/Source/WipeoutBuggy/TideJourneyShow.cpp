@@ -152,7 +152,7 @@ void FTideBoard::SetOut(SMenuScreens& M)
 	Tour = Tide::SetOut(unsigned(FMath::RandRange(1,2000000000)),TourStep,Known(Driver) ? Driver : 0);
 	bOnTour = true; bTourHelped = false; Camped.Reset();
 	TideJourneyLocal::Column = 0; TideJourneyLocal::Lane = 1;
-	M.PageAt = M.Now; M.Sound(TEXT("ui_select"),3); M.Spots.Focus(TideJourneyLocal::Spot(0,1));
+	M.PageAt = M.Now; FTideSound::Travels(M,FTideSound::EStep::SetsOut); M.Spots.Focus(TideJourneyLocal::Spot(0,1));
 	Write();
 }
 
@@ -166,7 +166,7 @@ void FTideBoard::Land(SMenuScreens& M)
 	const bool bBack = Also(TEXT("journey")) == UTF8_TO_TCHAR(Tour.Write().c_str());
 	bNextStop = true;
 	if (!bBack || !Resume()) { Kept.Reset(); bNextStop = true; Begin(Tour.Here().Map,1); }
-	M.Sound(TEXT("ui_select"),3);
+	FTideSound::Travels(M,FTideSound::EStep::Ashore);
 }
 
 /** Back on the map. What was built so far is kept. */
@@ -225,7 +225,7 @@ void FTideBoard::TourEnd(SMenuScreens& M, FPainter& P, float X)
 	P.Layer = Q.Layer;
 	if (Age < 1.f) return;
 	const FKeyName Key = FGameSettings::Get().Hint(EAct::Accept);
-	M.Button(P,"TourOn",EPlate::Mustard,{Mid-420,Top+770},{840,112},Tour.Over() ? TEXT("How the journey went") : TEXT("Back to the map"),44,[this,&M] { M.Sound(TEXT("ui_click"),3); bSetup = true; },&Key,false);
+	M.Button(P,"TourOn",EPlate::Mustard,{Mid-420,Top+770},{840,112},Tour.Over() ? TEXT("How the journey went") : TEXT("Back to the map"),44,[this,&M] { if (Tour.Now == FStage::Won) FTideSound::Travels(M,FTideSound::EStep::Won); else M.Sound(TEXT("ui_click"),3); bSetup = true; },&Key,false);
 }
 
 void FTideBoard::ShowJourney(SMenuScreens& M, FPainter& P, float X)
@@ -255,13 +255,16 @@ void FTideBoard::ShowJourney(SMenuScreens& M, FPainter& P, float X)
 		// ---- the map, on paper
 		const FVector2f Sheet(Left,126), Size(Room,Floor-142);
 		P.Plate(EPlate::Cream,Sheet,Size);
-		const float Pitch = (Size.X-40)/Tide::Stops, Card_ = FMath::Min(Pitch-24,156.f), Tall = Card_*.84f;
+		const float Pitch = (Size.X-40)/Tide::Stops, Card_ = FMath::Min(Pitch-42,156.f), Tall = Card_*.9f; // room for the roads between two columns
 		const auto Where = [&](int C, int L) { const float Wave_ = C == Tide::Stops-1 ? 0.f : float((C*37+L*53)%3-1)*20; return Sheet+FVector2f(20+Pitch*(float(C)+.5f),Size.Y*(C == Tide::Stops-1 ? .5f : .18f+.32f*float(L))+Wave_); };
-		for (int C = 0; C+1 < Tide::Stops; ++C) for (int L = 0; L < Tide::Lanes; ++L) for (int N = 0; N < Tide::Lanes; ++N) if (Tour.At(C,L).Roads >> N & 1)
+		// The roads on from the one being looked at stand out, and are drawn last. That's what makes the choice.
+		for (int Pass = 0; Pass < 2; ++Pass) for (int C = 0; C+1 < Tide::Stops; ++C) for (int L = 0; L < Tide::Lanes; ++L) for (int N = 0; N < Tide::Lanes; ++N) if (Tour.At(C,L).Roads >> N & 1)
 		{
+			const bool bOn = C == Column && L == Lane && C >= At;
+			if (bOn != (Pass == 1)) continue;
 			const bool bWent = C+1 < At && Tour.Path[C] == L && Tour.Path[C+1] == N, bCan = C+1 == At && Tour.Path[C] == L && bMap, bLost = C+1 < At || (C+1 == At && Tour.Path[C] != L);
-			const FVector2f Out(Card_*.5f+6,0);
-			Road(P,Where(C,L)+Out,Where(C+1,N)-Out,bWent ? Teal : bCan ? Red : Hex(0x6B5A44,bLost ? .25f : .7f),bWent || bCan ? 8.f : 5.f);
+			const FVector2f Out(Card_*.5f,0);
+			Road(P,Where(C,L)+Out,Where(C+1,N)-Out,bWent ? Teal : bCan ? Red : bOn ? Hex(0xB0458A) : Hex(0x6B5A44,bLost ? .2f : .5f),bWent || bCan || bOn ? 9.f : 5.f);
 		}
 		for (int C = 0; C < Tide::Stops; ++C) for (int L = 0; L < Tide::Lanes; ++L)
 		{
@@ -280,9 +283,9 @@ void FTideBoard::ShowJourney(SMenuScreens& M, FPainter& P, float X)
 			else if (!bPast)
 			{
 				// What comes before it, its rule, and what it gives.
-				if (!bBeen) WayBadge(Q,{4,20},21,O.Before);
-				if (O.Sign) Badge(Q,{Box.X-4,20},21,SignArt(O),Red);
-				if (C+1 < Tide::Stops) Badge(Q,{Box.X-4,Box.Y-44},21,LootArt(O),Green);
+				if (!bBeen) WayBadge(Q,{15,18},20,O.Before);
+				if (O.Sign) Badge(Q,{Box.X-15,18},20,SignArt(O),Red);
+				if (C+1 < Tide::Stops) Badge(Q,{Box.X-15,Box.Y-50},20,LootArt(O),Green);
 				else Q.Standing(RiderArt(O.Boss),{Box.X*.5f-46,-46},{92,104});
 			}
 			P.Layer = Q.Layer;
@@ -380,8 +383,9 @@ void FTideBoard::GoTo(SMenuScreens& M, int Lane_)
 {
 	if (!Tour.Go(Lane_)) return;
 	Write();
-	M.PageAt = M.Now; M.Sound(TEXT("ui_select"),3);
+	M.PageAt = M.Now;
 	if (Tour.Now == TideJourneyLocal::FStage::Island) { Land(M); return; }
+	FTideSound::Travels(M,Tour.Here().Before == Tide::Way::Shop ? FTideSound::EStep::Shop : Tour.Here().Before == Tide::Way::Repair ? FTideSound::EStep::Garage : FTideSound::EStep::Event);
 	M.Spots.Focus("Way0");
 }
 
@@ -441,7 +445,7 @@ void FTideBoard::TourVisit(SMenuScreens& M, FPainter& P, FVector2f At, FVector2f
 			case Tide::Ware::EarlyStart: Art = TEXT("shop-head-start"); Name = TEXT("Express ferry"); Line = FString::Printf(TEXT("You land on the next island with %d%% more XP"),O.Much); break;
 			case Tide::Ware::QuietDay: Art = TEXT("no-speed-limit"); Name = TEXT("A word with the mayor"); Line = TEXT("The next island has no tricks"); break;
 			}
-			TourCard(M,P,Id(I),At+FVector2f(float(I)*(Wide+Gap),224),{Wide,Size.Y-224},Art,Name,Line,bGone ? FString(TEXT("Yours")) : FString::Printf(TEXT("%d dollars"),O.Price),Tour.Cash >= O.Price,bGone,[this,&M,I] { if (Tour.Buy(I)) { Play(M,TEXT("loot_open"),2,.8f); Write(); } });
+			TourCard(M,P,Id(I),At+FVector2f(float(I)*(Wide+Gap),224),{Wide,Size.Y-224},Art,Name,Line,bGone ? FString(TEXT("Yours")) : FString::Printf(TEXT("%d dollars"),O.Price),Tour.Cash >= O.Price,bGone,[this,&M,I] { if (Tour.Buy(I)) { FTideSound::Travels(M,FTideSound::EStep::Buys); Write(); } });
 		}
 		return;
 	}
@@ -450,8 +454,8 @@ void FTideBoard::TourVisit(SMenuScreens& M, FPainter& P, FVector2f At, FVector2f
 	{
 		Header(TEXT("shop-toolbox"),TEXT("The garage"),bDone ? (Tour.Answered ? TEXT("The mechanic used to race. You don't want to know how it ended.") : TEXT("Good as new. Well. Good as old.")) : TEXT("There's time for one thing before the ferry leaves."),200);
 		const int Gets = FMath::Min(Tour.Mends(),Tour.Full-Tour.Lives);
-		TourCard(M,P,Id(0),At+FVector2f(0,224),{Wide,Size.Y-224},TEXT("duct-tape"),TEXT("Mend the tank"),!bDone && !Gets ? FString(TEXT("It's full already")) : FString::Printf(TEXT("Up to %d lives come back. Now you have %d of %d."),Tour.Mends(),Tour.Lives,Tour.Full),Tour.Answered == 0 ? TEXT("Done") : TEXT("Free"),!bDone,Tour.Answered == 0,[this,&M] { if (Tour.Mend(0)) { Play(M,TEXT("loot_open"),2,.8f); Write(); M.Spots.Focus("TourGo"); } });
-		TourCard(M,P,Id(1),At+FVector2f(Wide+Gap,224),{Wide,Size.Y-224},TEXT("shop-stunt-school"),TEXT("Train your driver"),FString::Printf(TEXT("Two levels more. Now it's level %d of %d."),Tour.Level,Tide::TopLevel),Tour.Answered == 1 ? TEXT("Done") : TEXT("Free"),!bDone,Tour.Answered == 1,[this,&M] { if (Tour.Mend(1)) { Play(M,TEXT("loot_open"),2,.8f); Write(); M.Spots.Focus("TourGo"); } });
+		TourCard(M,P,Id(0),At+FVector2f(0,224),{Wide,Size.Y-224},TEXT("duct-tape"),TEXT("Mend the tank"),!bDone && !Gets ? FString(TEXT("It's full already")) : FString::Printf(TEXT("Up to %d lives come back. Now you have %d of %d."),Tour.Mends(),Tour.Lives,Tour.Full),Tour.Answered == 0 ? TEXT("Done") : TEXT("Free"),!bDone,Tour.Answered == 0,[this,&M] { if (Tour.Mend(0)) { M.Sound(TEXT("tide_mends"),2,1); Write(); M.Spots.Focus("TourGo"); } });
+		TourCard(M,P,Id(1),At+FVector2f(Wide+Gap,224),{Wide,Size.Y-224},TEXT("shop-stunt-school"),TEXT("Train your driver"),FString::Printf(TEXT("Two levels more. Now it's level %d of %d."),Tour.Level,Tide::TopLevel),Tour.Answered == 1 ? TEXT("Done") : TEXT("Free"),!bDone,Tour.Answered == 1,[this,&M] { if (Tour.Mend(1)) { M.Sound(TEXT("tide_mends"),2,2); Write(); M.Spots.Focus("TourGo"); } });
 		return;
 	}
 	const Tide::Encounter& E = Tide::Encounters[Tour.Event()];
@@ -493,7 +497,7 @@ void FTideBoard::TourVisit(SMenuScreens& M, FPainter& P, FVector2f At, FVector2f
 			MenuKit::Fitted(Q,Words(O.Bad),{Wide*.5f,190+Each*1.5f-8},Wide-84,EFont::Black,31,Cream,EAlign::Center);
 		}
 		P.Layer = Q.Layer;
-		M.Add(Here_,A,B,[this,&M,I,Here_] { if (!Tour.Answer(I)) { M.Shake(Here_); return; } if (Tour.bWell) M.Sound(TEXT("unlock_new")); else M.Sound(TEXT("ui_denied"),2); Write(); M.Spots.Focus("TourGo"); },true);
+		M.Add(Here_,A,B,[this,&M,I,Here_] { if (!Tour.Answer(I)) { M.Shake(Here_); return; } FTideSound::Travels(M,Tour.bWell ? FTideSound::EStep::Well : FTideSound::EStep::Badly); Write(); M.Spots.Focus("TourGo"); },true);
 	}
 }
 

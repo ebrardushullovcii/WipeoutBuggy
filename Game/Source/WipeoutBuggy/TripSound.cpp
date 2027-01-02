@@ -30,7 +30,7 @@ namespace
 	/** Whatever belongs to the many: it may be left out, and it steps back. Everything else that is heard without a place, or is named below, comes through. */
 	bool OfTheMany(const FString& Name)
 	{
-		for (const TCHAR* Of : { TEXT("surfer_"), TEXT("small_"), TEXT("tough_"), TEXT("flop_"), TEXT("xp_small"), TEXT("sneak_"), TEXT("kite_hit"), TEXT("goose_"), TEXT("carrier_"), TEXT("loot_idle") }) if (Name.StartsWith(Of)) return true;
+		for (const TCHAR* Of : { TEXT("surfer_"), TEXT("small_"), TEXT("tough_"), TEXT("flop_"), TEXT("xp_small"), TEXT("sneak_"), TEXT("kite_hit"), TEXT("goose_"), TEXT("carrier_"), TEXT("loot_idle"), TEXT("trip_coin") }) if (Name.StartsWith(Of)) return true;
 		return false;
 	}
 	/** They happen somewhere, and still everybody has to hear them. */
@@ -41,7 +41,8 @@ namespace
 			TSet<FName> S = { "car_hit", "car_wrecked", "car_critical", "chest_gone", "chest_appear", "trip_chest_calls", "leader_chest", "king_wave", "kite_captain_switch", "shark_rider_dive", "shark_rider_rise",
 				"thermidor_bell", "klaus_bonk", "van_ram_hit", "strike_sign", "klaus_lifts_boot", "bomber_launch", "klaus_door", "leader_command", "van_doors_open", "king_fanfare", "baggage_lid", "shark_rider_bite", "brenda_flap",
 				"gouda_swing", "thermidor_snip", "baggage_spins", "klaus_pendulum", "gouda_ring", "king_plug", "breaker_smash", "strike_lane", "decoy_punch", "drop_drops", "dragster_boost_start", "rubber_deflate", "van_breakdown",
-				"trip_rita_falls", "trip_fred_falls", "trip_fred_red", "trip_lefty_falls", "trip_lefty_snap", "trip_kite_gust", "trip_kite_hook", "trip_kite_hooked", "trip_claw_hunts", "trip_claw_drops", "trip_claw_lands", "trip_claw_bear" };
+				"trip_rita_falls", "trip_fred_falls", "trip_fred_red", "trip_lefty_falls", "trip_lefty_snap", "trip_kite_gust", "trip_kite_hook", "trip_kite_hooked", "trip_claw_hunts", "trip_claw_drops", "trip_claw_lands", "trip_claw_bear",
+				"trip_charge", "trip_tough", "gull_dive", "klaus_breath" };
 			for (const FBossVoice& V : Voices) for (const TCHAR* Of : { V.Comes, V.Charges, V.Angry }) S.Add(Of);
 			return S;
 		}();
@@ -62,6 +63,9 @@ namespace
 		double Was = 0., QuietUntil = 0., LandedAt = 0.;
 		float Busy = 0.f;
 		TMap<FName, float> Each;
+		/** When each of them was heard last, and how far away they usually are. */
+		struct FPlace { double At = -10.; float Far = 3000.f; };
+		TMap<FName, FPlace> Places;
 		/** How often each was heard lately. Half of it is forgotten after half a minute. */
 		struct FHeard { double At = 0.; float Often = 0.f; };
 		TMap<FName, FHeard> Heard;
@@ -70,12 +74,12 @@ namespace
 	FMix Mixed;
 
 	/** What one has heard again and again steps back, and is as loud as ever after a while without it. Often is how many times are fine. */
-	float Worn(FName Name, double Now, float Often)
+	float Worn(FName Name, double Now, float Often, float Share = 1.f)
 	{
 		FMix::FHeard& H = Mixed.Heard.FindOrAdd(Name);
 		H.Often = H.Often * FMath::Exp(float(H.At - Now) / 43.f) + 1.f; H.At = Now;
 		const float More = H.Often - 1.f;
-		return 1.f - TripSound::Tired * More / (More + Often);
+		return 1.f - TripSound::Tired * Share * More / (More + Often);
 	}
 
 	bool Mix(const ARoadTrip& Trip, USoundBoard& Board, FName Name, FName Group, const FVector* At, float& Volume)
@@ -86,7 +90,8 @@ namespace
 		const float Fade = FMath::Exp(float(M.Was - Now));
 		M.Was = Now; M.Busy *= Fade;
 		for (TPair<FName, float>& E : M.Each) E.Value *= Fade;
-		if (Group == "Drivers") { M.QuietUntil = FMath::Max(M.QuietUntil, Now + .8); return true; }
+		const double Far = At && Trip.Car() ? FVector::Dist(*At, Trip.Car()->GetActorLocation()) : 0.;
+		if (Group == "Drivers") { Volume *= TripSound::Voice; M.QuietUntil = FMath::Max(M.QuietUntil, Now + 1.4); Board.Duck(.7f); return true; }
 		const FString Is = Name.ToString();
 		const bool bClear = !OfTheMany(Is) && (!At || Always().Contains(Name) || Is.EndsWith(TEXT("_beaten")));
 		if (bClear)
@@ -99,20 +104,29 @@ namespace
 			if (!Always().Contains(Name)) Volume *= Worn(Name, Now, 5.f);
 			M.QuietUntil = FMath::Max(M.QuietUntil, Now + .9);
 			if (Always().Contains(Name)) Board.Duck(.7f);
+			if (At) Volume *= FMath::Pow(10.f, 1.5f * float(FMath::Clamp((Far - 1500.) / 10500., 0., 1.))); // a warning carries twice as far as a slap
 			return true;
 		}
 		// The more there is, the more of it is left out: first what comes from far away, then whatever there is most of.
 		const float Most = FMath::Max(TripSound::Most, 1.f), Full = M.Busy / Most;
-		const double Far = At && Trip.Car() ? FVector::Dist(*At, Trip.Car()->GetActorLocation()) : 0.;
 		float& Mine = M.Each.FindOrAdd(Name);
 		float Chance = FMath::Clamp(4.f * (1.f - Full), 0.f, 1.f) * (Far > 3500. ? 1.f - .7f * FMath::Min(Full, 1.f) : 1.f);
-		if (Mine > Most * .2f) Chance *= Most * .2f / Mine;
 		const bool bEnd = Ends().Contains(Name);
-		if (!bEnd && M.Dice.FRand() > Chance) return false;
+		// Four hundred slaps a minute are a rattle. Of the same sound one hears a few, and those are the ones next to the car.
+		if (const float Same = FMath::Max(TripSound::Same, .2f); !bEnd)
+		{
+			if (Far > 7000.) return false; // nobody hears that one, and it would take the place of one that is heard
+			FMix::FPlace& P = M.Places.FindOrAdd(Name);
+			const bool bNear = Far <= P.Far * .9f || Far < 900.;
+			P.Far += (float(Far) - P.Far) * .12f;
+			if (Now - P.At < .5 / Same || Mine > Same || (Mine > Same * .5f && !bNear)) return false;
+			if (M.Dice.FRand() > Chance) return false;
+			P.At = Now;
+		}
 		Mine += 1.f; M.Busy += 1.f;
 		if (bEnd) Volume *= FMath::Pow(10.f, 1.5f * float(FMath::Clamp((Far - 1500.) / 10500., 0., 1.)));
-		if (Name != "xp_small") Volume *= Worn(Name, Now, bEnd ? 8.f : 15.f); // that one is a tune
-		Volume *= FMath::Lerp(1.f, .7f, FMath::Min(Full, 1.f)) * (Now < M.QuietUntil ? TripSound::Below : 1.f);
+		if (Name != "xp_small") Volume *= Worn(Name, Now, bEnd ? 8.f : 15.f, .7f); // that one is a tune
+		Volume *= FMath::Lerp(1.f, .8f, FMath::Min(Full, 1.f)) * (Now < M.QuietUntil ? TripSound::Below : 1.f);
 		return true;
 	}
 }
@@ -198,6 +212,8 @@ const TArray<TripSound::FMoment>& TripSound::Moments()
 			{ TEXT("Lefty, second half: a loose thread"), "trip_lefty_thread" }, { TEXT("Lefty, second half: you have the end"), "trip_lefty_caught" }, { TEXT("Lefty, second half: one more row"), "trip_lefty_row" }, { TEXT("Lefty, second half: completely unravelled"), "trip_lefty_undone" }, { TEXT("Kite captain, second half: up and away"), "trip_kite_up" }, { TEXT("Kite captain, second half: a peg is out"), "trip_kite_peg" },
 			{ TEXT("Somebody else comes to the road"), "trip_minute" }, { TEXT("Cards: something good"), "trip_card_rare" }, { TEXT("Cards: gold"), "trip_card_gold" },
 			{ TEXT("Vacation: a stop is done"), "trip_stop_sign" }, { TEXT("Vacation: a keepsake"), "trip_keepsake" }, { TEXT("Vacation: somebody waves"), "trip_meeting" }, { TEXT("Vacation: the stamp"), "trip_stamp" }, { TEXT("Vacation: the tow truck"), "trip_tow_truck" },
+			{ TEXT("Road: a coin"), "TripCoin" }, { TEXT("Road: a clean landing"), "TripLandClean" }, { TEXT("Road: a gang has an idea"), "TripGang" }, { TEXT("Road: somebody tough"), "TripTough" }, { TEXT("Road: he is about to charge"), "TripCharge" }, { TEXT("Road: a kite dives"), "TripDive" }, { TEXT("Road: a new land"), "TripNewLand" },
+			{ TEXT("Road: up the ice ramp"), "TripIceRamp" }, { TEXT("Road: right over it"), "TripOver" }, { TEXT("Road: the crowd is pushed back"), "TripPush" }, { TEXT("Boss: out of breath"), "TripOutOfBreath" },
 			{ TEXT("Streak"), "TripStreak" }, { TEXT("Streak: a long one"), "TripStreakBig" }, { TEXT("Special: ready"), "TripSpecialReady" }, { TEXT("Special: the second one"), "TripSecond" } };
 		for (const TCHAR* Who : { TEXT("NanaNitro"), TEXT("BigTuna"), TEXT("DJCoconut"), TEXT("CaptainCrumbs"), TEXT("Pinchy"), TEXT("ProfessorPuddle"), TEXT("TinaTorque"), TEXT("LuckyLou"), TEXT("SirFloats"), TEXT("Kevin"), TEXT("Brrnard"), TEXT("ScaredyCrow"), TEXT("BellaForte"), TEXT("CaptainJetlag"), TEXT("AuntieGravity") })
 		{
@@ -245,6 +261,8 @@ namespace
 		P.Number(TEXT("Bosses, warnings, chests and jobs"), TEXT("%"), "TripClear", 5, 0, 200, 0, [] { return TripSound::Clear * 100.; }, [](double V) { TripSound::Clear = float(V) * .01f; }).Starts(125).EveryCar();
 		P.Number(TEXT("Crowd and weapons meanwhile"), TEXT("%"), "TripBelow", 5, 0, 100, 0, [] { return TripSound::Below * 100.; }, [](double V) { TripSound::Below = float(V) * .01f; }).Starts(45).EveryCar();
 		P.Number(TEXT("Sounds of crowd and weapons, at most"), TEXT("per second"), "TripMostSounds", 1, 2, 60, 0, [] { return TripSound::Most; }, [](double V) { TripSound::Most = float(V); }).Starts(20).EveryCar();
+		P.Number(TEXT("One and the same of them, at most"), TEXT("per second"), "TripSameSound", .5, .5, 20, 1, [] { return TripSound::Same; }, [](double V) { TripSound::Same = float(V); }).Starts(3).EveryCar();
+		P.Number(TEXT("Your driver's voice"), TEXT("%"), "TripVoice", 5, 0, 250, 0, [] { return TripSound::Voice * 100.; }, [](double V) { TripSound::Voice = float(V) * .01f; }).Starts(150).EveryCar();
 		P.Number(TEXT("Cards of a new level open"), TEXT("%"), "TripLevelCards", 5, 0, 150, 0, [] { return TripSound::Level * 100.; }, [](double V) { TripSound::Level = float(V) * .01f; }).Starts(100).EveryCar();
 		P.Number(TEXT("What was heard again and again gets quieter by"), TEXT("%"), "TripTired", 5, 0, 90, 0, [] { return TripSound::Tired * 100.; }, [](double V) { TripSound::Tired = float(V) * .01f; }).Starts(55).EveryCar();
 		P.Choice(TEXT("Hear a moment (Enter)"), "TripHear", [] { TArray<FString> Names; for (const TripSound::FMoment& One : TripSound::Moments()) Names.Add(One.Label); return Names; }, [] { return Which; }, [](int32 V) { Which = V; }).Starts(0)

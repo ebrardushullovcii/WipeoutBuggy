@@ -32,6 +32,7 @@ public:
 	void Clear();
 	/** How late it is there when the first wave comes. */
 	static float Begins(int32 Island);
+	static float Ends(int32 Island);
 	/** Colours the whole picture on top of the time of day, for a sandstorm or a show. White takes it back. */
 	void Tinge(FLinearColor By);
 	/** Height of the ground in cm at a place on the board. */
@@ -62,6 +63,8 @@ public:
 	static inline float Scenes = 1.f;
 	static inline float Patterns = 1.f;
 	static inline float Walls = 1.f;
+	/** How big the giant things in the water next to an island are. */
+	static inline float Giants = 1.f;
 	/** The sea next to how each island has it. */
 	static inline float SeaWaves = 1.f, SeaClear = 1.f, SeaGlow = 1.f;
 	void Wash();

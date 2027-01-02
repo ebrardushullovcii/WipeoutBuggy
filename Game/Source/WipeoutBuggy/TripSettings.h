@@ -10,7 +10,13 @@ namespace TripSettings
 	/** Enemies and bosses: how hard their own moves hit, how long you're warned, and how long a boss rests between two moves. */
 	inline float Danger = 1.f, Warning = 1.f, BossRest = 1.f;
 	/** How much of the car a new level repairs. */
-	inline float LevelHeal = .1f;
+	inline float LevelHeal = .13f;
+	/** From level 5 to 22 each level costs so many times as much as the last. */
+	inline float LevelGrowth = 1.28f;
+	/** Luck for the cards of a new level, on top of the car's own. With 1, half of them give two levels at once and a quarter three. So a trip stops less often, and every stop counts. */
+	inline float CardLuck = 1.f;
+	/** A chest with one more of a souvenir you have goes into the car without a stop. */
+	inline bool bOnlyCard = true;
 	/** How hard the crowd hits. */
 	inline float Contact = .85f;
 	/** The crowd around the car: metres they keep from it, how many jump at it at once, how hard one such jump hits, how long you see it coming, and how long a full car lasts among them at least. */
@@ -58,7 +64,8 @@ namespace TripSettings
 	inline float SecondHalfWarn = 1.f, SecondHalfPower = 1.f;
 	/** Endless: how fast it gets worse after the win. 0 leaves it as it was. */
 	inline float Overtime = 1.f;
-	inline bool bThemes = true, bJobs = true, bElites = true;
+	inline bool bThemes = true, bJobs = true, bElites = true, bSquads = true;
+	inline float SquadPower = 1.f;
 	/** How hard stunts hit, how often a card is one, how many cards can be rolled again or thrown out in a trip, and how many prizes a chest has at least. */
 	inline float StuntPower = 1.f, StuntShare = 1.f;
 	/** Sets of cards that belong together, the driver's special on its own key, whether that fires by itself, and how fast it charges. */
@@ -74,8 +81,12 @@ namespace TripSettings
 	inline float SoftGround = .3f;
 	/** The light on the ground under the car. */
 	inline float CarLight = 1.f;
+	/** The arrow over the car, which comes when a lot of people and weapons are around it. 0: none. */
+	inline float CarMark = 1.f;
 	/** How far the surfers turn their noise down when many are around the car. */
 	inline float CrowdEase = 1.f;
+	/** Who clears the beach gets company sooner: so many times as many come when nobody is left. It fades out until half of the crowd of this minute is there. */
+	inline float Refill = 2.5f;
 	inline float CalmNear = 6.f, CalmLeft = .4f;
 	/** So many percent of the picture one thing of the player's may fill before it gets smaller. 0: as much as it likes. */
 	inline float OneThing = 4.f;

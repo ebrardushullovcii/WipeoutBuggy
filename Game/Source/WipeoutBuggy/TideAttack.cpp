@@ -106,6 +106,7 @@ namespace Tide
 	bool Match::Spot(const Structure& T, float Reach, int& Way, float& Along)
 	{
 		int Seen = 0;
+		const float Shared = ForkAt(); // up to the fork everybody is on the first road
 		const float ReachSq = Reach * Reach + 1e-2f;
 		constexpr float FreeSq = 25.f * 25.f + 1e-2f;
 		for (int R = 0; R < int(Roads.size()); ++R)
@@ -116,6 +117,7 @@ namespace Tide
 			size_t Idx = 0;
 			for (float S = 30; S < RoadRef.Length-40; S += 27, ++Idx)
 			{
+				if (R > 0 && S < Shared) continue;
 				const Point P = bCached && Idx < RoadRef.Spots.size() ? RoadRef.Spots[Idx] : RoadRef.At(S);
 				if (DistSq(P,T.Pos) > ReachSq || Distance(P,T.Pos) > Reach || Hidden(T.Pos,P)) continue;
 				bool bFree = true;

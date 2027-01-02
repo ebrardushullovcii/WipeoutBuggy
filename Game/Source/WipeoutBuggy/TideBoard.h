@@ -135,6 +135,13 @@ struct FTideBoard
 	/** Says why not, and it sounds like that. */
 	void Refuse(const FString& Words) { Tell(Words); FTideSound::Did = FTideSound::EDid::Refused; }
 	void Backwash();
+	/** A crowd is getting through: how many lives there were when the wave began, and the wave that was called out. While it lasts, whatever could still help flashes. */
+	int LifeWas = 0, Breached = 0;
+	static inline float BreachAt = .2f;
+	/** Only for a test: as few doors on the islands page as a new player sees. */
+	static inline bool bFew = false;
+	void Breaking();
+	bool Flashing(float Seconds) const { return Breached == Game.Wave && Breached > 0 && Game.State == Tide::Phase::Running && FMath::Fmod(Seconds,.5f) < .28f; }
 	/** The riders this player has met, one bit each, and whose card is up. */
 	uint32 Met = 0;
 	int Card = -1;
@@ -146,6 +153,8 @@ struct FTideBoard
 	FString Kept;
 	bool bKeptMine = false; // what is kept is the game that is on, and not one from before
 	bool bTolled = false; // somebody was beaten since the last save
+	/** The game that waited when somebody picked another island on the page with all of them. */
+	FString PickedOver = TEXT("-");
 	void Keep();
 	/** Everything a game that waits needs besides its first line, each with a name. Add yours to KeepMore and ResumeMore. */
 	void KeepMore();
@@ -217,6 +226,7 @@ struct FTideBoard
 	void PuzzleEnd(SMenuScreens& M, Sign::FPainter& P, float X);
 	/** The places to build on, as rings. */
 	void ShowPads(const Sign::FPainter& P) const;
+	FString PlacesLeft() const;
 	// TideJourneyShow.cpp: seven islands in a row on a map with forks. The rules are in TideJourney.h.
 	Tide::Journey Tour;
 	/** A journey is under way, the game on the board is one of its islands, the next game begins as one, and F1 helped with it. */
@@ -253,7 +263,7 @@ struct FTideBoard
 	void KeepCurses();
 	void ResumeCurses();
 	/** The best score after the last wave on each island, on any level. */
-	int HighScore[Tide::Maps] = {};
+	int HighScore[Tide::Places] = {};
 	bool bNewScore = false;
 	/** A boss walks in: their own sound, their name on a big sign, and the camera leans towards them. Then the same for the moment they fall. */
 	void Bosses(SMenuScreens& M, float Dt);
