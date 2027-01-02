@@ -19,7 +19,7 @@ namespace Tide
 		{ "Brrnard", "driver-brrnard", "His breath slows everyone in front of him.", 240, 205, 1, 17, Cold, true,
 			{ "Cold snap", "Freezes everyone in reach", 26 }, { "Snowed in", "Snowmen on every path", 42 } },
 		{ "Scaredy Crow", "driver-scaredy-crow", "Startles them so much that they jump back.", 240, 200, 1.1f, 28, Blow, true,
-			{ "Boo!", "Everyone in reach runs back", 35 }, { "Haunted beach", "The whole island turns round and runs", 70 } },
+			{ "Boo!", "Everyone in reach runs back", 35 }, { "Haunted beach", "The whole island turns round and runs", 63 } },
 		{ "Auntie Gravity", "driver-auntie-gravity", "Pulls flyers down, and lets her neighbours hit them.", 270, 200, 1.7f, 11, Shock, true,
 			{ "Heavy feet", "Everyone is slower and takes more damage for 7 seconds", 65 }, { "Zero gravity", "Lifts everyone up and lets go", 85 } },
 		{ "Kevin the intern", "driver-kevin-the-intern", "Pretends to be one of the others, a different one each time.", 240, 200, 1, 9, Blow, true,
