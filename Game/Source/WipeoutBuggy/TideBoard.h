@@ -74,7 +74,6 @@ struct FTideBoard
 	static float Shrunk(const SMenuScreens& M) { return M.Fit; }
 	static bool Offered();
 	static bool Start(UWorld* World);
-	static void Choices(SMenuScreens& M, Sign::FPainter& P);
 	static void Tuning(class FTunePage& P, class UTunePanel& Panel);
 	/** Carry: the souvenirs of a game that is continued. */
 	void Begin(int Which, int Difficulty, int Rule = 0, unsigned Luck = 0, int Carry = -1);
@@ -85,6 +84,12 @@ struct FTideBoard
 	void Flying(const Sign::FPainter& P, bool bLow = true, bool bHigh = true) const;
 	void Panel(SMenuScreens& M, Sign::FPainter& P, float X);
 	void Choose(SMenuScreens& M, Sign::FPainter& P, float X);
+	// TideIslesPage.cpp: the page with all islands.
+	void ShowIslands(SMenuScreens& M, Sign::FPainter& P);
+	void Scenery(SMenuScreens& M, Sign::FPainter& P, int Which, bool bBlurred, float Dim) const;
+	static FString Photo(int Which);
+	static FName CardId(int Which) { return Which == Tide::Throne ? FName("King") : FName(*FString::Printf(TEXT("Island%d"),Which)); }
+	bool FirstTime() const;
 	void PointAt(SMenuScreens& M);
 	void Pick(int Type);
 	void Place(SMenuScreens& M);

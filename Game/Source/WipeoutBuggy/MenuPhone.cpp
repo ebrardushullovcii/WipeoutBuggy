@@ -1,5 +1,6 @@
 // The menus under a finger: how big a page is on a phone, what a finger does, and the title. The map page and the towers are in MenuPrep.cpp. See MenuScreens.h and Fingers.h.
 #include "MenuScreens.h"
+#include "MenuWay.h"
 #include "Fingers.h"
 #include "Phone.h"
 #include "PhoneSheet.h"
@@ -144,8 +145,9 @@ void SMenuScreens::PhoneTitle(FPainter& P)
 	const bool bWaits = HasContinue();
 	const bool bFirst = !bWaits && (IsNew() || Me().OffersTutorial());
 	Grid = FGrid{ { 14, 292 }, 600, 104, 0 };
-	if (bWaits) ContinuePlanks(P, 0);
+	if (bWaits) { ContinuePlank(P, 0); Plank(P, "Play", 0, 0, 0, TEXT("Play"), [this] { Play(); }); }
 	else Plank(P, "Play", 0, 0, 0, TEXT("Play"), [this] { Play(); }, true, EPlate::Mustard, Me().OffersTutorial() ? FString(TEXT("Tutorial or maps")) : bFirst ? FString(TEXT("Choose a map")) : UpNext());
+	if (FMenuWay::Offered()) Plank(P, "Modes", 0, 0, 0, TEXT("More ways to play"), [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Modes); }, false, EPlate::Teal);
 	Plank(P, "Garage", 0, 0, 0, TEXT("Garage"), [this] { GarageDoor(); });
 	Plank(P, "Book", 0, 0, 0, TEXT("All upgrades"), [this] { OpenBook(); });
 	Plank(P, "Tutorial", 0, 0, 0, TEXT("Tutorial"), [this] { StartTutorial(); }, false, bFirst ? EPlate::Teal : EPlate::Navy);
