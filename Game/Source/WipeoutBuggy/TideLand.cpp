@@ -1061,6 +1061,19 @@ void ATideLand::MakeRoom(FVector2D Board, float Radius, bool bRoom)
 	}
 }
 
+/** What the sea of this island is like. Works right away. */
+void ATideLand::Wash()
+{
+	if (!Sea) return;
+	const FTheme& Own = Theme(Map);
+	Sea->Waves = Own.Waves * SeaWaves; Sea->Clear = Own.Clear * SeaClear; Sea->Refresh();
+	if (auto* Wet = Cast<UMaterialInstanceDynamic>(Sea->Sheet->GetMaterial(0)))
+	{
+		FLinearColor Shine(1, 1, 9, 1); if (Wet->Parent) Wet->Parent->GetVectorParameterValue(FName("Look"), Shine);
+		Shine.R *= Own.Glow * SeaGlow; Wet->SetVectorParameterValue("Look", Shine);
+	}
+}
+
 /** The sea feels the ground once when it starts, so every island gets a new one. */
 void ATideLand::Fill()
 {
@@ -1070,8 +1083,7 @@ void ATideLand::Fill()
 	Sea = World->SpawnActorDeferred<ASea>(ASea::StaticClass(), At);
 	Sea->Sheet->SetStaticMesh(Cast<UStaticMesh>(FSoftObjectPath(TEXT("/Game/Art/Water/Sea.Sea")).TryLoad()));
 	Sea->AreaMin = FVector(South, West, 0); Sea->AreaMax = FVector(North, East, 0);
-	Sea->Waves = Theme(Map).Waves; Sea->Clear = Theme(Map).Clear;
-	Sea->FinishSpawning(At);
+	Sea->FinishSpawning(At); Wash();
 	if (auto* Look_ = Cast<UMaterialParameterCollection>(FSoftObjectPath(TEXT("/Game/Art/Materials/MPC_Water.MPC_Water")).TryLoad()))
 		if (UMaterialParameterCollectionInstance* Now = World->GetParameterCollectionInstance(Look_)) Now->SetScalarParameterValue("SeaLevel", Level);
 }
@@ -1095,5 +1107,8 @@ static FTunePageMaker TideLandPage(TEXT("Tower Defense: islands"), 74, [](FTuneP
 	P.Number(TEXT("Things lying on the beach"), TEXT("%"), "TideFinds", 10, 0, 300, 0, [] { return ATideLand::Finds * 100.; }, [](double V) { const float New = float(V * .01); if (New != ATideLand::Finds) { ATideLand::Finds = New; ATideLand::Again(); } }).Starts(100);
 	P.Number(TEXT("Small scenes on open lawns, until a tower is built there"), TEXT("%"), "TideScenes", 25, 0, 200, 0, [] { return ATideLand::Scenes * 100.; }, [](double V) { const float New = float(V * .01); if (New != ATideLand::Scenes) { ATideLand::Scenes = New; ATideLand::Again(); } }).Starts(100);
 	P.Number(TEXT("How strong the big patterns on the ground are"), TEXT("%"), "TidePatterns", 10, 0, 140, 0, [] { return ATideLand::Patterns * 100.; }, [](double V) { const float New = float(V * .01); if (New != ATideLand::Patterns) { ATideLand::Patterns = New; ATideLand::Again(); } }).Starts(100);
+	P.Number(TEXT("How high the waves around the island are"), TEXT("%"), "TideSeaWaves", 10, 0, 400, 0, [] { return ATideLand::SeaWaves * 100.; }, [](double V) { ATideLand::SeaWaves = float(V * .01); for (TObjectIterator<ATideLand> It; It; ++It) It->Wash(); }).Starts(100);
+	P.Number(TEXT("How clear the sea is"), TEXT("%"), "TideSeaClear", 10, 0, 400, 0, [] { return ATideLand::SeaClear * 100.; }, [](double V) { ATideLand::SeaClear = float(V * .01); for (TObjectIterator<ATideLand> It; It; ++It) It->Wash(); }).Starts(100);
+	P.Number(TEXT("How brightly the sea shines"), TEXT("%"), "TideSeaGlow", 10, 0, 400, 0, [] { return ATideLand::SeaGlow * 100.; }, [](double V) { ATideLand::SeaGlow = float(V * .01); for (TObjectIterator<ATideLand> It; It; ++It) It->Wash(); }).Starts(100);
 	P.Number(TEXT("How fine the brush strokes on the ground are"), TEXT("%"), "TideStrokes", 10, 40, 300, 0, [] { return ATideLand::Strokes * 100.; }, [](double V) { const float New = float(V * .01); if (New != ATideLand::Strokes) { ATideLand::Strokes = New; ATideLand::Again(); } }).Starts(100);
 });

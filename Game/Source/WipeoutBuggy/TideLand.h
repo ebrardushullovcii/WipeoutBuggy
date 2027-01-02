@@ -57,6 +57,9 @@ public:
 	/** How many small scenes stand on open lawns, and how strong the patterns painted on the ground are. */
 	static inline float Scenes = 1.f;
 	static inline float Patterns = 1.f;
+	/** The sea next to how each island has it. */
+	static inline float SeaWaves = 1.f, SeaClear = 1.f, SeaGlow = 1.f;
+	void Wash();
 	/** How high the hills are on islands that have any, 1 is how they were made. 0 is the flat island. */
 	static inline float Hills = 1.f;
 	/** Builds the island that's standing once more, with these values. */

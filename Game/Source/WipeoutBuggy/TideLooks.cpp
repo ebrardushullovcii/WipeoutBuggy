@@ -300,7 +300,24 @@ namespace TideGround
 
 	const FTheme& Theme(int32 Map)
 	{
-		static const FTheme All[] = { SunscreenBay(), RubberRing(), LazyRiver(), CactusCrossing(), FlipFlop(), TwinPiers(), LowTide(), SlipperySlope(), Sandcastle(), RushHour(), ShortCut(), FourWinds(), Roundabout(), KingsStage() };
+		// The sea of each island: how high its waves are, how clear it is, and how brightly it shines back.
+		const auto Sea = [](FTheme T, float Waves, float Clear, float Glow) { T.Waves = Waves; T.Clear = Clear; T.Glow = Glow; return T; };
+		static const FTheme All[] = {
+			Sea(SunscreenBay(), 1.5f, 1.3f, 1.7f),
+			Sea(RubberRing(), 1.2f, 1.8f, 2.8f),
+			Sea(LazyRiver(), 1.1f, 1.2f, 1.3f),
+			Sea(CactusCrossing(), 1.5f, 1.f, 0.8f),
+			Sea(FlipFlop(), 1.3f, 1.5f, 2.1f),
+			Sea(TwinPiers(), 2.4f, 0.8f, 0.7f),
+			Sea(LowTide(), 1.f, 1.4f, 1.1f),
+			Sea(SlipperySlope(), 0.8f, 1.6f, 2.4f),
+			Sea(Sandcastle(), 1.1f, 2.2f, 3.4f),
+			Sea(RushHour(), 1.8f, 0.8f, 0.9f),
+			Sea(ShortCut(), 0.8f, 1.f, 0.45f),
+			Sea(FourWinds(), 2.8f, 0.7f, 0.7f),
+			Sea(Roundabout(), 1.4f, 1.3f, 1.5f),
+			Sea(KingsStage(), 1.3f, 1.f, 0.6f),
+		};
 		static_assert(UE_ARRAY_COUNT(All) == Tide::Maps);
 		return All[FMath::Clamp(Map, 0, Tide::Maps - 1)];
 	}

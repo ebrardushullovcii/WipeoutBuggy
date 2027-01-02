@@ -72,6 +72,8 @@ namespace TideGround
 		int32 Flocks = 2;
 		/** The sea: how high its waves are, how clear it is, and what grows on its floor in dark patches. */
 		float Waves = 1.5f, Clear = 1.f;
+		/** How brightly the open water shines back: 1 is deep blue, 3 a light turquoise, .4 nearly black. */
+		float Glow = 1.f;
 		uint32 Weed = 0x5b7a52;
 		int32 Groves = 20, Blades = 2300, Drifts = 26;
 		/** Another material for the road, where the ground's own would hide it. */
