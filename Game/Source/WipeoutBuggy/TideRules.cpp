@@ -87,6 +87,7 @@ namespace Tide
 		Taken |= 1u << int(P);
 		for (int& I : Three) I = -1;
 		if (P == Prize::Lives) { Full += 6; Life += 6; }
+		if (P == Prize::Sea) Charge = std::min(Charge, SeaAt());
 		Support();
 		return true;
 	}
