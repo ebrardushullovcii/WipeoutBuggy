@@ -20,9 +20,9 @@ namespace
 	{
 		if (Kind < 0) return;
 		if (Kind < TowerSigns::Count) { TowerSigns::Draw(P,Kind,C,R); return; }
-		P.Circle(C,R,Kind == Tide::ForXp ? Hex(0x9A6410) : Hex(0xF05F8D),FMath::Max(1.7f,R*.15f),Ink);
-		if (Kind == Tide::ForXp) { P.Star(C,R*.68f,Mustard); return; }
-		P.Fill(C-FVector2f(R*.58f,R*.19f),{R*1.16f,R*.38f},Cream,2); P.Fill(C-FVector2f(R*.19f,R*.58f),{R*.38f,R*1.16f},Cream,2);
+		P.Circle(C,R,Kind == Tide::ForXp ? Mustard : Hex(0xF08FB6),FMath::Max(1.7f,R*.15f),Ink);
+		if (Kind == Tide::ForXp) { P.Star(C,R*.68f,Ink); return; }
+		P.Fill(C-FVector2f(R*.58f,R*.19f),{R*1.16f,R*.38f},Ink,2); P.Fill(C-FVector2f(R*.19f,R*.58f),{R*.38f,R*1.16f},Ink,2);
 	}
 	const TCHAR* Job(int Kind)
 	{
@@ -230,7 +230,7 @@ FString FTideBoard::Gives(int Kind)
 	}
 }
 
-FLinearColor FTideBoard::Tint(int Kind) { return Kind < TowerSigns::Count ? TowerSigns::Color(Kind) : Hex(0xF05F8D); }
+FLinearColor FTideBoard::Tint(int Kind) { return Kind < TowerSigns::Count ? TowerSigns::Color(Kind) : Kind == Tide::ForXp ? Mustard : Hex(0xF08FB6); }
 
 bool FTideBoard::Helps(int Kind, int Type)
 {

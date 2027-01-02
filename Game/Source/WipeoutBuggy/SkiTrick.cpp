@@ -834,10 +834,15 @@ private:
 	/** The same head sits on his shoulders, wobbles, rolls through the valley, and is gone after that. */
 	void DrawOwnHead(bool bSoon, float T)
 	{
+		if (!bHead && !bSoon && Home->Clock.bHappened)
+		{
+			if (OwnHead->IsVisible()) OwnHead->SetVisibility(false);
+			return;
+		}
+		if (!OwnHead->IsVisible()) OwnHead->SetVisibility(true);
 		FTransform Is = HeadRest;
 		if (bHead) Is = FTransform(Turned * HeadRest.GetRotation(), HeadMiddle(), FVector(Size / SkiTrick::Small));
 		else if (bSoon) Is.SetRotation(HeadRest.GetRotation() * FQuat(FRotator(4.f * FMath::Sin(T * 2.3f), 0, 9.f + 6.f * FMath::Sin(T * 1.7f))));
-		else if (Home->Clock.bHappened) Is.SetScale3D(FVector(.001));
 		if (Is.Equals(HeadIs, 1e-4)) return;
 		HeadIs = Is;
 		static TArray<FTransform> One;

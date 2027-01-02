@@ -1,4 +1,5 @@
 #include "CalmScreen.h"
+#include "Fingers.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
@@ -8,6 +9,7 @@
 bool FCalmScreen::IsOn()
 {
 	if (FSpeedLab::bForceAllSigns) return false;
+	if (Fingers::Used()) return true; // a phone has no room for all of them
 	// For pictures of a robot's round, which has no settings of its own
 	static const bool bAll = FParse::Param(FCommandLine::Get(), TEXT("AllSigns"));
 	return FGameSettings::Live.bFewSigns && !bAll;

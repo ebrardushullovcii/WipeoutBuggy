@@ -24,6 +24,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Moments.h"
+#include "PhonePace.h"
 #include "PlayLog.h"
 #include "Birds.h"
 #include "Leaves.h"
@@ -928,8 +929,8 @@ namespace
 				Cost.Begin();
 				W->Step(Dt);
 				if (FStage::bQuit) break;
-				Cost.End(StepNo + 1, *Game);
-				Watch(W->DeltaTimeSeconds);
+				Cost.End(StepNo + 1, *Game, FPhonePace::IsBetween());
+				if (!FPhonePace::IsBetween()) Watch(FPhonePace::IsPacing() ? FPhonePace::StepDt() : W->DeltaTimeSeconds);
 				++StepNo;
 				if (ChecksumEvery > 0 && StepNo % ChecksumEvery == 0) SampleChecksum(StepNo);
 				if (bJourney) Menus(W->DeltaTimeSeconds);
