@@ -90,7 +90,7 @@ void FTripFoes::Beat(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, int32 i)
 	else if (B.Act == "Clock")
 	{
 		// The hand starts behind him and comes round. Stay ahead of it, or get out of its reach.
-		if (i == 0) { B.Spin = Trip.Dice.FRand() < .5f ? -1.f : 1.f; B.Way = -To.GetSafeNormal(); }
+		if (i == 0) { if (!B.SecondHalf.bRewound) B.Spin = Trip.Dice.FRand() < .5f ? -1.f : 1.f; B.Way = -To.GetSafeNormal(); }
 		FTripDanger& D = Mark(Trip, EKind::Cone, S.Flat(), 2900.f, .95f, 11.f, By, S.Id);
 		D.Way = Along(Angle(B.Way) + B.Spin * i * .5f); D.Length = .25f;
 	}
@@ -101,6 +101,7 @@ void FTripFoes::Beat(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, int32 i)
 		if (Ring == 0) Mark(Trip, EKind::Circle, S.Flat(), 720.f, 1.2f, 11.f, By, S.Id);
 		else Mark(Trip, EKind::Donut, S.Flat(), (Ring + 1) * 720.f, 1.2f, 11.f, By, S.Id).Length = Ring * 720.f;
 	}
+	FTripSecondHalf::OnPatternBeat(Trip, *this, S, B, i);
 }
 
 /** Runs the boss's big move. True once it's over. */

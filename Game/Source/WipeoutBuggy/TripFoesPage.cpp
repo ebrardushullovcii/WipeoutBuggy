@@ -43,6 +43,12 @@ namespace
 			return Out;
 		}, [](ARoadTrip& T, int32 I) { if (T.Enemies().Bosses.IsValidIndex(I)) T.CallBoss(T.Enemies().Bosses[I].Name); });
 		P.Action(TEXT("Beat the boss now"), [Trip] { if (ARoadTrip* T = Trip()) T->BeatBoss(); }, [] { return FString(TEXT("Enter")); }).Live().When(OnTrip);
+		P.Action(TEXT("Send boss to second half now"), [Trip] { if (ARoadTrip* T = Trip()) FTripSecondHalf::TriggerNow(*T); }, [] { return FString(TEXT("Enter")); }).Live().When(OnTrip);
+		P.Switch(TEXT("Bosses change the fight at half health"), "TripBossSecondHalf", [] { return bBossSecondHalf; }, [](bool b) { bBossSecondHalf = b; }).Starts(1).EveryCar();
+		P.Number(TEXT("Second half warning time"), TEXT("x"), "TripSecondHalfWarn", .1, .5, 2.5, 1,
+			[] { return SecondHalfWarn; }, [](double V) { SecondHalfWarn = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("Second half damage"), TEXT("x"), "TripSecondHalfPower", .1, 0, 3, 1,
+			[] { return SecondHalfPower; }, [](double V) { SecondHalfPower = float(V); }).Starts(1).EveryCar();
 		P.Switch(TEXT("A show for bosses and merged weapons"), "TripBossShow", [] { return bBossShow; }, [](bool b) { bBossShow = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Slow motion when a boss goes down"), TEXT("s"), "TripBossSlow", .1, 0, 4, 1,
 			[] { return BossSlow; }, [](double V) { BossSlow = float(V); }).Starts(1.2).EveryCar();

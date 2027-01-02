@@ -126,6 +126,7 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 		// A breath for the car too: every act of a fight can be survived on its own.
 		Trip.HealCar(Trip.MaxHealth * (B.Lasts > 2.f ? .35f : .15f));
 	}
+	if (FTripSecondHalf::Step(Trip, *this, S, B, Dt)) return;
 	const auto Done = [&] { B.Act = NAME_None; B.Time = 0.f; B.Rest = (2.6f - .7f * B.Phase) * TripSettings::BossRest; S.Boss.Act = EBossAct::None; S.Lift = 0.f; };
 	const auto Kids = [&](FName Who, int32 Count, float Ring)
 	{
@@ -200,7 +201,7 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 		// A show without anybody in front of it ends early: he comes after the car instead.
 		const bool bAlone = Stands(B.Act) && B.Behind > 1.f && Far > 18.f;
 		if (bAlone) Dangers.RemoveAll([Id](const FTripDanger& D) { return D.Owner == Id; });
-		if (Pattern(Trip, S, B, Dt) || bAlone) { Done(); OpenUp(); }
+		if (Pattern(Trip, S, B, Dt) || bAlone) { Done(); OpenUp(); FTripSecondHalf::AfterMove(Trip, *this, S, B); }
 	}
 	else if (B.Act == "Charge")
 	{
@@ -219,6 +220,7 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 		// Out of breath, and open for everything you have.
 		Done();
 		OpenUp();
+		FTripSecondHalf::AfterMove(Trip, *this, S, B);
 	}
 	else if (B.Act == "Slam")
 	{
