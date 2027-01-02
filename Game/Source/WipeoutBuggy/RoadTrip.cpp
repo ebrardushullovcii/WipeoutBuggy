@@ -190,8 +190,8 @@ void ARoadTrip::EndPlay(const EEndPlayReason::Type Reason)
 	Film.Reset();
 	Ground.Reset();
 	Meta.Leave();
-	FGameData::bTripArms = false;
 	FWeaponShow::CalmWithin = FWeaponShow::MostOfView = 0.f; // a race and Tower Defense never set them
+	FGameData::bTripArms = false;
 	Super::EndPlay(Reason);
 }
 

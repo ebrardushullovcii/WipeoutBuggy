@@ -345,7 +345,7 @@ namespace
 {
 	FTunePageMaker FolkPage(TEXT("Road Trip castles, balloons and songs"), 49, [](FTunePage& P, UTunePanel&)
 	{
-		P.Group = ETuneGroup::Rounds;
+		P.Group = ETuneGroup::Modes;
 		P.Number(TEXT("How long a sandcastle stands in the way"), TEXT("s"), "TripCastle", 1, 2, 90, 0, [] { return FTripFolk::CastleStands; }, [](double V) { FTripFolk::CastleStands = float(V); }).Starts(22).EveryCar();
 		P.Number(TEXT("How many people a balloon seller lifts at once"), TEXT("x"), "TripLifts", .1, 0, 4, 1, [] { return FTripFolk::Lifts; }, [](double V) { FTripFolk::Lifts = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("How much of its speed a lullaby takes from the car every second"), TEXT("%"), "TripSong", 5, 0, 90, 0, [] { return FTripFolk::Song * 100.f; }, [](double V) { FTripFolk::Song = float(V) * .01f; }).Starts(40).EveryCar();
