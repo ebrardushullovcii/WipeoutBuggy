@@ -78,7 +78,7 @@ public:
 			{
 				const FKind& K = Of(k);
 				const float U = (k + 0.5f) / 8.f, A = S.Spin * (1.25f - 0.4f * U) + k * 2.4f, R = S.W.Radius * (0.35f + 0.65f * U) * Grow;
-				Put(K.Piece, FTransform(FQuat(FRotator(S.Spin * 40.f + k * 50.f, FMath::RadiansToDegrees(A), k * 35.f)), S.At + FVector(FMath::Cos(A) * R, FMath::Sin(A) * R, 120.f + High * 0.75f * U), FVector(K.Size * S.W.Look * Grow)), NAME_None, 0.f, &S.Memo[k]);
+				Put(K.Piece, FTransform(FQuat(FRotator(S.Spin * 40.f + k * 50.f, FMath::RadiansToDegrees(A), k * 35.f)), S.At + FVector(FMath::Cos(A) * R, FMath::Sin(A) * R, 120.f + High * 0.75f * U), FVector(K.Size * 0.85f * S.W.Look * Grow)), NAME_None, 0.f, &S.Memo[k]);
 			}
 			Fx().Disc(Grounded(S.At, 11.f), S.W.Radius * Grow, Dirt, 0.3f);
 		}

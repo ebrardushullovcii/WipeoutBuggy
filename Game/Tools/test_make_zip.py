@@ -37,7 +37,7 @@ class MakeZip(unittest.TestCase):
         with zipfile.ZipFile(file) as z:
             names = z.namelist(); read = lambda n: z.read("Wipeout Buggy/" + n)
             self.assertTrue(all(n.startswith("Wipeout Buggy/") for n in names))
-            for n in ("WipeoutBuggy.exe", "How to start.txt", "Credits.txt", "Licenses/Bowlby One.txt", "Licenses/Barlow.txt", "Licenses/Animation Compression Library.txt", "Licenses/Parts of Unreal Engine/More/One.pdf", "Engine/Extras/Redist/en-us/vc_redist.x64.exe"): read(n)
+            for n in ("WipeoutBuggy.exe", "How to start.txt", "Credits.txt", "Licenses/Bowlby One.txt", "Licenses/Barlow.txt", "Licenses/Animation Compression Library.txt", "Licenses/Instruments in the music.txt", "Licenses/Parts of Unreal Engine/More/One.pdf", "Engine/Extras/Redist/en-us/vc_redist.x64.exe"): read(n)
             self.assertFalse([n for n in names if n.endswith((".pdb", ".log")) or "Manifest_" in n or "Saved" in n or "check.json" in n])
             self.assertEqual(json.loads(read("version.json")), {"version": "2026-12-26_101500_abc1234", "commit": "abc1234", "config": "Shipping", "for_friends": True})
             self.assertTrue(read("WipeoutBuggy/Binaries/Win64/WipeoutBuggy.friends"))
@@ -48,6 +48,7 @@ class MakeZip(unittest.TestCase):
             with (data / "weapons.csv").open(encoding="utf-8-sig") as weapons:
                 name = next(row["DisplayName"] for row in csv.DictReader(weapons) if row["Name"] == starter)
             self.assertIn(name.casefold(), read("How to start.txt").decode().casefold())
+            self.assertIn("Permission is hereby granted", read("Licenses/Instruments in the music.txt").decode("utf-8"))
             parts = read("Licenses/Parts of Unreal Engine.txt").decode("utf-8")
             self.assertTrue(all(f"License {i}\r\nfree" in parts for i in range(120)))
             self.assertEqual(read("WipeoutBuggy/Content/Paks/WipeoutBuggy-Windows.ucas"), bytes(range(256)) * 40)

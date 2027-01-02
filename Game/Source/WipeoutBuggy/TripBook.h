@@ -124,6 +124,8 @@ public:
 	// ---- the shop. Its code is in TripShop.cpp
 	/** Gas money, picked up on the road. */
 	int32 Money() const { return FMath::FloorToInt(Purse); }
+	/** What a challenge pays when the car or driver it opens is there already. */
+	static constexpr float HadPays = 300.f;
 	/** What the last trip has earned, or the running one so far. */
 	int32 Earned() const { return FMath::FloorToInt(Running.FindRef("Money") + Won); }
 	/** Small upgrades, the tuning of the picked car, then the cars that aren't there yet. */
@@ -175,6 +177,7 @@ public:
 	void AllAlong() { Home.Reset(); Save(); }
 	/** Any number that a piece of the mode wants to keep between trips. Put the piece in front: "Ladder.Buggy". */
 	float Note(FName Key) const { return Notes.FindRef(Key); }
+	const TMap<FName, float>& AllNotes() const { return Notes; }
 	/** Takes away every number that Old says yes to. */
 	void Prune(TFunctionRef<bool(FName)> Old) { for (auto It = Notes.CreateIterator(); It; ++It) if (Old(It.Key())) It.RemoveCurrent(); Save(); }
 	void SetNote(FName Key, float Value) { if (Value == 0.f) Notes.Remove(Key); else Notes.FindOrAdd(Key) = Value; Save(); }

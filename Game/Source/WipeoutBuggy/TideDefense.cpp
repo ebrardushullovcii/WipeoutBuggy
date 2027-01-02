@@ -141,10 +141,10 @@ namespace Tide
 	int Match::Build(int Type, Point P)
 	{
 		P = Snap(P);
-		if (Finished() || Type < 0 || Type >= Kinds || !Allows(Type) || Crowded() || !Afford(Cost(Type)) || Ground(P) != Site::Clear) return -1;
+		if (Finished() || More.bFixed || Type < 0 || Type >= Kinds || !Allows(Type) || Crowded() || !Afford(Cost(Type)) || Ground(P) != Site::Clear) return -1;
 		Coins -= Cost(Type);
 		Structure T;
-		T.Type = Type; T.Pos = P; T.Paid = Cost(Type); T.Prefer = Kits[Type].First; T.Id = ++Ids; T.Roof = Rule().Roof;
+		T.Type = Type; T.Pos = P; T.Paid = Cost(Type); T.Prefer = Kits[Type].First; T.Id = ++Ids; T.Roof = std::min(Rule().Roof, More.Roof);
 		if (const int Q = Square(P); Q >= 0) T.Under = 1u << Islands[Map].Squares[size_t(Q)].Kind;
 		// The driver stays the last in the list, and makes room for whoever is built where the car stands.
 		const int H = Hired(), At = H < 0 ? int(Towers.size()) : H;

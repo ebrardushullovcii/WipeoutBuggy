@@ -932,7 +932,7 @@ namespace Tide
 	void Match::Clap() { if (Won(Prize::Applause)) for (auto& F : Towers) F.Hurry = std::max(F.Hurry,7.f); }
 	bool Match::Use(int Index, int Slot)
 	{
-		if (State != Phase::Running || !Ability(Index,Slot) || (Slot ? Towers[Index].Again : Towers[Index].Ready) > 0 || Towers[Index].Asleep > 0) return false;
+		if (State != Phase::Running || More.bFixed || !Ability(Index,Slot) || (Slot ? Towers[Index].Again : Towers[Index].Ready) > 0 || Towers[Index].Asleep > 0) return false;
 		Structure& T = Towers[Index];
 		if (T.Star >= 0)
 		{
@@ -1059,7 +1059,7 @@ namespace Tide
 					bGift |= W->A >= 6;
 				}
 			}
-			if (T.Star >= 0) { Teach(T,40+5*Deep()); if (T.Role == 2) Paid += int(float(1+T.Level/4)*Pay()); if (bAnyTalent) TalentEvening(T); }
+			if (T.Star >= 0) { Teach(T,int(float(40+5*Deep())*More.Wits)); if (T.Role == 2) Paid += int(float(1+T.Level/4)*Pay()); if (bAnyTalent) TalentEvening(T); }
 			if (bQuiet)
 			{
 				T.Special = T.Asleep = T.Hurry = T.Loud = 0; T.bPacked = false; T.Caught = 0;

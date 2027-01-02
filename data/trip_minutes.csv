@@ -49,3 +49,9 @@ LostInSpace,Lost in space,Moon,4,19,Surfer 7|KiteSurfer 1|RubberSurfer 2,1,1,Kit
 DoorsOpen,Doors open,Park,0,19,Surfer 7|SmallSurfer 5|BalloonSeller .3,1.1,1.1,Packs 7|Ring 20|Elite 32|Stampede 43
 HalfPrice,Half-price night,Park,2,19,Surfer 7|MelonDad .3|WorriedMum .2|SurferNoodles 2,1.3,1.3,Flood 6|Dads 17|Link 28|Elite 37|Flood 46
 LastRide,The last ride,Park,4,19,Surfer 7|TireRoller .5|Hitchhiker .3|CarHunter 1,1,1,Hitchers 5|Rollers 15|Ring 26|Elite 36|Rollers 45
+MorningRush,Morning rush,City,0,19,Surfer 7|SmallSurfer 4|CarHunter .6,1.1,1.1,Flood 7|Packs 20|Elite 32|Flood 43
+LunchBreak,Lunch break,City,2,19,Surfer 6|MelonDad .4|SurferKitchen .3|SurferNoodles 2,1,1,Dads 6|Link 17|Boxes 28|Elite 37|Flood 46
+GoingHome,Everybody goes home,City,4,19,Surfer 7|TireRoller .6|Hitchhiker .3|SmallSurfer 4,1.3,1.3,Hitchers 5|Rollers 15|Packs 26|Elite 36|Rollers 45
+PillowFight,Pillow fight,Nap,0,19,Surfer 7|SmallSurfer 5|Lullaby .2,1.1,1.1,Ring 7|Flood 20|Elite 32|Packs 43
+CountingSheep,Counting sheep,Nap,2,19,Surfer 6|RubberSurfer 2|KiteSurfer .5,1,1,Row 6|Kites 17|Row 28|Elite 37|Flood 46
+FiveMoreMinutes,Five more minutes,Nap,4,19,Surfer 7|Sneak 1|WorriedMum .3|SmallSurfer 4,1.3,1.3,Packs 5|Boxes 15|Ring 26|Elite 36|Thief 45

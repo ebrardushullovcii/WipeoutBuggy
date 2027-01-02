@@ -108,7 +108,7 @@ bool ATideCrew::Flinches(const Tide::Unit& U, FRiderShown& R, FSurfer& S, float 
 			Rumble = FMath::Max(Rumble, .6f);
 		}
 	}
-	if (U.Stage > R.Act && R.Act >= 0 && U.Under <= 0.f) ShowAct(U, S, U.Stage);
+	if (bBossActs && U.Stage > R.Act && R.Act >= 0 && U.Under <= 0.f) ShowAct(U, S, U.Stage);
 	R.Act = U.Stage;
 	R.Was = U.Health;
 	R.Taken *= FMath::Exp(-.9f * Dt);

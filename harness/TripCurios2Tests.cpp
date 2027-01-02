@@ -54,7 +54,11 @@ static FTripMore Curios2("curios2", [](FTripCheck& Say)
 		T->Meta.Refresh(*T);
 		const auto Adds = [&](FName Stat) { float V = 0.f; TheTripCurios2().Stats(*T, [&](FName S, float A) { if (S == Stat) V += A; }); return V; };
 		T->Meta.Give(*T, N, 1);
-		if (N == "EmergencyLane") { T->HealCar(T->CarMax()); for (int32 i = 0; i < 400 && T->CarHealth() > T->CarMax() * .25f; ++i) T->HurtCar(T->CarMax() * .01f, TEXT("Test")); }
+		if (N == "EmergencyLane") // nobody can hurt the car right after the cards
+		{
+			for (int32 i = 0; i < 20; ++i) { T->HealCar(T->CarMax()); const float Was = T->CarHealth(); T->HurtCar(T->CarMax() * .01f, TEXT("Test")); if (T->CarHealth() < Was) break; Play(T, "All", .5f); }
+			T->HealCar(T->CarMax()); for (int32 i = 0; i < 400 && T->CarHealth() > T->CarMax() * .25f; ++i) T->HurtCar(T->CarMax() * .01f, TEXT("Test"));
+		}
 		Play(T, N, N == "EmergencyLane" ? 1.f : N == "PawnShark" ? 66.f : N == "BlackCat" ? 60.f : 40.f);
 		const int32 Went = TripCurios2::Went.FindRef(N);
 		Say(Went > 0 && !T->IsOver(), Str(N.ToString()) + " does something (" + std::to_string(Went) + " times)");

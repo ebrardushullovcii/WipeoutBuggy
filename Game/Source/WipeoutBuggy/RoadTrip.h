@@ -80,6 +80,7 @@ public:
 	virtual void BeginPlay() override;
 	/** The cards on the screen come from a new level, not from a chest. */
 	bool IsLevelPick() const { return bLevelPick; }
+	bool HasWon() const { return bWonTrip; }
 	virtual void Tick(float Dt) override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	/** Also remembers from where, so that the screen can show the side a hit came from. */
@@ -190,7 +191,12 @@ private:
 	friend struct FTripCurios;
 	friend struct FTripCurios2;
 	friend struct FTripScrapbook;
+	friend struct FTripTrims;
+	friend struct FTripBossPhotos;
 	friend struct FTripRecipes;
+	friend struct FTripPacking;
+	friend struct FTripOwnRoute;
+	friend struct FTripMapDesk;
 	friend struct FTripDriverRanks;
 	friend struct FTripSecondHalf;
 	/** Enemies and bosses, and what stays between trips. Whatever they need to remember goes into their own headers, not in here. */

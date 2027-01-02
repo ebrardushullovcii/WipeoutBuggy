@@ -5,6 +5,7 @@
 #include "MapTables.h"
 #include "TripGround.h"
 #include "ModeMusic.h"
+#include "TripDrive.h"
 #include "TripSettings.h"
 
 void ARoadTrip::Visit(int32 Zone)
@@ -146,6 +147,7 @@ void ARoadTrip::ChangeLand(float Dt)
 		// In the air the deck's lean pulls, but not all through a long flight. On the ground the car slides down a little.
 		Forces.Pull.Y = -981.f * FMath::Sin(FMath::DegreesToRadians(Tilt)) * LeanPulls / 100.f * FMath::Clamp(3.f - State.AirTime, 0.f, 1.f);
 		Forces.Carry = FVector(Belt.X, Belt.Y - Tilt / 6.f * LeanSlides * 100.f, 0.);
+		TripDrive::Add(*Land, XY, Mix, Pool, *Buggy, Dt, Forces);
 		// A runway is for taking off.
 		if (State.GroundedWheels) Buggy->AddBoost(Dt * .3f * Land->Runway(XY, Mix));
 		if (Zone.Pattern == ELandPattern::Fields && State.GroundedWheels && Land->InField(XY)) Through = .86f;
@@ -175,7 +177,22 @@ void ARoadTrip::ChangeLand(float Dt)
 			Effects->Splash(FVector(Back.X, Back.Y, FloorAt(Back)), .48f, EFxLook::Heat);
 			TraitTime = .25f;
 		}
+		// In the city every car you kick out of the way sets off all your weapons.
+		else if (Zone.Name == "City" && Toys.Kicked && TraitTime <= 0.f)
+		{
+			Weapons->FireNow(); TraitTime = .2f;
+		}
+		// Yawning is catching. In bed everybody around the car stops for a moment now and then.
+		else if (Zone.Name == "Nap" && TripSettings::Yawn > 0.f && TraitTime <= 0.f)
+		{
+			const FVector2f Here = Ahead(0.f);
+			int32 Tired = 0;
+			for (FSurfer* S : Surfers->Gather(Here, 1900.f)) if (!S->bDead && !S->Info->bBoss) { S->StopUntil = FMath::Max(S->StopUntil, Surfers->Clock() + 1.7); S->StopClip = ESurferClip::Idle; ++Tired; }
+			TraitTime = Tired ? TripSettings::Yawn : 1.f;
+			if (Tired) Effects->Ring(FVector(Here.X, Here.Y, FloorAt(Here) + 50.f), 1900.f, FLinearColor(.75f, .68f, 1.f), .7f);
+		}
 	}
+	Toys.Kicked = 0;
 	bWasBoosting = State.bBoosting;
 	Buggy->SetPlace(Forces);
 	Buggy->SetThrough(Through);

@@ -284,7 +284,7 @@ void USoundBoard::Open(AActor* InPlace, bool bRace)
 		const auto Cell = [&](int32 C) { return Rows[i].IsValidIndex(C) ? FString(Rows[i][C]) : FString(); };
 		const FString Name = Cell(CName);
 		if (Name.IsEmpty() || (!(Few && Few->Contains(FName(*Name))) && (Name == TEXT("music_race") || Name.StartsWith(TEXT("race_")) || Name.StartsWith(TEXT("ram_")) || Name.StartsWith(TEXT("bridge_")) || Name.StartsWith(TEXT("dart_")) || Name.StartsWith(TEXT("float_")) || Name.StartsWith(TEXT("tug_"))) != bRace
-			&& !(bRace && (Name == TEXT("music_title") || Name == TEXT("music_title_new") || Name == TEXT("car_hit") || Name == TEXT("car_wrecked") || FMapMusic::AllSurroundings().Contains(FName(*Name)) || Name == TEXT("ui_hop") || Name == TEXT("ui_click") || Name == TEXT("ui_pause") || Name == TEXT("ui_resume") || Name == TEXT("cart_wheel") || Name == TEXT("shopping_cart_squeak") || Name == TEXT("unlock_new") || URaceSound::Borrows(SoundMap, FName(*Name)) || Cell(CGroup) == TEXT("Drivers"))))) continue;
+			&& !(bRace && (Name == TEXT("music_title") || Name == TEXT("music_title_new") || Name == TEXT("music_title_own") || Name == TEXT("car_hit") || Name == TEXT("car_wrecked") || FMapMusic::AllSurroundings().Contains(FName(*Name)) || Name == TEXT("ui_hop") || Name == TEXT("ui_click") || Name == TEXT("ui_pause") || Name == TEXT("ui_resume") || Name == TEXT("cart_wheel") || Name == TEXT("shopping_cart_squeak") || Name == TEXT("unlock_new") || URaceSound::Borrows(SoundMap, FName(*Name)) || Cell(CGroup) == TEXT("Drivers"))))) continue;
 		if (!FGameData::bTripArms && Cell(CGroup).StartsWith(TEXT("Road Trip"))) continue; // rounds never meet those weapons
 		if (!FMapMusic::IsFor(FName(*Name), SoundMap)) continue; // Bring gets it when somebody wants to hear it
 		FSound S;
@@ -459,9 +459,13 @@ void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch
 	if (Requested) Requested(Event);
 #endif
 	if (bOwnEnd && (Event == "Win" || Event == "Lose")) return;
-	// A Road Trip ends with tunes of its own.
-	if (Mix && Event == "Win" && Find("music_trip_win")) Event = "TripWin";
-	else if (Mix && Event == "Lose" && Find("music_trip_lose")) Event = "TripLose";
+	// A Road Trip has sounds of its own for some events, as long as they are there.
+	if (Instead)
+	{
+		const FName Own = Instead(Event);
+		const TArray<FCue>* Ours = Cues().Find(Own);
+		if (Find(Ours && Ours->Num() ? (*Ours)[0].Sound : Own)) Event = Own;
+	}
 	const TArray<FCue>* List = Cues().Find(Event);
 	if (!List)
 	{
@@ -898,7 +902,7 @@ void USoundBoard::Music(float Dt)
 		Piece = Asked;
 		const auto Has = [this](int32 P) { bool b = true; for (int32 i = 0; i < FMapMusic::Layers; ++i) b &= Bring(FMapMusic::Layer(P, i)); return b; };
 		const bool bHas = Has(Asked);
-		for (int32 Try = 0; !Has(Piece) && Try < 3; ++Try) Piece = FMapMusic::Instead(Home, Piece); // not imported yet. A new song has the map's earlier piece behind it, and that one the borrowed one
+		for (int32 Try = 0; !Has(Piece) && Try < 4; ++Try) Piece = FMapMusic::Instead(Home, Piece); // not imported yet. A new song has the map's earlier piece behind it, and that one the borrowed one
 		// The PC's tests read this line, so they can tell that every map plays its own music. The end of a layer's name is cut off: music_ship_b_1_groove is music_ship_b.
 		const auto Called = [](int32 P) { return FMapMusic::Layer(P, 0).ToString().LeftChop(9); };
 		UE_LOG(LogTemp, Display, TEXT("Battle music: %s, wave %d: %s%s"), *Home.ToString(), Round->Wave(), *Called(Piece), bHas ? TEXT("") : *FString::Printf(TEXT(" instead of %s, which isn't imported"), *Called(Asked)));

@@ -1,5 +1,5 @@
 Name,DisplayName,What
-Home,Leave at home,Cards you don't like stay at home and never turn up on a trip
+Home,Packing,Pin three weapons and three effects that always come along. Cards you don't like stay at home
 Badges,Badges,Start every trip with one card of a set you have carried
 Dares,Dares,Odd trips and ways to make one harder for more pay
 Daily,Trip of the day,The same trip for everybody and a new one every day
@@ -43,3 +43,5 @@ HotAir,Hot air,Beating a balloon seller gives you 35% boost
 FamilyDiscount,Family discount,Both twins down give 20 XP instead of 6
 LineDancer,Line dancer,Tearing off the kite captain's hook wears him out at once
 SlowClap,Slow clap,Bosses stay open 1.5 seconds longer after you beat their trick
+OwnRoute,Your own route,Put a route together yourself and send it to a friend as a short code
+Trimmings,Car stuff,"Things for the car that only look good: on the antenna, in the air, on a string and a horn"

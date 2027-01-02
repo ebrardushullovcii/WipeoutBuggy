@@ -86,6 +86,8 @@ struct FRaceClub
 	/** Days from today, to look at other races of the day. */
 	static inline int32 DayOff = 0;
 	static constexpr int32 MostAgain = 2;
+	/** The car of this race has something from the garage on it. A cup without any of that leaves a footprint. */
+	static inline bool bShoes = false;
 
 	// ---- what is on the card
 	static int32 Mark(const UProfile& P, const FString& Key);

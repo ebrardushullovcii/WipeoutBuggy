@@ -29,7 +29,7 @@ public:
 	{
 		if (!Car()) return false;
 		const FShot W = IsOn() && !W0.bEvolved ? FTricks::Stronger(W0) : W0;
-		const TArray<FSurfer*> List = Near(CarFlat(), W.Reach, W);
+		const TArray<FSurfer*> List = Seen(Near(CarFlat(), W.Reach, W));
 		if (List.IsEmpty() && !Always()) return false;
 		for (int32 i = 0; i < FMath::Max(W.Count, 1); ++i)
 		{
@@ -74,7 +74,7 @@ public:
 			const float Size = 1.05f * Grown(H.W, 0.8f), In = FMath::Clamp(H.T / Tuned(DigFor), 0.05f, 1.f), Out = FMath::Clamp((H.W.Seconds - H.T) / 0.4f, 0.05f, 1.f);
 			Put("MouseBurrow", FTransform(OnSlope(H.At, H.Yaw), Grounded(H.At, 3.f), FVector(Size * In * Out)), NAME_None, 0.f, &H.Memo);
 			Fx().Disc(Grounded(H.At, 9.f), H.W.Radius * In, Sun, (H.Rest > 0.f ? 0.07f : 0.16f) * Out, OnSlope(H.At, 0.f));
-			if (H.Up > Bonk && ++Mice > MiceSeen) continue;
+			if (H.Up > Bonk && (!InView(H.At) || ++Mice > MiceSeen)) continue; // those you can't see anyway don't use up the twelve
 			// Between two times only the hard hat looks out.
 			const float Rise = H.Up < Bonk ? 1.f : 0.f;
 			if (H.T > Tuned(DigFor)) Put("CraterMouse", FTransform(FPropArt::Facing(H.Yaw), Grounded(H.At, (Rise > 0.f ? 0.f : -78.f) * Size), FVector(Size * Out * (Rise > 0.f ? 1.35f : 1.f))), Rise > 0.f ? FName("Mouse_Bonk") : FName("Mouse_Idle"), Rise > 0.f ? H.Up : FMath::Fmod(Clock() + H.Yaw, Idle), &H.Mouse);

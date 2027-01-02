@@ -6,6 +6,10 @@
 #include "GameSettings.h"
 #include "HAL/PlatformTime.h"
 #include "Kismet/GameplayStatics.h"
+#include "Crossing.h"
+#include "GiftShow.h"
+#include "Passport.h"
+#include "Profile.h"
 #include "SignKit.h"
 #include "Sound/SoundWave.h"
 #include "Stores.h"
@@ -93,10 +97,12 @@ bool UTrophyDesk::Tick(float Dt)
 {
 	IGameStore& Store = FStores::Get();
 	Store.Tick(Dt);
+	Passport::Watch(GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr, Dt);
+	AGiftShow::Watch(GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr);
 	FTrophies& All = FTrophies::Get();
 	Dt = FMath::Min(Dt, .1f);
 	if (Sign.Age >= 0.f && (Sign.Age += Dt) > SignStays) { Sign = FSign(); TakeDown(); }
-	if (Sign.Age < 0.f && (All.News.Num() || All.Found))
+	if (Sign.Age < 0.f && (All.News.Num() || All.Found || More.Num()))
 	{
 		FSign Next;
 		if (All.News.Num() > 3)
@@ -110,6 +116,7 @@ bool UTrophyDesk::Tick(float Dt)
 			if (const FTrophy* T = FTrophies::Find(All.News[0])) { Next.Head = TEXT("Achievement"); Next.Title = T->Title; Next.Icon = T->Icon; }
 			All.News.RemoveAt(0);
 		}
+		else if (!All.Found) { Next = More[0]; More.RemoveAt(0); }
 		else
 		{
 			Next.Head = TEXT("There are achievements now"); Next.Title = FString::Printf(TEXT("You already have %d"), All.Found); Next.Icon = TEXT("golden-duck");
@@ -122,6 +129,16 @@ bool UTrophyDesk::Tick(float Dt)
 			if (UWorld* World = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr)
 				if (USoundWave* S = LoadObject<USoundWave>(nullptr, TEXT("/Game/Art/Sound/cart_wheel_04.cart_wheel_04"), nullptr, LOAD_NoWarn | LOAD_Quiet)) UGameplayStatics::PlaySound2D(World, S, FGameSettings::Live.Effects);
 		}
+	}
+	if ((Cross += Dt) > 3.f)
+	{
+		Cross = 0.f;
+		// Between games: giving something saves the profile, and nobody wants that in the middle of a fight.
+		UProfile* Me = GetGameInstance() ? GetGameInstance()->GetSubsystem<UProfile>() : nullptr;
+		if (Me && Passport::Running().IsNone()) Crossing::Settle(*Me);
+		const int32 Full = Passport::Count().Gifts();
+		if (Pages >= 0 && Full > Pages) Tell(TEXT("A page of your passport is full"), TEXT("A gift is waiting on the title"), TEXT("golden-duck"));
+		Pages = Full;
 	}
 	if ((Look += Dt) > .5f) { Look = 0.f; HandOver(Store); }
 	if ((Score += Dt) > ScoreEvery && SendScore(Store)) Score = 0.f;

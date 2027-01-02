@@ -38,6 +38,10 @@ struct FTripDanger
 	bool bToy = false;
 	/** Comes after the car for the first part of its warning and then stays where it is. */
 	bool bFollows = false;
+	/** A red light: it stays with the car and only hits who is still driving when it ends. Whoever stands or flies gets a push when it turns green. */
+	bool bStill = false;
+	/** Driving faster than this is driving, in cm/s. */
+	static constexpr float Stands = 450.f;
 	/** 0 when it shows up, 1 when it hits. */
 	float Share(double Clock) const { return FMath::Clamp(float((Clock - Born) / FMath::Max(Lands - Born, .01)), 0.f, 1.f); }
 	/** Where a front is by now, in cm from At. */

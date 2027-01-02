@@ -91,6 +91,73 @@ def _(r, i):
     return loop_filter(x, lambda z: hp(z, 70, 3)) + distant(y, room(rng("the other side of the valley"), 2.3, 2400, 11), .6, 4200)
 
 
+@fx("place_park_loop", "Background", "Lunatic Park: a carousel organ that never stops, a roller coaster with people on it, a shooting gallery, and a generator behind a tent.", 1, -38, 1, loop=True, note=RULES % "Lunatic Park")
+def _(r, i):
+    d = 60.0
+    x = .30 * loop_of(lambda s: bp(pink(r, secs(s), -1.3), 60, 420), d, 3)
+    t = tline(d); x += .035 * np.sin(TAU * 50 * t) * (.8 + .2 * np.sin(TAU * 3 * t)) + .02 * np.sin(TAU * 100 * t)
+    y = np.zeros(secs(d))
+    tune = (76, 0, 71, 72, 71, 67, 69, 0, 66, 67, 64, 0, 71, 0, 67, 69, 67, 64, 66, 0, 63, 64, 59, 0)   # the carousel, in three, far away
+    for k in range(144):
+        at, m = k * d / 144, tune[k % 24]
+        if k % 3: add_wrapped(y, sum(np.sin(TAU * 440 * 2 ** ((n - 69) / 12) * tline(.16)) for n in ((59, 64) if k % 12 < 6 else (57, 63))) * env([(0, 0), (.01, 1), (.16, 0)], .16), at, .035)
+        if m:
+            q = tline(.34); f = 440 * 2 ** ((m - 69) / 12)
+            add_wrapped(y, (np.sin(TAU * f * q + .25 * np.sin(TAU * 6 * q)) + .4 * np.sin(TAU * 2 * f * q) + .15 * np.sin(TAU * 3 * f * q)) * env([(0, 0), (.02, 1), (.26, .8), (.34, 0)], .34), at, .075)
+    for at in (6.0, 27.0, 46.0):                                   # click click click ... and down they go
+        for k in range(22): add_wrapped(y, modes([420, 980, 1700], [.03, .02, .01], [1, .5, .3], .05, .0006), at + .16 * k, .16)
+        w = 3.2; add_wrapped(y, bp(pink(r, secs(w), -1), 120, 900) * env([(0, 0), (.8, 1), (2.4, .7), (w, 0)], w), at + 3.7, .5)
+        for k in range(5):
+            l, f = r.uniform(.8, 1.5), r.uniform(330, 560)
+            add_wrapped(y, bp(say(r, [(0, "a"), (l, "i")], [(0, f), (.25, f * 1.35), (l, f * .8)], [(0, 0), (.06, 1), (l * .7, .8), (l, 0)], l, 1.1, .2), 400, 2500), at + 3.9 + r.uniform(0, .9), .17)
+    for at in (17.0, 38.5, 57.0):                                  # the shooting gallery, and somebody wins something
+        for k in range(4): add_wrapped(y, bp(white(r, secs(.05)), 500, 2400) * np.exp(-tline(.05) / .008), at + r.uniform(.25, .5) * k, .22)
+        for k in range(7): add_wrapped(y, modes([1180, 2390], [.12, .05], [1, .3], .2, .0008), at + 2.1 + .08 * k, .07)
+    return loop_filter(x, lambda z: hp(z, 50, 3)) + distant(y, room(rng("the far end of the park"), 2.0, 2600, 11), .6, 3400)
+
+
+@fx("place_city_loop", "Background", "Rush Hour: engines that have been idling since 1987, horns two streets away, a crossing that ticks for the blind, a saxophone in a window, and pigeons.", 1, -38, 1, loop=True, note=RULES % "Rush Hour")
+def _(r, i):
+    d = 60.0
+    x = .34 * loop_of(lambda s: bp(pink(r, secs(s), -1.5), 55, 380), d, 3)
+    t = tline(d)
+    for f in (31, 37, 44): x += .03 * np.sin(TAU * f * t + np.sin(TAU * t * 7 / d)) * (.7 + .3 * np.sin(TAU * t * (f % 5 + 1) / d))
+    y = np.zeros(secs(d))
+    def horn(ns, l): q = tline(l); return sum(np.sign(np.sin(TAU * 440 * 2 ** ((n - 69) / 12) * q)) for n in ns) * env([(0, 0), (.02, 1), (l - .04, 1), (l, 0)], l)
+    for at, ns, l, v in ((4, (66, 71), .15, .05), (4.3, (66, 71), .5, .05), (5.4, (59, 63), .8, .05), (16, (64, 67), .2, .035), (23.5, (52, 56, 59), 1.1, .045), (25.2, (69, 74), .1, .05), (25.4, (69, 74), .1, .05), (39, (62, 66), .35, .04), (48.2, (66, 71), .12, .045), (48.45, (66, 71), .12, .045), (49, (57, 61), .9, .04)): add_wrapped(y, bp(horn(ns, l), 300, 2200), at, v)
+    for at in (9.0, 41.0):                                         # the crossing ticks slowly, then it may walk
+        for k in range(8): add_wrapped(y, modes([880, 1770], [.03, .015], [1, .3], .06, .0006), at + .62 * k, .10)
+        for k in range(28): add_wrapped(y, modes([1180, 2370], [.025, .012], [1, .3], .05, .0006), at + 5.2 + .125 * k, .09)
+    for start in (12.0, 33.5, 52.0):                               # somebody practises, third floor, window open
+        at = start
+        for n, l in ((64, .5), (67, .25), (69, .5), (71, .75), (69, .25), (67, .5), (64, 1.3)):
+            q = tline(l); f = 440 * 2 ** ((n - 12 - 69) / 12) * (1 + .006 * np.sin(TAU * 5.5 * q) * np.minimum(q / .3, 1)); ph = TAU * np.cumsum(f) / SR
+            add_wrapped(y, bp(sum(np.sin(k * ph) / k ** .9 for k in range(1, 9)), 250, 1800) * env([(0, 0), (.04, 1), (l * .8, .8), (l, 0)], l), at, .10); at += l
+    for at in (1.5, 20.0, 30.5, 45.0, 56.0):                       # pigeons
+        for k in range(3): l = .32; add_wrapped(y, say(r, [(0, "u"), (l, "u")], [(0, 300), (.12, 380), (l, 290)], [(0, 0), (.06, 1), (.22, .7), (l, 0)], l, 1.3, .3), at + .42 * k, .09)
+    for at in (28.5, 58.0): add_wrapped(y, bp(white(r, secs(1.4)), 500, 2400) * env([(0, 0), (.05, 1), (.5, .5), (1.4, 0)], 1.4), at, .14)   # the brakes of a bus
+    return loop_filter(x, lambda z: hp(z, 45, 3)) + distant(y, room(rng("between tall houses"), 1.8, 2600, 11), .55, 3200)
+
+
+@fx("place_nap_loop", "Background", "The Big Nap: a whole country breathes in and out, a clock that isn't in a hurry, somebody far away turns over, and once in a while a musical box loses its place.", 1, -39, 1, loop=True, note=RULES % "The Big Nap")
+def _(r, i):
+    d = 60.0
+    t = tline(d); breath = .5 - .5 * np.cos(TAU * 12 * t / d)       # twelve deep breaths a minute
+    x = .30 * loop_of(lambda s: bp(pink(r, secs(s), -1.2), 90, 520), d, 3) * (.35 + .65 * breath) + .08 * loop_of(lambda s: bp(pink(r, secs(s), -.6), 500, 1400), d, 3) * breath ** 3
+    y = np.zeros(secs(d))
+    for k in range(60): add_wrapped(y, modes(np.array([620, 1380]) * (1 if k % 2 else .86), [.04, .02], [1, .4], .08, .0008), k, .055)
+    tune = (74, 0, 71, 74, 79, 0, 76, 0, 76, 0, 72, 76, 74, 0, 0, 0, 79, 0, 74, 79, 83, 0, 79, 0, 81, 0, 76, 72, 74)
+    for start, n, slow in ((6.0, 29, .30), (36.0, 17, .36)):
+        at = start
+        for k, m in enumerate(tune[:n]):
+            if m: q = tline(.9); f = 440 * 2 ** ((m - 69) / 12); add_wrapped(y, (np.sin(TAU * f * q) * np.exp(-q / .25) + .3 * np.sin(TAU * f * 2.003 * q) * np.exp(-q / .1)), at, .07)
+            at += slow * (1 + .035 * max(0, k - n + 9) ** 1.5)     # the spring runs out
+    for at, f, l in ((2.0, 88, 1.3), (17.2, 120, 1.0), (18.9, 118, 1.0), (27.0, 76, 1.6), (47.5, 130, .9), (49.0, 126, .9), (57.0, 84, 1.3)):
+        s = say(r, [(0, "a"), (l, "o")], [(0, f), (l, f * .88)], [(0, 0), (l * .5, 1), (l, 0)], l, .9, .6); add_wrapped(y, s * (1 + .6 * np.sin(TAU * 23 * tline(len(s) / SR)[:len(s)])), at, .16)
+    for at in (23.0, 53.0): w = 1.8; add_wrapped(y, bp(white(r, secs(w)), 200, 1300) * env([(0, 0), (.5, 1), (.9, .4), (1.2, .8), (w, 0)], w), at, .18)
+    return loop_filter(x, lambda z: hp(z, 50, 3)) + distant(y, room(rng("under a very large blanket"), 1.2, 1900, 8), .5, 2800)
+
+
 @fx("place_moon_loop", "Background", "Moon Beach: the big quiet, somebody breathing in a goldfish bowl, a radio that beeps, and cheese that settles.", 1, -38, 1, loop=True, note=RULES % "the moon")
 def _(r, i):
     d = 60.0

@@ -154,16 +154,18 @@ $jobs | ForEach-Object { Wait-Tool $_ }
 }
 
 if ($Only -in 'all', 'modes') {
-  # The songs of Tower Defense and Survival aren't in Git. mode-songs.sha256 says how they sound now, so older ones are made again. Another processor may round differently, that's why a note remembers what was already made.
-  $music = Join-Path $Art 'sound\music'; $list = Join-Path $music 'mode-songs.sha256'; $note = Join-Path $cache 'mode-songs.txt'
-  $now = (Get-FileHash $list).Hash
-  $songs = @(Get-Content $list | Where-Object { $_ } | ForEach-Object { $sum, $name = $_ -split '\s+', 2; [pscustomobject]@{ Sum = $sum; File = Join-Path $music $name.TrimStart('*') } })
-  $gone = @($songs | Where-Object { -not (Test-Path $_.File) })
-  if ($gone -or -not (Test-Path $note) -or (Get-Content $note -Raw).Trim() -ne $now) {
+  # The modes' songs and the game's own songs for maps and menus aren't in Git. A list beside them says how they sound now, so older ones are made again. Another processor may round differently, that's why a note remembers what was already made.
+  $music = Join-Path $Art 'sound\music'
+  foreach ($set in @{ List = 'mode-songs'; From = 'tide', 'trip', 'trip_lands' }, @{ List = 'own-songs'; From = 'recorded', 'own_songs' }) {
+    $list = Join-Path $music "$($set.List).sha256"; $note = Join-Path $cache "$($set.List).txt"
+    $now = (Get-FileHash $list).Hash
+    $songs = @(Get-Content $list | Where-Object { $_ } | ForEach-Object { $sum, $name = $_ -split '\s+', 2; [pscustomobject]@{ Sum = $sum; File = Join-Path $music $name.TrimStart('*') } })
+    $gone = @($songs | Where-Object { -not (Test-Path $_.File) })
+    if (-not $gone -and (Test-Path $note) -and (Get-Content $note -Raw).Trim() -eq $now) { continue }
     if ($gone -or ($songs | Where-Object { (Get-FileHash $_.File).Hash -ne $_.Sum })) {
-      Write-Host 'Making the songs of Tower Defense and Survival...'
+      Write-Host "Making the songs of $($set.List)..."
       $workers = $env:WORKERS; $env:WORKERS = '4'
-      try { foreach ($song in 'tide', 'trip', 'trip_lands') { python -X utf8 (Join-Path $Art "sound\source\$song.py"); if ($LASTEXITCODE) { throw "Could not make the songs of $song.py. It needs Python with numpy, scipy and numba." } } }
+      try { foreach ($song in $set.From) { & $(if ($env:WB_PYTHON) { $env:WB_PYTHON } else { 'python' }) -X utf8 (Join-Path $Art "sound\source\$song.py"); if ($LASTEXITCODE) { throw "$song.py failed. The songs need Python with numpy, scipy and numba (WB_PYTHON says which one), and recorded.py fetches its instruments once, 330 MB." } } }
       finally { $env:WORKERS = $workers }
       $gone = @($songs | Where-Object { -not (Test-Path $_.File) })
       if ($gone) { throw "These songs are still missing: $($gone.File -join ', ')" }
@@ -172,7 +174,7 @@ if ($Only -in 'all', 'modes') {
   }
 }
 
-$stages = @{ all = 'materials,plants,car,cars,driver,drivers,meshes,crowd,enemies,round,haze,screens,trip_pictures,trip_models,sounds,effects,map,tide,tidemerged,tidemarks'; modes = 'screens,trip_pictures,trip_models,sounds,tide,tidemerged,tidemarks'; tide = 'tide,tidemerged'; round = 'crowd,enemies,round,haze,screens,sounds'; screens = 'screens,sounds'; effects = 'effects'; map = 'materials,plants,meshes,map'; plants = 'materials,plants,map'; car = 'car'; cars = 'cars,driver'; driver = 'driver'; drivers = 'drivers'; look = 'materials,map' }[$Only]
+$stages = @{ all = 'materials,plants,car,cars,driver,drivers,meshes,crowd,enemies,round,haze,screens,trip_pictures,trip_models,trip_lands,sounds,effects,map,tide,tidemerged,tidemarks'; modes = 'screens,trip_pictures,trip_models,trip_lands,sounds,tide,tidemerged,tidemarks'; tide = 'tide,tidemerged'; round = 'crowd,enemies,round,haze,screens,sounds'; screens = 'screens,sounds'; effects = 'effects'; map = 'materials,plants,meshes,map'; plants = 'materials,plants,map'; car = 'car'; cars = 'cars,driver'; driver = 'driver'; drivers = 'drivers'; look = 'materials,map' }[$Only]
 # Generated copies of the driver point at each other, so start those from nothing.
 foreach ($pair in @('driver', 'Driver'), @('drivers', 'Drivers')) {
   $old = Join-Path $Game "Content\Art\$($pair[1])"

@@ -30,11 +30,11 @@ float Rest = saturate(1 - dot(Has, 1));
 	float Left = saturate(1 + (Mine - Top) * 6), Sum = dot(Has, 1) + Left;
 	Has /= Sum; Rest = Left / Sum;
 }
-// ---- Dirt roads, 9 m wide with a crumbly edge. Two ruts where wheels ran, and a strip between them where they didn't.
+// ---- Roads, 13 m wide with a crumbly edge. Two ruts where wheels ran, and a strip between them where they didn't.
 float Off = abs(Piste.x), Crumbs = (Close4.r - .5) * 1.5 + (Broad.r - .5) * 1.6;
-float OnRoad = (1 - smoothstep(-.35, .35 + Px1, Off - 4.4 + Crumbs)) * saturate(Roads) * step(Off, 20);
-float Ruts = (1 - smoothstep(.28, .75 + Px1, abs(Off - 1.55 + (Broad.g - .5) * .5))) * OnRoad;
-float Berm = (1 - smoothstep(.1, .8 + Px1, abs(Off - 4.75 + Crumbs))) * saturate(Roads) * step(Off, 20);
+float OnRoad = (1 - smoothstep(-.5, .5 + Px1, Off - 6.3 + Crumbs)) * saturate(Roads) * step(Off, 20);
+float Ruts = (1 - smoothstep(.3, .9 + Px1, abs(Off - 1.9 + (Broad.g - .5) * .5))) * OnRoad;
+float Berm = (1 - smoothstep(.2, 2.2 + Px1, abs(Off - 7.1 + Crumbs))) * saturate(Roads) * step(Off, 20);
 float Gravel = smoothstep(.56, .68, Trip.At(Noise, NoiseSampler, Q, 5.1).g) * OnRoad * saturate(1.5 - Px1 * 8);
 float3 Color = 0, Tilted = 0, Shine = 0;
 float Dull = 0;
@@ -67,6 +67,18 @@ float Dull = 0;
 		bool bBack = fmod(abs(floor(Q.y / 96)), 2) > .5;
 		float Run = (bBack ? Q.x : -Q.x) + T * Belts;                                 // the belt's own metres
 		float OnWay = Trip.In(Way - 16.5, Px2.x) * On, OnBelt = Trip.In(Side - 9, Px2.y) * On;
+		// Taxiways, where other lands have roads: lilac tar, a dashed line in the middle and two along each edge.
+		[branch] if (Off < 11)
+		{
+			float W = max(Px1, .02), Lane = Trip.In(Off - 7.2, W) * On * saturate(Roads), Edge2 = smoothstep(9.4, 7, Off) * On * saturate(Roads);
+			float3 Tar2 = lerp(float3(.088, .066, .112), float3(.27, .205, .29), saturate(A.r * .7 + B.r * .5 + (Broad.g - .5) * .8 - .1));
+			// The dashes need metres along the road. It mostly runs along Y, and where it turns they only get longer.
+			float Dash2 = Trip.In(abs(frac(Q.y / 11) - .5) * 11 - 2.6, W);
+			float Lines2 = max(Trip.In(Off - .17, W) * Dash2, max(Trip.In(abs(Off - 6.3) - .15, W), Trip.In(abs(Off - 5.75) - .09, W) * Trip.In(abs(frac(Q.y / 9) - .5) * 9 - 3.6, W)));
+			Tar2 = lerp(Tar2, float3(.85, .53, .12), Lines2 * (.75 + .25 * B.g));
+			C = lerp(C, float3(.17, .10, .07), Edge2 * (1 - Lane) * .7);
+			C = lerp(C, Tar2, Lane); R = lerp(R, .8, Lane); Mottle *= 1 - Lane * .7;
+		}
 		[branch] if (OnWay > 0)
 		{
 			float Worn = smoothstep(.36, .5, A.r * .6 + B.r * .4), Skid = smoothstep(.55, .75, Noise.Sample(NoiseSampler, float2(Q.x * .9, Q.y * .035) / 8).r) * Trip.In(abs(Way - 6) - 3.4, 2);
@@ -94,11 +106,14 @@ float Dull = 0;
 	// The road. The sea washes it away, and it ends where the airport or the corn begins.
 	{
 		float On = (1 - smoothstep(.25, .6, Own)) * (1 - smoothstep(.2, .5, Air.y)) * (1 - Trip.In(-Corn, 1));
-		float3 Dirt = lerp(float3(.44, .20, .078), float3(.60, .335, .155), saturate(Close4.g * 1.6 - .3));
-		Dirt = lerp(Dirt, float3(.245, .092, .036), Ruts * .8);
-		Dirt = lerp(Dirt, float3(.70, .52, .33), Gravel * .6);
+		// Every land its own earth: red on the beach, brown between the fields, pale sand under the dam. Broad light and dark patches, like on the maps.
+		float Pale = saturate((Air.x + 20) * .1), Patch = saturate(Broad.g * 1.9 - .45), Half = saturate(Pale * 2), Rest2 = saturate(Pale * 2 - 1);
+		float3 Dark = lerp(lerp(float3(.38, .080, .016), float3(.085, .018, .011), Half), float3(.42, .215, .050), Rest2), Light = lerp(lerp(float3(.70, .285, .065), float3(.215, .055, .026), Half), float3(.86, .53, .165), Rest2);
+		float3 Dirt = lerp(Dark, Light, saturate(Patch + (Close4.g - .5) * .5));
+		Dirt = lerp(Dirt, Dark * .8, Ruts * .42);
+		Dirt = lerp(Dirt, Light * 1.15, Gravel * .5);
 		C = lerp(C, Dirt, OnRoad * On * .94);
-		C = lerp(C, C * .62, Berm * On * (1 - OnRoad) * .8);
+		C = lerp(C, lerp(Dark, C * .6, .35), Berm * On * (1 - OnRoad) * .85);
 		R = lerp(R, .86, OnRoad * On);
 		Bend *= 1 + OnRoad * On;
 	}
@@ -112,49 +127,51 @@ float Dull = 0;
 	float3 Paint = Dye, Look = 0, Normal = N; float Sandy = Own, Ripples = Detail * .3, Cracks = Detail * .5, Layers = Detail * .4; // calmer than the map it comes from: here a crowd of hundreds has to stand out
 	//recipe desert_ground.hlsl
 	// The stripes of blown sand stay, but as a hint: red and cream side by side hid the crowd.
-	Look = lerp(Look, lerp(float3(.74, .27, .11), float3(.93, .57, .26), smoothstep(.3, .7, Sandy)), (1 - smoothstep(.05, .115, 1 - N.z)) * .62);
-	Look = lerp(Look, lerp(float3(.66, .36, .165), float3(.36, .135, .052), saturate(Ruts * .85 + (Close4.g - .5) * .5)), OnRoad * .82);
-	Look = lerp(Look, float3(.78, .56, .36), Gravel * .5);
-	Look *= 1 - Berm * (1 - OnRoad) * .35;
+	Look = lerp(Look, lerp(float3(.66, .15, .05), float3(.91, .52, .22), smoothstep(.3, .7, Sandy)), (1 - smoothstep(.05, .115, 1 - N.z)) * .3);
+	// The road: packed orange earth with a yellow glow along its edges, and sand that blew across it.
+	{
+		float Glow = smoothstep(4, 6.4, Off + Crumbs * .6), Blown = smoothstep(.56, .70, Trip.At(Noise, NoiseSampler, float2(Q.x * .25 + Q.y * .1, Q.y), .55).r);
+		float3 Earth = lerp(float3(.66, .24, .040), float3(.82, .40, .075), saturate(Close4.g * 1.5 - .25));
+		Earth = lerp(Earth, float3(.55, .20, .045), Ruts * .4);
+		Earth = lerp(Earth, float3(.93, .62, .17), Glow);
+		Earth = lerp(Earth, float3(.93, .70, .40), max(Blown * .5, Gravel * .5));
+		Look = lerp(Look, Earth, OnRoad * .9);
+	}
 	Color += Look * Has.x; Dull += .86 * Has.x; Tilted += Normal * Has.x;
 }
 [branch] if (Has.y > .001)
 {
-	float3 Paint = Dye, Look = 0, Normal = N; float Holey = smoothstep(.95, .985, N.z), Bump = .42, Sharp = Detail;
-	const float2 Lines = float2(1000, -999), Spots = float2(1000, -999), Ramp = 1e6;
+	float3 Warm = Dye * lerp(1, float3(1, .58, .22), (1 - smoothstep(6.5, 17, Off + (Broad.r - .5) * 9)) * .8 * saturate(Roads));   // burnt orange towards the road, like on the map
+	float3 Paint = lerp(Warm, float3(.80, .70, .46) * (.9 + .2 * Broad.g), (1 - smoothstep(4.6, 5.6, Off)) * saturate(Roads)), Look = 0, Normal = N; float Holey = smoothstep(.95, .985, N.z) * smoothstep(7, 9, Off), Bump = .42, Sharp = Detail;
+	const float2 Lines = float2(Roads > .5 ? Off : 1000, -999), Spots = float2(1000, -999), Ramp = 1e6;   // pale dust with two tracks, the map's own road
 	const float4 EyeA = float4(1e6, 1e6, 1, 0), EyeB = EyeA, Grin = EyeA, ToothA = EyeA, ToothB = EyeA, ToothC = EyeA;
 	//recipe moon_ground.hlsl
-	// On the moon it's the track of a rover: two wide belts of tread, and dust thrown to the sides.
-	{
-		float Belt = (1 - smoothstep(.55, .7 + Px1, abs(Off - 1.9))) * saturate(Roads);
-		float Tread = lerp(.5, smoothstep(.3, .6, abs(frac(dot(Q, float2(.8, .6)) / .9 + Off * .35) - .5) * 2), saturate(1.4 - Px1 * 4));
-		Look = lerp(Look, Look * 1.22 + .02, OnRoad * .55);
-		Look = lerp(Look, Look * lerp(.38, .72, Tread), Belt * .9);
-		Look *= 1 - Berm * .25;
-	}
+	Look *= 1 - Berm * (1 - OnRoad) * .3 * step(6.5, Off);
 	Color += Look * Has.y; Dull += .62 * Has.y; Tilted += Normal * Has.y;
 }
 [branch] if (Has.z > .001)
 {
-	float3 Paint = Dye, Look = 0, Normal = N, Glint = 0; float2 Slope = float2(Piste.x, 1), Jumps = float2(9, -899);
-	float Groomed = 1 - smoothstep(6.3, 7.3, abs(Piste.x)), Grooves = Detail, Drifts = Detail, Marks = Detail, Sparkle = Detail, Blueness = 1;
+	float3 Paint = Dye * float3(.70, .75, .88), Look = 0, Normal = N, Glint = 0; float2 Run = Q / 430 + .5 + (Broad.ra - .5) * .004, Turn = abs(frac(Run) - .5);
+	// Blue, red, black and yellow runs. The line stops for a few metres where one becomes the other.
+	float Hue = floor(frac(sin(dot(floor(Run), float2(12.9898, 78.233))) * 4375.85) * 4);
+	float2 Slope = float2(Piste.x, 1 - Hue * 1000), Jumps = float2(9, -899);
+	float Groomed = 1 - smoothstep(6.3, 7.3, abs(Piste.x)), Grooves = Detail, Drifts = Detail, Marks = Detail * step(max(Turn.x, Turn.y), .497), Sparkle = Detail, Blueness = 1;
 	//recipe ski_ground.hlsl
 	Color += Look * Has.z; Dull += .72 * Has.z; Tilted += Normal * Has.z; Shine += Glint * Has.z;
 }
 [branch] if (Has.w > .001)
 {
-	float3 Paint = Dye, Look = 0, Normal = N; float Rough = .6, Planks = Detail, Tiles = Detail, Ropes = 1, Slopes = Detail, Sharp = 0, Deep = 1, Kind = .667;
+	float3 Paint = Dye * lerp(float3(.52, .40, .27), float3(.80, .66, .50), Broad.g), Look = 0, Normal = N; float Rough = .6, Planks = Detail, Tiles = Detail, Ropes = 1, Slopes = Detail, Sharp = 0, Deep = 1, Kind = .667;
 	const float4 Cake = float4(1e6, 1e6, 1, 0), Half = 1, Top = 0;
-	// A red running track round and round, and tiles round every swimming pool.
-	float Track = Trip.Middle(Q.x, 240), OnTrack = Trip.In(Track - 9, Px2.x) * Detail, Rim = Trip.In(abs(Track - 9.35) - .35, Px2.x) * Detail;
-	float Lanes = Trip.In(abs(frac(Track / 2.6) - .5) * 2.6 - 1.24, Px2.x);           // 1 between the white lines
-	Paint = lerp(Paint, lerp(float3(.82, .78, .68), float3(.60, .055, .03) * (.9 + .2 * Close4.r), Lanes), OnTrack);
-	Paint = lerp(Paint, float3(.86, .82, .72), Rim);
+	// The red running track is the road here. A dark band runs along both edges, and the pools have tiles all round.
+	float OnTrack = Trip.In(Off - 6.5, Px1) * Detail * saturate(Roads), Rim = Trip.In(abs(Off - 7.1) - .6, Px1) * Detail * saturate(Roads);
+	Paint = lerp(Paint, float3(.56, .038, .024) * (.86 + .30 * Broad.g), OnTrack);
+	Paint = lerp(Paint, float3(.060, .016, .018), Rim);
 	if (max(OnTrack, Rim) > .5) Kind = .333;
 	// Deck games, painted on the planks: a giant chess board, shuffleboard, a lifebuoy and a striped place to lie in the sun. One in most squares of 56 m.
 	{
 		float2 Cell = floor(Q / 56), Dice = frac(sin(float2(dot(Cell, float2(12.9898, 78.233)), dot(Cell, float2(39.346, 11.135)))) * 4375.85), Mid = (Cell + .5) * 56 + (Dice - .5) * 18, D = Q - Mid;
-		float Pick = frac(Dice.x * 7.13 + Dice.y * 3.7) * 5, Worn = (.84 + .16 * Close4.g) * Detail * step(26, Trip.Middle(Mid.x, 240));
+		float Pick = frac(Dice.x * 7.13 + Dice.y * 3.7) * 5, Worn = (.84 + .16 * Close4.g) * Detail * smoothstep(8, 9, Off);
 		if (Dice.y > .5) D = float2(-D.y, D.x);
 		float2 Far = abs(D); float W = Px1;
 		[branch] if (Worn > 0 && max(Far.x, Far.y) < 20)

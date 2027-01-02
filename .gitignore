@@ -15,6 +15,8 @@ art/sound/music/music_tide*.wav
 art/sound/music/music_trip*.wav
 art/sound/music/music_*_new_*.wav
 art/sound/music/music_title_new.wav
+art/sound/music/music_*_own_*.wav
+art/sound/music/music_title_own.wav
 art/sound/demo/demo_music_*.wav
 # What harness/unreal_types.py writes to ask the real Unreal for its types. It is built once and taken away again.
 Game/Source/WipeoutBuggy/ZzUnrealTypes.cpp

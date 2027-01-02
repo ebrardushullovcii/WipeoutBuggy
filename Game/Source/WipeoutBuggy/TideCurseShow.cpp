@@ -133,7 +133,7 @@ void FTideBoard::ResumeCurses()
 
 static FTunePageMaker CursePage(TEXT("Tower Defense: curses"), 73, [](FTunePage& P, UTunePanel&)
 {
-	P.Group = ETuneGroup::Rounds;
+	P.Group = ETuneGroup::Modes;
 	P.Action(TEXT("Go on after the last wave, right now"),[]
 	{
 		// Only to look at, so it doesn't count.

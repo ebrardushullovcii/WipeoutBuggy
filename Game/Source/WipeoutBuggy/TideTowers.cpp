@@ -232,7 +232,7 @@ namespace Tide
 	}
 	bool Match::Upgrade(int Index, int Path)
 	{
-		if (Finished() || !Valid(Index)) return false;
+		if (Finished() || More.bFixed || !Valid(Index)) return false;
 		Structure& T = Towers[Index];
 		const int Price = T.Price(Path);
 		if (!Price || !Afford(Price)) return false;
@@ -248,7 +248,7 @@ namespace Tide
 	}
 	bool Match::Sell(int Index)
 	{
-		if (Finished() || !Valid(Index) || Rule().Pure || More.bNoSelling || Towers[Index].Star >= 0) return false;
+		if (Finished() || !Valid(Index) || Rule().Pure || More.bNoSelling || More.bFixed || Towers[Index].Star >= 0) return false;
 		const int Refund = Towers[Index].Paid * 3 / 4;
 		if (Coins + Refund < 0)
 		{
@@ -281,7 +281,7 @@ namespace Tide
 	int Match::Fuse(int First, int Second)
 	{
 		const int M = RecipeFor(First, Second);
-		if (Finished() || M < 0 || !Afford(Glue())) return -1;
+		if (Finished() || More.bFixed || M < 0 || !Afford(Glue())) return -1;
 		Structure& T = Towers[First];
 		const Structure R = Towers[Second];
 		Coins -= Glue(); T.Paid += Glue() + R.Paid;

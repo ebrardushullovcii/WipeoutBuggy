@@ -16,6 +16,7 @@
 #include "TripSave.h"
 #include "SignKit.h"
 #include "TripBook.h"
+#include "TripBossPhotos.h"
 #include "TripCards.h"
 #include "TripExtras.h"
 #include "TripRecipes.h"
@@ -28,7 +29,7 @@ const FName TripScrapbook::PlateLevel[PlateLevels] = { "Medium", "Hard", "Wipeou
 
 namespace
 {
-	const TCHAR* const LevelWords[PlateLevels] = { TEXT("medium"), TEXT("hard"), TEXT("wipeout") };
+	const TCHAR* const LevelWords[PlateLevels] = { TEXT("medium"), TEXT("hard"), TEXT("storm") };
 	const FLinearColor Frames[PlateLevels] = { FLinearColor(.95f, .6f, .06f), FLinearColor(.9f, .12f, .08f), FLinearColor(.32f, .08f, .75f) };
 	constexpr int32 PerDriver = 4;
 	struct FGift { FString Title; FName Kind; };
@@ -326,10 +327,10 @@ struct FTripScrapbook : FTripExtra
 
 	struct FShelf : FTripTilePage
 	{
-		virtual TArray<FString> Filters() const override { return { TEXT("Letters"), TEXT("License plates"), TEXT("Recipes") }; }
+		virtual TArray<FString> Filters() const override { return { TEXT("Letters"), TEXT("License plates"), TEXT("Recipes"), TEXT("Bosses") }; }
 		virtual int32 Columns() const override { return 6; }
 
-		virtual TArray<FTripTile> Tiles(int32 Filter) const override { return Filter == 1 ? PlateTiles() : Filter == 2 ? RecipeTiles() : LetterTiles(); }
+		virtual TArray<FTripTile> Tiles(int32 Filter) const override { return Filter == 1 ? PlateTiles() : Filter == 2 ? RecipeTiles() : Filter == 3 ? TripScrapbook::PhotoTiles() : LetterTiles(); }
 
 		static TArray<FTripTile> PlateTiles()
 		{
@@ -412,7 +413,7 @@ struct FTripScrapbook : FTripExtra
 
 		virtual FString Line() const override
 		{
-			return FString::Printf(TEXT("%d of %d letters answered, %d of %d license plates, %d of %d recipes"), LettersAnswered(), Letters().Num(), PlatesFound(), Plates().Num() * PlateLevels, TripRecipes::Found(), TripRecipes::All().Num());
+			return FString::Printf(TEXT("%d of %d letters answered, %d of %d license plates, %d of %d recipes, %d of %d bosses"), LettersAnswered(), Letters().Num(), PlatesFound(), Plates().Num() * PlateLevels, TripRecipes::Found(), TripRecipes::All().Num(), TripBossPhotos::Taken(), TripBossPhotos::Most());
 		}
 	} Shelf;
 

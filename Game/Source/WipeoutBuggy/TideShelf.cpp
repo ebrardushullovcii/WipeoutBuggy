@@ -1,6 +1,7 @@
 // Around the islands: souvenirs earned with stars, the game of the day, and what the board says about the next wave.
 #include "TideBoard.h"
 #include "GameSettings.h"
+#include "Passport.h"
 #include "TideTalents.h"
 #include "TunePanel.h"
 
@@ -28,7 +29,7 @@ int FTideBoard::AllStars() const
 unsigned FTideBoard::Taken() const
 {
 	// The game of the day is the same for everybody, and so is an island somebody drew.
-	return Shared() || Pockets == 2 ? 0u : Pockets == 1 ? (1u << Tide::Souvenirs) - 1 : Gifts;
+	return Shared() || bBare || Pockets == 2 ? 0u : Pockets == 1 ? (1u << Tide::Souvenirs) - 1 : Gifts;
 }
 
 /** Counts from a Monday, so that the first two days of a week are easy and Sunday is hard. */
@@ -49,6 +50,7 @@ void FTideBoard::WinDay()
 	Streak = LastDay == Day-1 ? Streak+1 : 1;
 	LastDay = Day; ++DaysWon;
 	Longest = FMath::Max(Longest,Streak);
+	Passport::DayDone("TowerDefense");
 	Write();
 }
 
@@ -57,7 +59,7 @@ FString FTideBoard::WonLine() const
 	if (!bSaved) return TEXT("Could not save it");
 	if (Drawn()) return TEXT("Now everybody knows that it can be done.");
 	if (Event.On()) return EventNews;
-	if (Day >= 0) return Ahead ? FString(TEXT("Only a try, so it doesn't count.")) : InRow() > 1 ? FString::Printf(TEXT("%s in a row!"),*Days(InRow())) : FString(TEXT("Today's game is won. Another one waits tomorrow."));
+	if (Day >= 0) return Ahead ? FString(TEXT("Only a try, so it doesn't count.")) : DaysWon > 1 ? FString::Printf(TEXT("That makes %s in all!"),*Days(DaysWon)) : FString(TEXT("Today's game is won. Another one waits tomorrow."));
 	FString Line;
 	if (Newest >= 0) Line = FString::Printf(TEXT("New souvenir: %s!"),UTF8_TO_TCHAR(Tide::Shelf[Newest].Name));
 	if (bOpened) Line += Line.IsEmpty() ? TEXT("New islands are open!") : TEXT("  New islands are open, too!");
@@ -205,7 +207,7 @@ void FTideBoard::Talents(SMenuScreens& M, FPainter& P)
 	const int Tier = Game.TalentWaiting();
 	TArray<FOffer> Offers;
 	for (int I = 0; I < Tide::TalentChoices; ++I) { const Tide::TalentInfo& A = Tide::TalentOf(T.Star,Tier,I); Offers.Add({ UTF8_TO_TCHAR(A.Art), UTF8_TO_TCHAR(A.Name), UTF8_TO_TCHAR(A.Line), FString() }); }
-	Hand(M,P,FString::Printf(TEXT("%s is level %d!"),UTF8_TO_TCHAR(Tide::Cast[T.Star].Name),Tide::TalentTierLevel(Tier)),TEXT("Pick a talent. The other one is gone for this game."),Offers,Dealt,[this,&M](int I) { TakePrize(M,I); });
+	Hand(M,P,FString::Printf(TEXT("%s is level %d!"),UTF8_TO_TCHAR(Tide::Cast[T.Star].Name),Tide::TalentTierLevel(Tier)),bTouring ? TEXT("Pick a talent. The other one is gone for this journey.") : TEXT("Pick a talent. The other one is gone for this game."),Offers,Dealt,[this,&M](int I) { TakePrize(M,I); });
 	// Whoever is learning stands beside the cards.
 	const float In = FMath::Clamp(Dealt*3,0.f,1.f), Tall = 430;
 	P.Standing(UTF8_TO_TCHAR(Tide::Cast[T.Star].Art),{M.W*.5f-910-260*(1-In),500+6*FMath::Sin(Dealt*2.2f)},{Tall,Tall});

@@ -1,0 +1,49 @@
+Name,DisplayName,Kind,Icon,Piece,Idle,Busy,Tall,Loud,Versions,Says,What
+Duck,The golden duck,Roof,golden-duck,Find_Duck,Idle,Quack,58,0,0,,It has seen your driving. It has opinions.
+Gnome,A gnome on holiday,Roof,tower-gnorman,Find_Gnorman,Idle,None,78,0,0,,He asked for a window seat.
+Flamingo,The flamingo,Roof,inflatable-flamingo,Flamingo,Flamingo_Idle,flamingo_peck,105,0,0,,Stands on one leg. At full speed.
+Crab,A crab with a tool,Roof,crab-crew,Crab,Crab_Hold,Crab_Cheer,52,0,0,,It cheers when you honk. It also pinches.
+CrabKing,His Majesty the crab,Roof,paper-crown,CrabKing,King_Hold,King_Cheer,66,0,0,,Please wave at the king.
+Octopus,The reading octopus,Roof,giant-octopus,Octopus,Octopus_Read,Octopus_Swat,82,0,0,,Do not honk. It lost its page again.
+Dinosaur,A dinosaur that waves,Roof,bobblehead,Rex,Rex_Wave,Rex_Brace,86,0,0,,Short arms. Big heart.
+Snowman,A snowman with a cold,Roof,tower-snow-globe,Snowman_Host,Snowman_Sniffle,Snowman_Sneeze,84,0,0,,Bless you.
+Gull,The gull that flies along,Roof,seagull-swarm,Gull,Gull_Fly,Gull_Snatch,62,0,0,,It thinks you have chips.
+Cat,The cat in a bad mood,Roof,black-cat,Cat_Body,Cat_Sulk,Cat_Zap,60,0,0,,It was not asked.
+MoonMouse,The mouse from the moon,Roof,moon-cheese,CraterMouse,Mouse_Idle,Mouse_Bonk,70,0,0,,Came for the cheese. Stayed for the ride.
+Duckling,A duckling,Roof,duck,PoolDuckling,Duckling_Idle,None,48,0,0,,Small. Fearless. Thinks you are its mum.
+Marshal,The goose in charge,Roof,goose-in-the-back,GooseMarshal,Marshal_Idle,Marshal_Clear,80,0,0,,It waves you through. Every time.
+Cow,A cow that came back,Roof,alien-abduction,ReturnCow,Cow_Float,Cow_Bounce,74,0,0,,Nobody knows where it was. It won't say.
+Teapot,The nervous teapot,Roof,thermos-flask,Flatmate_Teapot,Flatmate_Idle,Flatmate_Walk,58,0,0,,Please drive carefully. It's full.
+Chest,A chest that came along,Roof,chest,RunawayChest,Chest_Sit,Chest_Notice,64,0,0,,It got tired of running away.
+Ballerina,The dancing shark,Roof,saw-wheels,SawBallerina,Ballerina_Pirouette,Ballerina_Curtsy,92,0,0,,Never stops turning. Never gets dizzy.
+Disco,A disco ball,Roof,disco-ball,DiscoBall,Disco_Party,None,70,0,0,,Every road is a dance floor.
+Saucer,Somebody from up there,Roof,ufo,UFO,UFO_Hover,UFO_Grab,76,0,0,,Just looking around.
+Popcorn,A very hot corncob,Roof,popcorn,Popcorn_Cob,Cob_Idle,Cob_Fire,80,0,0,,It's about to pop. It has been for weeks.
+HornDuck,Insulted duck,Horn,rubber-duck-army,duck_offended,None,None,0,0.9,6,QUACK!,Somebody has to say it.
+HornGoose,Goose,Horn,goose-in-the-back,goose_honk,None,None,0,0.75,7,HONK!,The original. Accept no other honk.
+HornFog,Lighthouse,Horn,tower-lighthouse,lighthouse_horn,None,None,0,1,4,HOOONK!,For driving in fog. Or next to people who sleep.
+HornVan,Surf van,Horn,enemy-boss-van,van_horn,None,None,0,1,3,TA-DAAA!,Borrowed from a van. It wants it back.
+HornDam,The whole dam,Horn,big-tank,dam_horn,None,None,0,0.4,1,BWAAAAAM!,It was made for a dam. It's a little much.
+HornBoo,Ghost,Horn,ghost-army,Ghost_Boo,None,None,0,1.5,7,BOO!,Nobody is ever scared. It tries so hard.
+HornWhistle,Lifeguard,Horn,tower-lifeguard,lifeguard_whistle,None,None,0,1.3,6,TWEEET!,No running at the pool!
+HornCat,Cat,Horn,black-cat,link_cat,None,None,0,1.6,5,MEOW!,It means move.
+HornDog,Little dog,Horn,wild-animals,fluffy_bark,None,None,0,1.4,5,WOOF!,Very brave behind a windshield.
+HornFanfare,Fanfare,Horn,paper-crown,king_fanfare,None,None,0,0.6,1,TRA-LA-LAAA!,You have arrived. Everybody should know.
+HornBurp,Pardon me,Horn,whoopee-cushion,whirlpool_burp,None,None,0,1.2,4,BUUURP!,That was the car.
+HornSqueak,Rusty wheel,Horn,shopping-cart-wheel,shopping_cart_squeak,None,None,0,1.5,6,SQUEAK!,It could be fixed. It's funnier like this.
+ShowConfetti,Confetti,Show,pinata,Confetti,None,None,0,0,0,,More than anybody needs. You sweep.
+ShowFireworks,Fireworks,Show,firework-crate,Fireworks,None,None,0,0,0,,Every colour we could find.
+ShowFountains,Fountains,Show,geyser,Fountains,None,None,0,0,0,,The water is on your side for once.
+ShowConga,A conga line,Show,conga-shock,Bandleader,Bandleader_Conga,None,175,0,0,,They were waiting for somebody to win.
+ShowFlamingos,Flamingo ballet,Show,inflatable-flamingo,Flamingo,Flamingo_Idle,flamingo_peck,190,0,0,,They practised all winter.
+ShowCrabs,Cheering crabs,Show,crab-crew,Crab,Crab_Cheer,None,90,0,0,,Your biggest fans. Ankle height.
+ShowDisco,Disco,Show,dance-floor,DiscoBall,Disco_Party,Guard,260,0,0,,A ball comes down and the lifeguards flex.
+ShowSaucers,Visitors,Show,ufo,UFO,UFO_Hover,None,230,0,0,,They came a long way to see you win.
+TitleKing,The surfer king,Title,enemy-boss-surfer-king,None,None,None,330,0,0,,He is not helping. He is only here.
+TitleDad,Melon dad,Title,enemy-melon-dad,None,None,None,330,0,0,,He brought snacks for everybody.
+TitleOctopus,The octopus,Title,giant-octopus,None,None,None,340,0,0,,Between two chapters.
+TitleGnome,Gnorman,Title,tower-gnorman,None,None,None,300,0,0,,Gone fishing. Right here.
+TitleFlamingo,The flamingo,Title,inflatable-flamingo,None,None,None,350,0,0,,Can't swim. Came anyway.
+TitleLobster,Lord Thermidor,Title,enemy-boss-lord-thermidor,None,None,None,330,0,0,,He dressed up for you.
+TitleWalter,Wacky Walter,Title,tower-wacky-walter,None,None,None,350,0,0,,Please stand back. He waves.
+TitleTrio,The three holding hands,Title,enemy-chain,None,None,None,230,0,0,,Nobody wants to be the first to let go.

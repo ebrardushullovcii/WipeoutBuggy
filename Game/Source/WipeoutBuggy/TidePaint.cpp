@@ -248,6 +248,7 @@ void FTideBoard::Board(const FPainter& P) const
 		const FVector2f F = (V(R.At(S+4))-C).GetSafeNormal(), M(-F.Y,F.X);
 		P.Line({C-F*7-M*11,C+F*6,C-F*7+M*11}, Hex(0xFFFFFF,.51f),5);
 	}
+	ShowPads(P);
 	// Plants stand along the rim, where nobody can build.
 	for (int I = 0; I < Plants.Num(); ++I)
 	{
@@ -495,7 +496,7 @@ void FTideBoard::Riders(const FPainter& Sheet) const
 	}
 }
 
-void FTideBoard::Little(const FPainter& P, int Which, FVector2f At, float Size)
+void FTideBoard::Little(const FPainter& P, int Which, FVector2f At, float Size, const std::vector<Tide::Point>& Pads)
 {
 	const Tide::Island& Isle = Tide::Islands[Which];
 	P.Fill(At,FVector2f(318,226)*Size,Hex(Isle.Paint.Sea),16);
@@ -508,6 +509,7 @@ void FTideBoard::Little(const FPainter& P, int Which, FVector2f At, float Size)
 	Ways(P,Paths,18*Size,[](int) { return Ink; },Z,Move);
 	Ways(P,Paths,12*Size,[&](int) { return Hex(Isle.Paint.Sand); },Z,Move);
 	P.Circle(Move+V(Paths[0].Nodes.back())*Z,13*Size,Teal,3,Ink);
+	for (const Tide::Point A : Pads) P.Circle(Move+V(A)*Z,11*Size,Cream,4,Ink);
 }
 
 void FTideBoard::Choose(SMenuScreens& M, FPainter& P, float X)
@@ -519,6 +521,8 @@ void FTideBoard::Choose(SMenuScreens& M, FPainter& P, float X)
 	if (View == EView::Book) { ShowBook(M,P,X); return; }
 	if (View == EView::Workshop) { ShowShop(M,P,X); return; }
 	if (View == EView::Today) { ShowEvents(M,P,X); return; }
+	if (View == EView::Puzzles) { ShowPuzzles(M,P,X); return; }
+	if (View == EView::Journey) { ShowJourney(M,P,X); return; }
 	if (Usual >= 0) { Island = Usual; Level = UsualLevel; Usual = -1; }
 	if (!Unlocked(Island)) Island = 0;
 	ShowIslands(M,P);
@@ -645,7 +649,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	}
 	const bool Ready = Game.State == Tide::Phase::Ready;
 	const bool bHurries = !bPaused && Game.CanHurry();
-	const FString Go = bHurries ? FString::Printf(TEXT("Send wave %d now"),Game.Wave+1) : Ready ? FString::Printf(TEXT("Start wave %d"),Game.Wave+1) : bPaused ? FString(TEXT("Resume")) : Game.Endless || Game.Wave > Game.Last() ? FString::Printf(TEXT("Pause   wave %d"),Game.Wave) : FString::Printf(TEXT("Pause   %d / %d"),Game.Wave,Game.Last());
+	const FString Go = bHurries ? FString::Printf(TEXT("Send wave %d now"),Game.Wave+1) : Ready && Riddle >= 0 ? FString(TEXT("Let them come")) : Ready ? FString::Printf(TEXT("Start wave %d"),Game.Wave+1) : bPaused ? FString(TEXT("Resume")) : Game.Endless || Game.Wave > Game.Last() ? FString::Printf(TEXT("Pause   wave %d"),Game.Wave) : FString::Printf(TEXT("Pause   %d / %d"),Game.Wave,Game.Last());
 	// The very first steps come before anything else there is to say, with a ring around what to press.
 	const int First = Game.Wave || bWheel || Tool >= 0 || Toast > 0 || Over ? 0 : Bare() ? 1 : Ready && Selected < 0 ? 2 : 0;
 	const float Beat = 5*float(FMath::Sin(M.Now*5));
@@ -710,7 +714,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		// Whoever has an ability: one button for each kind, with how many of them are ready.
 		int Shown = 0;
 		TArray<const Tide::Rung*> Done;
-		for (int N = 0; N < 2*int(Game.Towers.size()) && Shown < 9 && !bWheel; ++N)
+		for (int N = 0; N < 2*int(Game.Towers.size()) && Shown < 9 && !bWheel && Riddle < 0; ++N)
 		{
 			const int I = N/2, Slot = N%2;
 			const Tide::Rung* R = Game.Ability(I,Slot);
@@ -767,7 +771,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 				P.Text(Line,{(bLow ? 44.f : X+50),At.Y+74},EFont::Bold,25,Cream);
 			}
 		}
-		CurseHud(M,P,X);
+		CurseHud(M,P,X); PuzzleHud(M,P,X);
 		Warn(M,P,X); ShowRing(P,X);
 		if (Event.On()) ShowHud(M,P,X); else if (bLow) { JobHud(M,P); BagHud(M,P); FreeHud(M,P); }
 		if (!bLow) Panel(M,P,X);
@@ -775,6 +779,8 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		return;
 	}
 	P.Fill({0,0},{M.W,M.H},Hex(0x07192B,.66f));
+	if (Riddle >= 0) { PuzzleEnd(M,P,X); return; }
+	if (bTouring && Game.State != Tide::Phase::Won) { TourEnd(M,P,X); return; }
 	const bool Won = Game.State == Tide::Phase::Won;
 	if (Won) for (int I = 0; I < 90; ++I)
 	{
@@ -785,5 +791,5 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		const FVector2f At(M.W*.5f+Side*(M.W*.5f-(260+520*Wild)*(1-FMath::Exp(-1.8f*Age)))+24*FMath::Sin(Age*3+I), 1080-(900+float(I*53%100)*3)*(1-FMath::Exp(-2.4f*Age))+95*Age*Age*(.5f+Wild*.5f));
 		P.Group(At,{16,10},1,Age*260*Side+I*40.f,{.5f,.5f}).Fill({0,0},{16,10.f*FMath::Abs(FMath::Cos(Age*5+I))+1},Hex(Papers[I%5],FMath::Clamp(6-Age,0.f,1.f)),2);
 	}
-	ShowEnd(M,P,X);
+	if (bTouring) TourEnd(M,P,X); else ShowEnd(M,P,X);
 }

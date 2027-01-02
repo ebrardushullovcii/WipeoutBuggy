@@ -321,7 +321,7 @@ void FTripSave::Put(ARoadTrip& R, const FJsonObject& O)
 	if (Guns.Num()) Load.Weapons = Guns;
 	Load.Effects = Carried(O, TEXT("effects"), [&Load](FName E) { return Load.Effect(E) ? FMath::RoundToInt(FGameData::Get().Rule("EffectMaxLevel")) : 0; });
 	for (TArray<FCarried>* List : { &Load.Weapons, &Load.Effects }) for (FCarried& C : *List) C.Since = Load.Clock - 60.;
-	Load.Merged.Append(Words(O, TEXT("merged"))); Load.ThrownOut.Append(Words(O, TEXT("thrownOut")));
+	Load.Merged.Append(Words(O, TEXT("merged"))); Load.ThrownOut = TSet<FName>(); Load.ThrownOut.Append(Words(O, TEXT("thrownOut"))); // all of them: what stayed out of the trunk is in there as well
 	Rows(O, TEXT("own"), [&Load](const FJsonObject& Row)
 	{
 		FOwnPower P;

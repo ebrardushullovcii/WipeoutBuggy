@@ -7,6 +7,7 @@
 #include "TunePanel.h"
 #include "GameSettings.h"
 #include "MenuKit.h"
+#include "Passport.h"
 
 namespace TideClubLocal { void Shell(const Sign::FPainter& P, FVector2f C, float R); }
 
@@ -141,6 +142,7 @@ void FTideBoard::SaveShow()
 	}
 	else EventNews = FString::Printf(TEXT("%d of %d waves held."),FMath::Max(Game.Wave-1,0),Game.Last());
 	if (bOnlyTry) { EventNews = TEXT("Only a try, so it doesn't count."); return; }
+	if (bWon && C.Giant()) Passport::DayDone("TowerDefense");
 	if (C.Giant()) { int& Best_ = Felled[C.bLarge ? 1 : 0][C.Boss-Tide::Van]; if (C.Beaten > Best_) { Best_ = C.Beaten; bBetter = true; } }
 	if (!bBetter && !Shells) return;
 	EventShells += Shells;
@@ -321,6 +323,13 @@ FString FTideBoard::EventLine() const
 	return Done == 3 ? FString(TEXT("All three done")) : FString::Printf(TEXT("%d of 3 done"),Done);
 }
 
+bool FTideBoard::GiantDone() const { const FShowRecord* R = RecordOf(Regular,ThisWeek()); return R && R->Mark >= float(Tide::GiantTiers); }
+FString FTideBoard::GiantLine() const
+{
+	const FShowRecord* R = RecordOf(Regular,ThisWeek());
+	return !Festive() ? FString(TEXT("Win on one island first")) : GiantDone() ? FString(TEXT("All five tiers beaten!")) : R && R->Mark >= 1 ? FString::Printf(TEXT("%d of %d tiers beaten"),int(R->Mark),int(Tide::GiantTiers)) : FString::Printf(TEXT("Beat all %d tiers"),int(Tide::GiantTiers));
+}
+
 /** Today's game, the boss of the week and the time trial as postcards. What the chosen one is like stands on the right, and everybody who was beaten as a giant below. */
 void FTideBoard::ShowEvents(SMenuScreens& M, FPainter& P, float X)
 {
@@ -373,7 +382,7 @@ void FTideBoard::ShowEvents(SMenuScreens& M, FPainter& P, float X)
 		const float Y = Photo_+156, Each = (Wide-56)/(I == 0 ? 7 : 5);
 		if (I == 0)
 		{
-			const int Run = InRow(), Full = Run ? (Run-1)%7+1 : 0;
+			const int Run = DaysWon, Full = Run ? (Run-1)%7+1 : 0;
 			for (int K = 0; K < 7; ++K) { const FVector2f C(28+Each*(float(K)+.5f),Y); Q.Circle(C,Each*.42f,K < Full ? Red : Hex(0x0E1B28,.25f)); Q.Star(C,Each*.26f,K < Full ? Cream : Hex(0xFFF3D6,.55f)); }
 		}
 		else if (I == 1) Tiers(Q,{Mid,Y},Each*.4f,Mine ? Mine->Mark : 0,Each);
@@ -422,9 +431,9 @@ void FTideBoard::ShowEvents(SMenuScreens& M, FPainter& P, float X)
 		Facts(Tide::WavesOn(Dare.Map,Dare.Level),T.Lives ? T.Lives : Tide::Grades[Dare.Level].Lives,Grade[Dare.Level]);
 		Said(UTF8_TO_TCHAR(T.Line),32);
 		Rule_();
-		const int Run = InRow();
-		P.Text(Run ? FString::Printf(TEXT("%d %s in a row"),Run,Run == 1 ? TEXT("day") : TEXT("days")) : FString(TEXT("Win every day")),{InX,Y},EFont::Sign,34,Mustard); Y += 50;
-		Said(Longest ? FString::Printf(TEXT("Your longest: %d. A win also brings two things for the beach bag."),Longest) : FString(TEXT("and count how far you get. A win also brings two things for the beach bag.")),28);
+		const int Run = DaysWon;
+		P.Text(Run ? FString::Printf(TEXT("%d %s won"),Run,Run == 1 ? TEXT("day") : TEXT("days")) : FString(TEXT("Win a day")),{InX,Y},EFont::Sign,34,Mustard); Y += 50;
+		Said(TEXT("They add up. Skip as many as you like. A win also brings two things for the beach bag."),28);
 	}
 	else if (EventCard == 1)
 	{

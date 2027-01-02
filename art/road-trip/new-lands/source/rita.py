@@ -115,15 +115,4 @@ def build():
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
     b = Boss('rita', 'RR', B); [b.step(n, parts(n)) for n in range(4)]; b.picture(); return b.rig({n: (a, l, flip(p)) for n, (a, l, p) in CLIPS.items()})
 
-if __name__ == '__main__':
-    if sys.argv[1:2] == ['look']:
-        from PIL import Image
-        b = build(); keep = list(b.parts) + [b.A]; shots = []; old = [o.name for o in keep]
-        # studio() clears the scene, so the boss waits outside of it
-        for o in keep: bpy.context.scene.collection.objects.unlink(o)
-        studio(True, keep)
-        for o in keep: bpy.context.scene.collection.objects.link(o)
-        for i, want in enumerate(sys.argv[3:]):
-            clip, f, *st = want.split(':'); b.use(clip, int(f), int(st[0]) if st else 0); x = -12 if i % 2 == 0 else 15; shoot(f'/tmp/rita/{i}.jpg', (x, -24, 8), (0, 0, 6.2), 46, (480, 480)); shots.append(Image.open(f'/tmp/rita/{i}.jpg'))
-        n = min(4, len(shots)); out = Image.new('RGB', (480 * n, 480 * ((len(shots) + n - 1) // n))); [out.paste(s, (480 * (i % n), 480 * (i // n))) for i, s in enumerate(shots)]; out.save(sys.argv[2], quality=88)
-    else: b = build(); print(b.save(OUT.parent / 'bosses' / 'rita.glb'))
+if __name__ == '__main__': show(build, 'rita', sys.argv)

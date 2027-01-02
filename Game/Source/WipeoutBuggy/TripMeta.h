@@ -133,6 +133,7 @@ private:
 	friend struct FTripCurios2;
 	friend struct FTripScrapbook;
 	friend struct FTripRecipes;
+	friend struct FTripPacking;
 	void AddUp(ARoadTrip& Trip);
 	void TuneCar(ARoadTrip& Trip);
 	void DealLevel(ARoadTrip& Trip, TConstArrayView<FName> NotThese);

@@ -58,7 +58,7 @@ Needs the app in App Store Connect. Game Center and iCloud aren't set up there y
 5. **Leaderboards:** one for each line of [leaderboards.csv](apple/leaderboards.csv).
 6. **Add Game Center to the app's version,** with the achievements and leaderboards, before it goes to review.
 
-56 achievements by hand are a lot of clicks. Apple's [App Store Connect API](https://developer.apple.com/documentation/appstoreconnectapi/game-center) can add them from the same list once somebody has a key for it.
+94 achievements by hand are a lot of clicks. Apple's [App Store Connect API](https://developer.apple.com/documentation/appstoreconnectapi/game-center) can add them from the same list once somebody has a key for it.
 
 - [ ] The game compiles with `StoreApple.cpp` (it never has)
 - [ ] The sign-in comes once and can be closed

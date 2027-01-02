@@ -261,6 +261,7 @@ void FTideSound::Hear(FTideBoard& B, SMenuScreens& M, const Tide::Effect& E)
 		else if (E.Type == Tide::Roller) Usual(M, Strikes);
 		else Usual(M, B.Bowled % 3 == 0 ? Pin : Bonk);
 		break;
+	case Cue::Cheered: break; // the board plays this one, with its words
 	case Cue::Parcel: Loudly(M, Drops, .8f); break;
 	case Cue::Opened: Loudly(M, Opens, 1); Usual(M, Pays); break;
 	case Cue::Doze: Usual(M, E.Type == Tide::Lullaby ? Sleeps : E.Type == Tide::Heavy ? Shaken : Out); break;
@@ -292,7 +293,7 @@ void FTideSound::Hear(FTideBoard& B, SMenuScreens& M, const Tide::Effect& E)
 		else Usual(M, E.Size > 1.5f ? FliesOff : E.Size > .5f ? GetsOff : GetsOn);
 		break;
 	case Cue::Splash: if (E.Total > 1) Loudly(M, BellyFlop, 1); else Low(M, Spray); break; // whoever Gnorman throws back, or a driver's talent
-	case Cue::Build: case Cue::Hook: case Cue::Cheered: break; // the button that did it, Gnorman in TideCrew.cpp, and a ring in TideBoard.cpp
+	case Cue::Build: case Cue::Hook: break; // the button that did it, and Gnorman in TideCrew.cpp
 	}
 }
 

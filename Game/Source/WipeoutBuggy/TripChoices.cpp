@@ -7,6 +7,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "LootField.h"
 #include "TripSettings.h"
+#include "TripTrims.h"
 
 int32 ARoadTrip::Need() const
 {
@@ -84,7 +85,7 @@ bool ARoadTrip::Press(const FKey& Key)
 	if (!Chests || bStopping) return false;
 	if (Journey.IsBetween()) return true;
 	// The driver's special is on the key that throws things in a round.
-	if (!Pages.WantsMouse(*this) && TripSettings::bSpecials && FGameSettings::Get().Uses(EAct::Item1, Key)) { if (!Meta.Special.Press(*this, Meta) && Meta.Special.Left <= 0.f) Noise2D("TrickNo"); return true; }
+	if (!Pages.WantsMouse(*this) && TripSettings::bSpecials && FGameSettings::Get().Uses(EAct::Item1, Key)) { if (!Meta.Special.Press(*this, Meta) && Meta.Special.Left <= 0.f && !TripTrims::Honk(*this)) Noise2D("TrickNo"); return true; }
 	if (Key == EKeys::LeftMouseButton) { if (!Pages.WantsMouse(*this)) return false; Pages.Click(*this); return true; }
 	if (Pages.IsOpen()) return Pages.Press(*this, Key);
 	const bool bBack = Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right;

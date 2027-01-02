@@ -240,6 +240,21 @@ namespace
 		using M = FMapMusic;
 		const auto Plays = [](const char* Map, int32 Wave, bool bLast = false) { return ToUtf8(*M::Layer(M::PieceFor(FName(Map), Wave, bLast), 0).ToString()); };
 		const auto Is = [](const std::string& Got, const std::string& Want, const char* When) { Expect(Got == Want, std::string(When) + ": " + Got + " and not " + Want); };
+		const bool bOwnWas = M::bOwnSongs;
+		M::bOwnSongs = true;
+		for (const char* Map : { "Coast", "Redwater", "Dam", "Ship", "Corn", "Airport", "Ski", "Moon" })
+		{
+			std::string Piece = "music_" + std::string(std::string(Map) == "Coast" ? "battle" : Map);
+			std::transform(Piece.begin(), Piece.end(), Piece.begin(), [](unsigned char C) { return char(std::tolower(C)); });
+			Is(Plays(Map, 1), Piece + (std::string(Map) == "Moon" ? "_1_groove" : "_own_1_groove"), Map);
+			Is(Plays(Map, 2), Piece + "_b_own_1_groove", Map);
+			// Without the files the one from Flow Music plays, and without that one the map's first piece.
+			const int32 Own = M::PieceFor(FName(Map), 2, false), New = M::Instead(FName(Map), Own);
+			Is(ToUtf8(*M::Layer(New, 0).ToString()), Piece + "_b_new_1_groove", "instead of the game's own");
+			Is(ToUtf8(*M::Layer(M::Instead(FName(Map), New), 0).ToString()), Piece + "_b_1_groove", "instead of both");
+		}
+		Expect(M::IsFor("music_ship_own_5_boss", "Ship") && !M::IsFor("music_ship_new_5_boss", "Ship") && !M::IsFor("music_ship_own_5_boss", "Corn"), "only the game's own songs are loaded while they play");
+		M::bOwnSongs = false;
 		Is(Plays("Ship", 1), "music_ship_new_1_groove", "the ship starts with its new song");
 		Is(Plays("Ship", 2), "music_ship_b_new_1_groove", "every second wave plays its second new song");
 		Is(Plays("Ship", 10, true), "music_ship_new_1_groove", "the last wave plays the first piece");
@@ -263,6 +278,7 @@ namespace
 		Is(ToUtf8(*M::Layer(Older, 0).ToString()), "music_battle_b_1_groove", "without those the borrowed one");
 		Is(ToUtf8(*M::Layer(M::Instead("Ship", M::PieceFor("Ship", 2, false)), 0).ToString()), "music_ship_b_1_groove", "the same for the second one");
 		Expect(M::Title() == "music_title" && M::IsFor("music_title", "Ship") && !M::IsFor("music_title_new", "Ship"), "the menus keep their music while the new song isn't imported");
+		M::bOwnSongs = bOwnWas;
 	}
 }
 

@@ -15,6 +15,7 @@
 #include "RoundClock.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "RoundOfWeek.h"
 #include "RoundSave.h"
 #include "TankHats.h"
 
@@ -144,7 +145,7 @@ void SMenuScreens::Pause(FPainter& P)
 		}
 		Q.Title = TEXT("Start this round over?"); Q.Lose = Lose; Q.Keep = Stays; Q.Yes = TEXT("Start over"); Q.No = TEXT("Keep playing");
 		if (Round->Wave() > 0 && !Round->IsEndless() && !Round->FromMoment()) ExplainForfeit(Q);
-		Q.OnYes = [this] { LeaveRound(); StartRound(); };
+		Q.OnYes = [this] { const bool bWeek = RoundOfWeek::Is(*Round); LeaveRound(); if (bWeek) StartWeek(); else StartRound(); };
 		Ask(MoveTemp(Q));
 	});
 	if (bTutorial)
@@ -529,7 +530,7 @@ void SMenuScreens::ResultEndless(FPainter& P)
 	if (T < .5f) return;
 	Found(P, { W - 576, 884 }, false);
 	const float By = 686;
-	Button(P, "First", EPlate::Mustard, At + FVector2f(50, By), { 370, 92 }, TEXT("Play again"), 30, [this] { StartRound(); });
+	Button(P, "First", EPlate::Mustard, At + FVector2f(50, By), { 370, 92 }, TEXT("Play again"), 30, [this] { PlaySame(); });
 	Button(P, "Second", Me().CanAfford(Pick.Car) > 0 ? EPlate::Teal : EPlate::Cream, At + FVector2f(440, By), { 370, 92 }, TEXT("Garage"), 30, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); });
 }
 
@@ -609,7 +610,7 @@ void SMenuScreens::ResultLost(FPainter& P)
 	else S.Wrapped(Tip, { 170, L + 22 }, 620, EFont::Bold, 28);
 	L += 182; // room for the duck
 	const struct { FName Id; FString Text; EPlate Kind; float X, Wide; TFunction<void()> Act; } Row[3] = {
-		{ "First", TEXT("Try again"), EPlate::Mustard, 50, 246, [this] { if (Last.bShort) StartTutorial(); else StartRound(); } },
+		{ "First", TEXT("Try again"), EPlate::Mustard, 50, 246, [this] { PlaySame(); } },
 		// Losing the tutorial never keeps anybody from the maps.
 		{ "Second", Last.bShort ? TEXT("Pick a map") : TEXT("Change towers"), EPlate::Cream, 330, 270, [this] { Sound(TEXT("ui_click"), 3); Open(Last.bShort ? EMenu::Map : EMenu::Towers); } },
 		{ "Third", TEXT("Garage"), Can > 0 ? EPlate::Teal : EPlate::Cream, 618, 192, [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Garage); } } };

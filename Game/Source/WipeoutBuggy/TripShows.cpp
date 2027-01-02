@@ -106,6 +106,18 @@ bool FTripShows::Begin(ARoadTrip& Trip, FName Which)
 			const double Lane = (FMath::FloorToDouble(Through.X / Strip) + .5) * Strip;
 			if (FMath::Abs(Lane - Through.X) < 11000. && Trip.Land->AllZones()[Trip.ZoneIndex].Name == "Airport") { Through.X = float(Lane); L.Way = FVector2f(0.f, L.Way.Y < 0.f ? -1.f : 1.f); }
 		}
+		else if (Trip.Land->IsCity())
+		{
+			// Everything that drives keeps to the street.
+			FVector2D To(Through);
+			float Yaw = 0.f;
+			if (Trip.Land->ToRoad(To, 0., Yaw))
+			{
+				const FVector2f Way(FMath::Cos(FMath::DegreesToRadians(Yaw)), FMath::Sin(FMath::DegreesToRadians(Yaw)));
+				Through = FVector2f(To);
+				L.Way = FVector2f::DotProduct(Way, L.Way) < 0.f ? -Way : Way;
+			}
+		}
 		const float Far = S.Long * 100.f;
 		L.At = Through - L.Way * (Far * (S.Name == "Flight9" ? .62f : .42f));
 		FTripDanger& D = Dangers.AddDefaulted_GetRef();
@@ -235,7 +247,7 @@ void FTripShows::Spots(ARoadTrip& Trip, FLive& L, const FTripShow& S)
 		if (S.Name == "WhyLever") { Trip.Fx()->Ring(Ground + FVector(0., 0., 80.), Wide, FLinearColor(1.f, .85f, .25f), 1.1f); continue; }
 		NewBurst(Trip, S, Ground, int32(&P - L.Spots.GetData()));
 		Trip.Fx()->Splash(Ground, S.Kind == FTripShow::EKind::Burst ? 1.7f : 1.2f, S.Kind == FTripShow::EKind::Burst ? EFxLook::Water : EFxLook::Heat);
-		if (S.Kind == FTripShow::EKind::Fall && FVector2f::Distance(Flat(At), P.At) < 4500.f) Trip.Noise("TripPopcornLands", Ground);
+		if (S.Kind == FTripShow::EKind::Fall && FVector2f::Distance(Flat(At), P.At) < 4500.f) Trip.Noise(S.Name == "CatPaw" ? "trip_cat_paw" : "TripPopcornLands", Ground);
 	}
 }
 

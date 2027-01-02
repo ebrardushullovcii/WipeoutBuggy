@@ -6,7 +6,11 @@ On this branch the mode is in the menu for everybody (`Ready` in `data/modes.csv
 
 ## New since the pause
 
-- **Nine routes** (`data/trip_routes.csv`), each with six stretches, its own rule and a last land where the king waits. Eight open by surviving in their land, the ninth by all of them. Easy, medium, hard and wipeout are in `data/trip_levels.csv`. Wipeout is for cars with the whole shop in them.
+- **Lands that no map has** ([the models and how to make more](../art/road-trip/new-lands/README.md)). Each has its own ground, light, sights, toys along the road, two events, a boss, a route, minute themes, jobs, a secret and two challenges.
+  - **Lunatic Park**, an amusement park at night: bumpers, trampolines and a loose Ferris wheel. Every clean landing sets off fireworks. Boss: Rigged Rita, a claw machine whose claw follows the car. Route: **Night shift**.
+  - **Rush Hour**, a city that has been stuck in traffic since 1987. Every parked car, hydrant or parking meter you knock over makes all weapons fire at once. Boss: Red Light Fred, a traffic light with a whistle. Brake while he's red. Route: **Rush hour**.
+  - **The Big Nap**, a bed in the afternoon as large as a country, with a tape measure for a road. Every nine seconds or so somebody yawns, and everybody near the car falls asleep for a moment. Boss: Lefty, a sock who has lost the other one. Route: **Do not disturb**.
+- **Twelve routes** (`data/trip_routes.csv`), each with six stretches, its own rule and a last land where the king waits. Each opens by surviving in its land, and **Around the world** by surviving in every one of them. Easy, medium, hard and wipeout are in `data/trip_levels.csv`. Wipeout is for cars with much of the shop in them.
 - **Two exits after every boss.** Each leads to another land and brings something: a repair, gas money, a chest, more XP with more surfers. Driving through the gate shows the whole road so far. Whoever drives past both stays in the land until the next boss.
 - **Ten weapons and twelve merges of its own**, like an angry goose, a loan shark and a night bus. They are in [road-trip-weapons.md](road-trip-weapons.md), with what opens them.
 - **Weighing weapons was wrong** until 2 January: free cards did much of the damage, and it was the crowd of the first minute. Weights from before that need another look.
@@ -33,6 +37,9 @@ On this branch the mode is in the menu for everybody (`Ready` in `data/modes.csv
 - **What there is to do between trips** is in [road-trip-garage.md](road-trip-garage.md). A new player starts with 33 of the cards and earns the rest with over 230 challenges. The garage has three parts: Drive, Grow and Collect. There is a shop with 48 things, a ladder for every car and driver, 40 dares with a trophy each, extra luggage for more pay and an album. A board at the end of each trip shows everything it opened. Of the 40 dares an average robot wins 31 at least half of the time in four tries. Two more are won every time by one who turns circles or drifts. The rest are meant to be hard or need somebody who goes looking (`harness/dare_count.py`).
 - **A new trip every day.** A trip of the day and one of the week with medals, endless surprise trips, ten harder detours on every route, ten endless laps with twists and trophies, and deals at the roadside. How they work is in [road-trip-garage.md](road-trip-garage.md).
 - **The scrapbook**, for what takes many trips. 45 license plates: one for every car on medium, hard and wipeout, and the best one hangs at the back of the car. 60 letters: every driver writes four, one at a time, and wants something done while driving with them. After the fourth the driver sends parcels on later trips. 36 recipes (`data/trip_recipes.csv`): a weapon or stunt and a souvenir that do something new together. Carrying both finds one. The scrapbook has a hint for each, and a card that would complete one smells like a recipe.
+- **Your own route**, after three finished trips. On the page of routes: pick the land of all six stretches, the last one with the king, one good house rule and one bad one, and the level. Five can be kept, each with a name. Every one has a code such as `K7Q-F2M-9XR` that goes into any message to a friend, and "Paste a code" finds it in there again. A strong good rule makes everybody tougher, and a bad one and many different lands pay more. The code is all there is: it is the name of the route in the book and in a saved trip (`TripOwnRoute.cpp`).
+- **Car stuff**, after five beaten bosses. 70 things for gas money that make nothing stronger: on an antenna that swings with the car, somebody who flies along, something on a string behind it, what flies about when a boss falls, and a horn for the key of the driver's special while that isn't ready. They cost 196,300 together, and ten are won by challenges. The page shows the real car with the thing on it: one picture for each thing that is looked at, so it costs nothing while driving. Every car's antenna stands where `data/trip_masts.csv` says.
+- **Boss photos** in the scrapbook, three for each boss: a fight without being hit by one of the boss's moves, a quick one, and one where the boss was beaten with the own trick. Easy trips don't count. The times are what the test driver managed in one of five fights, from 238 fights.
 - **Between trips, before that.** `data/trip_awards.csv` adds a goal for every route on every level, every car, every set and every super weapon, 130 with the others. Carrying six of a set wins its badge, and every trip can start with one card of that set. The garage shows the next three goals. `play builds .. career 4 10` drives four players who start from nothing and take every new route. The newest count is under "How hard it is".
 - **Effects near the car** are calmer within 6 metres of it. In Unreal pictures from minute 13 the car stays easy to see.
 
@@ -60,7 +67,15 @@ On this branch the mode is in the menu for everybody (`Ready` in `data/modes.csv
 | Hard, whole shop | harder than now | 12 of 12 |
 | Wipeout, whole shop | as now | 2 of 6 by an average driver, all by a good one |
 
-Hard is meant for a car with some of the shop in it and wipeout for one with all of it. Both still need a count over whole careers. `play builds .. career 8 25` does that, and `harness/trip_count.py` counts one level alone. What follows was counted before.
+Hard is meant for a car with some of the shop in it and wipeout for one with all of it. `harness/trip_count.py` counts one level alone, and `play builds .. career 3 60` drives whole careers. Three of those, 125 trips with everything the players won and bought on the way:
+
+| Level | Trips 1 to 5 | 6 to 12 | 13 to 25 | After 25 |
+|---|---|---|---|---|
+| Medium | 4 of 11 | 9 of 14 | 13 of 20 | 6 of 7 |
+| Hard | | | 3 of 5 | 13 of 16 |
+| Wipeout | | | 0 of 3 | 3 of 15 |
+
+Only 12 of the 125 trips opened nothing new, six of them on wipeout. Own routes on medium, six trips each: without rules 5 won, no speed limit 5, wide load 6, low gravity with enemies in pairs 3, rush hour with vitamins 3, and no parking without repairs none. Pairs, vitamins and no repairs pay more since then, and wide load makes everybody tougher. What follows was counted before.
 
 Test drives without anything from the shop. The coast road on all three levels is in [road-trip-enemies.md](road-trip-enemies.md): an average driver wins about half of the trips on medium, all on easy and two of 16 on hard. The other routes on medium, 16 trips each:
 

@@ -89,7 +89,7 @@ namespace
 		{ TEXT("WorriedMum"), 0.6f, 1.5f, 0.f, 2.8f }, { TEXT("MelonDad"), 0.667f, 1.6f, 0.f, 3.3f }, { TEXT("Lullaby"), 0.667f, 1.5f, 0.f, 3.3f, 2.9f }, { TEXT("Builder"), 0.6f, 1.25f, 0.f, 2.8f, 4.f }, { TEXT("Twins"), 0.667f, 1.25f, 0.f, 3.2f, 4.f }, { TEXT("BalloonSeller"), 0.533f, 1.6f, 0.f, 3.4f }, { TEXT("TireRoller"), 0.133f, 1.8f, 0.f, 3.9f, 6.46f }, { TEXT("Beachcomber"), 0.533f, 1.6f, 0.f, 3.6f, 3.f }, { TEXT("Sneak"), 0.567f, 1.4f, 0.f, 3.f, 3.f }, { TEXT("Hitchhiker"), 0.4f, 1.4f, 0.f, 3.4f, 4.f },
 		{ TEXT("SurfVan"), 1.233f, 8.f, 0.f, 5.2f, 11.f, 1.f }, { TEXT("BoardGiant"), 1.533f, 8.f, 0.f, 6.f },
 		{ TEXT("KiteCaptain"), 1.433f, 8.f, 0.f, 8.5f, 0.f, 1.933f }, { TEXT("SharkRider"), 1.033f, 8.f, 0.f, 7.6f, 0.f, 1.333f, 160.f }, { TEXT("SurferKing"), 0.867f, 8.f, 0.f, 9.f, 0.f, 3.067f, 420.f },
-		{ TEXT("RiggedRita"), 0.767f, 8.f, 0.f, 7.f, 4.7f } };
+		{ TEXT("RiggedRita"), 0.767f, 8.f, 0.f, 7.f, 4.7f }, { TEXT("RedLightFred"), .767f, 8.f, 0.f, 6.7f, 4.4f }, { TEXT("Lefty"), .767f, 8.f, 0.f, 6.2f, 4.2f } };
 	constexpr float KiteHeight = 330.f;    // cm between the ground and a flyer's board
 	constexpr float CaptainHeight = 430.f; // the same for the kite captain, whose manta hangs lower than a board
 	float FlyHeight(const FSurfer& S) { return S.Info->bBoss ? CaptainHeight : KiteHeight; }
@@ -274,7 +274,7 @@ void ACrowd::LoadClips()
 		if (From->TryGetArrayField(TEXT("hat"), Hats)) for (int32 i = 0; i + 7 < Hats->Num(); i += 8)
 		{
 			const auto N = [&](int32 k) { return (*Hats)[i + k]->AsNumber(); };
-			K.Hats.Add(FTransform(FQuat(N(3), N(4), N(5), N(6)), FVector(N(0), N(1), N(2)), FVector(N(7))));
+			K.Hats.Add(FTransform(FQuat(N(3), N(4), N(5), N(6)).GetNormalized(), FVector(N(0), N(1), N(2)), FVector(N(7)))); // rounded in the file, and Unreal insists on exactly 1
 		}
 		const TSharedPtr<FJsonObject>* Own = nullptr;
 		if (From->TryGetObjectField(TEXT("towers"), Own))
@@ -292,7 +292,7 @@ void ACrowd::LoadClips()
 			for (int32 i = 0; i + 7 < At.Num(); i += 8)
 			{
 				const auto N = [&](int32 k) { return At[i + k]->AsNumber(); };
-				W.At.Add(FTransform(FQuat(N(3), N(4), N(5), N(6)), FVector(N(0), N(1), N(2)), FVector(N(7))));
+				W.At.Add(FTransform(FQuat(N(3), N(4), N(5), N(6)).GetNormalized(), FVector(N(0), N(1), N(2)), FVector(N(7))));
 			}
 		}
 	}

@@ -20,6 +20,13 @@ Barlow by Jeremy Tribby, SIL Open Font License 1.1
 Both licenses are in the folder "Licenses". The fonts may not be sold on their own.
 
 
+INSTRUMENTS IN THE MUSIC
+
+The instruments in many of the songs are recordings from MuseScore_General,
+Copyright (c) 2018-2021 S. Christian Collins, with parts by Frank Wen, Michael
+Cowgill, Ethan Winer, Michael Schorsch and others, MIT License. It's in "Licenses".
+
+
 ENGINE
 
 Wipeout Buggy uses Unreal® Engine. Unreal® is a trademark or registered trademark

@@ -112,13 +112,13 @@ Each row is only 5 careers, and single ones took 17 to 21 rounds. The simulation
 | | Points |
 |---|---:|
 | First win of a race | 250 |
-| Every win | 20 |
-| Finishing at all | 10 |
+| Every win | 50 |
+| Finishing at all | 20 |
 | Each stylish hit, up to 10 per race | 4 |
 
-- **The first win pays about as much as half a round.** With all hits it's 320 points.
-- **Doing it again pays 30 to 70.** A race takes about 3 minutes, so that's roughly what a round on medium pays per minute. Races are worth doing, but not worth farming.
-- **320 points is the most a race can pay.** The race screen is being changed to match.
+- **The first win pays about as much as half a round.** With all hits it's 360 points.
+- **Doing it again pays 70 to 110.** A race takes about 3 minutes, and races are a mode of their own since 2 January, so a good one pays about twice what it did.
+- **360 points is the most a race can pay.**
 
 **Points:** a round that clears wave 1 now always pays 60 extra points times the difficulty. That guarantees the first level after the first round, even after a quick loss.
 

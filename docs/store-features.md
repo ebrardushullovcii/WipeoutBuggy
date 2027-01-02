@@ -26,7 +26,7 @@ Suggested and built by an agent on 2 January 2027, because the owner wants the g
 
 **Names never change once the game is out,** because the stores know an achievement by its name and can't rename or remove it. The game's own name stays out of all of them, as long as it may still change.
 
-**Together there is room for 100 achievements and 1,000 points.** The main game uses 56 and 700, Tower Defense 16 and 130, and Road Trip 18 and 155, so 10 places and 15 points are left. `sim/check-data.mjs` watches that.
+**Together there is room for 100 achievements and 1,000 points.** Wipeout uses 46 and 500, Survival 18 and 155, Tower Defense 16 and 130, Races 12 and 160, and two worth 15 are for all modes, so 6 places and 40 points are left. `sim/check-data.mjs` watches that.
 
 ## What counts
 

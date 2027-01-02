@@ -5,10 +5,10 @@
 .EXAMPLE
   # From the main folder, with a commit that has both modes:
   git fetch origin <branch>; git worktree add --detach D:\wipeout-modes <commit>; pwsh -NoProfile -File D:\wipeout-modes\Game\Tools\Test-Modes.ps1 -From (Get-Location)
-  .\Test-Modes.ps1 -Only speed    # after the first time: levels, look, speed or play
+  .\Test-Modes.ps1 -Only speed    # after the first time: compile, levels, look, speed or play
   .\Test-Modes.ps1 -NoQueue       # when whoever starts it already holds the turn: it would wait for itself otherwise
 #>
-param([string]$From, [ValidateSet('all', 'build', 'levels', 'look', 'speed', 'play')][string]$Only = 'all', [int]$Jobs = 3, [int]$KeepFreeGB = 40, [string]$Engine = $env:UE_ROOT, [switch]$NoQueue,
+param([string]$From, [ValidateSet('all', 'build', 'compile', 'levels', 'look', 'speed', 'play')][string]$Only = 'all', [int]$Jobs = 3, [int]$KeepFreeGB = 40, [string]$Engine = $env:UE_ROOT, [switch]$NoQueue,
   [string]$Step, [string]$Saves) # the last two are only for itself
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Common.ps1')
@@ -28,7 +28,7 @@ New-Item -ItemType Directory -Force $saves | Out-Null
 # That's why each one writes what it found only when it's done.
 if (-not $Step) {
   $steps = @(
-    if ($Only -in 'all', 'build') { 'build' }
+    if ($Only -in 'all', 'build', 'compile') { 'build' }
     if ($Only -in 'all', 'build', 'levels') { 'levels' }
     if ($Only -in 'all', 'look') { 'tidetrip', 'tideisles' }
     if ($Only -in 'all', 'speed') { 'tidespeed', 'tripspeed' }
