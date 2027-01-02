@@ -36,7 +36,7 @@ namespace
 				TArray<FString> Out;
 				for (const FTripPart* X : Of(Kind))
 				{
-					const ARoadTrip* T = Trip();
+					ARoadTrip* T = Trip();
 					const FTripMeta* M = T ? &T->Upgrades() : nullptr;
 					const int32 Has = !M ? 0 : Kind == ETripCard::Stunt ? M->Stunt(X->Name) : Kind == ETripCard::Souvenir ? M->Souvenir(X->Name) : Kind == ETripCard::Rule ? int32(M->Rule(X->Name)) : TripCards::Count(M->TuneUps, X->Name);
 					Out.Add(X->Title + (Has ? FString::Printf(TEXT(" (has %d)"), Has) : FString()));
@@ -56,7 +56,7 @@ namespace
 		P.Choice(TEXT("One more of this set, just to try it (Enter)"), NAME_None, [Trip]
 		{
 			TArray<FString> Out;
-			for (const FTripSet& S : FTripSets::All()) { const ARoadTrip* T = Trip(); Out.Add(S.Title + FString::Printf(TEXT(" (%d)"), T ? T->Upgrades().Sets.Has(S.Name) : 0)); }
+			for (const FTripSet& S : FTripSets::All()) { ARoadTrip* T = Trip(); Out.Add(S.Title + FString::Printf(TEXT(" (%d)"), T ? T->Upgrades().Sets.Has(S.Name) : 0)); }
 			return Out;
 		}, [] { return PickSet; }, [](int32 I) { PickSet = I; }).OnEnter([] { const auto& All = FTripSets::All(); if (All.IsValidIndex(PickSet)) ++FTripSets::Extra.FindOrAdd(All[PickSet].Name); }).When(OnTrip);
 		P.Action(TEXT("Only what the car really has counts again"), [] { FTripSets::Extra.Reset(); }).When(OnTrip);
@@ -69,7 +69,7 @@ namespace
 			TArray<FString> Out;
 			TripTables::Read(TEXT("trip_specials.csv"), [&Out](const FDataRow& R) { Out.Add(R.Text("DisplayName")); });
 			return Out;
-		}, [Trip] { int32 N = 0, At = 0; const ARoadTrip* T = Trip(); TripTables::Read(TEXT("trip_specials.csv"), [&](const FDataRow& R) { if (T && FName(*R.Cells[0]) == T->Upgrades().Special.Who) At = N; ++N; }); return At; },
+		}, [Trip] { int32 N = 0, At = 0; ARoadTrip* T = Trip(); TripTables::Read(TEXT("trip_specials.csv"), [&](const FDataRow& R) { if (T && FName(*R.Cells[0]) == T->Upgrades().Special.Who) At = N; ++N; }); return At; },
 			[Trip](int32 I) { int32 N = 0; TripTables::Read(TEXT("trip_specials.csv"), [&](const FDataRow& R) { if (ARoadTrip* T = Trip(); T && N++ == I) { T->Upgrades().Special.Start(FName(*R.Cells[0])); T->Upgrades().Special.Charge = 1.f; } }); }).When(OnTrip);
 		P.Switch(TEXT("Weapons go on in gold after their last level"), "TripGold", [] { return bGold; }, [](bool b) { bGold = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("How often a card is gold"), TEXT("x"), "TripGoldShare", .05, 0, 1, 2, [] { return GoldShare; }, [](double V) { GoldShare = float(V); }).Starts(.4).EveryCar();
