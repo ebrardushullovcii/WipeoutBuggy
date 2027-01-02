@@ -77,7 +77,7 @@ void ATowerActor::ThinkFan(float Dt, TArray<FSurfer*>& InRange)
 		Round->Noise(N_FanTornado, GetActorLocation());
 	}
 	// Tailwind 3 keeps everyone with a kite around the fan on the ground.
-	if (const float Pull = Stat(N_PullRange); Pull > 0.f)
+	if (const float Pull = Stat(N_PullRange); Pull > 0.f && C->HasFlyers())
 	{
 		const float GroundedTaken = Stat(N_GroundedDamageTaken, 1.f);
 		const double HoldUntil = Now + 3.0;

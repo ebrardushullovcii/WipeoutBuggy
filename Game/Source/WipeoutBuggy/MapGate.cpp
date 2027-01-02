@@ -4,6 +4,7 @@
 #include "MenuScreens.h"
 #include "BuggyPawn.h"
 #include "Components/StaticMeshComponent.h"
+#include "Crowd.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "EngineUtils.h"
@@ -112,6 +113,7 @@ void UMapGate::Tick(float Dt)
 		UE_LOG(LogTemp, Display, TEXT("Race gate: %s"), bOpen ? TEXT("up") : TEXT("down"));
 		// Nobody bumps into it while it moves, and nobody lands on it once it hangs up there.
 		Gate->SetActorEnableCollision(!bOpen);
+		if (R->Crowd()) R->Crowd()->MarkWorldStaticDirty();
 		if (bOpen && R->Fx()) R->Fx()->Confetti(Gate->GetStaticMeshComponent()->Bounds.Origin, 60);
 	}
 	// A gate that was opened by hand counts too, so it can be tried without a win.

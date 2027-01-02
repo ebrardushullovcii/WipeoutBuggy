@@ -135,6 +135,8 @@ namespace
 	};
 	/** How much harder a tower hits right now, thanks to whom, and whether one of him stands close enough. */
 	struct FHeard { float By = 0.f; ATowerActor* From = nullptr; bool bNear = false, bLoud = false; };
+	struct FTalkerSnap { TWeakObjectPtr<ATowerActor> Who; FVector Loc = FVector::ZeroVector; float ReachCm = 0.f, Boost = 0.f; bool bLoud = false; };
+	struct FHeardCache { TWeakObjectPtr<const ATowerActor> Tower; TWeakObjectPtr<ATowerActor> From; FVector Loc = FVector::ZeroVector; FHeard Val; uint64 Stamp = 0; bool bHadFrom = false; };
 	/** Everything of him that belongs to the round. */
 	struct FStage
 	{
@@ -161,13 +163,10 @@ namespace
 		mutable double HeardNow = -1.0;
 		mutable uint32 HeardRev = 0;
 		mutable uint64 HeardSig = 0;
+		mutable uint64 HeardStamp = 0;
 		mutable float HeardFar = -1.f, HeardNear = -1.f, HeardTape = -1.f;
-		mutable TWeakObjectPtr<const ATowerActor> HeardTower;
-		mutable TWeakObjectPtr<ATowerActor> HeardFrom;
-		mutable bool bHeardHadFrom = false;
-		mutable bool bHeardTalks = false;
-		mutable FVector HeardLoc = FVector::ZeroVector;
-		mutable FHeard HeardVal;
+		mutable TArray<FTalkerSnap> TalkerSnaps;
+		mutable TArray<FHeardCache> HeardByTower;
 	};
 	FStage StageNow;
 	void StartOver(FStage& S, const ARoundGame& R);
@@ -202,14 +201,14 @@ namespace
 		return Bits;
 	}
 
-	uint64 TalkerStateSig(const FStage& S, double Now)
+	uint64 TalkerFastSig(const FStage& S, double Now)
 	{
 		uint64 Sig = uint64(S.Talkers.Num()) * 0x9E3779B97F4A7C15ull;
 		for (const FTalker& K : S.Talkers)
 		{
 			const ATowerActor* M = K.Who.Get();
 			const bool bLoud = Now >= K.LoudFrom && Now < K.LoudUntil;
-			uint64 Bits = M ? (uint64(M->IsKnockedOut() ? 1 : 0) | (uint64(M->Tier[0] & 0xF) << 1) | (uint64(M->Tier[1] & 0xF) << 5)) : 0x200ull;
+			uint64 Bits = M ? (uint64(M->IsKnockedOut() ? 1 : 0) | (uint64(M->Tier[0] & 0xF) << 1) | (uint64(M->Tier[1] & 0xF) << 5) | (uint64(uintptr_t(M)) << 11)) : 0x200ull;
 			if (bLoud) Bits |= 0x400ull;
 			Sig = (Sig * 0xBF58476D1CE4E5B9ull) ^ Bits;
 			if (M && !M->IsKnockedOut())
@@ -217,11 +216,35 @@ namespace
 				const FVector MLoc = M->GetActorLocation();
 				Sig = (Sig * 0xBF58476D1CE4E5B9ull) ^ MixDoubleBits(MLoc.X);
 				Sig = (Sig * 0xBF58476D1CE4E5B9ull) ^ MixDoubleBits(MLoc.Y);
-				Sig = (Sig * 0xBF58476D1CE4E5B9ull) ^ (MixFloatBits(M->Stat(PepRadiusName)) | (MixFloatBits(M->Stat(PepDamageName)) << 32));
 				if (bLoud) Sig = (Sig * 0xBF58476D1CE4E5B9ull) ^ MixFloatBits(K.LoudBy);
 			}
 		}
 		return Sig;
+	}
+
+	void EnsureTalkerSnaps(const FStage& S, double Now)
+	{
+		const uint64 Sig = TalkerFastSig(S, Now);
+		if (S.HeardStamp != 0 && S.HeardNow == Now && S.HeardRev == S.Rev && S.HeardSig == Sig
+			&& S.HeardFar == FMax::Far && S.HeardNear == FMax::Near && S.HeardTape == FMax::Tape)
+			return;
+		S.HeardNow = Now; S.HeardRev = S.Rev; S.HeardSig = Sig;
+		S.HeardFar = FMax::Far; S.HeardNear = FMax::Near; S.HeardTape = FMax::Tape;
+		++S.HeardStamp;
+		if (S.HeardStamp == 0) { S.HeardStamp = 1; S.HeardByTower.Reset(); }
+		S.TalkerSnaps.Reset();
+		for (const FTalker& K : S.Talkers)
+		{
+			ATowerActor* M = K.Who.Get();
+			if (!M || M->IsKnockedOut()) continue;
+			const bool bLoud = Now >= K.LoudFrom && Now < K.LoudUntil;
+			FTalkerSnap& Snap = S.TalkerSnaps.AddDefaulted_GetRef();
+			Snap.Who = M;
+			Snap.Loc = M->GetActorLocation();
+			Snap.ReachCm = M->Stat(PepRadiusName) * FMax::Far * TowerSquares::Farther(*M);
+			Snap.Boost = (M->Stat(PepDamageName) + (bLoud ? K.LoudBy : 0.f)) * FMax::Near / 100.f;
+			Snap.bLoud = bLoud;
+		}
 	}
 
 	/** With To and Round: against this surfer, when somebody who cheers stands on a special square. Then nothing is remembered. */
@@ -229,20 +252,21 @@ namespace
 	{
 		FHeard H;
 		if (S.Talkers.IsEmpty() && S.Listeners.IsEmpty()) return H;
+		EnsureTalkerSnaps(S, Now);
 		const FVector TLoc = T.GetActorLocation();
-		const bool bTalksT = Talks(T);
-		const uint64 Sig = TalkerStateSig(S, Now);
-		if (!To && S.HeardTower.Get() == &T && S.bHeardTalks == bTalksT
-			&& (!S.bHeardHadFrom || S.HeardFrom.IsValid())
-			&& S.HeardNow == Now && S.HeardRev == S.Rev && S.HeardSig == Sig
-			&& S.HeardFar == FMax::Far && S.HeardNear == FMax::Near && S.HeardTape == FMax::Tape
-			&& S.HeardLoc == TLoc)
+		const int32 TIdx = T.Index;
+		if (!To && TIdx >= 0 && S.HeardByTower.IsValidIndex(TIdx))
 		{
-			FHeard Out = S.HeardVal;
-			Out.From = S.bHeardHadFrom ? S.HeardFrom.Get() : nullptr;
-			return Out;
+			const FHeardCache& Entry = S.HeardByTower[TIdx];
+			if (Entry.Stamp == S.HeardStamp && Entry.Tower.Get() == &T && Entry.Loc == TLoc
+				&& (!Entry.bHadFrom || Entry.From.IsValid()))
+			{
+				FHeard Out = Entry.Val;
+				Out.From = Entry.bHadFrom ? Entry.From.Get() : nullptr;
+				return Out;
+			}
 		}
-		if (!bTalksT) // he motivates neither himself nor another one of him
+		if (!Talks(T)) // he motivates neither himself nor another one of him
 		{
 			float Best = 0.f;
 			const auto Take = [&H, &Best, Round, To](float By, ATowerActor* From, bool bLoud)
@@ -251,23 +275,23 @@ namespace
 				if (By <= 0.f) return;
 				if (By > Best) { Best = By; H.From = From; H.bLoud = bLoud; H.By = Best; }
 			};
-			for (const FTalker& K : S.Talkers)
+			for (const FTalkerSnap& Snap : S.TalkerSnaps)
 			{
-				ATowerActor* M = K.Who.Get();
-				if (!M || M->IsKnockedOut()) continue;
-				const float ReachCm = M->Stat(PepRadiusName) * FMax::Far * TowerSquares::Farther(*M);
-				if (FVector::Dist2D(M->GetActorLocation(), TLoc) > ReachCm) continue;
+				ATowerActor* M = Snap.Who.Get();
+				if (!M) continue;
+				if (FVector::Dist2D(Snap.Loc, TLoc) > Snap.ReachCm) continue;
 				H.bNear = true;
-				const bool bLoud = Now >= K.LoudFrom && Now < K.LoudUntil;
-				Take((M->Stat(PepDamageName) + (bLoud ? K.LoudBy : 0.f)) * FMax::Near / 100.f, M, bLoud);
+				Take(Snap.Boost, M, Snap.bLoud);
 			}
 			if (const FListener* L = Listening(S, T, Now)) Take(L->Tape.Damage * FMax::Tape / 100.f, L->Tape.From.Get(), false);
 		}
-		if (To) return H;
-		S.HeardTower = &T; S.HeardFrom = H.From; S.bHeardHadFrom = H.From != nullptr; S.bHeardTalks = bTalksT;
-		S.HeardNow = Now; S.HeardRev = S.Rev; S.HeardSig = Sig;
-		S.HeardFar = FMax::Far; S.HeardNear = FMax::Near; S.HeardTape = FMax::Tape;
-		S.HeardLoc = TLoc; S.HeardVal = H; S.HeardVal.From = nullptr;
+		if (!To && TIdx >= 0)
+		{
+			if (S.HeardByTower.Num() <= TIdx) S.HeardByTower.SetNum(TIdx + 1);
+			FHeardCache& Entry = S.HeardByTower[TIdx];
+			Entry.Tower = &T; Entry.From = H.From; Entry.bHadFrom = H.From != nullptr;
+			Entry.Loc = TLoc; Entry.Val = H; Entry.Val.From = nullptr; Entry.Stamp = S.HeardStamp;
+		}
 		return H;
 	}
 

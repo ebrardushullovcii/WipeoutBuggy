@@ -459,19 +459,31 @@ void AArsenal::SampleLevelQuad(const FVector2f& At, float FromZ, float& OutH00, 
 	const auto Cell = [&](int32 CX, int32 CY) -> float
 	{
 		if (const float* FoundH = LevelHeights.Find(CX, CY)) return *FoundH;
+		// Top depends only on Level (never on FromZ), so partial/all-miss cells are exact for any FromZ in this level.
+		const FIntPoint Key(CX, CY);
+		if (const FGroundHeights::FHoles* Old = LevelHeights.Holes.Find(Key))
+		{
+			float Seen[3];
+			for (int32 r = 0; r < 3; ++r) Seen[r] = Old->bHit[r] ? Old->Found[r] : FromZ;
+			return FMath::Max(FMath::Min(Seen[0], Seen[1]), FMath::Min(FMath::Max(Seen[0], Seen[1]), Seen[2]));
+		}
 		// The middle of three points off the grid, like for the surfers. The gaps between a bridge's planks can lie exactly on whole metres, and then the ground would be the river below.
 		static const FVector2f Points[3] = { { 11.f, 7.f }, { 31.f, 23.f }, { -17.f, 37.f } };
 		float Found[3];
+		FGroundHeights::FHoles Holes;
 		bool bAllHit = true;
+		bool bAnyHit = false;
 		float MaxHit = -1e30f;
 		for (int32 RayIdx = 0; RayIdx < 3; ++RayIdx)
 		{
 			// Two equal heights settle the median. We still need the third hit
 			// when it could change which lower levels get warmed below.
-			if (RayIdx == 2 && Found[0] != 0.f && Found[0] == Found[1] &&
-				(!bFloorCache || !bAllHit || FMath::CeilToInt((MaxHit + 5.f - 120.f) / 400.f) - 1 >= Level))
+			if (RayIdx == 2 && bAllHit && Found[0] != 0.f && Found[0] == Found[1] &&
+				(!bFloorCache || FMath::CeilToInt((MaxHit + 5.f - 120.f) / 400.f) - 1 >= Level))
 			{
 				Found[2] = Found[0];
+				Holes.Found[2] = Found[0];
+				Holes.bHit[2] = true;
 				break;
 			}
 			FHitResult Hit;
@@ -481,18 +493,37 @@ void AArsenal::SampleLevelQuad(const FVector2f& At, float FromZ, float& OutH00, 
 			{
 				const float HitZ = (float)Hit.ImpactPoint.Z;
 				Found[RayIdx] = HitZ;
+				Holes.Found[RayIdx] = HitZ;
+				Holes.bHit[RayIdx] = true;
+				bAnyHit = true;
 				if (HitZ > MaxHit) MaxHit = HitZ;
 			}
 			else
 			{
 				Found[RayIdx] = FromZ;
+				Holes.Found[RayIdx] = 0.f;
+				Holes.bHit[RayIdx] = false;
 				bAllHit = false;
 			}
 		}
 		const float Mid = FMath::Max(FMath::Min(Found[0], Found[1]), FMath::Min(FMath::Max(Found[0], Found[1]), Found[2]));
-		// Only cache cells where all 3 rays hit solid ground (matching ACrowd::Ground): miss cells fall back to
-		// FromZ, so caching a miss would let visual DrawWeapons()/RestOnSlope() queries leak FromZ into gameplay.
-		if (bAllHit) LevelHeights.Add(CX, CY, Mid);
+		if (bAllHit)
+		{
+			LevelHeights.Add(CX, CY, Mid);
+		}
+		else
+		{
+			LevelHeights.Holes.Add(Key, Holes);
+			// All 3 rays missed from Top to -1200: every lower level's segment is a subset and also misses all 3 rays.
+			if (!bAnyHit && bFloorCache)
+			{
+				for (int32 LowerL = FMath::Max(Level - 6, -4); LowerL < Level; ++LowerL)
+				{
+					if (FGroundHeights* LowerPtr = Floors.Find(LowerL))
+						if (!LowerPtr->Find(CX, CY) && !LowerPtr->Holes.Contains(Key)) LowerPtr->Holes.Add(Key, Holes);
+				}
+			}
+		}
 		// Every lower level whose Top lies strictly above MaxHit (by >=5 cm) traversed proven empty air on all 3 rays and must yield the exact same Mid.
 		if (bFloorCache && bAllHit && MaxHit <= Top)
 		{
@@ -571,20 +602,6 @@ float AArsenal::FloorAndSlope(const FVector2f& At, float FromZ, FQuat& OutSlope,
 
 float AArsenal::VisualFloor(const FVector2f& At, float FromZ, bool bBed) const
 {
-	const int32 Level = FMath::FloorToInt(FromZ / 400.f);
-	const float GridX = At.X / 100.f, GridY = At.Y / 100.f;
-	const int32 CellI = FMath::FloorToInt(GridX), CellJ = FMath::FloorToInt(GridY);
-	const FGroundHeights* LevelHeightsPtr = Level == LastFloorLevel ? LastFloorPtr : Floors.Find(Level);
-	float H00, H10, H01, H11;
-	if (LevelHeightsPtr && LevelHeightsPtr->FindQuad(CellI, CellJ, H00, H10, H01, H11))
-	{
-		const float Above = FromZ + 150.f;
-		if (H00 <= Above && H10 <= Above && H01 <= Above && H11 <= Above)
-		{
-			const float Bed = FMath::BiLerp(H00, H10, H01, H11, GridX - CellI, GridY - CellJ);
-			return bBed ? Bed : FMath::Max(Bed, AMovingWater::SwimZ);
-		}
-	}
 	if (Crowd && Crowd->Grid.IsLoaded() && Crowd->Grid.IsInside(At))
 	{
 		const float GridZ = Crowd->Grid.HeightAt(At);

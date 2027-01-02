@@ -888,7 +888,6 @@ void ATowerActor::Upgrade(int32 Path)
 	LockId = INDEX_NONE;
 	bRangeSleeping = false;
 	CachedTargetIds.Reset();
-	if (Round && Round->Crowd()) Round->Crowd()->MarkTowersDirty();
 }
 
 void ATowerActor::TakeNumbers()
@@ -925,7 +924,7 @@ void ATowerActor::HurtTower(float Damage)
 	if (IsKnockedOut()) return;
 	Health -= Damage * Stat(N_DamageTaken, 1.f) * FWhistler::Jackets(*this) * FNewCars::Guarded(*Round, *this);
 	Kick = FMath::Max(Kick, 0.5f);
-	if (Health <= 0.f) { Health = 0.f; bOut = true; OutTime = 0.f; ParkTime = 0.f; if (Act) Act->KnockedOut(true); if (Round && Round->Crowd()) Round->Crowd()->MarkTowersDirty(); Round->TowerOut(*this); }
+	if (Health <= 0.f) { Health = 0.f; bOut = true; OutTime = 0.f; ParkTime = 0.f; if (Act) Act->KnockedOut(true); Round->TowerOut(*this); }
 }
 
 void ATowerActor::Tow()
@@ -935,7 +934,6 @@ void ATowerActor::Tow()
 	HideBase(true);
 	SetActorHiddenInGame(true);
 	SetActorEnableCollision(false);
-	if (Round && Round->Crowd()) Round->Crowd()->MarkTowersDirty();
 }
 
 void ATowerActor::Repair()
@@ -945,7 +943,6 @@ void ATowerActor::Repair()
 	bOut = false; Health = MaxHealth; ParkTime = 0.f; Squash = 0.3f;
 	bRangeSleeping = false;
 	CachedTargetIds.Reset();
-	if (Round && Round->Crowd()) Round->Crowd()->MarkTowersDirty();
 	if (Act && bHadOut) Act->KnockedOut(false);
 }
 
@@ -1119,11 +1116,24 @@ void ATowerActor::Think(float Dt)
 		}
 		else if (bPhoneRhythm && !bPhoneTurn && PhoneStride > 1)
 		{
-			// Between staggered 10 Hz grid refreshes, reuse cached target IDs without rescanning grid cells.
+			// Between staggered 10 Hz grid refreshes, reuse cached target IDs with O(1) array-index hints.
 			Targets.Reset();
-			for (const int32 Tid : CachedTargetIds)
+			ACrowd* Crowd = Round->Crowd();
+			TArray<FSurfer>& AllSurfers = Crowd->Surfers;
+			const int32 NumSurfers = AllSurfers.Num();
+			FSurfer* SurferData = AllSurfers.GetData();
+			for (FCachedTarget& Entry : CachedTargetIds)
 			{
-				FSurfer* S = Round->Crowd()->Find(Tid);
+				FSurfer* S = nullptr;
+				if (uint32(Entry.Hint) < uint32(NumSurfers) && SurferData[Entry.Hint].Id == Entry.Id)
+				{
+					if (!SurferData[Entry.Hint].bDead) S = &SurferData[Entry.Hint];
+				}
+				else
+				{
+					S = Crowd->Find(Entry.Id);
+					if (S) Entry.Hint = int32(S - SurferData);
+				}
 				if (S && ACrowd::IsFoe(*S) && !S->bSurfsToCar && (!bSpecial || !Special.Hides(*S)) && FVector2f::DistSquared(S->Flat(), Me) <= RangeSq)
 					Targets.Add(S);
 			}
@@ -1131,12 +1141,14 @@ void ATowerActor::Think(float Dt)
 		}
 		if (bNeedGather)
 		{
-			Round->Crowd()->Gather(Me, RangeCm, Targets);
+			ACrowd* Crowd = Round->Crowd();
+			Crowd->Gather(Me, RangeCm, Targets);
 			int32 Write = 0;
 			for (FSurfer* S : Targets) if (!S->bSurfsToCar && (!bSpecial || !Special.Hides(*S))) Targets[Write++] = S;
 			Targets.SetNum(Write, EAllowShrinking::No);
 			CachedTargetIds.Reset();
-			for (const FSurfer* S : Targets) CachedTargetIds.Add(S->Id);
+			const FSurfer* SurferBase = Crowd->Surfers.GetData();
+			for (const FSurfer* S : Targets) CachedTargetIds.Add({ S->Id, int32(S - SurferBase) });
 			if (bPhoneSleep) bRangeSleeping = Targets.IsEmpty() && (Act || (!bBeamOn && !bPlugged));
 		}
 	}

@@ -233,8 +233,9 @@ private:
 	TArray<int32> ScratchIds, ScratchRoads;
 	TArray<FVector2f> ScratchPts;
 	mutable TArray<float> ScratchRoadSums;
-	/** Phone sleep: cached in-range surfer IDs between staggered 10 Hz grid refreshes. */
-	TArray<int32> CachedTargetIds;
+	/** Phone sleep: cached in-range surfer IDs + array-index hints between staggered 10 Hz grid refreshes. */
+	struct FCachedTarget { int32 Id = INDEX_NONE; int32 Hint = INDEX_NONE; };
+	TArray<FCachedTarget> CachedTargetIds;
 	FSurfer* Locked() const;
 	void Line(const FSurfer& To, float Length, float Width, TArray<FSurfer*>& Out) const;
 	void AimAt(const FVector& P);

@@ -41,12 +41,15 @@ public:
 				}
 			}
 		}
+		if (Posts.Num() && IsValid(C)) C->MarkWorldStaticDirty();
 	}
 
 	virtual void End() override
 	{
+		const bool bHadPosts = Posts.Num() > 0;
 		for (const FPost& P : Posts) if (UInstancedStaticMeshComponent* M = P.Mesh.Get()) M->UpdateInstanceTransform(P.Index, P.Was, true, true, true);
 		Posts.Reset();
+		if (bHadPosts && IsValid(C)) C->MarkWorldStaticDirty();
 	}
 
 	virtual void TiersChanged() override

@@ -69,7 +69,8 @@ namespace CrowdSpacing
 	}
 
 	// The grid always visits neighbours in the same order. Leave the sum unclamped until bosses join in.
-	static FVector2f SumNearby(const FItem& Me, const FItem* ItemsPtr, int32 Count, float MaxHalfRoom, const FCrowdCells<300>& CellGrid)
+	// Reading PackedPtr indexed by contiguous cell slot keeps every inner-loop scan sequential in L1 cache.
+	static FVector2f SumNearbyPacked(const FItem& Me, const FItem* PackedPtr, float MaxHalfRoom, const FCrowdCells<300>& CellGrid)
 	{
 		const float QueryR = Me.HalfRoom + MaxHalfRoom;
 		const float R2Pad = (QueryR + 1.f) * (QueryR + 1.f);
@@ -91,10 +92,9 @@ namespace CrowdSpacing
 			{
 				const float EdgeY = FMath::Max(cy * CellStep - MeY, FMath::Max(MeY - (cy + 1) * CellStep, 0.f));
 				if (EdgeY * EdgeY > Rem) continue;
-				CellGrid.In(cx, cy, [&](int32 OtherIdx)
+				CellGrid.InSlots(cx, cy, [&](int32 Slot)
 				{
-					if (OtherIdx >= Count) return;
-					const FItem& Other = ItemsPtr[OtherIdx];
+					const FItem& Other = PackedPtr[Slot];
 					if ((Other.Flags & (Active | Boss)) != Active || Other.Id == MeId || (Other.Flags & Flying) != MeFlyBit) return;
 					AddPush(Me, Other, SumX, SumY);
 				});
@@ -102,6 +102,18 @@ namespace CrowdSpacing
 		}
 
 		return FVector2f(SumX, SumY);
+	}
+
+	static void PackCellItems(const FItem* ItemsPtr, int32 Count, const FCrowdCells<300>& CellGrid, TArray<FItem>& OutPacked)
+	{
+		const int32 NumSlots = CellGrid.NumEntries();
+		OutPacked.SetNumUninitialized(NumSlots, EAllowShrinking::No);
+		FItem* PackedPtr = OutPacked.GetData();
+		for (int32 Slot = 0; Slot < NumSlots; ++Slot)
+		{
+			const int32 OtherIdx = CellGrid.EntryIndex(Slot);
+			PackedPtr[Slot] = OtherIdx < Count ? ItemsPtr[OtherIdx] : FItem{ 0.f, 0.f, 0.f, -1, 0 };
+		}
 	}
 }
 
@@ -135,13 +147,16 @@ void FCrowdFast::FSpacing::Calculate()
 	};
 	Cells.Fill(Items.Num(), Take);
 	WideCells.Fill(Items.Num(), Take);
+	TArray<FSepItem> Packed;
+	CrowdSpacing::PackCellItems(Items.GetData(), Items.Num(), Cells, Packed);
+	const FSepItem* PackedPtr = Packed.GetData();
 	Redo.SetNumZeroed(Items.Num());
 	Sums.SetNumUninitialized(Items.Num());
 	for (int32 i = 0; i < Items.Num(); ++i)
 	{
 		const FSepItem& Me = Items[i];
 		if (Me.Flags & (CrowdSpacing::Dead | CrowdSpacing::Boss)) Redo[i] = 1;
-		else Sums[i] = CrowdSpacing::SumNearby(Me, Items.GetData(), Items.Num(), MaxHalfRoom, Cells);
+		else Sums[i] = CrowdSpacing::SumNearbyPacked(Me, PackedPtr, MaxHalfRoom, Cells);
 	}
 }
 
@@ -235,6 +250,9 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 	const FCrowdCells<300>& CellGrid = Crowd.Cells;
 	const TArray<int32>& BossList = Crowd.Bosses;
 	const FSepItem* ItemsPtr = Scratch.GetData();
+	static thread_local TArray<FSepItem> PackedScratch;
+	CrowdSpacing::PackCellItems(ItemsPtr, Count, CellGrid, PackedScratch);
+	const FSepItem* PackedPtr = PackedScratch.GetData();
 	FVector2f* AwayPtr = OutAway.GetData();
 	uint8* SerialPtr = OutSerial.GetData();
 
@@ -275,7 +293,7 @@ void FCrowdFast::StepCrowd(ACrowd& Crowd, float Dt, float Personal, float TankRi
 		if (Me.Flags & CrowdSpacing::NeedsPush)
 		{
 			FVector2f Sum = Prepared && Prepared->Redo.IsValidIndex(Idx) && !Prepared->Redo[Idx]
-				? Prepared->Sums[Idx] : CrowdSpacing::SumNearby(Me, ItemsPtr, Count, MaxHalfRoom, CellGrid);
+				? Prepared->Sums[Idx] : CrowdSpacing::SumNearbyPacked(Me, PackedPtr, MaxHalfRoom, CellGrid);
 			for (const int32 BossIdx : BossList)
 			{
 				if (BossIdx < 0 || BossIdx >= Count) continue;

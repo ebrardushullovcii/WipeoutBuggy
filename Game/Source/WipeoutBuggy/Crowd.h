@@ -157,32 +157,50 @@ struct FAttraction
 
 struct FSurfer
 {
-	// These come first and side by side, because everybody who looks for somebody reads them of the whole crowd.
-	int32 Id = 0;
-	bool bDead = false;
-	/** Stays with this surfer if the next wave starts before he falls. */
-	bool bChestCarrier = false;
-	/** One of a flood is only this much of a surfer: in health and hits, which have it in them already, and in XP and what ramming him costs the car. */
-	float Part = 1.f;
-	/** Wears a shirt from Tank Topps and is on your team. He holds it, nobody finds it with Near or Gather, and nobody can hurt it. */
-	bool bOurs = false;
-	const FEnemyInfo* Info = nullptr;
+	// Cache line 0 (64 bytes): everything read by IsFoe, Near/Gather/OnRoad, tower target scoring, and CrowdSpacing::Read.
 	FVector Pos = FVector::ZeroVector;
-	int32 Road = 0;
-	float Along = 0.f; // metres
-	float Off = 0.f;   // cm to the side
-	float WantOff = 0.f;
-	FVector Was = FVector::ZeroVector, Vel = FVector::ZeroVector;
-	float Yaw = 0.f, WasYaw = 0.f, Tilt = 0.f, Spin = 0.f, SpinSpeed = 0.f;
-	float Health = 1.f, MaxHealth = 1.f, Hits = 1.f;
-
-	ESurferMood Mood = ESurferMood::Walk;
-	float MoodTime = 0.f;
-	int32 TankSlot = INDEX_NONE;
+	const FEnemyInfo* Info = nullptr;
+	int32 Id = 0;
+	float Health = 1.f;
 	/** Metres to walk to the tank, whichever way they go. Kept up to date for everybody. */
 	float Left = 0.f;
+	float Along = 0.f; // metres
+	int32 Road = 0;
+	/** Which sort of enemy it is. */
+	int32 Kind = 0;
+	ESurferMood Mood = ESurferMood::Walk;
+	bool bDead = false;
+	/** Wears a shirt from Tank Topps and is on your team. He holds it, nobody finds it with Near or Gather, and nobody can hurt it. */
+	bool bOurs = false;
+	/** A boss under the ground. Nobody sees, finds, hurts or stops it, and only its own move brings it back up. */
+	bool bUnder = false;
+	/** The crest carries a whole landing group. The last stretch is straight, even if the driver turns. */
+	bool bInBreaker = false;
+	bool bSurfsToCar = false; // own board, as opposed to being swept away by a weapon
+	/** Stays with this surfer if the next wave starts before he falls. */
+	bool bChestCarrier = false;
 	/** Leaves the road once it has come this far along it, and walks to a gate first. No gate means straight to the tank. */
 	bool bFree = false;
+
+	// Cache line 1: common movement, status and draw checks.
+	float MaxHealth = 1.f, Hits = 1.f;
+	/** One of a flood is only this much of a surfer: in health and hits, which have it in them already, and in XP and what ramming him costs the car. */
+	float Part = 1.f;
+	float Off = 0.f;   // cm to the side
+	float WantOff = 0.f;
+	float Yaw = 0.f, WasYaw = 0.f, Tilt = 0.f, Spin = 0.f, SpinSpeed = 0.f;
+	float Look = 0.f, Size = 1.f;
+	int32 Model = 0;
+	/** Phone CPU: last LOD bucket drawn into (-1 = culled/unseen, 0..1 = 60 Hz near, 2..3 = 20 Hz far). */
+	int8 DrawLod = -1;
+	FVector Was = FVector::ZeroVector, Vel = FVector::ZeroVector;
+	double StopUntil = 0, StaggerUntil = 0, SlowUntil = 0, SquareSlowUntil = 0;
+	float Slow = 0.f, SquareSlow = 0.f;
+	bool IsSlowed(double Clock) const { return Clock < SlowUntil || Clock < SquareSlowUntil; }
+	float Slowed(double Clock) const { return FMath::Max(Clock < SlowUntil ? Slow : 0.f, Clock < SquareSlowUntil ? SquareSlow : 0.f); }
+
+	float MoodTime = 0.f;
+	int32 TankSlot = INDEX_NONE;
 	float LeaveAt = 0.f;
 	int32 Gate = INDEX_NONE;
 	FVector2f StuckAt = FVector2f::ZeroVector;
@@ -200,13 +218,8 @@ struct FSurfer
 	double IceRest = 0;
 	/** The freezer whose snowmen or Ice Age held them last. */
 	int32 IcedBy = INDEX_NONE;
-	/** The slow from a special tower square, beside any other one. Whichever is stronger at the moment counts, and each ends when it ends. */
-	float SquareSlow = 0.f;
-	double SquareSlowUntil = 0;
-	bool IsSlowed(double Clock) const { return Clock < SlowUntil || Clock < SquareSlowUntil; }
-	float Slowed(double Clock) const { return FMath::Max(Clock < SlowUntil ? Slow : 0.f, Clock < SquareSlowUntil ? SquareSlow : 0.f); }
-	double AngryUntil = 0, SlowUntil = 0, StopUntil = 0, StopRest = 0, FrozenUntil = 0, WetUntil = 0, PushRest = 0, BurnUntil = 0, NextAttack = 0, HeldUntil = 0, RammedUntil = 0;
-	float Slow = 0.f, Burn = 0.f, Brittle = 1.f, ShatterShare = 0.f, ShatterRadius = 0.f;
+	double AngryUntil = 0, StopRest = 0, FrozenUntil = 0, WetUntil = 0, PushRest = 0, BurnUntil = 0, NextAttack = 0, HeldUntil = 0, RammedUntil = 0;
+	float Burn = 0.f, Brittle = 1.f, ShatterShare = 0.f, ShatterRadius = 0.f;
 	int32 HeldBy = INDEX_NONE, BurnBy = INDEX_NONE, FrozenBy = INDEX_NONE;
 	/** A frozen boss takes this much once, from the first car that rams it. For Absolute Zero, the freezer FrozenBy. */
 	float Smash = 0.f;
@@ -221,8 +234,6 @@ struct FSurfer
 	bool bWhole = false;
 	/** Its armor is gone. */
 	bool bWashed = false;
-	/** A boss under the ground. Nobody sees, finds, hurts or stops it, and only its own move brings it back up. */
-	bool bUnder = false;
 	/** What of his things this one wears, by bit: 1 the shirt, 2 the captain's gear. After the shirt has shrunk it sits on the head until ShrunkUntil. */
 	uint8 Kit = 0;
 	double ShrunkUntil = 0;
@@ -250,11 +261,10 @@ struct FSurfer
 	float SwingTime = 0.f;
 	float KiteLands = 0.f; // locked at takeoff so a live F1 edit can't land the same hit twice
 	bool bSwingAtCar = false;
-	bool bRodeToCar = false, bSurfsToCar = false; // own board, as opposed to being swept away by a weapon
+	bool bRodeToCar = false;
 	/** On a board over the first part of the way, to a place on the way to the tank that was chosen before setting off. Has nothing to do with the car. */
 	bool bRidesIn = false;
-	/** The crest carries a whole landing group. The last stretch is straight, even if the driver turns. */
-	bool bInBreaker = false, bCommitted = false, bExtraRider = false;
+	bool bCommitted = false, bExtraRider = false;
 	uint8 CrestLane = 0;
 	FVector2f CrestStart = FVector2f::ZeroVector;
 	double GroggyUntil = -1.;
@@ -269,17 +279,13 @@ struct FSurfer
 
 	ESurferClip Clip = ESurferClip::Run, LastClip = ESurferClip::Run;
 	/** Bosses shrug off short stops: whatever they are doing pauses for a blink, and goes on. */
-	double StaggerUntil = 0, StaggerRest = 0;
+	double StaggerRest = 0;
 	float ClipTime = 0.f, LastClipTime = 0.f, ClipBlend = 1.f, ClipRate = 1.f, WasFrame = 0.f;
 	/** Only for the picture: how big they are drawn while they stand between the camera and the car, and how long that lasts at least. See SeeCar.h. */
 	float ViewSize = 1.f, ViewHold = 0.f;
-	float Flash = 0.f, Look = 0.f, Size = 1.f;
+	float Flash = 0.f;
 	/** Until then no other hit turns them white, see FClearFight. */
 	double FlashRest = 0;
-	/** Which sort of enemy it is, and which of that kind's looks it has. */
-	int32 Kind = 0, Model = 0;
-	/** Phone CPU: last LOD bucket drawn into (-1 = culled/unseen, 0..1 = 60 Hz near, 2..3 = 20 Hz far). */
-	int8 DrawLod = -1;
 	/** Phone CPU: cached blob shadow position and opacity for held 20 Hz far surfers so StandInBlobs never flickers. */
 	FVector3f HeldBlobPos = FVector3f::ZeroVector;
 	float HeldBlobAlpha = 0.f;
@@ -288,9 +294,9 @@ struct FSurfer
 	double DownUntil = 0, GoneAt = 0;
 	/** How much harder hits land while it is pulled down. */
 	float DownTaken = 1.f;
-	FBossState Boss;
 	/** For the pictures between two steps, see FightBeat.h. */
 	FSurferGlide Glide;
+	FBossState Boss;
 
 	FVector2f Flat() const { return FVector2f(Pos.X, Pos.Y); }
 };
@@ -439,7 +445,11 @@ public:
 		MarkTowersDirty();
 	}
 	/** Call whenever a tower is built, sold, merged, split, knocked out, repaired, or moves. */
-	void MarkTowersDirty() { bTowersDirty = true; AirClear.Reset(); }
+	void MarkTowersDirty() { bTowersDirty = true; }
+	/** Call whenever an ECC_WorldStatic collider is added, removed, or toggled during a round. */
+	void MarkWorldStaticDirty() { AirClear.Reset(); }
+	/** True when at least one living flying surfer exists in the crowd. */
+	bool HasFlyers() const { return LiveFlyers > 0; }
 	/** Call whenever a surfer's Road or Along changes outside ACrowd::Advance(). */
 	void MarkRoadDirty() const { bRoadDirty = true; }
 	/** First non-knocked-out tower within 20 m of Road and within 3 m of Along. */
@@ -861,7 +871,7 @@ private:
 	TArray<int32> AllureOverScratch;
 	TArray<FSurfer*> AllureNearbyScratch, TrickCloseScratch;
 	double Now = 0;
-	int32 NextId = 1, AliveCount = 0, Swinging = 0;
+	int32 NextId = 1, AliveCount = 0, LiveFlyers = 0, Swinging = 0;
 	FRandomStream Dice;
 	/** How icy somebody frozen and somebody cold looks in this frame, from FClearFight. */
 	float FrozenLook = 1.f, ColdLook = 0.35f;

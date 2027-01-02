@@ -292,6 +292,7 @@ UStaticMeshComponent* AFinds::Solid(const TCHAR* Mesh, const FVector& At, const 
 	C->SetHiddenInGame(true);
 	C->RegisterComponent();
 	Solids.Add(C);
+	if (Round && Round->Crowd()) Round->Crowd()->MarkWorldStaticDirty();
 	return C;
 }
 

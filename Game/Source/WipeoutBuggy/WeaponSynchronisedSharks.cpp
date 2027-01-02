@@ -103,14 +103,15 @@ public:
 
 	virtual void Draw() override
 	{
-		if (IsOn() && Car() && !AArsenal::bHideParts) Put("ChumBucket_Flowers", OnPart());
+		static const FName N_Flowers("ChumBucket_Flowers"), N_Pool("SynchroPool"), N_Shark("SynchroShark"), N_Leap("Synchro_Leap"), N_Circle("Synchro_Circle"), N_Ripple("Shark_Ripple");
+		if (IsOn() && Car() && !AArsenal::bHideParts) Put(N_Flowers, OnPart());
 		for (FPool& P : Pools)
 		{
 			const float Big = Scale(P);
 			static const FName Opens("Pool_Open"), Loops("Pool_Loop"), Closes("Pool_Close");
 			const FName Clip = P.Step == EStep::Open ? Opens : P.Step == EStep::Close ? Closes : Loops;
-			const float Time = Clip == Loops ? FMath::Fmod(Clock(), ClipSeconds("SynchroPool", Clip)) : P.T;
-			Put("SynchroPool", FTransform(OnSlope(P.At, P.Turn), P.At, FVector(Big)), Clip, Time, &P.Memo);
+			const float Time = Clip == Loops ? FMath::Fmod(Clock(), ClipSeconds(N_Pool, Clip)) : P.T;
+			Put(N_Pool, FTransform(OnSlope(P.At, P.Turn), P.At, FVector(Big)), Clip, Time, &P.Memo);
 			// They come up through the water once the pool is open far enough.
 			const float Risen = Eased((P.Swum - 0.5f) / 0.5f);
 			if (P.Step == EStep::Close || Risen <= 0.f) continue;
@@ -124,8 +125,8 @@ public:
 				const bool bLeap = P.Step == EStep::Leap;
 				const float Yaw = bLeap ? Along - 90.f * Eased(P.T / (5 / 24.f)) : Along;
 				const FTransform Tf(FPropArt::Facing(Yaw), Where + Skyward((30.f - 150.f * (1.f - Risen)) * Big), FVector(Big));
-				Put("SynchroShark", Tf, bLeap ? "Synchro_Leap" : "Synchro_Circle", bLeap ? P.T : FMath::Fmod(P.Swum, ClipSeconds("SynchroShark", "Synchro_Circle")), &P.Sharks[i]);
-				if (!bLeap) Put("Shark_Ripple", FTransform(FPropArt::Facing(Along), Where + Skyward(36.f * Big), FVector(Big)), NAME_None, 0.f, &P.Caps[i]);
+				Put(N_Shark, Tf, bLeap ? N_Leap : N_Circle, bLeap ? P.T : FMath::Fmod(P.Swum, ClipSeconds(N_Shark, N_Circle)), &P.Sharks[i]);
+				if (!bLeap) Put(N_Ripple, FTransform(FPropArt::Facing(Along), Where + Skyward(36.f * Big), FVector(Big)), NAME_None, 0.f, &P.Caps[i]);
 			}
 		}
 	}

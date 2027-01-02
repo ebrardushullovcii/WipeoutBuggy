@@ -590,6 +590,7 @@ void ACrowd::Clear()
 {
 	ForgetStep();
 	Surfers.Reset(); Bosses.Reset(); bHasDyingBoss = false; IdIndex.Reset(); Cells.Reset(); WideCells.Reset(); RoadSurfers.Reset(); bRoadDirty = true; TowerSnaps.Reset(); TowerCells.Reset(); RoadTowers.Reset(); BuiltForTowers = -1; bTowersDirty = true; AirClear.Reset(); TakenSlots.Reset(); Births.Reset(); Plans.Reset();
+	LiveFlyers = 0;
 	Attractions.Reset(); NextAttraction = 1;
 	Guesses.Reset(); GuessedFor = 0;
 	Widest = 1.f;
@@ -663,6 +664,7 @@ FSurfer& ACrowd::Spawn(FName Enemy, int32 Road, float Along, float Off, float He
 	S.Along = Along;
 	S.Off = Off;
 	if (S.Info->bBoss) { S.Off = 0.f; Bosses.Add(Slot); } // they need the whole road
+	if (S.Info->bFlies) ++LiveFlyers;
 	S.WantOff = FMath::Clamp(S.Off, -LaneHalf, LaneHalf);
 	if (!S.Info->bFlies) S.Off = FMath::Clamp(S.Off, -Room(S.Road, Along), Room(S.Road, Along));
 	S.Health = S.MaxHealth = S.Info->Health * HealthScale;
@@ -804,9 +806,18 @@ float ACrowd::GroundHere(const FVector2f& At)
 void ACrowd::FillCells()
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_Crowd_FillCells);
-	const auto Take = [this](int32 i, FVector2f& At) { At = Surfers[i].Flat(); return !Surfers[i].bDead; };
+	int32 Flyers = 0;
+	const auto Take = [this, &Flyers](int32 i, FVector2f& At)
+	{
+		const FSurfer& S = Surfers[i];
+		if (S.bDead) return false;
+		At = S.Flat();
+		if (S.Info && S.Info->bFlies) ++Flyers;
+		return true;
+	};
 	Cells.Fill(Surfers.Num(), Take);
-	WideCells.Fill(Surfers.Num(), Take);
+	LiveFlyers = Flyers;
+	WideCells.Fill(Surfers.Num(), [this](int32 i, FVector2f& At) { At = Surfers[i].Flat(); return !Surfers[i].bDead; });
 	bRoadDirty = true;
 }
 

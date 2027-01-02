@@ -406,14 +406,14 @@ private:
 		C->SetHiddenInGame(true);
 		C->RegisterComponent();
 		Solid = C;
-		if (Game.Crowd()) Game.Crowd()->MarkTowersDirty();
+		if (Game.Crowd()) Game.Crowd()->MarkWorldStaticDirty();
 	}
 	void DropSolid(ARoundGame* Game = nullptr)
 	{
 		if (Solid.IsValid())
 		{
 			Solid->DestroyComponent();
-			if (Game && Game->Crowd()) Game->Crowd()->MarkTowersDirty();
+			if (Game && Game->Crowd()) Game->Crowd()->MarkWorldStaticDirty();
 		}
 		Solid = nullptr;
 	}

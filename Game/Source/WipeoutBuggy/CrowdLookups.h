@@ -53,6 +53,22 @@ struct FCrowdCells
 		}
 	}
 
+	int32 NumEntries() const { return Entries.Num(); }
+	int32 EntryIndex(int32 Slot) const { return Entries[Slot].Index; }
+
+	template <class F> void InSlots(int32 X, int32 Y, F&& Do) const
+	{
+		if (Entries.IsEmpty()) return;
+		const int32 S = Shelf(X, Y);
+		const int32* FirstPtr = First.GetData();
+		const int32 End = FirstPtr[S + 1];
+		int32 k = FirstPtr[S];
+		if (k == End) return;
+		const uint64 Key = Pack(X, Y);
+		const FEntry* EntryPtr = Entries.GetData();
+		for (; k < End; ++k) if (EntryPtr[k].Key == Key) Do(k);
+	}
+
 	template <class F> void In(int32 X, int32 Y, F&& Do) const
 	{
 		if (Entries.IsEmpty()) return;
