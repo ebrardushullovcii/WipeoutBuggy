@@ -6,6 +6,8 @@
 
 **The title shows all four ways to play below each other:** Wipeout, Survival, Tower Defense and Races. Wipeout, the usual game, has the big sign. Each of the others has a small picture and says how far you are there, or what waits to be continued. The chosen one drops its postcard in at the right.
 
+**A red "!" hangs on a sign** while the game, race or trip of the day there is still to be won, and a ribbon on the postcard names it. Only for somebody who has played that mode before (`Today` of its door).
+
 **Going there,** the postcard grows over the whole screen and stays while the level loads, with the mode's name and one tip on it. Every trip there shows the next tip (`Hints` of its door in `MenuWayModes.cpp`). Whoever comes back finds the same mode chosen.
 
 **The names stand only in `data/modes.csv`.** Code, files, saves and older docs keep their own words: `Maps` is Wipeout and `RoadTrip` is Survival. To call a mode something else, change its `Title` there.

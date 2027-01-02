@@ -29,6 +29,8 @@ struct FMenuDoor
 	TArray<FString> Hints;
 	/** Which of the car's honks goes with it: 1 HONK!, 2 QUACK!, 3 HONK HONK! */
 	int32 Honk = 1;
+	/** What is there for today only and still to be won: the name of an island, a course or a trip. Empty for nothing. */
+	TFunction<FString()> Today;
 };
 
 /** The signs of all ways to play on the title, and the way from there into one of them. */

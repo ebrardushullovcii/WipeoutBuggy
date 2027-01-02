@@ -1,4 +1,5 @@
 #include "TripScreens.h"
+#include "Barefoot.h"
 #include "DriverVoice.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -73,7 +74,7 @@ int32 FTripPages::Many() const
 	if (const FTripTilePage* Tiles = TilesOf(Page)) return Tiles->Tiles(Filter).Num();
 	switch (Page)
 	{
-	case Routes: return TripRoutes::All().Num() + 1 + TripRoutes::Levels().Num();
+	case Routes: return TripRoutes::All().Num() + 2 + TripRoutes::Levels().Num(); // and "Surprise me" and the barefoot switch
 	case Cars: return Book.Cars().Num();
 	case Drivers: return Book.Drivers().Num();
 	case Weapons: return Book.Weapons().Num();
@@ -148,8 +149,10 @@ void FTripPages::Drive(ARoadTrip& Trip)
 {
 	const FTripBook& Book = FTripBook::Get();
 	bOpen = false;
-	if (!TripDares::Running().IsNone()) { TripDares::Want(NAME_None); Trip.bGivesUp = true; Trip.bStopping = ARoadTrip::StartTrip(Trip.GetWorld()); return; } // an ordinary trip again
-	TripDares::Want(NAME_None);
+	// An ordinary trip, or the same with nothing bought.
+	const FName How = Barefoot::bOn ? FName("Barefoot") : FName();
+	if (TripDares::Running() != How) { TripDares::Want(How); Trip.bGivesUp = true; Trip.bStopping = ARoadTrip::StartTrip(Trip.GetWorld()); return; }
+	TripDares::Want(How);
 	const FName Gun = Book.Weapon();
 	// The trip behind the garage hasn't begun and is the right one already.
 	if (Trip.News.RoundSeconds <= 0.f && Trip.Setup.Car == Book.Car() && Trip.Setup.Driver == Book.Driver() && Trip.Journey.Route.Name == Book.Route() && Trip.Journey.Level.Name == Book.Hardness() && Gun == Trip.Meta.FirstGun()) { UGameplayStatics::SetGamePaused(&Trip, false); return; }
