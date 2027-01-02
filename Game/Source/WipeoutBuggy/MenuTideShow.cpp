@@ -231,6 +231,38 @@ namespace MenuTideShowLocal
 		}
 		for (int K = 0; K < Tide::Kinds; ++K) if (const FString Name = FString::Printf(TEXT("legend%d"), K); Picked(Name)) Trick(Name, Alone(K, -1, true));
 		for (int K = 0; K < Tide::Merges; ++K) if (const FString Name = FString::Printf(TEXT("merge%d"), K); Picked(Name)) Trick(Name, Alone(0, K, false));
+		if (Picked(TEXT("heroshots")))
+		{
+			// All heroes with all their talents next to the road, in the same crowd.
+			Add(TEXT("put"), .5f, [Board, Alone]
+			{
+				Alone(0, -1, false)();
+				FTideBoard* D = Board();
+				if (!D) return;
+				auto& All = D->Game.Towers; All.assign(Tide::Heroes, All[0]);
+				for (int K = 0; K < Tide::Heroes; ++K) { Tide::Structure& T = All[K]; T.Type = Tide::Kinds; T.Star = T.Role = K; T.Level = 9; T.Id = 9800 + K; T.A = T.B = 0; T.Wait = 0; T.Pos = { 330.f + K % 5 * 250.f, K < 5 ? 430.f : 640.f }; for (int& One : T.Talent) One = 0; }
+			}, Yes, false);
+			Add(TEXT("settle"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true);
+			for (int I = 0; I < 3; ++I) Add(FString::Printf(TEXT("heroshots_%c"), TCHAR('a' + I)), .4f, nullptr, Yes);
+		}
+		for (const int Kind : { int(Tide::Van), int(Tide::Shark), int(Tide::Brenda), int(Tide::King) }) if (const FString Name = FString::Printf(TEXT("fury%d"), Kind - Tide::Van); Picked(Name))
+		{
+			// A boss just before half of its health is gone, and right after.
+			const auto Cut = [Board](float Share) { return TFunction<void()>([Board, Share] { if (FTideBoard* D = Board()) for (Tide::Unit& U : D->Game.Pack) if (U.Boss()) U.Health = U.Max * Share; }); };
+			Add(TEXT("put"), .5f, [Board, Kind]
+			{
+				FTideBoard* D = Board();
+				if (!D) return;
+				Tide::Match& G = D->Game;
+				G.Towers.clear(); G.Pack.clear(); G.Things.clear(); G.Effects.clear(); G.Skip(29); G.Only(Kind, 1); G.Send();
+				for (int I = 0; I < 200 && G.Pack.empty(); ++I) G.Advance(.1);
+				for (Tide::Unit& U : G.Pack) { U.Along = U.Far = G.Road.Length * .55f; U.Ashore = true; U.Trick = 60.f; U.Max = 1.e7f; U.Health = U.Max * .55f; }
+				D->Met = ~0u; D->Card = -1; D->Greeted = ~0u; D->Newcomer = ~0u; D->Entering = 0;
+				G.Advance(.1);
+			}, Yes, false);
+			Add(TEXT("settle"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true);
+			Add(Name + TEXT("_a"), .2f, Cut(.49f), Yes); Add(Name + TEXT("_b"), .3f, nullptr, Yes); Add(Name + TEXT("_c"), 2.f, nullptr, Yes);
+		}
 	}
 
 	static void FillPart6(FStopSink Add, const FBoardFn& Board, const FYesFn& Yes, const FPickFn& Picked)
