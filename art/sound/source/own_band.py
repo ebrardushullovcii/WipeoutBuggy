@@ -71,7 +71,9 @@ def bend(e, d, style):
     if "/" in e.get("mark", ""): scoop, t = -200, .075
     t = min(t, d * .14)                                            # a short note has no time for a long slide, it would stay flat
     if "~" in e.get("mark", ""): depth *= 1.5
-    return scoop * np.exp(-k / t) + depth * np.clip((k - late) / .2, 0, 1) * np.sin(TAU * rate * k + e.get("id", 0))
+    if "v" in e.get("mark", ""): scoop, depth, sink = 0, 0, -900 * np.clip((k / d - .4) / .6, 0, 1) ** 1.6    # falls off the end of the note
+    else: sink = 0
+    return sink + scoop * np.exp(-k / t) + depth * np.clip((k - late) / .2, 0, 1) * np.sin(TAU * rate * k + e.get("id", 0))
 
 
 @functools.lru_cache(500)
@@ -97,7 +99,7 @@ def round_off(x, hot):
 
 
 class Live(Piece):
-    def __init__(self, name, form, chords, tune_, swing=0.0, scale=SCALE, kit=KIT, wet=.5, bpm=160):
+    def __init__(self, name, form, chords, tune_, swing=0.0, scale=SCALE, kit=KIT, wet=.5, bpm=160, launch=False):
         self.name, self.form, self.ch, self.text = name, form.split(), {l: c.split() for l, c in chords.items()}, tune_
         for l in self.ch:
             assert len(self.ch[l]) == 8, (name, l)
@@ -108,6 +110,8 @@ class Live(Piece):
         self.s, self.swing, self.scale, self.set = Song(name, bpm, self.N), swing, scale, kit
         self.ir, self.sp, self.big = hall("stage" + name[6:8], .55, 7500), spring_tank(), hall("far", 1.5, 5200)
         self.wet, self.turn = wet, 0
+        self.launch = launch                                       # a drum run into the tune and a long one into the part where the boss may come
+        if launch: self.gain = (*places_band.GAIN[:4], -23.3)
 
     def lead(self, *letters, up=0, v=.8):
         ev = self.over(lambda l, at, n: steps(self.text[l][min(n % 2, len(self.text[l]) - 1)], at, v) if not letters or l in letters else [])
@@ -197,7 +201,9 @@ class Live(Piece):
                 continue
             kk, ss, cc = (other[l] if other and l in other else (kick_, snare_, cym_))
             big = k == 7 and fills and self.form[(b // 8 + 1) % len(self.form)] != "A"    # a real fill only leads into another part
-            half = 8 if big else 16
+            go, pick_up = self.launch and k == 7 and l == "C", self.launch and k == 7 and l == "A" and self.form[(b // 8 + 1) % len(self.form)] == "A"
+            if k == 0 and self.launch and crash and l == "A" and self.form[b // 8 - 1] == "C": ev.append(dict(b=o, on="crash", v=.8))
+            half = 0 if go else 8 if big or pick_up else 16
             c_on = "ride" if l in ride_in and on in ("hat", "open") else on
             for text, name in ((kk, "kick"), (ss, "snare"), (cc, c_on)):
                 for q, x in enumerate(text[:half]):
@@ -208,9 +214,26 @@ class Live(Piece):
                     if name == "kick" and k == 0 and q == 0: x = "9"
                     ev.append(dict(b=o + q * .25, on=nm, v=int(x) / 9 * (1 if name != c_on else .88 + .12 * (q % 4 == 0)), len=.45 if nm == "open" else .22 if nm == "hat" else 1.2))
             if ghost and k % 2 == 1 and k != 7: ev.append(dict(b=o + 3.75, on="snare", v=.26))
-            if big: ev += self.fill_(o, b // 8)
+            if go: ev += self.run_up(o)
+            elif pick_up: ev += [dict(b=o + 2, on="kick", v=.7), dict(b=o + 3, on="kick", v=.7)] + [dict(b=o + 2 + q, on=w, v=v) for q, w, v in ((0, "snare", .5), (.5, "snare", .55), (.75, "snare", .6), (1, "high", .7), (1.25, "tom", .7), (1.5, "floor", .8), (1.75, "floor", .85))]
+            elif big: ev += self.fill_(o, b // 8)
         return ev
     stops = ((0, "kick", .95), (0, "crash", .6), (1.5, "snare", .8), (3, "kick", .9), (3, "snare", .8))
+
+    def run_up(self, o):
+        """One bar that gets faster and louder, for the moment before something big."""
+        at = [(0, "floor"), (.5, "floor"), (1, "tom"), (1.25, "tom"), (1.5, "snare"), (1.75, "snare")] + [(2 + q * .25, w) for q, w in enumerate("snare snare high high".split())] + [(3 + q * .125, w) for q, w in enumerate("snare snare snare snare tom tom floor floor".split())]
+        return [dict(b=o + q, on=w, v=min(.95, .4 + .15 * q)) for q, w in at] + [dict(b=o + q, on="kick", v=.6 + .08 * q) for q in range(4)]
+
+    def ease(self, ev, much, leave=.14):
+        """Nobody strikes forty chords alike: each stroke gets a strength of its own, and a few are left out. much: 0 to 1."""
+        if not much: return ev
+        out = []
+        for e in ev:
+            q = np.random.default_rng(int(round(e["b"] * 16)) * 31 + 7)
+            a, skip = q.uniform(1 - much, 1), q.uniform() < leave and e["b"] % 16 >= 1
+            if not skip: out.append({**e, "v": e["v"] * a})
+        return out
 
     def fill_(self, o, which):
         f = (("snare snare high high tom tom floor floor", 1), ("snare . snare snare tom . floor floor", 1), ("high high high tom tom tom floor floor", 1),
@@ -235,7 +258,7 @@ class Live(Piece):
                 ev.append(dict(b=4 * b + q, n=n, len=.1 if w == "x" else d * .94, v=(v[0] if v else .86 if q == 0 else .76) * (.5 if w == "x" else 1)))
         return self.part(ev, who, level, 0, .04, eq=eq, width=.1, low=34, let=.06, **k)
 
-    def comp(self, hits, who, level=0.0, pan=.4, pick=(2, 6), up=0, gap=.008, stop=None, letters=None, **k):
+    def comp(self, hits, who, level=0.0, pan=.4, pick=(2, 6), up=0, gap=.008, stop=None, letters=None, easy=0, **k):
         """Chords on a guitar. hits: (beat, length, strength), strokes between the beats go upwards."""
         ev = []
         for b in range(self.N):
@@ -245,7 +268,7 @@ class Live(Piece):
             hs = stop if stop and l == "C" and kk < 4 else hits[l] if isinstance(hits, dict) else hits
             for q, d, v in hs:
                 ev += [{**e, "n": e["n"] + up} for e in strum(c, 4 * b + q, d, v, q % 1 > 0, gap, pick)]
-        return self.part(ev, who, level, pan, **{**dict(wet=.3, let=.12), **k})
+        return self.part(self.ease(ev, easy), who, level, pan, **{**dict(wet=.3, let=.12), **k})
 
     def near(self, want, k=3, lo=55, hi=76):
         """Chords that move as little as possible from one to the next, as singers would do it. Gives the notes for each bar."""
@@ -261,22 +284,24 @@ class Live(Piece):
             last = [round(.7 * a + .3 * w) for a, w in zip(sorted(pick), want)]
         return out
 
-    def stabs(self, hits, who, level=0.0, pan=-.4, want=(59, 64, 67), letters=None, **k):
+    def stabs(self, hits, who, level=0.0, pan=-.4, want=(59, 64, 67), letters=None, easy=0, **k):
         """Chords of horns or keys with good manners between them."""
         v_ = self.near(want, lo=min(want) - 7, hi=max(want) + 8)
         ev = []
         for b in range(self.N):
             l, kk = self.form[b // 8], b % 8
             if self.hold(l, kk) or (letters and l not in letters): continue
-            for q, d, v in (hits[l] if isinstance(hits, dict) else hits): ev += [dict(b=4 * b + q, n=n, len=d, v=v * (1 - .04 * j), late=.004 * j) for j, n in enumerate(v_[b])]
-        return self.part(ev, who, level, pan, **k)
+            hs = hits[l] if isinstance(hits, dict) else hits
+            if isinstance(hs, list) and hs and isinstance(hs[0], list): hs = hs[b % len(hs)]    # a list of bars, which take turns
+            for q, d, v in hs: ev += [dict(b=4 * b + q, n=n, len=d, v=v * (1 - .04 * j), late=.004 * j) for j, n in enumerate(v_[b])]
+        return self.part(self.ease(ev, easy), who, level, pan, **k)
 
-    def roll(self, pattern, who, level=0.0, pan=.45, want=(67, 71, 74, 79), step=.25, letters=None, v=.72, d=None, **k):
+    def roll(self, pattern, who, level=0.0, pan=.45, want=(67, 71, 74, 79), step=.25, letters=None, v=.72, d=None, easy=0, **k):
         """Broken chords. pattern: numbers into the chord, None rests."""
         v_ = self.near(want, lo=min(want) - 6, hi=max(want) + 7)
         ev = [dict(b=4 * b + q * step, n=v_[b][pattern[q % len(pattern)]], len=(d or step) * .95, v=v * (1 if q % 4 == 0 else .74 + .1 * (q % 2 == 0)))
               for b in range(self.N) if not self.hold(self.form[b // 8], b % 8) and (not letters or self.form[b // 8] in letters) for q in range(int(4 / step)) if pattern[q % len(pattern)] is not None]
-        return self.part(ev, who, level, pan, **k)
+        return self.part(self.ease(ev, easy, .06), who, level, pan, **k)
 
     def below(self, ev, k=1, gap=3):
         """Second voices: the next notes of the chord under the tune."""
@@ -350,11 +375,23 @@ class Live(Piece):
             th += [dict(b=4 * b + q, n=41, v=v, len=1.0) for q, v in (thump if k % 2 else ((0, 1),))]
         out = [self.part(ev, who[0], level, -.3, .3, "horn", eq=((300, -3, .8),)), self.part([{**e, "n": e["n"] + 12} for e in ev], who[1], level - 4, .35, .5, "horn", far=True)]
         out.append(self.part([{**e, "n": e["n"] - 12} for e in ev], "tuba", level - 4, 0, .1))
+        if self.launch:                                            # the floor moves: the lowest notes of the whole song belong to the boss
+            out.append(self.part([dict(b=4 * b + q, n=root(self.chord(4 * b)) - (12 if root(self.chord(4 * b)) > 43 else 0), len=d, v=v) for b in range(self.N) if not self.hold(self.form[b // 8], b % 8) for q, d, v in ((0, 1.8, 1), (2, .9, .85), (3, .9, .9))], "synbass", level + 2, 0, 0, eq=((70, 5, .8), (900, -8, .7)), width=0))
         if hero: out += [self.part(self.lead(up=up), hero, level + 2, .05, .3, "horn", eq=((1800, 3, .8),)), self.part(self.lead(up=up), "horns", level - 3, -.15, .4, "horn")]
         if low: out.append(self.part([{**e, "n": e["n"] - 12, "len": .4} for e in ev], "muted", level - 7, .45, .2, amp_=2.2, let=.05))
-        out.append(self.part(th, "taiko", level - 5, .05, .2, low=45))
+        out.append(self.part(th, "taiko", level - (1 if self.launch else 5), .05, .2, low=30 if self.launch else 45))
         if extra: out.append(self.part([{**e, "n": root(self.chord(e["b"])), "v": e["v"] * .9} for e in th], extra, level - 7, -.1, .25))
         return out
+
+
+    def growl(self, who, level=0.0, every=4, deep=0, pan=0.0, **k):
+        """The boss clears its throat: one huge low note that falls off at the end, and then room."""
+        ev = []
+        for b in range(0, self.N, every):
+            if self.hold(self.form[b // 8], b % 8): continue
+            n = root(self.chord(4 * b)) + deep
+            ev += [dict(b=4 * b, n=n + q, len=2.7, v=1, mark="v") for q in (0, 7, 12)]
+        return self.part(ev, who, level, pan, **{**dict(style="horn", wet=.4), **k})
 
 
 def check_tune(p):

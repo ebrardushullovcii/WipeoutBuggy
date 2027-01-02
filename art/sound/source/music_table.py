@@ -181,7 +181,7 @@ for _w, (_n, _what, _key) in OWN.items():
     for _k, _text in (("1_groove", f"layer 1: {_what}. Bass and the first drums."), ("2_drive", "layer 2: the full drums and the chords."), ("3_tune", "layer 3: the tune."),
                       ("4_wild", "layer 4: faster parts, for the wildest part."), ("5_boss", "extra layer while a boss is there: low brass and big drums.")):
         TRACKS.append(_t(f"music_{_w}_own_{_k}", f"{_n}, {_text}", True, f"160, {_key}", (f"Made with own_songs.py, with recorded instruments. Plays instead of music_{_w}_new_1_groove and music_{_w}_1_groove" if _k == "1_groove" else f"Like music_battle_{_k}")))
-TRACKS.append(_t("music_title_own", "The game's own song for the title screen, the garage and picking a map: a whistler, a ukulele and a saxophone.", True, "128, G major", "Made with own_songs.py, with recorded instruments. 32 bars. Plays instead of music_title_new and music_title"))
+TRACKS.append(_t("music_title_own", "The game's own song for the title screen, the garage and picking a map: a whistler, a ukulele and a clarinet.", True, "128, G major", "Made with own_songs.py, with recorded instruments. 32 bars. Plays instead of music_title_new and music_title"))
 LAYERS = {"battle": ["music_battle_1_groove", "music_battle_2_drive", "music_battle_3_tune", "music_battle_4_wild", "music_battle_5_boss"],
           "redwater": [f"music_redwater_{k}" for k in ("1_groove", "2_drive", "3_tune", "4_wild", "5_boss")],
           "dam": [f"music_dam_{k}" for k in ("1_groove", "2_drive", "3_tune", "4_wild", "5_boss")]}

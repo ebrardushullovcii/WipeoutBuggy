@@ -41,7 +41,7 @@ The tunes, chords and arrangements were written for this game by an AI agent, as
 - `make_zip.py` puts it into the folder "Licenses", and the credits page and `Credits.txt` name the library.
 - The library itself isn't in this repo. `recorded.py` fetches it and checks its sum.
 
-**Nobody has listened to these songs yet.** Loudness, balance, loops and tunes are only measured. The older pieces made with code lost to Flow Music by ear, so the owner decides song by song.
+Astra, an AI agent that can hear, has compared them blind with the songs from Flow Music, twice, without knowing which was which. Of the 16, 10 were good enough to sell in the second round: some beat the song from Flow Music, the others lost by half a point at most or kept the place they had won in the first round. Six were "nearly" good enough (the menus, the coast's first, both of the dam, the corn field's first and the ski valley's first), 7 or 7.5 points out of 10. Those six and four others were changed after that, and the changed versions haven't been heard yet. The owner hasn't heard them, and decides song by song.
 
 ## Before the game is sold
 

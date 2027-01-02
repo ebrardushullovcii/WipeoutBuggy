@@ -183,7 +183,7 @@ The new songs were generated, so never say in the game, its credits or its docs 
 
 ## The game's own songs
 
-Written on 2 January 2027 so that the game can be sold without the songs from Flow Music: two for each map, the moon's second, and one for the menus. They play instead of `music_…_new_…`. Nobody has compared them with those by ear yet, only by measurement. Where everything comes from and what its license asks for is in [music-rights.md](../../docs/music-rights.md).
+Written on 2 January 2027 so that the game can be sold without the songs from Flow Music: two for each map, the moon's second, and one for the menus. They play instead of `music_…_new_…`. Astra, an AI agent that can hear, has compared them blind with the songs from Flow Music, twice, without knowing which was which. Of the 16, 10 were good enough to sell in the second round: some beat the song from Flow Music, the others lost by half a point at most or kept the place they had won in the first round. Six were "nearly" good enough (the menus, the coast's first, both of the dam, the corn field's first and the ski valley's first), 7 or 7.5 points out of 10. Those six and four others were changed after that, and the changed versions haven't been heard yet. Where everything comes from and what its license asks for is in [music-rights.md](../../docs/music-rights.md).
 
 | Map | First song | Second song |
 |---|---|---|
