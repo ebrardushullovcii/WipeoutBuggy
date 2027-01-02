@@ -4,9 +4,12 @@
 #include "GameSettings.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "RaceClub.h"
+#include "RaceClubGhost.h"
 #include "RaceController.h"
 #include "RaceData.h"
 #include "RaceDirector.h"
+#include "RaceFeel.h"
 #include "RaceFlight.h"
 #include "RaceSpectators.h"
 #include "RaceTest.h"
@@ -42,7 +45,12 @@ void ARaceGameMode::StartPlay()
 		SpeedBot.Pace = 1.f; SpeedBot.Fight = 0.35f; SpeedBot.Brave = 0.45f; SpeedBot.Slips = 1.2f; SpeedBot.ItemWait = 1.6f; SpeedBot.Tricks = 0.45f;
 		Director->SetBot(&SpeedBot, 1.f);
 	}
+	// A cup, a duel and so on. Without one it's the plain race, for tests and reports. Nobody finds an old one here: whatever opens a race sets it or clears it.
+	FRaceClub::Now = FRaceClub::Next.Get(FRaceClub::FStart());
+	FRaceClub::Next.Reset();
+	if (FRaceClub::IsOn() && FRaceFeel::TrackOf(*GetWorld()->GetMapName()) == FRaceClub::Now.Setup.Course) Director->Give(FRaceClub::Now.Setup); else FRaceClub::Now = FRaceClub::FStart();
 	Director->FinishSpawning(FTransform::Identity);
+	ARaceClubGhost::Begin(Director);
 	ARaceSpectators::Begin(Director);
 	if (bSpeedTest)
 	{

@@ -36,7 +36,7 @@ int FTideBoard::ShellsLeft() const { return ShellsEarned() - Tide::Spent(Shop); 
 unsigned long long FTideBoard::Improved() const
 {
 	// The game of the day is the same for everybody.
-	return Day >= 0 || Benchful == 2 ? 0ull : Benchful == 1 ? Tide::Everything : Shop;
+	return Day >= 0 || bBare || Benchful == 2 ? 0ull : Benchful == 1 ? Tide::Everything : Shop;
 }
 
 void FTideBoard::CheckJobs(SMenuScreens& M)
@@ -138,7 +138,7 @@ void FTideBoard::OpenBag(SMenuScreens& M, bool bOpen)
 {
 	if (bOpen && (Day >= 0 || Game.Play || Game.More.bNoBag || bWheel || bPlayful || (!InBag() && !Game.Helped))) return;
 	bBag = bOpen; bJobs = false;
-	if (bOpen) { Selected = Tool = -1; bMerge = false; M.Spots.Focus("Helper0"); }
+	if (bOpen) { Selected = Tool = -1; bMerge = false; M.Spots.Focus("Helper0"); for (const Tide::HelperInfo& H : Tide::Bag) Sign::PictureStart(UTF8_TO_TCHAR(H.Art)); }
 }
 
 /** In a game: the button that opens the beach bag, and the six helpers in it. */

@@ -31,3 +31,5 @@ ExcessBaggage,Excess Baggage,Boss,1440,2.4,55,50,22,2.5,6,Tower,0.7,0.5,False,0.
 CuckooKlaus,Cuckoo Klaus,Boss,1520,2.6,60,40,14,2.5,7,Tank,0.5,0.4,False,0.05,0.35,0.9,11,False,255,1,460,260,1,None,0,22,False,True,0,1,1,Strong
 PlanetGouda,Planet Gouda,Boss,1760,2.8,70,50,18,3,9,Tank,0.4,0.8,False,0.02,0.3,0.7,8,False,370,1,690,350,1,None,0,20,False,True,0,1,1,Strong
 RiggedRita,Rigged Rita,Boss,1560,2.7,60,45,14,2.5,8,Tank,0.5,0.6,False,0.03,0.3,0.8,9,False,300,1,560,300,1,None,0,22,False,True,0,1,1,Strong
+RedLightFred,Red Light Fred,Boss,1640,2.9,55,45,16,2.5,8,Tank,0.5,0.6,False,0.03,0.3,0.8,9,False,320,1,600,320,1,None,0,22,False,True,0,1,1,Strong
+Lefty,Lefty,Boss,1600,2.8,60,45,14,2.5,8,Tank,0.5,0.6,False,0.05,0.35,0.8,9,False,310,1,580,310,1,None,0,22,False,True,0,1,1,Strong

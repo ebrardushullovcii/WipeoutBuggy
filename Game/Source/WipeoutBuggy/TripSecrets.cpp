@@ -138,6 +138,8 @@ namespace
 		else if (Zone == "Airport") Trip.Upgrades().Count("SecretAirport", 1.f);
 		else if (Zone == "Ski") Trip.Upgrades().Count("SecretSki", 1.f);
 		else if (Zone == "Park") Trip.Upgrades().Count("SecretPark", 1.f);
+		else if (Zone == "City") Trip.Upgrades().Count("SecretCity", 1.f);
+		else if (Zone == "Nap") Trip.Upgrades().Count("SecretNap", 1.f);
 	}
 
 	FLinearColor ColorOf(ESecretKind Kind)
@@ -168,6 +170,8 @@ namespace
 		if (Zone == "Airport") return TEXT("car-lost-luggage");
 		if (Zone == "Ski") return TEXT("car-snow-cat");
 		if (Zone == "Park") return TEXT("enemy-boss-rigged-rita");
+		if (Zone == "City") return TEXT("enemy-boss-red-light-fred");
+		if (Zone == "Nap") return TEXT("enemy-boss-lefty");
 		return TEXT("star3d");
 	}
 
@@ -320,7 +324,9 @@ struct FTripSecrets : FTripExtra
 		double BestScore = 1e18;
 		if (WantPlace != INDEX_NONE)
 		{
-			for (int32 R = 0; R <= 12; ++R)
+			// A secret made of a place's own things can't do without it, so that one may be further away.
+			const bool bNeeds = D.Kind == ESecretKind::Toys;
+			for (int32 R = 0; R <= (bNeeds ? 40 : 12); ++R)
 			{
 				for (int32 Y = -R; Y <= R; ++Y) for (int32 X = -R; X <= R; ++X)
 				{
@@ -328,11 +334,11 @@ struct FTripSecrets : FTripExtra
 					int32 Set = 0; FVector2D Mid(0., 0.); float Yaw = 0.f;
 					if (!Sc.PlaceOn(HomeTile + FIntPoint(X, Y), TripSettings::Scenery, Set, Mid, Yaw) || Set != WantPlace) continue;
 					const double Dist = FVector2D::Distance(CarXY, Mid);
-					if (Dist < 14000. || Dist > 48000.) continue;
+					if (Dist < (bNeeds ? 6000. : 14000.) || (!bNeeds && Dist > 48000.)) continue;
 					const double Score = FMath::Abs(Dist - 26000.);
 					if (Score < BestScore) { BestScore = Score; OutXY = Mid; OutYaw = Yaw; bFound = true; }
 				}
-				if (bFound && BestScore < 8000.) return true;
+				if (bFound && (BestScore < 8000. || R > 12)) return true;
 			}
 			if (bFound) return true;
 		}
@@ -356,7 +362,7 @@ struct FTripSecrets : FTripExtra
 				const FVector2D Cand = SightXY + Dir * Offset;
 				const double Dist = FVector2D::Distance(CarXY, Cand);
 				const double Score = (M.Name == D.Sight ? 0. : 4000.) + FMath::Abs(Dist - 26000.);
-				if (Score < BestScore) { BestScore = Score; OutXY = Cand; OutYaw = Thing.Yaw; bFound = true; }
+				if (Score < BestScore) { BestScore = Score; OutXY = Cand; OutYaw = float(FMath::RadiansToDegrees(FMath::Atan2(Dir.X, -Dir.Y))); bFound = true; } // along its yard, never into it
 			}
 		}
 		if (bFound) return true;
@@ -746,14 +752,14 @@ struct FTripSecrets : FTripExtra
 		{
 			// One thing of this place after the other, without a break.
 			const int32 Used = Trip.Toys.Used;
-			if (Near(Points[0], 26.f) && Used > ToysWere)
+			if (Near(Points[0], Active->Zone == "City" ? 44.f : 26.f) && Used > ToysWere)
 			{
 				StepIdx += Used - ToysWere; Timer = 0.f;
 				Trip.Say(FString::Printf(TEXT("%s   /   %d of %d"), *Active->Title, FMath::Min(StepIdx, int32(Active->Need)), int32(Active->Need)));
 				Trip.Noise2D("Trick");
 				if (StepIdx >= int32(Active->Need)) Solve(Trip);
 			}
-			else if (StepIdx > 0 && (Timer += Dt) > 5.f) { StepIdx = 0; Timer = 0.f; Trip.Noise2D("Denied"); }
+			else if (StepIdx > 0 && (Timer += Dt) > 8.f) { StepIdx = 0; Timer = 0.f; Trip.Noise2D("Denied"); }
 			ToysWere = Used;
 			break;
 		}
@@ -951,7 +957,7 @@ namespace
 	bool OnTripWorld(UWorld* World) { return ARoadTrip::In(World) != nullptr; }
 	bool ShowSecretsPage(UWorld* World) { return FGameModes::InMenu("RoadTrip") || OnTripWorld(World); }
 
-	FTunePageMaker SecretsTunePage(TEXT("Road Trip secrets"), 47, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker SecretsTunePage(TEXT("Survival secrets"), 47, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;

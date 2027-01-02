@@ -119,6 +119,26 @@ namespace LegacyPad
 		return S;
 	}
 
+	// After a device-change event, Windows HID/Bluetooth may take a moment to expose a waking pad.
+	// Scan right away, then retry at 0.5, 1.5 and 4 s while no pad is open, then stay quiet.
+	struct FScanRetry
+	{
+		static constexpr int32 Tries = 4;
+		static constexpr double Delays[Tries] = { 0.0, 0.5, 1.5, 4.0 };
+		double Since = 0.0;
+		int32 Step = Tries;
+
+		void Arm(double Now) { Since = Now; Step = 0; }
+		void Clear() { Step = Tries; }
+		bool Pending() const { return Step < Tries; }
+		bool Consume(double Now)
+		{
+			if (Step >= Tries || Now < Since + Delays[Step]) return false;
+			++Step;
+			return true;
+		}
+	};
+
 #if PLATFORM_WINDOWS && !defined(WB_HARNESS)
 	void Tick();
 	void Shutdown();

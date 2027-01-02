@@ -209,6 +209,7 @@ public:
 
 private:
 	friend class AItemThrower; // Lead
+	friend class AGiftShow; // PartPlace
 	void SampleFloorQuad(const FVector2f& At, float FromZ, float& OutH00, float& OutH10, float& OutH01, float& OutH11, float& OutFx, float& OutFy) const;
 	/** What the first look down from the top of a level of about a house's height finds. That can be a bridge's deck or a roof above whoever asks. */
 	void SampleLevelQuad(const FVector2f& At, float FromZ, float& OutH00, float& OutH10, float& OutH01, float& OutH11, float& OutFx, float& OutFy) const;
@@ -416,7 +417,8 @@ private:
 	double ArmsLook = 0;
 	bool bArmsRest = false;
 
-	float SharkTurn = 0, DriftTime = 0, ArtClock = 0, AirWas = 0;
+	float SharkTurn = 0, DriftTime = 0, AirWas = 0;
+	double ArtClock = 0.0;
 	double Landed = -100;
 	FVector LastFire = FVector::ZeroVector;
 	/** The way the last burning tile lies, and the piece between it and the wheels, which is only drawn. */

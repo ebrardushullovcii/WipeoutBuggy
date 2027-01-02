@@ -63,7 +63,7 @@ private:
 	struct FFlow { FVector From, At; float Xp = 0.f, Wait = 0.f, Seconds = 1.f, Turn = 0.f; };
 
 	void KeepVisit(struct FMapKeep& K);
-	void Set(EState Next) { State = Next; Age = 0.f; }
+	void Set(EState Next) { State = Next; Age = 0.f; FlyPuffAt = -1.f; }
 	/** Once per wave: does he come, and when? */
 	void Plan(const ARoundGame& Game);
 	bool FindPlace(ARoundGame& Game, FVector& At);
@@ -82,7 +82,7 @@ private:
 	FVector OnRoof(const ARoundGame& Game, float More = 1.f) const;
 
 	EState State = EState::Away;
-	float Age = 0.f, Left = 0.f, Yaw = 0.f;
+	float Age = 0.f, Left = 0.f, Yaw = 0.f, FlyPuffAt = -1.f;
 	FVector Pos = FVector::ZeroVector, Go = FVector::ZeroVector;
 	FQuat Turned = FQuat::Identity;
 	/** The wave he was last seen in, the wave the dice fell for, and seconds until he comes. Below zero: not in this wave. */

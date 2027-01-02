@@ -52,7 +52,7 @@ struct FTripTilePage
 };
 
 /** The page of an extra, by its place in the garage. Each name is one of FTripPages::EPage. */
-enum class ETripShelf : uint8 { None, Dares, Daily, Vacation, Ranks, Secrets, Scrapbook };
+enum class ETripShelf : uint8 { None, Dares, Daily, Vacation, Ranks, Secrets, Scrapbook, Trims };
 
 /**
  * A piece of Road Trip with a file of its own, such as the dares or the ladders of the cars. The trip calls all of them at the same moments, so none has to touch the others.
@@ -68,6 +68,8 @@ struct FTripExtra
 	virtual void Start(ARoadTrip& Trip) {}
 	/** Every step while the trip runs. */
 	virtual void Step(ARoadTrip& Trip, float Dt) {}
+	/** Every picture while the trip runs, after the weapons are drawn. */
+	virtual void Draw(ARoadTrip& Trip, float Dt) {}
 	/** A boss has fallen. BossCount is already one more. */
 	virtual void BossDown(ARoadTrip& Trip, FName Who) {}
 	/** The end of a trip, before the book adds it up. Whoever wins and drives on ends a second time. */
@@ -93,6 +95,7 @@ namespace TripExtras
 	const TArray<FTripExtra*>& All();
 	void Start(ARoadTrip& Trip);
 	void Step(ARoadTrip& Trip, float Dt);
+	void Draw(ARoadTrip& Trip, float Dt);
 	void BossDown(ARoadTrip& Trip, FName Who);
 	void End(ARoadTrip& Trip);
 	void Leave();
@@ -125,3 +128,6 @@ FTripExtra& TheTripCurios2(); // TripCurios2.cpp: twenty more of them, half with
 FTripExtra& TheTripScrapbook(); // TripScrapbook.cpp: license plates and letters from drivers
 FTripExtra& TheTripRecipes();   // TripRecipes.cpp: two things on the car that do something together
 FTripExtra& TheTripPacking();   // TripPacking.cpp: which of the open cards a trip takes along
+FTripExtra& TheTripOwnRoute();  // TripOwnRoute.cpp: what a finished own route counts for
+FTripExtra& TheTripTrims();     // TripTrims.cpp: things on the car that only look good
+FTripExtra& TheTripBossPhotos(); // TripBossPhotos.cpp: three photos of every boss

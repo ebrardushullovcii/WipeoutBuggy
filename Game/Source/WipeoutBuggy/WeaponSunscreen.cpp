@@ -75,7 +75,15 @@ public:
 				FSurfer* V = bSlips ? Who(Id) : nullptr;
 				if (!V) continue;
 				const bool bRolls = W.bEvolved && Lane.Slips(*V, W, Along, Fast);
-				if (!bRolls) Crowd().Push(*V, 1.5f + 2.f * W.L->StopSeconds, FVector2f(Off.X, Off.Y));
+				if (!bRolls)
+				{
+					if (W.bEvolved)
+					{
+						if (W.L->StopSeconds > 0.f) Crowd().Stop(*V, W.L->StopSeconds, false);
+						if (W.L->Slow > 0.f) Crowd().Chill(*V, W.L->Slow, 2.f);
+					}
+					Crowd().Push(*V, 1.5f + 2.f * W.L->StopSeconds, FVector2f(Off.X, Off.Y));
+				}
 				Say(bRolls ? "strike_ball" : "slick_slip", V->Pos);
 				Fx().Foam(V->Pos + Skyward(15), 0.5f);
 			}

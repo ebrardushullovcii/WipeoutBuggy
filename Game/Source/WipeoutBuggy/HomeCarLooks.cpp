@@ -16,7 +16,7 @@ void FNewCarLooks::MoveHome(ABuggyPawn& Pawn, float Dt)
 
 	const FBuggyState& B = Pawn.GetState();
 	const FHomeMoves& M = FHomeMoves::Get();
-	const float Wild = FHomeMoves::Wild, Gas = FMath::Abs(Pawn.GetInput().Throttle), Speed = FMath::Min(FMath::Abs(B.ForwardSpeed) / 1500.f, 1.f);
+	const float Wild = FHomeMoves::Wild, Gas = FMath::Abs(Pawn.AppliedInput().Throttle), Speed = FMath::Min(FMath::Abs(B.ForwardSpeed) / 1500.f, 1.f);
 	const bool bAir = B.GroundedWheels == 0;
 	// Everything a trick opens goes up quickly and comes down slowly.
 	const float Want = FMath::Max(M.Act, FHomeMoves::Hold);

@@ -180,7 +180,7 @@ float FDriveCamera::TurnFor(const FVector2f& CarAt, float Heading, const FUsual&
 	return Side * Turn;
 }
 
-void FDriveCamera::LookAround(float Real, float CarTurned)
+void FDriveCamera::LookAround(float Real, float CarTurned, float MinUp, float MaxUp)
 {
 	FVector2f Hold = Stick;
 	{ EDriveCamera Which; float Held; if (Forced(Which, Held) && Held != 0.f) Hold.X = Held; }
@@ -209,7 +209,7 @@ void FDriveCamera::LookAround(float Real, float CarTurned)
 		WantYaw -= Still; Yaw -= Still;
 	}
 	if (bHome) WantYaw = WantUp = 0.f;
-	WantYaw += By.X; WantUp -= By.Y;
+	WantYaw += By.X; WantUp = FMath::Clamp(WantUp - By.Y, MinUp, MaxUp);
 	// Once around the car is the same as not at all.
 	const float Round = 360.f * FMath::RoundToFloat(WantYaw / 360.f);
 	WantYaw -= Round; Yaw -= Round;
@@ -252,10 +252,9 @@ void FDriveCamera::Move(const ABuggyPawn& Car, const FUsual& Usual, bool bCut, f
 	if (Which == EDriveCamera::Look)
 	{
 		bHasGroup = false;
-		LookAround(Real, CarTurned);
 		// Not below the ground, and not straight from above.
 		const float Usually = FMath::RadiansToDegrees(FMath::Atan2(Usual.Height - 70.f, FMath::Max(Usual.Distance, 1.f)));
-		WantUp = FMath::Clamp(WantUp, FMath::Min(4.f - Usually, 0.f), FMath::Max(70.f - Usually, 0.f));
+		LookAround(Real, CarTurned, FMath::Min(4.f - Usually, 0.f), FMath::Max(70.f - Usually, 0.f));
 		// Beside a wall there's little room for the camera, and higher up often more. Where it's the same everywhere, like in a tunnel, it stays down.
 		if ((OverAgain -= Real) <= 0.f)
 		{

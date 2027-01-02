@@ -222,6 +222,38 @@ namespace
 			for (int i = 0; i < 60; ++i) C.Lure(Add("Surfer"), Id, 4.f);
 		}
 		Once("surfer_voice_icecream");
+
+		// Pausing a round must silence car critical, tank alarm and crowd loops, without re-firing car_critical on resume.
+		Clear();
+		const auto Seed = [&](FName Name, bool bLoop)
+		{
+			USoundBoard::FSound& S = Board.All.FindOrAdd(Name);
+			if (S.Files.IsEmpty()) S.Files.Emplace(FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *Name.ToString(), *Name.ToString()));
+			S.bLoop = bLoop; S.Most = 3; S.Seconds = 3.f; S.Level = 0.f; S.Started = -100.0;
+		};
+		Seed("crowd_far", true); Seed("crowd_big", true); Seed("car_critical", false); Seed("car_critical_loop", true); Seed("tank_alarm_loop", true);
+		int32 CritShots = 0;
+		const auto OldHeard = USoundBoard::Heard;
+		USoundBoard::Heard = [&](const FString& File, const FVector*, float, float) { if (File == TEXT("car_critical")) ++CritShots; };
+		const float OldHealth = R.Health, OldTank = R.TankHealth;
+		R.Phase = ERoundPhase::Fighting;
+		R.bBuilding = false;
+		R.Health = R.CarMax() * .2f;
+		R.TankHealth = R.TankMax * .2f;
+		Board.bCrit = false;
+		for (int32 i = 0; i < 60; ++i) Add("Surfer", 300. + i);
+		Board.CrowdScanTimer = 0.f;
+		for (int32 i = 0; i < 6; ++i) Board.Follow(.25f);
+		Expect(Board.All["car_critical_loop"].Level > .5f && Board.All["tank_alarm_loop"].Level > .5f && Board.All["crowd_far"].Level > .5f, "critical alarms and crowd loops rise while fighting");
+		Expect(CritShots == 1, "car_critical one-shot fires once when health is low");
+		UGameplayStatics::SetGamePaused(W, true);
+		for (int32 i = 0; i < 8; ++i) Board.Follow(.25f);
+		Expect(Board.All["car_critical_loop"].Level == 0.f && Board.All["tank_alarm_loop"].Level == 0.f && Board.All["crowd_far"].Level == 0.f && Board.All["crowd_big"].Level == 0.f, "pausing silences car critical, tank alarm and crowd loops");
+		UGameplayStatics::SetGamePaused(W, false);
+		for (int32 i = 0; i < 6; ++i) Board.Follow(.25f);
+		Expect(Board.All["car_critical_loop"].Level > .5f && CritShots == 1, "resuming restores loop without re-firing car_critical one-shot");
+		R.Health = OldHealth; R.TankHealth = OldTank;
+		USoundBoard::Heard = OldHeard;
 		Board.Requested.Reset();
 	}
 }

@@ -105,8 +105,8 @@ namespace
 		const FPay Lost = P->FinishRound(Full("Medium", false, 23));
 		Expect(Lost.Opened.IsEmpty() && Lost.Points == 336, "off: a lost first round opens nothing and pays 336, got " + std::to_string(Lost.Points) + " and " + Names(Lost.Opened));
 		const FPay Won = P->FinishRound(Full("Medium", true));
-		Expect(Won.Points == 915 && Won.bFirstWin, "off: the first win on medium pays 915, got " + std::to_string(Won.Points));
-		Expect(Won.Opened.Num() == 4 && Won.Opened.Contains("Race_Redwater") && Won.Opened.Contains("Tower_Decoy") && Won.Opened.Contains("Tower_RampTower") && Won.Opened.Contains("Tower_HermitCrab"), "off: that win opens the same four things as always, got " + Names(Won.Opened));
+		Expect(Won.Points == 915 + 250 && Won.bFirstWin, "off: the first win on medium pays 915 and 250 for the new map, got " + std::to_string(Won.Points));
+		Expect(Won.Opened.Num() == 4 && Won.Opened.Contains("Map_Redwater") && Won.Opened.Contains("Tower_Decoy") && Won.Opened.Contains("Tower_RampTower") && Won.Opened.Contains("Tower_HermitCrab"), "off: that win opens the same four things as always, got " + Names(Won.Opened));
 		Expect(P->Owns("Tower", "HermitCrab") && !P->Owns("Tower", "UrchinNursery") && P->TowerSpots() == 4 && P->Stars() == 2, "off: towers follow the stars");
 		Expect(FileOf(Dir).find("firstHour") == std::string::npos, "off: the file has nothing new in it");
 	}
@@ -125,7 +125,7 @@ namespace
 		UProfile* P = Open(Repo, Dir);
 		Expect(!P->IsNewStart() && !P->IsGentle() && !P->OffersTutorial() && !P->StartPoints(), "on: a save with one lost round is no new start");
 		const FPay Won = P->FinishRound(Full("Medium", true));
-		Expect(Won.Points == 915 && Won.Opened.Num() == 4, "on: an old save's first win pays and opens what it always did, got " + std::to_string(Won.Points) + " and " + Names(Won.Opened));
+		Expect(Won.Points == 915 + 250 && Won.Opened.Num() == 4, "on: an old save's first win pays and opens what it always did, got " + std::to_string(Won.Points) + " and " + Names(Won.Opened));
 		Expect(P->Owns("Tower", "HermitCrab") && P->Stars() == 2, "on: an old save's towers follow the stars");
 		P->SetStars(6);
 		for (const FName Row : StarRows(6)) Expect(Has(*P, Row), "on: an old save with 6 stars has " + std::string(TCHAR_TO_UTF8(*Row.ToString())));
@@ -171,7 +171,7 @@ namespace
 			Expect(!Again.Points && Again.Opened.IsEmpty() && P->Points() == 200 && P->Rounds() == 1, "played again it brings nothing and counts as nothing");
 			Expect(P->Payouts() == Payouts + 1, "but its saved round is known to be over");
 		}
-		Expect(P->EarlyGift() == "Tower_RampTower" && P->Stars() == 0 && !P->CanRace("Redwater"), "the first whole round still has its tower to bring");
+		Expect(P->EarlyGift() == "Tower_RampTower" && P->Stars() == 0 && !P->Owns("Map", "Redwater"), "the first whole round still has its tower to bring");
 		const FPay Next = P->FinishRound(Full("Medium", false, 12));
 		Expect(!P->BeforeFirstMapResult(), "the first loss ends the card explanations");
 		Expect(Next.Opened.Num() == 1 && Next.Opened[0] == "Tower_RampTower" && Next.Points == UProfile::PointsFor(Full("Medium", false, 12), false), "and brings it, also when it's lost, with its own points only, got " + Names(Next.Opened));
@@ -183,8 +183,8 @@ namespace
 		Expect(P->IsNewStart() && !P->OwesStart() && P->Owns("Tower", "Decoy") && P->Owns("Tower", "RampTower") && !P->Owns("Tower", "HermitCrab"), "a new start comes back from its file as it was");
 
 		const FPay Easy = P->FinishRound(Full("Easy", true));
-		Expect(Easy.Points == 610 && Easy.bFirstWin && P->Stars() == 1, "the first real win on easy pays 610 and is a star, got " + std::to_string(Easy.Points));
-		Expect(Easy.Opened.Num() == 1 && Easy.Opened[0] == "Race_Redwater" && P->CanRace("Redwater"), "it opens the race, and the tower of the first star came earlier, got " + Names(Easy.Opened));
+		Expect(Easy.Points == 610 + 250 && Easy.bFirstWin && P->Stars() == 1, "the first real win on easy pays 610, 250 for the new map and is a star, got " + std::to_string(Easy.Points));
+		Expect(Easy.Opened.Num() == 1 && Easy.Opened[0] == "Map_Redwater" && P->Owns("Map", "Redwater"), "it opens the race, and the tower of the first star came earlier, got " + Names(Easy.Opened));
 		const FPay Medium = P->FinishRound(Full("Medium", true));
 		Expect(Medium.Opened.Num() == 1 && Medium.Opened[0] == "Tower_HermitCrab", "the second star brings the one tower that's left of it, got " + Names(Medium.Opened));
 		const FPay Nothing = P->FinishRound(Full("Medium", false, 20));
@@ -222,7 +222,7 @@ namespace
 		UProfile* Q = Open(Repo, TempDir("skip-quit"));
 		Q->AnswerOffer();
 		const FPay Whole = Q->FinishRound(Full("Easy", true));
-		Expect(Whole.Points == 610 + 200 && Whole.bFirstWin && Whole.Opened.Contains("Race_Redwater") && Whole.Opened.Contains("Tower_Decoy") && !Q->OwesStart(), "the first whole round brings what the tutorial would have, got " + std::to_string(Whole.Points) + " and " + Names(Whole.Opened));
+		Expect(Whole.Points == 610 + 250 + 200 && Whole.bFirstWin && Whole.Opened.Contains("Map_Redwater") && Whole.Opened.Contains("Tower_Decoy") && !Q->OwesStart(), "the first whole round brings what the tutorial would have, got " + std::to_string(Whole.Points) + " and " + Names(Whole.Opened));
 		Expect(Q->FinishRound(Full("Easy", true)).Points == UProfile::PointsFor(Full("Easy", true), false), "once");
 
 		// The number is a rule, and F1 can change it.
@@ -263,7 +263,7 @@ namespace
 		{
 			UProfile* D = Save("before-done", "180", "\"Decoy\"", Tries, std::string("\"shortRoundDone\":true,\"shortRounds\":") + Tries);
 			Expect(!D->OffersTutorial() && !D->OwesStart() && D->Points() == 180, "a finished short round is a finished tutorial");
-			Expect(D->FinishRound(Full("Easy", true)).Points == 610, "and the first whole win pays its own points");
+			Expect(D->FinishRound(Full("Easy", true)).Points == 610 + 250, "and the first whole win pays its own points");
 		}
 	}
 
@@ -276,7 +276,7 @@ namespace
 		P->FinishRound(Short(true));
 		// Hard on the first try is three stars: without the switch that's the race, four towers and a spot at once.
 		const FPay Hard = P->FinishRound(Full("Hard", true));
-		Expect(P->Stars() == 3 && Hard.Opened.Num() == 3 && Hard.Opened.Contains("Race_Redwater"), "three stars at once bring the race and two more things, got " + Names(Hard.Opened));
+		Expect(P->Stars() == 3 && Hard.Opened.Num() == 3 && Hard.Opened.Contains("Map_Redwater"), "three stars at once bring the race and two more things, got " + Names(Hard.Opened));
 		int32 Rounds = 0, Most = 0;
 		TArray<FName> Got = Hard.Opened;
 		while (P->NextForStars() && P->NextForStars()->Int("Amount") <= 3 && Rounds < 20) { const FPay Next = P->FinishRound(Full("Hard", false, 10)); Most = FMath::Max(Most, Next.Opened.Num()); Got.Append(Next.Opened); ++Rounds; }
@@ -387,10 +387,10 @@ namespace
 		Expect(P->TowerSpots() == 4 && P->Loadout().Towers.Num() == 4, "with its four towers");
 		P = Open(Repo, Dir);
 		const FPay Easy = P->FinishRound(Full("Easy", true));
-		Expect(Easy.Points == 610 && Easy.bFirstWin && Easy.Opened.Num() == 2 && Easy.Opened.Contains("Race_Redwater") && Easy.Opened.Contains("Tower_Decoy"), "and its first win is what it always was, got " + Names(Easy.Opened));
+		Expect(Easy.Points == 610 + 250 && Easy.bFirstWin && Easy.Opened.Num() == 2 && Easy.Opened.Contains("Map_Redwater") && Easy.Opened.Contains("Tower_Decoy"), "and its first win is what it always was, got " + Names(Easy.Opened));
 		Switch(1);
 		P = Open(Repo, Dir);
-		Expect(!P->IsNewStart() && !P->OffersTutorial() && P->Owns("Tower", "Decoy") && P->Points() == 810, "switched on again, it stays that save");
+		Expect(!P->IsNewStart() && !P->OffersTutorial() && P->Owns("Tower", "Decoy") && P->Points() == 810 + 250, "switched on again, it stays that save");
 
 		// Lost instead of won, and off before the menu ever showed the short round again.
 		Switch(1);
@@ -407,11 +407,11 @@ namespace
 		Expect(!Q->IsNewStart() && !Q->OffersTutorial(), "off: an empty save starts a usual round");
 		Switch(1);
 		const FPay Usual = Q->FinishRound(Full("Easy", true));
-		Expect(Usual.Points == 610 + 200 && Usual.bFirstWin && Q->Stars() == 1 && Q->HasWon("Coast") && Q->CanRace("Redwater"), "switched on halfway, the usual round is a win with its star, its 610, the first 200 and its race, got " + std::to_string(Usual.Points));
-		Expect(Usual.Opened.Contains("Race_Redwater") && Usual.Opened.Contains("Tower_Decoy") && Q->Owns("Tower", "Decoy"), "and the tower of that star, got " + Names(Usual.Opened));
+		Expect(Usual.Points == 610 + 250 + 200 && Usual.bFirstWin && Q->Stars() == 1 && Q->HasWon("Coast") && Q->Owns("Map", "Redwater"), "switched on halfway, the usual round is a win with its star, its 610, the first 200 and its race, got " + std::to_string(Usual.Points));
+		Expect(Usual.Opened.Contains("Map_Redwater") && Usual.Opened.Contains("Tower_Decoy") && Q->Owns("Tower", "Decoy"), "and the tower of that star, got " + Names(Usual.Opened));
 		Expect(!Q->OwesStart() && !Q->OffersTutorial(), "and nobody is asked about the tutorial after a whole round");
 		Q = Open(Repo, Other);
-		Expect(Q->Stars() == 1 && Q->Points() == 610 + 200 && Q->Owns("Tower", "Decoy") && Q->CanRace("Redwater"), "and all of it comes back from the file");
+		Expect(Q->Stars() == 1 && Q->Points() == 610 + 250 + 200 && Q->Owns("Tower", "Decoy") && Q->Owns("Map", "Redwater"), "and all of it comes back from the file");
 	}
 
 	/** Without a cheaper first car: what a new start has earned by the time the report's clock says an hour and a half. */

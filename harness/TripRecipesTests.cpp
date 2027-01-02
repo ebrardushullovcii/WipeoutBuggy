@@ -64,7 +64,7 @@ static FTripMore Recipes("recipes", [](FTripCheck& Say)
 		const bool bFound = !bEarly && bSmell && TripRecipes::Known(R.Name);
 		Found += bFound;
 		const int32 Before = TripRecipes::Went.FindRef(R.Name);
-		Play(T, 12.f);
+		Play(T, 13.5f); // some come every twelve
 		const bool bDoes = TripRecipes::Went.FindRef(R.Name) > Before;
 		Does += bDoes;
 		if (!bFound || !bDoes) Say(false, Str(R.Name.ToString()) + (bFound ? " does something" : " is found when both are there, and not before"));
@@ -86,10 +86,10 @@ static FTripMore Recipes("recipes", [](FTripCheck& Say)
 	const int32 Went = TripRecipes::Went.FindRef("HoopHop"); Play(T, 11.f);
 	Say(TripRecipes::Went.FindRef("HoopHop") > Went, "it still cooks after a break");
 
-	// On a fair trip it cooks, but nobody writes it down.
+	// A fair trip finds them too.
 	Book.Forget(); Book.OpenAll(); T = Say.Open(4); Say.Drive(T, 1.f); Book.Loan.bFair = true;
 	T->Meta.Give(*T, "BunnyHop", 1); T->Meta.Give(*T, "HulaHoop", 1); Say.Drive(T, 1.f);
-	Say(TripRecipes::Found() == 0, "a fair trip finds none");
+	Say(TripRecipes::Found() == 1, "a fair trip finds them too");
 	Book.Loan = FTripBook::FLoan();
 
 	// All of them at once, which no trip can have. The car and the clock survive it.

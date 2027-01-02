@@ -174,7 +174,7 @@ FTripExtra& TheTripPacking() { static FTripPacking Only; return Only; }
 
 namespace
 {
-	FTunePageMaker PackingPage(TEXT("Road Trip packing"), 49, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker PackingPage(TEXT("Survival packing"), 49, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		const auto Many = [&P](const TCHAR* Says, const TCHAR* Key, int32& Of) { P.Number(Says, TEXT(""), Key, 1, 0, 60, 0, [&Of] { return Of; }, [&Of](double V) { Of = int32(V); }).Starts(Of).EveryCar(); };

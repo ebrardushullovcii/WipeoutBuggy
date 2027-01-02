@@ -403,7 +403,7 @@ struct FTripCurios2 : FTripExtra
 		const FVector2f P = N.C + N.Way * 300.f;
 		Bang(N, P, 6.f + 10.f * Lungs, 22.f + 40.f * Lungs, .2f + .35f * Lungs, Brass, 600.f + 500.f * Lungs);
 		for (int32 i = 1; i <= 3; ++i) N.Fx.Ring(Floor(N.Trip, P, 40.f + 40.f * i), (200.f + 330.f * Lungs) * i, Brass, .2f + .1f * i);
-		N.Trip.Noise("LunchHorn", N.At, .6f + .4f * Lungs, 1.1f - .5f * Lungs);
+		N.Trip.Noise("GlareHorn", N.At, .6f + .4f * Lungs, 1.1f - .5f * Lungs);
 		Done(N, Lungs > .9f ? TEXT("TOOOOT!") : nullptr, Brass);
 	}
 
@@ -782,7 +782,7 @@ float TripCurios2::WeaponMore(const ARoadTrip& Trip, const FSurfer& S)
 
 namespace
 {
-	FTunePageMaker Souvenirs2(TEXT("Road Trip souvenirs 2"), 49, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker Souvenirs2(TEXT("Survival souvenirs 2"), 49, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;

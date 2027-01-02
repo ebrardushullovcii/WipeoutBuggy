@@ -117,7 +117,7 @@ Ten steps for every route, 90 in all, from `data/trip_detours.csv`. The first on
 
 ## Endless laps
 
-After the win the trip goes on in laps of five minutes (`TripLaps.cpp`, `data/trip_laps.csv`). Each of the ten laps brings a twist that stays, a trophy in the album and a choice of three great prizes that only exist there. After the tenth everything keeps getting harder, so nobody drives forever. Records are kept for every car and every route. `harness/lap_count.py` says how far test drivers get.
+After the win the trip goes on in laps of four minutes (`TripLaps.cpp`, `data/trip_laps.csv`). Each of the ten laps brings a twist that stays, a trophy in the album and a choice of three great prizes that only exist there. After the tenth everything keeps getting harder, so nobody drives forever. Records are kept for every car and every route. `harness/lap_count.py` says how far test drivers get.
 
 ## Deals at the roadside
 

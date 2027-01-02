@@ -118,7 +118,7 @@ FTuneLine& FTunePage::Number(const TCHAR* LineName, const TCHAR* Unit, FName Key
 	const int32 At = Lines.AddDefaulted();
 	FTuneLine& L = Lines[At];
 	L.Name = LineName; L.Key = Key; L.Get = Get; L.Tiny = Step * 0.05;
-	if (Set) { L.Set = [Apply = MoveTemp(Set)](double V) { if (FMath::IsFinite(V)) Apply(V); }; if (Panel && !Key.IsNone()) Panel->LineBounds.Add(Key, { FMath::Min(Least, Most), FMath::Max(Least, Most) }); }
+	if (Set) { L.Set = [Apply = MoveTemp(Set)](double V) { if (FMath::IsFinite(V)) Apply(V); }; if (Panel && !Key.IsNone() && Least != Most) Panel->LineBounds.Add(Key, { FMath::Min(Least, Most), FMath::Max(Least, Most) }); }
 	L.Text = [Get, Digits, U = FString(Unit)] { return AsText(Get(), Digits, U); };
 	L.Change = [this, At, Step, Least, Most](int32 Way)
 	{
@@ -317,7 +317,7 @@ bool UTunePanel::ChangesRules(const FTunePage& P, const FTuneLine& L)
 	// Pages for looks, sound, signs, menus and measuring. A new page changes the rules until it stands here, and single lines say it themselves with Looks() or Rules().
 	static const TSet<FString> Harmless = { TEXT("Race extras"), TEXT("Race speed"), TEXT("Camera"), TEXT("Look around"), TEXT("Build view"), TEXT("Driver's view"), TEXT("World"), TEXT("Trees and plants"), TEXT("Desert"), TEXT("Snow"), TEXT("Maps"), TEXT("Strips"), TEXT("Every strip"), TEXT("Animals"), TEXT("Beside the road"),
 		TEXT("Weapon sizes"), TEXT("Sound"), TEXT("Signs"), TEXT("Path lines"), TEXT("Title screen"), TEXT("Car pages"), TEXT("All upgrades"), TEXT("First hour"), TEXT("F1 menu"), TEXT("Engine & picture"), TEXT("Light & shadows"), TEXT("Fast mode"), TEXT("Loading & memory"), TEXT("Map speed"),
-		TEXT("Speed test"), TEXT("What costs speed"), TEXT("Your rounds"), TEXT("Problems"), TEXT("Saved round"), TEXT("Airport look"), TEXT("Abandon Ship: what you see"), TEXT("Black Run: what you see"), TEXT("Moon: what you see"), TEXT("Final Boarding Call: the look"), TEXT("Down the Drain: the look") };
+		TEXT("Speed test"), TEXT("What costs speed"), TEXT("Your rounds"), TEXT("Problems"), TEXT("Saved round"), TEXT("Achievements"), TEXT("Cloud saves"), TEXT("Airport look"), TEXT("Abandon Ship: what you see"), TEXT("Black Run: what you see"), TEXT("Moon: what you see"), TEXT("Final Boarding Call: the look"), TEXT("Down the Drain: the look") };
 	return !Harmless.Contains(P.Name);
 }
 

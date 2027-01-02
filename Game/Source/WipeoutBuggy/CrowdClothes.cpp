@@ -8,7 +8,9 @@ namespace
 {
 	/** What stands behind the coast's name of a model, for every map with clothes of its own. */
 	struct FMapClothes { const TCHAR* Map; const TCHAR* Ending; };
-	const FMapClothes Maps[] = { { TEXT("Redwater"), TEXT("Desert") }, { TEXT("Dam"), TEXT("Dam") }, { TEXT("Ship"), TEXT("Ship") }, { TEXT("Corn"), TEXT("Corn") }, { TEXT("Airport"), TEXT("Airport") }, { TEXT("Ski"), TEXT("Ski") }, { TEXT("Moon"), TEXT("Moon") } };
+	const FMapClothes Maps[] = { { TEXT("Redwater"), TEXT("Desert") }, { TEXT("Dam"), TEXT("Dam") }, { TEXT("Ship"), TEXT("Ship") }, { TEXT("Corn"), TEXT("Corn") }, { TEXT("Airport"), TEXT("Airport") }, { TEXT("Ski"), TEXT("Ski") }, { TEXT("Moon"), TEXT("Moon") },
+		// The lands that only a Road Trip has borrow: tourists in the park, work clothes in the city, and something warm for bed.
+		{ TEXT("Park"), TEXT("Airport") }, { TEXT("City"), TEXT("Dam") }, { TEXT("Nap"), TEXT("Ski") } };
 	FString EndingOf(FName Map) { for (const FMapClothes& M : Maps) if (Map == M.Map) return M.Ending; return FString(); }
 	// Multiple levels, other maps' variants and the pool setup all ask about the same outfit.
 	TMap<FString, bool> CompleteOutfits;

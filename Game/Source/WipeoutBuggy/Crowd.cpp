@@ -88,7 +88,7 @@ namespace
 		{ TEXT("WorriedMum"), 0.6f, 1.5f, 0.f, 2.8f }, { TEXT("MelonDad"), 0.667f, 1.6f, 0.f, 3.3f }, { TEXT("Lullaby"), 0.667f, 1.5f, 0.f, 3.3f, 2.9f }, { TEXT("Builder"), 0.6f, 1.25f, 0.f, 2.8f, 4.f }, { TEXT("Twins"), 0.667f, 1.25f, 0.f, 3.2f, 4.f }, { TEXT("BalloonSeller"), 0.533f, 1.6f, 0.f, 3.4f }, { TEXT("TireRoller"), 0.133f, 1.8f, 0.f, 3.9f, 6.46f }, { TEXT("Beachcomber"), 0.533f, 1.6f, 0.f, 3.6f, 3.f }, { TEXT("Sneak"), 0.567f, 1.4f, 0.f, 3.f, 3.f }, { TEXT("Hitchhiker"), 0.4f, 1.4f, 0.f, 3.4f, 4.f },
 		{ TEXT("SurfVan"), 1.233f, 8.f, 0.f, 5.2f, 11.f, 1.f }, { TEXT("BoardGiant"), 1.533f, 8.f, 0.f, 6.f },
 		{ TEXT("KiteCaptain"), 1.433f, 8.f, 0.f, 8.5f, 0.f, 1.933f }, { TEXT("SharkRider"), 1.033f, 8.f, 0.f, 7.6f, 0.f, 1.333f, 160.f }, { TEXT("SurferKing"), 0.867f, 8.f, 0.f, 9.f, 0.f, 3.067f, 420.f },
-		{ TEXT("RiggedRita"), 0.767f, 8.f, 0.f, 7.f, 4.7f } };
+		{ TEXT("RiggedRita"), 0.767f, 8.f, 0.f, 7.f, 4.7f }, { TEXT("RedLightFred"), .767f, 8.f, 0.f, 6.7f, 4.4f }, { TEXT("Lefty"), .767f, 8.f, 0.f, 6.2f, 4.2f } };
 	constexpr float KiteHeight = 330.f;    // cm between the ground and a flyer's board
 	constexpr float CaptainHeight = 430.f; // the same for the kite captain, whose manta hangs lower than a board
 	float FlyHeight(const FSurfer& S) { return S.Info->bBoss ? CaptainHeight : KiteHeight; }
@@ -274,7 +274,7 @@ void ACrowd::LoadClips()
 		if (From->TryGetArrayField(TEXT("hat"), Hats)) for (int32 i = 0; i + 7 < Hats->Num(); i += 8)
 		{
 			const auto N = [&](int32 k) { return (*Hats)[i + k]->AsNumber(); };
-			K.Hats.Add(FTransform(FQuat(N(3), N(4), N(5), N(6)), FVector(N(0), N(1), N(2)), FVector(N(7))));
+			K.Hats.Add(FTransform(FQuat(N(3), N(4), N(5), N(6)).GetNormalized(), FVector(N(0), N(1), N(2)), FVector(N(7)))); // rounded in the file, and Unreal insists on exactly 1
 		}
 		const TSharedPtr<FJsonObject>* Own = nullptr;
 		if (From->TryGetObjectField(TEXT("towers"), Own))
@@ -292,7 +292,7 @@ void ACrowd::LoadClips()
 			for (int32 i = 0; i + 7 < At.Num(); i += 8)
 			{
 				const auto N = [&](int32 k) { return At[i + k]->AsNumber(); };
-				W.At.Add(FTransform(FQuat(N(3), N(4), N(5), N(6)), FVector(N(0), N(1), N(2)), FVector(N(7))));
+				W.At.Add(FTransform(FQuat(N(3), N(4), N(5), N(6)).GetNormalized(), FVector(N(0), N(1), N(2)), FVector(N(7))));
 			}
 		}
 	}
@@ -666,8 +666,9 @@ FSurfer& ACrowd::Spawn(FName Enemy, int32 Road, float Along, float Off, float He
 	if (S.Info->bBoss) { S.Off = 0.f; Bosses.Add(Slot); } // they need the whole road
 	S.WantOff = FMath::Clamp(S.Off, -LaneHalf, LaneHalf);
 	if (!S.Info->bFlies) S.Off = FMath::Clamp(S.Off, -Room(S.Road, Along), Room(S.Road, Along));
-	S.Health = S.MaxHealth = S.Info->Health * HealthScale;
-	S.Hits = HitScale;
+	const float RawHealth = S.Info->Health * HealthScale;
+	S.Health = S.MaxHealth = FMath::IsFinite(RawHealth) ? FMath::Clamp(RawHealth, 1.f, 1e30f) : 1e30f;
+	S.Hits = FMath::IsFinite(HitScale) ? FMath::Clamp(HitScale, 0.f, 1e24f) : 1e24f;
 	S.Look = Dice.FRand();
 	S.Size = Dice.FRandRange(0.94f, 1.08f) * (S.Kind == 0 && S.Info->bBoss ? 3.2f : 1.f); // a boss without a model yet is at least a giant
 	S.ClipTime = Dice.FRand() * 2.f;
@@ -1028,7 +1029,7 @@ void ACrowd::Advance(float Dt)
 		{ const FWeaponShow::FScope Fall(NAME_None, FWeaponShow::Falls * FWeaponShow::Near(S.Pos)); Round->FoamPuff(S.Pos, 1.f); }
 		const int32 LastIdx = Surfers.Num() - 1;
 		IdIndex.Remove(S.Id);
-		if (S.Info->bBoss) Bosses.RemoveSwap(i, EAllowShrinking::No);
+		if (S.Info->bBoss) { Bosses.RemoveSwap(i, EAllowShrinking::No); Pieces.Remove(S.Id); }
 		Surfers.RemoveAtSwap(i, EAllowShrinking::No);
 		if (i < Surfers.Num())
 		{
@@ -1169,7 +1170,7 @@ void ACrowd::SendRiders()
 		{
 			const FVector2f From = Surfers[i].Flat() - Meet;
 			const float Range = From.Size(), Along = FVector2f::DotProduct(From, Forward);
-			if (Range < Slowest * Time || Range > Speed * Time || (bMoving && Along < CosAngle * Range)) continue;
+			if (Range < FMath::Max(Slowest * Time, 1.f) || Range > Speed * Time || (bMoving && Along < CosAngle * Range)) continue;
 			Ready.Emplace(Along / Range, i);
 		}
 		if (Ready.Num() < Group) continue;
@@ -1196,7 +1197,11 @@ void ACrowd::SendRiders()
 			// A rider is one of eight and not of a flood: worth a hit, and as tough as a surfer was before there were so many.
 			const float Whole = 1.f / FMath::Max(S.Part, .01f);
 			const float Sturdy = S.Info->bCrowd ? Whole / ARoundGame::FloodTough(Round->Wave()) : Whole;
-			S.Health *= Sturdy; S.MaxHealth *= Sturdy; S.Hits *= Whole; S.Part = 1.f;
+			const float NewMax = S.MaxHealth * Sturdy, NewHp = S.Health * Sturdy, NewHits = S.Hits * Whole;
+			S.MaxHealth = FMath::IsFinite(NewMax) ? FMath::Clamp(NewMax, 1.f, 1e30f) : 1e30f;
+			S.Health = FMath::IsFinite(NewHp) ? FMath::Clamp(NewHp, 0.f, S.MaxHealth) : S.MaxHealth;
+			S.Hits = FMath::IsFinite(NewHits) ? FMath::Clamp(NewHits, 0.f, 1e24f) : 1e24f;
+			S.Part = 1.f;
 			S.bFree = true; S.LeaveAt = 0.f; S.Gate = INDEX_NONE;
 			Play(S, ESurferClip::Ride);
 		}
@@ -2106,7 +2111,7 @@ void ACrowd::Play(FSurfer& S, ESurferClip Clip, float Rate, bool bRestart)
 
 float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 {
-	if (!IsFoe(S) || Damage <= 0.f) return 0.f;
+	if (!IsFoe(S) || !FMath::IsFinite(Damage) || Damage <= 0.f) return 0.f;
 	Damage *= FMax::Boost(*Round, From, &S) * TowerSquares::Hits(*Round, S, From) * Taken(S);
 	if (S.Props & SmallCrowd::HardHat) Damage *= FSmallSurprises::HatShare;
 	if (S.Info->bFlies && Now < S.DownUntil) Damage *= S.DownTaken;
@@ -2115,8 +2120,11 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 	Damage *= FStripped::Times(S.Id, Now) * (From.IsCar() ? 1.f : FPluggedIn::ShareOf(From.Tower)); // Alien abduction and Storm grid
 	Damage = Special.Takes(S, From.bEnvironment ? Damage : Newer.Takes(S, Damage, From), From);
 	Damage = Fresh.Takes(S, Damage, From) * (From.bEnvironment ? 1.f : FTrucks::Queued(*Round, S, From));
+	if (FMath::IsNaN(Damage) || Damage <= 0.f) return 0.f;
+	if (!FMath::IsFinite(Damage)) Damage = S.Health;
 	const float Real = (From.bPlughole && !S.Info->bBoss) || (Now < S.SoftUntil && Damage > 0.f) ? S.Health : FMath::Min(S.Health, Damage);
 	S.Health -= Real;
+	if (!FMath::IsFinite(S.Health)) S.Health = 0.f;
 	if (Real > S.MaxHealth * 0.02f) FClearFight::Hit(S.Flash, Now, S.FlashRest);
 	if (!From.bEnvironment) Round->SurferHurt(S, Real, From);
 	AEndless::Touched(Round, S, From);

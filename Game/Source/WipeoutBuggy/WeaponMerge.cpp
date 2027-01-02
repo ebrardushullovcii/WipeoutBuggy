@@ -157,5 +157,5 @@ namespace MergePage
 
 	static FTunePageMaker SwitchPage(TEXT("Merge effects"), 47, [](FTunePage& P, UTunePanel&) { Switches(P, false); }, Shown);
 	static FTunePageMaker NumberPage(TEXT("Merge numbers"), 48, [](FTunePage& P, UTunePanel&) { Numbers(P, false); }, Shown);
-	static FTunePageMaker TripPage(TEXT("Road Trip merges"), 47, [](FTunePage& P, UTunePanel&) { Switches(P, true); Numbers(P, true); }, FTripArms::Shown);
+	static FTunePageMaker TripPage(TEXT("Survival merges"), 47, [](FTunePage& P, UTunePanel&) { Switches(P, true); Numbers(P, true); }, FTripArms::Shown);
 }

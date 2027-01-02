@@ -16,6 +16,7 @@
 | [moments.md](moments.md) | Open any moment of a round in the real game and photograph it. Built by agents on 23 December, not compiled yet |
 | [play-log.md](play-log.md) | The F3 key for problems, the record of every round you play, and how agents read both |
 | [for-friends.md](for-friends.md) | The zip for friends: how to make it, licenses and what is unclear about them, and what the PC checks |
+| [store-features.md](store-features.md) | Achievements, leaderboards and cloud saves: how they work, how to add one, and what Steam and Apple allow. [stores/README.md](../stores/README.md) has the steps for both stores |
 | [studio-tools.md](studio-tools.md) | Which studio tools we have, and which are ideas for later |
 | [cloud-guide.md](cloud-guide.md) | Who works on which computer, how work gets handed over, rules for models, Blender in the cloud |
 
@@ -32,10 +33,13 @@ What's decided and what's a suggestion stands at the top of each one.
 | [new-towers.md](new-towers.md) | Five more towers, with [models](new-towers/models.md) |
 | [tower-spots.md](tower-spots.md) | Bringing up to eight kinds of towers: how spots open, what changed in the menus, and what it does to balance and speed |
 | [tower-defense.md](tower-defense.md) | The mode without a car, seen from above: how to play it, its code, counting and tests. |
+| [race-club.md](race-club.md) | Races as a mode of their own: cups, time trials, duels, its tables and code. Decided by the owner, content by agents, 2 January 2027 |
+| [four-modes.md](four-modes.md) | How upgrades, rewards and achievements fit together across all four modes. The passport, its gifts, Barefoot, the page for today and the Round of the week. Decided by the owner, 2 January 2027 |
 | [road-trip-state.md](road-trip-state.md) | Where Road Trip stands: what works, how hard it is, what is open and how to check it |
 | [road-trip-garage.md](road-trip-garage.md) | Everything between two Road Trips: challenges, the garage, and how to add a piece of your own |
 | [mode-menus.md](mode-menus.md) | The menus of every way to play: the way in, how a page is laid out, adding a page or a door, and pictures of them without Unreal |
 | [road-trip-weapons.md](road-trip-weapons.md) | The ten weapons and twelve merges only Road Trip has: what they do, what opens them, how to weigh them and how to build one |
+| [New lands for Road Trip](../art/road-trip/new-lands/README.md) | The lands that no map has: their models and bosses, and the scripts that make them |
 | [road-trip-enemies.md](road-trip-enemies.md) | What you fight in Road Trip: themes, events, elites, bosses and the endless part, and where to change them |
 | [Testing both new modes on a PC](../Game/Tools/modes-pc/README.md) | Tower Defense and Road Trip on hold: how to run their test in the shared line, and what reading the script showed |
 | [enemies-off-road.md](enemies-off-road.md) | How surfers leave the roads, with new tower ranges |

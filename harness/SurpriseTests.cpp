@@ -71,7 +71,10 @@ namespace
 			if (S.bDead) continue;
 			++L.Alive;
 			L.Props += (S.Props & (SmallCrowd::Sandwich | SmallCrowd::Bitten)) != 0;
-			L.Lured += S.Lure != 0;
+			// After a lost round all of them cheer, and nobody asks any more what one was on the way to.
+			const bool bLured = S.Lure && S.Mood != ESurferMood::Cheer;
+			L.Lured += bLured;
+			if (bLured && L.Lured <= 3) L.Who += " [lured, mood " + std::to_string(int32(S.Mood)) + ", clip " + std::to_string(int32(S.Clip)) + "]";
 			L.Held += S.Mood == ESurferMood::Held;
 			// Riders who crossed on an earlier breaking wave may still be paying off their
 			// saved time at the tank (`WhichWay`); that stop is unrelated to the surprise.
@@ -91,7 +94,7 @@ namespace
 		Expect(!H.S->Small.Points(At), When + ": no arrow is left");
 		const FLeft L = Look(H, 12.f);
 		Expect(!L.Props, When + ": " + std::to_string(L.Props) + " still carry a sandwich");
-		Expect(!L.Lured, When + ": " + std::to_string(L.Lured) + " are still lured");
+		Expect(!L.Lured, When + ": " + std::to_string(L.Lured) + " are still lured" + L.Who);
 		Expect(!L.Held, When + ": " + std::to_string(L.Held) + " are still held");
 		Expect(!L.Stopped, When + ": " + std::to_string(L.Stopped) + " are still stopped");
 		// With the car beside them the round can be lost meanwhile, and then everybody stands and cheers.
@@ -413,9 +416,10 @@ namespace
 		// The wave ends, and the lunch with it.
 		H.S->Small.WaveOver(*H.R);
 		Expect(!H.Runs(), "Lunch Break: it doesn't end with its wave");
-		int32 Still = 0;
-		for (const FSurfer& S : C.Surfers) if (!S.bDead && S.Id != Held && S.StopUntil > Now + 0.5) ++Still;
-		Expect(!Still, "Lunch Break: " + std::to_string(Still) + " still sit after it was cut short");
+		// Others stand for their own reasons, such as those who came in on a breaking wave and wait at the tank.
+		int32 Still = 0; std::string Who;
+		for (const FSurfer& S : C.Surfers) if (!S.bDead && S.Id != Held && S.StopUntil > Now + 0.5 && (S.StopClip == SmallCrowd::Sit || S.StopClip == SmallCrowd::Chew || S.StopClip == SmallCrowd::ChewFast)) { ++Still; Who += " [clip " + std::to_string(int32(S.StopClip)) + ", mood " + std::to_string(int32(S.Mood)) + ", " + std::to_string(S.StopUntil - Now) + " s]"; }
+		Expect(!Still, "Lunch Break: " + std::to_string(Still) + " still sit after it was cut short:" + Who);
 		const FSurfer* S = C.Find(Held);
 		Expect(S && S->StopUntil > Now + 19., "Lunch Break: cut short, it took a stop of 20 seconds off somebody (" + std::to_string(S ? S->StopUntil - Now : 0.) + " seconds are left)");
 	}

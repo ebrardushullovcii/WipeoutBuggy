@@ -343,7 +343,7 @@ void FTripFolk::Gone(ARoadTrip& Trip, FTripFoes& Foes, const FTripMind& M, const
 
 namespace
 {
-	FTunePageMaker FolkPage(TEXT("Road Trip castles, balloons and songs"), 49, [](FTunePage& P, UTunePanel&)
+	FTunePageMaker FolkPage(TEXT("Survival castles, balloons and songs"), 49, [](FTunePage& P, UTunePanel&)
 	{
 		P.Group = ETuneGroup::Modes;
 		P.Number(TEXT("How long a sandcastle stands in the way"), TEXT("s"), "TripCastle", 1, 2, 90, 0, [] { return FTripFolk::CastleStands; }, [](double V) { FTripFolk::CastleStands = float(V); }).Starts(22).EveryCar();
