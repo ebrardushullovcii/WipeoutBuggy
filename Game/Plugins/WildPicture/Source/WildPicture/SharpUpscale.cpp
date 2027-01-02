@@ -51,6 +51,8 @@ namespace WildSharp
 			SHADER_PARAMETER(FVector4f, InvInputExtent)
 			SHADER_PARAMETER(FVector4f, ClampGatherUV)
 			SHADER_PARAMETER(FVector4f, ClampPointUV)
+			SHADER_PARAMETER(FVector4f, PaniniParams)
+			SHADER_PARAMETER(float, PaniniS)
 			SHADER_PARAMETER(float, SharpStrength)
 			RENDER_TARGET_BINDING_SLOTS()
 		END_SHADER_PARAMETER_STRUCT()
@@ -62,13 +64,77 @@ namespace WildSharp
 	};
 	IMPLEMENT_GLOBAL_SHADER(FSharpUpscalePS, "/Plugin/WildPicture/Private/SharpUpscale.usf", "MainPS", SF_Pixel);
 
+	/** Matches UE's LensDistortion.cpp Panini setup using the same-frame view FOV and CVars. */
+	static void BuildPaniniParams(const FSceneView& View, FVector4f& OutPanini, float& OutPaniniS)
+	{
+		OutPanini = FVector4f(1.f, 1.f, 0.f, 1.f);
+		OutPaniniS = 0.f;
+		if (!View.ViewMatrices.IsPerspectiveProjection()) return;
+
+		static const IConsoleVariable* CVarD = IConsoleManager::Get().FindConsoleVariable(TEXT("r.LensDistortion.Panini.D"));
+		static const IConsoleVariable* CVarS = IConsoleManager::Get().FindConsoleVariable(TEXT("r.LensDistortion.Panini.S"));
+		const float D = CVarD ? FMath::Max(CVarD->GetFloat(), 0.f) : 0.f;
+		if (D <= 0.01f) return;
+		const float S = CVarS ? CVarS->GetFloat() : 0.f;
+
+		const FVector2D HalfFov = View.ViewMatrices.ComputeHalfFieldOfViewPerAxis();
+		const FVector2f TanHalfFov(FMath::Tan(float(HalfFov.X)), FMath::Tan(float(HalfFov.Y)));
+		if (!FMath::IsFinite(TanHalfFov.X) || !FMath::IsFinite(TanHalfFov.Y) || TanHalfFov.X <= 1e-4f || TanHalfFov.Y <= 1e-4f) return;
+
+		const float InvLen = 1.f / FMath::Sqrt(1.f + TanHalfFov.X * TanHalfFov.X);
+		const float SinPhi = TanHalfFov.X * InvLen;
+		const float CosPhi = FMath::Sqrt(FMath::Max(1.f - SinPhi * SinPhi, 0.f));
+		const float PanX = ((D + 1.f) / (D + CosPhi)) * SinPhi;
+		const float WidthFit = PanX > 1e-5f ? (TanHalfFov.X / PanX) : 1.f;
+#if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
+		static const IConsoleVariable* CVarFit = IConsoleManager::Get().FindConsoleVariable(TEXT("r.LensDistortion.Panini.ScreenFit"));
+		const float ScreenFit = CVarFit ? CVarFit->GetFloat() : 1.f;
+		const float ScreenPosScale = FMath::Lerp(1.f, WidthFit, ScreenFit);
+#else
+		const float ScreenPosScale = WidthFit;
+#endif
+		if (!FMath::IsFinite(ScreenPosScale) || ScreenPosScale <= 1e-4f) return;
+
+		// Match UE LensDistortion.cpp's ResolutionFraction bailout when FOV is too wide for Panini.
+		const FIntPoint ViewSize = View.UnscaledViewRect.Size();
+		if (ViewSize.X <= 0 || ViewSize.Y <= 0) return;
+		const FVector2f UndistortedScreenPos(10.f / float(ViewSize.X), 10.f / float(ViewSize.Y));
+		const FVector2f ON = UndistortedScreenPos * TanHalfFov * (1.f / ScreenPosScale);
+		const float A = 1.f + D;
+		const float B = -ON.X;
+		const float C = ON.X * D;
+		const float InvA2 = 1.f / (A * A);
+		const float Qa = 1.f + (B * B) * InvA2;
+		const float Qb = 2.f * (B * C) * InvA2;
+		const float Qc = (C * C) * InvA2 - 1.f;
+		const float Disc = Qb * Qb - 4.f * Qa * Qc;
+		if (Disc < 0.f) return;
+		const float Z = (-Qb - FMath::Sqrt(Disc)) / (2.f * Qa);
+		const float InvCosPhi = -Z;
+		if (InvCosPhi <= 1e-5f) return;
+		const float InvSinPhi = ON.X * (D + InvCosPhi) / A;
+		const float OMx = InvSinPhi / InvCosPhi;
+		const float InvS = A / (D + InvCosPhi);
+		const float OMy = (ON.Y / (InvS * FMath::Lerp(1.f, 1.f / InvCosPhi, S))) * FMath::Sqrt(1.f + OMx * OMx);
+		const FVector2f DistortedScreenPos(OMx / TanHalfFov.X, OMy / TanHalfFov.Y);
+		const float ResFracX = FMath::Abs(DistortedScreenPos.X) > 1e-6f ? (UndistortedScreenPos.X / DistortedScreenPos.X) : 0.f;
+		const float ResFracY = FMath::Abs(DistortedScreenPos.Y) > 1e-6f ? (UndistortedScreenPos.Y / DistortedScreenPos.Y) : 0.f;
+		const float ResFrac = FMath::Max(ResFracX, ResFracY);
+		if (!FMath::IsFinite(ResFrac) || ResFrac <= 1.0f || ResFrac >= 2.0f) return;
+
+		OutPanini = FVector4f(TanHalfFov.X, TanHalfFov.Y, D, ScreenPosScale);
+		OutPaniniS = S;
+	}
+
 	class FSharpUpscaler final : public ISpatialUpscaler
 	{
 	public:
-		FSharpUpscaler(int32 InMethod, float InStrength, const FIntRect& InOutputRect)
+		FSharpUpscaler(int32 InMethod, float InStrength, const FIntRect& InOutputRect, const FVector4f& InPaniniParams, float InPaniniS)
 			: ActiveMethod(FMath::Clamp(InMethod, 1, 2))
 			, ActiveStrength(FMath::Clamp(InStrength, 0.f, 1.f))
 			, FallbackOutputRect(InOutputRect)
+			, ActivePaniniParams(InPaniniParams)
+			, ActivePaniniS(InPaniniS)
 		{
 		}
 
@@ -79,7 +145,7 @@ namespace WildSharp
 
 		virtual ISpatialUpscaler* Fork_GameThread(const FSceneViewFamily&) const override
 		{
-			return new FSharpUpscaler(ActiveMethod, ActiveStrength, FallbackOutputRect);
+			return new FSharpUpscaler(ActiveMethod, ActiveStrength, FallbackOutputRect, ActivePaniniParams, ActivePaniniS);
 		}
 
 		virtual FScreenPassTexture AddPasses(
@@ -141,6 +207,8 @@ namespace WildSharp
 			Params->InvInputExtent = FVector4f(InvExt.X, InvExt.Y, 0.f, 0.f);
 			Params->ClampGatherUV = FVector4f(GatherMinX * InvExt.X, GatherMinY * InvExt.Y, GatherMaxX * InvExt.X, GatherMaxY * InvExt.Y);
 			Params->ClampPointUV = FVector4f(PointMinX * InvExt.X, PointMinY * InvExt.Y, PointMaxX * InvExt.X, PointMaxY * InvExt.Y);
+			Params->PaniniParams = ActivePaniniParams;
+			Params->PaniniS = ActivePaniniS;
 			Params->SharpStrength = ActiveStrength;
 			Params->RenderTargets[0] = Output.GetRenderTargetBinding();
 
@@ -167,6 +235,8 @@ namespace WildSharp
 		int32 ActiveMethod = 1;
 		float ActiveStrength = 0.45f;
 		FIntRect FallbackOutputRect;
+		FVector4f ActivePaniniParams = FVector4f(1.f, 1.f, 0.f, 1.f);
+		float ActivePaniniS = 0.f;
 	};
 
 	class FSharpViewExtension final : public FSceneViewExtensionBase
@@ -186,7 +256,10 @@ namespace WildSharp
 			// Skip if WildPicture's experimental Squeeze swapped the viewport target to a non-viewport small RT.
 			if (GEngine && GEngine->GameViewport && Family.RenderTarget != GEngine->GameViewport->Viewport) return;
 
-			Family.SetPrimarySpatialUpscalerInterface(new FSharpUpscaler(Want, Strength, Family.Views[0]->UnscaledViewRect));
+			FVector4f PaniniParams;
+			float PaniniS = 0.f;
+			BuildPaniniParams(*Family.Views[0], PaniniParams, PaniniS);
+			Family.SetPrimarySpatialUpscalerInterface(new FSharpUpscaler(Want, Strength, Family.Views[0]->UnscaledViewRect, PaniniParams, PaniniS));
 		}
 	};
 
