@@ -380,9 +380,10 @@ namespace Tide
 				{
 					const Point E = U->Pos - T.Pos;
 					const float S = (E.X*D.X + E.Y*D.Y)/L, Off = std::fabs(E.X*D.Y - E.Y*D.X)/L;
-					if (S < 0 || S > L+170 || Off > 27) continue;
+					if (S < 0 || S > L+170 || Off > (A >= 1 ? 39 : 27)) continue;
 					U->Wet = 3.5f; U->Shown = 1.e6f;
 					Hurt(&T,*U,B >= 4 ? Water|Heat : Water,U == &First ? Hit : Hit*.6f);
+					if (A >= 2) Push(*U,B >= 6 ? 4.f : 15.f);
 					if (B >= 4) Ignite(T,*U,3,P*.9f);
 				}
 				break;
