@@ -1,6 +1,7 @@
 // The album: everything there is to find on trips, and what is still missing. It reads what trips have counted, so nothing has to be written down twice.
 // Also the cards that stay at home.
 #include "TripAlbum.h"
+#include "TripPacking.h"
 #include "Challenges.h"
 #include "GameData.h"
 #include "LootScreen.h"
@@ -131,7 +132,18 @@ namespace
 	{
 		virtual TArray<FString> Filters() const override { return { TEXT("All"), TEXT("Weapons"), TEXT("Effects"), TEXT("Stunts"), TEXT("Souvenirs"), TEXT("Rules") }; }
 		virtual int32 Columns() const override { return 7; }
-		virtual FString Verb(const FTripTile& T) const override { return T.bOpen ? TEXT("Leave at home") : TEXT("Take along again"); }
+		virtual FString Verb(const FTripTile& T) const override { return !T.bOpen ? TEXT("Take along again") : T.bPicked || !CanPin(T.Name) ? TEXT("Leave at home") : TEXT("Always take along"); }
+
+		/** Only where a trip doesn't take all of a kind, and while there is a pin left. */
+		static bool CanPin(FName Card)
+		{
+			const TArray<FMine> Cards = Mine();
+			const FMine* It = Cards.FindByPredicate([Card](const FMine& M) { return M.Name == Card; });
+			if (!It || TripPacking::Pinned(It->Kind) >= TripPacking::Pins) return false;
+			const int32 Most = TripPacking::Most(It->Kind);
+			int32 N = 0; for (const FMine& M : Cards) N += M.Kind == It->Kind && !FTripBook::Get().StaysHome(M.Name);
+			return Most > 0 && N > Most;
+		}
 
 		virtual TArray<FTripTile> Tiles(int32 Filter) const override
 		{
@@ -142,9 +154,9 @@ namespace
 				if (Filter > 0 && Filter < UE_ARRAY_COUNT(Kinds) && M.Kind != Kinds[Filter]) continue;
 				FTripTile T;
 				T.Name = M.Name; T.Title = M.Title; T.Icon = FLootScreen::Icon(M.Name);
-				T.bOpen = !FTripBook::Get().StaysHome(M.Name); T.bPicked = false;
-				T.Note = T.bOpen ? FString() : FString(TEXT("At home"));
-				T.What = T.bOpen ? M.What : M.What + TEXT(". It stays at home and never turns up");
+				T.bOpen = !FTripBook::Get().StaysHome(M.Name); T.bPicked = T.bOpen && TripPacking::IsPinned(M.Name);
+				T.Note = !T.bOpen ? FString(TEXT("At home")) : T.bPicked ? FString(TEXT("Always")) : FString();
+				T.What = !T.bOpen ? M.What + TEXT(". It stays at home and never turns up") : T.bPicked ? M.What + TEXT(". It always comes along") : M.What;
 				T.bNew = FTripBook::Get().IsNew("Card", M.Name);
 				Out.Add(T);
 			}
@@ -153,14 +165,22 @@ namespace
 
 		virtual bool Take(ARoadTrip& Trip, const FTripTile& T) override
 		{
-			return FTripBook::Get().LeaveHome(T.Name, T.bOpen);
+			// Enter goes around: comes along when there is room, always comes along, stays at home.
+			const TArray<FMine> Cards = Mine();
+			const FMine* It = Cards.FindByPredicate([&T](const FMine& M) { return M.Name == T.Name; });
+			if (!It) return false;
+			if (T.bOpen && !T.bPicked && CanPin(T.Name)) return TripPacking::Pin(T.Name, It->Kind, true);
+			if (!FTripBook::Get().LeaveHome(T.Name, T.bOpen)) return T.bPicked && TripPacking::Pin(T.Name, It->Kind, false);
+			if (T.bPicked) TripPacking::Pin(T.Name, It->Kind, false);
+			return true;
 		}
 
 		virtual FString Line() const override
 		{
 			int32 N = 0, At = 0;
 			for (const FMine& M : Mine()) { ++N; At += FTripBook::Get().StaysHome(M.Name); }
-			return FString::Printf(TEXT("%d of %d cards come along, and 8 of a kind always do"), N - At, N);
+			if (TripPacking::Weapons <= 0 && TripPacking::Effects <= 0) return FString::Printf(TEXT("%d of %d cards come along, and 8 of a kind always do"), N - At, N);
+			return FString::Printf(TEXT("Every trip packs %d weapons and %d effects that go together. %d pinned, %d at home"), TripPacking::Weapons, TripPacking::Effects, TripPacking::Pinned(ETripCard::Weapon) + TripPacking::Pinned(ETripCard::Effect), At);
 		}
 	};
 }

@@ -1,4 +1,5 @@
 // The pause and the end of a trip. The boards hang where a round's do (MenuResults.cpp), and the mouse, the arrows and the duck choose from them.
+#include "TripPacking.h"
 #include "TripScreens.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -240,7 +241,18 @@ void FTripPages::Pause(const FPainter& P, ARoadTrip& R, float W, float H)
 		P.Fill(L, { Wide, Tall }, NavyLight, 12);
 		TArray<const FTripHas*> Has;
 		for (const TArray<FTripHas>* From : { &Meta.Rules, &Meta.Souvenirs }) for (const FTripHas& One : *From) Has.Add(&One);
-		if (Has.IsEmpty()) Block(P, TEXT("Souvenirs from chests and house rules from bosses show up here."), L + FVector2f(24, 28), { Wide - 48.f, RowHigh - 48.f }, EFont::Bold, 26, Cream, EAlign::Left);
+		// At the start there is room to show what came along this time.
+		TArray<FName> Trunk;
+		if (Has.IsEmpty() && TripPacking::Packed().Num())
+			for (const TArray<FName>* From : { &R.Arms()->Load.WeaponNames(), &R.Arms()->Load.EffectNames() }) for (const FName N : *From) if (TripPacking::Packed().Contains(N)) Trunk.Add(N);
+		if (Trunk.Num())
+		{
+			P.Text(TEXT("In the trunk this time"), L + FVector2f(24, 12), EFont::Sign, 25, Mustard);
+			const int32 Rows = Tall > 220.f ? 3 : 2, Each = FMath::Max((Trunk.Num() + Rows - 1) / Rows, 1);
+			const float Gap = (Wide - 24.f) / Each, Px = FMath::Min(Gap - 8.f, (Tall - 56.f) / Rows - 6.f);
+			for (int32 i = 0; i < Trunk.Num(); ++i) P.Image(FLootScreen::Icon(Trunk[i]), L + FVector2f(12.f + (i % Each) * Gap + (Gap - Px) * .5f, 50.f + (i / Each) * (Px + 6.f)), { Px, Px });
+		}
+		else if (Has.IsEmpty()) Block(P, TEXT("Souvenirs from chests and house rules from bosses show up here."), L + FVector2f(24, 28), { Wide - 48.f, RowHigh - 48.f }, EFont::Bold, 26, Cream, EAlign::Left);
 		const int32 Rows = Tall > 150.f ? 2 : 1, Fits = FMath::Max(FMath::FloorToInt((Wide - 24.f) / 78.f), 1), Shows = FMath::Min(Has.Num(), Rows * Fits);
 		// The first ones say what they do. Later there are too many, and by then you know them.
 		const bool bFew = Has.Num() <= Rows;

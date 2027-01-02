@@ -1,6 +1,7 @@
 // Road Trip's screens and those of a normal round as web pages, to look at them side by side without Unreal: play tripscreens <repo> <out folder>, or harness/trip_screens.py for pictures.
 // The game paints, exactly as it does on the PC, and engine/SlateTape.cpp writes down what it paints.
 #include "Stage.h"
+#include "TripPacking.h"
 #include "TripBot.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -152,6 +153,13 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out, const std::
 	TripSettings::bChallenges = true; const char* Names[] = { "routes", "cars", "drivers", "weapons", "badges", "dares", "daily", "vacations", "shop", "ranks", "home", "goals", "album", "secrets", "scrapbook", "records" }; T->Pages.bOpen = bGarage = true;
 	TripLadders::SetRank("Buggy", 7); TripLadders::SetRank("NanaNitro", 7); TripLadders::SetRank("BigTuna", 3); TripLadders::SetRank("Lawnmower", 10);
 	for (int i = 0; i < FTripPages::Count; ++i) { if (!FTripPages::Exists(FTripPages::EPage(i))) continue; T->Pages.TurnTo(FTripPages::EPage(i)); T->Pages.Selected = i == 1 ? 8 : i == FTripPages::Ranks ? 0 : 3; Save(*Screen, Names[i]); if (i == FTripPages::Dares) for (int f = 1; f < 4; ++f) { T->Pages.Filter = f; T->Pages.Selected = f == 3 ? 0 : 2; Save(*Screen, f == 1 ? "dares-luggage" : f == 2 ? "dares-trophies" : "dares-detours"); } if (i == FTripPages::Daily) { T->Pages.Selected = 0; Save(*Screen, "daily-today"); T->Pages.Filter = 1; T->Pages.Selected = 6; Save(*Screen, "daily-surprise"); } if (i == FTripPages::Ranks) { T->Pages.Filter = 1; T->Pages.Selected = 1; Save(*Screen, "ranks-drivers"); } if (i == FTripPages::Album) { T->Pages.Filter = 10; T->Pages.Selected = 0; Save(*Screen, "album-laps"); } }
+	{
+		// The packing of somebody who has opened everything, and the pause of a trip that has only just begun.
+		const FString Kept = FTripBook::Get().Text(); FTripBook::Get().OpenAll(); for (const FName N : { FName("SharkPack"), FName("UFO") }) TripPacking::Pin(N, ETripCard::Weapon, true); FTripBook::Get().LeaveHome("CoconutMortar", true);
+		T->Pages.TurnTo(FTripPages::Home); T->Pages.Selected = 1; Save(*Screen, "packing");
+		const auto Gifts = T->Meta.Souvenirs, Rules = T->Meta.Rules; T->Meta.Souvenirs.Reset(); T->Meta.Rules.Reset(); TheTripPacking().Start(*T); T->Pages.bOpen = false; T->bPauseTrip = true; Save(*Screen, "pause-trunk");
+		T->bPauseTrip = false; T->Pages.bOpen = true; T->Meta.Souvenirs = Gifts; T->Meta.Rules = Rules; TheTripPacking().Leave(); FTripBook::Get().Forget(); FTripBook::Get().Read(Kept);
+	}
 	// A trip that was left waits in front of the garage.
 	{ const float Was = T->News.RoundSeconds; T->News.RoundSeconds = FMath::Max(Was, 754.f); FTripSave::Keep(*T); T->News.RoundSeconds = Was; T->Pages.bWaiting = true; T->Pages.Spots.Focus("GoOn"); Save(*Screen, "waiting"); T->Pages.bWaiting = false; }
 	// A laptop's 16:10 and an old 4:3 screen: nothing may stick out on the sides. And an ultrawide one.

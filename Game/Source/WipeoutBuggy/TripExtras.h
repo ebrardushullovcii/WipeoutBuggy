@@ -124,3 +124,4 @@ FTripExtra& TheTripCurios();  // TripCurios.cpp: what souvenirs do that is more 
 FTripExtra& TheTripCurios2(); // TripCurios2.cpp: twenty more of them, half with a price, and eight rules
 FTripExtra& TheTripScrapbook(); // TripScrapbook.cpp: license plates and letters from drivers
 FTripExtra& TheTripRecipes();   // TripRecipes.cpp: two things on the car that do something together
+FTripExtra& TheTripPacking();   // TripPacking.cpp: which of the open cards a trip takes along

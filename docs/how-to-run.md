@@ -198,6 +198,7 @@ Blue lines differ from the default.
 | Songs of the modes | Which song Tower Defense and Road Trip play: all in turn, or one that stays, and after how many rounds Road Trip moves on to the next |
 | Road Trip curios | How strong the first 20 souvenirs that do something are, whether the screen says what they did, give the car any of them or all |
 | Road Trip souvenirs 2 | The same for 20 more, half of them with a bad side, and eight rules from bosses: how strong they are, how much the bad side costs, how often they come, give the car any of them or all, and how often they have helped and cost in this trip |
+| Road Trip packing | How many weapons, effects and souvenirs a trip takes along (0 takes all), how many of a kind can be pinned, how many you never had come along by themselves, and how many cards are in the trunk now |
 | Road Trip scrapbook | License plates on the cars: on or off, their size, try each of the three, get all of them. Letters from drivers: on or off, answer this driver's letter or all of them. Parcels from friends: on or off, the minute they come, send one now. Forget all of it |
 | Road Trip recipes | The 36 pairs of things that do something together: on or off, how hard and how often, try any of them without its two things, what has cooked in this trip, know or forget all of them |
 | Road Trip weapons | Only on a trip: give the car any of its ten own weapons at any level, the last trick included, or any of its twelve merges. How hard all of them hit, how wide, and how big they look |

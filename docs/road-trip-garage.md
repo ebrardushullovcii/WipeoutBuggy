@@ -7,7 +7,7 @@ A trip should never end without something new to try in the next one. What Vampi
 Three parts, and a red number wherever something is new:
 
 - **Drive:** route, cars, drivers, first weapon, badges, dares, trip of the day, vacations
-- **Grow:** shop, ranks, leave at home
+- **Grow:** shop, ranks, packing
 - **Collect:** challenges, album, secrets, records
 
 The pages are in `FTripPages::EPage` (`TripScreens.h`), with one line each in `PageInfos` (`TripScreens.cpp`). A page with nothing on it isn't there.
@@ -35,6 +35,18 @@ Something without a challenge is open from the beginning. With several challenge
 - **Each of them for one place, car, driver, route or level alone:** `Kills@Moon`, `Flips@Motorcycle`, `Chests@LuckyLou`, `Minutes@SnowChains`, `Bosses@Hard`. It counts as soon as a challenge asks for it.
 - **By name:** `Beat@KiteSurfer` (anybody in `data/enemies.csv`, also bosses), `With@SharkPack` (surfers beaten with that weapon), `Had@FuzzyDice` (cards the car had), `Trick@BeachBall` (a weapon learned its trick), `Super@Kraken`, `Set@Fire`, `Sight@` with a name from `data/trip_scenery.csv`, `Land@Moon`, `Route@SnowChains@Hard`, `Car@Dragster@Hard`.
 - **Your own:** `Trip.Meta.Count("Name", 1)` adds, and `Trip.Meta.Best("Name", Value)` keeps the highest.
+
+## Packing
+
+**Opening cards must never make a trip harder.** It did: a robot with a new book won 9 of 12 trips on medium, with all weapons open 4 of 10, and with all effects open 5 of 10. Six weapons out of forty hardly ever fit together. Souvenirs, stunts and rules did no harm.
+
+So every trip packs 10 weapons and 10 effects, about what a new player has (`TripPacking.cpp`):
+
+- what the car starts with, up to three pinned ones, and up to two that were never on the car before
+- a partner for each of these to merge with, then more pairs, until the trunk is full
+- the effect each of these merges needs, one for the last trick of whoever goes alone, and others by chance
+
+The garage page **Packing** pins cards and leaves others at home. The pause shows what is in the trunk until the first souvenir. A fair trip (trip of the day, vacation) packs the same for everybody, without pins. `play tripmore .. packing` tests it. `TRIP_OPEN=Weapon,Effect play trips ..` plays with a book that has only these open, and `TRIP_OPEN=all` with everything.
 
 ## The shop
 
