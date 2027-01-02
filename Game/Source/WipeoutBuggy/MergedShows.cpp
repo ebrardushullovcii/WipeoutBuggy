@@ -44,12 +44,8 @@ protected:
 				S.WetUntil = FMath::Max(S.WetUntil, Now + 3.0);
 				C->Chill(S, 0.45f, 2.5f, Either().Tower);
 				if (FMerged::bSlushWash) C->Wear(S, 1.35f, 3.5f, true);
-				if (Drain > 0.f)
-				{
-					const float Amount = S.MaxHealth * Drain * (S.Info->bBoss ? 0.25f : 1.f) * FMerged::Damage / 100.f;
-					const float Done = C->Hurt(S, Amount, Either());
-					if (Done > 0.f) { Dealt += Done; ++Struck; }
-				}
+				if (Drain > 0.f && Merge.Damage > 0.f)
+					Harm(S, S.MaxHealth * Drain * (S.Info->bBoss ? 0.25f : 1.f) / Merge.Damage);
 			}
 		}
 	}
