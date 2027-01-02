@@ -55,7 +55,7 @@ namespace
 		Titles("Routes", TEXT("trip_routes.csv"));
 		Titles("Sets", TEXT("trip_sets.csv"));
 		TripTables::Read(TEXT("trip_cars.csv"), [&Of](const FDataRow& R) { const FName N(*R.Cells[0]); if (const FDataRow* Car = FGameData::Get().Table(TEXT("cars")).Find(N)) Of.FindOrAdd("Cars").Add({ N, Car->Text("DisplayName") }); });
-		for (const FDataRow& R : FGameData::Get().Table(TEXT("weapons")).Rows) if (R.Text("Kind") == TEXT("Super") && R.Flag("Ready") && !TripCards::NeedsTowers(FName(*R.Cells[0]))) Of.FindOrAdd("Supers").Add({ FName(*R.Cells[0]), R.Text("DisplayName") });
+		for (const FDataRow& R : FGameData::Get().TripTable(TEXT("weapons")).Rows) if (R.Text("Kind") == TEXT("Super") && R.Flag("Ready") && !TripCards::NeedsTowers(FName(*R.Cells[0]))) Of.FindOrAdd("Supers").Add({ FName(*R.Cells[0]), R.Text("DisplayName") });
 		TripTables::Read(TEXT("trip_awards.csv"), [&Of](const FDataRow& R)
 		{
 			if (const TArray<FEach>* Each = Of.Find(R.Name("For"))) for (const FEach& E : *Each)
@@ -122,7 +122,7 @@ namespace
 		if (Kind == "Dare") return TEXT("Dare");
 		if (Kind == "Look") return TEXT("Look");
 		if (const FTripPart* P = TripCards::Find(Name)) return TripCards::KindName(P->Kind);
-		return FGameData::Get().Table(TEXT("weapons")).Find(Name) ? TEXT("Weapon") : TEXT("Effect");
+		return FGameData::Get().TripTable(TEXT("weapons")).Find(Name) ? TEXT("Weapon") : TEXT("Effect");
 	}
 
 	/** "Weapon: Shark pack", "At level 2: Squirt gun", "300 gas money". */
@@ -489,7 +489,7 @@ TArray<FTripChoice> FTripBook::Weapons() const
 	FTripChoice Own;
 	Own.Title = TEXT("The car's own"); Own.What = TEXT("Every car brings a weapon"); Own.bPicked = Picked.IsNone();
 	Out.Add(Own);
-	for (const FDataRow& R : FGameData::Get().Table(TEXT("weapons")).Rows)
+	for (const FDataRow& R : FGameData::Get().TripTable(TEXT("weapons")).Rows)
 	{
 		const FName Name(*R.Cells[0]);
 		if (R.Text("Kind") == TEXT("Super") || !R.Flag("Ready") || TripCards::NeedsTowers(Name)) continue;
@@ -539,7 +539,7 @@ bool FTripBook::Pick(FName Kind, FName Name)
 	else if (Kind == "Weapon")
 	{
 		if (!Name.IsNone() && TripSettings::bChallenges && !Tricks.Contains(Name)) return false;
-		if (!Name.IsNone() && (!FGameData::Get().Table(TEXT("weapons")).Find(Name) || TripCards::NeedsTowers(Name))) return false;
+		if (!Name.IsNone() && (!FGameData::Get().TripTable(TEXT("weapons")).Find(Name) || TripCards::NeedsTowers(Name))) return false;
 		PickedWeapon = Name;
 	}
 	else if (Kind == "Route") { if (!IsRouteOpen(Name)) return false; PickedRoute = Name; }

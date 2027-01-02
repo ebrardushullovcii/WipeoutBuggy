@@ -124,6 +124,7 @@ void ARoundGame::BeginPlay()
 	for (TActorIterator<ATankActor> It(GetWorld()); It; ++It) WaterTank = *It;
 	Sounds = NewObject<USoundBoard>(this);
 	{ const FLoadBook::FStep Its(TEXT("sounds")); Sounds->Setup(this); }
+	FGameData::bTripArms = false; // what only Road Trip has stays there, even after a trip that never ended properly
 	FGameData::Reload();
 	Roads.Load(ADriveMap::NameOf(GetWorld()));
 	// Squares can be turned: each has a marker in the level with its name on it.

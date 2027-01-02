@@ -20,7 +20,7 @@ static FTripMore Ladders("ladders", [](FTripCheck& Say)
 		const FTripStep* S = Find(N, i); if (!S || S->Words.IsEmpty()) { bWhole = false; std::printf("      no step %d for %s\n", i, Str(N.ToString()).c_str()); continue; }
 		const bool bWas = bWhole;
 		if (S->Kind == "Rule" || S->Kind == "Second") bWhole &= Rules.insert(Str(S->Title)).second;
-		if (S->Kind == "Gun") bWhole &= FGameData::Get().Table(TEXT("weapons")).Find(S->What) != nullptr && !TripCards::NeedsTowers(S->What);
+		if (S->Kind == "Gun") bWhole &= FGameData::Get().TripTable(TEXT("weapons")).Find(S->What) != nullptr && !TripCards::NeedsTowers(S->What);
 		if (S->Kind == "Stunt" || S->Kind == "Souvenir") bWhole &= TripCards::Find(S->What) != nullptr;
 		if (bWas && !bWhole) std::printf("      wrong: %s %d %s\n", Str(N.ToString()).c_str(), i, Str(S->What.ToString()).c_str());
 	}

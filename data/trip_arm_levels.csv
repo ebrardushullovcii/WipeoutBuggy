@@ -1,0 +1,63 @@
+Name,Weapon,Level,Damage,Interval,Count,Radius,Reach,ArcDegrees,Bounces,GrowPerHit,Push,Seconds,Slow,StopSeconds,Size,NewAtThisLevel
+CouchSurfing_1,CouchSurfing,1,25,1,1,1.7,8,0,0,0,0,0,0,0,0.6,One couch on a short rope
+CouchSurfing_2,CouchSurfing,2,64,1,1,1.9,9,0,0,0,0,0,0,0,0.7,A heavier couch
+CouchSurfing_3,CouchSurfing,3,134,1,2,2.0,9.5,0,0,0,0,0,0,0,0.8,A second couch hangs on the first
+CouchSurfing_4,CouchSurfing,4,218,1,2,2.3,10.5,0,0,0,0,0,0,0,0.9,They hit wider
+CouchSurfing_5,CouchSurfing,5,279,1,3,2.5,11,0,0,0,0,0,0,0,1,A train of three couches
+HoldTheLine_1,HoldTheLine,1,35,5,1,5,30,0,0,0,0,5,0,0,0.6,One phone box on a cord
+HoldTheLine_2,HoldTheLine,2,96,4.2,1,5.6,36,0,0,0,0,6,0,0,0.7,A longer cord
+HoldTheLine_3,HoldTheLine,3,174,3.4,2,6.2,40,0,0,0,0,6,0,0,0.8,A second phone box
+HoldTheLine_4,HoldTheLine,4,228,2.8,2,7,46,0,0,0,0,7,0,0,0.9,They ring louder
+HoldTheLine_5,HoldTheLine,5,274,2.2,3,7.8,52,0,0,0,0,7,0,0,1,Three phone boxes
+LoanShark_1,LoanShark,1,50,3.6,1,3,24,0,0,0,0,3,0,0,0.6,One contract at a time
+LoanShark_2,LoanShark,2,94,2.8,1,3.4,28,0,0,0,0,2.8,0,0,0.7,He wants it back sooner
+LoanShark_3,LoanShark,3,143,2.3,2,3.8,32,0,0,0,0,2.6,0,0,0.8,Two contracts
+LoanShark_4,LoanShark,4,218,1.8,2,4.3,36,0,0,0,0,2.4,0,0,0.9,More pay for the one
+LoanShark_5,LoanShark,5,290,1.3,3,4.8,42,0,0,0,0,2.2,0,0,1,Three contracts
+MovingDay_1,MovingDay,1,84,4.5,1,2.6,26,0,0,0,0,0,0,0.8,0.6,A fridge or a piano
+MovingDay_2,MovingDay,2,170,3.8,1,2.9,30,0,0,0,0,0,0,0.8,0.7,Here comes the couch
+MovingDay_3,MovingDay,3,290,3.2,2,3.1,34,0,0,0,0,0,0,0.8,0.8,Two pieces at once
+MovingDay_4,MovingDay,4,380,2.7,2,3.5,38,0,0,0,0,0,0,0.8,0.9,The bathtub comes down too
+MovingDay_5,MovingDay,5,446,2,3,3.9,44,0,0,0,0,0,0,0.8,1,Three pieces and the phone box
+AngryGoose_1,AngryGoose,1,9,0.6,1,1.4,16,0,0,0,0,0,0,0,0.6,One goose with a temper
+AngryGoose_2,AngryGoose,2,19,0.52,1,1.6,18,0,0,0,0,0,0,0,0.7,She pecks faster
+AngryGoose_3,AngryGoose,3,36,0.45,1,1.9,20,0,0,0,0,0,0,0,0.8,She pecks the neighbors too
+AngryGoose_4,AngryGoose,4,54,0.38,2,2.1,23,0,0,0,0,0,0,0,0.9,A second goose
+AngryGoose_5,AngryGoose,5,68,0.3,2,2.4,26,0,0,0,0,0,0,0,1,Both are always in a bad mood
+LostProperty_1,LostProperty,1,29,1.8,1,2.4,20,0,0,0,0,0,0,0,0.6,"Flowerpots, melons and a left boot"
+LostProperty_2,LostProperty,2,49,1.35,1,2.7,23,0,0,0,0,0,0,0,0.7,Tires turn up
+LostProperty_3,LostProperty,3,66,1.1,2,2.9,26,0,0,0,0,0,0,0,0.8,Two things at once. The fridge and the fishing rod turn up
+LostProperty_4,LostProperty,4,83,0.9,2,3.2,30,0,0,0,0,0,0,0,0.9,The bathtub turns up
+LostProperty_5,LostProperty,5,100,0.7,3,3.6,35,0,0,0,0,0,0,0,1,Three things at once
+PassTheCorn_1,PassTheCorn,1,18,2.8,1,2.8,22,0,4,0,0,0,0,0,0.6,Four hands burn their fingers
+PassTheCorn_2,PassTheCorn,2,38,2.2,1,3.1,25,0,5,0,0,0,0,0,0.7,One more hand
+PassTheCorn_3,PassTheCorn,3,54,1.7,2,3.4,28,0,5,0,0,0,0,0,0.8,A second cob
+PassTheCorn_4,PassTheCorn,4,75,1.35,2,3.8,32,0,7,0,0,0,0,0,0.9,Seven hands
+PassTheCorn_5,PassTheCorn,5,83,1,3,4.2,38,0,8,0,0,0,0,0,1,Three cobs
+BathTime_1,BathTime,1,24,4.5,1,1.9,24,0,0,0,0,0,0,0,0.6,One tub for six people
+BathTime_2,BathTime,2,58,3.8,1,2.1,28,0,0,0,0,0,0,0,0.7,It slides farther
+BathTime_3,BathTime,3,90,3.2,2,2.2,32,0,0,0,0,0,0,0,0.8,A second tub goes along
+BathTime_4,BathTime,4,125,2.6,2,2.5,37,0,0,0,0,0,0,0,0.9,Wider tubs
+BathTime_5,BathTime,5,150,2,3,2.7,44,0,0,0,0,0,0,0,1,Three tubs side by side
+BusLine_1,BusLine,1,63,7,1,2.4,50,0,0,0,0,0,0,0,0.6,"One bus, and it is late"
+BusLine_2,BusLine,2,104,5.9,1,2.6,56,0,0,0,0,0,0,0,0.7,It comes sooner
+BusLine_3,BusLine,3,148,5,1,3,62,0,0,0,0,0,0,0,0.8,A wider bus
+BusLine_4,BusLine,4,189,4.2,2,3.2,68,0,0,0,0,0,0,0,0.9,A second bus the other way
+BusLine_5,BusLine,5,234,3.2,2,3.6,76,0,0,0,0,0,0,0,1,The timetable is packed
+CraterMice_1,CraterMice,1,18,1.6,1,2.3,18,0,2,0,0,8,0,0,0.6,One hole at a time
+CraterMice_2,CraterMice,2,28,1.25,1,2.6,20,0,3,0,0,9,0,0,0.7,The mice stay longer
+CraterMice_3,CraterMice,3,38,1,2,2.8,23,0,3,0,0,10,0,0,0.8,Two holes at a time
+CraterMice_4,CraterMice,4,44,0.8,2,3.1,26,0,4,0,0,11,0,0,0.9,Bigger hard hats
+CraterMice_5,CraterMice,5,47,0.6,3,3.4,30,0,5,0,0,12,0,0,1,Three holes at a time
+MovingHouse_1,MovingHouse,1,810,1,6,2.6,9,0,0,0,0,1.5,0,0,1,Replaces couch surfing and moving day
+ConferenceCall_1,ConferenceCall,1,704,1.5,1,10.5,46,0,0,0,0,2.8,0,0,1,Replaces hold the line and loud speakers
+PyramidScheme_1,PyramidScheme,1,1190,2.2,1,13,44,0,6,0,0,0,0,0,1,Replaces loan shark and flip-flop launcher
+WildGooseChase_1,WildGooseChase,1,300,4.2,9,2.1,46,0,0,0,0,7,0,0,1,Replaces angry goose and seagull swarm
+GarageSale_1,GarageSale,1,289,3.2,1,6.2,42,0,0,0,0,5,0,0,1,Replaces lost property and tornado drift
+Blockbuster_1,Blockbuster,1,891,2.4,38,2.9,40,0,0,0,0,2.6,0,0,1,Replaces pass the corn and popcorn cannon
+BathtubRegatta_1,BathtubRegatta,1,798,2.6,5,11,46,0,0,0,0,0,0,0,1,Replaces bathtub express and personal wave
+NightBus_1,NightBus,1,2040,2.4,8,4.2,60,0,0,0,0,0,0,0,1,Replaces bus line and ghost cars
+SwissCheese_1,SwissCheese,1,357,3.4,7,9.5,38,0,0,0,0,5.5,0,0,1,Replaces crater mice and black hole drain
+GrandFinale_1,GrandFinale,1,891,3.6,8,9,42,0,0,0,0,3,0,0,1,Replaces moving day and disco ball
+CouchPotato_1,CouchPotato,1,546,0.3,2,3.2,34,0,0,0,0,0,0,0,1,Replaces couch surfing and pass the corn
+PawnShop_1,PawnShop,1,130,3.4,1,3.4,38,0,0,0,0,7,0,0,1,Replaces loan shark and lost property

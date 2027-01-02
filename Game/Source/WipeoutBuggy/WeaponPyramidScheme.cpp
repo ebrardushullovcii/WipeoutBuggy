@@ -1,0 +1,109 @@
+#include "TripArms.h"
+
+/**
+ * Pyramid scheme: the loan shark and the flip-flop launcher. Mr. Please talks the strongest one into it. That one talks two others into it, each of them two more, and a moment later half the crowd is in.
+ * Then it falls apart from the bottom up, and everybody pays.
+ *
+ * Its effect, The Top Pays: whoever started it pays a share for every single one below. So it's made for bosses.
+ */
+class FPyramidSchemeAct : public FTripArmAct
+{
+	struct FMember { int32 Id = 0, Above = INDEX_NONE, Row = 0; FVector At = FVector::ZeroVector; bool bPaid = false; };
+	struct FScheme { FShot W; TArray<FMember> In; float T = 0, Next = 0; int32 Row = 0; bool bFalls = false; };
+	TArray<FScheme> Schemes;
+	FPropMemo Carried;
+	static constexpr int32 Most = 4, MostIn = 127;
+
+public:
+	virtual TArray<FName> Pieces() const override { return { "Loan_Shark", "Contract" }; }
+	virtual void Forget() override { Schemes.Reset(); }
+
+	virtual bool Fire(const FShot& W) override
+	{
+		bool bAny = false;
+		for (int32 i = 0; i < FMath::Max(W.Count, 1) && Schemes.Num() < Most; ++i)
+		{
+			const FSurfer* S = Toughest(CarFlat(), W.Reach, W, [this](const FSurfer& O) { return IsIn(O.Id); });
+			if (!S) break;
+			FScheme P; P.W = W; P.Next = 0.3f; FMember M; M.Id = S->Id; M.At = S->Pos; P.In.Add(M);
+			Schemes.Add(MoveTemp(P)); bAny = true;
+			Say("flop_throw", S->Pos, 1.f, 0.8f);
+		}
+		return bAny;
+	}
+
+	virtual void Move(float Dt) override
+	{
+		WatchPart();
+		if (Level() == 0) { Forget(); return; }
+		for (int32 i = Schemes.Num() - 1; i >= 0; --i)
+		{
+			FScheme& P = Schemes[i];
+			P.T += Dt;
+			for (FMember& M : P.In) if (const FSurfer* S = Who(M.Id); S && !S->bDead) M.At = S->Pos;
+			if (!Every(P.Next, Dt, P.bFalls ? 0.13f : 0.24f)) continue;
+			const FShot W = P.W;
+			if (!P.bFalls)
+			{
+				const int32 Num = P.In.Num();
+				for (int32 k = 0; k < Num && P.In.Num() < MostIn; ++k)
+				{
+					if (P.In[k].Row != P.Row) continue;
+					const FVector At = P.In[k].At;
+					TArray<FSurfer*> List = Near(At, W.Radius, W);
+					for (int32 n = 0; n < 2; ++n)
+					{
+						const FSurfer* S = Choose(List, 8, [&](const FSurfer& O) { return O.bDead || IsIn(O.Id) ? -1e9f : -float(FVector::Dist2D(O.Pos, At)) * Dice().FRandRange(0.5f, 1.f); });
+						if (!S || S->bDead || IsIn(S->Id)) break;
+						FMember M; M.Id = S->Id; M.Above = k; M.Row = P.Row + 1; M.At = S->Pos; P.In.Add(M);
+					}
+				}
+				++P.Row;
+				Say("small_slap", P.In[0].At, 0.8f, 0.9f + 0.1f * P.Row);
+				if (P.In.Num() == Num || P.Row >= W.Bounces || P.In.Num() >= MostIn) { P.bFalls = true; P.Row = P.In.Last().Row; }
+				continue;
+			}
+			// From the bottom up. The lower somebody is, the less there is to lose.
+			TArray<int32, TInlineAllocator<64>> Ids;
+			const int32 Row = P.Row, All = P.In.Num();
+			for (FMember& M : P.In) if (M.Row == Row) { Ids.Add(M.Id); M.bPaid = true; if (Row) Fx().Burst(M.At + Skyward(100), 2, 0.5f, Sun, Froth, 0.6f); }
+			const FVector Top = P.In[0].At;
+			--P.Row;
+			if (P.Row < 0) Schemes.RemoveAtSwap(i);
+			if (Row > 0)
+			{
+				Say("lost_luggage_land", Top, 0.5f, 1.3f - 0.1f * Row);
+				if (!SmackThese(Ids, W.Damage, W, [&](const FSurfer& S) { return Away(S, Top, 420.f, 560.f); })) return;
+				continue;
+			}
+			Say("runaway_piano_land", Top, 1.f, 1.2f); Shake(Top, 0.35f); Fx().Confetti(Top + Skyward(200), 24);
+			const float Share2 = EffectOn() ? Effect(TEXT("Each")) * (All - 1) : 0.f;
+			if (!SmackThese(Ids, W.Damage * (1.f + Share2), W, [](const FSurfer& S) { FBlow Blow; Blow.End = ESurferClip::Blasted; Blow.Kick = Skyward(900); Blow.bAlone = true; return Blow; })) return;
+			if (!Blast(Top, 420.f, W.Damage, W, Sun)) return;
+		}
+	}
+
+	virtual void Draw() override
+	{
+		OnCar("Loan_Shark", 0.42f, 0.f, Carried, "Shark_Walk", FMath::Fmod(Clock(), FMath::Max(ClipSeconds("Loan_Shark", "Shark_Walk"), 0.1f)));
+		int32 Drawn = 0;
+		for (const FScheme& P : Schemes)
+		{
+			for (const FMember& M : P.In)
+			{
+				if (M.bPaid || ++Drawn > 160) continue;
+				const float High = 260.f;
+				if (M.Above >= 0) Fx().Beam(P.In[M.Above].At + Skyward(High), M.At + Skyward(High - 60.f), 11.f - M.Row, P.bFalls ? Fiery : Sun, 1.2f);
+				Fx().Disc(Grounded(M.At, 12.f), M.Row ? 90.f : 210.f, P.bFalls ? Fiery : Sun, M.Row ? 0.35f : 0.6f);
+				if (M.Row < 3) Put("Contract", FTransform(FPropArt::Facing(YawAlong(CarAt() - M.At)), M.At + Skyward(High + 40.f + 12.f * FMath::Sin(Clock() * 6.f + M.Id)), FVector(1.5f - 0.3f * M.Row)));
+			}
+			if (P.In.Num()) FWeaponStage::Ray(Fx(), P.In[0].At, P.In[0].At + Skyward(1500), 80.f, Sun);
+		}
+	}
+
+private:
+	bool IsIn(int32 Id) const { for (const FScheme& P : Schemes) for (const FMember& M : P.In) if (M.Id == Id) return true; return false; }
+};
+
+static TTripArm<FPyramidSchemeAct> PyramidScheme(TEXT("PyramidScheme"), TEXT("Schemes"));
+static FMergeEffect PyramidSchemeEffect(TEXT("PyramidScheme"), TEXT("The Top Pays"));
