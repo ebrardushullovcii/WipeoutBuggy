@@ -53,7 +53,15 @@ namespace
 	}
 	TArray<FString> Keys(const FObj& Of) { TArray<FString> Out; if (Of) for (const auto& One : Of->Values) Out.Add(FString(One.Key)); Out.Sort(); return Out; }
 	FObj Parsed(const FString& Text) { FObj O; return FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), O) ? O : nullptr; }
-	FObj CopyOf(const FJsonObject& O) { const TSharedRef<FJsonObject> Shallow = MakeShared<FJsonObject>(); Shallow->Values = O.Values; return Parsed(FSafeFile::MakeText(Shallow)); }
+	FObj CopyOf(const FJsonObject& O)
+	{
+		const TSharedRef<FJsonObject> Shallow = MakeShared<FJsonObject>();
+		Shallow->Values = O.Values;
+		const FObj Copy = Parsed(FSafeFile::MakeText(Shallow));
+		// A whole file gets the number of its version written in. A part of one has none.
+		if (Copy && !O.HasField(TEXT("version"))) Copy->RemoveField(TEXT("version"));
+		return Copy;
+	}
 
 	// ---- the four ways two saves become one. Each says whether Mine has changed
 	bool Most(FJsonObject& Mine, const FObj& Theirs, const FString& Name)

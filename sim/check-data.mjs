@@ -246,7 +246,7 @@ const trophies = table('trophies'), trophyPictures = new Set(['', 'icons', 'towe
 need(trophies.length <= 100, 'data/trophies.csv', `It has ${trophies.length} achievements.`, 'Game Center takes 100 at most. Take some out.');
 need(trophies.reduce((sum, t) => sum + t.Points, 0) <= 1000, 'data/trophies.csv', `Its points add up to ${trophies.reduce((sum, t) => sum + t.Points, 0)}.`, 'Game Center takes 1,000 at most. Lower some.');
 trophies.forEach((t, i) => {
-  const same = trophies.slice(0, i).find(o => o.DisplayName === t.DisplayName || (o.Stat === t.Stat && o.Amount === t.Amount));
+  const same = trophies.slice(0, i).find(o => String(o.Name).toLowerCase() === String(t.Name).toLowerCase() || o.DisplayName === t.DisplayName || (o.Stat === t.Stat && o.Amount === t.Amount));
   need(!same, at('trophies', t), `It's the same as ${same?.Name}: one name, or one number to reach.`, 'Change one of them.');
   need(t.Points >= 1 && t.Points <= 100, at('trophies', t), `${t.Points} points.`, 'Game Center takes 1 to 100.');
   need(t.DisplayName && t.What && String(t.DisplayName).length <= 50 && String(t.What).length <= 120, at('trophies', t), 'Its name or text is missing or too long for the signs.', 'At most 50 letters for the name and 120 for the text.');

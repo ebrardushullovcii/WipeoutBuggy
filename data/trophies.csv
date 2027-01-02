@@ -55,3 +55,37 @@ WaveOneLoss,Speed Run,Main,Secret,FirstWaveLosses,1,5,True,wheel-of-misfortune,L
 LastWaveLoss,You Had One Job,Main,Secret,LastWaveLosses,1,5,True,grudge,Lose the round in the very last wave
 HonkFifty,They Can Hear You,Main,Secret,Honks,50,5,True,loud-speakers,Honk 50 times
 LastPlace,Scenic Route,Main,Secret,LastPlaces,1,5,True,slip-and-slide,Finish a race in last place
+TideFirst,Low Tide,TowerDefense,Islands,TideIslands,1,5,False,tower-decoy,Hold your first island
+TideFive,Island Hopping,TowerDefense,Islands,TideIslands,5,5,False,inflatable-flamingo,Hold 5 islands
+TideAll,The Whole Archipelago,TowerDefense,Islands,TideIslands,All,10,False,hot-air-balloon,Hold every island
+StormOne,Umbrella Optional,TowerDefense,Islands,TideStorms,1,5,False,thundercloud,Hold an island on Storm
+StormAll,Weather Permitting,TowerDefense,Islands,TideStorms,All,20,False,storm-grid,Hold every island on Storm
+TideStars60,Three Out of Three Lifeguards,TowerDefense,Islands,TideStars,60,5,False,xp-star,Earn 60 stars in Tower Defense
+TideStarsAll,Clear Night Sky,TowerDefense,Islands,TideStars,All,20,False,disco-ball,Earn every star in Tower Defense
+FirstJob,Odd Jobs,TowerDefense,Islands,TideJobs,1,5,False,repair,Do a job on an island
+JobsAll,Employee of the Decade,TowerDefense,Islands,TideJobs,All,15,False,tower-wacky-walter,Do every job on every island
+Medals10,Heavy Shirt,TowerDefense,Islands,TideMedals,10,5,False,golden-duck,Earn 10 medals in Tower Defense
+DayOne,Tide of the Day,TowerDefense,Islands,TideDays,1,5,False,popsicle,Win a game of the day
+DayWeek,No Day at the Beach,TowerDefense,Islands,TideDayStreak,7,5,False,sunscreen-slick,Win the game of the day 7 days in a row
+MergeOne,Load-Bearing Glue,TowerDefense,Islands,TideMerges,1,5,False,tower-frankenfridge,Glue two towers together
+MergeAll,Glued to the Job,TowerDefense,Islands,TideMerges,All,10,False,tower-flume-of-doom,Build every glued tower
+LegendOne,Tower With a Capital T,TowerDefense,Islands,TideLegends,1,5,False,king-of-the-sandcastle,Turn a tower into a legend
+GnormanMet,Gnome Man Is an Island,TowerDefense,Islands,TideGnorman,1,5,True,tower-gnorman,Find Gnorman
+TripFirst,Are We There Yet?,RoadTrip,Roads,TripTrips,1,5,False,car-ice-cream-truck,Go on your first road trip
+TripWin,We Are There,RoadTrip,Roads,TripWins,1,5,False,drive-in,Finish a road trip
+TripWins10,Frequent Driver Program,RoadTrip,Roads,TripWins,10,5,False,car-stretch-limo,Finish 10 road trips
+RoutesAll,Every Exit,RoadTrip,Roads,TripRoutes,All,10,False,tower-speed-trap,Finish every route
+HardestOne,No Refunds on Gas,RoadTrip,Roads,TripHardest,1,10,False,frost-exhaust,Finish a route on the hardest level
+HardestAll,The Road Gives Up,RoadTrip,Roads,TripHardest,All,20,False,fire-trail,Finish every route on the hardest level
+TripKills1M,Roadside Assistance,RoadTrip,Roads,TripKills,1000000,5,False,enemy-small,"Beat 1,000,000 surfers on road trips"
+TripKills10M,Traffic Report,RoadTrip,Roads,TripKills,10000000,10,False,ghost-army,"Beat 10,000,000 surfers on road trips"
+TripFar,Are We Still in the Same Country?,RoadTrip,Roads,TripKilometres,1000,5,False,part-suspension,"Drive 1,000 km on road trips"
+TripBossOne,Roadblock Removed,RoadTrip,Roads,TripBosses,1,5,False,enemy-boss-van,Beat a boss on the road
+TripBosses100,Hundred-Boss Pileup,RoadTrip,Roads,TripBosses,100,10,False,enemy-boss-big-brenda,Beat 100 bosses on the road
+Challenges25,Bucket List,RoadTrip,Roads,TripChallenges,25,5,False,water-balloon,Complete 25 challenges in Road Trip
+Challenges100,Bigger Bucket,RoadTrip,Roads,TripChallenges,100,5,False,big-tank,Complete 100 challenges in Road Trip
+ChallengesAll,Nothing Left to Tow,RoadTrip,Roads,TripChallenges,All,20,False,car-runaway-piano,Complete every challenge in Road Trip
+DareOne,Hold My Popsicle,RoadTrip,Roads,TripDares,1,5,False,boomerang-surfboard,Win a dare
+DaresAll,Insurance Hung Up,RoadTrip,Roads,TripDares,All,15,False,chain-reaction,Win every dare
+AlbumAll,Wish You Were Here,RoadTrip,Roads,TripAlbum,All,10,False,show-off,Fill the whole album
+TripLong,I Said No Bathroom Breaks,RoadTrip,Roads,TripMinutes,25,5,False,longer-lasting,Last 25 minutes on one road trip

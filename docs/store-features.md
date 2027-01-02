@@ -26,7 +26,7 @@ Suggested and built by an agent on 2 January 2027, because the owner wants the g
 
 **Names never change once the game is out,** because the stores know an achievement by its name and can't rename or remove it. The game's own name stays out of all of them, as long as it may still change.
 
-**Together there is room for 100 achievements and 1,000 points.** The main game uses 56 and 700, so the other modes have 44 and 300. `sim/check-data.mjs` watches that.
+**Together there is room for 100 achievements and 1,000 points.** The main game uses 56 and 700, Tower Defense 16 and 130, and Road Trip 18 and 155, so 10 places and 15 points are left. `sim/check-data.mjs` watches that.
 
 ## What counts
 
@@ -51,7 +51,10 @@ Saves are the one thing that must never get lost, so they never go to the cloud 
 - **Somebody else's Steam account on the same Windows user** gets nothing of this: no achievements and no cloud. Both would share the save on the disk, as they always did, and the first account owns it.
 - **Two computers that spend the same points while both are offline** on different things keep both. Nobody loses what they bought for it, and the points don't go below zero.
 
-**Another mode with a save of its own** joins in with `FCloudSaves::Provide`: one function says what goes into the letter, and one adds what another computer has.
+**Another mode with a save of its own** joins in with `FCloudSaves::Provide`: one function says what goes into the letter, and one adds what another computer has. Tower Defense and Road Trip do that in `ModeTrophies.cpp`:
+
+- **Tower Defense** keeps the better result of every island, job, medal and bench of the workshop. Shells spent on both computers never leave a debt. While somebody is at the board, it waits until they are back on the title.
+- **Road Trip** adds up what both computers have driven, beaten and earned, and keeps the best of everything else. Which car, driver and weapon are picked stays as it is on each computer.
 
 The largest letter is about 5 kB. iCloud has room for 1 MB and the setup for Steam allows more than that.
 

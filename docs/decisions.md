@@ -387,6 +387,7 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 The owner wants both for Steam and the App Store. How they work is the agents' choice, see [store-features.md](store-features.md).
 
 - **56 achievements for the main game,** worth 700 points. 44 places and 300 points stay free for the other modes, because Apple allows 100 and 1,000. Eight or so can be had in the first hour and a few take months.
+- **34 more for the other modes:** 16 for Tower Defense and 18 for Road Trip, worth 285 points. What was done before they existed counts. 10 places and 15 points stay free.
 - **Rounds with changed rules in F1 don't count,** and neither does what F1 gives away.
 - **What somebody did before counts right away.**
 - **The title has a teal "Achievements" button beside Credits,** and a small sign comes up when one is earned. On the iPhone only the game's own sign shows. Steam adds its own in the corner, and a game can't switch that off.

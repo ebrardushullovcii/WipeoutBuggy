@@ -1,4 +1,5 @@
 #include "TripBook.h"
+#include "ModeTrophies.h"
 #include "SignKit.h"
 #include "Dom/JsonObject.h"
 #include "GameData.h"
@@ -226,6 +227,7 @@ void FTripBook::Save() const
 	FSafeFile::EFound Found;
 	File.Load(Found);
 	File.SaveText(Text());
+	FModeTrophies::Saved();
 }
 
 void FTripBook::Forget()
