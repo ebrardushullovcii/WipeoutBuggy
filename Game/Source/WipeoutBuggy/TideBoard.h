@@ -427,6 +427,7 @@ struct FTideBoard
 	FString WonLine() const;
 	static void ShelfTuning(class FTunePage& P);
 	/** A small picture of an island, 318 by 226 at size 1. In TidePaint.cpp. */
+	static void Little(const Sign::FPainter& P, int Which, FVector2f At, float Size = 1);
 	/** The special rule picked for the next game, the page they stand on, and what was won with them: one bit each. */
 	/** Lives lost to each rider in this game. */
 	int Leaks[Tide::Riders] = {};

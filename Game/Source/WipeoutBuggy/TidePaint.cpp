@@ -494,6 +494,21 @@ void FTideBoard::Riders(const FPainter& Sheet) const
 	}
 }
 
+void FTideBoard::Little(const FPainter& P, int Which, FVector2f At, float Size)
+{
+	const Tide::Island& Isle = Tide::Islands[Which];
+	P.Fill(At,FVector2f(318,226)*Size,Hex(Isle.Paint.Sea),16);
+	std::vector<Tide::Trail> Paths(Isle.Roads.size());
+	for (int R = 0; R < int(Paths.size()); ++R) Paths[R].Layout(Which,R);
+	const float Z = .215f*Size;
+	const FVector2f Move = At+FVector2f(7,41-.215f*177)*Size;
+	Ground(P,Isle,6,Hex(Isle.Paint.Sand),Z,Move); Ground(P,Isle,-22,Hex(Isle.Paint.Lawn),Z,Move);
+	for (const Tide::Pool& W : Isle.Pools) P.Circle(Move+V(W.At)*Z,W.Radius*Z,Hex(Isle.Paint.Shore));
+	Ways(P,Paths,18*Size,[](int) { return Ink; },Z,Move);
+	Ways(P,Paths,12*Size,[&](int) { return Hex(Isle.Paint.Sand); },Z,Move);
+	P.Circle(Move+V(Paths[0].Nodes.back())*Z,13*Size,Teal,3,Ink);
+}
+
 void FTideBoard::Choose(SMenuScreens& M, FPainter& P, float X)
 {
 	if (bRules) { Rules(M,P,X); return; }

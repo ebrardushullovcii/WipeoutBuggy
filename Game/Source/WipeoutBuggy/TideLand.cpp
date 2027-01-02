@@ -247,7 +247,7 @@ static UStaticMesh* Block(UObject* Owner_, uint32 Dye)
 void ATideLand::BuildBridges()
 {
 	if (!Hilly()) return;
-	const float Cut = Deep + .55f * FMath::Min(Hills, 1.f);
+	const float Cut = Deep + .3f * FMath::Min(Hills, 1.f);
 	TArray<FTransform> Wood, Pale, Dark;
 	const auto Beam = [](TArray<FTransform>& To, FVector A, FVector B, float Wide, float Thick)
 	{
@@ -351,7 +351,7 @@ float ATideLand::Slope(FVector2D World) const
 
 float ATideLand::Rise(FVector2D World, const FSpot& S) const
 {
-	const float Cut = Deep + (Hilly() ? .55f * FMath::Min(Hills, 1.f) : 0.f); // between hills the road is cut into the ground
+	const float Cut = Deep + (Hilly() ? .3f * FMath::Min(Hills, 1.f) : 0.f); // between hills the road is cut into the ground
 	const FWaves V(World, Map);
 	// The shore winds in and out, but never inside the land the board knows.
 	const float Out = Beach + 1.9f * V.M + .5f * V.N + 1.6f * FMath::Sin(V.X * .105f + V.Y * .06f) + 1.2f * FMath::Cos(V.Y * .19f - V.X * .05f);
@@ -377,10 +377,10 @@ float ATideLand::Rise(FVector2D World, const FSpot& S) const
 	if (S.Along > 16.f && !Hilly()) Z = FMath::Max(Z, -.16f - .24f * FMath::Max(S.Road - Half - 1.2f, 0.f) + .04f * V.N - 2.2f * Smooth(34.f, 16.f, S.Along) * Smooth(1.f, -3.f, S.In));
 	// Turf bulges a little where the road was cut into it.
 	Z += .13f * Smooth(Half + .5f, Half + 1.4f, S.Road) * Smooth(Half + 3.2f, Half + 1.4f, S.Road) * Smooth(-1.f, 2.f, S.In);
-	// The road is pressed into the meadow, with a soft bank on both sides.
+	// The road is pressed into the meadow, with a soft bank on both sides. Any steeper, and a real car that leaves the road takes off.
 	const float Bed = FMath::Min(Z, FMath::Max(-Cut + .02f * V.N, Water - .3f));
 	const float Bridge = FMath::Max(Smooth(16.f, 34.f, S.Along), Smooth(-3.f, 1.f, S.In));
-	const float Way = S.bOver && Hilly() ? 0.f : Smooth(Half + 1.5f, Half - .2f, S.Road + .22f * V.N + .1f * V.Q);
+	const float Way = S.bOver && Hilly() ? 0.f : Smooth(Half + (Hilly() ? 2.9f : 1.5f), Half - .2f, S.Road + .22f * V.N + .1f * V.Q);
 	return (FMath::Lerp(Z, FMath::Lerp(Bed, -Cut + .02f * V.N, Bridge), Way) + S.Lift) * 100.f;
 }
 
@@ -439,7 +439,7 @@ void ATideLand::BuildGround()
 	TArray<FSpot> Spots; Spots.SetNumUninitialized(W * H);
 	const auto At = [](int32 I, int32 J) { return FVector2D(Rows[J], Cols[I]); };
 	Decks.Init(-1.e6f, W * H);
-	const float Cut = Deep + (Hilly() ? .55f * FMath::Min(Hills, 1.f) : 0.f);
+	const float Cut = Deep + (Hilly() ? .3f * FMath::Min(Hills, 1.f) : 0.f);
 	ParallelFor(H, [&](int32 J)
 	{
 		for (int32 I = 0; I < W; ++I)

@@ -142,7 +142,7 @@ void FTideBoard::RaceCards(SMenuScreens& M, FPainter& P)
 		P.Line(Way,Ink,9); P.Line(Way,Mustard,5);
 		for (int G = 0; G < int(C.Gates.size()); ++G) P.Line({ Spot(C.Gates[G].Post(0)), Spot(C.Gates[G].Post(1)) },G == 0 ? Green : G+1 == int(C.Gates.size()) ? Red : Cream,6);
 		Fitted(P,UTF8_TO_TCHAR(C.Name),At+FVector2f(220,322),396,EFont::Sign,42,Mustard);
-		const float Gold = Tide::Lap(C.Line,Car)*Tide::Derby::Pars[0]*Game.Tune.Parole;
+		const float Gold = Tide::Lap(C,Car)*Tide::Derby::Pars[0]*Game.Tune.Parole;
 		Medal(P,At+FVector2f(60,416),17,3);
 		P.Text(FString::Printf(TEXT("%s s"),*Seconds(Gold)),At+FVector2f(90,392),EFont::Black,32,Cream);
 		if (Fastest[Game.Map][I]) { Medal(P,At+FVector2f(250,416),17,Shiny[Game.Map][I]); P.Text(FString::Printf(TEXT("You %s"),*Seconds(Fastest[Game.Map][I]*.01f)),At+FVector2f(278,396),EFont::ExtraBold,26,Cream); }

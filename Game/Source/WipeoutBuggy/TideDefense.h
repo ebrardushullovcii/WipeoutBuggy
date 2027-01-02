@@ -420,6 +420,8 @@ namespace Tide
 		/** Gives up this try. */
 		void Quit();
 		void GoHome();
+		/** Puts the driver at the last gate of the race, looking the way it goes on. */
+		bool Back();
 		/** Lets a crate fall somewhere the driver can get to, but not right beside the car. False when there is no such place. */
 		bool Drop();
 		/** Whether the car may be there: on land, and in nothing. */

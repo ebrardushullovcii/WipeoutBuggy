@@ -368,7 +368,14 @@ void ATideRace::Test(FTideBoard& B, float Dt)
 		return;
 	case 2:
 		if (Every > 0.f && Try.Time >= Try.NextShot) { Try.NextShot += Try.Time < 2.f || !R.Driving() ? Every * .15f : Every; Shoot(R.Now == Tide::Derby::Stage::Ready ? TEXT("down") : R.Driving() ? TEXT("drive") : TEXT("up")); }
-		if (FParse::Param(FCommandLine::Get(), TEXT("TideTrace")) && Buggy && R.Driving()) UE_LOG(LogTemp, Display, TEXT("Tide trace: %.2f gate %d at %.0f %.0f high %.0f speed %.1f gas %.1f turn %.2f"), R.Clock, R.Next, B.Game.Race.Was.X, B.Game.Race.Was.Y, Buggy->GetActorLocation().Z, Buggy->GetState().ForwardSpeed * .01f, B.Held.Gas, B.Held.Turn);
+		if (FParse::Param(FCommandLine::Get(), TEXT("TideTrace")) && Buggy && R.Driving())
+		{
+			FHitResult Hit; FCollisionQueryParams Not; Not.AddIgnoredActor(Buggy);
+			FCollisionObjectQueryParams All(FCollisionObjectQueryParams::AllObjects);
+			GetWorld()->LineTraceSingleByObjectType(Hit, Buggy->GetActorLocation(), Buggy->GetActorLocation() - FVector(0, 0, 900), All, Not);
+			const UStaticMeshComponent* On = Cast<UStaticMeshComponent>(Hit.GetComponent());
+			UE_LOG(LogTemp, Display, TEXT("Tide trace: %.2f gate %d at %.0f %.0f high %.0f speed %.1f gas %.1f turn %.2f over %.1f %s"), R.Clock, R.Next, B.Game.Race.Was.X, B.Game.Race.Was.Y, Buggy->GetActorLocation().Z, Buggy->GetState().ForwardSpeed * .01f, B.Held.Gas, B.Held.Turn, Hit.Distance * .01f, On && On->GetStaticMesh() ? *On->GetStaticMesh()->GetName() : TEXT("-"));
+		}
 		if (R.Driving() || Busy()) return;
 		UE_LOG(LogTemp, Display, TEXT("Tide race: %s, %s: %.2f s, gold %.2f, x%.2f, %d gates, %.0f m, %s"), UTF8_TO_TCHAR(Tide::Islands[Try.Island].Name), UTF8_TO_TCHAR(R.Track.Name), R.Took, R.Par[0], R.Took / (R.Par[0] / Tide::Derby::Pars[0]), int32(R.Track.Gates.size()), R.Track.Length * .12f, R.Last == Tide::Medal::None ? TEXT("NO MEDAL") : R.Last == Tide::Medal::Gold ? TEXT("gold") : R.Last == Tide::Medal::Silver ? TEXT("silver") : TEXT("bronze"));
 		Try.Time = 0.f; Stage = 1;

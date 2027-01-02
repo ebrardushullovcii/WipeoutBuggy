@@ -120,13 +120,13 @@ namespace Tide
 						else if (K >= 4 && (!Free(Y*W+A) || !Free(B*W+X))) continue;
 						const float Far = std::sqrt(float(DX[K]*DX[K]+DY[K]*DY[K]))*Terrain::Cell;
 						const float Up = (T.High[size_t(J)]-T.High[size_t(I)])/(Far*M);
-						if (Up > .42f || Up < -.9f) continue; // a wall, or a cliff that would break the car
+						if (Up > .32f || Up < -.6f) continue; // a wall, or a cliff that would break the car
 						// Along a bank it slides down sideways. A road is cut flat into it.
 						const float Lean = T.Road[size_t(J)] ? 0.f : std::abs(T.South[size_t(J)]*float(DX[K])-T.East[size_t(J)]*float(DY[K]))*Terrain::Cell/Far;
-						if (Lean > .42f) continue;
+						if (Lean > .32f) continue;
 						float Takes = Far*(T.Road[size_t(J)] ? 1.f : 1.14f);
 						if (Lean > .15f) Takes *= 1+(Lean-.15f)*4;
-						if (Up > .18f) Takes *= 1+(Up-.18f)*5; else if (Up < -.5f) Takes *= 1.15f;
+						if (Up > .14f) Takes *= 1+(Up-.14f)*5; else if (Up < -.3f) Takes *= 1+(-.3f-Up)*2;
 						if (C+Takes < Cost[size_t(J)]) { Cost[size_t(J)] = C+Takes; Back[size_t(J)] = I; Heap.push_back({ C+Takes,J }); std::push_heap(Heap.begin(),Heap.end(),std::greater<>()); }
 					}
 				}
@@ -172,6 +172,17 @@ namespace Tide
 			{ "Across the lawn", "Short cuts", "Through the garden", "Crumpled map", "Sorry, flowers", "Not a road", "Bumpy luck", "Grass stains" },
 			{ "The long way home", "Grand tour", "Scenic route", "Sand in the shoes", "Forgot the milk", "Every last corner", "Wrong exit", "Are we there yet" } };
 
+		constexpr size_t Drawn = 40;
+		/** How much of a course makes a real car nearly stop: hairpins, and steep climbs right behind them. */
+		float Tight(const Course& C)
+		{
+			const auto V = Speeds(C,RealWheels(26),false);
+			float Sum = 0;
+			for (size_t I = 1; I+1 < V.size(); ++I) Sum += std::max(0.f,1-V[I]/125);
+			// Coming round a bend right before a gate is where it gets missed.
+			for (size_t G = 1; G < C.Gates.size(); ++G) if (const size_t D = size_t(C.Doors[G]); D >= 6) Sum += 4*std::max(0.f,Bend(Head(C.Line[D-6],C.Line[D]),C.Gates[G].Heading)-.45f);
+			return Sum;
+		}
 		std::vector<Course> Find(int Map);
 	}
 	static bool DrawFrom(size_t First, Course& C, const Terrain& T, const std::vector<char>* Blocked)
@@ -196,8 +207,10 @@ namespace Tide
 		Soften(Line,4);
 		float Long = 0;
 		for (size_t I = 1; I < Line.size(); ++I) Long += Distance(Line[I],Line[I-1]);
-		if (Long < C.Length*.5f) return false; // too little of it is left
+		if (Long < C.Length*.35f) return false; // too little of it is left
 		C.Gates = std::move(Kept); C.Line = std::move(Line); C.Doors = std::move(Doors); C.Length = Long;
+		C.High.resize(C.Line.size());
+		for (size_t I = 0; I < C.Line.size(); ++I) C.High[I] = T.At(C.Line[I])/M;
 		return true;
 	}
 	bool Draw(Course& C, const Terrain& T, const std::vector<char>* Blocked)
@@ -271,9 +284,10 @@ namespace Tide
 			{
 				const Wish& Want = Wishes[K];
 				Luck Dice{ unsigned(Map*977+K*131+7) };
-				float Best = -1.e9f; std::vector<int> Chosen; std::vector<float> Ways;
+				struct Try_ { float Like; std::vector<int> Set; std::vector<float> Turns; };
+				std::vector<Try_> Few;
 				// On a small island with sharp bends it takes what there is.
-				for (float Ease = 0; Ease < 7 && Chosen.empty(); ++Ease) for (int Try = 0; Try < 12000; ++Try)
+				for (float Ease = 0; Ease < 7 && Few.empty(); ++Ease) for (int Try = 0; Try < 12000; ++Try)
 				{
 					std::vector<int> Set{ Dice.Of(N) };
 					std::vector<float> Turns{ Stops[size_t(Set[0])].G.Heading + (Dice.Of(2) ? Pi : 0) };
@@ -309,25 +323,36 @@ namespace Tide
 					Point Low{ 9999,9999 }, High_{ 0,0 };
 					for (const int I : Set) { const Point P = Stops[size_t(I)].G.At; Low = { std::min(Low.X,P.X),std::min(Low.Y,P.Y) }; High_ = { std::max(High_.X,P.X),std::max(High_.Y,P.Y) }; }
 					int Same = 0; for (const auto& Was : Taken) for (const int I : Set) Same += std::find(Was.begin(),Was.end(),I) != Was.end();
+					if (Same >= int(Set.size()) && Ease < 6) continue; // the same gates once more
 					const float Like = 10 - 9*std::abs(Long/Want.Length-1)*2 - 7*std::abs(Off/Long-Want.Off) - 2.5f*Rough + 1.2f*float(std::min(Left,Right)) + .0016f*(High_.X-Low.X+High_.Y-Low.Y)
 						+ 1.1f*Want.Jumps*float(std::min(Jumps,4)) - (Want.Jumps > 0 ? 0.f : 1.5f*float(Jumps)) + 1.3f*(Want.Beach > 0 ? std::min(Beach,3.f) : -.6f*Beach) - 1.1f*float(Same) - .02f*Climb;
-					if (Like > Best) { Best = Like; Chosen = Set; Ways = Turns; }
+					if (Few.size() == Drawn && Like <= Few.back().Like) continue;
+					if (std::any_of(Few.begin(),Few.end(),[&](const Try_& F) { return F.Set == Set; })) continue;
+					Few.insert(std::find_if(Few.begin(),Few.end(),[&](const Try_& F) { return F.Like < Like; }),{ Like,Set,Turns });
+					if (Few.size() > Drawn) Few.pop_back();
 				}
-				if (Chosen.empty()) continue;
-				Course C; C.Name = Names[K][Map%8];
-				for (size_t I = 0; I < Chosen.size(); ++I)
+				// The best few are drawn, and the one that flows best for a real car wins.
+				float Best = -1.e9f; Course Is; const std::vector<int>* Chosen = nullptr;
+				for (const Try_& F : Few)
 				{
-					Gate G = Stops[size_t(Chosen[I])].G; G.Heading = Ways[I];
-					while (G.Heading > Pi) G.Heading -= 2*Pi;
-					while (G.Heading < -Pi) G.Heading += 2*Pi;
-					C.Gates.push_back(G);
-					if (!I) continue;
-					const Leg& L = Legs[size_t(Chosen[I-1])][size_t(Chosen[I])];
-					C.Climb += L.Climb; C.Off += L.Off; C.Jumps += L.Jumps;
+					Course C; C.Name = Names[K][Map%8];
+					for (size_t I = 0; I < F.Set.size(); ++I)
+					{
+						Gate G = Stops[size_t(F.Set[I])].G; G.Heading = F.Turns[I];
+						while (G.Heading > Pi) G.Heading -= 2*Pi;
+						while (G.Heading < -Pi) G.Heading += 2*Pi;
+						C.Gates.push_back(G);
+						if (!I) continue;
+						const Leg& L = Legs[size_t(F.Set[I-1])][size_t(F.Set[I])];
+						C.Climb += L.Climb; C.Off += L.Off; C.Jumps += L.Jumps;
+					}
+					if (!Draw(C,T)) continue;
+					const float Like = F.Like - 1.2f*Tight(C);
+					if (Like > Best) { Best = Like; Is = std::move(C); Chosen = &F.Set; }
 				}
-				Draw(C,T);
-				Taken.push_back(Chosen);
-				Out.push_back(std::move(C));
+				if (!Chosen) continue;
+				Taken.push_back(*Chosen);
+				Out.push_back(std::move(Is));
 			}
 			return Out;
 		}

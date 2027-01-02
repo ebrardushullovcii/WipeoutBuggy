@@ -13,32 +13,44 @@ namespace Tide
 		{ "Full tank","In the next wave the boost never runs out and the car hits harder" } };
 
 	Wheels OwnWheels() { return { WheelFast*1.1f,340,700,700 }; }
-	Wheels RealWheels(float TopSpeed) { return { TopSpeed*100/12,105,70,95 }; }
+	Wheels RealWheels(float TopSpeed) { return { TopSpeed*100/12,105,38,95,82 }; }
 
-	float Lap(const std::vector<Point>& Line, const Wheels& Car)
+	std::vector<float> Speeds(const Course& C, const Wheels& Car, bool bStands)
 	{
-		const size_t N = Line.size();
-		if (N < 3) return 0;
-		// As fast as each bend allows, then no faster than the car gets there and can still brake for the next one.
+		const auto& L = C.Line;
+		const size_t N = L.size();
 		std::vector<float> V(N,Car.Top);
-		for (size_t I = 3; I+3 < N; ++I)
+		if (N < 3) return V;
+		const bool bHills = Car.Fall > 0 && C.High.size() == N;
+		const auto Rises = [&](size_t I) { return bHills ? std::clamp((C.High[I]-C.High[I-1])/std::max(Distance(L[I],L[I-1]),4.f),-.6f,.6f) : 0.f; };
+		// As fast as each bend and each hilltop allows, then no faster than the car gets there and can still brake for the next one.
+		for (size_t I = 2; I+2 < N; ++I)
 		{
-			const Point A = Line[I]-Line[I-3], B = Line[I+3]-Line[I];
-			float Off = std::atan2(B.Y,B.X)-std::atan2(A.Y,A.X);
-			while (Off > 3.14159f) Off -= 6.28318f;
-			while (Off < -3.14159f) Off += 6.28318f;
-			const float Curve = std::abs(Off)/std::max(Distance(Line[I+3],Line[I-3])*.5f,1.f);
-			V[I] = std::min(Car.Top,std::sqrt(Car.Grip/std::max(Curve,1.e-5f)));
+			if (I >= 3 && I+3 < N)
+			{
+				const Point A = L[I]-L[I-3], B = L[I+3]-L[I];
+				float Off = std::atan2(B.Y,B.X)-std::atan2(A.Y,A.X);
+				while (Off > 3.14159f) Off -= 6.28318f;
+				while (Off < -3.14159f) Off += 6.28318f;
+				const float Curve = std::abs(Off)/std::max(Distance(L[I+3],L[I-3])*.5f,1.f);
+				V[I] = std::min(V[I],std::sqrt(Car.Grip/std::max(Curve,1.e-5f)));
+			}
+			if (!bHills) continue;
+			// A short hop is fun, a flight ends on the roof.
+			const float A = std::max(Distance(L[I],L[I-2]),8.f), B = std::max(Distance(L[I+2],L[I]),8.f);
+			const float Top = ((C.High[I]-C.High[I-2])/A - (C.High[I+2]-C.High[I])/B)*2/(A+B);
+			if (Top > 1.e-5f) V[I] = std::min(V[I],std::max(Car.Top*.3f,std::sqrt(.8f*Car.Fall/Top)));
 		}
-		V[0] = 0;
+		if (bStands) V[0] = 0;
+		for (size_t I = N-1; I-- > 1;) V[I] = std::min(V[I],std::sqrt(V[I+1]*V[I+1] + 2*std::max(Car.Stop+Car.Fall*Rises(I+1),Car.Stop*.3f)*Distance(L[I],L[I+1])));
+		if (bStands) for (size_t I = 1; I < N; ++I) V[I] = std::min(V[I],std::sqrt(V[I-1]*V[I-1] + 2*std::max(Car.Push-Car.Fall*Rises(I),Car.Push*.25f)*Distance(L[I],L[I-1])));
+		return V;
+	}
+	float Lap(const Course& C, const Wheels& Car)
+	{
+		const auto V = Speeds(C,Car,true);
 		float Time = 0;
-		for (size_t I = N-1; I-- > 1;) V[I] = std::min(V[I],std::sqrt(V[I+1]*V[I+1] + 2*Car.Stop*Distance(Line[I],Line[I+1])));
-		for (size_t I = 1; I < N; ++I)
-		{
-			const float D = Distance(Line[I],Line[I-1]);
-			V[I] = std::min(V[I],std::sqrt(V[I-1]*V[I-1] + 2*Car.Push*D));
-			Time += 2*D/std::max(V[I]+V[I-1],1.f);
-		}
+		if (V.size() >= 3) for (size_t I = 1; I < V.size(); ++I) Time += 2*Distance(C.Line[I],C.Line[I-1])/std::max(V[I]+V[I-1],1.f);
 		return Time;
 	}
 
@@ -49,6 +61,7 @@ namespace Tide
 		// It never looks for the line far away from where it was, because some courses cross themselves.
 		float Near = 1.e9f; size_t Is = At;
 		for (size_t I = At; I < std::min(At+14,L.size()); ++I) if (const float D = Distance(L[I],Pos); D < Near) { Near = D; Is = I; }
+		Idle = Is > At ? 0 : Idle+Dt;
 		At = Is;
 		const auto Ahead = [&](float Far) { size_t I = At; for (float D = 0; I+1 < L.size() && D < Far; ++I) D += Distance(L[I],L[I+1]); return I; };
 		const auto Off = [&](Point P) { float D = std::atan2(P.Y-Pos.Y,P.X-Pos.X)-Heading; while (D > 3.14159f) D -= 6.28318f; while (D < -3.14159f) D += 6.28318f; return D; };
@@ -59,31 +72,26 @@ namespace Tide
 		if (At > Door) At = Door; // missed it, so back to it
 		const Point Gap = G.At-Pos;
 		const float Left = std::sqrt(Gap.X*Gap.X+Gap.Y*Gap.Y), Past = -(Gap.X*G.Ahead().X+Gap.Y*G.Ahead().Y);
-		bLost = (At == Door && Past > 50 && Left < 260) || Near > 190; // drove past it, or rolled down a hill
+		bLost = (Car.Fall > 0 && At == Door && Past > 50 && Left < 260) || Near > 190 || Idle > (Car.Fall > 0 ? 1.8f : 5.f); // drove past it (the car of the board just turns round), rolled down a hill, or stands against something
 		size_t To = Ahead(40 + Fast*.2f);
 		Point Aim = L[To];
 		// Through the middle of the next gate before it thinks of what comes behind it.
 		if (To >= Door) { const Point Out = Door+2 < L.size() ? L[Door+2]-L[Door] : G.Ahead()*40; Aim = Left > 60 ? G.At : G.At+Out*1.f; }
 		const float Side = Off(Aim);
 		Turn = std::clamp(Side*3.2f,-1.f,1.f);
-		// Slow enough for the sharpest bend it could still brake for.
-		float Most = Car.Top*2;
-		for (size_t I = At+3; I+3 < L.size() && Distance(L[I],Pos) < Fast*Fast/(2*Car.Stop)+80 && I < At+40; ++I)
-		{
-			const Point A = L[I]-L[I-3], B = L[I+3]-L[I];
-			float Bend = std::atan2(B.Y,B.X)-std::atan2(A.Y,A.X);
-			while (Bend > 3.14159f) Bend -= 6.28318f;
-			while (Bend < -3.14159f) Bend += 6.28318f;
-			const float Curve = std::abs(Bend)/std::max(Distance(L[I+3],L[I-3])*.5f,1.f), V = std::sqrt(Car.Grip/std::max(Curve,1.e-5f));
-			Most = std::min(Most,std::sqrt(V*V + 2*Car.Stop*std::max(0.f,Distance(L[I],Pos)-20)));
-		}
+		// Slow enough for the sharpest bend and the steepest hilltop it could still brake for. They start a car's length earlier, because nobody brakes at once.
+		if (const float One = C.Length+Car.Top+L[L.size()/2].X; One != For || Most.size() != L.size()) { For = One; Most = Speeds(C,Car,false); }
+		float May = std::min(Most[At],Most[Ahead(20+Fast*.12f)]);
+		if (May > Car.Top*.98f) May = Car.Top*2;
+		if (Next != Missed) Care = 1;
+		May = Care < 1 ? std::min(May,Car.Top)*Care : May;
 		// And slow enough to still get round to where it looks.
-		if (const float Bow = std::abs(std::sin(Side)); Bow > .08f) Most = std::min(Most,std::max(Car.Top*.22f,std::sqrt(Car.Grip*(To >= Door ? std::max(Left,60.f) : Distance(Aim,Pos))/(2*Bow))));
-		if (Left < 130 && std::abs(Side) > .45f) Most = std::min(Most,Car.Top*.24f);
+		if (const float Bow = std::abs(std::sin(Side)); Bow > .08f) May = std::min(May,std::max(Car.Top*.22f,std::sqrt(Car.Grip*(To >= Door ? std::max(Left,60.f) : Distance(Aim,Pos))/(2*Bow))));
+		if (Left < 130 && std::abs(Side) > .45f) May = std::min(May,Car.Top*.24f);
 		if (Left < 95 && std::abs(Side) > .8f) Turn = 0; // away first, or it goes round and round the gate
-		if (std::abs(Side) > .8f) Most = std::min(Most,Car.Top*.35f);
-		Gas = Fast < Most*.96f ? 1.f : Fast > Most*1.12f ? -1.f : .2f;
-		bBoost = std::abs(Side) < .16f && Most > Car.Top*1.3f;
+		if (std::abs(Side) > .8f) May = std::min(May,Car.Top*.35f);
+		Gas = Fast < May*.96f ? 1.f : Fast > May*1.12f ? -1.f : .2f;
+		bBoost = std::abs(Side) < .16f && May > Car.Top*1.3f;
 		// Against a tower it backs off and tries again.
 		if (Stuck < 0) { if ((Stuck += Dt) >= 0) { Stuck = 0; Here = Pos; } }
 		else if (Distance(Here,Pos) > 16) { Here = Pos; Stuck = 0; }
@@ -131,7 +139,7 @@ namespace Tide
 			for (const Point& P : C.Line) bHit |= Shut[size_t(Terrain::Of(P))] != 0;
 			if (bHit && !Draw(C,Ground,&Shut)) return false;
 		}
-		const float Good = Lap(C.Line,Car ? *Car : OwnWheels());
+		const float Good = Lap(C,Car ? *Car : OwnWheels());
 		for (int I = 0; I < 3; ++I) Race.Par[I] = Good*Derby::Pars[I]*Tune.Parole;
 		if (Race.Now == Derby::Stage::Offered) Race.Home = Towers[size_t(H)].bDrives ? Towers[size_t(H)].Goto : Towers[size_t(H)].Pos;
 		--Race.Left;
@@ -155,6 +163,17 @@ namespace Tide
 		// The best spot on the island was worth some thought, so a race doesn't cost it.
 		Park();
 		if (const int H = Hired(); H >= 0 && !Go(Race.Home)) Towers[size_t(H)].Pos = Towers[size_t(H)].Goto = Race.Home;
+	}
+	bool Match::Back()
+	{
+		const int H = Hired();
+		if (H < 0 || !Race.Driving() || Race.Next < 1) return false;
+		const Course& C = Race.Track;
+		const int Door = C.Doors[size_t(Race.Next-1)];
+		const Point On = C.Line[size_t(std::min(Door+3,int(C.Line.size())-1))], Here = C.Line[size_t(Door)];
+		Structure& T = Towers[size_t(H)];
+		T.Pos = T.Goto = Race.Was = Here; T.Heading = T.Course = std::atan2(On.Y-Here.Y,On.X-Here.X); T.Pace = 60; T.Fuel = std::max(T.Fuel,.5f);
+		return true;
 	}
 	void Match::Quit()
 	{

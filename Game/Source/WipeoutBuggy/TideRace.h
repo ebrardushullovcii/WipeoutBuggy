@@ -4,6 +4,7 @@
 // Plain C++ like all rules. Whoever drives the car, the match with Steer or the real car in Unreal, only has to say where it is.
 #include "TideIslands.h"
 #include "TideWeek.h" // for Medal
+#include <algorithm>
 #include <utility>
 #include <vector>
 
@@ -30,6 +31,8 @@ namespace Tide
 		std::vector<Gate> Gates;
 		/** A good way to drive it on an empty island, a point every 20 units. Its length, metres uphill, how many of its units are off the road, and how often it goes over an edge. */
 		std::vector<Point> Line;
+		/** How high the ground is at each of those points, in units like everything else on the board. */
+		std::vector<float> High;
 		/** Which point of the line lies at each gate. */
 		std::vector<int> Doors;
 		float Length = 0, Climb = 0, Off = 0;
@@ -63,13 +66,15 @@ namespace Tide
 	struct Spoil { const char *Name, *Line; };
 	extern const Spoil Loot[int(Spoils::Count)];
 
-	/** How a car drives, as far as the time it needs goes: units a second at most, how fast it gets there and stops, and how hard it turns. */
-	struct Wheels { float Top, Push, Stop, Grip; };
+	/** How a car drives, as far as the time it needs goes: units a second at most, how fast it gets there and stops, how hard it turns, and how hard it falls. On the board nothing falls, because it drives up hills like on flat ground. */
+	struct Wheels { float Top, Push, Stop, Grip, Fall = 0; };
 	/** The match's own car, and the real one with this top speed in metres a second. */
 	Wheels OwnWheels();
 	Wheels RealWheels(float TopSpeed);
 	/** Seconds a good driver needs on this line. */
-	float Lap(const std::vector<Point>& Line, const Wheels& Car);
+	float Lap(const Course& C, const Wheels& Car);
+	/** How fast a good driver is at each point of the line, from a standing start or in full flight. */
+	std::vector<float> Speeds(const Course& C, const Wheels& Car, bool bStands);
 
 	/** What the match knows about races. */
 	struct Derby
@@ -79,7 +84,7 @@ namespace Tide
 		static constexpr int Every = 3, Tries = 3;
 		static constexpr float Counts = 3.f;
 		/** Gold, silver and bronze, times what a good driver needs. After a little more than bronze the race is over. */
-		static constexpr float Pars[3] = { 1.06f, 1.25f, 1.6f }, Late = 1.25f;
+		static constexpr float Pars[3] = { 1.1f, 1.35f, 1.9f }, Late = 1.25f;
 		Stage Now = Stage::Off;
 		/** What each course is driven for this time, and how many tries are left. */
 		Spoils Prize[CoursesEach] = {};
@@ -129,12 +134,21 @@ namespace Tide
 	struct Pilot
 	{
 		size_t At = 0;
+		/** How fast it may be at each point of the line, for the course with this length. */
+		std::vector<float> Most;
+		float For = -1;
 		float Gas = 0, Turn = 0;
 		bool bBoost = false;
 		/** It missed a gate or the whole way, and would be quicker from the last gate. */
 		bool bLost = false;
+		/** Seconds without getting any farther. */
+		float Idle = 0;
+		float Care = 1;
+		int Missed = -1;
 		/** Next is the gate that comes now. */
 		void Look(const Course& C, int Next, Point Pos, float Heading, float Pace, const Wheels& Car, float Dt);
+		/** It stands at the last gate again, and takes the next one slower than last time. */
+		void Again(const Course& C, int Next) { At = size_t(C.Doors[size_t(Next > 0 ? Next-1 : 0)]); Stuck = Idle = 0; bLost = false; Care = std::max(.4f,Care*.72f); Missed = Next; }
 		float Stuck = 0;
 		Point Here;
 	};

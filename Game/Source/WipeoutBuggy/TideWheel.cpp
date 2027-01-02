@@ -59,8 +59,9 @@ void FTideBoard::Drive(SMenuScreens& M, float Dt)
 		const Tide::Structure& T = Game.Towers[H];
 		Robot.Look(R.Track,R.Next,T.Pos,T.Heading,T.Pace,RealCar ? RealCar(T.Star) : Tide::OwnWheels(),Dt);
 		Held = { Robot.Gas,Robot.Turn,Robot.bBoost,false };
-		if (Robot.bLost && R.bTowed) { bPutBack = true; Robot.At = size_t(R.Track.Doors[FMath::Max(R.Next-1,0)]); Robot.Stuck = 0; }
+		if (Robot.bLost) { bPutBack = true; Robot.Again(R.Track,R.Next); }
 	}
+	if (bPutBack && !R.bTowed) { bPutBack = false; Game.Back(); } // the real car does it by itself
 	if (!R.bTowed) Game.Steer(Held.Gas,Held.Turn,Held.bBoost);
 }
 

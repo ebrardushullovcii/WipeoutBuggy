@@ -18,6 +18,7 @@ namespace
 		{
 			const Structure& T = G.Towers[size_t(G.Hired())];
 			if (G.Race.Now == Derby::Stage::Racing) P.Look(G.Race.Track,G.Race.Next,T.Pos,T.Heading,T.Pace,Car,float(Step));
+			if (P.bLost) { G.Back(); P.Again(G.Race.Track,G.Race.Next); continue; }
 			G.Steer(P.Gas*(Skill < 1 ? Skill : 1.f),P.Turn,P.bBoost && Skill >= 1);
 			G.Advance(Step);
 		}
@@ -42,7 +43,8 @@ int main()
 		{
 			Match G; Ready(G,M);
 			if (Full) Crowd(G,unsigned(M*31+K));
-			if (!G.LineUp(K)) { Want(Full && (G.LineUp((K+1)%CoursesEach) || G.LineUp((K+2)%CoursesEach)),"a race that can begin",M,K); continue; } // towers may wall one in, never all
+			const Wheels Real = RealWheels(26); // it's narrower, and the one the game uses
+			if (!G.LineUp(K)) { Want(Full && (G.LineUp((K+1)%CoursesEach) || G.LineUp((K+2)%CoursesEach) || G.LineUp(K,&Real) || G.LineUp((K+1)%CoursesEach,&Real)),"a race that can begin",M,K); continue; } // towers may wall one in, never all
 			Want(G.Race.Track.Gates.size() >= (Full ? 3u : All[size_t(K)].Gates.size()),"enough gates",M,K);
 			Race(G);
 			const float Ratio = G.Race.Took/(G.Race.Par[0]/Derby::Pars[0]);
