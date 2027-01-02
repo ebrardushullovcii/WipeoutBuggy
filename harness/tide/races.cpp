@@ -1,0 +1,93 @@
+// A robot at the wheel drives every race course of every island, on an empty island and between towers, and the rules around races are checked. No Unreal needed.
+#include "TideDefense.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+using namespace Tide;
+
+namespace
+{
+	int Failed = 0;
+	void Want(bool bIs, const char* What, int Map = -1, int Which = -1) { if (!bIs) { ++Failed; std::printf("FAILED: %s (%s, course %d)\n",What,Map < 0 ? "-" : Islands[Map].Name,Which); } }
+	constexpr double Step = 1/60.;
+	/** With a robot at the wheel until this try is over. */
+	void Race(Match& G, float Skill = 1)
+	{
+		Pilot P; Wheels Car = OwnWheels(); Car.Grip *= Skill; Car.Top *= Skill;
+		for (int I = 0; I < 60*120 && G.Race.Driving(); ++I)
+		{
+			const Structure& T = G.Towers[size_t(G.Hired())];
+			if (G.Race.Now == Derby::Stage::Racing) P.Look(G.Race.Track,G.Race.Next,T.Pos,T.Heading,T.Pace,Car,float(Step));
+			G.Steer(P.Gas*(Skill < 1 ? Skill : 1.f),P.Turn,P.bBoost && Skill >= 1);
+			G.Advance(Step);
+		}
+	}
+	/** Towers on a third of all the places there are, so that no lawn is empty. */
+	void Crowd(Match& G, unsigned Seed)
+	{
+		G.Coins = 1000000;
+		for (int I = 0; I < 260; ++I) { Seed = Seed*1664525u + 1013904223u; const Point P{ float(60+(Seed>>8)%1380),float(130+(Seed>>20)%840) }; if (G.Ground(P) == Site::Clear) G.Build(int((Seed>>4)%Kinds),P); }
+	}
+	void Ready(Match& G, int Map, unsigned Seed = 77) { G.Begin(Map,1,0,Seed); G.Hire(0,G.Door()); G.Kindle(true); }
+}
+
+int main()
+{
+	float Least = 9, Most = 0; int Driven = 0, Medals[4] = {};
+	for (int M = 0; M < Maps; ++M)
+	{
+		const auto& All = CoursesOn(M);
+		Want(All.size() == CoursesEach,"three courses",M);
+		for (int K = 0; K < int(All.size()); ++K) for (int Full = 0; Full < 2; ++Full)
+		{
+			Match G; Ready(G,M);
+			if (Full) Crowd(G,unsigned(M*31+K));
+			if (!G.LineUp(K)) { Want(Full && G.LineUp((K+1)%CoursesEach),"a race that can begin",M,K); continue; } // towers may wall one in, never all
+			Want(G.Race.Track.Gates.size() >= (Full ? 3u : All[size_t(K)].Gates.size()),"enough gates",M,K);
+			Race(G);
+			const float Ratio = G.Race.Took/(G.Race.Par[0]/Derby::Pars[0]);
+			++Medals[int(G.Race.Last)]; ++Driven;
+			std::printf("%-16s %-20s %s %2d towers  %2d gates %4.0f  %5.2f s, gold %5.2f  x%.2f  %s\n",Islands[M].Name,G.Race.Track.Name,Full ? "full " : "empty",G.Built(),int(G.Race.Track.Gates.size()),G.Race.Track.Length,G.Race.Took,G.Race.Par[0],Ratio,G.Race.Last == Medal::Gold ? "gold" : G.Race.Last == Medal::Silver ? "silver" : G.Race.Last == Medal::Bronze ? "bronze" : "NO MEDAL");
+			Want(G.Race.Last != Medal::None,Full ? "driven in time between towers" : "driven in time",M,K);
+			if (G.Race.Took > 0) { Least = std::min(Least,Ratio); Most = std::max(Most,Ratio); }
+		}
+	}
+	std::printf("%d races, %.2f to %.2f of the time a good driver needs: %d gold, %d silver, %d bronze\n",Driven,Least,Most,Medals[3],Medals[2],Medals[1]);
+
+	// What the rules promise.
+	{
+		Match G; Ready(G,0); const int Coins = G.Coins, Charge = G.Charge, Life = G.Life;
+		Want(G.LineUp(0),"begin");
+		for (int I = 0; I < 60*200 && G.Race.Driving(); ++I) { G.Steer(0,0,false); G.Advance(Step); }
+		Want(!G.Race.Driving() && G.Race.Last == Medal::None,"a car that stands still ends its race by itself");
+		Want(G.Coins == Coins && G.Charge == Charge && G.Life == Life && G.Race.Power == Spoils::Count,"losing costs nothing");
+		Want(G.Race.Left == Derby::Tries-1 && G.LineUp(1),"another try, and another course");
+		G.Quit(); Want(!G.Race.Driving() && G.State == Phase::Ready,"giving up");
+		Want(G.LineUp(2) && G.Send() && !G.Race.Lit() && G.State == Phase::Running,"the next wave comes even during a race, and ends it");
+		G.Advance(1);
+	}
+	{
+		// Every prize does something, and only once.
+		bool Seen[int(Spoils::Count)] = {};
+		for (unsigned S = 1; S < 40; ++S) for (int K = 0; K < CoursesEach; ++K)
+		{
+			Match G; Ready(G,0,S); const Spoils P = G.Race.Prize[K]; if (Seen[int(P)]) continue;
+			Seen[int(P)] = true;
+			const int Coins = G.Coins, Charge = G.Charge;
+			G.LineUp(K); Race(G);
+			if (P == Spoils::Sea) Want(G.Charge > Charge,"the Backwash fills");
+			else if (P == Spoils::Purse) Want(G.Coins > Coins,"XP");
+			else Want(G.Race.Power == P && G.Race.Much > 0,"something for the next wave");
+			const int Now = G.Coins+G.Charge;
+			if (G.LineUp(K)) { Race(G,.8f); Want(G.Race.Best != Medal::Gold || G.Coins+G.Charge >= Now,"no worse after another try"); }
+			Want(!G.LineUp((K+1)%CoursesEach),"one course a break");
+		}
+		for (bool b : Seen) Want(b,"every prize is given");
+	}
+	{
+		Match G; G.Begin(0,1,0,5); G.Hire(0,G.Door()); G.Tune.Invincible = true;
+		for (int W = 1; W <= 9; ++W) { G.Send(); for (int I = 0; I < 60*400 && G.State == Phase::Running; ++I) { G.Pack.clear(); G.Advance(.1); } Want(G.Race.Lit() == (W%3 == 0),"a race after every third wave"); while (G.Choosing()) G.Take(0); }
+	}
+	std::printf(Failed ? "%d FAILED\n" : "All right\n",Failed);
+	return Failed != 0;
+}
