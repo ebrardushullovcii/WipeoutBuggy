@@ -98,7 +98,7 @@ namespace Tide
 	/** Easy, Medium, Hard and Storm, which opens on an island won on Hard. After the last wave a player may go on for as long as they last. */
 	struct Grade { int Waves, Lives, Coins; float Health, Pace, Late = 0; };
 	constexpr int Levels = 4;
-	constexpr Grade Grades[Levels] = { { 20, 30, 280, .35f, .9f, .05f }, { 30, 20, 240, .72f, 1.f, .05f }, { 40, 20, 200, .79f, 1.1f, .04f }, { 50, 15, 200, .85f, 1.15f, .055f } };
+	constexpr Grade Grades[Levels] = { { 20, 30, 280, .35f, .9f, .05f }, { 30, 20, 240, .72f, 1.f, .05f }, { 40, 20, 200, .77f, 1.1f, .04f }, { 50, 15, 200, .85f, 1.15f, .055f } };
 	constexpr int Written = 50;
 	/** The Surfer king's own island always comes last and has its own thirty waves, on every level. */
 	constexpr int Throne = Maps - 1;
