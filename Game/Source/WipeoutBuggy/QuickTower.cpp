@@ -93,7 +93,7 @@ SRoundScreens::FPhoneOrder SRoundScreens::PhoneOrder(FName Kind, bool bSteps) co
 	FPhoneOrder Out;
 	for (ATowerActor* T : Round->AllTowers())
 	{
-		if (!T || (!Kind.IsNone() && T->Info->Name != Kind) || MergedTowers::IsMerged(*T)) continue;
+		if (!T || (!Kind.IsNone() && T->Info->Name != Kind) || MergedTowers::Whole(*Round, *T) || MergedTowers::IsMerged(*T)) continue;
 		Every.Add(T);
 		Out.Planned += T->HasGoal();
 	}
@@ -106,6 +106,7 @@ SRoundScreens::FPhoneOrder SRoundScreens::PhoneOrder(FName Kind, bool bSteps) co
 void SRoundScreens::PickGroupStep(int32 Path, int32 Tier)
 {
 	GroupGoals[Path] = GroupGoals[Path] == Tier ? 0 : Tier;
+	GoalNoticeAt = -100.; // what the last order did is old news
 	const int32 Side = AEndless::SideTiers(Round, FMath::RoundToInt(Round->Rule("OffPathTiers")));
 	if (GroupGoals[Path] > Side && GroupGoals[1 - Path] > Side)
 	{
@@ -130,7 +131,7 @@ void SRoundScreens::ApplyPhoneAll()
 
 void SRoundScreens::StopPhoneAll()
 {
-	for (ATowerActor* T : Round->AllTowers()) if (T && (PhoneKind.IsNone() || T->Info->Name == PhoneKind)) T->DropGoal();
+	for (ATowerActor* T : Round->AllTowers()) if (T && (PhoneKind.IsNone() || T->Info->Name == PhoneKind) && !MergedTowers::Whole(*Round, *T) && !MergedTowers::IsMerged(*T)) T->DropGoal();
 	GoalNotice = TEXT("Stopped. They wait for you again."); GoalNoticeAt = Now;
 	Round->Noise2D("Click");
 }

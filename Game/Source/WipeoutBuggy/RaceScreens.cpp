@@ -231,6 +231,31 @@ void SRaceScreens::RacingCalm(const FPainter& P) const
 		Put({ 30.f, 28.f }, { Left, Top }, .62f, 1.f, [this](const FPainter& Q) { PlaceSign(Q); });
 		Put({ 26.f, H - 234.f }, { Left + 222.f, Top + 6.f }, .5f, 1.f, [this](const FPainter& Q) { LifeRing(Q); });
 		if (MapSpot != MapNowhere) { const FMapSign M = MapSign(); constexpr float By = .7f; Put(M.At, { Right - 296.f - M.Size.X * By, Top + 2.f }, By, .7f, [this](const FPainter& Q) { TrackSign(Q); }); }
+		if (bPhoneMore)
+		{
+			// Style points beside the life, the last two things that happened under both, and what you just did in the sky.
+			const FString N = FString::FromInt(Race->GetScore());
+			const FVector2f A(Left + 352.f, Top + 14.f);
+			const float Nw = Measure(N, Font(EFont::Black, 42)).X;
+			P.Piece(TEXT("garage-bolt"), A, { 50.f, 46.f });
+			P.Text(N, A + FVector2f(58.f, -4.f), EFont::Black, 42, Cream, EAlign::Left, 5);
+			P.Text(FString::Printf(TEXT("/%d"), Race->StyleMost()), A + FVector2f(62.f + Nw, 11.f), EFont::ExtraBold, 27, Cream, EAlign::Left, 4);
+			P.Text(TEXT("Style"), A + FVector2f(2.f, 46.f), EFont::ExtraBold, 27, Cream, EAlign::Left, 4);
+			float Y = Top + 130.f; int32 Shown = 0;
+			for (const FRaceFeed& F : Race->GetFeed())
+			{
+				if (++Shown > 2) break;
+				const float Tw = Measure(F.Text, Font(EFont::ExtraBold, 27)).X, Vw = F.Worth.IsEmpty() ? 0.f : Measure(F.Worth, Font(EFont::Black, 29)).X + 12.f;
+				const FPainter Q = P.Faded(FMath::Clamp(FMath::Min(F.Age * 8.f, (3.5f - F.Age) * 4.f), 0.f, 1.f));
+				Q.Fill({ Left, Y }, { Tw + Vw + 32.f, 46.f }, Navy.CopyWithNewOpacity(.85f), 12);
+				Q.Text(F.Text, { Left + 16.f, Y + 6.f }, EFont::ExtraBold, 27);
+				if (Vw) Q.Text(F.Worth, { Left + 28.f + Tw, Y + 4.f }, EFont::Black, 29, Mustard);
+				P.Layer = Q.Layer;
+				Y += 52.f;
+			}
+			FString Call = Race->GetCall().ToUpper();
+			if (!Race->IsWrongWay()) PhoneCall(P, { W * .5f, Top + 92.f }, FMath::Min(780.f, W * .38f), Call, Race->GetCallSub(), Race->GetCallAge(), Race->GetCallStay(), FGameSettings::Live.bCalm);
+		}
 		Put({ W * .5f, 0.f }, { W * .5f, 40.f }, .8f, 1.f, [this](const FPainter& Q) { WrongWay(Q); });
 		Edges(P);
 		Count(P);
@@ -315,7 +340,7 @@ SRaceScreens::FMapSign SRaceScreens::MapSign() const
 {
 	const float K = FMath::Clamp(MapSize, .5f, 1.f), Side = 36 * K + 10 * (1 - K);
 	FMapSign M;
-	M.Px = FMath::Max(32 * K, 26.f);
+	M.Px = Fingers::Drive() ? 40.f : FMath::Max(32 * K, 26.f); // a phone shows the whole sign smaller, and this has to stay readable
 	M.Face = FMath::Max(24 * K, 19.f);
 	M.Rival = FMath::Max(14 * K, 12.f);
 	M.Part = FMath::Max(K, .75f);
@@ -391,8 +416,8 @@ void SRaceScreens::TrackSign(const FPainter& P0) const
 	P.Layer += 2;
 	Head(P, *Me, C, M.Face, Ink, 4 * K);
 	const float Left = FMath::Max(FMath::Min(Race->LineFor(*Me), T.Length) - Me->Spot.S, 0.f);
-	P.Text(Left < 140.f ? FString::Printf(TEXT("%d m!"), FMath::CeilToInt(Left)) : FString::Printf(TEXT("%.1f km to go"), Left / 1000.f), { 26 * K, M.TextAt }, EFont::Black, M.Px, Left < 140.f ? Mustard : Cream);
-	if (T.Laps() > 1) P.Text(FString::Printf(TEXT("Lap %d of %d"), Lap, T.Laps()), { M.Size.X - 26 * K, M.TextAt }, EFont::Black, M.Px, Cream, EAlign::Right);
+	P.Text(Left < 140.f ? FString::Printf(TEXT("%d m!"), FMath::CeilToInt(Left)) : FString::Printf(TEXT("%.1f km"), Left / 1000.f) + (Fingers::Drive() && T.Laps() > 1 ? TEXT("") : TEXT(" to go")), { 26 * K, M.TextAt }, EFont::Black, M.Px, Left < 140.f ? Mustard : Cream);
+	if (T.Laps() > 1) P.Text(Fingers::Drive() ? FString::Printf(TEXT("Lap %d/%d"), Lap, T.Laps()) : FString::Printf(TEXT("Lap %d of %d"), Lap, T.Laps()), { M.Size.X - 26 * K, M.TextAt }, EFont::Black, M.Px, Cream, EAlign::Right);
 	P0.Layer = P.Layer;
 }
 
@@ -533,6 +558,7 @@ void SRaceScreens::Edges(const FPainter& P) const
 		List.StableSort([](const FRaceWarning& X, const FRaceWarning& Y) { return X.bRed && !Y.bRed; });
 		if (List.Num() > FCalmScreen::Arrows) List.SetNum(FCalmScreen::Arrows);
 	}
+	TArray<FBox2f> Told; // on a phone: where words stand already
 	for (const FRaceWarning& E : List)
 	{
 		const float Angle = FRotator::ClampAxis(E.Angle);
@@ -551,13 +577,41 @@ void SRaceScreens::Edges(const FPainter& P) const
 		// Straight behind it lies below the car, smaller, and to another place it glides.
 		float Size = Angle == 180.f ? .75f : 1.f, Turn = Angle;
 		{ const FVector2f Place = EdgeGlide.Move({ int32(E.Item), E.Source }, FVector2f(X, Y), Size, Turn, Now); X = Place.X; Y = Place.Y; }
+		// On a phone it's bigger, its words have 11 points, and it keeps off the round corners and every button.
+		const bool bTouch = Fingers::Drive();
+		const float By = K * Size * (bTouch ? 1.35f : 1.f), TagPx = bTouch ? FMath::Max(26.f, 30.f / FMath::Max(By, .2f)) : 26.f;
+		if (bTouch)
+		{
+			int32 Vx = 0, Vy = 0;
+			Owner->GetViewportSize(Vx, Vy);
+			const float Unit = H / FMath::Max(Vy, 1);
+			const FMargin Safe = Fingers::Safe();
+			const float Half = FMath::Max(96.f * By, E.Tag.IsEmpty() ? 0.f : Measure(E.Tag, Font(EFont::Black, TagPx)).X * By * .5f) + 8.f, Tall = 120.f * By;
+			X = FMath::Clamp(X, Safe.Left * Unit + Half, W - Safe.Right * Unit - Half);
+			Y = FMath::Min(Y, H - Safe.Bottom * Unit - Tall);
+			for (const FBox2f& Box : STouchControls::Covered())
+			{
+				const FBox2f There(Box.Min * Unit, Box.Max * Unit);
+				if (Y + Tall < There.Min.Y || Y - Tall > There.Max.Y || X + Half < There.Min.X || X - Half > There.Max.X) continue;
+				X = X > W * .5f ? There.Min.X - Half : There.Max.X + Half; // towards the middle, away from the thumb
+			}
+		}
 		const float Pulse = FGameSettings::Live.bCalm ? 1.f : E.bRed ? 1.f + .07f * FMath::Sin(Now * 14.0) : 1.f;
-		const FPainter Q = P.Group({ X, Y }, { 0, 0 }, K * Size);
+		const FPainter Q = P.Group({ X, Y }, { 0, 0 }, By);
 		const FVector2f C(0, 0);
 		Q.Piece(E.bRed ? TEXT("edge-hit") : TEXT("edge-warn"), C - FVector2f(89, 89) * Pulse, FVector2f(178, 178) * Pulse, FLinearColor::White, Turn);
 		if (E.Racer >= 0) Q.Image(Face(*Race, Race->GetRacers()[E.Racer]), C - FVector2f(37, 37), { 74, 74 });
 		else Q.Image(ItemPicture(E.Item), C - FVector2f(39, 41), { 78, 78 });
-		if (!E.Tag.IsEmpty()) Q.Text(E.Tag, C + FVector2f(0, Angle > 120 && Angle < 240 ? -116 : 66), EFont::Black, 26, Cream, EAlign::Center, 4);
+		bool bSays = !E.Tag.IsEmpty();
+		if (bSays && bTouch)
+		{
+			// Two right behind you would write over each other. One of them says it, and both show their faces.
+			const float Wide = Measure(E.Tag, Font(EFont::Black, TagPx)).X * By * .5f + 6.f, Mid = Y + (Angle > 120 && Angle < 240 ? -100.f : 80.f) * By;
+			const FBox2f Here(FVector2f(X - Wide, Mid - 20.f), FVector2f(X + Wide, Mid + 20.f));
+			bSays = !Told.ContainsByPredicate([&Here](const FBox2f& Other) { return Other.Intersect(Here); });
+			if (bSays) Told.Add(Here);
+		}
+		if (bSays) Q.Text(E.Tag, C + FVector2f(0, Angle > 120 && Angle < 240 ? -116 - (TagPx - 26.f) * 1.2f : 66), EFont::Black, TagPx, Cream, EAlign::Center, 4);
 		P.Layer = Q.Layer;
 	}
 }

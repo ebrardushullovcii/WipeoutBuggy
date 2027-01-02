@@ -16,6 +16,8 @@ struct FRacer;
 class SRaceScreens : public SLeafWidget
 {
 public:
+	/** F1, on a phone: style points, the last two things that happened, and calls. */
+	static inline bool bPhoneMore = true;
 	SLATE_BEGIN_ARGS(SRaceScreens) {}
 	SLATE_END_ARGS()
 	void Construct(const FArguments&, ARaceController* InOwner);

@@ -5,6 +5,8 @@
   python Tools/phone_look.py cost coast_wave -SpeedCompare=Shadows+PuffsGone # what each of these costs
   python Tools/phone_look.py landing drive:lap_round_new@Redwater           # a film at 60 of a drive from Tests/drives-Redwater.json, to look for flickering
   python Tools/phone_look.py boost race:SaltRushLong@500-900                # a film of one car on a track between these metres, always the same drive. The boost starts 60 m in
+  python Tools/phone_look.py round film:map_dam                            # a film of 12 seconds of a full round, from behind the car
+-FullMeshes says nothing about the roads of races: those are Nanite, and without the phone's own thinning their rough stand-in is drawn.
 Prints how many triangles and draw calls each scene had. The PC's speed says little about the phone's.
 """
 import json, os, re, subprocess, sys
@@ -31,6 +33,8 @@ elif scenes.startswith('race:'):
     track, _, part = scenes[5:].partition('@')
     place = ['/Game/Maps/' + track]
     what = ['-benchmark', '-UseFixedTimeStep', '-FPS=60', '-RaceTest=1', '-RacePlayer=steady', '-RaceRivals=0', '-RaceSeed=1', '-RaceTag=phone-' + tag, '-RaceVideo=' + os.path.join(out, 'film.mp4'), '-FFmpeg=' + os.environ.get('FFMPEG', 'ffmpeg')] + (['-RaceFilmAt=' + part, '-RaceFillAt=' + str(int(part.split('-')[0]) + 60)] if part else ['-RaceFullBoost'])
+elif scenes.startswith('film:'):
+    what = ['-benchmark', '-UseFixedTimeStep', '-FPS=60', '-SpeedTest=' + scenes[5:], '-SpeedTag=phone-' + tag, '-SpeedWarmup=8', '-SpeedSeconds=12', '-SpeedOwnCamera', '-SpeedVideo=' + os.path.join(out, 'film.mp4'), '-FFmpeg=' + os.environ.get('FFMPEG', 'ffmpeg')]
 else:
     what = ['-SpeedTest=' + scenes, '-SpeedTag=phone-' + tag, '-SpeedWarmup=12', '-SpeedDumpDraws', '-SpeedSeconds=8', *([] if any(a.startswith('-SpeedCompare=') for a in plain) else ['-SpeedCompare=NaniteEdge']), '-SpeedShots=' + out]
 code = subprocess.run([EDITOR, os.path.join(GAME, 'WipeoutBuggy.uproject'), *place, '-game', '-unattended', '-nosplash', '-nosound', '-RenderOffscreen', '-windowed', '-ResX=2390', '-ResY=1100', '-PhoneHeat',

@@ -2,9 +2,41 @@
 
 #include "CoreMinimal.h"
 #include "Fingers.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "SignKit.h"
 
 /** A page on a phone: inside the round corners, and fewer units high, so everything on it is bigger. */
+/** Texts that didn't fit their place on a phone however small they got. For tests. */
+inline TSet<FString>& PhoneTooLong() { static TSet<FString> All; return All; }
+/** Every text that was written with PhoneText while a test ran, so the test can count them. */
+inline TSet<FString>& PhoneSaid() { static TSet<FString> All; return All; }
+inline bool PhoneListens() { static const bool b = FParse::Param(FCommandLine::Get(), TEXT("faketouches")); return b; }
+/** Words that stay inside their place, whoever's they are: smaller before they'd be cut off at the bottom. Gives back how high they are. */
+inline float PhoneText(const Sign::FPainter& P, const FString& S, FVector2f At, float Room, float High, float Px, const FLinearColor& Color, float Lead = 1.1f)
+{
+	using namespace Sign;
+	const auto Tall = [&](float Size) { return (LineCount(S, Room, Font(EFont::Bold, Size)) - 1) * Size * Lead + Size * 1.28f; }; // with what hangs below the last line
+	while (Px > 16.f && Tall(Px) > High) Px -= 1.f;
+	if (PhoneListens()) { PhoneSaid().Add(S); if (Tall(Px) > High + 1.f) PhoneTooLong().Add(S); }
+	P.Wrapped(S, At, Room, EFont::Bold, Px, Color, Lead);
+	return Tall(Px);
+}
+
+/** One line on a phone for what just happened: a trick, a combo, who was sent flying. High up in the sky, it drops in and goes again. Calm: it's only there. */
+inline void PhoneCall(const Sign::FPainter& P, FVector2f Mid, float Room, const FString& Title, const FString& Worth, float Age, float Stay, bool bCalm, const FLinearColor& Color = Sign::Mustard)
+{
+	using namespace Sign;
+	if (Title.IsEmpty() || Age < 0.f || Age >= Stay) return;
+	constexpr float Px = 38.f, Small = 31.f;
+	const float A = Measure(Title, Font(EFont::Sign, Px)).X, B = Worth.IsEmpty() ? 0.f : Measure(Worth, Font(EFont::Black, Small)).X + 18.f;
+	const float K = FMath::Min(1.f, Room / FMath::Max(A + B, 1.f)) * (bCalm ? 1.f : 1.f + .35f * FMath::Square(FMath::Max(1.f - Age / .18f, 0.f)));
+	const FPainter Q = P.Group(Mid - FVector2f((A + B) * .5f, 0.f), { A + B, 52.f }, K, 0.f, { .5f, 0.f }).Faded(FMath::Clamp(FMath::Min(Age * 12.f, (Stay - Age) * 5.f), 0.f, 1.f));
+	Q.Text(Title, { 0, 0 }, EFont::Sign, Px, Color, EAlign::Left, 5);
+	if (B > 0.f) Q.Text(Worth, { A + 18.f, 5 }, EFont::Black, Small, Cream, EAlign::Left, 5);
+	P.Layer = Q.Layer;
+}
+
 struct FPhoneSheet
 {
 	FVector2f At = FVector2f::ZeroVector, Size = FVector2f(1920, 1080);

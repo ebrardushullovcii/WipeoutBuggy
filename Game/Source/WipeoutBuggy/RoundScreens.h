@@ -79,6 +79,8 @@ public:
 	ATowerActor* BuildGhost() const;
 	static inline bool bQuick = true, bFigures = true, bDirections = true, bGroupGoals = true, bDragCards = true, bRepeat = true;
 	static inline bool bGrowFigures = true, bLanding = true, bRoadCrowds = true, bPairLines = true, bAttention = true, bBuyPulse = true;
+	/** F1, on a phone: the corner with words, and the calls under the tank. */
+	static inline bool bPhoneWords = true, bPhoneCalls = true;
 	static inline bool bIdleGrace = true, bBuildHelp = true, bPrices = true, bCompare = true, bPurpose = true, bForecast = true, bCensus = true;
 	static inline bool bRiderForecast = true;
 	static inline float FigureHeight = 96.f, NeighbourSize = 66.f;
@@ -194,6 +196,7 @@ private:
 	};
 	bool FillNote(ENote Kind, FNote& N) const;
 	bool PickNote(FNote& N) const;
+	bool PhoneNote(FNote& N) const;
 	float Notes(const Sign::FPainter& P, float Top) const;
 	/** Somebody has arrived, and the corner says so instead of a call. */
 	bool IsArrival() const;
@@ -278,6 +281,8 @@ private:
 public:
 	/** For the test: the arrows at the edge in the last frame, and how many of them lay on the sign at the race's gate. */
 	static inline int32 ArrowsDrawn = 0, ArrowsOnSign = 0;
+	/** On a phone: words at the edge, and how many of them lie on a button, the stick, a sign or the map. For tests. */
+	static inline int32 WordsDrawn = 0, WordsOnSigns = 0;
 private:
 	void Banner(const Sign::FPainter& P) const;
 	/** One line about an enemy who comes for the first time, with its top in the middle at this height. Returns how high it is, or 0 when nobody is new. */

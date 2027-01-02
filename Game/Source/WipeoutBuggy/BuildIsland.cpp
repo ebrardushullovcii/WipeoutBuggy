@@ -3,6 +3,7 @@
 #include "RoundScreens.h"
 #include "Fingers.h"
 #include "ClamAct.h"
+#include "Endless.h"
 #include "GameData.h"
 #include "GameSettings.h"
 #include "MergedTowers.h"
@@ -345,7 +346,13 @@ void SRoundScreens::AfterBuild(ATowerActor* T)
 {
 	// On a phone every new tower can start with an auto-upgrade, picked on the page for many at once.
 	if (const int32 Steps = T && Fingers::Has() ? FGameSettings::Get().Num("autonew") : 0)
-		for (int32 Path : { 0, 1 }) if (const int32 To = Path ? Steps % 10 : Steps / 10; To && T->Goals[Path] != To) Round->ToggleGoal(*T, Path, To);
+	{
+		const int32 Side = AEndless::SideTiers(Round, FMath::RoundToInt(Round->Rule("OffPathTiers")));
+		int32 Want[2] = { Steps / 10, Steps % 10 };
+		// Saved from Endless with both paths past 2: keep the top path primary instead of letting bottom overwrite top.
+		if (Want[0] > Side && Want[1] > Side) Want[1] = Side;
+		for (int32 Path : { 0, 1 }) if (Want[Path] && T->Goals[Path] != Want[Path]) Round->ToggleGoal(*T, Path, Want[Path]);
+	}
 	if (UProfile* Me = UProfile::Get(Round)) Me->LearnedBuild(UProfile::EBuildLesson::Place);
 	Purchases.Placed(*Round, *T);
 	Celebrate(*T);

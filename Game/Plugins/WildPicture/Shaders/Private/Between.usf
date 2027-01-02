@@ -113,8 +113,10 @@ half3 ColorAt(float2 At)
 	BRANCH
 	if (Sharp <= 0) return Mid;
 	// Smoothing between dots blurs a little, and the drawn pictures don't have that. Four neighbors put it back, held between them so nothing rings.
-	half3 A = LastColor.SampleLevel(ColorSampler, Uv + float2(ColorDot.x, 0), 0).rgb, B = LastColor.SampleLevel(ColorSampler, Uv - float2(ColorDot.x, 0), 0).rgb;
-	half3 C = LastColor.SampleLevel(ColorSampler, Uv + float2(0, ColorDot.y), 0).rgb, D = LastColor.SampleLevel(ColorSampler, Uv - float2(0, ColorDot.y), 0).rgb;
+	half3 A = LastColor.SampleLevel(ColorSampler, float2(min(Uv.x + ColorDot.x, ColorEdge.z), Uv.y), 0).rgb;
+	half3 B = LastColor.SampleLevel(ColorSampler, float2(max(Uv.x - ColorDot.x, ColorEdge.x), Uv.y), 0).rgb;
+	half3 C = LastColor.SampleLevel(ColorSampler, float2(Uv.x, min(Uv.y + ColorDot.y, ColorEdge.w)), 0).rgb;
+	half3 D = LastColor.SampleLevel(ColorSampler, float2(Uv.x, max(Uv.y - ColorDot.y, ColorEdge.y)), 0).rgb;
 	return clamp(Mid + (Mid * 4 - A - B - C - D) * half(Sharp), min(Mid, min(min(A, B), min(C, D))), max(Mid, max(max(A, B), max(C, D))));
 }
 
@@ -163,7 +165,7 @@ void MainPS(float4 SvPosition : SV_POSITION, out half4 Out : SV_Target0)
 	{
 		// For r.Wild.FarGauge: white is further away than that.
 		float4 World = mul(float4(Here.x * 2 - 1, 1 - Here.y * 2, max(DepthAt(Here), 1e-7), 1), LastToWorld);
-		Out = length(World.xyz / World.w) > -ShowHoles ? half4(1, 1, 1, 1) : half4(0, 0, 0, 1);
+		Out = length(World.xyz / max(abs(World.w), 1e-9)) > -ShowHoles ? half4(1, 1, 1, 1) : half4(0, 0, 0, 1);
 		return;
 	}
 	// The nearest and the farthest thing around here. One of the two is what will be seen, so both get a try, or thin things in front would show twice.

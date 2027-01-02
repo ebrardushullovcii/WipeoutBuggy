@@ -16,12 +16,15 @@
 #include "Misc/CoreDelegates.h"
 #include "Misc/DelayedAutoRegister.h"
 #include "Misc/Parse.h"
+#include "LensClear.h"
+#include "LensRoom.h"
 #include "Phone.h"
 #include "PhoneDetail.h"
 #include "PhonePicture.h"
 #include "PlantDraw.h"
 #include "PuffField.h"
 #include "RoundGame.h"
+#include "SeeCar.h"
 #include "SharedSettings.h"
 #include "SoftSpots.h"
 #include "SpeedSwitches.h"
@@ -29,11 +32,12 @@
 #include "ViewCull.h"
 #include "WeaponCalm.h"
 #include "WeaponStage.h"
+#include "WildMoving.h"
 
 // Measured on a Mac with an M3, about as many dots as an iPhone, full wave, graphics only: 60 pictures a second 1.6 W and 30 only 0.8 W, but 70 to 55 % of the size just 0.15 W less.
 FPhoneHeat::FStep FPhoneHeat::Steps[Num] = {
 	{ TEXT("Best picture"), 100.f, 420, 600, 110.f }, // what the player picked counts here, see PhonePicture.h. The others are the most it may be on a warmer phone
-	{ TEXT("Balanced"), 75.f, 240, 400, 90.f },
+	{ TEXT("Balanced"), 75.f, 420, 400, 90.f },
 	{ TEXT("Warm"), 70.f, 150, 300, 60.f },
 	{ TEXT("Hot"), 62.5f, 90, 250, 30.f },
 	{ TEXT("Hot, and still 60"), 55.f, 60, 200, 30.f } }; // whoever wants 60 on a hot phone gets it from a simpler picture
@@ -57,11 +61,17 @@ namespace PhoneHeatLocal
 
 	static void ApplyBetween(bool bForce = false)
 	{
-		static IConsoleVariable* const Double = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Wild.Double"));
-		static IConsoleVariable* const Rests = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Wild.DoubleRest"));
-		static IConsoleVariable* const Check = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Wild.Check"));
+		static IConsoleVariable* Double = nullptr;
+		static IConsoleVariable* Rests = nullptr;
+		static IConsoleVariable* Check = nullptr;
+		if (!Double) Double = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Wild.Double"));
+		if (!Rests) Rests = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Wild.DoubleRest"));
+		if (!Check) Check = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Wild.Check"));
+		const UGameViewportClient* View = GEngine ? GEngine->GameViewport : nullptr;
+		const UWorld* World = View ? View->GetWorld() : nullptr;
+		const bool bWorldPaused = World && World->IsPaused();
 		const bool bTesting = Check && Check->GetInt() > 0;
-		const int32 WantDouble = (Pictures == 120 && FPhoneHeat::bBetween120 && !bIdle && !bTesting) ? 1 : 0;
+		const int32 WantDouble = (Pictures == 120 && FPhoneHeat::bBetween120 && !bIdle && !bWorldPaused && !bTesting) ? 1 : 0;
 		if (Double && (bForce || WantDouble != LastWildDouble))
 		{
 			LastWildDouble = WantDouble;
@@ -69,9 +79,10 @@ namespace PhoneHeatLocal
 		}
 		if (Rests)
 		{
-			const int32 WantRest = (bIdle || Pictures <= 60) ? 1 : 0;
+			const int32 WantRest = (bIdle || bWorldPaused || Pictures <= 60) ? 1 : 0;
 			if (Rests->GetInt() != WantRest) Rests->Set(WantRest, ECVF_SetByCode);
 		}
+		if (!WantDouble && !bTesting && FWildMoving::bOn) FWildMoving::Reset();
 	}
 
 	/** Seconds of rest and of driving. Each runs down again while the other one runs. */
@@ -120,6 +131,16 @@ namespace PhoneHeatLocal
 		return World->IsPaused() || (Round && Round->IsPaused());
 	}
 
+	/** Building, chest picking, and the unpause countdown keep the world paused while UI or the build camera still move. */
+	static bool CalmPause()
+	{
+		const UGameViewportClient* View = GEngine ? GEngine->GameViewport : nullptr;
+		UWorld* World = View ? View->GetWorld() : nullptr;
+		if (!World || View->bDisableWorldRendering) return false;
+		const TActorIterator<ARoundGame> Round(World);
+		return Round && !Round->IsPaused() && (Round->IsBuilding() || Round->IsPicking() || Round->CountDown() > 0.f);
+	}
+
 	static void SetPictures(int32 To)
 	{
 		if (To == Pictures) return;
@@ -154,6 +175,7 @@ namespace PhoneHeatLocal
 		else if (Heated == 1) { To = 40; Because = TEXT("the phone is warm"); }
 		else Because = bTries ? TEXT("the phone had a rest") : TEXT("the phone is cool");
 		if (bIdle && FPlatformTime::Seconds() > BusyUntil && P::IdlePictures < To) { To = P::IdlePictures; Because = TEXT("a menu is open and nothing moves"); }
+		else if (!bIdle && To > 60 && P::bBetween120 && CalmPause()) { To = 60; Because = TEXT("the world is paused"); }
 		SetPictures(To);
 		ApplyBetween();
 	}
@@ -238,6 +260,7 @@ namespace PhoneHeatLocal
 		if (To >= Step) { Step = To; CoolerFor = 0.f; }
 		else if ((CoolerFor += Dt) >= P::Patience) { --Step; CoolerFor = 0.f; }
 		const P::FStep& S = P::Steps[Step];
+		FPhonePicture::Warm(Counts() > 0);
 		// A little less after some minutes without a rest, while the phone still says it's cool: a hot chip needs more power for the same work.
 		const bool bEarly = Drove >= P::EarlyAfter && Step < 2;
 		const float Mine = FMath::Min(S.Dots, FPhonePicture::Dots());
@@ -273,7 +296,7 @@ namespace PhoneHeatLocal
 		if (Told != Tell)
 		{
 			Told = Tell;
-			UE_LOG(LogTemp, Display, TEXT("PhoneHeat: %s. %s. At most %d surfers, smoothing %s"), *P::Summary(), *P::Why(), S.Surfers, *IConsoleManager::Get().FindConsoleVariable(TEXT("r.Mobile.AntiAliasing"))->GetString());
+			UE_LOG(LogTemp, Display, TEXT("PhoneHeat: %s. %s. At most %d surfers, smoothing %s"), *P::Summary(), *P::Why(), P::Surfers(), *IConsoleManager::Get().FindConsoleVariable(TEXT("r.Mobile.AntiAliasing"))->GetString());
 		}
 		return true;
 	}
@@ -289,14 +312,19 @@ namespace PhoneHeatLocal
 		if (FParse::Value(FCommandLine::Get(), TEXT("PhonePace="), GivenPace)) Pace = FPhoneHeat::EPace(FMath::Clamp(GivenPace, 0, 3));
 		if (FParse::Param(FCommandLine::Get(), TEXT("NoBetween120"))) FPhoneHeat::bBetween120 = false;
 		Heated = Counts();
-		FPhoneLook::Surfers = 1.2f; FPhoneLook::Bosses = 1.f; FPhoneLook::Loot = 1.3f; FPhoneLook::Camera = 0.9f; FPhoneLook::bSolidDust = FPhoneLook::bCloseRing = true;
+		FPhoneLook::Surfers = 1.2f; FPhoneLook::Bosses = 1.f; FPhoneLook::Loot = 1.3f; FPhoneLook::Camera = 0.9f; FPhoneLook::bSolidDust = FPhoneLook::bCloseRing = FPhoneLook::bDotRings = FPhoneLook::bLaySand = true; FLensRoom::Most = 0.2f;
 		USoftSpots::CrowdDark = 0.85f;
+		FSeeCar::BossLens = 220.f;
+		FLensClear::Near = 170.f;
 		USoftSpots::bCars = true; // the car is always in the middle of the picture, so it stands on the ground at every step
 		FPlantDraw::bQuick = false; // the processor picks the plants in view, which takes a third fewer orders to draw: 650 in place of 1,015 in a full wave
 		for (const TPair<FName, int32>& One : FPhonePicture::Preset(int32(Want))) FPhonePicture::Set(One.Key, One.Value);
 		FPhoneDetail::Start();
 		FPhonePicture::FromCommandLine();
 		FPhonePicture::Apply();
+		// The huge GO! filled Unreal's font pictures, and then it threw all of them away and read the fonts again, 35 ms in the very moment a race starts. A few MB more keep them.
+		for (const TPair<const TCHAR*, const TCHAR*>& One : { TPair<const TCHAR*, const TCHAR*>(TEXT("Slate.MaxFontAtlasPagesBeforeFlush"), TEXT("4")), TPair<const TCHAR*, const TCHAR*>(TEXT("Slate.MaxFontNonAtlasTexturesBeforeFlush"), TEXT("8")), TPair<const TCHAR*, const TCHAR*>(TEXT("Slate.UnloadFreeTypeDataOnFlush"), TEXT("0")) })
+			FSharedSettings::Want(FSharedSettings::EOwner::Phone, One.Key, One.Value);
 		Step = Wanted();
 		FTSTicker::GetCoreTicker().AddTicker(TEXT("PhoneHeat"), 0.25f, &Look);
 	}
@@ -345,6 +373,11 @@ namespace PhoneHeatLocal
 		Share(TEXT("Bosses look this big"), "PhoneBosses", FPhoneLook::Bosses, 80, 150);
 		Share(TEXT("Chests and XP stars look this big"), "PhoneLoot", FPhoneLook::Loot, 80, 200);
 		P.Switch(TEXT("Dust from the wheels is small crumbs, not soft balls"), "PhoneSolidDust", [] { return FPhoneLook::bSolidDust; }, [](bool b) { FPhoneLook::bSolidDust = b; });
+		P.Number(TEXT("In races, flags and plants this near the lens aren't drawn"), TEXT("cm"), "PhoneLensClear", 10, 0, 300, 0, [] { return FLensClear::Near; }, [](double V) { FLensClear::Near = float(V); });
+		P.Number(TEXT("A boss this near the lens isn't drawn"), TEXT("cm"), "PhoneBossLens", 20, 0, 600, 0, [] { return FSeeCar::BossLens; }, [](double V) { FSeeCar::BossLens = float(V); });
+		Share(TEXT("One thing close to the camera takes at most this much of the picture. 0 is no limit"), "PhoneLensRoom", FLensRoom::Most, 0, 100);
+		P.Switch(TEXT("The sand the shark bursts out of lies along the slope"), "PhoneLaySand", [] { return FPhoneLook::bLaySand; }, [](bool b) { FPhoneLook::bLaySand = b; });
+		P.Switch(TEXT("How far towers and hits reach is a ring of dots on the ground, not a flat plate"), "PhoneDotRings", [] { return FPhoneLook::bDotRings; }, [](bool b) { FPhoneLook::bDotRings = b; });
 		P.Switch(TEXT("The wave around the car has no gaps on slopes"), "PhoneCloseRing", [] { return FPhoneLook::bCloseRing; }, [](bool b) { FPhoneLook::bCloseRing = b; });
 		Share(TEXT("How far away the camera is"), "PhoneCamera", FPhoneLook::Camera, 60, 120);
 	}, [](UWorld*) { return FPhoneHeat::On(); });
@@ -360,20 +393,23 @@ bool FPhoneHeat::On()
 #endif
 }
 
-void FPhoneHeat::Choose(EWant To)
+void FPhoneHeat::Choose(EWant To, bool bApplyPreset)
 {
 	using namespace PhoneHeatLocal;
 	if (To == Want || GivenWant >= 0) return;
 	Want = To;
-	// Whoever changes single ones afterwards calls FPhonePicture::Set after this.
-	for (const TPair<FName, int32>& One : FPhonePicture::Preset(int32(To))) FPhonePicture::Set(One.Key, One.Value);
+	// Whoever changes single ones afterwards passes bApplyPreset=false so switching to "My own" doesn't double-apply Best first.
+	if (bApplyPreset) for (const TPair<FName, int32>& One : FPhonePicture::Preset(int32(To))) FPhonePicture::Set(One.Key, One.Value);
 	Step = Wanted(); // the player asked for it, so no waiting
 	CoolerFor = 0.f;
 }
 
 void FPhoneHeat::SyncBetween()
 {
-	if (On()) PhoneHeatLocal::ApplyBetween(true);
+	if (!On()) return;
+	PhoneHeatLocal::bIdle = PhoneHeatLocal::Idles();
+	PhoneHeatLocal::Repace();
+	PhoneHeatLocal::ApplyBetween(true);
 }
 
 void FPhoneHeat::Choose(EPace To)
@@ -401,6 +437,11 @@ FString FPhoneHeat::Why() { return FString::Printf(TEXT("%d, %s"), PhoneHeatLoca
 int32 FPhoneHeat::MostFrames()
 {
 #if PLATFORM_IOS
+#if !UE_BUILD_SHIPPING
+	// For the page's test on a Mac, whose screen only makes 60.
+	static const int32 Given = [] { int32 N = 0; FParse::Value(FCommandLine::Get(), TEXT("PhoneMost="), N); return N; }();
+	if (Given > 0) return Given;
+#endif
 	return Phone::MostFrames();
 #else
 	static const int32 Most = [] { int32 N = 120; FParse::Value(FCommandLine::Get(), TEXT("PhoneMost="), N); return N; }();

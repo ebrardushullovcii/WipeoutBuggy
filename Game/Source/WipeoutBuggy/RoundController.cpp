@@ -202,7 +202,10 @@ bool ARoundController::InputTouch(const FTouchId TouchId, const ETouchType::Type
 		Touch->LetGo(); Touched.Reset(); BuildFingers.Reset(); bPinch = bDrag = bFromTray = false;
 		return true;
 	}
-	if (const UTunePanel* Tune = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Tune && Tune->IsOpen()) return true;
+	if (const UTunePanel* Tune = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Tune && Tune->IsOpen())
+	{
+		if ((Menus && Menus->IsOpen()) || Round->IsBuilding() || Panel->IsModal() || Round->IsOver() || Touch->IsArranging()) return true;
+	}
 	if (Touch->IsArranging()) { Touch->ArrangeFinger(Index, Type, Pixels); return true; }
 	if (Type == ETouchType::Began)
 	{

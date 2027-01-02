@@ -232,7 +232,10 @@ bool ARaceController::InputTouch(const FTouchId TouchId, const ETouchType::Type 
 	const FVector2f Pixels(At);
 	bPadNow = false;
 	if (Fingers::Three(*this, Index, Type)) { Touch->LetGo(); PageFinger = INDEX_NONE; return true; }
-	if (const UTunePanel* Tune = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Tune && Tune->IsOpen()) return true;
+	if (const UTunePanel* Tune = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Tune && Tune->IsOpen())
+	{
+		if (bStopped || Panel->IsModal() || Touch->IsArranging()) return true;
+	}
 	if (Touch->Finger(Index, Type, Pixels)) return true;
 	if (Type == ETouchType::Began && PageFinger == INDEX_NONE && Panel->IsModal()) PageFinger = Index;
 	if (PageFinger != Index) return true;

@@ -1,5 +1,6 @@
 // What moves by itself, for the pictures in between (Plugins/WildPicture, r.Wild.Double): everything that goes through FInstancePool (surfers, bosses, weapons, towers), and the rivals in a race.
 #include "WildMoving.h"
+#if !defined(WB_HARNESS)
 #include "../../Plugins/WildPicture/Source/WildPicture/Public/WildMovers.h"
 #include "EngineUtils.h"
 #include "Features/IModularFeatures.h"
@@ -24,6 +25,7 @@ namespace WildMovingLocal
 	struct FMovers : IWildMovers
 	{
 		virtual bool IsBetween() const override { return !FWildMoving::bStepped; }
+		virtual void Clear() override { FWildMoving::Reset(); }
 
 		virtual void Gather(const UWorld& World, const FVector& Eye, TArray<FWildMover>& Out) override
 		{
@@ -61,6 +63,15 @@ namespace WildMovingLocal
 	{
 		if (!IsRunningCommandlet()) IModularFeatures::Get().RegisterModularFeature(IWildMovers::FeatureName(), &Movers);
 	});
+}
+
+void FWildMoving::Reset()
+{
+	using namespace WildMovingLocal;
+	bOn = false;
+	Frame = 0;
+	PutAt = PutBefore = 0.;
+	Props.Empty();
 }
 
 void FWildMoving::Add(const FBox& Box, const FTransform& WasTf, const FTransform& IsTf)
@@ -108,3 +119,7 @@ void FWildMoving::Add(const FBox& Box, const FTransform& WasTf, const FTransform
 	LastIsScaledBox = IsScaled;
 	Props.Add({ { Was, Is - Was, WasHalf, WasTurn }, IsHalf, IsTurn });
 }
+#else
+void FWildMoving::Reset() { bOn = false; }
+void FWildMoving::Add(const FBox&, const FTransform&, const FTransform&) {}
+#endif

@@ -47,18 +47,18 @@ public:
 	/** Settings: every hint and the words on the buttons come once more. */
 	static void TellAgain(bool bAgain = true);
 	static inline float BackSeconds = 1.3f;
+	/** A thumb pushes later than a key that was held all along. With so many seconds left in a jump it still gets its flip, only faster. */
+	static inline float FlipLate = 1.25f;
 	/** What the buttons cover right now, in pixels of the viewport. Empty while there are none. For signs that keep off them. */
 	static const TArray<FBox2f>& Covered() { return Boxes; }
 
 	/** F1, page Fingers. */
-	static inline float ButtonSize = 1.f, See = 1.f, StickReach = 135.f, Dead = .1f, SteerCurve = 1.35f, CalmFast = 0.f, SpinHelp = .3f, StickCatch = 1.7f, Straightens = .3f, BrakeFrom = .6f, LookTurns = 2.4f, SignSize = .9f;
+	static inline float ButtonSize = 1.f, See = 1.f, StickReach = 135.f, Dead = .1f, SteerCurve = 1.35f, CalmFast = 0.f, StickCatch = 1.7f, Straightens = .3f, BrakeFrom = .6f, LookTurns = 2.4f, SignSize = .9f;
 	static inline bool bAutoGas = true;
 	/** The camera on a phone looks at where the car will be in so many seconds, and this much of the way into a turn. Never farther than so many metres, or the car would sink under the signs. */
 	static inline float AheadSeconds = .42f, AheadTurn = 1.f, AheadMost = 6.5f;
 	/** How far to move the point it looks at, in cm. For ABuggyPawn::MoveCamera, once a frame. Nothing without fingers. */
 	static FVector LooksAhead(const ABuggyPawn& Car, bool bCut, float Dt);
-	/** For the trials: how many seconds the help against spinning has steered so far. */
-	static inline float SpinHelped = 0.f;
 	/** One millimetre on a 16 Pro Max, in units of the sheet. */
 	static constexpr float Mm = 14.8f;
 
@@ -106,7 +106,7 @@ private:
 	FSign DoneSign() const { return { FVector2f(W * .5f + 20.f, H * .5f - 50.f), FVector2f(300.f, 100.f) }; }
 	FSign ResetSign() const { return { FVector2f(W * .5f - 320.f, H * .5f - 50.f), FVector2f(300.f, 100.f) }; }
 	/** Whatever nobody could guess is said once, with a thumb that shows it: one at a time, and only when it fits. */
-	enum EHint : int32 { Steer, Brake, Boost, Drift, Look, Aim, Hints };
+	enum EHint : int32 { Steer, Brake, Boost, Drift, Look, Aim, Flip, Hints };
 	static const TCHAR* const HintNames[Hints];
 	int32 Hint = Hints; float HintFor = 0.f, HintDone = 0.f, HintRest = .5f;
 	/** What has happened so far: thrown something, dragged the view. */
@@ -114,6 +114,7 @@ private:
 	static inline int32 TellNo = 0; int32 SeenTellNo = 0;
 	bool MayHint(int32 Which) const;
 	double BehindUntil = -1.;
+	int32 FlipHints = 0;
 	void StepHints(float Dt);
 	void PaintHint(const Sign::FPainter& P, float Px) const;
 	bool LeftHanded() const;

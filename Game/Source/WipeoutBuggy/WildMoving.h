@@ -12,4 +12,6 @@ struct FWildMoving
 	static inline float Share = 1.f;
 	/** The box of the model itself, and where the model was and is. */
 	static void Add(const FBox& Box, const FTransform& Was, const FTransform& Is);
+	/** Turn off mover tracking and release held memory when in-between pictures are off (60 fps and below). */
+	static void Reset();
 };

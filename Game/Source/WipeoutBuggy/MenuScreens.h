@@ -66,13 +66,15 @@ public:
 	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || IsPrep() || ((Page == EMenu::Settings || Page == EMenu::Book) && From != EMenu::Pause && From != EMenu::None); }
 	/** The phone's picture page during a round: the round stands still beside it, and every change has to show there at once. */
 	bool ShowsPicture() const { return Page == EMenu::Settings && Tabs == 3 && !CoversWorld() && FPhoneHeat::On() && Fingers::Used(); }
+	/** True while the loading/settle cover or arrival transition is still up. */
+	bool IsSettling() const { return Settle.IsUp() || bArriving; }
 	EMenu Current() const { return Page; }
 
 	bool Press(const FKey& Key, bool bRepeat = false);
 	void Step(FVector2f Direction);
 	void MouseMoved(FVector2f ScreenPixels);
 	void Click();
-	void MouseUp() { bDragging = bFinger = bFingerMoved = false; }
+	void MouseUp() { bDragging = bFinger = bFingerMoved = false; FingerSlider = NAME_None; }
 	/** A finger, in pixels of the viewport. A tap selects and presses in one go, and what is longer than the page moves along. */
 	void Finger(ETouchType::Type Type, FVector2f Pixels);
 
@@ -151,12 +153,16 @@ private:
 	TMap<FName, int32> SettingsWere;
 	void PhoneRide(Sign::FPainter& P);
 	FString StarsSay();
-	void PhoneCarries(Sign::FPainter& P, FVector2f At, float Wide);
+	/** How many there are on the pages. For tests. */
+	static int32 DriverCount();
+	static int32 CarCount();
+	static int32 MapCount();
+	void PhoneCarries(Sign::FPainter& P, FVector2f At, float Wide, FName Star = NAME_None);
 	void PhoneGarage(Sign::FPainter& P);
 	/** The end of a round: what happened on the left, and on the right big buttons for what comes next. */
 	void PhoneResult(Sign::FPainter& P);
-	/** A list goes on past the edge: a button with an arrow that says so, and moves it. Way: 0 right, 1 down, 2 left, 3 up. */
-	void PhoneMore(Sign::FPainter& P, FName Id, FVector2f At, FVector2f Size, int32 Way, float& Scroll, float By);
+	/** A list goes on past the edge: a button with an arrow that says so, and moves it. Way: 0 right, 1 down, 2 left, 3 up. Strip: from where and how wide it has a dark strip for itself, so it never lies on something to tap. */
+	void PhoneMore(Sign::FPainter& P, FName Id, FVector2f At, FVector2f Size, int32 Way, float& Scroll, float By, FVector2f Strip = FVector2f::ZeroVector);
 	FDelegateHandle Deactivates, Leaves;
 	/** While this is set, planks stand in a grid of two columns, wherever the page wanted them. */
 	struct FGrid { FVector2f At; float Wide, High, Big; int32 Cell = 0; };
@@ -166,7 +172,7 @@ private:
 	FMargin Around = FMargin(0.f);
 	bool bFinger = false, bFingerMoved = false;
 	/** What had the ring before the finger came down. Scrolling gives it back. */
-	FName FingerFocus;
+	FName FingerFocus, FingerSlider;
 	/** How far the cards of the map page are pushed to the left. */
 	float MapScroll = 0.f;
 	/** The same for the settings, upwards. */
@@ -402,6 +408,7 @@ private:
 	FVector2f MouseAt = FVector2f::ZeroVector;
 	struct FSlider { const FSettingRow* Row; FVector2f At, Size; };
 	TArray<FSlider> Sliders;
+	float SliderBottom = 1e9f;
 	struct FArrow { const FSettingRow* Row; int32 Way; FVector2f At, Size; };
 	TArray<FArrow> Arrows;
 

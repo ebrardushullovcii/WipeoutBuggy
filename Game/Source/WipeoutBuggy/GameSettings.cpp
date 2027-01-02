@@ -117,11 +117,13 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 	if (FPhoneHeat::On()) for (FSettingPage& P : All) if (!FCString::Strcmp(P.Name, TEXT("Picture")))
 	{
 		P.Rows.Insert({ "heat", TEXT("Battery and heat"), TEXT("How rich the picture is. It gets simpler by itself when the phone is warm."), 0, 3, 1, 1, TEXT(""), { { 0, TEXT("Save battery") }, { 1, TEXT("Balanced") }, { 2, TEXT("Best picture") }, { 3, TEXT("My own") } } }, 0);
-		P.Rows.Insert({ "pace", TEXT("Frames per second"), TEXT("How smooth everything moves."), 0, 3, 1, 1, TEXT(""), { { 0, TEXT("Automatic") }, { 2, TEXT("30") }, { 1, TEXT("60") }, { 3, TEXT("120") } } }, 1);
+		TArray<TPair<int32, FString>> PaceOpts = { { 0, TEXT("Automatic") }, { 2, TEXT("30") }, { 1, TEXT("60") } };
+		if (FPhoneHeat::MostFrames() >= 120) PaceOpts.Add({ 3, TEXT("120") });
+		P.Rows.Insert({ "pace", TEXT("Frames per second"), TEXT("How smooth everything moves."), 0, 3, 1, 1, TEXT(""), MoveTemp(PaceOpts) }, 1);
 		// The single things. A preset sets all of them, and whoever changes one has a picture of their own. What the steps do is in PhonePicture.cpp.
 		const TArray<TPair<int32, FString>> Much = { { 0, TEXT("Few") }, { 1, TEXT("Normal") }, { 2, TEXT("Many") } };
 		const FSettingRow Single[] = {
-			{ "pic_sharp", TEXT("Sharpness"), TEXT("How many dots the world is drawn with. Signs stay sharp."), 0, 3, 1, 1, TEXT(""), { { 0, TEXT("Low") }, { 1, TEXT("Medium") }, { 2, TEXT("High") }, { 3, TEXT("Full") } } },
+			{ "pic_sharp", TEXT("Sharpness"), TEXT("How many dots the world is drawn with."), 0, 3, 1, 1, TEXT(""), { { 0, TEXT("Low") }, { 1, TEXT("Medium") }, { 2, TEXT("High") }, { 3, TEXT("Full") } } },
 			{ "pic_far", TEXT("Far away"), TEXT("How far off things keep their details."), 0, 3, 1, 1, TEXT(""), { { 0, TEXT("Near") }, { 1, TEXT("Medium") }, { 2, TEXT("Far") }, { 3, TEXT("Very far") } } },
 			{ "pic_plants", TEXT("Plants"), TEXT("Grass, flowers and bushes."), 0, 2, 1, 1, TEXT(""), { { 0, TEXT("Few") }, { 1, TEXT("Some") }, { 2, TEXT("Many") } } },
 			{ "pic_shadows", TEXT("Shadows"), TEXT("How far from you the sun throws them."), 0, 2, 1, 1, TEXT(""), { { 0, TEXT("Off") }, { 1, TEXT("Near") }, { 2, TEXT("Far") } } },
@@ -476,7 +478,7 @@ void FGameSettings::Apply(UWorld* World)
 {
 	if (FPhoneHeat::On())
 	{
-		FPhoneHeat::Choose(FPhoneHeat::EWant(FMath::Clamp(Num("heat"), 0, 2))); // the player's own picture starts from the best one, and its lines follow below
+		FPhoneHeat::Choose(FPhoneHeat::EWant(FMath::Clamp(Num("heat"), 0, 2)), Num("heat") < 3); // the player's own picture starts from the best one, and its lines follow below
 		FPhoneHeat::Choose(FPhoneHeat::EPace(FMath::Clamp(Num("pace"), 0, 3)));
 	}
 #if PHONE_PICTURE
@@ -484,6 +486,13 @@ void FGameSettings::Apply(UWorld* World)
 	{
 		if (Num("heat") < 3) for (const TPair<FName, int32>& One : FPhonePicture::Preset(Num("heat"))) Values.Add(One.Key, One.Value);
 		for (const FSettingPage& P : All) for (const FSettingRow& R : P.Rows) if (IsPhonePicture(R.Key)) FPhonePicture::Set(R.Key, Num(R.Key));
+#if !UE_BUILD_SHIPPING
+		// For tests and measurements: what -PhoneWant= and -PhonePic= ask for counts more than the saved settings, which stay as they are.
+		static const int32 Asked = [] { int32 N = -1; FParse::Value(FCommandLine::Get(), TEXT("PhoneWant="), N); return FMath::Min(N, 2); }();
+		if (Asked >= 0) for (const TPair<FName, int32>& One : FPhonePicture::Preset(Asked)) FPhonePicture::Set(One.Key, One.Value);
+		static const bool bTest = FCString::Stristr(FCommandLine::Get(), TEXT("MenuTest=picture")) != nullptr;
+		if (!bTest) FPhonePicture::FromCommandLine();
+#endif
 	}
 #endif
 	if (Fingers::Has()) FLootScreen::bSmallCards = Num("cards") != 0;

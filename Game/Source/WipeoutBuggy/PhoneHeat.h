@@ -27,7 +27,7 @@ struct FPhoneHeat
 	static FStep Steps[Num];
 
 	static bool On();
-	static void Choose(EWant To);
+	static void Choose(EWant To, bool bApplyPreset = true);
 	enum class EPace : int32 { Automatic, Always60, Always30, Always120 };
 	/** What this screen can show at most, 60 or 120. A PC pretends to be a phone with 120. */
 	static int32 MostFrames();
@@ -65,6 +65,11 @@ struct FPhoneHeat
 	static FString Words();
 };
 
+class UPuffField;
+struct FPuff;
+/** A handful of crumbs in the colour of the level's ground, in place of one soft cloud of dust. For the player's wheels and the rivals'. See FPhoneLook::bSolidDust. */
+struct FPhoneDust { static void Crumbs(UPuffField& To, const FPuff& Cloud); };
+
 /** Sizes for a screen that is held at arm's length. Only what is drawn: who gets hit, and from where, stays the same. 1 everywhere but on a phone. */
 struct FPhoneLook
 {
@@ -73,4 +78,8 @@ struct FPhoneLook
 	static inline bool bSolidDust = false;
 	/** The pieces of the wave around the car are a bit longer where they lean apart on a slope, so no gap opens between them. */
 	static inline bool bCloseRing = false;
+	/** How far a tower or a hit reaches is a ring of dots on the ground. As one flat plate it hung in the air over every slope. */
+	static inline bool bDotRings = false;
+	/** The sand the shark bursts out of lies along the slope. */
+	static inline bool bLaySand = false;
 };

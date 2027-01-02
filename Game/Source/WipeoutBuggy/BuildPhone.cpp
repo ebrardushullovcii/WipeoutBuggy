@@ -55,6 +55,7 @@ void SRoundScreens::PhoneCard(FPainter& P)
 	const FVector2f At(bCardLeft ? 8.f : W - Size.X - 8.f, 14.f);
 	CompareArea = FBox2f(At, At + Size);
 	P.Plate(EPlate::Navy, At, Size);
+	Spots.Add({ "PhoneCardPanel", At, Size, [] {}, true }); // a tap on the card never falls through to Undo, Leave, or towers behind it
 	const float Wide = Size.X - 40.f, X = At.X + 20.f;
 	const auto Button = [&](FName Id, FVector2f A, FVector2f Box, EPlate Kind, const FString& Text, const FString& Under, float Px, TFunction<void()> Act)
 	{
@@ -64,9 +65,10 @@ void SRoundScreens::PhoneCard(FPainter& P)
 		const FLinearColor C = Kind == EPlate::Mustard || Kind == EPlate::Cream ? Ink : Cream;
 		const bool bLow = Box.Y < 96.f && !Under.IsEmpty(); // two lines in a low button: both a bit smaller, and neither on its edge
 		if (bLow) Px = FMath::Min(Px, 30.f);
-		const float Mid = A.Y + Box.Y * .5f - (Under.IsEmpty() ? 0.f : bLow ? 14.f : 26.f);
+		const float Mid = A.Y + Box.Y * .5f - (Under.IsEmpty() ? 0.f : bLow ? 14.f : 19.f);
+		if (!bLow && !Under.IsEmpty()) Px = FMath::Min(Px, 42.f);
 		OneLine(P, Text, { A.X + Box.X * .5f, Mid - Px * .7f }, Box.X - 36.f, EFont::Sign, Px, C, EAlign::Center);
-		if (!Under.IsEmpty()) OneLine(P, Under, { A.X + Box.X * .5f, Mid + Px * .45f + (bLow ? 2.f : 9.f) }, Box.X - 36.f, EFont::ExtraBold, bLow ? 27.f : 31.f, C, EAlign::Center);
+		if (!Under.IsEmpty()) OneLine(P, Under, { A.X + Box.X * .5f, Mid + Px * .45f + (bLow ? 2.f : 4.f) }, Box.X - 36.f, EFont::ExtraBold, bLow ? 27.f : 30.f, C, EAlign::Center);
 		if (Act) Spots.Add({ Id, A, Box, MoveTemp(Act), true });
 	};
 
@@ -252,14 +254,14 @@ void SRoundScreens::PayerSwitch(const FPainter& P, FVector2f At, FVector2f Size)
 {
 	const bool bMine = ARoundGame::bGoalsTakeXp;
 	P.Fill(At, Size, Ink, 13);
-	OneLine(P, TEXT("All auto-upgrades are paid with"), At + FVector2f(Size.X * .5f, 3.f), Size.X - 20.f, EFont::ExtraBold, 24, Hex(0xC9D2D6), EAlign::Center);
-	const float Half = (Size.X - 18.f) * .5f;
+	const float Half = (Size.X - 14.f) * .5f;
 	for (int32 i = 0; i < 2; ++i)
 	{
 		const bool bIs = bMine == (i == 1);
-		const FVector2f A = At + FVector2f(6.f + i * (Half + 6.f), 34.f), Box(Half, Size.Y - 40.f);
+		const FVector2f A = At + FVector2f(4.f + i * (Half + 6.f), 3.f), Box(Half, Size.Y - 6.f);
 		P.Outlined(A, Box, bIs ? Mustard : NavyLight, 11, 3);
-		OneLine(P, i ? TEXT("May use my XP too") : TEXT("Tower's own XP only"), A + FVector2f(Box.X * .5f, Box.Y * .5f - 19.f), Box.X - 16.f, EFont::Black, 28, bIs ? Ink : Cream, EAlign::Center);
+		OneLine(P, TEXT("All auto-upgrades:"), A + FVector2f(Box.X * .5f, 7.f), Box.X - 16.f, EFont::Bold, 25, bIs ? Ink : Hex(0xC9D2D6), EAlign::Center);
+		OneLine(P, i ? TEXT("May use my XP too") : TEXT("Tower's own XP only"), A + FVector2f(Box.X * .5f, Box.Y - 46.f), Box.X - 16.f, EFont::Black, 30, bIs ? Ink : Cream, EAlign::Center);
 		Spots.Add({ i ? FName("PayMine") : FName("PayTower"), { A.X, At.Y }, { Half, Size.Y }, [this, bIs] { if (!bIs) SwitchGoalWallet(); }, true });
 	}
 }
@@ -276,9 +278,10 @@ void SRoundScreens::PhoneAll(FPainter& P)
 		A.X += ShakeOf(Id);
 		P.Plate(Kind, A, Box);
 		const FLinearColor C = Kind == EPlate::Mustard || Kind == EPlate::Cream ? Ink : Cream;
-		const float Mid = A.Y + Box.Y * .5f - (Under.IsEmpty() ? 0.f : Box.Y < 90.f ? 17.f : 19.f);
+		const float Mid = A.Y + Box.Y * .5f - (Under.IsEmpty() ? 0.f : 14.f);
+		if (!Under.IsEmpty()) Px = FMath::Min(Px, Box.Y < 90.f ? 30.f : 38.f);
 		OneLine(P, Text, { A.X + Box.X * .5f, Mid - Px * .7f }, Box.X - 28.f, EFont::Sign, Px, C, EAlign::Center);
-		if (!Under.IsEmpty()) OneLine(P, Under, { A.X + Box.X * .5f, Mid + Px * .45f + (Box.Y < 90.f ? 1.f : 6.f) }, Box.X - 28.f, EFont::ExtraBold, 27, C, EAlign::Center);
+		if (!Under.IsEmpty()) OneLine(P, Under, { A.X + Box.X * .5f, Mid + Px * .45f + (Box.Y < 90.f ? 1.f : -1.f) }, Box.X - 28.f, EFont::ExtraBold, 27, C, EAlign::Center);
 		if (Act) Spots.Add({ Id, A, Box, MoveTemp(Act), true });
 	};
 	OneLine(P, TEXT("Auto-upgrade many"), { X + 6.f, At.Y + 26.f }, Wide - 140.f, EFont::Sign, 42, Mustard);
@@ -299,7 +302,7 @@ void SRoundScreens::PhoneAll(FPainter& P)
 		P.Outlined(A, Box, bIs ? Mustard : NavyLight, 13, 3);
 		OneLine(P, Info ? Info->DisplayName : FString(TEXT("All kinds")), A + FVector2f(Box.X * .5f, 3.f), Box.X - 14.f, EFont::ExtraBold, 29, bIs ? Ink : Cream, EAlign::Center);
 		OneLine(P, FString::FromInt(PhoneOrder(Kinds[i], false).Towers), A + FVector2f(Box.X * .5f, ChipHigh - 42.f), Box.X - 14.f, EFont::Black, 31, bIs ? Ink : Cream, EAlign::Center);
-		Spots.Add({ FName(*FString::Printf(TEXT("Kind%d"), i)), A, Box, [this, Kind = Kinds[i]] { PhoneKind = Kind; Round->Noise2D("Click"); }, true });
+		Spots.Add({ FName(*FString::Printf(TEXT("Kind%d"), i)), A, Box, [this, Kind = Kinds[i]] { PhoneKind = Kind; GoalNoticeAt = -100.; Round->Noise2D("Click"); }, true });
 	}
 	Y += FMath::DivideAndRoundUp(Kinds.Num(), FMath::Max(Across, 1)) * (ChipHigh + 8.f) + 4.f;
 
@@ -325,7 +328,7 @@ void SRoundScreens::PhoneAll(FPainter& P)
 	}
 
 	const FPhoneOrder Order = PhoneOrder(PhoneKind, true);
-	const float Low = At.Y + Size.Y - 20.f, PayY = Low - 88.f, NewY = PayY - 86.f, DoY = NewY - 108.f;
+	const float Low = At.Y + Size.Y - 20.f, PayY = Low - 88.f, NewY = PayY - 96.f, DoY = NewY - 108.f;
 	const FString Says = Now - GoalNoticeAt < 4. ? GoalNotice : !HasGroupGoal() ? FString(TEXT("Tap how far they should go, on one path or both.")) :
 		FString::Printf(TEXT("They still need %s XP together, and buy it step by step while you drive."), *Number(Order.Needs));
 	Lines(P, Says, { X + 10.f, Y + 2.f }, Wide - 20.f, 28, DoY - Y > 72.f ? 2 : 1, Now - GoalNoticeAt < 4. ? Mustard : Cream);
@@ -336,9 +339,11 @@ void SRoundScreens::PhoneAll(FPainter& P)
 	if (Order.Planned) Button("AllStop", { X + DoWide + 12.f, DoY }, { Wide - DoWide - 12.f, 98.f }, EPlate::Navy, TEXT("Stop"), FString::Printf(TEXT("%d upgrade now"), Order.Planned), 38, [this] { StopPhoneAll(); });
 	// Every new tower can start with it.
 	const int32 Code = GroupGoals[0] * 10 + GroupGoals[1], Is = FGameSettings::Get().Num("autonew");
+	const int32 Side = AEndless::SideTiers(Round, FMath::RoundToInt(Round->Rule("OffPathTiers")));
+	const auto ShownSteps = [Side](int32 Steps) { const int32 L = Steps / 10, R = Steps % 10; return L * 10 + (L > Side && R > Side ? Side : R); };
 	const auto InWords = [](int32 Steps) { return Steps / 10 && Steps % 10 ? FString::Printf(TEXT("top path to %d, bottom path to %d"), Steps / 10, Steps % 10) : Steps / 10 ? FString::Printf(TEXT("top path to %d"), Steps / 10) : FString::Printf(TEXT("bottom path to %d"), Steps % 10); };
-	Button("AllNew", { X, NewY }, { Wide, 78.f }, Is ? EPlate::Teal : EPlate::Navy, Is ? TEXT("New towers do it too") : TEXT("New towers too?"),
-		Is ? InWords(Is) + (Code && Code != Is ? TEXT(". Tap to change") : TEXT(". Tap to turn off")) : Code ? TEXT("Tap: every tower you build starts with these steps") : TEXT("Pick the steps first"), 32,
+	Button("AllNew", { X, NewY }, { Wide, 88.f }, Is ? EPlate::Teal : EPlate::Navy, Is ? TEXT("New towers do it too") : TEXT("New towers too?"),
+		Is ? InWords(ShownSteps(Is)) + (Code && Code != Is ? TEXT(". Tap to change") : TEXT(". Tap to turn off")) : Code ? TEXT("Tap: every tower you build starts with these steps") : TEXT("Pick the steps first"), 32,
 		[this, Code, Is] { if (!Code && !Is) { Shake("AllNew"); return; } FGameSettings::Get().Set("autonew", Code == Is ? 0 : Code, Round->GetWorld()); Round->Noise2D("Click"); });
 	PayerSwitch(P, { X, PayY }, { Wide, 88.f });
 }
