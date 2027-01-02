@@ -96,6 +96,8 @@ private:
 	UPROPERTY() TObjectPtr<ACameraActor> Eye;
 	UPROPERTY() TObjectPtr<AActor> Land;
 	UPROPERTY() TObjectPtr<AActor> Crew;
+	/** The level's round never begins, so it has no sounds of its own. */
+	UPROPERTY() TObjectPtr<class USoundBoard> Ears;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Discs;
 	TSharedPtr<struct FTideSight> Sight;
 	int32 Shown = -1;
