@@ -1,5 +1,6 @@
 #include "SafeFile.h"
 #include "PlayLog.h"
+#include "SaveSteps.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "HAL/FileManager.h"
@@ -70,6 +71,23 @@ bool FSafeFile::KeepRejected()
 }
 
 TSharedRef<FJsonObject> FSafeFile::Load(EFound& Found, FCheck Check)
+{
+	const TSharedRef<FJsonObject> Root = Find(Found, Check);
+	if (Found == EFound::Nothing || Found == EFound::Lost) return Root;
+	// Older or newer than this game: today's file stays in the folder under another name before anything changes. See SaveSteps.h.
+	const int32 Now = FSaveSteps::Now(Name), Has = FSaveSteps::Of(*Root);
+	bFromNewer = Has > Now;
+	if (Has < Now) { SetAside(*FString::Printf(TEXT("before-v%d"), Now)); FSaveSteps::Lift(Name, *Root); }
+	else if (bFromNewer)
+	{
+		TArray<FString> Kept;
+		IFileManager::Get().FindFiles(Kept, *Path(TEXT(".from-newer-*")), true, false);
+		if (Kept.IsEmpty()) SetAside(TEXT("from-newer")); // once, not with every start
+	}
+	return Root;
+}
+
+TSharedRef<FJsonObject> FSafeFile::Find(EFound& Found, FCheck Check)
 {
 	Found = EFound::Nothing;
 	if (bMemory) return MakeShared<FJsonObject>();

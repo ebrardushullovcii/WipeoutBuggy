@@ -146,8 +146,10 @@ public:
 	float BestSeconds(FName Map, FName Difficulty) const;
 	/** Rounds started from the menu. 0 means the player is new. */
 	int32 Rounds() const { return Played; }
+	int32 AllKills() const { return Kills; }
+	int32 AllFlips() const { return Flips; }
 	/** Goes up with every end of a round that pays, endless ones too. A saved round knows it, so one that was paid already never counts as waiting. Nobody sees it: Rounds() is what was played. */
-	int32 Payouts() const { return Played + EndlessPaid; }
+	int32 Payouts() const { return Played + EndlessPaid - PlayedElsewhere; }
 	/** Until the payout reaches disk, the last checkpoint is still the player's way back. */
 	bool PayoutPending() const { return Payouts() != SavedPayouts; }
 
@@ -214,6 +216,11 @@ public:
 	void Choose(const FMenuPick& L, bool bRememberTowers = false);
 	static inline bool bMapTowers = true;
 
+	/** Other computers have left something new in the cloud. Only without a round running. True when something came in. */
+	bool TakeInCloud();
+	/** What the garage and the cars of this save have cost, for the cloud: points that were spent are still points that were earned. */
+	static double CostOf(const FJsonObject& Root);
+
 	// ---- for the F1 menu
 	/** Before the F1 menu changes anything here: puts a copy of the real save aside, once each time the game runs. */
 	void KeepCopy();
@@ -275,6 +282,8 @@ private:
 	bool bCopied = false;
 
 	int32 SavedPayouts = 0;
+	/** Rounds that other computers have played and the cloud brought here. A round that waits on this one doesn't know about them. */
+	int32 PlayedElsewhere = 0;
 	int32 Bank = 0, Played = 0, Wins = 0, Kills = 0, Flips = 0, Earned = 0, EndlessPaid = 0;
 	/** The last round that paid garage points from chests, by its seed, and how many. */
 	int32 ChestRound = 0, ChestPaid = 0;

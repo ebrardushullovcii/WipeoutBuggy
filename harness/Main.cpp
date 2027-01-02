@@ -16,6 +16,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 int TestClockReset(const std::string& Repo, const std::string& Maps, bool bDisable367);
 int TestMechanics(const std::string& Repo, const std::string& Maps, const std::string& OnlyCase);
 int TestFirstHour(const std::string& Repo, const std::string& Maps);
+int TestTrophies(const std::string& Repo, const std::string& Only);
 int TestProblemZip(const std::string& Place);
 int TestFlyers(const std::string& Repo, const std::string& Maps);
 int TestLoot(const std::string& Repo, const std::string& Maps);
@@ -140,6 +141,7 @@ int main(int N, char** A)
 	if (N == 4 && std::string(A[1]) == "heights") return TestHeights(A[2], A[3]);
 	if (N == 4 && std::string(A[1]) == "surprises") return TestSurprises(A[2], A[3]);
 	if (N == 3 && std::string(A[1]) == "problemzip") return TestProblemZip(A[2]);
+	if ((N == 3 || (N == 4 && std::string(A[3]).rfind("--case=", 0) == 0)) && std::string(A[1]) == "trophies") return TestTrophies(A[2], N == 4 ? std::string(A[3]).substr(7) : std::string());
 	if (N == 4 && std::string(A[1]) == "firsthour") return TestFirstHour(A[2], A[3]);
 	if (N >= 4 && std::string(A[1]) == "risk")
 	{

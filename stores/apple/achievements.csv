@@ -1,0 +1,57 @@
+Reference Name,Achievement ID,Point Value,Hidden,Achievable More Than Once,Title,Pre-earned Description,Earned Description,Image
+FirstWave,FirstWave,5,No,No,Lifeguard on Duty,Clear your first wave,Clear your first wave,icons/FirstWave.jpg
+FirstTower,FirstTower,5,No,No,Some Assembly Required,Build your first tower,Build your first tower,icons/FirstTower.jpg
+FirstFlip,FirstFlip,5,No,No,Objects in Mirror Are Upside Down,Land a flip,Land a flip,icons/FirstFlip.jpg
+FirstUpgrade,FirstUpgrade,5,No,No,It Makes a Noise Now,Buy your first upgrade in the garage,Buy your first upgrade in the garage,icons/FirstUpgrade.jpg
+FirstLoss,FirstLoss,5,No,No,Learning Experience,Lose a round. The tank forgives you,Lose a round. The tank forgives you,icons/FirstLoss.jpg
+FirstSuper,FirstSuper,5,No,No,"Two Bad Ideas, One Good One",Merge your first super weapon,Merge your first super weapon,icons/FirstSuper.jpg
+FirstRace,FirstRace,5,No,No,Left Lane Enthusiast,Win your first race,Win your first race,icons/FirstRace.jpg
+SecondDriver,SecondDriver,5,No,No,Carpool,Get a second driver,Get a second driver,icons/SecondDriver.jpg
+WinCoast,WinCoast,10,No,No,Beach Property,Win on Sunbreak Cay,Win on Sunbreak Cay,icons/WinCoast.jpg
+WinRedwater,WinRedwater,10,No,No,Dry Humor,Win in Redwater,Win in Redwater,icons/WinRedwater.jpg
+WinDam,WinDam,10,No,No,Nobody Pulled the Plug,Win at the giant dam,Win at the giant dam,icons/WinDam.jpg
+WinShip,WinShip,10,No,No,Still Floating,Win on Unsinkable 7,Win on Unsinkable 7,icons/WinShip.jpg
+WinCorn,WinCorn,10,No,No,All Ears,Win in Crop Circle County,Win in Crop Circle County,icons/WinCorn.jpg
+WinAirport,WinAirport,10,No,No,Nothing to Declare,Win at Lost Luggage International,Win at Lost Luggage International,icons/WinAirport.jpg
+WinSki,WinSki,10,No,No,All Downhill from Here,Win at Off-Piste,Win at Off-Piste,icons/WinSki.jpg
+WinMoon,WinMoon,10,No,No,One Small Bump for a Buggy,Win on Moon Beach,Win on Moon Beach,icons/WinMoon.jpg
+HardOnce,HardOnce,10,No,No,Factor Zero,Win a map on Hard,Win a map on Hard,icons/HardOnce.jpg
+HardAll,HardAll,40,No,No,Third-Degree Sunburn,Win every map on Hard,Win every map on Hard,icons/HardAll.jpg
+StarsHalf,StarsHalf,10,No,No,Two-Star Hotel,Earn 16 stars,Earn 16 stars,icons/StarsHalf.jpg
+StarsAll,StarsAll,40,No,No,Would Stay Again,Earn every star on every map,Earn every star on every map,icons/StarsAll.jpg
+RacesAll,RacesAll,20,No,No,Traffic Was Terrible,Win every race,Win every race,icons/RacesAll.jpg
+CleanTank,CleanTank,20,No,No,Not a Drop Spilled,Win a full round without a scratch on the tank,Win a full round without a scratch on the tank,icons/CleanTank.jpg
+FewTowers,FewTowers,20,No,No,Less Is More,Win a full round after building 3 towers at most,Win a full round after building 3 towers at most,icons/FewTowers.jpg
+AirTime,AirTime,10,No,No,Frequent Flyer Smiles,Stay in the air for 4 seconds in one jump,Stay in the air for 4 seconds in one jump,icons/AirTime.jpg
+TwentyFlips,TwentyFlips,10,No,No,Motion Sickness Bag,Land 20 flips in one round,Land 20 flips in one round,icons/TwentyFlips.jpg
+RamRound,RamRound,10,No,No,No Brakes Required,Ram 500 surfers in one round,Ram 500 surfers in one round,icons/RamRound.jpg
+BigCrowd,BigCrowd,10,No,No,Personal Space,"Have 1,500 surfers on the map at the same time","Have 1,500 surfers on the map at the same time",icons/BigCrowd.jpg
+BossLanding,BossLanding,10,No,No,Boss on Your Bumper,Land on a boss,Land on a boss,icons/BossLanding.jpg
+FourTricks,FourTricks,10,No,No,Show-Offs,Have 4 evolved weapons on your car at the same time,Have 4 evolved weapons on your car at the same time,icons/FourTricks.jpg
+RaceStyle,RaceStyle,10,No,No,Points for Presentation,Score 10 style hits in a race you finish,Score 10 style hits in a race you finish,icons/RaceStyle.jpg
+Endless5,Endless5,10,No,No,Unpaid Overtime,Clear 5 extra waves in Endless,Clear 5 extra waves in Endless,icons/Endless5.jpg
+Endless10,Endless10,20,No,No,We Live Here Now,Clear 10 extra waves in Endless,Clear 10 extra waves in Endless,icons/Endless10.jpg
+Endless20,Endless20,30,No,No,Please Go Home,Clear 20 extra waves in Endless,Clear 20 extra waves in Endless,icons/Endless20.jpg
+CarsFive,CarsFive,10,No,No,Parking Problem,Own 5 cars,Own 5 cars,icons/CarsFive.jpg
+CarsAll,CarsAll,20,No,No,No Room for the Car,Own every car from the garage,Own every car from the garage,icons/CarsAll.jpg
+DriversAll,DriversAll,20,No,No,Full Minibus,Bring every driver on board,Bring every driver on board,icons/DriversAll.jpg
+CarFinished,CarFinished,10,No,No,Warranty Void,Upgrade everything on one car,Upgrade everything on one car,icons/CarFinished.jpg
+HatsThree,HatsThree,10,No,No,Hat Trick,Win 3 hats for the water tank,Win 3 hats for the water tank,icons/HatsThree.jpg
+HatsAll,HatsAll,20,No,No,One Head Too Few,Win every hat for the water tank,Win every hat for the water tank,icons/HatsAll.jpg
+SupersAll,SupersAll,20,No,No,Mad Scientist's License,Have every super weapon once,Have every super weapon once,icons/SupersAll.jpg
+MergesOne,MergesOne,10,No,No,Renovation,Merge two towers in Endless,Merge two towers in Endless,icons/MergesOne.jpg
+MergesAll,MergesAll,30,No,No,Urban Planning,Have every merged tower once,Have every merged tower once,icons/MergesAll.jpg
+GuestList,GuestList,10,No,No,Guest List,Meet every special kind of surfer,Meet every special kind of surfer,icons/GuestList.jpg
+Kills100k,Kills100k,10,No,No,Beach Closed,"Beat 100,000 surfers","Beat 100,000 surfers",icons/Kills100k.jpg
+Kills5M,Kills5M,30,No,No,Population: You,"Beat 5,000,000 surfers","Beat 5,000,000 surfers",icons/Kills5M.jpg
+Rounds50,Rounds50,10,No,No,Season Ticket,Play 50 rounds,Play 50 rounds,icons/Rounds50.jpg
+DriftHour,DriftHour,10,No,No,The Long Way Around,Drift for an hour in total,Drift for an hour in total,icons/DriftHour.jpg
+FarDrive,FarDrive,20,No,No,"Oil Change, Please","Drive 1,000 km in total","Drive 1,000 km in total",icons/FarDrive.jpg
+CartFound,CartFound,10,Yes,No,Ten Items or Less,Put the shopping cart back together,Put the shopping cart back together,icons/CartFound.jpg
+CartRace,CartRace,10,Yes,No,Express Checkout,Win a race in the shopping cart,Win a race in the shopping cart,icons/CartRace.jpg
+SeaDives,SeaDives,5,Yes,No,Not a Boat,Drive into the sea 25 times,Drive into the sea 25 times,icons/SeaDives.jpg
+IdleWave,IdleWave,5,Yes,No,Management Material,Do nothing for a whole wave and survive it,Do nothing for a whole wave and survive it,icons/IdleWave.jpg
+WaveOneLoss,WaveOneLoss,5,Yes,No,Speed Run,Lose the round in the very first wave,Lose the round in the very first wave,icons/WaveOneLoss.jpg
+LastWaveLoss,LastWaveLoss,5,Yes,No,You Had One Job,Lose the round in the very last wave,Lose the round in the very last wave,icons/LastWaveLoss.jpg
+HonkFifty,HonkFifty,5,Yes,No,They Can Hear You,Honk 50 times,Honk 50 times,icons/HonkFifty.jpg
+LastPlace,LastPlace,5,Yes,No,Scenic Route,Finish a race in last place,Finish a race in last place,icons/LastPlace.jpg

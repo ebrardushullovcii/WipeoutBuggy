@@ -37,6 +37,7 @@ class UProfile;
  * -MenuTest=newcomer what tells somebody new how to play: menus, settings, both lists of keys on keyboard and gamepad, and the signs of the first ten waves of the map it's started on
  * -MenuTest=carrier   buggy starter, one carrier amid 250 surfers, its build view and its dropped prize.
  * -MenuTest=gate     the sign at the open gate that offers the race: only after a win and between waves, a locked race says why, and its key saves the round and leads to driver and car. On the map it is started on
+ * -MenuTest=trophies the achievements page with all its tabs and the leaderboards, the sign on the title and in a round, a lost round, and news from the cloud. With an empty -ProfileDir=
  * -MenuTest=finishtip the tip after a lost round to finish one weapon first: only when it's true, once, and again when F1 asks for it
  * -MenuTest=mergeonce merged towers in normal rounds: the offer, the key, the price, no second pair, Save and Continue, and rounds with and without luck
  * -MenuTest=clothes  the basic enemies in the clothes of the map it is started on and in the coast's, from close by and as a full wave, and what both draw
@@ -115,6 +116,8 @@ private:
 	void FillArrows();
 	/** In MenuTowerWindow.cpp. */
 	void FillTowerWindow();
+	/** In MenuTrophyTest.cpp. */
+	void FillTrophies();
 	/** In MenuFinishTip.cpp. */
 	void FillFinishTip();
 	/** In MenuMergeOnce.cpp. */
