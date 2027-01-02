@@ -51,7 +51,7 @@ namespace
 	{
 		Match Game;
 		Game.Tune = Tune;
-		Game.Begin(Map, Level);
+		Game.Begin(Map, Level, 0, Seed);
 		Player P{ Game, Skill, std::mt19937(Seed), Seed };
 		EndlessOutcome Out;
 		Out.LastStandard = Game.Last();
