@@ -232,6 +232,7 @@ def run_one(player, seed, tries, race_tries, medium, shop, maps_dir, max_wall=0)
             "wall_s": round(trip.wall_acc, 1),
         }
     trip.report()
+    prof = trip.profile()
     payload = {
         "player": player,
         "seed": seed,
@@ -245,6 +246,8 @@ def run_one(player, seed, tries, race_tries, medium, shop, maps_dir, max_wall=0)
         "reached": trip.reached,
         "medium_tries": trip.stars,
         "summary": trip.summary,
+        "final_unlocked": prof.get("unlocked", {}),
+        "final_challenges": prof.get("challenges", {}),
         "wrong": trip.wrong,
         "notes": trip.notes,
         "wall_seconds": round(trip.wall_acc, 1),
@@ -541,6 +544,23 @@ def cmd_report(args):
         flat_u = sorted([(dur, r["seed"], a, b) for r in runs for dur, a, b in r["dry_unlock"]], reverse=True)
         for dur, sd, a, b in flat_u[:5]:
             print(f"    {dur:5.1f}m  seed={sd}  {a} .. {b}")
+
+        print("\nDriver challenge progress (median across saves, incl. locked):")
+        for d in tables["drivers"]:
+            cvals = [float((raw.get("final_challenges") or {}).get(d, 0.0)) for raw in raws]
+            need = next((float(r["Amount"]) for r in tables["unlocks"] if r["Kind"] == "Driver" and r["Unlocks"] == d), 0.0)
+            if any(v > 0 for v in cvals):
+                print(f"  {d:20s}: med={statistics.median(cvals):6.1f} / {need:6.1f} (max={max(cvals):.1f})")
+
+        sec_counts = Counter()
+        for raw in raws:
+            u = raw.get("final_unlocked") or {}
+            if "Gnorman" in u.get("towers", []):
+                sec_counts["Gnorman"] += 1
+            for cw in ("CartWheel_01", "CartWheel_02", "CartWheel_03", "CartWheel_04", "ShoppingCart"):
+                if cw in u.get("cars", []):
+                    sec_counts[cw] += 1
+        print("Secret unlocks:", dict(sec_counts) if sec_counts else "none (0)")
 
         dupes = [(r["seed"], r["dupes"]) for r in runs if r["dupes"]]
         dis = [(r["seed"], r["disappeared"]) for r in runs if r["disappeared"]]
