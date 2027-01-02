@@ -144,7 +144,7 @@ namespace Tide
 		float Gas = 0, Turn = 0, Fuel = 1, Course = 3.14159f, Bump = 0;
 		float Again = 0; // Counts down to the second ability, like Ready to the first.
 		int Needs() const { return Level >= TopLevel ? 0 : 60 * Level; }
-		float Dealt = 0;
+		double Dealt = 0;
 		// What neighbours give it. Match::Support fills these in.
 		float Fast = 1, Strong = 1, Far = 1, Cheap = 1;
 		/** Close to a bank that gives a discount. */
