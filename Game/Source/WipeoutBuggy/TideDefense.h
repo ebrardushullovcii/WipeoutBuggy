@@ -238,7 +238,7 @@ namespace Tide
 	enum class Cue { Shot, Pop, Leak, Horn, Build, Merge, Pay, Blast, Doze, Save, Ram, Parcel, Opened, Warn, Broke, Land, Freed, Board, Hook, Splash };
 	/** A hero's car: pixels a second at full speed, and how far from its middle it hits people. */
 	constexpr float DriveFast = 420, WheelFast = 330, WheelBoost = 540, DriveWide = 50, DriveHurts = 90;
-	struct Effect { Cue What; Point From, To; int Type; float Life, Total; float Size = 0; };
+	struct Effect { Cue What; Point From, To; int Type; float Life, Total; float Size = 0; /* the board has played it */ bool bHeard = false; };
 	/** Through is how much of a hit gets through a swim ring, Slips the share of the road after which it's gone. */
 	struct Rules { float Boldness = 1, Speed = 1, Damage = 1, Income = 1, Health = 1, Through = .25f, Slips = .3f, Squares = 1, Ram = 1, Parcels = 1; bool Invincible = false; unsigned Gifts = 0; /* what the workshop has done, see TideCareer.h */ unsigned long long Shop = 0; /* the island's own event: 0 never, 1 as it is meant, 2 in every wave */ int Events = 1; };
 	/** What happened in this game so far, for the jobs and the last page. */

@@ -32,6 +32,8 @@ int TestFeel(const std::string& Repo, const std::string& Maps, const std::vector
 int TestFoes(const std::string& Repo);
 int TestSurround(const std::string& Repo, const std::vector<std::string>& More);
 int TestTripKeys(const std::string& Repo);
+int TestTideSound(const std::string& Repo);
+int TapeTide(const std::string& Repo, const std::string& Out, const std::vector<std::string>& More);
 int TestLand(const std::string& Repo, int Seeds, double Seconds);
 int PlayTrips(const std::string& Repo, const std::string& Who, int Seeds, double Seconds, const std::vector<std::string>& More);
 int DrawTripScreens(const std::string& Repo, const std::string& Out);
@@ -171,6 +173,8 @@ int main(int N, char** A)
 	if (N >= 4 && std::string(A[1]) == "feel") return TestFeel(A[2], A[3], std::vector<std::string>(A + 4, A + N));
 	if (N == 3 && std::string(A[1]) == "foes") return TestFoes(A[2]);
 	if (N == 3 && std::string(A[1]) == "tripkeys") return TestTripKeys(A[2]);
+	if (N == 3 && std::string(A[1]) == "tidesound") return TestTideSound(A[2]);
+	if (N >= 4 && std::string(A[1]) == "tidetape") return TapeTide(A[2], A[3], std::vector<std::string>(A + 4, A + N));
 	if (N >= 3 && std::string(A[1]) == "land") return TestLand(A[2], N > 3 ? std::atoi(A[3]) : 8, N > 4 ? std::atof(A[4]) : 120);
 	if (N >= 6 && std::string(A[1]) == "trips") return PlayTrips(A[2], A[3], std::atoi(A[4]), std::atof(A[5]), std::vector<std::string>(A + 6, A + N));
 	if (N >= 4) return PlayGame(N, A);

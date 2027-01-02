@@ -81,7 +81,7 @@ void FTideBoard::Remember(const Tide::Match& Was)
 
 void FTideBoard::Undo(SMenuScreens& M)
 {
-	if (Undone.IsEmpty() || Game.State != Tide::Phase::Ready) { Tell(TEXT("Nothing to undo")); return; }
+	if (Undone.IsEmpty() || Game.State != Tide::Phase::Ready) { Refuse(TEXT("Nothing to undo")); return; }
 	Game = Undone.Pop();
 	Game.Effects.clear();
 	Selected = Tool = -1; bMerge = false;
@@ -178,7 +178,7 @@ void FTideBoard::Tray(SMenuScreens& M, FPainter& P)
 		M.Add("TideGnorman",At,Size,[this,&M]
 		{
 			Tool = Selected = -1; bMerge = false; M.Sound(TEXT("ui_click"),3);
-			if (Game.Gnome.Is == Tide::Angler::Sitting) { Tell(TEXT("He only sits down once in a game")); return; }
+			if (Game.Gnome.Is == Tide::Angler::Sitting) { Refuse(TEXT("He only sits down once in a game")); return; }
 			const bool bPut = Game.Gnome.Is == Tide::Angler::InHand;
 			Game.Gnome = Tide::Angler();
 			if (bPut) return;
@@ -418,7 +418,7 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 				P.Text(FString::FromInt(N),Dot+FVector2f(19,4),EFont::Black,20,bShut ? Hex(0x5B7288) : Cream,EAlign::Center);
 				if (bPlanned && N == T.Goal[Path]) P.Star(Dot+FVector2f(35,2),11,Mustard);
 				if (P.bPad && N == Tide::Steps && T.Next(Path).Price && Path == (T.Goal[1] > T.Goal[0] ? 1 : T.Goal[0] ? 0 : T.Lead())) P.Key(FGameSettings::Get().Hint(EAct::Goal),Dot+FVector2f(18,-30),.7f);
-				M.Add(Tile(Path,N),Dot,{38,33},[this,&M,Path,N,Now] { if (N <= Now) return; if (!Game.Plan(Selected,Path,N)) Tell(TEXT("Only one path goes past 2")); else { M.Sound(TEXT("ui_click"),3); Keep(); } },true);
+				M.Add(Tile(Path,N),Dot,{38,33},[this,&M,Path,N,Now] { if (N <= Now) return; if (!Game.Plan(Selected,Path,N)) Refuse(TEXT("Only one path goes past 2")); else { M.Sound(TEXT("ui_click"),3); Keep(); } },true);
 			}
 		}
 		Down += 392;
