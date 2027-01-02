@@ -49,7 +49,7 @@ static FTripMore Ladders("ladders", [](FTripCheck& Say)
 		for (int i = 0; i < 40 * 60; ++i)
 		{
 			T->HealCar(T->CarMax()); if (T->IsPicking()) T->Choose(0);
-			if (i % 90 == 0) for (int k = 0; k < 6; ++k) T->Send("Surfer", T->Ahead(14.f + 3.f * k, k % 2 ? 3.f : -3.f), 20.f);
+			if (i % 90 == 0) for (int k = 0; k < 6; ++k) T->Send("Surfer", T->Ahead(14.f + 3.f * k, k % 2 ? 3.f : -3.f), 150.f);
 			// Everything a driver can do, as if they did it.
 			FTripMoves Did; Did.At = T->Car()->GetActorLocation(); Did.C = FVector2f(Did.At.X, Did.At.Y); Did.Way = FVector2f(1, 0); Did.Speed = i % 600 < 60 ? 1.f : 15.f; Did.Pace = Did.Speed / 15.f;
 			Did.Rams = i % 6 == 0; Did.Shaves = i % 20 == 0; Did.Stars = i % 30 == 0; Did.Kills = i % 10 == 0; Did.Circles = i % 400 == 399; Did.Levels = i % 900 == 899; Did.bBoost = i % 300 < 100;
