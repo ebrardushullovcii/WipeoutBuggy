@@ -1,19 +1,16 @@
 # Review of PR 887 (`origin/claude/project-thread-4cjhg6...origin/claude/project-thread-r9ai8x`)
 
-**Status (in progress — Batches 1, 2 & 3 of 4):**
-- **Read (Batch 1):** `Arsenal.h`, `Barefoot.h/.cpp`, `ButtonBindings.inl`, `Crossing.h/.cpp`, `GameData.cpp`, `GameSettings.h`, `GiftShow.h/.cpp`, `MenuContinue.cpp`, `MenuPassport.cpp`, `MenuPassportTest.cpp`, `MenuPhone.cpp`, `MenuPrep.cpp`, `MenuRaceClub.h/.cpp`, `MenuRaceClubPhone.cpp`, `MenuResults.cpp`, `MenuScreens.h/.cpp`, `MenuToday.cpp`, `MenuWay.h/.cpp`, `MenuWayModes.cpp`, `MenuWayRaces.cpp`, `Passport.h/.cpp`, `PassportGifts.h/.cpp`, `RaceClub.h/.cpp`, `RaceClubDirector.cpp`, `RaceClubSigns.cpp`, `RaceDirector.cpp`, `RoundGame.h`, `RoundOfWeek.h/.cpp`, `Today.h`, `TouchControls.cpp`, `TunePanel.h/.cpp` (and checked `FxField.h`).
-- **Read (Batch 2):** `CloudSaves.h/.cpp`, `Profile.h/.cpp`, `SaveSteps.h/.cpp`, `SafeFile.h/.cpp`, `Stores.h/.cpp`, `StoreApple.cpp`, `StoreSteam.cpp`, `WipeoutBuggy.Build.cs`, `Game/Config/DefaultGame.ini`, `TideBoard.h/.cpp`, `TideClub.cpp`, `TideCrew.h/.cpp`, `TideIslesPage.cpp`, `TidePages.cpp`, `TideShelf.cpp`, `TideTalentShow.cpp`, `TripBook.h/.cpp`, `TripDaily.cpp`, `TripDares.cpp`, `TripRoutePage.cpp`, `TripScreens.cpp`, `TripWalk.cpp` (and checked `RoundSave.cpp`, `RoadTrip.cpp`, `TripSave.cpp`).
-- **Read (Batch 3):** `Trophies.h/.cpp`, `ModeTrophies.h/.cpp`, `TrophyDesk.h/.cpp`, `TrophyPage.cpp`, `MenuTrophies.cpp`, `MenuTrophyTest.cpp`, `MenuTest.h/.cpp`, `harness/Main.cpp`, `harness/Makefile`, `harness/MenuShots.cpp`, `harness/ModeTests.cpp`, `harness/Stage.cpp`, `harness/SteamTry.cpp`, `harness/TrophyTests.cpp`, `harness/engine/Later.h`, `harness/engine/steam/steam_api.h`, `harness/harness.py`, `harness/tideweb/shim/{Barefoot,Crossing,GiftShow,MenuScreens,ModeTrophies,Passport}.h`.
-- **Not yet read:** Batch 4 (`data/*`, `stores/*`, `sim/*`, `.github/workflows/build-check.yml`, `docs/*`).
+**Read:** All 123 non-binary files in `git diff origin/claude/project-thread-4cjhg6...origin/claude/project-thread-r9ai8x` (at `596a4e67d`) plus surrounding files (`RaceClubDirector.cpp`, `FxField.h`, `RoundSave.cpp`, `RoadTrip.cpp`, `TripSave.cpp`, `EndlessScreen.cpp`, `TripDares.cpp`, `data/{cars,drivers,race_cups,race_classes,race_duels,secret_cars,unlocks,difficulties}.csv`). Ran `python3 stores/make.py --check` (passed) and CSV/stat cross-checks.
+**Not read / not run:** Binary store icon images (`stores/steam/icons/*.png`, `stores/apple/icons/*.jpg`), and no C++ build or runtime play tests were run (read-only review).
 
-Findings are ordered worst first.
+Findings are ordered worst first. Every item was verified by reading the code and tables; no game code or data was modified on this branch.
 
 ---
 
 ## High
 
 ### 1. Race Club races never call `FTrophyWatch::RaceEnds` / `RaceEnded` — missing achievements, leaderboards, and F1-spoil guard
-- **Where:** `Game/Source/WipeoutBuggy/RaceDirector.cpp:852, 865-868` and `Game/Source/WipeoutBuggy/RaceClubDirector.cpp:70-109` (see `Trophies.cpp:586-599`).
+- **Where:** `Game/Source/WipeoutBuggy/RaceDirector.cpp:852, 865-868` and `Game/Source/WipeoutBuggy/RaceClubDirector.cpp:70-109` (see `Trophies.cpp:586-599` and `data/trophies.csv:91-93`).
 - **How to trigger:** Finish any Race Club race (Cup, Time Trial, Duel, Race of the Day, or Free Race). `ARaceDirector::EndRace()` takes the early branch `if (bSetup) { EndSetup(); return; }` on line 852 and returns before lines 865–868.
 - **Impact (High):**
   - `FTrophyWatch::RaceEnded(...)` is never called for any Race Club race, so `StyleInRace` (`RaceStyle` achievement), `LastPlaces` (`LastPlace` achievement), `CartRaces` (`CartRace` achievement), and all `Race_<Track>` store leaderboard submissions (`Trophies.cpp:591-595`) are completely unreachable from the Race Club (and since maps now open without a gate race, most players only race in the Race Club).
@@ -46,7 +43,7 @@ Findings are ordered worst first.
 +	FTrophyWatch::RaceEnded(Course2, Me.Car ? Me.Car->Model().Name : NAME_None, bBeat, bHome && Setup.Rivals > 0 && Place == Racers.Num(), Setup.Rivals > 0 ? StyleHits : 0, Me.Time, bNewBest && !bTrial);
  	const auto Pay = [](const TCHAR* Name) { return FMath::RoundToInt(FGameData::Get().Table("garage_points").Get(Name).Num("Points")); };
 ```
-*(Note: verify whether `Trial` new bests should submit to `Race_<Track>` or a separate board; the diff above keeps `bNewBest && !bTrial` so Time Trials without rivals do not overwrite normal race records or trigger `LastPlace`/`StyleInRace`.)*
+*(Note: confirm whether `Trial` new bests should submit to `Race_<Track>` or stay separate; the diff above keeps `bNewBest && !bTrial` so rival-free Time Trials do not overwrite normal race records or trigger `LastPlace`/`StyleInRace`.)*
 
 ---
 
@@ -70,10 +67,10 @@ Findings are ordered worst first.
 ---
 
 ### 3. `FModeTrophies::MergeBook` drops Road Trip dailies, detours, lap records, secrets, and ladder summaries on Cloud Save merge
-- **Where:** `Game/Source/WipeoutBuggy/ModeTrophies.cpp:312-313` (compare `TripDaily.cpp:174, 178`, `TripDetours.cpp:131`, `TripLaps.cpp:194-216`, `TripSecrets.cpp:188, 431, 453`, `TripLadders.cpp:81, 324`, `TripDares.cpp:440`).
+- **Where:** `Game/Source/WipeoutBuggy/ModeTrophies.cpp:312-313` (compare `TripDaily.cpp:174, 178`, `TripDetours.cpp:131`, `TripLaps.cpp:194-216`, `TripSecrets.cpp:188, 431, 453`, `TripLadders.cpp:81, 324`, `TripDares.cpp:99, 440`).
 - **How to trigger:** Play Road Trip on two computers (`!bEmpty` on both) and earn a Daily/Weekly medal, complete a Detour step, set a Lap record, solve a Secret, or earn ladder perk/summary notes on one computer, then merge via Cloud Saves.
-- **Impact (High — silent progress loss across devices):** Line 313 only merges `Notes` keys matching `N.StartsWith(TEXT("Ladder.")) || bEmpty`. The comment assumes everything else in `Notes` is per-device luggage (`Packed`), but Road Trip actually stores Daily/Weekly medals & bests (`Day_*`, `Week_*`, `Best.*`), Detour steps (`Detour.*`), Lap records (`LapBest.*`, `LapDone.*`), Secret discoveries/solved flags/looks, and `LadderSteps` / `LadderFullCars` / `LadderFullDrivers` / `LadderRules` in `Notes`. None of these merge between two active devices.
-- **Suggested fix:** Exclude only per-device luggage keys (and `Mix.Hand`) instead of whitelisting only `"Ladder."`:
+- **Impact (High — silent progress loss across devices):** Line 313 only merges `Notes` keys matching `N.StartsWith(TEXT("Ladder.")) || bEmpty`. The comment assumes everything else in `Notes` is per-device packed luggage (`Luggage.*`), but Road Trip actually stores Daily/Weekly medals & bests (`Day_*`, `Week_*`, `Best.*`), Detour steps (`Detour.*`), Lap records (`LapBest.*`, `LapDone.*`), Secret discoveries/solved flags/looks, and `LadderSteps` / `LadderFullCars` / `LadderFullDrivers` / `LadderRules` in `Notes`. None of these merge between two active devices.
+- **Suggested fix:** Exclude only per-device luggage keys (`Luggage.*`, plus test key `Packed`) and `Mix.Hand` instead of whitelisting only `"Ladder."`:
 ```diff
 --- a/Game/Source/WipeoutBuggy/ModeTrophies.cpp
 +++ b/Game/Source/WipeoutBuggy/ModeTrophies.cpp
@@ -86,10 +83,10 @@ Findings are ordered worst first.
 +	{
 +		const TSharedRef<FJsonObject> Into = Open(Mine, TEXT("Notes"));
 +		for (const FString& N : Keys(*From))
-+			if (bEmpty || (!N.StartsWith(TEXT("Bag.")) && N != TEXT("Packed") && N != TEXT("Mix.Hand"))) Did(Most(*Into, *From, N));
++			if (bEmpty || (!N.StartsWith(TEXT("Luggage.")) && N != TEXT("Packed") && N != TEXT("Mix.Hand"))) Did(Most(*Into, *From, N));
 +	}
 ```
-*(Verify the exact prefix returned by `FBag::Key()` in `TripDares.cpp` — e.g., `Bag.` — and exclude `SecretLook.*` toggles if per-device cosmetic toggles shouldn't overwrite local preferences.)*
+*(Also consider excluding per-device cosmetic toggles from `TripSecrets.cpp:188` if players may toggle those independently per machine.)*
 
 ---
 
@@ -97,7 +94,7 @@ Findings are ordered worst first.
 - **Where:** `Game/Source/WipeoutBuggy/TrophyDesk.cpp:65-73, 77-87, 97`.
 - **How to trigger:** Trigger two or more achievement/passport/crossing notification signs in the same map (e.g., earn 2+ achievements in a round, or trigger `"Show its sign"` twice in F1).
 - **Impact (High — viewport widget leak + N× stacked rendering):** On line 97, when a sign finishes (`Sign.Age > SignStays`), `UTrophyDesk::Tick` runs `Sign = FSign(); Board.Reset(); HungIn.Reset();` **without** removing `Board` from `UGameViewportClient`. Because `View->AddViewportWidgetContent` holds its own strong `TSharedRef`, the old `STrophySign` stays alive in the viewport. On the next notification, `Hang()` sees `Board == nullptr` and `HungIn == nullptr`, so it skips `RemoveViewportWidgetContent` and adds *another* `STrophySign` to the viewport. Every subsequent sign in that map paints N copies stacked on top of each other (multiplying draw cost and over-darkening drop shadows) until level travel. `Deinitialize()` also never removes `Board`.
-- **Suggested fix:** Remove `Board` from the viewport when retiring it (or keep `Board` attached once per world since `STrophySign::OnPaint` already no-ops when `Sign.Age < 0.f`), and remove it in `Deinitialize()`:
+- **Suggested fix:** Keep `Board` hung once per world (`STrophySign::OnPaint` already no-ops when `Sign.Age < 0.f`) and remove it on `Deinitialize()`:
 ```diff
 --- a/Game/Source/WipeoutBuggy/TrophyDesk.cpp
 +++ b/Game/Source/WipeoutBuggy/TrophyDesk.cpp
@@ -224,30 +221,19 @@ Findings are ordered worst first.
 
 ## Medium
 
-### 8. Tower Defense Barefoot check `Level >= 2` excludes Medium (off-by-one)
-- **Where:** `Game/Source/WipeoutBuggy/TideBoard.cpp:86` (compare `TideIslesPage.cpp:195` and `Barefoot.h:10`).
-- **How to trigger:** Win any Tower Defense island on **Medium** (`Level == 1`) with Barefoot on (or with zero souvenirs and zero workshop upgrades).
-- **Impact (Medium):** Tower Defense difficulty levels are 0-based (`0` = Easy, `1` = Medium, `2` = Hard, `3` = Storm; see `TideIslesPage.cpp:195`). `Level >= 2` skips Medium as well as Easy, denying the Barefoot footprint even though `Barefoot.h:10` says *"On Easy and on Beach Day there are none"* and the other three modes all award footprints on Medium.
-- **Suggested fix:**
-```diff
---- a/Game/Source/WipeoutBuggy/TideBoard.cpp
-+++ b/Game/Source/WipeoutBuggy/TideBoard.cpp
-@@ -83,7 +83,7 @@ void FTideBoard::Save()
- 	FillBag(bWon && !Game.Play && Day < 0 && Best[Island][Level] == 0);
- 	Newest = -1;
- 	if (bWon && Day >= 0) WinDay();
--	if (bWon && Day < 0 && !Game.Play && Level >= 2 && !Taken() && !Improved()) Barefoot::Win("TowerDefense",FName(*FString(UTF8_TO_TCHAR(Tide::Islands[Island].Name)).Replace(TEXT(" "),TEXT(""))));
-+	if (bWon && Day < 0 && !Game.Play && Level >= 1 && !Taken() && !Improved()) Barefoot::Win("TowerDefense",FName(*FString(UTF8_TO_TCHAR(Tide::Islands[Island].Name)).Replace(TEXT(" "),TEXT(""))));
- 	if (Game.Play)
-```
+### 8. `Crossing::Settle` reads nonexistent `"Icon"` column from `cars.csv` and `drivers.csv` — every Survival-to-garage banner has a blank icon
+- **Where:** `Game/Source/WipeoutBuggy/Crossing.cpp:41-42` (compare `data/cars.csv:1`, `data/drivers.csv:1`, and `MenuPrep.cpp:72-90`).
+- **How to trigger:** Reach the top Survival ladder step for any car or driver not yet owned in Wipeout, then return to the menu so `Crossing::Settle` runs.
+- **Impact (Medium — broken notification art on every car/driver unlock):** Neither `data/cars.csv` nor `data/drivers.csv` has an `Icon` column, so `R->Text("Icon")` always returns `""`. Every `"From Survival to your garage"` sign (`UTrophyDesk::Tell`) draws an empty teal circle with no picture.
+- **Suggested fix:** Resolve car/driver icon names the same way `MenuPrep.cpp:72-90` does (e.g., expose a helper for car/driver picture names — note `Buggy -> "buggy"` and `Kevin -> "driver-kevin-the-intern"` are exceptions to camel-to-kebab conversion) instead of reading `R->Text("Icon")`.
 
 ---
 
 ### 9. F1 rule changes during Tower Defense or Road Trip never spoil `FTrophies`
-- **Where:** `Game/Source/WipeoutBuggy/Trophies.cpp:482, 495-496`, `TideBoard.cpp`, `RoadTrip.cpp` (compare `Barefoot.h:12`, `Passport.h:23`).
+- **Where:** `Game/Source/WipeoutBuggy/Trophies.cpp:482, 495-496`, `TideBoard.cpp`, `RoadTrip.cpp` (compare `Barefoot.h:12`, `Passport.h:23`, `docs/four-modes.md:27`).
 - **How to trigger:** Change any rule-affecting F1 setting (e.g. enemy health, tower damage, speed) during a Tower Defense or Road Trip game, then play/win.
 - **Impact (Medium):** `FTrophies::Spoil(...)` is only called from `FTrophyWatch::Watch` (for non-quiet `ARoundGame`) and `FTrophyWatch::RaceEnds`. In Tower Defense, `Round.bQuiet` is `true`, so `Trophies.cpp:482` actively calls `All.Spoil(false)` every frame; in Road Trip, `FTrophyWatch` does not run at all. As a result, F1-altered Tower Defense and Road Trip games still count for Passport play time, `Passport::DayDone`, Barefoot footprints, and all mode achievements.
-- **Suggested fix:** Check `OtherRules` / `UTunePanel::RulesTouched` when Tower Defense (`FTideBoard`) or Road Trip (`ARoadTrip`) starts/ticks/finishes, and call `FTrophies::Get().Spoil(...)` around their progress and payouts instead of unconditionally clearing `Spoil(false)` when `Round.bQuiet` is true.
+- **Suggested fix:** Check `OtherRules` / `UTunePanel::RulesTouched` when Tower Defense (`FTideBoard`) or Road Trip (`ARoadTrip`) starts/ticks/finishes, and call `FTrophies::Get().Spoil(...)` around their progress and payouts instead of unconditionally clearing `Spoil(false)` while `Round.bQuiet` is true.
 
 ---
 
@@ -275,7 +261,7 @@ Findings are ordered worst first.
 - **Where:** `Game/Source/WipeoutBuggy/ModeTrophies.cpp:54, 85, 224`.
 - **How to trigger:** Win Tower Defense's Game of the Day on Monday on Computer A (`DayWins = 1`) and on Tuesday on Computer B (`DayWins = 1`) before syncing.
 - **Impact (Medium):** Line 224 takes `Most(Mine, Theirs, "DayWins")`, so `DayWins` stays `1` instead of `2`. Both computers lose one day toward `TideDays` (`DayWeek`) and lose `Tide::ShellsDay` workshop shells (`Shells()` on line 54).
-- **Suggested fix:** Either record won day indices (or keep per-device `DayWins` shares in `TideCloud`, or sum when `DayLast != DayThere` with per-device shares like `CloudSaves`/`MergeBook`).
+- **Suggested fix:** Store won day numbers or track `DayWins` per device in `TideCloud` (like `CloudSaves` does for `raceClub.count.days`), and take the sum across devices.
 
 ---
 
@@ -291,7 +277,7 @@ Findings are ordered worst first.
 - **Where:** `Game/Source/WipeoutBuggy/Profile.cpp:315-327`, `Game/Source/WipeoutBuggy/Crossing.cpp:33-47`, and `Game/Source/WipeoutBuggy/CloudSaves.cpp:112, 274`.
 - **How to trigger:** Reach the top Survival ladder step for a buyable car on two devices (or sync Survival first so both devices run `Crossing::Settle` before merging profiles), giving both devices that car in `unlocked.cars` without spending garage points.
 - **Impact (Medium):** `UProfile::CostOf` adds `PriceOf(Car)` for every non-secret car in `unlocked.cars`. Both devices therefore add `PriceOf(Car)` to their own `shares[Device].points` gross total. When the two letters merge, `ShareOf(Gross) - UProfile::CostOf(Mine)` subtracts `PriceOf(Car)` only once, granting `PriceOf(Car)` extra garage points out of thin air per shared free car.
-- **Suggested fix:** Track cars actually bought with garage points separately (or store a `pointsSpent` counter in `Profile` instead of inferring spend from `unlocked.cars`).
+- **Suggested fix:** Record cars bought with garage points separately (or store a `pointsSpent` field in `Profile` instead of inferring spend from `unlocked.cars`).
 
 ---
 
@@ -342,7 +328,7 @@ Findings are ordered worst first.
 - **Where:** `Game/Source/WipeoutBuggy/MenuPhone.cpp:45, 151, 162-165`.
 - **How to trigger:** Open the Title screen in touch mode (`-faketouches` or tablet/16:9 phone, where `PhoneSheet(800, 1300)` gives `W = 1422` on 16:9 or `W = 1300` on 4:3 iPad).
 - **Impact (Medium):** `FMenuWay::Signs(*this, P, 644, 292, 440, 132)` draws the three mode cards across `X = [644, 1084]`, `Y = [292, ~720]`. `Passport` and `Today` are placed at `X = W - 428` (`994` on 16:9, `872` on 4:3) and `Y = H - 350` / `H - 250` (`450..634`), overlapping the mode signs by 90 px on 16:9 and 200 px on 4:3 (only ultra-wide phones with `W >= 1512`, i.e. aspect >= 1.89:1, clear them).
-- **Suggested fix:** Narrow or shift the right-hand cluster, or stack `Trophies`, `Passport`, `Today`, `F1`, `Credits` in a single column when `W < 1530` (or shrink `FMenuWay::Signs` width to fit `W - 448 - 644`).
+- **Suggested fix:** Narrow `FMenuWay::Signs` when `W < 1530`, or stack the right-hand utility buttons in one column on narrower touch screens.
 
 ---
 
@@ -379,10 +365,10 @@ Findings are ordered worst first.
 ---
 
 ### 19. Survival does not award a Barefoot footprint when winning with nothing bought unless the Barefoot switch was flipped
-- **Where:** `Game/Source/WipeoutBuggy/TripDares.cpp:325-330` (compare `Barefoot.h:10`).
+- **Where:** `Game/Source/WipeoutBuggy/TripDares.cpp:325-330` (compare `Barefoot.h:10` and `docs/four-modes.md:88`).
 - **How to trigger:** On a new Survival profile (zero shop purchases, zero ladder bonuses, zero trophies), win a Medium or Hard Survival route without toggling the Barefoot switch on.
-- **Impact (Medium — inconsistent with `Barefoot.h:10` and the other 3 modes):** `Barefoot.h:10` states *"Somebody who wins with nothing bought leaves one without the switch too, because it's the same thing."* Wipeout (`Trophies.cpp:551`), Tower Defense (`TideBoard.cpp:86`), and Races (`RaceClub.cpp:275`) all award a footprint automatically when nothing bought was active, but Survival only awards `Barefoot::Win("Survival", ...)` inside `else if (Mine == Bare)` (`TripDares.cpp:328`), returning early on line 326 whenever `Mine` is `NAME_None`.
-- **Suggested fix:** Check at ordinary trip win (`Mine.IsNone() && Trip.bWonTrip && Trip.Journey.Level.Name != "Easy"`) whether the player has zero shop purchases / ladder bonuses / trophies active, and call `Barefoot::Win("Survival", Trip.Journey.Route.Name)`.
+- **Impact (Medium — inconsistent with `docs/four-modes.md:88`, `Barefoot.h:10`, and the other 3 modes):** `docs/four-modes.md:88` states *"The switch isn't needed: whoever wins with nothing bought leaves one anyway."* Wipeout (`Trophies.cpp:551`), Tower Defense (`TideBoard.cpp:86`), and Races (`RaceClub.cpp:275`) all award a footprint automatically when nothing bought was active, but Survival only awards `Barefoot::Win("Survival", ...)` inside `else if (Mine == Bare)` (`TripDares.cpp:328`), returning early on line 326 whenever `Mine` is `NAME_None`.
+- **Suggested fix:** When an ordinary trip is won (`Mine.IsNone() && Trip.bWonTrip && Trip.Journey.Level.Name != "Easy"`), check whether the player had zero shop purchases, ladder bonuses, and trophies active, and call `Barefoot::Win("Survival", Trip.Journey.Route.Name)`.
 
 ---
 
@@ -417,3 +403,12 @@ Findings are ordered worst first.
 - **How to trigger:** Earn progress on a counted achievement while connected to a store, trigger F1 `"Forget all achievements, in the store too"`, then earn the same progress fraction again before restarting.
 - **Impact (Low):** `UTrophyDesk::Told` still holds the previous step value, so `HandOver` skips `Store.Progress(...)` for that step until restart.
 - **Suggested fix:** Clear `Told` inside `ForgetAll` (or via a `UTrophyDesk::ResetTold()` called from `TrophyPage.cpp:60`).
+
+---
+
+### 24. Stale doc merge entry and broken doc paths
+- **Where:**
+  - `docs/decisions.md:540-541` still adds `Progress across the modes` under `## Still open`, even though `docs/decisions.md:13-17` already records the owner's `"Build all of it"` decision on the same date.
+  - `Game/Source/WipeoutBuggy/StoreSteam.cpp:102` and `harness/TrophyTests.cpp:802` refer to `stores/steam/cloud.md` (and `StoreApple.cpp:2` refers to `stores/apple/README.md`), which do not exist — both instructions live in `stores/README.md`.
+  - `Game/Source/WipeoutBuggy/Barefoot.h:10` says *"On Easy and on Beach Day there are none"* without noting that Tower Defense also requires Hard or Storm (`Level >= 2`, per `TideBoard.cpp:86` and `docs/four-modes.md:88`).
+- **Impact (Low):** Documentation inconsistency only.
