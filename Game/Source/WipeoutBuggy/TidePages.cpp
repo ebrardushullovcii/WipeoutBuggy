@@ -242,6 +242,7 @@ void FTideBoard::ShowEnd(SMenuScreens& M, Sign::FPainter& P, float X)
 	static int Rang = 0;
 	const bool bWon = Game.State == Tide::Phase::Won;
 	const float Age = Ended, Mid = M.W*.5f, Top = (M.H-1080)*.5f;
+	const bool bProud = bWon || (Event.Giant() && Game.Fair.Beaten > 0);
 	const int After = bWon ? Following() : -1;
 	if (Age < .2f) Rang = 0;
 
@@ -249,8 +250,8 @@ void FTideBoard::ShowEnd(SMenuScreens& M, Sign::FPainter& P, float X)
 	float Y = 0, Turn = 0;
 	if (!FGameSettings::Live.bCalm) Drop(Age/.75f,Y,Turn);
 	const FPainter S = P.Group({Mid-500,Top-14+Y},{1000,196},1,Turn,{.5f,-1.1f});
-	S.Rope(120,0); S.Rope(862,0); S.Plate(bWon ? EPlate::Rivets : EPlate::Red,{0,0},{1000,196});
-	MenuKit::Fitted(S,Event.On() ? *EndOfShow().ToUpper() : bWon ? (Island == Tide::Throne ? TEXT("THE KING BOWS OUT!") : TEXT("TANK YOU VERY MUCH!")) : TEXT("THE TANK WENT SURFING!"),{500,26},910,EFont::Sign,80,bWon ? Mustard : Cream,EAlign::Center);
+	S.Rope(120,0); S.Rope(862,0); S.Plate(bProud ? EPlate::Rivets : EPlate::Red,{0,0},{1000,196});
+	MenuKit::Fitted(S,Event.On() ? *EndOfShow().ToUpper() : bWon ? (Island == Tide::Throne ? TEXT("THE KING BOWS OUT!") : TEXT("TANK YOU VERY MUCH!")) : TEXT("THE TANK WENT SURFING!"),{500,26},910,EFont::Sign,80,bProud ? Mustard : Cream,EAlign::Center);
 	MenuKit::Fitted(S,Event.On() ? EventNews : bWon ? WonLine() : FString::Printf(TEXT("%s held for %d of %d waves"),UTF8_TO_TCHAR(Tide::Islands[Island].Name),FMath::Max(Game.Wave-1,0),Tide::WavesOn(Island,Level)),{500,130},910,EFont::Bold,33,Cream,EAlign::Center);
 	P.Layer = S.Layer;
 

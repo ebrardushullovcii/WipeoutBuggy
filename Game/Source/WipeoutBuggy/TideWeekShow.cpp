@@ -367,7 +367,7 @@ void FTideBoard::ShowEvents(SMenuScreens& M, FPainter& P, float X)
 			Q.Standing(I == 1 ? RiderArt(Big.Boss) : FString(UTF8_TO_TCHAR(Tide::Cast[Race.Driver].Art)),{26,Photo_*(I == 1 ? .14f : .3f)+Hop},{Wide-52,Photo_*(I == 1 ? .9f : .72f)});
 		}
 		MenuKit::Tag(Q,{26,28},Until[I],EPlate::Navy,FString(),false,24);
-		MenuKit::Fitted(Q,Names_[I],{Mid,Photo_+26},Wide-44,EFont::Sign,38,Ink,EAlign::Center);
+		MenuKit::Fitted(Q,Names_[I],{Mid,Photo_+26},Wide-76,EFont::Sign,38,Ink,EAlign::Center);
 		MenuKit::Fitted(Q,Unders[I],{Mid,Photo_+80},Wide-44,EFont::ExtraBold,27,Ink,EAlign::Center);
 		const float Y = Photo_+156, Each = (Wide-56)/(I == 0 ? 7 : 5);
 		if (I == 0)
@@ -398,7 +398,8 @@ void FTideBoard::ShowEvents(SMenuScreens& M, FPainter& P, float X)
 	const FVector2f Box(M.W-590,136);
 	const float InX = Box.X+36, Long = 488, Half = Box.X+280;
 	const bool bTwo = EventCard == 1 && bXl, bOld = !Waiting().IsEmpty();
-	P.Plate(EPlate::Rivets,Box,{560,M.H-Box.Y-(bTwo ? 246.f : 160.f)});
+	static float High[3] = { 420,620,680 }; // as high as what stood on it in the last picture
+	P.Plate(EPlate::Rivets,Box,{560,High[EventCard]});
 	float Y = Box.Y+22;
 	const auto Small = [&](const FString& Line) { P.Text(Line,{InX,Y},EFont::ExtraBold,26,Foam); Y += 32; };
 	const auto Said = [&](const FString& Line, float Px) { Y += P.Wrapped(Line,{InX,Y},Long,EFont::Bold,Px,Cream,1.13f); };
@@ -445,6 +446,7 @@ void FTideBoard::ShowEvents(SMenuScreens& M, FPainter& P, float X)
 		}
 		Y += 76;
 		MenuKit::Fitted(P,Xl ? TEXT("Extra large: ") + Percent(Xl->Mark) : Mine && Mine->Time > 0 ? TEXT("All five in ") + Clock(Mine->Time) : Mine ? TEXT("Your best: ") + Percent(Mine->Mark) : FString(TEXT("Beat all five and extra large opens")),{Half,Y},Long,EFont::ExtraBold,28,Mustard,EAlign::Center);
+		Y += 40;
 	}
 	else
 	{
@@ -473,6 +475,7 @@ void FTideBoard::ShowEvents(SMenuScreens& M, FPainter& P, float X)
 		}
 		Y += 74;
 	}
+	High[EventCard] = FMath::Min(Y+30-Box.Y,M.H-Box.Y-(bTwo ? 246.f : 160.f));
 	// ---- and go
 	const FKeyName Key = FGameSettings::Get().Hint(EAct::Accept);
 	const FVector2f Go(M.W-590,M.H-134), Sized(560,104);
