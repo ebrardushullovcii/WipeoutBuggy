@@ -1,0 +1,1042 @@
+{
+ "player": "beginner",
+ "seed": 3000,
+ "tries": 6,
+ "race_tries": 12,
+ "medium": 1,
+ "shop": "upgrades",
+ "maps_dir": "journey-maps-long",
+ "first_hour": true,
+ "stuck_at": "race:DownTheDrain->Ship",
+ "reached": [
+  "Coast",
+  "Redwater",
+  "Dam"
+ ],
+ "medium_tries": {},
+ "summary": {
+  "player": "beginner",
+  "shop": "upgrades",
+  "first_hour": true,
+  "reached": 3,
+  "rounds": 4,
+  "rounds_lost": 0,
+  "races": 15,
+  "races_lost": 13,
+  "hours": 1.94,
+  "quiet_minutes": 44,
+  "quiet_steps": [
+   3009,
+   3020
+  ],
+  "earned": 3420,
+  "per_hour": 1761,
+  "first_car_price": 1200,
+  "first_car_step": 3006,
+  "all_cars": 36600,
+  "cars": 14
+ },
+ "final_unlocked": {
+  "cars": [],
+  "drivers": [
+   "CaptainCrumbs",
+   "DJCoconut",
+   "Pinchy",
+   "SirFloats",
+   "TinaTorque"
+  ],
+  "towers": [
+   "Decoy",
+   "HermitCrab",
+   "RampTower",
+   "UrchinNursery"
+  ],
+  "maps": [
+   "Dam",
+   "Redwater"
+  ],
+  "towerSpots": [
+   "5"
+  ]
+ },
+ "final_challenges": {
+  "Pinchy": 600.0156860351562,
+  "CaptainCrumbs": 501,
+  "LuckyLou": 4,
+  "SirFloats": 53,
+  "DJCoconut": 6,
+  "TinaTorque": 1,
+  "ProfessorPuddle": 1
+ },
+ "wrong": [
+  "step 3020: the race to Ship wasn't won in 12 tries, so the trip ends here"
+ ],
+ "notes": [],
+ "wall_seconds": 403.6,
+ "steps": [
+  {
+   "no": 3001,
+   "kind": "round",
+   "map": "Coast",
+   "difficulty": "Easy",
+   "result": "won",
+   "wave": 5,
+   "took": 5,
+   "seconds": 145.36085510253906,
+   "earned": 200,
+   "new": [
+    "Tower_Decoy"
+   ],
+   "short": true,
+   "bought": [],
+   "paid": [
+    {
+     "for": "round",
+     "won": true,
+     "cleared": 5,
+     "of": 5,
+     "short": true,
+     "points": 200,
+     "had": 0,
+     "has": 200,
+     "first_win": false,
+     "stars_before": 0,
+     "stars": 0,
+     "opened": [
+      "Tower_Decoy"
+     ]
+    }
+   ],
+   "before": {
+    "points": 0,
+    "stars": 0,
+    "rounds": 0,
+    "spots": 4,
+    "stickers": 0,
+    "stars_on": {
+     "Coast": 0,
+     "Redwater": 0,
+     "Dam": 0,
+     "Ship": 0,
+     "Corn": 0,
+     "Airport": 0,
+     "Ski": 0,
+     "Moon": 0
+    },
+    "maps": [
+     "Coast"
+    ],
+    "races_open": [],
+    "races_won": [],
+    "towers": [
+     "WaterCannon",
+     "Freezer",
+     "GiantFan",
+     "LightningTower"
+    ],
+    "cars": [
+     "Buggy"
+    ],
+    "drivers": [
+     "NanaNitro"
+    ],
+    "hats": [],
+    "earned": 0,
+    "seconds": 0,
+    "new_start": true,
+    "gentle": true
+   },
+   "after": {
+    "points": 200,
+    "stars": 0,
+    "rounds": 1,
+    "spots": 4,
+    "stickers": 0,
+    "stars_on": {
+     "Coast": 0,
+     "Redwater": 0,
+     "Dam": 0,
+     "Ship": 0,
+     "Corn": 0,
+     "Airport": 0,
+     "Ski": 0,
+     "Moon": 0
+    },
+    "maps": [
+     "Coast"
+    ],
+    "races_open": [],
+    "races_won": [],
+    "towers": [
+     "WaterCannon",
+     "Freezer",
+     "GiantFan",
+     "LightningTower",
+     "Decoy"
+    ],
+    "cars": [
+     "Buggy"
+    ],
+    "drivers": [
+     "NanaNitro"
+    ],
+    "hats": [],
+    "earned": 200,
+    "seconds": 145.36085510253906,
+    "new_start": true,
+    "gentle": true
+   }
+  },
+  {
+   "no": 3002,
+   "kind": "round",
+   "map": "Coast",
+   "difficulty": "Easy",
+   "result": "won",
+   "wave": 30,
+   "took": 49,
+   "seconds": 1105.0224609375,
+   "earned": 810,
+   "new": [
+    "Race_Redwater",
+    "Tower_RampTower",
+    "hats: SunHat",
+    "first win on Coast"
+   ],
+   "short": false,
+   "bought": [
+    "Suspension 1 for 30",
+    "Tires 1 for 30",
+    "Engine 1 for 40",
+    "Armor 1 for 40",
+    "Suspension 2 for 55"
+   ],
+   "paid": [
+    {
+     "for": "round",
+     "won": true,
+     "cleared": 30,
+     "of": 30,
+     "short": false,
+     "points": 610,
+     "had": 5,
+     "has": 615,
+     "first_win": true,
+     "stars_before": 0,
+     "stars": 1,
+     "opened": [
+      "Race_Redwater",
+      "Tower_RampTower"
+     ]
+    }
+   ],
+   "before": {
+    "points": 200,
+    "stars": 0,
+    "rounds": 1,
+    "spots": 4,
+    "stickers": 0,
+    "stars_on": {
+     "Coast": 0,
+     "Redwater": 0,
+     "Dam": 0,
+     "Ship": 0,
+     "Corn": 0,
+     "Airport": 0,
+     "Ski": 0,
+     "Moon": 0
+    },
+    "maps": [
+     "Coast"
+    ],
+    "races_open": [],
+    "races_won": [],
+    "towers": [
+     "WaterCannon",
+     "Freezer",
+     "GiantFan",
+     "LightningTower",
+     "Decoy"
+    ],
+    "cars": [
+     "Buggy"
+    ],
+    "drivers": [
+     "NanaNitro"
+    ],
+    "hats": [],
+    "earned": 200,
+    "seconds": 145,
+    "new_start": true,
+    "gentle": true
+   },
+   "after": {
+    "points": 615,
+    "stars": 1,
+    "rounds": 2,
+    "spots": 4,
+    "stickers": 0,
+    "stars_on": {
+     "Coast": 1,
+     "Redwater": 0,
+     "Dam": 0,
+     "Ship": 0,
+     "Corn": 0,
+     "Airport": 0,
+     "Ski": 0,
+     "Moon": 0
+    },
+    "maps": [
+     "Coast"
+    ],
+    "races_open": [
+     "Redwater"
+    ],
+    "races_won": [],
+    "towers": [
+     "WaterCannon",
+     "Freezer",
+     "GiantFan",
+     "LightningTower",
+     "Decoy",
+     "RampTower"
+    ],
+    "cars": [
+     "Buggy"
+    ],
+    "drivers": [
+     "NanaNitro"
+    ],
+    "hats": [
+     "SunHat"
+    ],
+    "earned": 810,
+    "seconds": 1250.0224609375,
+    "new_start": true,
+    "gentle": true
+   }
+  },
+  {
+   "no": 3003,
+   "kind": "race",
+   "seconds": 262.8,
+   "earned": 860,
+   "race": "SaltRush",
+   "to": "Redwater",
+   "who": "careful",
+   "place": 2,
+   "sign": 50,
+   "points": [
+    615,
+    665
+   ],
+   "opened": false,
+   "took": 18,
+   "new": [],
+   "won": false
+  },
+  {
+   "no": 3004,
+   "kind": "race",
+   "seconds": 261.1,
+   "earned": 1180,
+   "race": "SaltRush",
+   "to": "Redwater",
+   "who": "careful",
+   "place": 1,
+   "sign": 320,
+   "points": [
+    665,
+    985
+   ],
+   "opened": true,
+   "took": 14,
+   "new": [
+    "Redwater opens"
+   ],
+   "won": true
+  },
+  {
+   "no": 3005,
+   "kind": "round",
+   "map": "Redwater",
+   "difficulty": "Easy",
+   "result": "closed",
+   "wave": 4,
+   "took": 4,
+   "close_at": 4,
+   "short": false,
+   "bought": [
+    "Tires 2 for 55",
+    "Engine 2 for 75",
+    "Armor 2 for 75",
+    "Suspension 3 for 90",
+    "Tires 3 for 90",
+    "Engine 3 for 115",
+    "Armor 3 for 115",
+    "Suspension 4 for 130",
+    "Tires 4 for 130"
+   ],
+   "paid": [],
+   "before": {
+    "points": 985,
+    "stars": 1,
+    "rounds": 2,
+    "spots": 4,
+    "stickers": 0,
+    "stars_on": {
+     "Coast": 1,
+     "Redwater": 0,
+     "Dam": 0,
+     "Ship": 0,
+     "Corn": 0,
+     "Airport": 0,
+     "Ski": 0,
+     "Moon": 0
+    },
+    "maps": [
+     "Coast",
+     "Redwater"
+    ],
+    "races_open": [
+     "Redwater"
+    ],
+    "races_won": [
+     "SaltRush"
+    ],
+    "towers": [
+     "WaterCannon",
+     "Freezer",
+     "GiantFan",
+     "LightningTower",
+     "Decoy",
+     "RampTower"
+    ],
+    "cars": [
+     "Buggy"
+    ],
+    "drivers": [
+     "NanaNitro"
+    ],
+    "hats": [
+     "SunHat"
+    ],
+    "earned": 1180,
+    "seconds": 1250,
+    "new_start": true,
+    "gentle": true
+   },
+   "after": {
+    "points": 110,
+    "stars": 1,
+    "rounds": 2,
+    "spots": 4,
+    "stickers": 0,
+    "stars_on": {
+     "Coast": 1,
+     "Redwater": 0,
+     "Dam": 0,
+     "Ship": 0,
+     "Corn": 0,
+     "Airport": 0,
+     "Ski": 0,
+     "Moon": 0
+    },
+    "maps": [
+     "Coast",
+     "Redwater"
+    ],
+    "races_open": [
+     "Redwater"
+    ],
+    "races_won": [
+     "SaltRush"
+    ],
+    "towers": [
+     "WaterCannon",
+     "Freezer",
+     "GiantFan",
+     "LightningTower",
+     "Decoy",
+     "RampTower"
+    ],
+    "cars": [
+     "Buggy"
+    ],
+    "drivers": [
+     "NanaNitro"
+    ],
+    "hats": [
+     "SunHat"
+    ],
+    "earned": 1180,
+    "seconds": 1250,
+    "new_start": true,
+    "gentle": true
+   }
+  },
+  {
+   "no": 3006,
+   "kind": "round",
+   "map": "Redwater",
+   "difficulty": "Easy",
+   "result": "won",
+   "wave": 30,
+   "took": 51,
+   "seconds": 1130.188232421875,
+   "earned": 1790,
+   "new": [
+    "Race_Dam",
+    "Tower_HermitCrab",
+    "drivers: DJCoconut",
+    "drivers: Pinchy",
+    "drivers: SirFloats",
+    "hats: Cactus",
+    "hats: SharkFin",
+    "first win on Redwater"
+   ],
+   "continue": true,
+   "short": false,
+   "bought": [],
+   "paid": [
+    {
+     "for": "round",
+     "won": true,
+     "cleared": 30,
+     "of": 30,
+     "short": false,
+     "points": 610,
+     "had": 110,
+     "has": 720,
+     "first_win": true,
+     "stars_before": 0,
+     "stars": 1,
+     "opened": [
+      "Race_Dam",
+      "Tower_HermitCrab"
+     ]
+    }
+   ],
+   "before": {
+    "points": 110,
+    "stars": 1,
+    "rounds": 2,
+    "spots": 4,
+    "stickers": 0,
+    "stars_on": {
+     "Coast": 1,
+     "Redwater": 0,
+     "Dam": 0,
+     "Ship": 0,
+     "Corn": 0,
+     "Airport": 0,
+     "Ski": 0,
+     "Moon": 0
+    },
+    "maps": [
+     "Coast",
+     "Redwater"
+    ],
+    "races_open": [
+     "Redwater"
+    ],
+    "races_won": [
+     "SaltRush"
+    ],
+    "towers": [
+     "WaterCannon",
+     "Freezer",
+     "GiantFan",
+     "LightningTower",
+     "Decoy",
+     "RampTower"
+    ],
+    "cars": [
+     "Buggy"
+    ],
+    "drivers": [
+     "NanaNitro"
+    ],
+    "hats": [
+     "SunHat"
+    ],
+    "earned": 1180,
+    "seconds": 1250,
+    "new_start": true,
+    "gentle": true
+   },
+   "after": {
+    "points": 720,
+    "stars": 2,
+    "rounds": 3,
+    "spots": 4,
+    "stickers": 0,
+    "stars_on": {
+     "Coast": 1,
+     "Redwater": 1,
+     "Dam": 0,
+     "Ship": 0,
+     "Corn": 0,
+     "Airport": 0,
+     "Ski": 0,
+     "Moon": 0
+    },
+    "maps": [
+     "Coast",
+     "Redwater"
+    ],
+    "races_open": [
+     "Redwater",
+     "Dam"
+    ],
+    "races_won": [
+     "SaltRush"
+    ],
+    "towers": [
+     "WaterCannon",
+     "Freezer",
+     "GiantFan",
+     "LightningTower",
+     "Decoy",
+     "RampTower",
+     "HermitCrab"
+    ],
+    "cars": [
+     "Buggy"
+    ],
+    "drivers": [
+     "NanaNitro",
+     "DJCoconut",
+     "Pinchy",
+     "SirFloats"
+    ],
+    "hats": [
+     "SunHat",
+     "Cactus",
+     "SharkFin"
+    ],
+    "earned": 1790,
+    "seconds": 2380.188232421875,
+    "new_start": true,
+    "gentle": true
+   }
+  },
+  {
+   "no": 3007,
+   "kind": "race",
+   "seconds": 254.8,
+   "earned": 2110,
+   "race": "PipeDream",
+   "to": "Dam",
+   "who": "careful",
+   "place": 1,
+   "sign": 320,
+   "points": [
+    720,
+    1040
+   ],
+   "opened": true,
+   "took": 17,
+   "new": [
+    "Dam opens"
+   ],
+   "won": true
+  },
+  {
+   "no": 3008,
+   "kind": "round",
+   "map": "Dam",
+   "difficulty": "Easy",
+   "result": "won",
+   "wave": 30,
+   "took": 86,
+   "seconds": 1177.08642578125,
+   "earned": 2820,
+   "new": [
+    "Race_Ship",
+    "Tower_UrchinNursery",
+    "TowerSpot_5",
+    "sticker",
+    "drivers: CaptainCrumbs",
+    "drivers: TinaTorque",
+    "hats: Crown",
+    "first win on Dam"
+   ],
+   "short": false,
+   "bought": [
+    "Engine 4 for 165",
+    "Armor 4 for 165",
+    "Suspension 5 for 175",
+    "Tires 5 for 175",
+    "Engine 5 for 220"
+   ],
+   "paid": [
+    {
+     "for": "round",
+     "won": true,
+     "cleared": 30,
+     "of": 30,
+     "short": false,
+     "points": 610,
+     "had": 240,
+     "has": 850,
+     "first_win": true,
+     "stars_before": 0,
+     "stars": 1,
+     "opened": [
+      "Race_Ship",
+      "Tower_UrchinNursery",
+      "TowerSpot_5"
+     ]
+    }
+   ],
+   "before": {
+    "points": 1040,
+    "stars": 2,
+    "rounds": 3,
+    "spots": 4,
+    "stickers": 0,
+    "stars_on": {
+     "Coast": 1,
+     "Redwater": 1,
+     "Dam": 0,
+     "Ship": 0,
+     "Corn": 0,
+     "Airport": 0,
+     "Ski": 0,
+     "Moon": 0
+    },
+    "maps": [
+     "Coast",
+     "Redwater",
+     "Dam"
+    ],
+    "races_open": [
+     "Redwater",
+     "Dam"
+    ],
+    "races_won": [
+     "PipeDream",
+     "SaltRush"
+    ],
+    "towers": [
+     "WaterCannon",
+     "Freezer",
+     "GiantFan",
+     "LightningTower",
+     "Decoy",
+     "RampTower",
+     "HermitCrab"
+    ],
+    "cars": [
+     "Buggy"
+    ],
+    "drivers": [
+     "NanaNitro",
+     "DJCoconut",
+     "Pinchy",
+     "SirFloats"
+    ],
+    "hats": [
+     "SunHat",
+     "Cactus",
+     "SharkFin"
+    ],
+    "earned": 2110,
+    "seconds": 2380,
+    "new_start": true,
+    "gentle": true
+   },
+   "after": {
+    "points": 850,
+    "stars": 3,
+    "rounds": 4,
+    "spots": 5,
+    "stickers": 1,
+    "stars_on": {
+     "Coast": 1,
+     "Redwater": 1,
+     "Dam": 1,
+     "Ship": 0,
+     "Corn": 0,
+     "Airport": 0,
+     "Ski": 0,
+     "Moon": 0
+    },
+    "maps": [
+     "Coast",
+     "Redwater",
+     "Dam"
+    ],
+    "races_open": [
+     "Redwater",
+     "Dam",
+     "Ship"
+    ],
+    "races_won": [
+     "PipeDream",
+     "SaltRush"
+    ],
+    "towers": [
+     "WaterCannon",
+     "Freezer",
+     "GiantFan",
+     "LightningTower",
+     "Decoy",
+     "RampTower",
+     "UrchinNursery",
+     "HermitCrab"
+    ],
+    "cars": [
+     "Buggy"
+    ],
+    "drivers": [
+     "NanaNitro",
+     "CaptainCrumbs",
+     "DJCoconut",
+     "Pinchy",
+     "TinaTorque",
+     "SirFloats"
+    ],
+    "hats": [
+     "SunHat",
+     "Cactus",
+     "SharkFin",
+     "Crown"
+    ],
+    "earned": 2820,
+    "seconds": 3557.08642578125,
+    "new_start": true,
+    "gentle": true
+   }
+  },
+  {
+   "no": 3009,
+   "kind": "race",
+   "seconds": 225.1,
+   "earned": 2870,
+   "race": "DownTheDrain",
+   "to": "Ship",
+   "who": "careful",
+   "place": 2,
+   "sign": 50,
+   "points": [
+    850,
+    900
+   ],
+   "opened": false,
+   "took": 15,
+   "new": [],
+   "won": false
+  },
+  {
+   "no": 3010,
+   "kind": "race",
+   "seconds": 225.2,
+   "earned": 2920,
+   "race": "DownTheDrain",
+   "to": "Ship",
+   "who": "careful",
+   "place": 3,
+   "sign": 50,
+   "points": [
+    900,
+    950
+   ],
+   "opened": false,
+   "took": 15,
+   "new": [],
+   "won": false
+  },
+  {
+   "no": 3011,
+   "kind": "race",
+   "seconds": 240.4,
+   "earned": 2970,
+   "race": "DownTheDrain",
+   "to": "Ship",
+   "who": "careful",
+   "place": 3,
+   "sign": 50,
+   "points": [
+    950,
+    1000
+   ],
+   "opened": false,
+   "took": 16,
+   "new": [],
+   "won": false
+  },
+  {
+   "no": 3012,
+   "kind": "race",
+   "seconds": 209.5,
+   "earned": 3020,
+   "race": "DownTheDrain",
+   "to": "Ship",
+   "who": "careful",
+   "place": 2,
+   "sign": 50,
+   "points": [
+    1000,
+    1050
+   ],
+   "opened": false,
+   "took": 12,
+   "new": [],
+   "won": false
+  },
+  {
+   "no": 3013,
+   "kind": "race",
+   "seconds": 217.4,
+   "earned": 3070,
+   "race": "DownTheDrain",
+   "to": "Ship",
+   "who": "careful",
+   "place": 2,
+   "sign": 50,
+   "points": [
+    1050,
+    1100
+   ],
+   "opened": false,
+   "took": 14,
+   "new": [],
+   "won": false
+  },
+  {
+   "no": 3014,
+   "kind": "race",
+   "seconds": 230.2,
+   "earned": 3120,
+   "race": "DownTheDrain",
+   "to": "Ship",
+   "who": "careful",
+   "place": 5,
+   "sign": 50,
+   "points": [
+    1100,
+    1150
+   ],
+   "opened": false,
+   "took": 14,
+   "new": [],
+   "won": false
+  },
+  {
+   "no": 3015,
+   "kind": "race",
+   "seconds": 210.5,
+   "earned": 3170,
+   "race": "DownTheDrain",
+   "to": "Ship",
+   "who": "careful",
+   "place": 2,
+   "sign": 50,
+   "points": [
+    1150,
+    1200
+   ],
+   "opened": false,
+   "took": 12,
+   "new": [],
+   "won": false
+  },
+  {
+   "no": 3016,
+   "kind": "race",
+   "seconds": 226.5,
+   "earned": 3220,
+   "race": "DownTheDrain",
+   "to": "Ship",
+   "who": "careful",
+   "place": 2,
+   "sign": 50,
+   "points": [
+    1200,
+    1250
+   ],
+   "opened": false,
+   "took": 14,
+   "new": [],
+   "won": false
+  },
+  {
+   "no": 3017,
+   "kind": "race",
+   "seconds": 210.6,
+   "earned": 3270,
+   "race": "DownTheDrain",
+   "to": "Ship",
+   "who": "careful",
+   "place": 3,
+   "sign": 50,
+   "points": [
+    1250,
+    1300
+   ],
+   "opened": false,
+   "took": 12,
+   "new": [],
+   "won": false
+  },
+  {
+   "no": 3018,
+   "kind": "race",
+   "seconds": 214.5,
+   "earned": 3320,
+   "race": "DownTheDrain",
+   "to": "Ship",
+   "who": "careful",
+   "place": 2,
+   "sign": 50,
+   "points": [
+    1300,
+    1350
+   ],
+   "opened": false,
+   "took": 12,
+   "new": [],
+   "won": false
+  },
+  {
+   "no": 3019,
+   "kind": "race",
+   "seconds": 229.0,
+   "earned": 3370,
+   "race": "DownTheDrain",
+   "to": "Ship",
+   "who": "careful",
+   "place": 3,
+   "sign": 50,
+   "points": [
+    1350,
+    1400
+   ],
+   "opened": false,
+   "took": 12,
+   "new": [],
+   "won": false
+  },
+  {
+   "no": 3020,
+   "kind": "race",
+   "seconds": 214.8,
+   "earned": 3420,
+   "race": "DownTheDrain",
+   "to": "Ship",
+   "who": "careful",
+   "place": 2,
+   "sign": 50,
+   "points": [
+    1400,
+    1450
+   ],
+   "opened": false,
+   "took": 11,
+   "new": [],
+   "won": false
+  }
+ ]
+}
