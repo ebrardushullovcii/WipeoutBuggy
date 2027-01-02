@@ -242,7 +242,7 @@ void FTripJourney::Reward(ARoadTrip& Trip)
 	{
 	case ETripPerk::Chest: Put(45.f, 0.f, true); break;
 	case ETripPerk::Repair: Trip.HealCar(Trip.MaxHealth); break;
-	case ETripPerk::Stars: Trip.TakeStars(float(FMath::Max(Trip.Need() - Trip.Xp, 1)), 0); break;
+	case ETripPerk::Stars: Trip.TakeStars(float(Trip.Need()), 0); break;
 	case ETripPerk::Money: Trip.Meta.Money.Burst(Trip, Trip.Buggy->GetActorLocation() + Trip.Buggy->GetActorForwardVector() * 3500., 24, 9.f); break;
 	case ETripPerk::Crowded: case ETripPerk::Count: break;
 	}

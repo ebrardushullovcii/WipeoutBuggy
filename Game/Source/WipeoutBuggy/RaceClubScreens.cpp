@@ -73,8 +73,11 @@ FString SRaceScreens::ClubWords() const
 	switch (Now2.For)
 	{
 	case ERaceFor::Cup:
+		if (!bHome && Me->Place < Race->GetRacers().Num()) return FString::Printf(TEXT("Time ran out. %d points for the cup."), FRaceClub::PointsFor(Me->Place));
 		return !bHome ? TEXT("Time ran out. Last place still brings a point.") : bWon ? TEXT("Ten points for you. The others say it was the wind.") : FString::Printf(TEXT("%d points for the cup. Every one of them counts."), FRaceClub::PointsFor(Me->Place));
 	case ERaceFor::Trial:
+		if (const ARaceClubGhost* Ghost = ARaceClubGhost::Get(Race->GetWorld()); !bHome && (!Ghost || !Ghost->HasGhost())) return TEXT("Time ran out. Nobody was watching, luckily.");
+		if (bHome && !Race->DidCount()) return TEXT("Something in F1 is different, so this drive isn't kept.");
 		return !bHome ? TEXT("Time ran out. The bedsheet got there without you.") : Race->IsNewBest() ? TEXT("From now on this drive is the one under the bedsheet.") : TEXT("The bedsheet was quicker. It doesn't even have eyes.");
 	case ERaceFor::Duel:
 		if (const FRaceDuelRow* D = FRaceDuelRow::Of(Now2.Name)) return D->Rival.ToString() + TEXT(": ") + (bWon ? D->Won : D->Dare);
@@ -82,7 +85,7 @@ FString SRaceScreens::ClubWords() const
 	case ERaceFor::Daily: return bWon ? TEXT("Today is yours. Tomorrow starts from zero.") : TEXT("You can try again until midnight, as often as you like.");
 	default: break;
 	}
-	return bWon ? TEXT("You won it. Just for fun, which is the best reason.") : TEXT("Nobody writes this one down. Once more?");
+	return bWon ? TEXT("You won it. Just for fun, which is the best reason.") : TEXT("No cup, no harm done. Once more?");
 }
 
 void SRaceScreens::TurnClub(int32 To)

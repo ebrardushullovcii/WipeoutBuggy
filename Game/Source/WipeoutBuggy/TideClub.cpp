@@ -93,7 +93,7 @@ void FTideBoard::JobHud(SMenuScreens& M, Sign::FPainter& P)
 		const FVector2f At(Undone.Num() && Game.State == Tide::Phase::Ready ? 224.f : 20.f, 112);
 		M.Button(P, "Jobs", bJobs ? EPlate::Mustard : EPlate::Navy, At, { 176, 58 }, FString::Printf(TEXT("Jobs  %d/%d"), Done, Tide::JobsEach), 24, [this] { bJobs = !bJobs; }, nullptr, true);
 		// Before the first wave they are there without being asked, until something is in the hand.
-		if (bJobs || (!Game.Wave && Tool < 0 && Selected < 0 && Game.Built() == 0 && Crew >= Tide::Kinds)) ShowJobs(M, P, { 20, 246 }, true);
+		if (bJobs || (Game.Fresh() && Tool < 0 && Selected < 0 && Game.Built() == 0 && Crew >= Tide::Kinds)) ShowJobs(M, P, { 20, 246 }, true);
 	}
 	if (JobFor <= 0) return;
 	const float In = FMath::Min(1.f, (4.5f - JobFor) * 4), Out = FMath::Min(1.f, JobFor * 2);

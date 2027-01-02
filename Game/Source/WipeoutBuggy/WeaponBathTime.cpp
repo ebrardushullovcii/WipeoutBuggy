@@ -147,7 +147,7 @@ private:
 			Strike(*S, W.Damage * Tuned(ScoopHit), W, Away(*S, CarAt(), 650.f, 480.f, ESurferClip::Swatted));
 			if (Life != Was) return false;
 		}
-		if (Tubs[0].Inside.Num() >= Fits) { Launch(W); CountShot(); }
+		if (Fits > 0 && Tubs[0].Inside.Num() >= Fits) { Launch(W); CountShot(); }
 		return true;
 	}
 

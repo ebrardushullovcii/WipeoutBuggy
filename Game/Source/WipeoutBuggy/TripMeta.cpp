@@ -17,6 +17,8 @@
 #include "TunePanel.h"
 #include "Engine/GameInstance.h"
 
+static int32 RollsOf(const FTripPart& P);
+
 namespace
 {
 	/** One line of a table by its first column. False when there is none. */
@@ -71,10 +73,11 @@ void FTripMeta::Start(ARoadTrip& Trip)
 	if (const FTripPart* P = TripCards::Find(FirstStunt)) Add(Stunted, P->Name, FMath::Min(1 + FMath::RoundToInt(Shop.FindRef("StuntLevel")), StuntLevels));
 	Line(TEXT("trip_drivers.csv"), Trip.DriverName(), [&](const FDataRow& R) { if (const FTripPart* P = TripCards::Find(R.Name("Souvenir"))) Add(Souvenirs, P->Name, 1); });
 	if (const int32 Spares = FMath::Max(FMath::RoundToInt(Shop.FindRef("SecondSpare")), int32(TripSettings::bFirstSpare && Book.IsBeginner()))) Add(Souvenirs, "SecondSpare", Spares);
-	for (int32 i = FMath::RoundToInt(Shop.FindRef("StartSouvenirs")); i > 0; --i) if (const FTripPart* P = RandomSouvenir(0.f, false)) Add(Souvenirs, P->Name, 1);
+	for (int32 i = FMath::RoundToInt(Shop.FindRef("StartSouvenirs")); i > 0; --i) if (const FTripPart* P = RandomSouvenir(0.f, false)) { Add(Souvenirs, P->Name, 1); Rolls += RollsOf(*P); }
 	Trip.Weapons->Load.MoreWeapons = FMath::RoundToInt(Shop.FindRef("WeaponPlace")); Trip.Weapons->Load.MoreEffects = FMath::RoundToInt(Shop.FindRef("EffectPlace"));
 	if (Shop.FindRef("FirstRule") > 0.f) RulesOwed = 1;
-	Trip.Xp += FMath::RoundToInt(Shop.FindRef("HeadStart") * Trip.Need());
+	// Every level costs more than the last, so they are added up one by one.
+	for (int32 i = 0, N = FMath::RoundToInt(Shop.FindRef("HeadStart")), Was = Trip.Rank; i <= N; ++i) if (i < N) { Trip.Xp += Trip.Need(); ++Trip.Rank; } else Trip.Rank = Was;
 	RankWas = Trip.Rank; KillsWas = Trip.News.Kills; ChestsWas = Trip.Chests->Opened; XpWas = Trip.News.XpEarned;
 	HealthWas = Trip.Health; LastAt = Trip.Buggy->GetActorLocation();
 	Special.Start(Trip.DriverName());
@@ -410,11 +413,12 @@ void FTripMeta::DealLevel(ARoadTrip& Trip, TConstArrayView<FName> NotThese)
 		if (FindGold(Trip, Gold, NotThese)) { if (Deck.IsValidIndex(i)) Deck[i] = Gold; else Deck.Add(Gold); }
 	}
 	// Whatever was put aside last time.
-	if (!Trip.Pocket.IsNone() && !Has(Trip.Pocket))
+	const bool bStays = !Trip.Pocket.IsNone() && NotThese.Contains(Trip.Pocket); // put aside just now, and the other cards are dealt again
+	if (!Trip.Pocket.IsNone() && !bStays && !Has(Trip.Pocket))
 	{
 		const FName N = Trip.Pocket;
 		const TArray<FOffer> Can = Load.Possible();
-		if (const FTripPart* P = TripCards::Find(N))
+		if (const FTripPart* P = Out.Contains(N) ? nullptr : TripCards::Find(N))
 		{
 			const int32 L = Stunt(N);
 			if (P->Kind != ETripCard::Stunt || (L ? L < StuntLevels : Stunted.Num() < StuntPlaces())) Instead(Card(*P), Deck.Num() - 1);
@@ -425,7 +429,7 @@ void FTripMeta::DealLevel(ARoadTrip& Trip, TConstArrayView<FName> NotThese)
 			Instead(Card(Trip, O), Deck.Num() - 1);
 		}
 	}
-	FromPocket = Trip.Pocket; Trip.Pocket = NAME_None;
+	if (!bStays) { FromPocket = Trip.Pocket; Trip.Pocket = NAME_None; }
 	// When the car is full: souvenirs to choose from and small things, neither with an end, so a level is never for nothing.
 	if (Deck.Num() < 3)
 	{
@@ -543,6 +547,9 @@ void FTripMeta::Apply(ARoadTrip& Trip, const FTripCard& C)
 	Give(Trip, C.Name, C.Kind == ETripCard::Stunt ? C.Level - C.From : 1);
 }
 
+/** How many more times a souvenir lets somebody ask for new cards. */
+static int32 RollsOf(const FTripPart& P) { return FMath::RoundToInt((P.Stat == "Rolls" ? P.Value : 0.f) + (P.Stat2 == "Rolls" ? P.Value2 : 0.f)); }
+
 /** Also for F1: one more of whatever this is. */
 void FTripMeta::Give(ARoadTrip& Trip, FName Name, int32 Many)
 {
@@ -557,7 +564,7 @@ void FTripMeta::Give(ARoadTrip& Trip, FName Name, int32 Many)
 	else if (P->Kind == ETripCard::Souvenir)
 	{
 		Add(Souvenirs, Name, Many); Count("Souvenirs", float(Many));
-		if (Name == "SpareKey") Rolls += int32(P->Value) * Many;
+		Rolls += RollsOf(*P) * Many;
 	}
 	else if (P->Kind == ETripCard::Rule) { if (!Rule(Name)) Add(Rules, Name, 1); }
 	else { Add(TuneUps, Name, Many); if (Name == "TuneHealth") Trip.HealCar(Trip.MaxHealth * .25f); }
@@ -586,9 +593,14 @@ bool FTripMeta::Roll(ARoadTrip& Trip)
 	return true;
 }
 
+bool FTripMeta::CanRoll() const { return Now == ETripPick::Level && RollsLeft() > 0; }
+/** Bosses and keys go on giving them, but with this rule nobody may use any. */
+int32 FTripMeta::RollsLeft() const { return TripDares::HasRule("NoRolls") ? 0 : Rolls; }
+int32 FTripMeta::ThrowsLeft() const { return TripDares::HasRule("NoRolls") ? 0 : Throws; }
+
 bool FTripMeta::CanThrow(int32 Index) const
 {
-	return Now == ETripPick::Level && Throws > 0 && Deck.Num() > 1 && Deck.IsValidIndex(Index) && Deck[Index].Kind != ETripCard::TuneUp && Deck[Index].Kind != ETripCard::Souvenir && Deck[Index].Kind != ETripCard::Gold;
+	return Now == ETripPick::Level && ThrowsLeft() > 0 && Deck.Num() > 1 && Deck.IsValidIndex(Index) && Deck[Index].Kind != ETripCard::TuneUp && Deck[Index].Kind != ETripCard::Souvenir && Deck[Index].Kind != ETripCard::Gold;
 }
 
 /** Never again in this trip. What the car has of it already stays. */
@@ -599,11 +611,12 @@ bool FTripMeta::Throw(ARoadTrip& Trip, int32 Index)
 	++Dealt; Took = INDEX_NONE; Threw = Index;
 	const FTripCard Gone = Deck[Index];
 	FLoadout& Load = Trip.Weapons->Load;
+	if (Trip.Pocket == Gone.Name) Trip.Pocket = NAME_None;
 	if (Gone.Kind == ETripCard::Stunt) Out.Add(Gone.Name); else Load.ThrownOut.Add(Gone.Name);
 	TArray<FName> Here_;
 	for (const FTripCard& C : Deck) Here_.Add(C.Name);
 	const TArray<FOffer> New = Load.Roll(Dice, 0.f, false, MAX_int32, Here_, 1);
-	if (New.Num() && !Here_.Contains(New[0].Name)) Deck[Index] = Card(Trip, New[0]); else Deck.RemoveAt(Index);
+	if (New.Num() && !Here_.Contains(New[0].Name)) { FOffer O = New[0]; Lift(Trip, O); Load.Describe(O); Deck[Index] = Card(Trip, O); } else Deck.RemoveAt(Index);
 	for (FTripCard& C : Deck) if (C.Kind == ETripCard::Weapon || C.Kind == ETripCard::Effect) { FOffer O = C.Offer; Load.Describe(O); C = Card(Trip, O); }
 	return true;
 }

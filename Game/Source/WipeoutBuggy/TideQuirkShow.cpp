@@ -162,7 +162,7 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 	{
 		Ruled = FTideBoard::Games; bTurned = false; Plugged = 99;
 		Broke = B->Game.Odd.Broken; Warned = 0; Cleared = B->Game.Odd.Tidy; for (float& D : Drift) D = 1e3f;
-		if (bRule && B->Game.Wave == 0) { B->Tell(UTF8_TO_TCHAR(C.Line)); B->Toast = 8.f; }
+		if (bRule && B->Game.Fresh()) { B->Tell(UTF8_TO_TCHAR(C.Line)); B->Toast = 8.f; }
 	}
 	const bool bBuilds = bGame && B->Tool >= 0; const Tide::Point Aim = bBuilds ? B->Aimed() : Tide::Point{};
 	constexpr float Cm = ATideLand::Unit;

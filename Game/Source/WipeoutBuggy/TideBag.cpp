@@ -9,7 +9,7 @@ namespace Tide
 		{ "Picnic", "snacks", "XP for a whole wave, right now." },
 		{ "Fizzy drinks", "cocktail-glass", "All towers work twice as fast for 12 seconds." },
 		{ "Night bus", "norbert-a6", "A double-decker drives down every road, against the surfers." },
-		{ "Ice bucket", "brain-freeze", "Everybody on the island freezes for 4 seconds." },
+		{ "Ice bucket", "brain-freeze", "Everybody freezes for 4 seconds and is easier to hurt. Bosses only for a moment." },
 		{ "Sandbags", "king-of-the-sandcastle", "The tank loses nothing for the next 5 lives." },
 		{ "Full moon", "tsunami", "The Backwash is ready at once." }
 	};

@@ -261,7 +261,9 @@ void FTideBoard::ShowEnd(SMenuScreens& M, Sign::FPainter& P, float X)
 	const FPainter S = P.Group({Mid-500,Top-14+Y},{1000,196},1,Turn,{.5f,-1.1f});
 	S.Rope(120,0); S.Rope(862,0); S.Plate(bProud ? EPlate::Rivets : EPlate::Red,{0,0},{1000,196});
 	MenuKit::Fitted(S,Event.On() ? *EndOfShow().ToUpper() : bWon ? (Island == Tide::Throne ? TEXT("THE KING BOWS OUT!") : TEXT("TANK YOU VERY MUCH!")) : TEXT("THE TANK WENT SURFING!"),{500,26},910,EFont::Sign,80,bProud ? Mustard : Cream,EAlign::Center);
-	MenuKit::Fitted(S,Event.On() ? EventNews : bWon ? WonLine() : Game.Endless ? FString::Printf(TEXT("%s held for %d waves"),UTF8_TO_TCHAR(Tide::Islands[Island].Name),FMath::Max(Game.Wave-1,0)) : FString::Printf(TEXT("%s held for %d of %d waves"),UTF8_TO_TCHAR(Tide::Islands[Island].Name),FMath::Max(Game.Wave-1,0),Tide::WavesOn(Island,Level)),{500,130},910,EFont::Bold,33,Cream,EAlign::Center);
+	// A drawn island may begin at a later wave, and only the ones played count.
+	const int Skipped = Drawn() ? Tide::OwnFirst-1 : 0, Lasted = FMath::Max(Game.Wave-1-Skipped,0);
+	MenuKit::Fitted(S,Event.On() ? EventNews : bWon ? WonLine() : Game.Endless ? FString::Printf(TEXT("%s held for %d waves"),UTF8_TO_TCHAR(Tide::Islands[Island].Name),Lasted) : FString::Printf(TEXT("%s held for %d of %d waves"),UTF8_TO_TCHAR(Tide::Islands[Island].Name),Lasted,Tide::WavesOn(Island,Level)-Skipped),{500,130},910,EFont::Bold,33,Cream,EAlign::Center);
 	P.Layer = S.Layer;
 
 	// ---- what happened, on the left
@@ -273,7 +275,7 @@ void FTideBoard::ShowEnd(SMenuScreens& M, Sign::FPainter& P, float X)
 		const FPainter Q = P.Faded(L);
 		Q.Plate(EPlate::Navy,A,Large);
 		float Line = A.Y+(bTop ? 76.f : 30.f);
-		const TPair<FString,FString> Numbers[] = { { FString::FromInt(bWon || Event.On() ? Game.Wave : FMath::Max(Game.Wave-1,0)), TEXT("waves") }, { Number(Game.Popped), Game.Popped == 1 ? TEXT("wipeout") : TEXT("wipeouts") }, { FString::FromInt(Game.Life), Game.Life == 1 ? TEXT("life left") : TEXT("lives left") } };
+		const TPair<FString,FString> Numbers[] = { { FString::FromInt(Event.On() ? Game.Wave : bWon ? Game.Wave-Skipped : Lasted), TEXT("waves") }, { Number(Game.Popped), Game.Popped == 1 ? TEXT("wipeout") : TEXT("wipeouts") }, { FString::FromInt(Game.Life), Game.Life == 1 ? TEXT("life left") : TEXT("lives left") } };
 		for (int I = 0; I < 3; ++I)
 		{
 			const float C = A.X+Large.X*(.5f+(I-1)*.32f);

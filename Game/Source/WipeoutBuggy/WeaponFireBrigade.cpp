@@ -193,8 +193,8 @@ private:
 	bool Send(const FVector& From)
 	{
 		if (Buckets.Num() >= 12 || Round().IsOver()) return false;
-		const bool bTank = Round().Tank() && Round().TankShare() < 0.999f && Effect(TEXT("TankHealth")) > 0.f; // at 0 in F1 they are all for the car
-		if (bTank ? Given >= Effect(TEXT("MostPerWave")) : Round().CarHealth() >= Round().CarMax()) return false;
+		const bool bTank = Round().Tank() && Round().TankShare() < 0.999f && Effect(TEXT("TankHealth")) > 0.f && Given < Effect(TEXT("MostPerWave")); // at 0 in F1 they are all for the car
+		if (!bTank && Round().CarHealth() >= Round().CarMax()) return false; // when the tank has had its share of this wave, the car gets the next one
 		FBucket B;
 		B.From = From + Skyward(60); B.bTank = bTank;
 		B.Flight = FMath::Clamp(float(FVector::Dist(B.From, Goal(B))) / 3500.f, 1.f, 4.f);

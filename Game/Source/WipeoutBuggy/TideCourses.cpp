@@ -68,6 +68,8 @@ namespace Tide
 		const auto Railed = [&S](size_t R, size_t K) { for (size_t N = K > 4 ? K-4 : 0; N < std::min(K+5,S.Bridge[R].size()); ++N) if (S.Bridge[R][N]) return true; return false; };
 		Spans.clear();
 		for (size_t R = 0; R < S.Roads.size(); ++R) for (size_t K = 0; K < S.Bridge[R].size(); ++K) if (Railed(R,K)) for (int N = 0; N < 3; ++N) Spans.push_back(S.Roads[R].At((float(K)+float(N)/3)/M));
+		std::vector<std::vector<Point>> Steps(S.Roads.size()); // every step of the roads once, not again for every cell
+		for (size_t R = 0; R < S.Roads.size(); ++R) for (size_t K = 0; K < S.Climb[R].size(); ++K) Steps[R].push_back(S.Roads[R].At(float(K)/M));
 		for (int I = 0; I < W*H; ++I)
 		{
 			const Point P = Mid(I);
@@ -75,7 +77,7 @@ namespace Tide
 			float Close = 1.e6f, Near = 1.e9f; bool bOver = false, bRails = false;
 			for (const Trail& R : S.Roads) Close = std::min(Close,R.From(P));
 			if (In < -160 && Close > 90) { High[size_t(I)] = -4; continue; }
-			if (Close < 90) for (size_t R = 0; R < S.Roads.size(); ++R) for (size_t K = 0; K < S.Climb[R].size(); ++K) if (const float F = Distance(S.Roads[R].At(float(K)/M),P); F < Near) { Near = F; bOver = S.Bridge[R][K] != 0; bRails = Railed(R,K); }
+			if (Close < 90) for (size_t R = 0; R < S.Roads.size(); ++R) for (size_t K = 0; K < S.Climb[R].size(); ++K) if (const float DX = Steps[R][K].X-P.X, DY = Steps[R][K].Y-P.Y; DX*DX+DY*DY < Near) { Near = DX*DX+DY*DY; bOver = S.Bridge[R][K] != 0; bRails = Railed(R,K); }
 			const float D = Close*M, Pond = ToPool(Map,P);
 			float Z = S.Land(P)*Clip(-4.2f,-.4f,In*M);
 			if (Pond < 0) Z = -2.5f; else if (In*M < -12) Z = -4;

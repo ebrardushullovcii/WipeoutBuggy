@@ -1654,7 +1654,7 @@ void ARaceDirector::MakeWarnings()
 		const FRaceAttack& H = X.Brain.Hunt;
 		if (X.bPlayer || !H.IsOn() || X.Down > 0.f) continue;
 		const float Angle = AngleTo(X.Pos);
-		Warnings.Add({ Angle, ERaceItem::None, X.Id, true, H.Move == EHuntMove::Squeeze ? TEXT("Pushing you off") : TEXT("About to ram you"), X.Pos, X.Id });
+		Warnings.Add({ Angle, ERaceItem::None, X.Id, true, H.Move == EHuntMove::Squeeze ? TEXT("Pushing you off") : H.Move == EHuntMove::Block ? TEXT("Cutting you off") : H.Move == EHuntMove::Brake ? TEXT("About to brake") : TEXT("About to ram you"), X.Pos, X.Id });
 	}
 }
 

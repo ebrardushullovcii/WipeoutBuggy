@@ -418,6 +418,8 @@ namespace Tide
 		/** Every tower hurries after an ability, with that prize. */
 		void Clap();
 		/** Puts a hero on the island, for free: you come with a driver. Only one a game, but until the first wave another one may take over. */
+		/** Before the first wave. A drawn island may begin at a later one. */
+		bool Fresh() const;
 		int Hire(int Which, Point P);
 		/** Next hero talent tier waiting to be picked (0..2 for levels 3, 6, 9), or -1. */
 		int TalentWaiting() const;

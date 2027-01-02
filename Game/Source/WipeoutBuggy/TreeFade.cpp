@@ -7,6 +7,7 @@
 #include "Materials/MaterialParameterCollectionInstance.h"
 #include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
+#include "Misc/DelayedAutoRegister.h"
 #include "Misc/PackageName.h"
 #include "Misc/Parse.h"
 #include "RoundGame.h"
@@ -80,13 +81,8 @@ namespace TreeFadeLocal
 		if (!FadeVal.Equals(LastFade, 1e-4f)) { Inst->SetVectorParameterValue(ParamFade, FadeVal); LastFade = FadeVal; }
 	}
 
-	static struct FHooks
-	{
-		FHooks()
-		{
-			FCoreUObjectDelegates::PreLoadMap.AddLambda([](const FString&) { FTreeFade::Reset(); });
-		}
-	} HooksInstance;
+	// In the finished game Unreal's own list may not exist yet while the program starts.
+	static FDelayedAutoRegisterHelper Hooks(EDelayedRegisterRunPhase::ObjectSystemReady, [] { FCoreUObjectDelegates::PreLoadMap.AddLambda([](const FString&) { FTreeFade::Reset(); }); });
 }
 
 void FTreeFade::Update(UWorld* World, const FVector& Eye, const FVector& Car, float Dt, bool bRoundMode, bool bCut)

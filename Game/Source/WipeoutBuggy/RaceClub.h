@@ -96,6 +96,8 @@ struct FRaceClub
 	static void SetNumber(UProfile& P, const TCHAR* Part, const FString& Key, double To);
 	/** The best place in a cup: 3 for gold, 2, 1, or 0. With no class the best of all of them. */
 	static int32 Trophy(const UProfile& P, FName Cup, FName Class = NAME_None);
+	/** What a trophy of a cup pays this player now, 3 is the gold one: the whole prize, what it is worth more than the one they have, or the small one for winning again. */
+	static int32 Pays(const UProfile& P, FName Cup, FName Class, int32 Trophy);
 	static int32 Medal(const UProfile& P, FName Course);
 	static bool HasBeaten(const UProfile& P, FName Rival) { return Mark(P, TEXT("duel.") + Rival.ToString()) > 0; }
 	static int32 Stamps(const UProfile& P);

@@ -211,6 +211,12 @@ struct FUpgradeBook
 		for (const FName N : MergedTowers::Names()) if (const TOptional<FMergeInfo> M = MergedTowers::Info(N); M && (M->bReady || bUnfinished || FMerged::bAnyRound)) Out.Add(*M);
 		return Out;
 	}
+	/** Bosses that only other modes or the workshop know are nothing to meet here. */
+	static bool IsOnAMap(FName Boss)
+	{
+		for (const FDataRow& M : FGameData::Get().Table("maps").Rows) if (M.Name("MidBoss") == Boss || M.Name("EndBoss") == Boss) return true;
+		return false;
+	}
 	TArray<FName> Names(int32 Part) const
 	{
 		TArray<FName> Out;
@@ -224,7 +230,7 @@ struct FUpgradeBook
 			for (const FDataRow& R : Data().Table("cars").Rows) if (const FName N(*R.Cells[0]); bUnfinished ? Data().Table("car_extras").Find(N) != nullptr : UProfile::InGame("Car", N) && !Menu.Me().IsSecret(N)) Out.Add(N);
 			Out.Append(UProfile::Parts());
 		}
-		if (Part == EnemyList) for (const bool bBoss : { false, true }) for (const FDataRow& R : Data().Table("enemies").Rows) if (const FName N(*R.Cells[0]); Data().Enemy(N).bBoss == bBoss) Out.Add(N);
+		if (Part == EnemyList) for (const bool bBoss : { false, true }) for (const FDataRow& R : Data().Table("enemies").Rows) if (const FName N(*R.Cells[0]); Data().Enemy(N).bBoss == bBoss && (!bBoss || bUnfinished || IsOnAMap(N))) Out.Add(N);
 		return Out;
 	}
 	bool HasPage(int32 Part) const { return Part != TowerMerges || Merged().Num() > 0; }

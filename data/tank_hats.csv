@@ -3,23 +3,23 @@ SunHat,Sun hat,Coast,CleanTank,,9,True,sun-hat,Win on Sunbreak Cay without a hit
 IceCreamCone,Ice cream cone,Coast,Flips,,10,True,ice-cream-cone,Land ten flips in one round on Sunbreak Cay
 MoonCheese,Moon cheese,Coast,CheesePoints,,10,True,moon-cheese,Get 10 points from the Big Cheese in the storm tide
 CowboyHat,Cowboy hat,Redwater,Tumbleweeds,,25,True,cowboy-hat,Bump 25 tumbleweeds in one round in Redwater
-Cactus,Cactus,Redwater,CactusHug,,3,True,cactus,Win in Redwater with the Cactus hug on level 3
+Cactus,Cactus,Redwater,CactusHug,,3,True,cactus,Win in Redwater with Cactus hug at level 3
 SharkFin,Shark fin,Redwater,BossInOneCar,SharkRider,0,True,shark-fin,Beat the Shark rider and win in Redwater without a wreck
 HardHat,Hard hat,Dam,Queue,,20,True,hard-hat,Beat 20 surfers while they line up for the inspection
 ShowerCap,Shower cap,Dam,Plughole,,5,True,shower-cap,Get spat out by the Plughole five times in one round
-Crown,Surfer king's crown,Dam,Boss,SurferKing,0,True,crown,Beat the Surfer king at the giant dam
+Crown,Surfer king's crown,Dam,Boss,SurferKing,0,True,crown,Beat the Surfer king and win at the giant dam
 TinFoil,Farmer's foil hat,Corn,CircleScore,,8,True,tin-foil,Get 8 out of 10 or more for a crop circle in Crop Circle County
 HensNest,Hen's nest,Corn,Boss,BigBrenda,0,True,hens-nest,Beat Big Brenda and win in Crop Circle County
 HayBale,Hay bale,Corn,Baled,,25,True,hay-bale,Let the combine bale 25 surfers in one round in Crop Circle County
-FonduePot,Fondue pot,Ski,LiftKnocks,,5,True,ski-fondue-pot,Knock 5 surfers out of the chairlift in one round in the ski valley
-SnowmanHead,Snowman's head,Ski,StuckToHead,,30,True,ski-snowman-head,Let 30 surfers stick to the snowman's head at once in the ski valley
-SnowyPeak,Snowy mountain,Ski,SnowBuried,,80,True,ski-snowy-peak,Bury 80 surfers under avalanches in one round in the ski valley
-CaptainCap,Captain's cap,Airport,Suitcases,,12,True,captain-cap,Burst 12 of Flight 9's suitcases in one round at the airport
-Windsock,Windsock,Airport,Pigeons,,40,True,windsock,Startle 40 pigeons in one round at the airport
-ControlTower,Control tower,Airport,SentBack,,150,True,control-tower,Send 150 surfers back on the belts in one round at the airport
+FonduePot,Fondue pot,Ski,LiftKnocks,,5,True,ski-fondue-pot,Knock 5 surfers out of the chairlift in one round in Off-Piste
+SnowmanHead,Snowman's head,Ski,StuckToHead,,30,True,ski-snowman-head,Let 30 surfers stick to the snowman's head at once in Off-Piste
+SnowyPeak,Snowy mountain,Ski,SnowBuried,,80,True,ski-snowy-peak,Bury 80 surfers under avalanches in one round in Off-Piste
+CaptainCap,Captain's cap,Airport,Suitcases,,12,True,captain-cap,Burst 12 of Flight 9's suitcases in one round at Lost Luggage International
+Windsock,Windsock,Airport,Pigeons,,40,True,windsock,Startle 40 pigeons in one round at Lost Luggage International
+ControlTower,Control tower,Airport,SentBack,,150,True,control-tower,Send 150 surfers back on the belts in one round at Lost Luggage International
 MoonBoot,Moon boot,Moon,RoundTheMoon,,10,True,moon-boot,Drive over the edge of the moon ten times in one round and come back in on the other side
 TinfoilHat,Tinfoil hat,Moon,Floaters,,10,True,tinfoil-hat,Beat 10 surfers while they float around on the moon
 FishBowl,The mayor's goldfish bowl,Moon,Boss,SurferKing,0,True,fish-bowl,Beat the Surfer king and win on Moon Beach
-CocktailGlass,Cocktail glass,Ship,IceCubes,,1,True,cocktail-glass,Crack the Ice Cube with your car on the cruise ship before its time is up
-Cloche,Silver dome,Ship,ShipCaptain,,1,True,cloche,Beat the kite captain on the cruise ship
-SleepyPenguin,Sleeping penguin,Ship,PenguinsSlid,,30,True,sleepy-penguin,Make 30 penguins slide in one round on the cruise ship
+CocktailGlass,Cocktail glass,Ship,IceCubes,,1,True,cocktail-glass,Crack the Ice Cube with your car on Unsinkable 7 before its time is up
+Cloche,Silver dome,Ship,ShipCaptain,,1,True,cloche,Beat the Kite captain on Unsinkable 7
+SleepyPenguin,Sleeping penguin,Ship,PenguinsSlid,,30,True,sleepy-penguin,Make 30 penguins slide in one round on Unsinkable 7

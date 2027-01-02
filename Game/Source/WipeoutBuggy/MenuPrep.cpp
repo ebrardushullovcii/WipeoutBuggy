@@ -709,8 +709,8 @@ void SMenuScreens::PhoneGarage(FPainter& P)
 		if (K.Name != Pick.Car) continue;
 		const FCarWords Details = WordsOfCar(K.Name);
 		Fitted(P, K.Title, { 14 + Left * .5f, Top }, Left - 20, EFont::Sign, 54, Mustard, EAlign::Center, 6);
-		if (!Details.Trick.IsEmpty()) Fitted(P, TEXT("Trick: ") + Details.Trick, { 14 + Left * .5f, Top + 78 }, Left - 20, EFont::ExtraBold, 32, Cream, EAlign::Center, 4);
-		if (!Details.Ground.IsEmpty()) Fitted(P, Details.Ground, { 14 + Left * .5f, Top + 120 }, Left - 20, EFont::ExtraBold, 29, Mustard, EAlign::Center, 4);
+		if (Racing.IsNone() && !Details.Trick.IsEmpty()) Fitted(P, TEXT("Trick: ") + Details.Trick, { 14 + Left * .5f, Top + 78 }, Left - 20, EFont::ExtraBold, 32, Cream, EAlign::Center, 4);
+		if (Racing.IsNone() && !Details.Ground.IsEmpty()) Fitted(P, Details.Ground, { 14 + Left * .5f, Top + 120 }, Left - 20, EFont::ExtraBold, 29, Mustard, EAlign::Center, 4);
 	}
 	const float X0 = Left + 34.f, Wide = (W - X0 - 14.f - 14.f) * .5f, High = 238.f;
 	const FMenuRaceCar BeforeUpgrade = Racing.IsNone() ? FMenuRaceCar{} : RaceCarFor(Pick.Car);
@@ -729,7 +729,8 @@ void SMenuScreens::PhoneGarage(FPainter& P)
 		FString Says = bFull ? FString(TEXT("Fully upgraded: ")) + C.Finished : TEXT("Next: ") + Small(O.What);
 		if (!Racing.IsNone() && !bFull)
 		{
-			Says = BeforeUpgrade.UpgradeOffer(RaceCarFor(Pick.Car, C.Name, O.Level));
+			const bool bLent = ClubRace && ClubRace->Setup.bFullCar; // a time trial lends everybody a finished car
+			Says = bLent ? TEXT("Time trials have it all. Elsewhere: ") + Small(O.What) : BeforeUpgrade.UpgradeOffer(RaceCarFor(Pick.Car, C.Name, O.Level));
 			if (Says.IsEmpty()) Says = TEXT("In rounds: ") + Small(O.What);
 		}
 		PhoneText(P, Says, At + FVector2f(24, 84), Wide - 48, 65, 30, bFull ? Cream : Mustard, 1.05f);
@@ -946,9 +947,9 @@ void SMenuScreens::HowHard(FPainter& P)
 
 // ---------------------------------------------------------------- driver and car
 
-FMenuRaceCar FMenuRaceCar::Preview(FName Race, FName Car, FName Driver, const TMap<FName, int32>& Levels, const UTunePanel* Panel)
+FMenuRaceCar FMenuRaceCar::Preview(FName Race, FName Car, FName Driver, const TMap<FName, int32>& Levels, const UTunePanel* Panel, bool bFullCar)
 {
-	const int32 Stage = Panel ? Panel->PickedCar() : 1;
+	const int32 Stage = bFullCar ? 2 : Panel ? Panel->PickedCar() : 1;
 	FCarInfo Info = FGameData::Get().Car(Car, Stage == 1 ? FCarStart::Levels(Levels) : FCarModel::Levels(Stage));
 	// Kevin's bonus isn't drawn until the start. Show the car before that draw.
 	if (!Driver.IsNone() && FGameData::Get().Table("drivers").Get(Driver).Name("Stat") == "Random") Driver = NAME_None;
@@ -1003,7 +1004,9 @@ FMenuRaceCar SMenuScreens::RaceCarFor(FName Car, FName Part, int32 Level) const
 	TMap<FName, int32> Levels = ClubRace && ClubRace->Setup.bFullCar ? FCarModel::Levels(2) : Me().Levels(Car);
 	if (!Part.IsNone()) Levels.Add(Part, Level);
 	const UGameInstance* Game = Owner.IsValid() ? Owner->GetGameInstance() : nullptr;
-	return FMenuRaceCar::Preview(Racing, Car, Pick.Driver, Levels, Game ? Game->GetSubsystem<UTunePanel>() : nullptr);
+	FMenuRaceCar Out = FMenuRaceCar::Preview(Racing, Car, Pick.Driver, Levels, Game ? Game->GetSubsystem<UTunePanel>() : nullptr, ClubRace && ClubRace->Setup.bFullCar);
+	if (ClubRace) Out.Health *= ClubRace->Setup.Rules().Health;
+	return Out;
 }
 
 void SMenuScreens::Ride(FPainter& P)
@@ -1139,7 +1142,7 @@ void SMenuScreens::Ride(FPainter& P)
 			const float Price = P.Text(Number(Cost), Foot + FVector2f(FootSize.X - 18, 6), EFont::Black, 36, Cream, EAlign::Right);
 			Bolt(P, Foot + FVector2f(FootSize.X - 60 - Price, 10), 36);
 			// With nothing at all, "1,200 short" of 1,200 says nothing new. Where points come from does.
-			Fitted(P, bCan ? FString(TEXT("Buy it")) : Me().Points() <= 0 ? FString(TEXT("Clear a wave to earn points")) : FString::Printf(TEXT("Need %s more points"), *Number(FMath::Max(Missing, 1))), Foot + FVector2f(18 + BuyKey, 8), FootSize.X - 96 - Price - BuyKey, EFont::Sign, 28, Cream);
+			Fitted(P, bCan ? FString(TEXT("Buy it")) : Me().Points() <= 0 ? FString(Racing.IsNone() ? TEXT("Clear a wave to earn points") : TEXT("Finish a race to earn points")) : FString::Printf(TEXT("Need %s more points"), *Number(FMath::Max(Missing, 1))), Foot + FVector2f(18 + BuyKey, 8), FootSize.X - 96 - Price - BuyKey, EFont::Sign, 28, Cream);
 			if (!bOnlyLook) Add("BuyCar", Foot, FootSize, [this, Car] { BuyCar(Car); }, true);
 		}
 		else if (State == ECarSign::Soon)
@@ -1370,8 +1373,8 @@ void SMenuScreens::GaragePage(FPainter& P)
 		const float Px = FMath::Min(56.f, 56.f * Room / FMath::Max(Measure(K.Title, Font(EFont::Sign, 56)).X, 1.f));
 		P.Text(K.Title, { W * .5f, 104 }, EFont::Sign, Px, Mustard, EAlign::Center, 6, 5);
 		const FCarWords Details = WordsOfCar(K.Name);
-		if (!Details.Trick.IsEmpty()) P.Text(TEXT("Trick: ") + Details.Trick, { W * .5f, 192 }, EFont::ExtraBold, 30, Cream, EAlign::Center, 4);
-		if (!Details.Ground.IsEmpty()) Fitted(P, Details.Ground, { W * .5f, 234 }, Room, EFont::ExtraBold, 26, Mustard, EAlign::Center, 4); // outlined like the line above, because the sky behind it is light
+		if (Racing.IsNone() && !Details.Trick.IsEmpty()) P.Text(TEXT("Trick: ") + Details.Trick, { W * .5f, 192 }, EFont::ExtraBold, 30, Cream, EAlign::Center, 4);
+		if (Racing.IsNone() && !Details.Ground.IsEmpty()) Fitted(P, Details.Ground, { W * .5f, 234 }, Room, EFont::ExtraBold, 26, Mustard, EAlign::Center, 4); // outlined like the line above, because the sky behind it is light
 	}
 	const FMenuRaceCar BeforeUpgrade = Racing.IsNone() ? FMenuRaceCar{} : RaceCarFor(Pick.Car);
 	for (const FPartCard& C : PartCards)
@@ -1389,7 +1392,8 @@ void SMenuScreens::GaragePage(FPainter& P)
 		FString Says = bFull ? FString(TEXT("Fully upgraded: ")) + C.Finished : TEXT("Next: ") + Small(O.What);
 		if (!Racing.IsNone() && !bFull)
 		{
-			Says = BeforeUpgrade.UpgradeOffer(RaceCarFor(Pick.Car, C.Name, O.Level));
+			const bool bLent = ClubRace && ClubRace->Setup.bFullCar; // a time trial lends everybody a finished car
+			Says = bLent ? TEXT("Time trials have it all. Elsewhere: ") + Small(O.What) : BeforeUpgrade.UpgradeOffer(RaceCarFor(Pick.Car, C.Name, O.Level));
 			if (Says.IsEmpty()) Says = TEXT("In rounds: ") + Small(O.What);
 		}
 		float Px = 28.f;
@@ -1419,6 +1423,6 @@ void SMenuScreens::GaragePage(FPainter& P)
 	for (const FFace& D : Drivers) if (D.Name == Pick.Driver) P.Image(D.Icon, Crew + FVector2f(-113, -6), { 112, 112 });
 	const TCHAR* Done = !Racing.IsNone() ? TEXT("Back to race") : GarageFrom == EMenu::Map ? TEXT("Back to maps") : GarageFrom == EMenu::Towers ? TEXT("Back to towers") : TEXT("Done");
 	Button(P, "Go", EPlate::Mustard, { Crew.X + 578, Crew.Y }, { 342, 102 }, Done, 36, [this] { BackOne(); }, nullptr, true);
-	if (IsNew()) Fitted(P, TEXT("Clear waves to earn points"), { W - 211, H - 102 }, 370, EFont::ExtraBold, 28, Cream, EAlign::Center, 4);
+	if (IsNew()) Fitted(P, Racing.IsNone() ? TEXT("Clear waves to earn points") : TEXT("Finish races to earn points"), { W - 211, H - 102 }, 370, EFont::ExtraBold, 28, Cream, EAlign::Center, 4);
 	Shell(P);
 }

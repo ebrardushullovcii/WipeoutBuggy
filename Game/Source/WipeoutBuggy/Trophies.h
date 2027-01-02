@@ -147,6 +147,7 @@ private:
 	TMap<FName, double> Bests;
 	/** What F1 has added to the profile's numbers. */
 	TMap<FName, double> Given;
+	bool bGiveAll = false;
 	TMap<FName, int32> Scores, Sent;
 	FTrophyNumbers Numbers;
 	/** Goes up with ForgetAll. A file from before that has nothing to say any more. */

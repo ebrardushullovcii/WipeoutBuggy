@@ -122,7 +122,7 @@ namespace ModeTrophiesLocal
 		if (const FObj Paid = At(B, TEXT("Paid"))) for (const FString& K : Keys(*Paid)) Sum += Num(*Paid, K);
 		// The shop writes down what upgrades have cost, but not cars.
 		if (const FObj Bought = At(B, TEXT("Bought")))
-			TripTables::Read(TEXT("trip_cars.csv"), [&](const FDataRow& R) { if (Num(*Bought, TEXT("Car.") + R.Cells[0]) > 0.) Sum += FMath::RoundToInt(R.Num("Price") * TripSettings::Prices / 10.f) * 10; });
+			TripTables::Read(TEXT("trip_cars.csv"), [&](const FDataRow& R) { if (Num(*Bought, TEXT("Car.") + R.Cells[0]) > 0.) Sum += R.Num("Price"); }); // the table's own price: with F1's the sum would change along with the switch
 		return Sum;
 	}
 	void EachSum(const FJsonObject& B, TFunctionRef<void(const FString&, double)> Do)

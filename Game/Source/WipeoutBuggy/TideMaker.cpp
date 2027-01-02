@@ -57,7 +57,7 @@ namespace Tide
 			{ Happens::Flood, "High water", "The water is rising. Every bridge will be under it!", "Nobody is fast on a wet bridge. Aim there.", 3, 4, 10, 18, {}, 0, 0, 0, false, 0, 0, 0, .42f, 1 },
 			{ Happens::Winds, "The wind turns", "The wind turns with every wave. Whoever has it behind them runs!", "Surfers into the wind crawl, so that road can wait.", 2, 1, 0, 1.e6f },
 			{ Happens::FleaMarket, "Flea market", "Flea market tomorrow! Everybody will stop at every stall.", "Three stalls, three stops. Aim there.", 3, 4, 10, 15 },
-			{ Happens::BlackIce, "Black ice", "The road will freeze! They slide, but one push and they fall.", "Slow them down and they land on their nose.", 3, 4, 10, 12, {}, 0, 0, 0, false, 0, 0, 0, 1.3f },
+			{ Happens::BlackIce, "Black ice", "The road will freeze! Whoever is slowed down there falls over.", "Slow them down and they land on their nose.", 3, 4, 10, 12, {}, 0, 0, 0, false, 0, 0, 0, 1.3f },
 			{ Happens::HappyHour, "Happy hour", "Happy hour! Surfers pay the gold price everywhere.", "Keep your abilities for it.", 3, 4, 10, 14 },
 			{ Happens::Closing, "Closing sale", "Closing sale! For a few seconds everything is half price.", "Buy now, while they walk.", 3, 4, 14, 12 },
 			{ Happens::LowCloud, "Low clouds", "Clouds are coming in. Up there nobody will see far!", "The towers at the bottom don't mind.", 3, 4, 9, 15 }
@@ -271,7 +271,7 @@ namespace Tide
 			Sum += R.Length;
 			if (R.Length < 800) All.push_back({ Trouble::Short, true, R.At(R.Length * .5f), "This road is too short. They'd be at the tank before you've built anything." });
 			else if (R.Length < 1500 && Roads.size() == 1) All.push_back({ Trouble::Short, false, R.At(R.Length * .5f), "A short road. A few more bends give towers more time." });
-			if (R.Length > 9000) All.push_back({ Trouble::Long, true, R.At(R.Length * .5f), "This road is too long. Nobody has that much holiday." });
+			if (R.Length > 9000) All.push_back({ Trouble::Long, true, R.At(R.Length * .5f), "This road is too long. Nobody has that much vacation." });
 		}
 		if (Sum > 17000 && All.empty()) All.push_back({ Trouble::Long, true, Tank, "All these roads together are too long. Make one of them shorter." });
 		// Side by side with itself, closer than a road is wide
@@ -465,17 +465,19 @@ namespace Tide
 	bool Mark(Draft& D, Point P, int Kind)
 	{
 		if (!std::isfinite(P.X) || !std::isfinite(P.Y)) return false;
-		if (!D.bSquares) { D.Squares = GoodSquares(D); D.bSquares = true; }
-		D.bProven = false;
-		for (size_t I = 0; I < D.Squares.size(); ++I) if (Distance(D.Squares[I].At, P) < 60)
+		// Only what really changes something turns the island's own squares into hand-made ones.
+		std::vector<Square> All = D.bSquares ? D.Squares : GoodSquares(D);
+		const auto Take = [&D,&All] { D.Squares = std::move(All); D.bSquares = true; D.bProven = false; };
+		for (size_t I = 0; I < All.size(); ++I) if (Distance(All[I].At, P) < 60)
 		{
+			Take();
 			if (D.Squares[I].Kind == Kind) D.Squares.erase(D.Squares.begin() + long(I)); else D.Squares[I].Kind = std::clamp(Kind, 0, int(ForXp));
 			return true;
 		}
 		const Point At{ Snapped(P.X, 128, 1352), Snapped(P.Y, 184, 912) };
-		if (int(D.Squares.size()) >= Draft::MostSquares || !Fits(D, Laid(D), LandOf(D), At)) return false;
-		for (const Square& Q : D.Squares) if (Distance(Q.At, At) < 100) return false;
-		D.Squares.push_back({ At, std::clamp(Kind, 0, int(ForXp)) });
+		if (int(All.size()) >= Draft::MostSquares || !Fits(D, Laid(D), LandOf(D), At)) return false;
+		for (const Square& Q : All) if (Distance(Q.At, At) < 100) return false;
+		Take(); D.Squares.push_back({ At, std::clamp(Kind, 0, int(ForXp)) });
 		return true;
 	}
 	std::vector<Square> GoodSquares(const Draft& D)

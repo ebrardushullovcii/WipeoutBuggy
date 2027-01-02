@@ -26,7 +26,7 @@ HotSauce,Souvenir,Hot sauce,1,None,0,0,0,None,0,True,Boosting sets surfers aroun
 WhoopeeCushion,Souvenir,Whoopee cushion,1,None,0,0,0,None,0,True,Whoever hits the car gets blown away with everybody near
 SnowGlobe,Souvenir,Snow globe,1,None,0,0,0,None,0,True,Freezes everybody around you every 20 seconds
 VacuumCleaner,Souvenir,Car vacuum,1,None,0,0,0,None,0,True,Sucks in all the XP lying around every 25 seconds
-SpeedTicket,Souvenir,Speeding ticket,1,None,0,0,0,None,0,True,At top speed the biggest one near you gets fined 10% health every 3 seconds
+SpeedTicket,Souvenir,Speeding ticket,1,None,0,0,0,None,0,True,"At top speed the biggest one near you gets fined 10% health every 3 seconds, bosses 1.2%"
 SpareKey,Souvenir,Spare key,1,Rolls,2,0,0,None,0,True,Two more rolls for new cards
 GardenGnome,Souvenir,Garden gnome,2,ExtraCount,1,0,0,None,0,True,One more of everything your weapons throw
 CrackedWindshield,Souvenir,Cracked windshield,2,Damage,0.4,0,0,MaxHealth,-0.15,True,Weapons hit 40% harder but the car has 15% less health
@@ -42,19 +42,19 @@ FreeParking,Rule,Free parking,1,None,0,0,0,None,0,True,Stand still and the car r
 Passengers,Rule,Passengers,1,ExtraCount,2,0,0,DamageTaken,0.2,True,Two more of everything your weapons throw but the car takes 20% more damage
 SlipperyRoad,Rule,Slippery road,1,None,0,0,0,None,0,True,Weapons fire twice as fast while you drift
 DeadEnd,Rule,Dead end,1,LowHealthDamage,1.6,0,0,None,0,True,The closer you are to a wreck the harder you hit
-TollRoad,Rule,Toll road,1,None,0,0,0,None,0,True,Every chest holds one more prize
+TollRoad,Rule,Toll road,1,None,0,0,0,None,0,True,"Every chest holds one more prize, up to five"
 ScenicRoute,Rule,Scenic route,1,None,0,0,0,None,0,True,Weapons hit 10% harder for every kind of land you have seen
 TuneDamage,TuneUp,New spark plugs,0,Damage,0.06,0,0,None,0,True,Weapons hit 6% harder
 TuneRate,TuneUp,Oil change,0,FireRate,0.05,0,0,None,0,True,Weapons fire 5% faster
 TuneHealth,TuneUp,New bumper,0,MaxHealth,0.08,0,0,None,0,True,8% more health and a 25% repair
 TuneArea,TuneUp,Bigger nozzle,0,Area,0.04,0,0,None,0,True,Weapons cover 4% more ground
-WaspNest,Souvenir,Wasp nest,2,None,0,0,0,None,0,True,"Wasps sting everybody near the car, and harder after it gets hit. Then they sting you too"
+WaspNest,Souvenir,Wasp nest,2,None,0,0,0,None,0,True,"Wasps sting everybody near the car, and twice as fast after it gets hit. Then they sting you too"
 PaperCrown,Souvenir,Paper crown,2,None,0,0,0,None,0,True,Everybody around bows every 12 seconds and a big crowd pays. But the car takes 25% more damage
 GooseInTheBack,Souvenir,Goose in the back,1,None,0,0,0,None,0,True,Honks the road ahead free every 8 seconds. Every third time it bites you
 FireworkCrate,Souvenir,Crate of fireworks,2,None,0,0,0,None,0,True,"Rockets go up after 200 knockouts. One comes down on the red spot, so don't be there"
 SundaeDash,Souvenir,Sundae on the dash,1,None,0,0,0,None,0,True,Weapons hit 50% harder while it's fresh and 20% softer once it melts. Every chest has a new one
 PawnShark,Souvenir,Shark on credit,2,None,0,0,0,None,0,True,"A shark swims around the car and bites. He wants 5 gas money a minute, or a piece of you"
-GlassDuck,Souvenir,Glass duck,2,None,0,0,0,None,0,True,"Weapons hit 45% harder until the car gets hit. Then it bursts, and takes 18 seconds to mend"
+GlassDuck,Souvenir,Glass duck,2,None,0,0,0,None,0,True,"Weapons hit 45% harder until the car gets hit. Then it bursts, and they hit 25% softer for the 18 seconds it takes to mend"
 DiscountGas,Souvenir,Discount gas,1,None,0,0,0,None,0,True,Boosting blows up the road behind you. It's not good for the car either
 Megaphone,Souvenir,Megaphone,1,None,0,0,0,None,0,True,Stuns everybody ahead every 10 seconds. But 20% more surfers hear it and come
 BlackCat,Souvenir,Black cat,2,None,0,0,0,None,0,True,"A cat crosses the road. Drive around its path and everybody trips, drive over it and you pay"

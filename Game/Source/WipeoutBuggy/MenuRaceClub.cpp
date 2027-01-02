@@ -294,8 +294,9 @@ void FRaceClubPage::PaintCups(FPainter& P)
 	{
 		const FVector2f L(In.X + (i - 1) * Room / 3.f, PrizeY);
 		Trophy(P, 4 - i, L, 78);
-		P.Text(Number(FMath::RoundToInt(C.Prize[i] * Chosen.Prize)), L + FVector2f(90, 14), EFont::Black, 42);
-		Menu.Bolt(P, L + FVector2f(98 + Measure(Number(FMath::RoundToInt(C.Prize[i] * Chosen.Prize)), Font(EFont::Black, 42)).X, 22), 36);
+		const FString Pays = Number(FRaceClub::Pays(Menu.Me(), C.Name, Class, 4 - i));
+		P.Text(Pays, L + FVector2f(90, 14), EFont::Black, 42);
+		Menu.Bolt(P, L + FVector2f(98 + Measure(Pays, Font(EFont::Black, 42)).X, 22), 36);
 	}
 	for (int32 k = 0; k < Classes.Num(); ++k)
 	{

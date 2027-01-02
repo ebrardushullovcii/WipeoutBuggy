@@ -15,23 +15,24 @@ namespace Tide
 		{ "Captain Crumbs", "driver-captain-crumbs", "His seagull pecks at three at a time. Finds a little XP after every wave.", 300, 220, 1, 8, Wind, true,
 			{ "Snack time", "Everyone beaten in the next 10 seconds pays 1 XP more", 65 }, { "Seagull swarm", "Gulls hit everyone and bring flyers down", 60 } },
 		{ "Professor Puddle", "driver-professor-puddle", "Blows bubbles that soak a whole group.", 240, 205, 1.1f, 12, Water, true,
-			{ "Bubble trouble", "Puts the strongest ten in bubbles", 40 }, { "Pop quiz", "Waves roll up every road and wash off all armour", 45 } },
-		{ "Pinchy", "driver-pinchy", "Pinches one at a time. Every sixth pinch hurts five times as much.", 280, 210, .5f, 25, Spine, true,
+			{ "Bubble trouble", "Puts the strongest ten in bubbles", 40 }, { "Pop quiz", "Waves roll up every road and wash off all armor", 45 } },
+		{ "Pinchy", "driver-pinchy", "Pinches one at a time. Every sixth pinch hurts almost four times as much.", 280, 210, .5f, 25, Spine, true,
 			{ "Big pinch", "One terrible pinch for the strongest", 25 }, { "Snip snap", "Twenty pinches all over the island", 50 } },
 		{ "Brrnard", "driver-brrnard", "His breath slows everyone in front of him.", 240, 205, 1, 17, Cold, true,
 			{ "Cold snap", "Freezes everyone in reach", 26 }, { "Snowed in", "Snowmen on every road", 42 } },
 		{ "Scaredy Crow", "driver-scaredy-crow", "Startles them so much that they jump back.", 240, 200, 1.1f, 28, Blow, true,
 			{ "Boo!", "Everyone in reach runs back", 35 }, { "Haunted beach", "The whole island turns round and runs", 63 } },
-		{ "Auntie Gravity", "driver-auntie-gravity", "Pulls flyers down, and lets her neighbours hit them.", 270, 245, 1.4f, 13, Shock, true,
+		{ "Auntie Gravity", "driver-auntie-gravity", "Pulls flyers down, and lets her neighbors hit them.", 270, 245, 1.4f, 13, Shock, true,
 			{ "Heavy feet", "Grounds flyers, slows everyone and makes hits hurt more", 72 }, { "Zero gravity", "Lifts everyone up and lets go", 85 } },
 		{ "Kevin the intern", "driver-kevin-the-intern", "Pretends to be one of the others, a different one each time.", 240, 200, 1, 9, Blow, true,
 			{ "Uh, this one?", "Whatever the hero he copies would do", 45 }, { "And this?", "The other thing", 60 } }
 	};
 
+	bool Match::Fresh() const { return Wave <= (Map == Homemade ? OwnFirst-1 : 0); }
 	int Match::Hire(int Which, Point P)
 	{
 		if (Finished() || Which < 0 || Which >= Heroes || !std::isfinite(P.X) || !std::isfinite(P.Y) || Inland(Map,P) < 20) return -1;
-		if (const int Old = Hired(); Old >= 0) { if (Wave > 0 || State != Phase::Ready) return -1; Towers.erase(Towers.begin()+Old); }
+		if (const int Old = Hired(); Old >= 0) { if (!Fresh() || State != Phase::Ready) return -1; Towers.erase(Towers.begin()+Old); }
 		Structure T;
 		T.Type = Kinds; T.Pos = P; T.Id = ++Ids;
 		T.Star = Which; T.Level = Owns(Gift::Trophy) ? 2 : 1;

@@ -342,9 +342,9 @@ void SMenuScreens::WatchCloud()
 	FCloudSaves& Cloud = FCloudSaves::Get();
 	if (Cloud.HasNews() && Me().TakeInCloud()) { Pick = Me().Loadout(); ShowMap(Pick.Map); }
 	// Esc leaves it open until the game starts the next time.
-	static bool bAskedToday = false;
-	if (!Cloud.Asks() || bAskedToday) return;
-	bAskedToday = true;
+	static int32 AskedToday = 0;
+	if (Cloud.Asks() <= AskedToday) return;
+	AskedToday = Cloud.Asks();
 	FAsk Q;
 	Q.Title = TEXT("Start fresh here too?");
 	Q.Text = TEXT("You started over on another device. This one still has your old save.");

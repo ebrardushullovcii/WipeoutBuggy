@@ -20,7 +20,9 @@
 #include "Engine/OverlapResult.h"
 #include "EngineUtils.h"
 #include "UnrealClient.h"
+#if WITH_EDITOR
 #include "ShaderCompiler.h"
+#endif
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"

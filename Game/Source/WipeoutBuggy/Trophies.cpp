@@ -265,7 +265,9 @@ void FTrophies::TakeIn(const FJsonObject& Theirs)
 	if (E > Era)
 	{
 		// F1 on another computer has forgotten all of them. Only for testing, so nobody is asked.
-		Earned.Reset(); Counts.Reset(); Bests.Reset(); Scores.Reset(); Sent.Reset();
+		Earned.Reset(); Counts.Reset(); Bests.Reset(); Scores.Reset(); Sent.Reset(); News.Reset(); Found = 0;
+		// As in ForgetAll(): what this profile has now doesn't bring them right back. At the start it isn't read yet.
+		Given = Numbers.Has; bGiveAll = !bAsked;
 		Era = int32(FMath::Min(E, 1000000.)); bDirty = true;
 	}
 	const auto More = [this](auto& Into, FName N, auto V) { auto& Is = Into.FindOrAdd(N); if (V > Is) { Is = V; bDirty = true; } };
@@ -347,6 +349,7 @@ void FTrophies::ProfileSaved(const UProfile& Who)
 	Crossing::Hear(Who);
 	FTrophyNumbers New;
 	FromProfile(Who, New);
+	if (bGiveAll) { Given = New.Has; bGiveAll = false; bDirty = true; }
 	// What F1 has given since the last time doesn't count, and what it has taken away again isn't held against anybody.
 	if (bAsked && !bF1Counts)
 		for (const auto& One : New.Has)

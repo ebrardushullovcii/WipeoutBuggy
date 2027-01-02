@@ -9,5 +9,5 @@ ThickSkin,6,Armor,Blessing,DamageTaken,-0.25,0,The car takes less damage
 TenTons,7,Ten tons,Curse,None,0.7,9,Slow to get going and falls like a stone
 SelfRepair,8,Repair,Blessing,None,1.2,0,The car heals by itself
 MirroredSteering,9,Mirrored steering,Curse,None,0,0,Left is right and right is left
-FreeBoost,10,Boost,Blessing,None,0.05,0,The boost board fills by itself
+FreeBoost,10,Boost,Blessing,None,0.05,0,Your boost fills by itself
 ThievingGulls,11,Gulls,Curse,None,6,10,Gulls steal your XP

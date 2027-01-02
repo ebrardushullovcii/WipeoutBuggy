@@ -42,9 +42,9 @@ struct FTripMeta
 	/** Everything in the chest is yours already: one key goes on, whatever it points at. */
 	bool TakesAll() const { return Now == ETripPick::Chest; }
 	FName FromPocket; // the card that was put aside, while the cards it came back with are shown
-	int32 RollsLeft() const { return Rolls; }
-	int32 ThrowsLeft() const { return Throws; }
-	bool CanRoll() const { return Now == ETripPick::Level && Rolls > 0; }
+	int32 RollsLeft() const;
+	int32 ThrowsLeft() const;
+	bool CanRoll() const;
 	bool CanThrow(int32 Index) const;
 	/** For the slots: the weapon or effect under the selection, or null. */
 	const FOffer* OfferAt(int32 Index) const { return Deck.IsValidIndex(Index) && (Deck[Index].Kind == ETripCard::Weapon || Deck[Index].Kind == ETripCard::Effect) ? &Deck[Index].Offer : nullptr; }

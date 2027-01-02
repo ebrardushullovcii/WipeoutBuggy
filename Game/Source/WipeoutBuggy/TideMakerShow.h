@@ -117,6 +117,8 @@ private:
 	void Stand(const Tide::Draft& What);
 	void Edit(int Which);
 	void Remember();
+	void Remember(const Tide::Draft& What);
+	void Lay();
 	/** Everything that changes the island goes through here: it can be undone, and the real island follows. */
 	void Change(TFunctionRef<void(Tide::Draft&)> Do);
 	void Settle();

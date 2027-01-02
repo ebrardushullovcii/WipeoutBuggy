@@ -153,13 +153,12 @@ void FRaceClubPage::PhoneCups(FPainter& P)
 	}
 	if (!bOpen) { Menu.Lock(P, { S.In.X + 28, S.GoY + GoHigh * .5f }, 50); Fit(P, TEXT("Win a duck in the ") + FRaceCupRow::Of(C.Needs)->Title + TEXT(" first."), { S.In.X + 70, S.GoY + GoHigh * .5f - 20 }, S.Room - 70, EFont::ExtraBold, 31, Mustard); return; }
 	// What it's worth, next to the button.
-	const FRaceClassRow& Chosen = FRaceClassRow::Of(Class);
 	const float Each = (S.Room - 330 - 14) / 3.f;
 	for (int32 i = 1; i <= 3; ++i)
 	{
 		const FVector2f L(S.In.X + (i - 1) * Each, S.GoY + 15);
 		Trophy(P, 4 - i, L, 60);
-		Fit(P, Number(FMath::RoundToInt(C.Prize[i] * Chosen.Prize)), L + FVector2f(62, 10), Each - 68, EFont::Black, 34);
+		Fit(P, Number(FRaceClub::Pays(Menu.Me(), C.Name, Class, 4 - i)), L + FVector2f(62, 10), Each - 68, EFont::Black, 34);
 	}
 	PhoneGo(P, TEXT("Start this cup"), [this] { StartCup(); });
 }

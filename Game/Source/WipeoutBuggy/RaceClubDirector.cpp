@@ -80,6 +80,7 @@ void ARaceDirector::EndSetup()
 	UProfile* Mine = IsTest() ? nullptr : UProfile::Get(this);
 	const FName Course2 = Track->TrackName, Record = FRaceFeel::RecordNow(Course2);
 	const bool bTrial = FRaceClub::Now.For == ERaceFor::Trial, bClean = !bOtherNumbers && FRaceFeel::Counts();
+	bCounted = bClean;
 	if (bHome && (bTrial || Setup.IsPlain()))
 	{
 		const float Best = bTrial && Mine ? FRaceClub::Number(*Mine, TEXT("trials"), Record.ToString()) : bTrial ? 0.f : BestTime;

@@ -50,7 +50,7 @@ LightningTower_Overcharge_6,LightningTower,Overcharge,6,Mega Battery,750,Stores 
 Decoy_Superstar_1,Decoy,Superstar,1,Spotlights,30,Fools surfers from farther away
 Decoy_Superstar_2,Decoy,Superstar,2,Autographs,50,Surfers queue for longer and more of them fit
 Decoy_Superstar_3,Decoy,Superstar,3,Paparazzi,100,A movie star now. Camera flashes stun and hurt everyone around it
-Decoy_Superstar_4,Decoy,Superstar,4,Fan club,240,Goose knights fall for it too and leave you alone
+Decoy_Superstar_4,Decoy,Superstar,4,Fan club,240,Car hunters fall for it too and leave you alone
 Decoy_Superstar_5,Decoy,Superstar,5,Souvenir shop,430,Fooled surfers have a 35% chance to drop XP. Drive over to collect it
 Decoy_Superstar_6,Decoy,Superstar,6,World Premiere,750,A whole road walks off to see the show
 Decoy_Stuntman_1,Decoy,Stuntman,1,Boxing gloves,30,Whoever pokes it gets punched
@@ -72,7 +72,7 @@ Whirlpool_Plughole_4,Whirlpool,Plughole,4,Big gulp,240,Gulps the strongest nearb
 Whirlpool_Plughole_5,Whirlpool,Plughole,5,Blocked pipes,430,Four pools. Flushes below 40% health and sends them up as a geyser
 Whirlpool_Plughole_6,Whirlpool,Plughole,6,Royal Flush,750,Flushes even bosses up to 90 m back. Same boss gets 2 minutes off
 RampTower_StuntShow_1,RampTower,StuntShow,1,Springy ramp,30,Launches you higher and farther
-RampTower_StuntShow_2,RampTower,StuntShow,2,Score cards,50,Up to four flips off the ramp speed up its shots for 8 seconds
+RampTower_StuntShow_2,RampTower,StuntShow,2,Score cards,50,Flips off the ramp speed up its shots three times as much
 RampTower_StuntShow_3,RampTower,StuntShow,3,Ring of fire,100,Jump through the burning hoop and land with a fiery blast
 RampTower_StuntShow_4,RampTower,StuntShow,4,Ooooh!,240,Surfers stop and stare while you fly over
 RampTower_StuntShow_5,RampTower,StuntShow,5,Stunt team,430,Three stunt buggies jump with you and land on other surfers
@@ -172,10 +172,10 @@ Bank_Savings_2,Bank,Savings,2,Bigger vault,50,Room for more savings
 Bank_Savings_3,Bank,Savings,3,Gold card,100,Much more interest
 Bank_Savings_4,Bank,Savings,4,Coupons,240,Upgrades for towers near her cost less
 Bank_Savings_5,Bank,Savings,5,Rainy day fund,430,Repairs one knocked-out tower near her for free in each wave
-Bank_Savings_6,Bank,Savings,6,Dividend Day,750,Banks share one free upgrade per wave. All choices must cost 400 XP or less
+Bank_Savings_6,Bank,Savings,6,Dividend Day,750,Clamanthas share one free upgrade per wave. All choices must cost 400 XP or less
 Bank_LoanShark_1,Bank,LoanShark,1,Small print,30,The shell shuts harder
 Bank_LoanShark_2,Bank,LoanShark,2,Credit,50,Borrow up to 150 XP. The clam knows where you live
 Bank_LoanShark_3,Bank,LoanShark,3,The loan shark,100,He visits the strongest surfer and bites
 Bank_LoanShark_4,Bank,LoanShark,4,Better credit,240,Your credit limit jumps to 400 XP
 Bank_LoanShark_5,Bank,LoanShark,5,Repo men,430,"Takes gear and boards away. No gear, no protection"
-Bank_LoanShark_6,Bank,LoanShark,6,Hostile Takeover,750,Every 15 seconds he hits the strongest for 10% of max health. Bosses 3%
+Bank_LoanShark_6,Bank,LoanShark,6,Hostile Takeover,750,Every 15 seconds she hits the strongest for 10% of max health. Bosses 3%

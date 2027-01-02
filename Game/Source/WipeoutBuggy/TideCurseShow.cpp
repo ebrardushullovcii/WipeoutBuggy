@@ -42,7 +42,7 @@ void FTideBoard::Bargains(SMenuScreens& M, FPainter& P)
 		P.Circle(C,76,Teal,6,Ink);
 		P.Image(bPrize ? UTF8_TO_TCHAR(Tide::Rewards[Won].Art) : TEXT("xp-star"),C-FVector2f(62,62+4*FMath::Sin(Age*2.4f+float(I))),{124,124});
 		L::Snug(P,bPrize ? UTF8_TO_TCHAR(Tide::Rewards[Won].Name) : TEXT("A bag of XP"),{Middle,At.Y+184},Size.X-50,EFont::Sign,40,Mustard,EAlign::Center);
-		P.Wrapped(bPrize ? FString(UTF8_TO_TCHAR(Tide::Rewards[Won].Line)) : FString::Printf(TEXT("%s XP, right now."),*Number(Tide::BagOfXp)),{At.X+30,At.Y+238},Size.X-60,EFont::Bold,27,Cream,1.08f,EAlign::Center);
+		P.Wrapped(bPrize ? FString(UTF8_TO_TCHAR(Tide::Rewards[Won].Line)) : FString::Printf(TEXT("%s XP, right now."),*Number(int(Tide::BagOfXp*FMath::Max(.2f,Game.Pay())))),{At.X+30,At.Y+238},Size.X-60,EFont::Bold,27,Cream,1.08f,EAlign::Center);
 		// The other half of it.
 		const FVector2f Low(At.X+14,At.Y+338);
 		P.Plate(EPlate::Red,Low,{Size.X-28,286});

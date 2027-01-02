@@ -143,13 +143,13 @@ void FTideBoard::ShowBook(SMenuScreens& M, Sign::FPainter& P, float X)
 		Bar(TEXT("Health"), V.Is(Tide::Chief) ? V.Health / 2200 : V.Health / 170, At.Y + 156);
 		Bar(TEXT("Pace"), V.Pace / 168, At.Y + 200);
 		P.Text(FString::Printf(TEXT("Costs %s%d %s, brings %d XP"), V.Is(Tide::Chief) ? TEXT("up to ") : TEXT(""), V.Leak, V.Leak == 1 ? TEXT("life") : TEXT("lives"), V.Bounty), { R, At.Y + 250 }, EFont::ExtraBold, 27, Cream);
-		P.Text(FString::Printf(TEXT("Beaten so far: %s"), *FText::AsNumber(Toll[Who]).ToString()), { R, At.Y + 296 }, EFont::Black, 29, Mustard);
+		P.Text(FString::Printf(TEXT("Beaten so far: %s"), *Number(Toll[Who])), { R, At.Y + 296 }, EFont::Black, 29, Mustard);
 		P.Fill({ Left, At.Y + 400 }, { Size.X - 68, 4 }, Sign::Hex(0x0E1B28, .6f));
 		P.Wrapped(UTF8_TO_TCHAR(V.Tip), { Left, At.Y + 428 }, Size.X - 68, EFont::Bold, 35, Cream, 1.15f);
 		P.Text(TEXT("Weak against"), { Left, At.Y + 620 }, EFont::ExtraBold, 29, Green);
 		P.Text(TideBookLocal::Listed(V.Weak), { Left + 230, At.Y + 620 }, EFont::Bold, 31, Cream);
 		P.Text(TEXT("Shrugs off"), { Left, At.Y + 672 }, EFont::ExtraBold, 29, Sign::Hex(0xFF8A70));
-		P.Text(V.Tough ? TideBookLocal::Listed(V.Tough) + (V.Armour > 0 ? TEXT(", and armour stops small hits") : TEXT("")) : V.Armour > 0 ? FString(TEXT("armour stops small hits")) : FString(TEXT("nothing")), { Left + 230, At.Y + 672 }, EFont::Bold, 31, Cream);
+		P.Text(V.Tough ? TideBookLocal::Listed(V.Tough) + (V.Armour > 0 ? TEXT(", and armor stops small hits") : TEXT("")) : V.Armour > 0 ? FString(TEXT("armor stops small hits")) : FString(TEXT("nothing")), { Left + 230, At.Y + 672 }, EFont::Bold, 31, Cream);
 		return;
 	}
 	if (Chapter == 1 && Entry == Tide::Kinds)
@@ -157,7 +157,7 @@ void FTideBoard::ShowBook(SMenuScreens& M, Sign::FPainter& P, float X)
 		P.Standing(TEXT("tower-gnorman"), { Mid - 190, At.Y + 24 }, { 380, 380 });
 		Fitted(P, TEXT("Gnorman"), { Mid, At.Y + 416 }, 800, EFont::Sign, 54, Mustard);
 		P.Wrapped(TEXT("Fishes in a bucket and does nothing at all. Nothing whatsoever."), { Left, At.Y + 494 }, Size.X - 68, EFont::Bold, 35, Cream, 1.15f, EAlign::Center);
-		P.Wrapped(TEXT("Unless a boss walks past. Those are too small, so he throws them back into the sea: the whole way once more, with a third less health. Then he needs three waves of rest. He's free, and sits down once in a game."), { Left, At.Y + 594 }, Size.X - 68, EFont::Bold, 29, Foam, 1.15f, EAlign::Center);
+		P.Wrapped(TEXT("Unless a boss walks past. Those are too small, so he throws them back into the sea: the whole way once more, with a third less health. Then he rests for two waves. He's free, and sits down once in a game."), { Left, At.Y + 594 }, Size.X - 68, EFont::Bold, 29, Foam, 1.15f, EAlign::Center);
 		return;
 	}
 	if (Chapter == 1)

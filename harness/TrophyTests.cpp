@@ -532,6 +532,15 @@ namespace
 		for (const char* Pc : { "s2", "s1", "s2" }) Start(Pc, On, [&](UProfile& P, std::vector<double>&) { Expect(P.Rounds() == 4 && P.HasWon("Coast", "Medium") && P.HasWon("Coast", "Hard") && All.size() == 1 && Gross(P) == All[0], "both end with the same, got " + std::to_string(P.Rounds()) + " rounds and " + std::to_string(Gross(P))); });
 	}
 
+	void ForgottenOnTwo()
+	{
+		const FOn On{ "forgotten-cloud" };
+		Start("fv", On, [](UProfile& P, std::vector<double>&) { P.FinishRound(Round("Coast", "Hard", true)); Expect(FTrophies::Get().Has("WinCoast"), "earned"); });
+		Start("fw", On, [](UProfile& P, std::vector<double>&) { Expect(FTrophies::Get().Has("WinCoast"), "on both"); });
+		Start("fv", On, [](UProfile& P, std::vector<double>&) { FTrophies::Get().ForgetAll(); P.Keep(); FTrophies::Get().Keep(false); });
+		for (const char* Pc : { "fw", "fv", "fw" }) Start(Pc, On, [](UProfile& P, std::vector<double>&) { FTrophies::Get().Look(); Expect(!FTrophies::Get().Has("WinCoast"), "forgotten on one is forgotten on the other, and the save doesn't bring it back"); P.Keep(); });
+	}
+
 	void StartingFresh()
 	{
 		const FOn On{ "fresh-cloud" };
@@ -898,7 +907,7 @@ int TestTrophies(const std::string& InRepo, const std::string& Only)
 	FGameData::Reload();
 	struct FCase { const char* Name; std::function<void()> Run; };
 	const std::vector<FCase> Cases = {
-		{ "the_list", TheList }, { "counts_from_before", CountsFromBefore }, { "short_track_stays_off", ShortTrackStaysOff }, { "the_passport", ThePassport }, { "the_gifts", TheGifts }, { "the_week", TheWeek }, { "nobody_pays_twice", NobodyPaysTwice }, { "handed_over_later", HandedOverLater }, { "f1_doesnt_count", F1DoesntCount }, { "no_cloud_no_trace", NoCloudNoTrace },
+		{ "the_list", TheList }, { "counts_from_before", CountsFromBefore }, { "short_track_stays_off", ShortTrackStaysOff }, { "the_passport", ThePassport }, { "the_gifts", TheGifts }, { "the_week", TheWeek }, { "nobody_pays_twice", NobodyPaysTwice }, { "handed_over_later", HandedOverLater }, { "f1_doesnt_count", F1DoesntCount }, { "forgotten_on_two", ForgottenOnTwo }, { "no_cloud_no_trace", NoCloudNoTrace },
 		{ "two_computers", TwoComputers }, { "any_order", [] { for (int i = 1; i <= 6; ++i) AnyOrder(i); } }, { "old_and_broken", OldAndBroken }, { "old_save_meets_cloud", OldSaveMeetsCloud }, { "no_network", NoNetwork }, { "at_the_same_time", AtTheSameTime }, { "starting_fresh", StartingFresh }, { "copied_folder", CopiedFolder },
 		{ "small_files_too", SmallFilesToo }, { "another_mode", AnotherMode }, { "tide_of_two", TideOfTwo }, { "whose_rounds", WhoseRounds }, { "modes_keep", ModesKeep }, { "book_of_two", BookOfTwo }, { "race_club_of_two", RaceClubOfTwo }, { "crossed_of_two", CrossedOfTwo }, { "modes_count", ModesCount }, { "modes_cloud", ModesCloud }, { "save_versions", SaveVersions }, { "on_steam", OnSteam } };
 	int Failed = 0, Ran = 0;

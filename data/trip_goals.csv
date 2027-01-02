@@ -60,7 +60,7 @@ PackedLunch,Who packed this?,Souvenirs,Total,450,Ware,LunchBox,None,False,False,
 Licensed,No hands,Shaves,Total,60000,Ware,StuntPlace,None,False,False,"Race closely past 60,000 surfers"
 Matchmaker,Matchmaker,Merges,Total,20,Ware,RoofBox,None,False,False,Merge weapons 20 times
 OldDogs,Old dogs and new tricks,Evolutions,Total,75,Ware,BackSeat,None,False,False,Teach weapons their trick 75 times
-WholeFamily,Bring the whole family,Wins,Total,8,Ware,FamilyPack,None,False,False,Finish 8 trips
+WholeFamily,Bring the whole family,Wins,Total,8,Ware,FamilyPack,None,False,False,Win 8 trips
 ShinyEnough,Not shiny enough,Money,Total,18000,Ware,Wax,None,False,False,"Earn 18,000 gas money on the road"
 SeeYourself,See yourself in it,Money,Total,30000,Ware,Chrome,None,False,False,"Earn 30,000 gas money on the road"
 CallYourGrandma,Call your grandma,Money,Total,45000,Ware,GrandmaJar,None,False,False,"Earn 45,000 gas money on the road"
@@ -268,8 +268,8 @@ DayFirst,Early riser,Days,Total,1,Money,200,None,False,False,Win a medal on a tr
 DayThree,Three square meals,Days,Total,3,Feature,Breakfast,DayFirst,False,False,Win medals on 3 different trips of the day
 DaySeven,Good attendance,Days,Total,7,Money,800,DayThree,False,False,Win medals on 7 different trips of the day
 DayTwenty,Part of the furniture,Days,Total,20,Money,2500,DaySeven,False,False,Win medals on 20 different trips of the day
-DayMedals5,Shiny things,DayMedals,Total,5,Feature,Surprise,None,False,False,Win 5 medals on trips of the day or of the week
-DayMedals20,Heavy around the neck,DayMedals,Total,20,Feature,PostCard,DayMedals5,False,False,Win 20 medals on trips of the day or surprise trips
+DayMedals5,Shiny things,DayMedals,Total,5,Feature,Surprise,None,False,False,"Win 5 medals on trips of the day, trips of the week or surprise trips"
+DayMedals20,Heavy around the neck,DayMedals,Total,20,Feature,PostCard,DayMedals5,False,False,"Win 20 medals on trips of the day, trips of the week or surprise trips"
 DayGold3,Gold digger,DayGold,Total,3,Money,600,None,False,False,Win 3 gold medals
 DayGold12,Mint condition,DayGold,Total,12,Money,2000,DayGold3,False,False,Win 12 gold medals
 WeekFirst,The long one,Weeks,Total,1,Money,500,None,False,False,Win a medal on the trip of the week

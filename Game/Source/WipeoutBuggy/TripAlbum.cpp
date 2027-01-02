@@ -208,7 +208,7 @@ FTripTile TripAlbum::TileOf(FName Kind, FName Name)
 	if (Kind == "Badge") { T.What = TEXT("Wear it and start every trip with one card of this set"); T.Color = Sign::Hex(0xB23A48); return T; }
 	T.Icon = FLootScreen::Icon(Name);
 	if (const FTripPart* P = TripCards::Find(Name)) { T.What = P->What; return T; }
-	for (const TCHAR* Table : { TEXT("weapons"), TEXT("effects") }) if (const FDataRow* R = FGameData::Get().Table(Table).Find(Name)) { T.What = R->Text("What"); return T; }
+	for (const TCHAR* Table : { TEXT("weapons"), TEXT("effects") }) if (const FDataRow* R = FGameData::Get().TripTable(Table).Find(Name)) { T.What = R->Text("What"); return T; }
 	return T;
 }
 

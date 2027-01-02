@@ -206,7 +206,8 @@ struct FTideSight : FTideEye
 		{
 			const float U = 1 - X.Life / X.Total;
 			const FVector2f At = Spot(X.To, 300);
-			if (X.What == Tide::Cue::Pop) P.Text(FString::Printf(TEXT("+%d"), Tide::Visitors[X.Type].Bounty), At - FVector2f(0, 44 * U), EFont::Black, 25, Mustard.CopyWithNewOpacity(1 - U * U), EAlign::Center, 3);
+			if (X.What == Tide::Cue::Pop && X.Size <= 0) continue;
+			if (X.What == Tide::Cue::Pop) P.Text(FString::Printf(TEXT("+%d"), int(X.Size)), At - FVector2f(0, 44 * U), EFont::Black, 25, Mustard.CopyWithNewOpacity(1 - U * U), EAlign::Center, 3);
 			else if (X.What == Tide::Cue::Leak) P.Text(FString::Printf(TEXT("-%d"), int(X.Size)), At - FVector2f(0, 60 + 40 * U), EFont::Black, 44, Sign::Red.CopyWithNewOpacity(1 - U), EAlign::Center, 4);
 			else if (X.What == Tide::Cue::Save) P.Text(TEXT("Saved!"), At - FVector2f(0, 60 + 45 * U), EFont::Black, 29, Cream.CopyWithNewOpacity(1 - U), EAlign::Center, 4);
 		}
@@ -676,8 +677,8 @@ static FTunePageMaker TideWorldPage(TEXT("Tower Defense: view"), 73, [](FTunePag
 	P.Number(TEXT("With more towers than this, their small signs hide during a wave"), TEXT(""), "TideTags", 1, 0, 40, 0, [] { return double(FTideBoard::MostTags); }, [](double V) { FTideBoard::MostTags = int(V); }).Starts(10);
 	P.Switch(TEXT("Small faces over troublemakers"), "TideTrouble", [] { return ATideWorld::bTrouble; }, [](bool b) { ATideWorld::bTrouble = b; }).Starts(1);
 	P.Switch(TEXT("Faces over the bosses"), "TideFaces", [] { return ATideWorld::bFaces; }, [](bool b) { ATideWorld::bFaces = b; }).Starts(1);
-	P.Number(TEXT("At the wheel: metres behind the car"), TEXT("m"), "TideBehind", 1, 8, 50, 0, [] { return double(ATideWorld::BehindBy); }, [](double V) { ATideWorld::BehindBy = float(V); }).Starts(29);
-	P.Number(TEXT("At the wheel: metres above the car"), TEXT("m"), "TideAbove", 1, 3, 30, 0, [] { return double(ATideWorld::AboveBy); }, [](double V) { ATideWorld::AboveBy = float(V); }).Starts(18);
+	P.Number(TEXT("At the wheel: meters behind the car"), TEXT("m"), "TideBehind", 1, 8, 50, 0, [] { return double(ATideWorld::BehindBy); }, [](double V) { ATideWorld::BehindBy = float(V); }).Starts(29);
+	P.Number(TEXT("At the wheel: meters above the car"), TEXT("m"), "TideAbove", 1, 3, 30, 0, [] { return double(ATideWorld::AboveBy); }, [](double V) { ATideWorld::AboveBy = float(V); }).Starts(18);
 	P.Number(TEXT("At the wheel: how wide you see"), TEXT("°"), "TideWheelFov", 2, 50, 110, 0, [] { return double(ATideWorld::WheelFov); }, [](double V) { ATideWorld::WheelFov = float(V); }).Starts(74);
 	P.Number(TEXT("The gamepad shakes along"), TEXT("%"), "TidePadShake", 10, 0, 100, 0, [] { return ATideWorld::PadShakes * 100.; }, [](double V) { ATideWorld::PadShakes = float(V * .01); }).Starts(100).EveryCar();
 	P.Number(TEXT("The ground shakes"), TEXT("%"), "TideShake", 10, 0, 300, 0, [] { return ATideWorld::Shakes * 100.; }, [](double V) { ATideWorld::Shakes = float(V * .01); }).Starts(100);

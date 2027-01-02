@@ -894,7 +894,7 @@ void SMenuScreens::Title(FPainter& P)
 		FString Label = TEXT("Version ") + NumberText;
 		FDateTime Date;
 		if (Stamp->TryGetStringField(TEXT("version"), Version) && FDateTime::ParseIso8601(*Version.Left(10), Date))
-			Label += TEXT(" · ") + Date.ToFormattedString(TEXT("%e %B %Y"));
+			Label += TEXT(" · ") + Date.ToFormattedString(TEXT("%e %B %Y")).TrimStart();
 		return Label;
 	}();
 	if (!Release.IsEmpty())

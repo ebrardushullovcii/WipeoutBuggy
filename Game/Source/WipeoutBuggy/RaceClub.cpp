@@ -258,6 +258,17 @@ bool FRaceClub::DriveAgain(UProfile& P, bool bFinished)
 	return true;
 }
 
+int32 FRaceClub::Pays(const UProfile& P, FName Cup, FName Class, int32 Which)
+{
+	const FRaceCupRow* C = FRaceCupRow::Of(Cup);
+	if (!C || Which <= 0 || Which > 3) return 0;
+	const float Times = FRaceClassRow::Of(Class).Prize;
+	const int32 Had = Trophy(P, Cup, Class);
+	const auto Worth = [&](int32 T) { return T > 0 ? FMath::RoundToInt(C->Prize[4 - T] * Times) : 0; };
+	// A better trophy pays what it's worth more than the old one. So nobody gets more by being bad first.
+	return Which > Had ? Worth(Which) - Worth(Had) : Which == 3 ? FMath::RoundToInt(C->Again * Times) : 0;
+}
+
 TOptional<FRaceClub::FPrize> FRaceClub::TakePrize(UProfile& P)
 {
 	const FRaceCupRun Cup = Run(P);
@@ -266,12 +277,8 @@ TOptional<FRaceClub::FPrize> FRaceClub::TakePrize(UProfile& P)
 	FPrize Out;
 	Out.Cup = C->Name; Out.Class = Cup.Class; Out.Table = Standings(Cup); Out.Place = PlaceIn(Cup);
 	Out.Trophy = FMath::Max(4 - Out.Place, 0);
-	const float Times = FRaceClassRow::Of(Cup.Class).Prize;
-	const int32 Had = Trophy(P, C->Name, Cup.Class);
-	const auto Worth = [&](int32 Trophy) { return Trophy > 0 ? FMath::RoundToInt(C->Prize[4 - Trophy] * Times) : 0; };
-	// A better trophy pays what it's worth more than the old one. So nobody gets more by being bad first.
-	if (Out.Trophy > Had) { Out.bBetter = true; Out.Points = Worth(Out.Trophy) - Worth(Had); SetMark(P, CupKey(C->Name, Cup.Class), Out.Trophy); Add(P, TEXT("count.trophies")); }
-	else if (Out.Trophy == 3) Out.Points = FMath::RoundToInt(C->Again * Times);
+	Out.Points = Pays(P, C->Name, Cup.Class, Out.Trophy);
+	if (Out.Trophy > Trophy(P, C->Name, Cup.Class)) { Out.bBetter = true; const bool bFirst = !Trophy(P, C->Name, Cup.Class); SetMark(P, CupKey(C->Name, Cup.Class), Out.Trophy); if (bFirst) Add(P, TEXT("count.trophies")); } // one cup, one trophy, as two computers count them
 	if (Out.Place == 1 && Cup.Class != "Beach" && !Mark(P, TEXT("shoes"))) Barefoot::Win("Races", C->Name);
 	P.Earn(Out.Points);
 	FRaceClubPay Rank; PayRank(P, Rank);

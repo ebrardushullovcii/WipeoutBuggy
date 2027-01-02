@@ -11,16 +11,16 @@ namespace TideSchoolLocal
 	const FLesson School[Lessons] = {
 		{ TEXT("Put it where the ring is"), TEXT("The more road it reaches, the longer it can shoot"), 60 },
 		{ TEXT("Stop them before the tank"), TEXT("Everyone who gets there drinks a life, big ones more"), 9 },
-		{ TEXT("Make your tower better"), TEXT("Click the one with the ring, there's enough XP"), 40 },
+		{ TEXT("Make your tower better"), TEXT("Pick the one with the ring, there's enough XP"), 40 },
 		{ TEXT("Pick one of two paths"), TEXT("Yellow bars show what changes. One path goes to 6, the other to 2"), 40 },
 		{ TEXT("Your driver can hit them too"), TEXT("Right-click the road, and the car goes straight through the crowd"), 14 },
 		{ TEXT("Or take the wheel yourself"), TEXT("Press Drive, and again when you want to build"), 14 },
-		{ TEXT("Coloured places help a tower"), TEXT("Each sign says what it gives: put the right tower on it"), 12 },
+		{ TEXT("Colored places help a tower"), TEXT("Each sign says what it gives: put the right tower on it"), 12 },
 		{ TEXT("The Backwash is full"), TEXT("It washes everybody back towards the sea. Keep it for a bad moment"), 12 },
 		{ TEXT("A tower has an ability now"), TEXT("Press its picture on the left when the road is full"), 14 },
-		{ TEXT("Two towers can become one"), TEXT("Click one and press Merge. It shows what they become"), 16 },
-		{ TEXT("Drive over the crate"), TEXT("Click it, or take the wheel. It doesn't stay for long"), 12 },
-		{ TEXT("Let a tower save up by itself"), TEXT("Click a later number on its card, and it buys every step on the way"), 14 },
+		{ TEXT("Two towers can become one"), TEXT("Pick one and press Merge. It shows what they become"), 16 },
+		{ TEXT("Drive over the crate"), TEXT("Pick it up, or take the wheel. It doesn't stay for long"), 12 },
+		{ TEXT("Let a tower save up by itself"), TEXT("Pick a later number on its card, and it buys every step on the way"), 14 },
 	};
 	constexpr int All = (1 << Lessons) - 1;
 }
@@ -62,7 +62,7 @@ void FTideBoard::Learn(float Dt)
 	const bool bHands = !bWheel && Tool < 0;
 	Could(Put, Tool >= 0 && Tool < Tide::Kinds && !Game.Built() && Eye);
 	Could(Arrivals, bRuns && Game.WaveAge > 2 && Game.Pack.size() > 0);
-	if (bReady && Game.Wave > 0 && bHands && Selected < 0)
+	if (bReady && !Game.Fresh() && bHands && Selected < 0)
 		for (int I = 0; I < int(Game.Towers.size()) && Pupil < 0; ++I)
 			if (const auto& T = Game.Towers[I]; T.Star < 0) for (int Side = 0; Side < 2; ++Side) if (!T.Next(Side).Locked && Game.Afford(T.Price(Side))) Pupil = I;
 	Could(Tapped, Pupil >= 0);

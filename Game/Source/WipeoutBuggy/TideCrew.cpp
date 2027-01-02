@@ -1690,12 +1690,12 @@ void ATideCrew::Tuning(FTunePage& P)
 	P.Number(TEXT("Loudness of the driver's engine"), TEXT("%"), "TideEngine", 10, 0, 300, 0, [] { return double(EngineLoud * 100.f); }, [](double V) { EngineLoud = float(V * .01); }).Starts(100);
 	P.Number(TEXT("Heroes' cars, times their real size"), TEXT("x"), "TideCarSize", .1, 1, 4, 1, [] { return double(CarSize); }, [](double V) { CarSize = float(V); }).Starts(3);
 	P.Number(TEXT("What a driver has learned, on and around the car"), TEXT("x"), "TideTalentSize", .1, 0, 2, 1, [] { return double(TalentSize); }, [](double V) { TalentSize = float(V); }).Starts(1);
-	P.Number(TEXT("A hero's own colour on the ground"), TEXT("%"), "TideHeroGround", 10, 0, 100, 0, [] { return double(HeroGround) * 100.; }, [](double V) { HeroGround = float(V * .01); }).Starts(50);
+	P.Number(TEXT("A hero's own color on the ground"), TEXT("%"), "TideHeroGround", 10, 0, 100, 0, [] { return double(HeroGround) * 100.; }, [](double V) { HeroGround = float(V * .01); }).Starts(50);
 	P.Number(TEXT("Fine models from afar"), TEXT("%"), "TideFine", 10, 50, 400, 0, [] { return double(Fine); }, [](double V) { Fine = float(V); }).Starts(150);
 	P.Number(TEXT("Splashes, sparks and shots, compared to a round"), TEXT("x"), "TideShowSize", .1, .5, 6, 1, [] { return double(ShowSize); }, [](double V) { ShowSize = float(V); }).Starts(2.6);
-	P.Switch(TEXT("Shots in the colour of their tower"), "TideTracers", [] { return bTracers; }, [](bool b) { bTracers = b; }).Starts(1);
+	P.Switch(TEXT("Shots in the color of their tower"), "TideTracers", [] { return bTracers; }, [](bool b) { bTracers = b; }).Starts(1);
 	P.Number(TEXT("Size of those shots"), TEXT("x"), "TideTracerSize", .1, .2, 3, 1, [] { return double(TracerSize); }, [](double V) { TracerSize = float(V); }).Starts(1);
-	P.Switch(TEXT("Ice, flames, stars, swim rings and armour on surfers"), "TideStatesShow", [] { return bStatesShow; }, [](bool b) { bStatesShow = b; }).Starts(1);
+	P.Switch(TEXT("Ice, flames, stars, swim rings and armor on surfers"), "TideStatesShow", [] { return bStatesShow; }, [](bool b) { bStatesShow = b; }).Starts(1);
 	P.Switch(TEXT("Surfers flash when they're hit"), "TideHitsShow", [] { return bHitsShow; }, [](bool b) { bHitsShow = b; }).Starts(1);
 	P.Switch(TEXT("Stars and a pop for everybody beaten"), "TidePopsShow", [] { return bPopsShow; }, [](bool b) { bPopsShow = b; }).Starts(1);
 	P.Switch(TEXT("Light and rings for abilities, heroes and bosses"), "TideTricksShow", [] { return bTricksShow; }, [](bool b) { bTricksShow = b; }).Starts(1);

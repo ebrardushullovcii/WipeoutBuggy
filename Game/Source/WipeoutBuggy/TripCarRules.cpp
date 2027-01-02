@@ -121,7 +121,7 @@ void FTripPush::Step(ARoadTrip& Trip, float Dt)
 				if (!S->bDead && P.Burn > 0.f) { S->Burn = FMath::Max(S->Burn, P.Burn); S->BurnUntil = FMath::Max(S->BurnUntil, Crowd.Clock() + 2.5); S->BurnBy = INDEX_NONE; }
 				if (!S->bDead && P.Chill > 0.f) { Crowd.Chill(*S, S->Info->bBoss ? P.Chill * .4f : P.Chill, 1.f); S->WetUntil = FMath::Max(S->WetUntil, Crowd.Clock() + 2.); }
 			}
-			if (FVector2f::Distance(P.At, FVector2f(Me.X, Me.Y)) < P.Wide) Trip.Car()->AddBoost(.06f);
+			if (P.Burn <= 0.f && FVector2f::Distance(P.At, FVector2f(Me.X, Me.Y)) < P.Wide) Trip.Car()->AddBoost(.06f);
 		}
 		if ((P.Left -= Dt) <= 0.f) Pools.RemoveAt(i);
 	}

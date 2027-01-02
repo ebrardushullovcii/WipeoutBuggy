@@ -106,7 +106,8 @@ float FTripSets::More(const ARoadTrip& Trip, const FSurfer& S, FName Weapon) con
 	const double Now = Trip.Surfers->Clock();
 	if (const int32 T = Tier("Water"); T && (Now < S.WetUntil || S.IsSlowed(Now) || Now < S.FrozenUntil)) M *= T >= 3 ? 1.6f : 1.25f;
 	if (Tier("Animals") && IsOf(Weapon, "Animals")) M *= 1.25f;
-	if (Tier("Party") >= 3 && Now < S.StopUntil && S.StopClip == ESurferClip::Cheer) M *= 1.75f;
+	const auto Dances = [](ESurferClip C) { return C == ESurferClip::Cheer || C == ESurferClip::DancePoint || C == ESurferClip::DanceSwim || C == ESurferClip::DanceTwist; };
+	if (Tier("Party") >= 3 && ((Now < S.StopUntil && Dances(S.StopClip)) || (S.Clip != ESurferClip::Cheer && Dances(S.Clip)))) M *= 1.75f;
 	return M;
 }
 
@@ -147,7 +148,7 @@ void FTripSets::Boom(ARoadTrip& Trip, FTripMeta& Meta, bool bFar)
 	const ABuggyPawn& Car = *Trip.Buggy;
 	const FVector At = Car.GetActorLocation();
 	const FVector2f C(At.X, At.Y), Way = Nose(Car);
-	const float Long = bFar ? 5600.f : 3800.f, Wide = bFar ? 560.f : 440.f;
+	const float Long = bFar ? 7600.f : 3800.f, Wide = bFar ? 560.f : 440.f;
 	Meta.Stunts.Lane(Trip, Meta, C, Way, Long, Wide, 90.f, bFar ? .75f : .55f, "Speed", 900.f);
 	const FLinearColor Color = Find("Speed") ? Find("Speed")->Color : FLinearColor::White;
 	for (int32 i = 1; i <= (bFar ? 6 : 4); ++i)

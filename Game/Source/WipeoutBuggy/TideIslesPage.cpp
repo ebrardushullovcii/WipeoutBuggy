@@ -111,7 +111,9 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 	else
 	{
 		for (int D = 0; D < Tide::Levels; ++D) if (!Dares(Island,D) && Level == D) Level = 2;
-		const TPair<FString,FString> Facts[] = { { FString::FromInt(Tide::WavesOn(Island,Level)), TEXT("waves") }, { FString::FromInt(Tide::Grades[Level].Lives), TEXT("lives") }, HighScore[Island] > 0 ? TPair<FString,FString>{ Number(HighScore[Island]), TEXT("best score") } : TPair<FString,FString>{ Farthest[Island][Level] > 0 ? FString::FromInt(Farthest[Island][Level]) : FString(), TEXT("waves at best") } };
+		// As many as the game begins with, see Match::Begin and Match::Bend.
+		const int Lives = Tide::Twists[Twist].Lives ? Tide::Twists[Twist].Lives : Tide::Grades[Level].Lives + (Tide::Has(Improved(),Tide::TankBench,Tide::Gain::Lives) ? 3 : 0) + (Taken() >> int(Tide::Gift::Duck) & 1 ? 2 : 0);
+		const TPair<FString,FString> Facts[] = { { FString::FromInt(Tide::WavesOn(Island,Level)), TEXT("waves") }, { FString::FromInt(Lives), TEXT("lives") }, HighScore[Island] > 0 ? TPair<FString,FString>{ Number(HighScore[Island]), TEXT("best score") } : TPair<FString,FString>{ Farthest[Island][Level] > 0 ? FString::FromInt(Farthest[Island][Level]) : FString(), TEXT("waves at best") } };
 		float X = In.X;
 		for (const auto& F : Facts) if (!F.Key.IsEmpty()) { X += R.Text(F.Key,{X,Y},EFont::Black,36)+8; X += R.Text(F.Value,{X,Y+6},EFont::ExtraBold,27)+28; }
 		Y += 56;

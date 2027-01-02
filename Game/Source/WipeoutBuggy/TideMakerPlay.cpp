@@ -128,10 +128,12 @@ namespace Tide
 	{
 		const float Pay = float(D.Get(Dial::Pay)) * .01f; const int First = D.Get(Dial::First), Last = First + D.Get(Dial::Waves) - 1;
 		// What a player would have earned by now. Who earns nothing later gets most of it at once.
-		const auto Earned = [&D](int From, int To) { float All = 0; for (int W = From; W < To; ++W) { All += float(62 + W*5); for (const Set::Some& K : WaveOf(D, W).Coming) All += float(K.Count * Visitors[K.Type].Bounty); } return All; };
+		// Waves made by hand before the first one never come, so they pay nothing either.
+		Draft Plain = D; Plain.ByHand.clear();
+		const auto Earned = [](const Draft& Of, int From, int To) { float All = 0; for (int W = From; W < To; ++W) { All += float(62 + W*5); for (const Set::Some& K : WaveOf(Of, W).Coming) All += float(K.Count * Visitors[K.Type].Bounty); } return All; };
 		float All = float(Grades[D.Get(Dial::Hard)].Coins);
-		if (First > 1) All += Earned(1, First) * (Pay > 0 ? std::max(.7f, Pay) : 1);
-		if (Pay <= 0) All += Earned(First, Last) * .85f;
+		if (First > 1) All += Earned(Plain, 1, First) * (Pay > 0 ? std::max(.7f, Pay) : 1);
+		if (Pay <= 0) All += Earned(D, First, Last) * .85f;
 		return int(std::min(All, 60000.f) / 10) * 10;
 	}
 

@@ -1,6 +1,7 @@
 #include "HeightOccluder.h"
 #include "Crowd.h"
 #include "Engine/World.h"
+#include "Misc/DelayedAutoRegister.h"
 #include "PhoneUnseen.h"
 #include "UObject/UObjectGlobals.h"
 #include "ViewCull.h"
@@ -26,13 +27,8 @@ namespace HeightOccluderLocal
 	static FVector AnchorFwd = FVector::ForwardVector;
 	static FSlot Slots[FHeightOccluder::TableSize];
 
-	static struct FPreLoadHook
-	{
-		FPreLoadHook()
-		{
-			FCoreUObjectDelegates::PreLoadMap.AddLambda([](const FString&) { FHeightOccluder::Reset(); });
-		}
-	} PreLoadHookInstance;
+	// In the finished game Unreal's own list may not exist yet while the program starts.
+	static FDelayedAutoRegisterHelper PreLoadHook(EDelayedRegisterRunPhase::ObjectSystemReady, [] { FCoreUObjectDelegates::PreLoadMap.AddLambda([](const FString&) { FHeightOccluder::Reset(); }); });
 
 	FORCEINLINE bool SampleMinHeight(const int16* ZPtr, int32 W, int32 H, int32 GX, int32 GY, float& OutMinZ)
 	{

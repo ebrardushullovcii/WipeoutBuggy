@@ -328,7 +328,7 @@ void FTideBoard::Flying(const FPainter& P, bool bLow, bool bHigh) const
 			const FVector2f C = B+FVector2f(Way*70*U,-150*U+130*U*U);
 			for (int J = 0; J < 6; ++J) P.Circle(B+FVector2f(FMath::Cos(J*1.047f),FMath::Sin(J*1.047f))*(14+46*U),13*(1-U),Hex(0xFFFFFF,.75f*(1-U)));
 			P.Image(RiderArt(FX.Type),C-FVector2f(Size,Size)*.5f,{Size,Size},FLinearColor(1,1,1,1-U*U),Way*420*U);
-			P.Text(FString::Printf(TEXT("+%d"),Tide::Visitors[FX.Type].Bounty),B-FVector2f(0,46+44*U),EFont::Black,27,Mustard.CopyWithNewOpacity(1-U*U),EAlign::Center,3);
+			if (FX.Size > 0) P.Text(FString::Printf(TEXT("+%d"),int(FX.Size)),B-FVector2f(0,46+44*U),EFont::Black,27,Mustard.CopyWithNewOpacity(1-U*U),EAlign::Center,3);
 			continue;
 		}
 		if (FX.What == Tide::Cue::Blast || (FX.What == Tide::Cue::Horn && FX.Size > 0) || (FX.What == Tide::Cue::Merge && FX.Size > 0))
@@ -540,13 +540,13 @@ void FTideBoard::Panel(SMenuScreens& M, FPainter& P, float X)
 	if (Page == 2)
 	{
 		P.Text(TEXT("Heroes"),{Left+210,22},EFont::Sign,45,Mustard,EAlign::Center);
-		P.Text(Game.Wave ? TEXT("Yours is out there already") : TEXT("Who drives for you today?"),{Left+210,72},EFont::Bold,22,Cream,EAlign::Center);
+		P.Text(!Game.Fresh() ? TEXT("Yours is out there already") : TEXT("Who drives for you today?"),{Left+210,72},EFont::Bold,22,Cream,EAlign::Center);
 		for (int I = 0; I < Tide::Heroes; ++I)
 		{
 			const Tide::Hero& H = Tide::Cast[I];
 			const FVector2f Pos(Left+21,122+I*88), Size(377,80);
 			const FName Id(*FString::Printf(TEXT("Hero%d"),I));
-			const bool bKnown = Known(I), bHere = Game.Hired() >= 0 && Game.Towers[Game.Hired()].Star == I, Can = bKnown && (bHere || !Game.Wave);
+			const bool bKnown = Known(I), bHere = Game.Hired() >= 0 && Game.Towers[Game.Hired()].Star == I, Can = bKnown && (bHere || Game.Fresh());
 			if (M.On(Id)) P.FocusRing(Pos,Size);
 			P.Plate(bHere ? EPlate::Mustard : Can ? EPlate::Cream : EPlate::Off,Pos,Size);
 			P.Standing(UTF8_TO_TCHAR(H.Art),Pos+FVector2f(12,6),{84,70},bKnown ? FLinearColor::White : FLinearColor(.12f,.14f,.19f));
@@ -651,7 +651,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	const bool bHurries = !bPaused && Game.CanHurry();
 	const FString Go = bHurries ? FString::Printf(TEXT("Send wave %d now"),Game.Wave+1) : Ready && Riddle >= 0 ? FString(TEXT("Let them come")) : Ready ? FString::Printf(TEXT("Start wave %d"),Game.Wave+1) : bPaused ? FString(TEXT("Resume")) : Game.Endless || Game.Wave > Game.Last() ? FString::Printf(TEXT("Pause   wave %d"),Game.Wave) : FString::Printf(TEXT("Pause   %d / %d"),Game.Wave,Game.Last());
 	// The very first steps come before anything else there is to say, with a ring around what to press.
-	const int First = Game.Wave || bWheel || Tool >= 0 || Toast > 0 || Over ? 0 : Bare() ? 1 : Ready && Selected < 0 ? 2 : 0;
+	const int First = !Game.Fresh() || bWheel || Tool >= 0 || Toast > 0 || Over ? 0 : Bare() ? 1 : Ready && Selected < 0 ? 2 : 0;
 	const float Beat = 5*float(FMath::Sin(M.Now*5));
 	if (First == 2) P.FocusRing({(bLow ? End-352 : X+1030)-Beat,19-Beat},{(bLow ? 352 : 419)+2*Beat,78+2*Beat});
 	if (!bWheel || Ready || bPaused) Bar("Send",bLow ? End-352 : 1030,bLow ? 352 : 419,EPlate::Mustard,Go,[this,&M] { Launch(M); });

@@ -43,6 +43,15 @@ TArray<FIntPoint> FGameSettings::Resolutions()
 	return Good;
 }
 
+/** A finished game forgets how a name was spelled: whoever used it first decides, and that changes from version to version. JSON keys are case-sensitive, so this asks for any spelling. */
+static bool SettingNumber(const FJsonObject& In, FName Key, double& V)
+{
+	const FString Name = Key.ToString();
+	if (In.TryGetNumberField(Name, V)) return true;
+	for (const auto& One : In.Values) if (Name.Equals(FString(One.Key), ESearchCase::IgnoreCase)) return One.Value.IsValid() && One.Value->TryGetNumber(V);
+	return false;
+}
+
 FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 {
 	const TArray<TPair<int32, FString>> OnOff = { { 0, TEXT("Off") }, { 1, TEXT("On") } };
@@ -86,7 +95,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 			{ "dead", TEXT("Stick dead zone"), TEXT("If the car steers by itself, turn this up until the dot stays inside the red circle."), 0, 40, 2, 16, TEXT("%") },
 			{ "vib", TEXT("Vibration"), TEXT("How hard the gamepad shakes."), 0, 100, 10, 70, TEXT("%") },
 			// The PC comfort page can open settings before card_signs.csv first registers this name.
-			{ "Boost", TEXT("Boost"), TEXT("Press once boosts until you press again or the board is empty."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Hold") }, { 1, TEXT("Press once") } } },
+			{ "Boost", TEXT("Boost"), TEXT("Press once boosts until you press again or the tank is empty."), 0, 1, 1, 0, TEXT(""), { { 0, TEXT("Hold") }, { 1, TEXT("Press once") } } },
 			{ "gas", TEXT("Automatic gas"), TEXT("The car drives by itself. You steer, brake and boost."), 0, 1, 1, 0, TEXT(""), OnOff },
 			{ "cam", TEXT("Camera"), TEXT("Free look: mouse or camera stick turn the view. Watch the surfers: it turns to the biggest group. Steering never changes."), 0, 2, 1, 1, TEXT(""), { { 0, TEXT("Behind the car") }, { 1, TEXT("Free look") }, { 2, TEXT("Watch the surfers") } } },
 			{ "camback", TEXT("Free look swings back"), TEXT("How long after you let go the view returns behind the car."), 0, 0, 1, 15, TEXT(""), { { 5, TEXT("After 0.5 s") }, { 10, TEXT("After 1 s") }, { 15, TEXT("After 1.5 s") }, { 30, TEXT("After 3 s") }, { 60, TEXT("After 6 s") }, { 0, TEXT("Never") } } },
@@ -174,7 +183,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 		else for (FSettingPage& P : All) for (FSettingRow& R : P.Rows)
 		{
 			double V = 0.;
-			if ((R.Key != "mode" && R.Key != "res") || !(*First)->TryGetNumberField(R.Key.ToString(), V) || !FMath::IsFinite(V)) continue;
+			if ((R.Key != "mode" && R.Key != "res") || !SettingNumber(**First, R.Key, V) || !FMath::IsFinite(V)) continue;
 			const int32 N = FMath::RoundToInt32(FMath::Clamp(V, 0., 1e9));
 			if (R.Options.ContainsByPredicate([N](const auto& O) { return O.Key == N; })) R.Default = Values[R.Key] = N;
 		}
@@ -184,7 +193,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 		const TSharedPtr<FJsonObject>* First = nullptr;
 		double V = 0.;
 		if (Raw->TryGetObjectField(TEXT("firstQuality"), First))
-			for (const FName Key : { FName("qual"), FName("rend") }) if ((*First)->TryGetNumberField(Key.ToString(), V) && FMath::IsFinite(V)) { ComesWith(Key, FMath::RoundToInt32(FMath::Clamp(V, 0., 100.))); Values[Key] = Row(Key)->Default; }
+			for (const FName Key : { FName("qual"), FName("rend") }) if (SettingNumber(**First, Key, V) && FMath::IsFinite(V)) { ComesWith(Key, FMath::RoundToInt32(FMath::Clamp(V, 0., 100.))); Values[Key] = Row(Key)->Default; }
 	}
 	const TSharedPtr<FJsonObject>* Is = nullptr;
 	const bool bHasValues = Raw->TryGetObjectField(TEXT("values"), Is);
@@ -195,12 +204,7 @@ FGameSettings::FGameSettings() : File(TEXT("Settings"), FSafeFile::IsTest())
 		for (const FSettingPage& P : All) for (const FSettingRow& R : P.Rows)
 		{
 			double V;
-			// Older settings may have written the lower-case spelling. JSON keys are case-sensitive.
-			if (R.Key == "Boost")
-			{
-				if (!(*Is)->TryGetNumberField(TEXT("Boost"), V) && !(*Is)->TryGetNumberField(TEXT("boost"), V)) continue;
-			}
-			else if (!(*Is)->TryGetNumberField(R.Key.ToString(), V)) continue;
+			if (!SettingNumber(**Is, R.Key, V)) continue;
 			if (!FMath::IsFinite(V)) continue;
 			const int32 N = FMath::RoundToInt32(FMath::Clamp(V, -1e9, 1e9));
 			// A resolution this screen doesn't have, or a choice from another version, falls back to the default.

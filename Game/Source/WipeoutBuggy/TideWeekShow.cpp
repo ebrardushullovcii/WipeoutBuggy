@@ -319,7 +319,7 @@ void FTideBoard::EndShow(const FPainter& P, FVector2f Mid, float Age) const
 FString FTideBoard::EventLine() const
 {
 	const FShowRecord* Trial = RecordOf(Trials,ThisTrial());
-	const int Done = (Beaten(Today()) ? 1 : 0) + (RecordOf(Regular,ThisWeek()) ? 1 : 0) + (Trial && Trial->Medal ? 1 : 0);
+	const int Done = (Beaten(Today()) ? 1 : 0) + (GiantDone() ? 1 : 0) + (Trial && Trial->Medal ? 1 : 0);
 	return Done == 3 ? FString(TEXT("All three done")) : FString::Printf(TEXT("%d of 3 done"),Done);
 }
 

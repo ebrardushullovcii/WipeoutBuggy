@@ -255,7 +255,7 @@ namespace
 	{
 		const float N = S.Amount + S.PerRow * Row;
 		const int32 Sec = FMath::RoundToInt(N * 60.f);
-		const FString Time = Sec % 60 ? FString::Printf(TEXT("%d:%02d minutes"), Sec / 60, Sec % 60) : FString::Printf(TEXT("%d minutes"), Sec / 60);
+		const FString Time = Sec % 60 ? FString::Printf(TEXT("%d:%02d minutes"), Sec / 60, Sec % 60) : Sec == 60 ? FString(TEXT("1 minute")) : FString::Printf(TEXT("%d minutes"), Sec / 60);
 		return S.What.Replace(TEXT("{T}"), *Time).Replace(TEXT("{N}"), *Number(FMath::RoundToInt(N)));
 	}
 

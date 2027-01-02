@@ -437,7 +437,7 @@ void FTripPages::Wrecked(const FPainter& P, ARoadTrip& R, float W, float H)
 		if (HasPicture(Icon)) S.Standing(Icon, { 62, L + 14 }, { 96, 88 }); else Gas(S, { 110, L + 58 }, 38.f);
 	}
 	else S.Star({ 110, L + 58 }, 38, Mustard);
-	const FString Tip = Can ? FString::Printf(TEXT("You can afford this in the shop: %s."), *Can->Title) : bGoal ? TEXT("Almost: ") + Goal.Title + TEXT(". ") + Goal.What + TEXT(".") : FString(TEXT("Ram them while you boost. It hurts them more than you."));
+	const FString Tip = Can ? FString::Printf(TEXT("You can afford this in the shop: %s."), *Can->Title) : bGoal ? TEXT("Almost: ") + Goal.Title + (Goal.Title.EndsWith(TEXT("!")) || Goal.Title.EndsWith(TEXT("?")) ? TEXT(" ") : TEXT(". ")) + Goal.What + TEXT(".") : FString(TEXT("Ram them while you boost. It hurts them more than you."));
 	Block(S, Tip, { 170, L + 22 }, { 620, 76 }, EFont::Bold, 28, Cream, EAlign::Left);
 	L += 182; // room for the duck
 	P.Layer = S.Layer;

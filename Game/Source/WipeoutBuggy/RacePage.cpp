@@ -11,6 +11,7 @@
 #include "RaceCartWheel.h"
 #include "RaceController.h"
 #include "RaceData.h"
+#include "GameSettings.h"
 #include "RaceDirector.h"
 #include "RaceFeel.h"
 #include "RaceGameMode.h"
@@ -75,15 +76,15 @@ namespace RacePage
 		P.Choice(TEXT("Start from (Enter)"), NAME_None, [G] { TArray<FString> L; for (const auto& X : Places(G())) L.Add(X.Key); return L; }, [] { return From; }, [](int32 I) { From = I; })
 			.OnEnter([G] { if (ARaceDirector* R = G(); R && Places(R).IsValidIndex(From)) R->StartFrom(FRaceFeel::Station(Places(R)[From].Value)); });
 		P.Choice(TEXT("Take an item (Enter)"), NAME_None, [] { TArray<FString> L; for (const TCHAR* X : Items) L.Add(X); return L; }, [] { return Item; }, [](int32 I) { Item = I; })
-			.OnEnter([G, Me] { if (ARaceDirector* R = G()) { R->GiveItem((ERaceItem)(Item + 1)); Me->Say(FString(Items[Item]) + TEXT(": press E")); } });
+			.OnEnter([G, Me] { if (ARaceDirector* R = G()) { R->GiveItem((ERaceItem)(Item + 1)); Me->Say(FString(Items[Item]) + TEXT(": press ") + FGameSettings::Get().Hint(EAct::RaceItem).Key); } });
 		Share(P, TEXT("How long item boxes stay away"), "RaceBoxes", 400, ARaceDirector::BoxWait);
 		P.Switch(TEXT("Down the Drain: show item boxes above roof ramps"), "RaceBoxRoof", [] { return ARaceDirector::bBoxesAboveRoofs; },
 			[](bool b) { ARaceDirector::bBoxesAboveRoofs = b; }).Looks();
 		P.Switch(TEXT("Bridges can be dropped"), "RaceBridges", [] { return ARaceDirector::bDropBridges; }, [](bool b) { ARaceDirector::bDropBridges = b; });
 		P.Number(TEXT("A race is over after"), TEXT(" s"), "RaceMostSeconds", 10, 20, 400, 0, [] { return (double)ARaceDirector::MostSeconds; }, [](double V) { ARaceDirector::MostSeconds = V; }).Starts(400);
-		P.Switch(TEXT("Garage upgrades count for ramming and taking a ram"), "RaceGarageRam", [] { return FRaceBonuses::bGarageRam; }, [](bool b) { FRaceBonuses::bGarageRam = b; }).Starts(1);
+		P.Switch(TEXT("Garage upgrades count for ramming and taking a ram"), "RaceGarageRam", [] { return FRaceBonuses::bGarageRam; }, [G](bool b) { FRaceBonuses::bGarageRam = b; if (ARaceDirector* R = G()) R->TuneAgain(); }).Starts(1);
 		Share(P, TEXT("How much cars differ in ramming"), "RaceRamDifference", 100, FRaceBonuses::RamDifference);
-		P.Switch(TEXT("Drivers use their race bonuses"), "RaceDrivers", [] { return FRaceBonuses::bDrivers; }, [](bool b) { FRaceBonuses::bDrivers = b; }).Starts(1);
+		P.Switch(TEXT("Drivers use their race bonuses"), "RaceDrivers", [] { return FRaceBonuses::bDrivers; }, [G](bool b) { FRaceBonuses::bDrivers = b; if (ARaceDirector* R = G()) R->TuneAgain(); }).Starts(1);
 		P.Switch(TEXT("Your life ring never runs out"), NAME_None, [] { return ARaceDirector::bEndlessHealth; }, [](bool b) { ARaceDirector::bEndlessHealth = b; });
 		P.Choice(TEXT("Small map"), "RaceMapSpot", [] { return TArray<FString>{ TEXT("On the right, under the points"), TEXT("At the top, in the middle"), TEXT("Nowhere") }; },
 			[] { return SRaceScreens::MapSpot; }, [](int32 I) { SRaceScreens::MapSpot = FMath::Clamp(I, 0, 2); }).Starts(0).EveryCar().Looks();

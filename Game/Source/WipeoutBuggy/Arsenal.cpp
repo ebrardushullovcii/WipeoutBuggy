@@ -900,7 +900,7 @@ void AArsenal::SurferBeaten(const FSurfer& S, const FDamageFrom& From)
 	const FPower& P = Load.Power;
 	if (!From.IsCar() || P.ExplodeChance <= 0.f || Dice.FRand() >= P.ExplodeChance) return;
 	// A moment later, so a chain reaction runs through the crowd instead of happening all at once.
-	Chain.Add({ S.Pos, 400.f * (1.f + P.Area), S.MaxHealth * P.ExplodeHealthShare, Now() + 0.12 });
+	Chain.Add({ S.Pos, 400.f * (1.f + P.Area), S.MaxHealth * (P.ExplodeHealthShare > 0.f ? P.ExplodeHealthShare : .35f), Now() + 0.12 });
 }
 
 void AArsenal::Show(FName Piece, FName Clip, const FTransform& At, float Life, float Fade, float Rate)

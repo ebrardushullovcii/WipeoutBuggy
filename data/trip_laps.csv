@@ -7,7 +7,7 @@ NoFreeLunch,Lap,5,No free lunch,repair,None,0,None,0,Empty toolbox,ThinRepairs,R
 RedTide,Lap,6,Red tide,tsunami,None,0,None,0,Soggy towel,WaveWall,Tall waves sweep across your path from alternating sides
 HeavyTraffic,Lap,7,Heavy traffic,road-works,None,0,None,0,Crushed horn,EliteSurge,Angry elites join the chase without growing the crowd
 Sunstroke,Lap,8,Sunstroke,water-balloon,None,0,None,0,Melted flip flop,MeteorRing,Rings of falling beach balls close in around where you drive
-LastCallLap,Lap,9,Closing time,wheel-of-misfortune,None,0,None,0,Golden hubcap,NoBreather,Bosses come back sooner and hit right through half your armor
+LastCallLap,Lap,9,Closing time,wheel-of-misfortune,None,0,None,0,Golden hubcap,NoBreather,"Bosses come back sooner, hits hurt 35% more and repairs heal 25% less"
 EndOfTheRoad,Lap,10,End of the road,trophy,None,0,None,0,Chequered flag,FinalStorm,Every lap hazard fires twice as fast until the road wins
 NitroOverdrive,Prize,0,Nitro overdrive,big-tank,BoostSeconds,2,BoostRefill,0.35,None,None,Free boost for 6 seconds whenever a boss goes down and boost lasts much longer
 BossBuster,Prize,0,Boss buster,king-of-the-sandcastle,BossDamage,0.45,None,0,None,None,Bosses take 45% more damage and drop a ring of stars when they fall

@@ -28,7 +28,8 @@ public:
 	/** There is a store with a cloud, and somebody wants it. Without it not one byte of any save changes. */
 	bool IsOn();
 	/** The player's own question has to be answered, see Accept(). */
-	bool Asks() const { return AskedEra > 0; }
+	/** Which fresh start there is to ask about, 0 for none. */
+	int32 Asks() const { return AskedEra; }
 
 	/**
 	 * Another mode with a save of its own. Write gives what goes into this computer's letter, or nothing. Read gets the same from another computer, as often as it likes to come,

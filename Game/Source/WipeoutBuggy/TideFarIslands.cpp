@@ -105,7 +105,7 @@ namespace Tide
 		case Far::Spring:
 			return { Happens::FleaMarket, "Flea market", "Flea market tomorrow! Everybody will stop at every stall.", "Three stalls, three stops. Aim there.", 3, 4, 10, 15 };
 		case Far::Iceberg:
-			return { Happens::BlackIce, "Black ice", "The road will freeze! They slide, but one push and they fall.", "Slow them down and they land on their nose.", 3, 4, 10, 12,
+			return { Happens::BlackIce, "Black ice", "The road will freeze! Whoever is slowed down there falls over.", "Slow them down and they land on their nose.", 3, 4, 10, 12,
 				{}, 0, 0, 0, false, 0, 0, 0, 1.3f };
 		case Far::Beacon:
 			return { Happens::FullBeam, "Full beam", "The lighthouse keeper cleans the lamp. The beam gets twice as wide!", "More towers than ever are in the light.", 3, 4, 12, 12 };
@@ -126,7 +126,7 @@ namespace Tide
 		case Far::Stones: return { Quirk::Rocks, "Every rock has room for one tower." };
 		case Far::GoldMile: return { Quirk::Gold, "On gold, surfers pay triple. Before it, only half.", {}, .5f, 3, .76f };
 		case Far::Cord: return { Quirk::Cord, "Build near a socket, or near a tower with power.", { { {695,520}, 190 }, { {1330,540}, 190 } } };
-		case Far::Spring: return { Quirk::Junk, "Your driver clears junk by standing next to it.", { { {600,385}, 46 }, { {860,420}, 46 }, { {1120,450}, 46 }, { {620,705}, 46 }, { {900,745}, 46 }, { {350,660}, 46 } } };
+		case Far::Spring: return { Quirk::Junk, "Your driver clears junk by standing next to it in a wave.", { { {600,385}, 46 }, { {860,420}, 46 }, { {1120,450}, 46 }, { {620,705}, 46 }, { {900,745}, 46 }, { {350,660}, 46 } } };
 		case Far::Iceberg: return { Quirk::Floes, "Every five waves a floe drifts off. Full refund.", { { {1310,850}, 84 }, { {170,250}, 84 }, { {1385,650}, 84 }, { {280,858}, 84 }, { {1340,230}, 84 }, { {1390,440}, 84 } } };
 		case Far::Beacon: return { Quirk::Beam, "In the beam, towers work twice as fast.", { { {740,560}, 84 } } };
 		case Far::Bargain: return { Quirk::Sale, "Every wave another tower is half price, upgrades too." };
@@ -181,7 +181,7 @@ namespace Tide
 		{
 		case Far::Carousel: return {
 			{ "Two tickets, please", { { Twins, 18, .6f }, { Kid, 14, .6f, 2 } } },
-			{ "Candy floss", { { Kid, 34, .35f }, { Mum, 3, 3.5f, 2 } } },
+			{ "Cotton candy", { { Kid, 34, .35f }, { Mum, 3, 3.5f, 2 } } },
 			{ "Balloon seller", { { Balloon, 6, 1.9f }, { Kid, 16, .6f, 1 } } },
 			{ "Bumper cars", { { Roller, 14, .9f }, { Rubber, 24, .5f, 2 } } },
 			{ "Queue for the big ride", { { Chain, 34, .45f }, { Carrier, 8, 1.6f, 2 } } },

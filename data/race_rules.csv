@@ -2,7 +2,7 @@ Name,Value,Unit,What
 CountSeconds,3,seconds,Lights before the start
 StartWindow,0.35,seconds,Press gas within this long before GO for a flying start
 StartBoost,0.35,share,Boost for a flying start
-CarHealth,100,health,The player's life ring. At zero the car wipes out
+CarHealth,100,health,The life ring of a car without one of its own in cars.csv. At zero it wipes out
 MercySeconds,1.6,seconds,After a hit nothing else can hurt you for this long
 WipeoutSeconds,0.85,seconds,From a wipeout to being back on the road
 RespawnSpeed,15,m/s,Maximum speed after being put back on the road
@@ -26,7 +26,7 @@ BoxBoost,0.08,share,Boost from every item box
 BoxSeconds,4,seconds,Until an item box comes back
 BridgeWarn,0.2,seconds,The bridge creaks before it falls
 BridgeFall,0.55,seconds,How long it falls
-BridgeDamage,35,health,
+BridgeDamage,35,health,What a falling bridge does to the player. A rival below it always wipes out
 BridgeReach,4.4,m,Half the length of road it hits
 SpeedAhead,1,share,Before the sprint rivals ahead of the player aim for at most this share of the player's usual speed
 SpeedFarAhead,0.9,share,And this share once they're EaseMetres ahead
@@ -74,7 +74,7 @@ HuntBreak,6,seconds,Nobody attacks for this long after the player was hit or put
 HuntCarTop,21,m/s,Against a car with a lower top speed than this they attack less often and leave longer breaks
 HuntPower,1.1,times,A ram on purpose hits the player this much harder
 LevelPace,0.68,times,Rival pace relative to your car as the chase fades and in races without a player
-GiveUpSeconds,40,seconds,The race ends this long after the first one finishes
+GiveUpSeconds,40,seconds,With nobody at the wheel the race ends this long after the first one finishes
 TubSeconds,3.7,seconds,Pipe Dream's bathtub launches this long before you reach the jump over the leak
 TubMetresLeast,55,m,Pipe Dream's bathtub: but never later than this far before the jump
 TubMetresMost,95,m,Pipe Dream's bathtub: and never earlier than this

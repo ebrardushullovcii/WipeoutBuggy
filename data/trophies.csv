@@ -32,7 +32,7 @@ DriversAll,Full Minibus,Main,Collection,DriversOwned,All,10,False,driver-dj-coco
 CarFinished,Warranty Void,Main,Collection,FinishedCars,1,10,False,repair,Upgrade everything on one car
 HatsAll,One Head Too Few,Main,Collection,Hats,All,10,False,tower-bad-hair-day,Win every hat for the water tank
 SupersAll,Mad Scientist's License,Main,Collection,SuperWeapons,All,20,False,nuclear-ducks,Have every super weapon once
-MergesOne,Renovation,Main,Collection,MergedTowers,1,10,False,tower-slushie-machine,Merge two towers in Endless
+MergesOne,Renovation,Main,Collection,MergedTowers,1,10,False,tower-slushie-machine,Merge two finished towers
 MergesAll,Urban Planning,Main,Collection,MergedTowers,All,20,False,tower-frankenfridge,Have every merged tower once
 GuestList,Guest List,Main,Collection,EnemiesMet,All,10,False,enemy-surfer,Meet every special kind of surfer
 Kills1M,Population: You,Main,LongHaul,Kills,1000000,20,False,enemy-boss-surfer-king,"Beat 1,000,000 surfers"

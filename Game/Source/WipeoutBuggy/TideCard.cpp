@@ -132,7 +132,7 @@ void FTideBoard::Tray(SMenuScreens& M, FPainter& P)
 	{
 		const int Type = Kinds[I];
 		const FVector2f At = Cell(I);
-		const bool bHero = Type >= Tide::Kinds, bHere = bHero && Game.Hired() >= 0 && Game.Towers[Game.Hired()].Star == Type-Tide::Kinds, bKnown = !bHero || Known(Type-Tide::Kinds), bAllowed = bKnown && (bHero ? bHere || !Game.Wave : Game.Allows(Type));
+		const bool bHero = Type >= Tide::Kinds, bHere = bHero && Game.Hired() >= 0 && Game.Towers[Game.Hired()].Star == Type-Tide::Kinds, bKnown = !bHero || Known(Type-Tide::Kinds), bAllowed = bKnown && (bHero ? bHere || Game.Fresh() : Game.Allows(Type));
 		const bool Can = bAllowed && (bHero || (!Game.Crowded() && Game.Afford(Price(Type)))), bHeld = bHero ? bHere : Tool == Type;
 		const FName Id(bHero ? *FString::Printf(TEXT("Hero%d"),Type-Tide::Kinds) : *FString::Printf(TEXT("TideKit%d"),Type));
 		if (M.On(Id)) { P.FocusRing(At,Size); Shown = I; }
@@ -143,7 +143,7 @@ void FTideBoard::Tray(SMenuScreens& M, FPainter& P)
 		P.Standing(bHero ? FString(UTF8_TO_TCHAR(Tide::Cast[Type-Tide::Kinds].Art)) : Art(Type),At+FVector2f(bSlim ? 17 : 5,bSlim ? -12 : 2),{Pic,bSlim ? 84.f : 110.f},bAllowed ? FLinearColor::White : FLinearColor(.25f,.27f,.33f));
 		const float X = bSlim ? 9 : Pic+9, Room = bSlim ? Wide-18 : Wide-X-14;
 		Fitted(P,Called(Type),At+FVector2f(bSlim ? Wide*.5f : X,bSlim ? 67 : 15),Room*.96f,bSlim ? EFont::ExtraBold : EFont::Sign,bSlim ? 20 : 22,C,bSlim ? EAlign::Center : EAlign::Left);
-		const FString Cost = !bKnown ? FString::Printf(TEXT("Win %d more"),Type-Tide::Kinds-2-Wins()) : bHero ? FString(bHere ? TEXT("Drives today") : Game.Wave ? TEXT("Next game") : TEXT("Free")) : !bAllowed ? FString(TEXT("Day off")) :
+		const FString Cost = !bKnown ? FString::Printf(TEXT("Win %d more"),Type-Tide::Kinds-2-Wins()) : bHero ? FString(bHere ? TEXT("Drives today") : Game.Fresh() ? TEXT("Free") : TEXT("Next game")) : !bAllowed ? FString(TEXT("Day off")) :
 			Can || Game.Crowded() ? FString::Printf(TEXT("%d XP"),Price(Type)) : FString::Printf(TEXT("%d more"),Price(Type)-Game.Coins-Game.Credit());
 		P.Fill(At+FVector2f(X,bSlim ? 91 : 45),{Room,bSlim ? 23.f : 29.f},Can ? Mustard : Ink,7);
 		Fitted(P,Cost,At+FVector2f(X+Room*.5f,bSlim ? 90 : 46),Room-10,EFont::Black,bSlim ? 19 : 21,Can ? Ink : Cream);
@@ -448,7 +448,7 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 			}
 			else for (int Row = 0; Row < 4; ++Row) Meter(P,A+FVector2f(11,190+Row*23),240,Row,Tide::Rate(W,Row),Tide::Rate(Then,Row));
 			const FVector2f Pay = A+FVector2f(10,287);
-			const FString Cost = Step <= Now ? FString(TEXT("You have it")) : O.Locked ? FString(TEXT("Closed")) : !O.Price ? FString(TEXT("All the way up!")) : T.Goal[Path] >= Step ? FString::Printf(TEXT("Buys itself up to %d"),T.Goal[Path]) : !bNext ? FString::Printf(TEXT("Click: save up for %d"),Step) : Can ? FString::Printf(TEXT("%d XP"),O.Price) : FString::Printf(TEXT("%d XP more"),O.Price-Game.Coins-Game.Credit());
+			const FString Cost = Step <= Now ? FString(TEXT("You have it")) : O.Locked ? FString(TEXT("Closed")) : !O.Price ? FString(TEXT("All the way up!")) : T.Goal[Path] >= Step ? FString::Printf(TEXT("Buys itself up to %d"),T.Goal[Path]) : !bNext ? FString::Printf(TEXT("Save up for %d"),Step) : Can ? FString::Printf(TEXT("%d XP"),O.Price) : FString::Printf(TEXT("%d XP more"),O.Price-Game.Coins-Game.Credit());
 			P.Outlined(Pay,{241,41},Can ? Mustard : Ink,10,2);
 			Fitted(P,Cost,Pay+FVector2f(120,4),220,EFont::Black,26,Can ? Ink : Cream);
 			M.Add(Id,A,Box,[this,&M,Path] { Buy(M,Path); },true);
@@ -561,7 +561,7 @@ void FTideBoard::Legend(const FPainter& P, FVector2f At, FVector2f Size) const
 	P.Text(TEXT("Its great trick"),R+FVector2f(0,158),EFont::ExtraBold,21,Mustard);
 	P.Bar(R+FVector2f(0,188),{288,20},1-FMath::Clamp(T.Special/L.Every,0.f,1.f),Mustard);
 	P.Text(FString::Printf(TEXT("Every %d seconds, by itself"),FMath::RoundToInt(L.Every)),R+FVector2f(0,214),EFont::Bold,20,Cream);
-	P.Text(FString::Printf(TEXT("%s damage so far"),*FText::AsNumber(int(T.Dealt)).ToString()),At+FVector2f(Size.X*.5f,340),EFont::Black,26,Cream,EAlign::Center);
+	P.Text(FString::Printf(TEXT("%s damage so far"),*Number(int32(FMath::Min(T.Dealt,2.e9)))),At+FVector2f(Size.X*.5f,340),EFont::Black,26,Cream,EAlign::Center);
 }
 
 /** Who comes next, how many, and which kind of tower beats them. The signs are the ones on the towers. */

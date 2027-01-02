@@ -139,7 +139,7 @@ void FTripJobs::Finish(ARoadTrip& Trip, bool bGood)
 	const FVector Car = Trip.Buggy->GetActorLocation();
 	const auto Box = [&](bool bGold) { const FVector At = Spot(Trip, Trip.Ahead(26.f, 0.f)); if (bGold) Trip.Chests->DropGold(At); else Trip.Chests->Drop(At, false, 0.f, true); };
 	if (J->Prize == "Chest") Box(bBig);
-	else if (J->Prize == "Stars") Trip.TakeStars(float(FMath::Max(Trip.Need() - Trip.Xp, 1)) * (bBig ? 2.1f : 1.f) * Pay, 0);
+	else if (J->Prize == "Stars") Trip.TakeStars(float(Trip.Need()) * (bBig ? 2.2f : 1.f) * Pay, 0);
 	else if (J->Prize == "Repair") { Trip.HealCar(Trip.MaxHealth); if (bBig) Box(false); }
 	else Trip.Meta.Money.Burst(Trip, Car + Trip.Buggy->GetActorForwardVector() * 2200., FMath::RoundToInt((bBig ? 40 : 18) * Pay), bBig ? 11.f : 7.f);
 	Trip.Buggy->AddBoost(.5f);

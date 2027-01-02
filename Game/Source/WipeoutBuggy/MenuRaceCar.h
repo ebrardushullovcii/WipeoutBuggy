@@ -11,6 +11,6 @@ struct FMenuRaceCar
 	float Grip, Steering, Brakes, Drift, SandSpeed, SandGrip, Damping, Tricks, AirSteer, Gravity;
 	FRaceBonuses Bonuses;
 	float HitTaken() const { return Bonuses.RamTaken * Bonuses.DamageTaken; }
-	static FMenuRaceCar Preview(FName Race, FName Car, FName Driver, const TMap<FName, int32>& Levels, const UTunePanel* Panel);
+	static FMenuRaceCar Preview(FName Race, FName Car, FName Driver, const TMap<FName, int32>& Levels, const UTunePanel* Panel, bool bFullCar = false);
 	FString UpgradeOffer(const FMenuRaceCar& Next) const;
 };
