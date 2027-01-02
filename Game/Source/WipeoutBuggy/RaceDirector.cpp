@@ -43,6 +43,7 @@
 #include "RaceRunUp.h"
 #include "RaceSound.h"
 #include "SafeFile.h"
+#include "Trophies.h"
 #include "ShaderPrep.h"
 #include "TunePanel.h"
 
@@ -839,8 +840,10 @@ void ARaceDirector::EndRace()
 	const bool bWon = Place == 1 && !bMissed;
 	// Paid into the garage, and the first win opens the next map.
 	const bool bHadMap = Mine && Mine->Owns("Map", Course().OpensMap);
+	if (Mine) FTrophyWatch::RaceEnds(*this, bOtherNumbers);
 	const FPay Paid = Mine ? Mine->FinishRace(Track->TrackName, Course().OpensMap, bWon, StyleHits,
 		bNewBest ? FRaceFeel::RecordNow(Track->TrackName) : NAME_None, BestTime) : FPay();
+	if (Mine) FTrophyWatch::RaceEnded(Track->TrackName, Me.Car ? Me.Car->Model().Name : NAME_None, bWon, Place == Racers.Num(), StyleHits, Me.Time, bNewBest);
 	if (Paid.bFirstWin)
 	{
 		bOpenedMap = !bHadMap && !Course().OpensMap.IsNone();

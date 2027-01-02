@@ -270,6 +270,9 @@ jobs:
       - name: Test that the gentler first hour never changes a save that wasn't empty
         run: python3 harness/harness.py firsthour
 
+      - name: Test achievements, leaderboards and cloud saves on several computers
+        run: python3 harness/harness.py trophies
+
       - name: Test that the zip a friend sends after F3 has no names or folder paths in it
         run: python3 harness/harness.py problemzip
 

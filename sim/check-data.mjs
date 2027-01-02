@@ -163,7 +163,7 @@ for (const [t, rows] of Object.entries(d)) {
     const cells = rows.filter(r => r[c] !== undefined), of = kind => cells.filter(r => typeof r[c] === kind).length, numbers = of('number') > cells.length / 2, flags = of('boolean') > cells.length / 2;
     for (const r of cells) {
       const v = r[c];
-      if (numbers && !(t === 'balance_before' && (c === 'Before' || c === 'Now'))) need(typeof v === 'number' && Number.isFinite(v), at(t, r), v === '' ? `${c} is empty. The game would read 0.` : `${c} is "${v}", but this column has numbers.`, 'Write a number, with a point for decimals.');
+      if (numbers && !(t === 'balance_before' && (c === 'Before' || c === 'Now')) && !(t === 'trophies' && c === 'Amount' && v === 'All')) need(typeof v === 'number' && Number.isFinite(v), at(t, r), v === '' ? `${c} is empty. The game would read 0.` : `${c} is "${v}", but this column has numbers.`, 'Write a number, with a point for decimals.');
       else if (flags) need(typeof v === 'boolean', at(t, r), `${c} is "${v}".`, 'Write True or False, exactly like that.');
       if (typeof v !== 'string') continue;
       need(v === v.trim(), at(t, r), `${c} has a space at the start or end.`, 'Remove it.');
@@ -239,6 +239,25 @@ for (const s of table('strips')) points('strips', s, 'Paint', names('strip_paint
 for (const h of table('tank_hats')) {
   if (h.Map !== 'Any') points('tank_hats', h, 'Map', mapNames, 'maps');
   if (h.Foe) points('tank_hats', h, 'Foe', names('enemies'), 'enemies');
+}
+
+// Achievements. Game Center takes 100 of them with 1,000 points, and Steam shows 100 until Valve has looked at the game. docs/store-features.md has the sources.
+const trophies = table('trophies'), trophyPictures = new Set(['', 'icons', 'towers'].flatMap(f => files(path.join(ART, 'screens/unreal', f), '.png').map(x => x.slice(0, -4))));
+need(trophies.length <= 100, 'data/trophies.csv', `It has ${trophies.length} achievements.`, 'Game Center takes 100 at most. Take some out.');
+need(trophies.reduce((sum, t) => sum + t.Points, 0) <= 1000, 'data/trophies.csv', `Its points add up to ${trophies.reduce((sum, t) => sum + t.Points, 0)}.`, 'Game Center takes 1,000 at most. Lower some.');
+trophies.forEach((t, i) => {
+  const same = trophies.slice(0, i).find(o => o.DisplayName === t.DisplayName || (o.Stat === t.Stat && o.Amount === t.Amount));
+  need(!same, at('trophies', t), `It's the same as ${same?.Name}: one name, or one number to reach.`, 'Change one of them.');
+  need(t.Points >= 1 && t.Points <= 100, at('trophies', t), `${t.Points} points.`, 'Game Center takes 1 to 100.');
+  need(t.DisplayName && t.What && String(t.DisplayName).length <= 50 && String(t.What).length <= 120, at('trophies', t), 'Its name or text is missing or too long for the signs.', 'At most 50 letters for the name and 120 for the text.');
+  need(!/wipeout/i.test(`${t.Name} ${t.DisplayName} ${t.What}`), at('trophies', t), "It has the game's name in it.", 'The name may still change, and what the stores have can never be renamed. Use other words.');
+  need(!trophyPictures.size || trophyPictures.has(t.Icon), at('trophies', t), `There is no picture ${t.Icon}.`, 'Take one from art/screens/unreal.');
+  if (/^Won_/.test(t.Stat)) need(mapNames.includes(t.Stat.slice(4)), at('trophies', t), `There is no map ${t.Stat.slice(4)}.`, 'Use a name from data/maps.csv.');
+});
+for (const b of table('boards')) {
+  need(['Time', 'Waves'].includes(b.Kind), at('boards', b), `There is no kind ${b.Kind}.`, 'Write Time or Waves.');
+  need((b.Kind === 'Time' ? trackNames : [...mapNames]).includes(b.Of), at('boards', b), `There is no ${b.Kind === 'Time' ? 'race' : 'map'} ${b.Of}.`, 'Use a name from data/race_tracks.csv or data/maps.csv.');
+  need(b.Name === `${b.Kind === 'Time' ? 'Race' : 'Endless'}_${b.Of}`, at('boards', b), 'The game looks for it under another name.', 'Call it Race_ or Endless_ and then what it is of.');
 }
 
 // ---------------------------------------------------------------- levels, tiers, waves and roads without gaps

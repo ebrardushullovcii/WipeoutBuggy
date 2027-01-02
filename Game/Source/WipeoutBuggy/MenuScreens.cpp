@@ -122,6 +122,8 @@ void SMenuScreens::Watch(float RealDt)
 	}
 	Me().TryAgain(RealDt);
 	Goals.Watch(*Round, Me(), World->IsPaused() || Round->bSettling ? 0.f : RealDt * World->GetWorldSettings()->GetEffectiveTimeDilation());
+	TrophyEyes.Watch(*Round, World->IsPaused() || Round->bSettling ? 0.f : RealDt * World->GetWorldSettings()->GetEffectiveTimeDilation(), CoversWorld());
+	WatchCloud();
 	if (Round->IsOver())
 	{
 		if (!bPaidOut) PayResult();
@@ -246,6 +248,10 @@ bool SMenuScreens::Press(const FKey& Raw, bool bRepeat)
 	case EMenu::Book:
 		if (bLeft || bRight) { TurnBook(bRight ? 1 : -1); return true; }
 		if (bBack || K == EKeys::Gamepad_Special_Right) { LeaveBook(); return true; }
+		break;
+	case EMenu::Trophies:
+		if (bLeft || bRight) { TurnTrophies(bRight ? 1 : -1); return true; }
+		if (bBack || K == EKeys::Gamepad_Special_Right) { LeaveTrophies(); return true; }
 		break;
 	case EMenu::Pause:
 		if (bBack || K == EKeys::Gamepad_Special_Right) { Resume(); return true; }
@@ -534,6 +540,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	case EMenu::Result: My->Result(P); break;
 	case EMenu::Meet: My->Meet(P); break;
 	case EMenu::Book: My->Book(P); break;
+	case EMenu::Trophies: My->Trophies(P); break;
 	default: break;
 	}
 	My->bUnder = false;
@@ -582,6 +589,7 @@ void SMenuScreens::Honk()
 	HonkAt = Now;
 	HonkWord = FMath::RandRange(0, 2);
 	TitleCar.Honk();
+	FTrophies::Get().Add("Honks", 1.); FTrophies::Get().Look();
 	Sound(TEXT("title_honk"), 3, HonkWord + 1);
 }
 
@@ -703,6 +711,11 @@ void SMenuScreens::Title(FPainter& P)
 	const float KW = P.Key(KeyHonk, { 58, H - 68 });
 	const float HonkW = P.Text(TEXT("Honk"), { 72 + KW, H - 66 }, EFont::ExtraBold, 26, Cream, EAlign::Left, 4);
 	if (Rise > 0.f && !bGoing) Button(P, "Credits", EPlate::Navy, { 72 + KW + HonkW + 30, H - 72 }, { 150, 50 }, TEXT("Credits"), 21, [this] { bCredits = true; Spots.ForgetButtons(); Spots.Focus("CloseCredits"); Sound(TEXT("ui_click"), 3); }, nullptr, true);
+	if (Rise > 0.f && !bGoing)
+	{
+		const FTrophies& Mine = FTrophies::Get();
+		Button(P, "Trophies", EPlate::Teal, { 72 + KW + HonkW + 196, H - 72 }, { 290, 50 }, FString::Printf(TEXT("Achievements %d/%d"), Mine.HowMany(), FTrophies::All().Num()), 21, [this] { OpenTrophies(); }, nullptr, true);
+	}
 #if !defined(WB_HARNESS)
 	// The title uses the local build date, without the diagnostic time or commit.
 	static const FString Release = []

@@ -1,3 +1,4 @@
+using EpicGames.Core;
 using UnrealBuildTool;
 
 public class WipeoutBuggy : ModuleRules
@@ -12,5 +13,13 @@ public class WipeoutBuggy : ModuleRules
 		bUseUnity = false; // small pieces: less memory each, and only what changed is compiled again
 		PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "PhysicsCore", "Chaos" });
 		PrivateDependencyModuleNames.AddRange(new[] { "ApplicationCore", "AssetRegistry", "Slate", "SlateCore", "AudioMixer", "Json", "RenderCore", "RHI", "MeshDescription", "StaticMeshDescription" });
+
+		// The stores, see docs/store-features.md. Without an app number the game is built without Steam, and everything still works.
+		int SteamAppId = 0;
+		ConfigCache.ReadHierarchy(ConfigHierarchyType.Game, Target.ProjectFile?.Directory, Target.Platform).GetInt32("Stores", "SteamAppId", out SteamAppId);
+		bool bSteam = SteamAppId > 0 && Target.Platform == UnrealTargetPlatform.Win64 && !Target.bBuildEditor;
+		PrivateDefinitions.Add("WB_STEAM=" + (bSteam ? 1 : 0));
+		if (bSteam) AddEngineThirdPartyPrivateStaticDependencies(Target, "Steamworks");
+		if (Target.Platform == UnrealTargetPlatform.IOS) PublicFrameworks.Add("GameKit");
 	}
 }

@@ -1,0 +1,458 @@
+// Achievements, leaderboards and cloud saves, without any store: what was earned is never lost or given twice, and two computers never lose each other's save.
+// Every "computer" is a process of its own with its own save folder, and they share one cloud folder, as with Steam. Run with: python3 harness/harness.py trophies
+#include "Stage.h"
+#include "CloudSaves.h"
+#include "Dom/JsonObject.h"
+#include "Engine/GameInstance.h"
+#include "GameData.h"
+#include "Misc/CommandLine.h"
+#include "Newcomers.h"
+#include "Profile.h"
+#include "RaceData.h"
+#include "RaceDirector.h"
+#include "RaceFeel.h"
+#include "SaveSteps.h"
+#include "SaveWriter.h"
+#include "Stores.h"
+#include "TankHats.h"
+#include "Trophies.h"
+#include "TrophyDesk.h"
+#include "steam/steam_api.h"
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <random>
+#include <string>
+#include <sys/wait.h>
+#include <unistd.h>
+#include <vector>
+
+TUniquePtr<IGameStore> MakeSteamStoreForTest();
+
+namespace
+{
+	namespace fs = std::filesystem;
+	std::string Repo, Root;
+	std::vector<std::string> Failures;
+	void Expect(bool bGood, const std::string& What) { if (!bGood) Failures.push_back(What); }
+	std::string S(const FString& T) { return TCHAR_TO_UTF8(*T); }
+	std::string Read(const std::string& File) { std::ifstream In(File, std::ios::binary); return std::string((std::istreambuf_iterator<char>(In)), std::istreambuf_iterator<char>()); }
+	void Write(const std::string& File, const std::string& Text) { fs::create_directories(fs::path(File).parent_path()); std::ofstream(File, std::ios::binary) << Text; }
+	void Swap(std::string& In, const std::string& Old, const std::string& New) { const size_t At = In.find(Old); if (At != std::string::npos) In.replace(At, Old.size(), New); }
+	int Files(const std::string& Dir, const std::string& With) { int N = 0; for (const auto& E : fs::directory_iterator(Dir)) N += E.path().filename().string().find(With) != std::string::npos; return N; }
+
+	struct FOn { std::string Cloud; const TCHAR* Who = TEXT("anna"); bool bOnline = true; };
+	/** The game is started on this computer, somebody does something, and it's closed again. What the child says it returns, by the names in Say. */
+	std::vector<double> Start(const std::string& Pc, const FOn& On, std::function<void(UProfile&, std::vector<double>&)> Do)
+	{
+		const std::string Dir = Root + "/" + Pc, Out = Root + "/said.txt";
+		fs::create_directories(Dir);
+		fs::remove(Out);
+		std::fflush(stdout);
+		const pid_t Child = fork();
+		if (!Child)
+		{
+			Failures.clear();
+			FHarnessFiles::Saved = Dir + "/saved/";
+			FCommandLine::Set(FString(("-DataDir=" + Repo + "/data -ProfileDir=\"" + Dir + "\"").c_str()));
+			if (!On.Cloud.empty())
+			{
+				FPretendStore::Folder = FString((Root + "/" + On.Cloud).c_str());
+				FPretendStore::bPlugged = On.bOnline;
+				FStores::Pretend(true);
+				static_cast<FPretendStore&>(FStores::Get()).Who = On.Who;
+			}
+			UProfile* P = NewObject<UProfile>(NewObject<UGameInstance>());
+			FSubsystemCollectionBase Col;
+			P->Initialize(Col);
+			std::vector<double> Said;
+			if (Do) Do(*P, Said);
+			P->Deinitialize();
+			FTrophies::Get().Keep(false);
+			FSaveWriter::Get().Wait();
+			std::ofstream File(Out);
+			File.precision(17);
+			for (const double V : Said) File << "v " << V << "\n";
+			for (const std::string& F : Failures) File << "f " << Pc << ": " << F << "\n";
+			File << "end\n";
+			File.close();
+			_exit(0);
+		}
+		int Status = 0;
+		waitpid(Child, &Status, 0);
+		std::vector<double> Said;
+		std::ifstream In(Out);
+		std::string Line;
+		bool bEnd = false;
+		while (std::getline(In, Line)) { if (Line == "end") bEnd = true; else if (Line[0] == 'v') Said.push_back(std::stod(Line.substr(2))); else Failures.push_back(Line.substr(2)); }
+		if (!bEnd) Failures.push_back(Pc + ": the game crashed");
+		return Said;
+	}
+	FRoundResult Round(FName Map, FName Difficulty, bool bWon, int32 Cleared = 12)
+	{
+		FRoundResult R;
+		R.Map = Map; R.Difficulty = Difficulty; R.Waves = 30; R.Cleared = bWon ? 30 : Cleared; R.bWon = bWon; R.bMidBoss = R.Cleared >= 16; R.bEndBoss = bWon; R.Kills = 30000; R.Seconds = 1200;
+		return R;
+	}
+	double Gross(const UProfile& P) { return P.Points() + UProfile::CostOf(*P.Raw); }
+	const FOn Cloud{ "cloud" };
+
+	// ---------------------------------------------------------------- achievements
+
+	void TheList()
+	{
+		Start("list", {}, [](UProfile&, std::vector<double>&)
+		{
+			const TSet<FName> Counted = { "WavesCleared", "TowersBuilt", "RoundsLost", "CleanWins", "SmallWins", "LongestAir", "FlipsInRound", "RamsInRound", "BiggestCrowd", "BossLandings", "EvolvedAtOnce", "StyleInRace",
+				"DriftSeconds", "Kilometres", "CartRaces", "SeaDives", "IdleWaves", "FirstWaveLosses", "LastWaveLosses", "Honks", "LastPlaces" };
+			const FTrophies& All = FTrophies::Get();
+			Expect(FTrophies::All().Num() == 56, "the list has 56 lines, got " + std::to_string(FTrophies::All().Num()));
+			for (const FTrophy& T : FTrophies::All())
+			{
+				Expect(All.Numbers.Has.Contains(T.Stat) || Counted.Contains(T.Stat), "somebody counts " + S(T.Stat.ToString()) + " for " + S(T.Name.ToString()));
+				Expect(All.Need(T) >= 1., S(T.Name.ToString()) + " can be reached");
+				if (T.bAll) Expect(All.Need(T) >= 2., S(T.Name.ToString()) + " wants more than one thing, got " + std::to_string(All.Need(T)));
+				Expect(!All.Has(T.Name), "an empty save has nothing yet, but it has " + S(T.Name.ToString()));
+			}
+			for (const FBoard& B : FTrophies::Boards()) Expect(B.bTime ? FRaceData::Get().Tracks.ContainsByPredicate([&](const FRaceTrackRow& T) { return T.Name == B.Of; }) : FGameData::Get().Table("maps").Find(B.Of) != nullptr, S(B.Name.ToString()) + " is about something in the game");
+		});
+	}
+
+	void CountsFromBefore()
+	{
+		Start("before", {}, [](UProfile& P, std::vector<double>&) { P.FinishRound(Round("Coast", "Hard", true)); for (int i = 0; i < 3; ++i) P.FinishRound(Round("Coast", "Easy", false)); P.Buy("Buggy", "Engine"); P.FinishRace("SaltRush", NAME_None, true, 3, FRaceFeel::RecordOf("SaltRush"), 95.5f); });
+		fs::remove(Root + "/before/Trophies.json"); fs::remove(Root + "/before/Trophies.previous.json");
+		for (const auto& E : fs::directory_iterator(Root + "/before")) if (E.path().filename().string().rfind("Trophies", 0) == 0) fs::remove(E.path());
+		Start("before", {}, [](UProfile&, std::vector<double>&)
+		{
+			FTrophies& T = FTrophies::Get();
+			for (const FName N : { FName("WinCoast"), FName("HardOnce"), FName("Kills100k"), FName("FirstUpgrade"), FName("FirstRace") }) Expect(T.Has(N), "what was done before counts right away: " + S(N.ToString()));
+			Expect(T.Found >= 5 && T.News.IsEmpty(), "one sign for all of them, got " + std::to_string(T.Found) + " and " + std::to_string(T.News.Num()) + " signs");
+			Expect(T.BestScore("Race_SaltRush") == 95500, "the old race record is on the leaderboard, got " + std::to_string(T.BestScore("Race_SaltRush")));
+		});
+		Start("before", {}, [](UProfile& P, std::vector<double>&)
+		{
+			FTrophies& T = FTrophies::Get();
+			Expect(!T.Found && T.News.IsEmpty() && T.Has("WinCoast"), "the next start says nothing again");
+			for (int i = 0; i < 2; ++i) P.BuyCar("MonsterTruck");
+			P.Unlock("Car", "MonsterTruck");
+			T.Add("TowersBuilt", 1); T.Look();
+			Expect(T.Has("FirstTower") && T.News.Num() == 1, "a new one gets its sign");
+		});
+	}
+
+	/** Nobody is there for days. Then everything goes over once, and again when the store has lost it. */
+	void HandedOverLater()
+	{
+		Start("later", {}, [](UProfile& P, std::vector<double>&) { P.FinishRound(Round("Coast", "Easy", true)); FTrophies::Get().Add("TowersBuilt", 5); FTrophies::Get().Look(); FTrophies::Get().Score("Endless_Coast", 7); });
+		Start("later", { "later-cloud", TEXT("anna"), false }, [](UProfile&, std::vector<double>&)
+		{
+			FPretendStore& Store = static_cast<FPretendStore&>(FStores::Get());
+			Expect(!UTrophyDesk::HandOver(Store) && !Store.Gifts && !UTrophyDesk::SendScore(Store), "offline nothing goes over");
+			FPretendStore::bPlugged = true;
+			UTrophyDesk::HandOver(Store);
+			const int32 Many = FTrophies::Get().HowMany();
+			Expect(Many >= 2 && Store.Gifts == Many && Store.Given.Contains("FirstTower") && Store.Given.Contains("WinCoast"), "online all of them go over, got " + std::to_string(Store.Gifts) + " of " + std::to_string(Many));
+			Expect(!UTrophyDesk::HandOver(Store) && Store.Gifts == Many, "and only once");
+			Expect(UTrophyDesk::SendScore(Store) && Store.Scores.FindRef("Endless_Coast") == 7 && !UTrophyDesk::SendScore(Store), "the score goes up once");
+			FTrophies::Get().Score("Endless_Coast", 5);
+			Expect(!UTrophyDesk::SendScore(Store), "a worse score stays home");
+			Expect(Store.Far.FindRef("Kills100k") == 30000., "the store knows how far it is, got " + std::to_string(Store.Far.FindRef("Kills100k")));
+			Store.Given.Remove("WinCoast"); Store.Given.Add("HatTrickNoSuchThing"); Store.Given.Add("FirstFlip");
+			UTrophyDesk::HandOver(Store);
+			Expect(Store.Given.Contains("WinCoast"), "what the store has lost it gets again");
+			Expect(FTrophies::Get().Has("FirstFlip") && FTrophies::Get().News.IsEmpty(), "what the store has is earned here too, without a sign");
+		});
+		Start("later", { "later-cloud", TEXT("ben") }, [](UProfile&, std::vector<double>&)
+		{
+			FPretendStore& Store = static_cast<FPretendStore&>(FStores::Get());
+			Expect(!UTrophyDesk::HandOver(Store) && !Store.Gifts && !UTrophyDesk::SendScore(Store), "somebody else's account gets nothing");
+			Expect(!FCloudSaves::Get().IsOn(), "and their cloud doesn't get this save");
+		});
+	}
+
+	void F1DoesntCount()
+	{
+		Start("f1", {}, [](UProfile& P, std::vector<double>&)
+		{
+			FTrophies& T = FTrophies::Get();
+			P.KeepCopy(); P.UnlockEverything();
+			const int32 Free = T.HowMany();
+			Expect(Free == 0, "what F1 gives isn't earned, got " + std::to_string(Free));
+			P.FinishRound(Round("Coast", "Easy", true));
+			T.Spoil(true); T.Add("TowersBuilt", 1); T.Score("Endless_Coast", 50); T.Look(); T.Spoil(false);
+			Expect(!T.Has("FirstTower") && !T.BestScore("Endless_Coast"), "a round with changed rules doesn't count");
+			T.Give("LastPlace"); Expect(T.Has("LastPlace") && T.News.Contains("LastPlace"), "F1 can give one"); T.TakeBack("LastPlace"); Expect(!T.Has("LastPlace"), "and take it back");
+			T.ForgetAll(); T.Look();
+			Expect(!T.HowMany(), "forgotten ones don't come right back");
+		});
+		Start("f1", {}, [](UProfile& P, std::vector<double>&)
+		{
+			FTrophies& T = FTrophies::Get();
+			T.Look();
+			Expect(!T.HowMany(), "and not after the next start either, got " + std::to_string(T.HowMany()));
+			T.Add("TowersBuilt", 1); T.Look();
+			Expect(T.Has("FirstTower"), "after that it counts again");
+		});
+	}
+
+	// ---------------------------------------------------------------- the cloud
+
+	/** Nothing in any save file changes without a cloud. */
+	void NoCloudNoTrace()
+	{
+		Start("alone", {}, [](UProfile& P, std::vector<double>&) { P.FinishRound(Round("Coast", "Easy", true)); });
+		Expect(Read(Root + "/alone/Profile.json").find("\"cloud\"") == std::string::npos, "without a cloud the save has nothing new in it");
+		Expect(!fs::exists(Root + "/alone/ThisDevice.json"), "and no file for it");
+	}
+
+	void TwoComputers()
+	{
+		double Points = 0, Cost = 0;
+		const auto Say = [](UProfile& P, std::vector<double>& Out) { Out = { double(P.Points()), double(P.Rounds()), double(P.Stars()), UProfile::CostOf(*P.Raw), double(P.AllKills()) }; };
+		const auto First = Start("a", Cloud, [&](UProfile& P, std::vector<double>& Out) { P.FinishRound(Round("Coast", "Medium", true)); Say(P, Out); });
+		const auto OnB = Start("b", Cloud, [&](UProfile& P, std::vector<double>& Out) { Expect(P.HasWon("Coast"), "a new computer has the other one's win"); Say(P, Out); });
+		Expect(First == OnB, "and everything else: points, rounds and stars");
+		// Both play without the internet.
+		const auto A = Start("a", { "cloud", TEXT("anna"), false }, [&](UProfile& P, std::vector<double>& Out) { const double Was = Gross(P); P.FinishRound(Round("Coast", "Hard", true)); P.FinishRound(Round("Coast", "Easy", false)); P.Buy("Buggy", "Engine"); Out = { Gross(P) - Was, UProfile::CostOf(*P.Raw) }; FTrophies::Get().Add("TowersBuilt", 4); });
+		const auto B = Start("b", { "cloud", TEXT("anna"), false }, [&](UProfile& P, std::vector<double>& Out) { const double Was = Gross(P); P.FinishRound(Round("Coast", "Easy", true, 30)); P.Buy("Buggy", "Engine"); P.Buy("Buggy", "Tires"); P.FinishRace("SaltRush", "Redwater", true, 2, NAME_None, 90.f); Out = { Gross(P) - Was, UProfile::CostOf(*P.Raw) }; FTrophies::Get().Add("TowersBuilt", 3); });
+		// Online again: each has to be there twice at most.
+		Start("a", Cloud, nullptr); Start("b", Cloud, nullptr);
+		std::vector<double> EndA, EndB;
+		const auto Check = [&](UProfile& P, std::vector<double>& Out)
+		{
+			Say(P, Out);
+			Expect(P.Level("Buggy", "Engine") == 1 && P.Level("Buggy", "Tires") == 1, "both upgrades are there");
+			Expect(P.HasWon("Coast", "Hard") && P.HasWonRace("SaltRush"), "both wins are there");
+			Out.push_back(FTrophies::Get().Counted("TowersBuilt"));
+		};
+		EndA = Start("a", Cloud, Check); EndB = Start("b", Cloud, Check);
+		Expect(EndA == EndB, "both computers have the same");
+		Points = First[0] + First[3] + A[0] + B[0]; Cost = EndA[3];
+		Expect(EndA[0] == Points - Cost, "points: everything earned on both, and the engine that both bought is paid once. Expected " + std::to_string(Points - Cost) + ", got " + std::to_string(EndA[0]));
+		Expect(EndA[1] == 4, "four rounds in total, got " + std::to_string(EndA[1]));
+		Expect(EndA[5] == 7, "seven towers in total, got " + std::to_string(EndA[5]));
+		const std::string Was = Read(Root + "/a/Profile.json");
+		for (int i = 0; i < 3; ++i) { Start("a", Cloud, nullptr); Start("b", Cloud, nullptr); }
+		Expect(Read(Root + "/a/Profile.json") == Was, "starting it again and again changes nothing");
+		Expect(Files(Root + "/cloud", ".json") == 2, "one letter for each computer");
+	}
+
+	/** Three computers, a few hundred steps in any order, half of them offline. At the end all three must have everything. */
+	void AnyOrder(int Seed)
+	{
+		std::mt19937 Dice(Seed);
+		const std::string Name = "mix" + std::to_string(Seed);
+		const auto Roll = [&](int N) { return int(Dice() % N); };
+		double Earned = 0, Kills = 0; int Rounds = 0;
+		for (int i = 0; i < 40; ++i)
+		{
+			const int What = Roll(5), Which = Roll(4), Pc = Roll(3);
+			const bool bOnline = Roll(2);
+			const auto Got = Start(Name + "-" + std::to_string(Pc), { Name, TEXT("anna"), bOnline }, [&](UProfile& P, std::vector<double>& Out)
+			{
+				static const FName Parts[] = { "Engine", "Tires", "Boost", "Armor" }, Hards[] = { "Easy", "Medium", "Hard", "Easy" };
+				const double Was = Gross(P); const int R = P.Rounds(), K = P.AllKills();
+				if (What <= 2) P.FinishRound(Round("Coast", Hards[Which], What != 2));
+				else if (What == 3) P.Buy("Buggy", Parts[Which]);
+				else P.FinishEndless("Coast", "Easy", 3 + Which);
+				Out = { Gross(P) - Was, double(P.Rounds() - R), double(P.AllKills() - K) };
+			});
+			if (Got.size() == 3) { Earned += Got[0]; Rounds += int(Got[1]); Kills += Got[2]; }
+		}
+		std::vector<std::vector<double>> End(3);
+		for (int Lap = 0; Lap < 2; ++Lap) for (int Pc = 0; Pc < 3; ++Pc)
+			End[Pc] = Start(Name + "-" + std::to_string(Pc), { Name }, [](UProfile& P, std::vector<double>& Out) { Out = { double(P.Points()), double(P.Rounds()), double(P.AllKills()), double(P.Stars()), UProfile::CostOf(*P.Raw), double(P.BestExtra("Coast")), double(FTrophies::Get().HowMany()) }; });
+		Expect(End[0] == End[1] && End[1] == End[2], Name + ": all three have the same");
+		Expect(End[0][1] == Rounds && End[0][2] == Kills, Name + ": no round is lost or counted twice: " + std::to_string(Rounds) + " played, " + std::to_string(End[0][1]) + " there");
+		Expect(End[0][0] >= Earned - End[0][4], Name + ": no point is lost: " + std::to_string(Earned - End[0][4]) + " due, " + std::to_string(End[0][0]) + " there");
+	}
+
+	void OldAndBroken()
+	{
+		const std::string Dir = Root + "/broken-cloud/";
+		Start("x", { "broken-cloud" }, [](UProfile& P, std::vector<double>&) { P.FinishRound(Round("Coast", "Easy", true)); });
+		std::string Old;
+		for (const auto& E : fs::directory_iterator(Dir)) Old = E.path().string();
+		const std::string Early = Read(Old);
+		Start("x", { "broken-cloud" }, [](UProfile& P, std::vector<double>&) { P.FinishRound(Round("Coast", "Hard", true)); });
+		Write(Old, Early); // Steam has put back an older one
+		Write(Dir + "half.json", Early.substr(0, Early.size() / 2));
+		Write(Dir + "rubbish.json", "\xff\xfe nothing");
+		Write(Dir + "list.json", "[1,2,3]");
+		Write(Dir + "odd.json", R"({"version":1,"profile":{"points":-50,"garage":7,"records":{"Coast":[]},"unlocked":{"cars":[5,null,"NoSuchCar"]},"totals":{"rounds":1e300},"cloud":{"era":1,"me":4,"shares":{"z":{"points":"x"}}}},"times":{"SaltRush":-4},"trophies":{"earned":{"NoSuch":1}}})");
+		Start("x", { "broken-cloud" }, [](UProfile& P, std::vector<double>&) { Expect(P.HasWon("Coast", "Hard") && P.Rounds() == 2, "an older letter of its own and broken ones change nothing, got " + std::to_string(P.Rounds()) + " rounds"); Expect(P.Points() > 0, "points stay, got " + std::to_string(P.Points())); Expect(P.Loadout().Car != "NoSuchCar", "nobody drives a car that isn't there"); });
+		// A letter from a newer game waits.
+		std::string New = Early; Swap(New, "\"version\":1", "\"version\":9"); Swap(New, "\"version\": 1", "\"version\": 9");
+		Write(Dir + "newer.json", New);
+		Start("x", { "broken-cloud" }, [](UProfile& P, std::vector<double>&) { Expect(P.Notice.Contains(TEXT("newer version")), "a newer letter is left alone and the title says so"); });
+		Expect(Read(Dir + "newer.json") == New, "and stays as it is");
+		// A disk that's full
+		Start("x", { "broken-cloud" }, [](UProfile& P, std::vector<double>&)
+		{
+			FSafeFile::bPretendFull = true; P.FinishRound(Round("Coast", "Easy", false)); FSaveWriter::Get().Wait();
+			FSafeFile::bPretendFull = false; P.FinishRound(Round("Coast", "Easy", false));
+		});
+		Start("y", { "broken-cloud" }, [](UProfile& P, std::vector<double>&) { Expect(P.Rounds() == 4, "after a full disk everything gets there, got " + std::to_string(P.Rounds())); });
+	}
+
+	void StartingFresh()
+	{
+		const FOn On{ "fresh-cloud" };
+		Start("f", On, [](UProfile& P, std::vector<double>&) { P.FinishRound(Round("Coast", "Hard", true)); });
+		Start("g", On, [](UProfile& P, std::vector<double>&) { P.FinishRound(Round("Coast", "Easy", true)); });
+		Start("f", On, [](UProfile& P, std::vector<double>&) { P.StartFresh(); });
+		Start("f", On, [](UProfile& P, std::vector<double>&) { Expect(!P.Rounds() && !P.HasWon("Coast"), "the cloud doesn't bring back what was started over"); P.FinishRound(Round("Coast", "Easy", false)); });
+		Start("g", On, [](UProfile& P, std::vector<double>&) { Expect(FCloudSaves::Get().Asks() && P.Rounds() == 2, "the other computer asks, and keeps everything until then, got " + std::to_string(P.Rounds())); });
+		Start("new", On, [](UProfile& P, std::vector<double>&) { Expect(!FCloudSaves::Get().Asks() && P.Rounds() == 1 && !P.HasWon("Coast"), "an empty one just follows"); });
+		fs::copy(Root + "/g", Root + "/h", fs::copy_options::recursive);
+		Start("g", On, [](UProfile& P, std::vector<double>&)
+		{
+			FCloudSaves::Get().Accept(true); P.StartFresh(); P.TakeInCloud();
+			Expect(P.Rounds() == 1 && !P.HasWon("Coast"), "yes: it has the new save, got " + std::to_string(P.Rounds()));
+			Expect(FTrophies::Get().Has("WinCoast"), "and the achievements stay");
+		});
+		Expect(Files(Root + "/g", "Profile.") >= 2, "the old save is still in the folder");
+		Start("h", On, [](UProfile& P, std::vector<double>&) { Expect(FCloudSaves::Get().Asks(), "it asks"); FCloudSaves::Get().Accept(false); });
+		Start("h", On, [](UProfile& P, std::vector<double>&) { Expect(!FCloudSaves::Get().Asks() && P.Rounds() == 2, "no: it isn't asked again and keeps its save"); });
+		Start("f", On, [](UProfile& P, std::vector<double>&) { Expect(P.Rounds() == 1, "and the old save doesn't come back to the others, got " + std::to_string(P.Rounds())); });
+	}
+
+	void CopiedFolder()
+	{
+		const FOn On{ "copy-cloud" };
+		Start("p", On, [](UProfile& P, std::vector<double>&) { P.FinishRound(Round("Coast", "Easy", true)); });
+		fs::copy(Root + "/p", Root + "/q", fs::copy_options::recursive);
+		std::string Text = Read(Root + "/q/ThisDevice.json");
+		const size_t At = Text.find("machine"); Text[Text.find(':', At) + 4] = 'z';
+		Write(Root + "/q/ThisDevice.json", Text); // as if another computer had written it
+		Start("q", On, [](UProfile& P, std::vector<double>&) { P.FinishRound(Round("Coast", "Easy", true)); });
+		Start("p", On, [](UProfile& P, std::vector<double>&) { P.FinishRound(Round("Coast", "Easy", true)); });
+		Start("q", On, [](UProfile& P, std::vector<double>&) { Expect(P.Rounds() == 3, "a save folder copied by hand counts once, got " + std::to_string(P.Rounds())); });
+		Expect(Files(Root + "/copy-cloud", ".json") == 2, "and both have a letter of their own");
+	}
+
+	void SmallFilesToo()
+	{
+		const FOn On{ "small-cloud" };
+		Start("m", On, [](UProfile& P, std::vector<double>&) { ARaceDirector::WriteBest("SaltRush", 91.5f); FTankHats::SetOwned(FTankHats::All()[0].Name, true); FNewcomers::Meet("SurferNoodles"); P.FinishRound(Round("Coast", "Easy", true)); });
+		Start("n", On, [](UProfile& P, std::vector<double>&)
+		{
+			Expect(FMath::Abs(ARaceDirector::BestOn("SaltRush") - 91.5f) < .01f, "the race time is here too");
+			Expect(FTankHats::Owns(FTankHats::All()[0].Name), "and the hat"); Expect(FNewcomers::Met("SurferNoodles"), "and who was met");
+			ARaceDirector::WriteBest("SaltRush", 88.f); P.FinishRound(Round("Coast", "Easy", true));
+		});
+		Start("m", On, [](UProfile&, std::vector<double>&) { Expect(FMath::Abs(ARaceDirector::BestOn("SaltRush") - 88.f) < .01f, "the better time wins"); });
+		// Everything there is, as large as a letter gets
+		Start("m", On, [](UProfile& P, std::vector<double>&) { P.UnlockEverything(); for (const FTrophy& T : FTrophies::All()) FTrophies::Get().Give(T.Name); P.FinishRound(Round("Coast", "Easy", true)); });
+		size_t Most = 0;
+		for (const auto& E : fs::directory_iterator(Root + "/small-cloud")) Most = std::max(Most, size_t(fs::file_size(E.path())));
+		std::printf("        the largest letter has %zu bytes\n", Most);
+		Expect(Most > 1000 && Most < 60000, "a full save fits into iCloud many times over, got " + std::to_string(Most));
+	}
+
+	void SaveVersions()
+	{
+		Start("v", {}, [](UProfile& P, std::vector<double>&) { P.FinishRound(Round("Coast", "Easy", true)); });
+		const std::string One = Read(Root + "/v/Profile.json");
+		FSaveSteps::List().Add({ TEXT("Profile"), 2, [](FJsonObject& O) { O.SetStringField(TEXT("lifted"), TEXT("yes")); } });
+		Start("v", {}, [](UProfile& P, std::vector<double>&) { Expect(P.Rounds() == 1 && P.Raw->HasField(TEXT("lifted")), "an old save goes through the step"); P.Save(); });
+		FSaveSteps::List().Pop();
+		Expect(Files(Root + "/v", "before-v2") == 1, "a copy of the old file stays");
+		Expect(Read(Root + "/v/Profile.json").find("lifted") != std::string::npos, "the new one is written");
+		// And now the older game again
+		Start("v", {}, [](UProfile& P, std::vector<double>&) { Expect(P.Rounds() == 1 && P.Notice.Contains(TEXT("newer version")), "an older game reads what it can and says so"); P.FinishRound(Round("Coast", "Easy", true)); });
+		Expect(Files(Root + "/v", "from-newer") == 1, "and keeps a copy of the newer file");
+	}
+
+	// ---------------------------------------------------------------- Steam, on a stand-in for it
+
+	void OnSteam()
+	{
+		Start("steam", {}, [](UProfile& P, std::vector<double>&)
+		{
+			P.FinishRound(Round("Coast", "Easy", true));
+			FFakeSteam& Valve = FFakeSteam::Get();
+			Valve.bRuns = false;
+			Expect(!MakeSteamStoreForTest(), "without Steam there is no store, and the game goes on");
+			Valve.bRuns = true;
+			TUniquePtr<IGameStore> Store = MakeSteamStoreForTest();
+			Expect(Store.IsValid() && !Store->IsReady(), "a number without achievements isn't ready");
+			if (!Store) return;
+			for (const FTrophy& T : FTrophies::All()) if (T.Name != "WinMoon") Valve.Listed.insert(S(T.Name.ToString()));
+			Valve.Stats["n_Kills100k"] = 0;
+			Expect(Store->IsReady() && S(Store->Player()) == "76561190000000001", "now it is, and knows who plays");
+			UTrophyDesk::HandOver(*Store);
+			Expect(Valve.Earned.count("WinCoast") && !Valve.Stores, "handed over, and nothing is sent yet");
+			Store->Tick(.016f);
+			Expect(Valve.Stores == 1 && Valve.Stored.count("WinCoast"), "sent with the next picture");
+			Expect(Valve.Stats["n_Kills100k"] == 30000, "Steam draws its own bar, got " + std::to_string(Valve.Stats["n_Kills100k"]));
+			for (int i = 0; i < 600; ++i) { UTrophyDesk::HandOver(*Store); Store->Tick(.016f); }
+			Expect(Valve.Stores == 1, "ten seconds without news send nothing");
+			FTrophies::Get().Give("WinMoon");
+			for (int i = 0; i < 60; ++i) { UTrophyDesk::HandOver(*Store); Store->Tick(.016f); }
+			Expect(Valve.Stores == 1, "one that isn't set up in Steamworks yet isn't sent over and over");
+			P.FinishRound(Round("Coast", "Easy", true)); UTrophyDesk::HandOver(*Store);
+			for (int i = 0; i < 60; ++i) Store->Tick(1.f);
+			Expect(Valve.Stores == 1, "how far it is waits two minutes");
+			for (int i = 0; i < 70; ++i) Store->Tick(1.f);
+			Expect(Valve.Stores == 2, "and goes then, got " + std::to_string(Valve.Stores));
+
+			FTrophies::Get().Score("Race_SaltRush", 91500); FTrophies::Get().Score("Endless_Coast", 6);
+			for (int i = 0; i < 8; ++i) { UTrophyDesk::SendScore(*Store); Store->Tick(.016f); }
+			Expect(Valve.Uploads == 2 && Valve.Tables.size() == 2, "both scores went up, one after the other, got " + std::to_string(Valve.Uploads));
+			Expect(Valve.Tables.size() == 2 && Valve.Tables[0].bLowIsBest && !Valve.Tables[1].bLowIsBest, "less is better in a race, and more in Endless");
+			Valve.Tables[0].Best[5] = 90000; Valve.Tables[0].Best[6] = 99000;
+			TArray<FStoreRow> Rows; bool bCame = false;
+			Expect(Store->Ask("Race_SaltRush", true, false, [&](bool b, const TArray<FStoreRow>& R) { bCame = b; Rows = R; }), "it can be asked");
+			Expect(!Store->Ask("Race_SaltRush", true, false, nullptr), "one question at a time");
+			for (int i = 0; i < 3; ++i) Store->Tick(.016f);
+			Expect(bCame && Rows.Num() == 3 && Rows[1].bMe && Rows[1].Rank == 2 && Rows[1].Score == 91500, "the list is right, got " + std::to_string(Rows.Num()));
+			Valve.bFails = true;
+			FTrophies::Get().Score("Race_SaltRush", 80000);
+			for (int i = 0; i < 4; ++i) { UTrophyDesk::SendScore(*Store); Store->Tick(.016f); }
+			Expect(FTrophies::Get().ToSend() != nullptr, "a score that didn't arrive waits");
+			Valve.bFails = false;
+			for (int i = 0; i < 4; ++i) { UTrophyDesk::SendScore(*Store); Store->Tick(.016f); }
+			Expect(Valve.Tables[0].Best[Valve.Me] == 80000 && !FTrophies::Get().ToSend(), "and goes up later");
+
+			Expect(Store->HasCloud() && Store->PutLetter(TEXT("pc"), TEXT("{}")) && Store->Letters().Num() == 1, "its cloud folder works");
+			Expect(fs::exists(Root + "/steam/Cloud/76561190000000001/pc.json"), "and lies where stores/steam/cloud.md says");
+			Valve.bCloud = false;
+			Expect(!Store->HasCloud() && !Store->PutLetter(TEXT("pc"), TEXT("{}")), "switched off in Steam, it's off");
+			Store->Forget(); Expect(Valve.Earned.empty(), "F1 can take everything back");
+		});
+	}
+}
+
+int TestTrophies(const std::string& InRepo, const std::string& Only)
+{
+	GLogLevel = ELogVerbosity::Error;
+	Repo = InRepo;
+	Root = "/tmp/wb-trophies-" + std::to_string(getpid());
+	std::error_code Ec;
+	fs::create_directories(Root, Ec);
+	FCommandLine::Set(FString(("-DataDir=" + Repo + "/data").c_str()));
+	FStage::Wake(Repo);
+	FGameData::Reload();
+	struct FCase { const char* Name; std::function<void()> Run; };
+	const std::vector<FCase> Cases = {
+		{ "the_list", TheList }, { "counts_from_before", CountsFromBefore }, { "handed_over_later", HandedOverLater }, { "f1_doesnt_count", F1DoesntCount }, { "no_cloud_no_trace", NoCloudNoTrace },
+		{ "two_computers", TwoComputers }, { "any_order", [] { for (int i = 1; i <= 6; ++i) AnyOrder(i); } }, { "old_and_broken", OldAndBroken }, { "starting_fresh", StartingFresh }, { "copied_folder", CopiedFolder },
+		{ "small_files_too", SmallFilesToo }, { "save_versions", SaveVersions }, { "on_steam", OnSteam } };
+	int Failed = 0, Ran = 0;
+	for (const FCase& C : Cases)
+	{
+		if (!Only.empty() && Only != C.Name) continue;
+		Failures.clear();
+		C.Run();
+		++Ran;
+		std::printf("  %s  %s\n", Failures.empty() ? "PASS" : "FAIL", C.Name);
+		for (const std::string& F : Failures) std::printf("        - %s\n", F.c_str());
+		Failed += !Failures.empty();
+	}
+	fs::remove_all(Root, Ec);
+	std::printf("\nAchievement and cloud tests: %d passed, %d failed\n", Ran - Failed, Failed);
+	return Failed || !Ran ? 1 : 0;
+}

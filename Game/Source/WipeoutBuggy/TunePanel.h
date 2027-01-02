@@ -95,6 +95,8 @@ public:
 	TFunction<void(const FString&, const FString&, bool)> OnUsed;
 	/** Whether using this line can change how a round goes. Looks, sound, signs and numbers that are only shown never do. */
 	static bool ChangesRules(const FTunePage& P, const FTuneLine& L);
+	/** How often somebody has used such a line since the game started. A round that saw it go up doesn't count for achievements. */
+	static inline int32 RulesTouched = 0;
 
 private:
 	friend class FTunePage;
@@ -125,7 +127,7 @@ private:
 	/** One step on a line, from the keys, a button or the wheel. */
 	void ChangeLine(int32 Line, int32 Way);
 	void ResetLine(int32 Line);
-	void Tell(const FTuneLine& L) { if (!Pages.IsValidIndex(Page)) return; Use(Page); if (OnUsed) OnUsed(Pages[Page].Name, L.Name, ChangesRules(Pages[Page], L)); }
+	void Tell(const FTuneLine& L) { if (!Pages.IsValidIndex(Page)) return; Use(Page); const bool bRules = ChangesRules(Pages[Page], L); RulesTouched += bRules; if (OnUsed) OnUsed(Pages[Page].Name, L.Name, bRules); }
 	void SlideTo(const FVector2D& At);
 	/** Remembers what the player changed on this car, and fills in all numbers for the picked car, stage and setup. */
 	void KeepSetup();
