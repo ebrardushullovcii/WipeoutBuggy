@@ -1,5 +1,6 @@
 """Tests make_store.py with the pretend build of test_make_zip.py: python test_make_store.py. Needs only Python."""
 import contextlib, io, json, unittest
+from unittest import mock
 
 import check_songs, make_store, make_zip
 from test_make_zip import EXE, MakeZip
@@ -10,6 +11,9 @@ class MakeStore(unittest.TestCase):
 
     def setUp(self):
         MakeZip.setUp(self)
+        # The real credits name Flow Music as long as its songs are in the game, and then nothing is made. That has a test of its own below.
+        real = make_zip.friends_text
+        clean = mock.patch.object(make_zip, "friends_text", lambda *a, **k: real(*a, **k).replace("Flow Music", "our own")); clean.start(); self.addCleanup(clean.stop)
         self.stamp(separate_store=True)
         self.ini(4000)
         self.songs("music_battle_own_1_groove")
