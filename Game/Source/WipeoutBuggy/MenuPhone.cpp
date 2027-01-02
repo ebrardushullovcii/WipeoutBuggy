@@ -363,8 +363,8 @@ void SMenuScreens::CoverWorld()
 		return;
 	}
 	// Whoever has F1 open wants to see live changes; arrival/settle and the Picture tab also need the live world.
-	const UTunePanel* Tune = World && World->GetGameInstance() ? World->GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
-	if ((Tune && Tune->IsOpen()) || bArriving || Settle.IsUp())
+	const UTunePanel* F1Panel = World && World->GetGameInstance() ? World->GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
+	if ((F1Panel && F1Panel->IsOpen()) || bArriving || Settle.IsUp())
 	{
 		FWorldOff::Cover(Owner.Get(), FWorldOff::EWho::Menus, false, false);
 		return;
