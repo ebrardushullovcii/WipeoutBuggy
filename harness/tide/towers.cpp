@@ -106,6 +106,10 @@ namespace
 	/** Every island's waves, up to the last one of Storm, and the king's own. */
 	void Waves()
 	{
+		Match Early; Early.Begin(0,1);
+		Early.Wave = 5; Want(Early.Ahead() == 10, "the first boss is announced");
+		Early.Wave = 25; Want(Early.Ahead() == 29, "the big kite wave is announced");
+		Early.Wave = 29; Want(Early.Ahead() == 0, "nothing is announced after the last wave");
 		for (int I = 0; I <= Throne; ++I) for (int N = 1; N <= WavesOn(I,Levels-1)+25; ++N)
 		{
 			const Set& S = WaveAt(N,I);

@@ -22,6 +22,19 @@ namespace Tide
 		if (Has(Tune.Shop,TankBench,Gain::Lives) && !Rule().Lives) Life = Full += 3;
 		if (Has(Tune.Shop,TankBench,Gain::Purse)) Coins += 60;
 	}
+	int Match::Ahead() const
+	{
+		const int Now = Wave + (State == Phase::Ready ? 1 : 0);
+		for (int W = Now+1; W <= Now+4 && (W <= Last() || Endless); ++W)
+		{
+			const Set& S = WaveAt(W,Map);
+			if (S.Boss >= 0) return W;
+			float High = 0, All = 0;
+			for (const auto& K : S.Coming) { const float H = float(K.Count)*Visitors[K.Type].Health; All += H; High += Visitors[K.Type].Is(Flies) ? H : 0; }
+			if (High > All*.6f) return W;
+		}
+		return 0;
+	}
 	const Set& Match::Next() const { return State == Phase::Running && Special.Count ? Special : WaveAt(Wave + (State == Phase::Ready ? 1 : 0), Map); }
 	int Match::Dry() const
 	{

@@ -365,6 +365,8 @@ namespace Tide
 		int Credit() const;
 		bool Finished() const { return State == Phase::Won || State == Phase::Lost; }
 		const Set& Next() const;
+		/** The number of the next wave with a boss or mostly flyers, two to five waves from now. 0 if there is none: whoever sees it coming can build for it. */
+		int Ahead() const;
 		int Total() const { return Next().Count; }
 		/** The wave that wins the game. */
 		int Last() const { return WavesOn(Map,Level); }

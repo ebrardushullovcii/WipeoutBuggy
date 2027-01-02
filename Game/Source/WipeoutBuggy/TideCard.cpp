@@ -441,7 +441,23 @@ void FTideBoard::Wave(SMenuScreens& M, FPainter& P, FVector2f At, FVector2f Size
 	Fitted(P,bReady ? FString::Printf(TEXT("Wave %d brings"),Game.Wave+1) : Game.Wave > Game.Last() ? FString::Printf(TEXT("Wave %d"),Game.Wave) : FString::Printf(TEXT("Wave %d of %d"),Game.Wave,Game.Last()),At+FVector2f(18,11),170,EFont::Sign,24,Mustard,EAlign::Left);
 	Fitted(P,UTF8_TO_TCHAR(Set.Name),At+FVector2f(18,46),170,EFont::ExtraBold,20,Cream,EAlign::Left);
 	const int N = FMath::Min(int(Set.Coming.size()),5);
-	const float Gap = FMath::Min(116.f,(Size.X-218)/FMath::Max(N,1));
+	const int Big = Game.Ahead();
+	const float Room = Big ? 138.f : 0.f;
+	const float Gap = FMath::Min(116.f,(Size.X-218-Room)/FMath::Max(N,1));
+	if (Big)
+	{
+		// What is worth preparing for, a few waves before it's there.
+		const auto& Then = Tide::WaveAt(Big,Game.Map);
+		const int Who = Then.Boss >= 0 ? Then.Boss : Then.Lead, In = Big-Game.Wave;
+		const FVector2f A = At+FVector2f(Size.X-Room,8);
+		P.Fill(A-FVector2f(6,-4),{3,Size.Y-24},Cream.CopyWithNewOpacity(.35f),1);
+		if (M.On("Soon")) P.Fill(A,{Room-10,Size.Y-12},NavyLight,10);
+		P.Image(RiderArt(Who),A+FVector2f(2,4),{54,54});
+		P.Text(FString::Printf(TEXT("In %d"),In),A+FVector2f(64,8),EFont::Black,25,Mustard);
+		P.Text(TEXT("waves"),A+FVector2f(64,38),EFont::ExtraBold,19,Cream);
+		Mark(P,Beats(Who),A+FVector2f(12,54),12);
+		M.Add("Soon",A,{Room-10,Size.Y-10},[this,Who] { const bool bUp = Card == Who; Seen(); if (!bUp) { Card = Who; CardLeft = 9; } },false);
+	}
 	for (int I = 0; I < N; ++I)
 	{
 		const int Who = Set.Coming[I].Type;
