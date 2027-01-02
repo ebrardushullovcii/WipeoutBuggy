@@ -222,15 +222,15 @@ void FTideMarks::Rank(const FVector& Middle, int32 Level, const FLinearColor& Co
 	}
 }
 
-void FTideMarks::Buoy(const FVector& Foot, float Size, float Turn)
+void FTideMarks::Buoy(const FVector& Foot, float Size, float Turn, float Lean)
 {
 	// A lifebuoy that leans back a little, so the camera looks through its hole.
-	const FQuat Lean = FRotator(-35.f, Turn, 0).Quaternion();
+	const FQuat Tips = FRotator(Lean, Turn, 0).Quaternion();
 	const float R = 230.f * Size;
 	for (int32 i = 0; i < 20; ++i)
 	{
 		const float A = i * PI / 10.f;
-		const FVector At = Foot + FVector(0, 0, R + 60.f * Size) + Lean.RotateVector(FVector(0, FMath::Cos(A), FMath::Sin(A)) * R);
+		const FVector At = Foot + FVector(0, 0, R + 60.f * Size) + Tips.RotateVector(FVector(0, FMath::Cos(A), FMath::Sin(A)) * R);
 		Pool(EShape::Sphere, i % 5 < 2 ? FLinearColor(1.f, .04f, .015f) : TideCream, .15f).Add(FTransform(FQuat::Identity, At, FVector(1.45f * Size)));
 	}
 }

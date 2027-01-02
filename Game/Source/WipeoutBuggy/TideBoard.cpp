@@ -182,6 +182,7 @@ void FTideBoard::KeepMore()
 	if (bPlayful) Also(TEXT("free"),TEXT("1"));
 	if (Game.Helped || Game.Bags) Also(TEXT("bag"),FString::Printf(TEXT("%d,%d"),Game.Helped,Game.Bags));
 	if (bTouring) Also(TEXT("journey"),UTF8_TO_TCHAR(Tour.Write().c_str()));
+	if (Game.Tanks() > 1) Also(TEXT("tanks"),FString::Printf(TEXT("%.1f,%d"),Game.Odd.Tilt,Game.Odd.Next));
 	if (Game.Odd.Angle > 0 || Game.Odd.Owes > 0 || Game.Odd.Tidy || Game.Odd.Broken) Also(TEXT("odd"),FString::Printf(TEXT("%.4f,%.4f,%u,%d"),Game.Odd.Angle,Game.Odd.Owes,Game.Odd.Tidy,Game.Odd.Broken));
 	KeepCurses();
 }
@@ -209,6 +210,10 @@ void FTideBoard::ResumeMore()
 	TArray<FString> Turn;
 	Also(TEXT("odd")).ParseIntoArray(Turn,TEXT(","));
 	if (Turn.Num() == 4) { Game.Odd.Tidy = unsigned(FCString::Atoi(*Turn[2])) & 255u; Game.Odd.Broken = FMath::Clamp(FCString::Atoi(*Turn[3]),0,8); Game.Odd.Angle = FMath::Clamp(FCString::Atof(*Turn[0]),0.f,7.f); Game.Odd.Owes = FMath::Clamp(FCString::Atof(*Turn[1]),0.f,14.f); }
+	TArray<FString> Two;
+	Also(TEXT("tanks")).ParseIntoArray(Two,TEXT(","));
+	if (Two.Num() == 2) { Game.Odd.Tilt = FMath::Clamp(FCString::Atof(*Two[0]),-float(Game.Life),float(Game.Life)); Game.Odd.Next = FCString::Atoi(*Two[1]) & 1; }
+	Game.Odd.Had = Game.Life;
 	Game.Odd.bTrust = false;
 	ResumeCurses();
 }
@@ -498,7 +503,7 @@ void FTideBoard::Begin(int Which, int Difficulty, int Rule, unsigned Luck, int C
 	{
 		const FVector2f C(90 + J*379%1300, 165 + J*211%790);
 		const float In = Tide::Inland(Which,{C.X,C.Y});
-		bool bFree = In > 14 && In < 44 && Game.From({C.X,C.Y}) > 92 && Tide::Distance({C.X,C.Y},Game.Road.Nodes.back()) > 130;
+		bool bFree = In > 14 && In < 44 && Game.From({C.X,C.Y}) > 92 && !Game.NearTank({C.X,C.Y},130);
 		for (const Tide::Pool& W : Tide::Islands[Which].Pools) bFree &= Tide::Distance({C.X,C.Y},W.At) > W.Radius+40;
 		for (const FVector2f& O : Plants) bFree &= FVector2f::Distance(O,C) > 95;
 		if (bFree) Plants.Add(C);

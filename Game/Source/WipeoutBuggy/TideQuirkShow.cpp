@@ -5,6 +5,7 @@
 #include "ProceduralMeshComponent.h"
 #include "RoundGame.h"
 #include "TideBoard.h"
+#include "TideCrew.h"
 #include "TideFarIslands.h"
 #include "TideLand.h"
 #include "TideMaker.h"
@@ -17,7 +18,7 @@ using Tide::Quirk;
 namespace TideQuirkShowLocal
 {
 	// For F1
-	float Beamed = 1.f, Heap = 1.f, Cable = 1.f, Hang = 1.f, Shine = 1.f, Lines = 1.f, Clouds = 1.f, Jumps = 1.f, Stalks = 1.f;
+	float Beamed = 1.f, Heap = 1.f, Cable = 1.f, Hang = 1.f, Shine = 1.f, Lines = 1.f, Clouds = 1.f, Jumps = 1.f, Stalks = 1.f, Arrow = 1.f, Lemon = 1.f;
 	bool bSeen = true, bRule = true, bNext = true;
 	/** How high a floe stands out of the water, in cm. */
 	constexpr float FloeHigh = 330.f;
@@ -412,17 +413,24 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 		const Tide::Match& G = B->Game; const float X = FMath::Cos(G.Odd.Ray), Y = FMath::Sin(G.Odd.Ray), Wide = Tide::BeamWide * (G.Act.On() ? 2.2f : 1.f); const Tide::Point M = C.Where[0].At;
 		const FVector Lamp = Place(M, 21.f);
 		float Far = 60.f; while (Far < 700.f && Tide::Inland(Map, { M.X + X * Far, M.Y + Y * Far }) > 10.f) Far += 20.f;
-		// One bright strip, laid over the hills piece by piece, with a brighter middle
+		// A path of light in lanes, so that it follows the hills in both directions. It is strongest in the middle and fades to both sides.
 		const FVector Side = FVector(ATideLand::ToWorld({ -Y, X }) - ATideLand::ToWorld({ 0, 0 }), 0).GetSafeNormal();
-		const auto On = [&](float A) { return Place({ M.X + X * A, M.Y + Y * A }, .7f); };
-		for (float A = 46.f; A < Far; A += 24.f)
+		constexpr int32 Lanes = 9; const float Lane = Wide * 2 / Lanes;
+		for (int32 I = 0; I < Lanes; ++I)
 		{
-			Fx->Band(On(A), On(FMath::Min(A + 24.f, Far)), Side, Wide * 2 * Cm, FLinearColor(1.f, .7f, .14f), 1.5f * Beamed);
-			Fx->Band(On(A) + FVector(0, 0, 12), On(FMath::Min(A + 24.f, Far)) + FVector(0, 0, 12), Side, Wide * .9f * Cm, FLinearColor(1.f, .86f, .36f), 1.2f * Beamed);
+			const float Off = (I - Lanes / 2) * Lane, Mid = 1.f - FMath::Square(FMath::Abs(float(I - Lanes / 2)) / (Lanes / 2 + 1)), Bright = .95f * FMath::Sqrt(Mid) * Beamed;
+			const auto On = [&](float A) { return Place({ M.X + X * A - Y * Off, M.Y + Y * A + X * Off }, .7f); };
+			FVector From = On(46.f);
+			for (float A = 46.f; A < Far; A += 20.f)
+			{
+				// The last part runs out softly.
+				const FVector To = On(FMath::Min(A + 20.f, Far));
+				Fx->Band(From, To, Side, Lane * Cm, FLinearColor(1.f, .8f, .24f), Bright * FMath::Min(1.f, (Far - A) / 80.f + .2f)); From = To;
+			}
 		}
 		// A fan of rays from the lamp to the far end. A cylinder would show its round lid to the camera.
 		const FVector End = Place({ M.X + X * Far * .85f, M.Y + Y * Far * .85f }, 1.f);
-		for (int32 I = -3; I <= 3; ++I) Fx->Band(Lamp, End + Side * (I / 3.5 * Wide * Cm), Side, Wide * .3f * Cm, FLinearColor(1.f, .8f, .3f), (.9f - .12f * FMath::Abs(I)) * Beamed);
+		for (int32 I = -3; I <= 3; ++I) Fx->Band(Lamp, End + Side * (I / 3.5 * Wide * Cm), Side, Wide * .3f * Cm, FLinearColor(1.f, .84f, .4f), (.42f - .07f * FMath::Abs(I)) * Beamed);
 		Fx->Puff(Lamp, 110.f, FLinearColor(1.f, .92f, .6f), .1f, .6f, 2.5f);
 		break;
 	}
@@ -466,6 +474,51 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 		const Tide::Point From = bBuilds ? Aim : G.Towers[size_t(B->Selected)].Pos;
 		const float Reach = bBuilds ? (B->Tool < Tide::Kinds ? Tide::Kits[B->Tool].Reach : Tide::Cast[B->Tool - Tide::Kinds].Reach) : G.Towers[size_t(B->Selected)].Reach();
 		for (float A = 20; A < G.Road.Length - 50; A += 15.f) if (const Tide::Point P = G.Road.At(A); Tide::Distance(P, From) < Reach) { const bool bHid = G.Hidden(From, P); Fx->Disc(Place(P, .3f), bHid ? 300.f : 520.f, bHid ? Black : Yellow, bHid ? .5f : .6f); }
+		break;
+	}
+	case Quirk::Fork:
+	{
+		if (!bGame) break;
+		// A big arrow over the fork: whoever gets there next goes that way. It turns as the tanks empty.
+		const Tide::Match& G = B->Game; const bool bWarned = G.State == Tide::Phase::Ready && G.Stirs(G.Wave + 1), bSour = bWarned || G.Act.On();
+		const int32 Likes = bWarned ? G.Chosen(G.Wave + 1) : G.Thirsty(), To = FMath::Clamp(Likes < 0 ? G.Odd.Next : Likes, 0, 1); const float At = G.ForkAt();
+		const Tide::Point Mid = G.Road.At(At), Ahead_ = G.Roads[size_t(To)].At(At + 70.f); const FVector2D Way = ATideLand::ToWorld({ Ahead_.X, Ahead_.Y }) - ATideLand::ToWorld({ Mid.X, Mid.Y });
+		// It lies along the slope, or a steep road would swallow its tip.
+		const Tide::Point Back = G.Road.At(At - 50.f); const FVector Rise = Place(Ahead_) - Place(Back); const float Climbs = FMath::RadiansToDegrees(FMath::Atan2(Rise.Z, Rise.Size2D()));
+		Points += FMath::FindDeltaAngleDegrees(Points, FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X))) * (1.f - FMath::Exp(-7.f * Dt));
+		if (Arrow > 0) Model(bSour ? "ArrowSour" : "Arrow", Edition, FTransform(FRotator(Climbs, Points, 0), (Place(Mid) + Place(Ahead_)) * .5 + FVector(0, 0, 900 + 50 * FMath::Sin(Clock * 2.5f)), FVector(1.3f * Arrow)), [&](FShell& M)
+		{
+			const FLinearColor Face = bSour ? Pink : Teal; // yellow would be lost on a road of sand
+			for (int32 Row = 0; Row < 2; ++Row)
+			{
+				// A cream edge with the colour on top of it
+				const float G2 = Row ? 0.f : 70.f, High = Row ? 190.f : 130.f;
+				const FVector2D Line[7] = { { -620 - G2, -130 - G2 }, { 60 - G2 * .4f, -130 - G2 }, { 60 - G2 * .4f, -370 - G2 * 1.7f }, { 620 + G2 * 1.6f, 0 }, { 60 - G2 * .4f, 370 + G2 * 1.7f }, { 60 - G2 * .4f, 130 + G2 }, { -620 - G2, 130 + G2 } };
+				const FVector Middle(100, 0, High);
+				for (int32 I = 0; I < 7; ++I)
+				{
+					const FVector P(Line[I], High), Q(Line[(I + 1) % 7], High), Down_(0, 0, High); const FVector Out = FVector::CrossProduct(Q - P, FVector::UpVector).GetSafeNormal();
+					Quad(M, Middle, P, Q, Q, FVector::UpVector, Row ? Face : Cream); Quad(M, P, P - Down_, Q - Down_, Q, Out, Row ? Face * .6f : Cream * .8f);
+				}
+			}
+		});
+		// Small waves of light run from the fork towards that tank.
+		if (Fx && Arrow > 0) for (float A = FMath::Fmod(Clock * 90.f, 60.f); A < 300.f; A += 60.f) Fx->Disc(Place(G.Roads[size_t(To)].At(At + A), .3f), 330.f, bSour ? Pink : FLinearColor(.1f, .8f, .9f), 1.1f * FMath::Min3(A / 60.f, (300.f - A) / 90.f, 1.f));
+		// Lemonade: a straw and a slice of lemon that nobody could carry alone
+		static int32 Last = 0; if (bSour) { Last = To; if (Straw <= 0.f) Noise("tide_far#11", .9f); }
+		Straw = FMath::FInterpConstantTo(Straw, bSour ? 1.f : 0.f, Dt, 1.1f);
+		if (Straw > 0.f && Lemon > 0)
+		{
+			const Tide::Point Tank = G.Roads[size_t(Last)].Nodes.back(); const float Drop = FMath::InterpEaseIn(1.f, 0.f, FMath::Min(Straw * 1.3f, 1.f), 2.f) * 30.f - .9f * FMath::Sin(FMath::Clamp(Straw * 4.3f - 3.3f, 0.f, 1.f) * PI);
+			const FVector Top = Place(Tank, ATideCrew::TankSize * 19.f + Drop);
+			Model("Straw", Edition, FTransform(FRotator(-16, 30, 0), Top + FVector(0, 260, 0), FVector(Lemon)), [&](FShell& M) { for (int32 I = 0; I < 9; ++I) Wall(M, 75.f, -500.f + I * 190.f, -310.f + I * 190.f, I % 2 ? Cream : Pink, FVector::ZeroVector, 14); });
+			Model("Lemon", Edition, FTransform(FRotator(48, 0, 6.f * FMath::Sin(Clock * 1.6f)), Top + FVector(-120, -330, 330), FVector(Lemon)), [&](FShell& M)
+			{
+				constexpr float R = 560.f; const FLinearColor Rind(1.f, .62f, .02f), White(1.f, .94f, .7f), Flesh(1.f, .8f, .1f);
+				Wall(M, R, -60.f, 60.f, Rind); Ring(M, R * .9f, R, 0, 2 * PI, 60.f, Rind, 48); Ring(M, 0, R * .9f, 0, 2 * PI, 60.f, White, 48); Ring(M, 0, R, 0, 2 * PI, -60.f, Rind, 48);
+				for (int32 I = 0; I < 9; ++I) { const float A = 2 * PI * I / 9; Ring(M, R * .13f, R * .82f, A + .05f, A + 2 * PI / 9 - .05f, 66.f, Flesh, 5); }
+			});
+		}
 		break;
 	}
 	default: break;
@@ -546,20 +599,31 @@ void ATideIslandShow::QuirkEvent(const FTideBoard& B, float Dt)
 		const int32 Many = int32(C.Where.size()) / 2; const float At = A.Age * 1.3f; const int32 I = int32(At) % Many, K = (I + 1) % Many; const float T = FMath::SmoothStep(.55f, 1.f, FMath::Frac(At));
 		const auto Mid = [&](int32 N) { return (C.Where[N * 2].At + C.Where[N * 2 + 1].At) * .5f; }; const Tide::Point P = Mid(I) + (Mid(K) - Mid(I)) * T;
 		const float Off = FMath::Max(0.f, 1.f - A.Age) + FMath::Max(0.f, A.Age - E.Lasts + 1.f); const FVector Ship = Place(P, 20.f + 50.f * Off * Off);
-		Piece("Saucer", TEXT("Maps/Corn/Meshes/UFO"), Ship, FRotator(5.f * FMath::Sin(Clock * 3.f), Clock * 90.f, 0), .32f * Big);
-		Fx->LightBeam(Ship, Place(P, .5f), 900.f, FLinearColor(.35f, 1.f, .6f), 1.6f, .35f);
-		for (int32 N = 0; N < Many; ++N) { const Tide::Point Q = C.Where[N * 2].At, D = C.Where[N * 2 + 1].At - Q; for (float S = 0; S <= 1.f; S += .34f) Fx->Disc(Place(Q + D * S, 1.f), 620.f, FLinearColor(.35f, 1.f, .6f), .4f); }
+		Piece("Saucer", TEXT("Maps/Corn/Meshes/UFO"), Ship, FRotator(5.f * FMath::Sin(Clock * 3.f), Clock * 90.f, 0), .5f * Big);
+		Fx->LightBeam(Ship, Place(P, .5f), 900.f, FLinearColor(.35f, 1.f, .6f), 1.6f, .25f);
 		break;
 	}
+	case Happens::Lemonade:
+		if (bBeat && A.Road >= 0) { Beat = .25f; const Tide::Point T = G.Roads[size_t(A.Road)].Nodes.back(); Fx->Burst(Place({ T.X + Any(-30, 30), T.Y + Any(-30, 30) }, ATideCrew::TankSize * 18.f), 5, 1.6f, Yellow, Cream, .9f); }
+		break;
 	case Happens::LowCloud:
 	{
 		if (bFirst) Noise("tide_far#5", .9f);
 		const float Thick = FMath::Min3(A.Age * .5f, (E.Lasts - A.Age) * .5f, 1.f) * Clouds;
-		// They hang on the hills and leave the valley free.
-		for (float N = Dt * 60.f * Thick; N > Dice.FRand(); N -= 1.f)
+		// A few small clouds of seven puffs each: they hang on the hills, leave the valley and the road free, and whoever stands or surfs there can still be seen.
+		for (float N = Dt * 7.f * Thick; N > Dice.FRand(); N -= 1.f)
 		{
 			const Tide::Point P{ Any(120, 1380), Any(150, 920) };
-			if (const float Up = Tide::HeightAt(G.Map, P); Up > 12.f) Fx->Puff(Place(P, Any(3, 9)), Any(420, 760), FLinearColor(.92f, .95f, 1.f), 2.6f, .5f, .12f, FVector(Any(-60, 60), Any(160, 420), 0));
+			if (Tide::HeightAt(G.Map, P) <= 12.f) continue;
+			bool bRoad = false;
+			for (const auto& Way : G.Roads) for (const Tide::Point& Q : Way.Spots) if (Tide::Distance(P, Q) < 78.f) { bRoad = true; break; }
+			if (bRoad) continue;
+			const FVector Mid = Place(P, Any(5, 9)), Blown(Any(-30, 30), Any(130, 240), 0);
+			for (int32 I = 0; I < 7; ++I)
+			{
+				const float Out = (I - 3) / 3.f; // flat below, a round back above, the big ones in the middle
+				Fx->Puff(Mid + FVector(Any(-60, 60), Out * 260.f, (1.f - Out * Out) * 50.f), Any(190, 230) * (1.f - .45f * FMath::Abs(Out)), FLinearColor(.86f, .91f, 1.f), 3.f, .5f, .05f, Blown);
+			}
 		}
 		break;
 	}
@@ -583,6 +647,9 @@ static FTunePageMaker TideQuirkPage(TEXT("Tower Defense: islands with a rule"), 
 	P.Number(TEXT("Lighthouse Point: how bright the beam is"), TEXT("%"), "TideBeamBright", 10, 0, 300, 0, [] { return Beamed * 100.; }, [](double V) { Beamed = float(V * .01); }).Starts(100);
 	P.Number(TEXT("Lost in the Corn: how high the corn stands"), TEXT("%"), "TideCornHigh", 10, 30, 200, 0, [] { return Stalks * 100.; }, [](double V) { Stalks = float(V * .01); ++Edition; }).Starts(100);
 	P.Switch(TEXT("Lost in the Corn: lights up the road a tower sees"), "TideCornSeen", [] { return bSeen; }, [](bool V) { bSeen = V; }).Starts(1);
+	P.Number(TEXT("Twin Tanks: how big the arrow over the fork is, 0 is none"), TEXT("%"), "TideForkArrow", 10, 0, 250, 0, [] { return Arrow * 100.; }, [](double V) { Arrow = float(V * .01); }).Starts(100);
+	P.Number(TEXT("Twin Tanks: how big the lemon is"), TEXT("%"), "TideLemonBig", 10, 0, 250, 0, [] { return Lemon * 100.; }, [](double V) { Lemon = float(V * .01); }).Starts(100);
+	P.Action(TEXT("Twin Tanks: pour half of the fuller tank into the other"), [] { if (auto* B = FTideBoard::Live; B && !B->bSetup && Tide::CustomOf(B->Game.Map).What == Quirk::Fork) B->Game.Odd.Tilt *= -.5f; });
 	P.Number(TEXT("Lookout: lines of height while you build, 0 is none"), TEXT("%"), "TideHeightLines", 10, 0, 300, 0, [] { return Lines * 100.; }, [](double V) { Lines = float(V * .01); ++Edition; }).Starts(100);
 	P.Number(TEXT("Lookout: how thick the low clouds are"), TEXT("%"), "TideLowClouds", 10, 0, 300, 0, [] { return Clouds * 100.; }, [](double V) { Clouds = float(V * .01); }).Starts(100);
 });
