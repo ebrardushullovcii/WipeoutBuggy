@@ -3,10 +3,12 @@
 # make PROFILE=write, then PROFILE=read: a faster one, which harness.py build --fast does. It learns from a few rounds which code runs the most.
 COMMA := ,
 GAME ?= ../Game/Source/WipeoutBuggy
-OUT  ?= build
+OUT  ?= $(if $(filter 1,$(COV)),build-cov,build)
 CXX  := clang++
 MARCH ?= native
 FLAGS := -std=c++20 -fms-extensions -O3 -march=$(MARCH) -g1 -ffp-contract=off -fno-exceptions -fno-math-errno -DWITH_EDITOR=0 -DUE_TEST_WINDOWS=0 -DUE_BUILD_SHIPPING=0 -DWB_HARNESS=1 -w -isystem engine -isystem $(OUT)/inc -I$(GAME)
+COV_FLAGS := $(if $(filter 1,$(COV)),-O1 -fprofile-instr-generate -fcoverage-mapping)
+FLAGS += $(COV_FLAGS)
 FLAGS += $(if $(filter write,$(PROFILE)),-fprofile-instr-generate)$(if $(filter read,$(PROFILE)),-fprofile-instr-use=$(OUT)/rounds.profdata -Wno-everything)
 # Match MSVC C4458 on the PC: a local or parameter hiding a class member is an error in Game/Source.
 # Match MSVC C4099 too, which Unreal turns into an error on the PC: a type announced as a struct and defined as a class, or the other way round.
@@ -24,7 +26,7 @@ GAMEOBJ := $(filter-out $(OUT)/game/PlantDraw.o $(OUT)/game/FilmTape.o $(OUT)/ga
 OWNOBJ  := $(patsubst engine/%.cpp,$(OUT)/engine/%.o,$(wildcard engine/*.cpp)) $(patsubst %.cpp,$(OUT)/own/%.o,$(wildcard *.cpp))
 
 $(OUT)/play: $(GAMEOBJ) $(OWNOBJ) $(OUT)/GameClasses.o
-	$(CXX) $^ $(WRAP) -lz -lpthread -o $@
+	$(CXX) $^ $(COV_FLAGS) $(WRAP) -lz -lpthread -o $@
 
 $(OUT)/stamp: engine/generate.py $(wildcard $(GAME)/*.h) $(wildcard $(GAME)/*.cpp)
 	python3 engine/generate.py $(GAME) $(OUT) && touch $@
