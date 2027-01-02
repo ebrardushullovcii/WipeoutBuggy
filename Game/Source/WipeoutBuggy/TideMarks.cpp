@@ -7,26 +7,30 @@
 #include "TowerArt.h"
 #include "TunePanel.h"
 
-// As far apart as fifteen colors can be on green grass and brown roads.
+// As far apart as fifteen colors can be on green grass and brown roads, and light next to dark, so that they also differ for whoever can't tell red from green.
+// The rim of the stage is the second sign, see TideMarksLocal::Rims. harness/tide/colors.py measures both.
 const FLinearColor FTideMarks::Towers[Tide::Kinds] = {
-	{ .02f, .16f, 1.f },   // water cannon: deep blue
-	{ .3f, .85f, 1.f },    // freezer: ice
-	{ .02f, .7f, .5f },    // giant fan: turquoise
-	{ 1.f, .68f, .01f },   // lightning: yellow
-	{ 1.f, .08f, .36f },   // decoy: pink
-	{ .22f, .04f, .85f },  // whirlpool: purple
-	{ .3f, .9f, .02f },    // ramp: lime
-	{ .85f, .02f, .02f },  // lighthouse: red
-	{ 1.f, .3f, .01f },    // lifeguard: orange
-	{ .75f, .02f, .8f },   // Max Volume: magenta
-	{ .4f, .32f, .75f },   // Auntie Ouch: lavender
-	{ 1.f, .2f, .12f },    // Sublet: coral
-	{ .1f, .62f, .16f },   // Tank Topps: grass green
-	{ .9f, .5f, .16f },    // Norbert: caramel
-	{ 1.f, .55f, .3f }     // Clamantha: pearl
+	{ .008f, .08f, .78f }, // water cannon: royal blue
+	{ .28f, .83f, 1.f },   // freezer: ice
+	{ .0f, .46f, .33f },   // giant fan: sea green
+	{ 1.f, .74f, .01f },   // lightning: lemon
+	{ 1.f, .1f, .39f },    // decoy: pink
+	{ .1f, .017f, .46f },  // whirlpool: indigo
+	{ .22f, .8f, .01f },   // ramp: lime
+	{ .72f, .012f, .012f }, // lighthouse: signal red
+	{ 1.f, .22f, .0f },    // lifeguard: orange
+	{ .56f, .022f, .74f }, // Max Volume: magenta
+	{ .35f, .28f, 1.f },   // Auntie Ouch: periwinkle
+	{ .24f, .01f, .03f },  // Sublet: burgundy
+	{ .01f, .2f, .035f },  // Tank Topps: forest green
+	{ .36f, .135f, .024f }, // Norbert: the brown of his signs
+	{ .92f, .86f, .74f }   // Clamantha: pearl
 };
 namespace TideMarksLocal
 {
+	/** Towers that may look alike to somebody stand on different rims: smooth, with knobs, or with dark stripes. */
+	enum class ERim : uint8 { Smooth, Knobs, Stripes };
+	constexpr ERim Rims[Tide::Kinds] = { ERim::Stripes, ERim::Smooth, ERim::Smooth, ERim::Smooth, ERim::Knobs, ERim::Knobs, ERim::Knobs, ERim::Stripes, ERim::Stripes, ERim::Smooth, ERim::Stripes, ERim::Stripes, ERim::Smooth, ERim::Knobs, ERim::Knobs };
 	/** More light for those whose own paint is mostly grey, brown or black. Without it the evening turns them to mud. */
 	float Lift(int Kind, const FString& Mesh) { return Mesh.Contains(TEXT("S6_Roads")) ? 3.5f : Kind == Tide::Signpost || Kind == Tide::Shirt ? 1.6f : Kind == Tide::Urchin ? 1.35f : 1.f; }
 }
@@ -136,6 +140,18 @@ void FTideMarks::Stage(const Tide::Structure& S, const FVector& Foot, double Top
 		Drum(Most >= 3 ? TideGold : TideCream, Wide * .97f, 40.f, 95.f, Most >= 6 ? .25f : 0.f);
 		Drum(Color, Wide * .88f, 95.f, 130.f);
 		if (bMerged) Drum(Second, Wide * .97f, -20.f, 42.f);
+		else if (const TideMarksLocal::ERim Rim = TideMarksLocal::Rims[FMath::Clamp(S.Type, 0, Tide::Kinds - 1)]; Rim == TideMarksLocal::ERim::Knobs)
+		{
+			for (int32 i = 0; i < 8; ++i)
+			{
+				const float A = (i + .5f) * PI / 4.f;
+				Pool(EShape::Sphere, Color).Add(FTransform(FQuat::Identity, Foot + FVector(FMath::Cos(A), FMath::Sin(A), 0) * (Wide * .48f) + FVector(0, 0, 70.f), FVector(1.7f, 1.7f, 1.2f)));
+			}
+		}
+		else if (Rim == TideMarksLocal::ERim::Stripes)
+		{
+			for (int32 i = 0; i < 6; ++i) Pool(EShape::Cube, TideInk).Add(FTransform(FRotator(0, i * 30.f + 15.f, 0), Foot + FVector(0, 0, 69.f), FVector(Wide * .972f / 100.f, .95f, .6f)));
+		}
 		if (S.bLegend)
 		{
 			// A wide golden step around it, with lamps that run in a circle.
