@@ -82,5 +82,5 @@ Tried in Unreal in the cloud, two real copies on one machine:
 - Two real computers, real Wi-Fi, and two real people.
 - Windows, a Mac, an iPhone, and a controller.
 - Over the internet. That waits for the game's product at Epic, as the races do.
-- A whole game of 30 waves in Unreal. Without Unreal the robots play that far.
+- A whole game of 30 waves in Unreal. Without Unreal, robots have played whole games with two cars, and up to wave 23 over the made-up network.
 - The version in the browser was changed so that it should still build, but it wasn't built.
