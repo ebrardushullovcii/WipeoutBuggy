@@ -310,6 +310,23 @@ namespace
 			for (int S = 0; S < 1200 && G.State == Phase::Running; ++S) G.Advance(.1);
 			Want(G.State == Phase::Ready && G.Popped == 1 && G.Life == G.Full, "rescue reveals hidden surfers instead of looping them unseen");
 		}
+		{
+			// Stationary Stays units (Sandcastle) must not participate in Elbow, and Mood()==0 surfers must not be pushed backward.
+			const auto Make = [](const Match& M, int Type, unsigned Id, float Along)
+			{
+				Unit U; U.Type = Type; U.Id = Id; U.Way = 0; U.Along = Along; U.Health = U.Max = 100;
+				U.Trick = 5.f; U.Own = 1.f; U.Pos = M.Roads[0].At(Along); U.Ashore = true; return U;
+			};
+			Match G; G.Begin(8,2,0,1); G.Tune.Invincible = true; G.Send(); G.Sent = G.Total();
+			G.Pack = { Make(G,Castle,1,300), Make(G,Heavy,2,295) };
+			G.Advance(.05);
+			Want(G.Pack[0].Along == 300.f && G.Pack[1].Along > 295.f, "stationary sandcastles do not elbow surfers backward");
+			Match H; H.Begin(8,2,0,1); H.Tune.Invincible = true; H.Send(); H.Sent = H.Total();
+			H.Pack = { Make(H,Van,1,300), Make(H,Heavy,2,295) };
+			H.Pack[1].Stuck = 9.f; H.Pack[1].Held = 1.f;
+			H.Advance(.05);
+			Want(H.Pack[1].Along >= 295.f, "stuck surfers are not pushed backward by Elbow");
+		}
 		// Every rider alone against a mixed team. Nobody may get stuck or be impossible.
 		for (int R = 0; R < Riders; ++R) if (R != Castle && R != Egg)
 		{
