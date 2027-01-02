@@ -76,6 +76,7 @@ std::string FSlateTape::Page(const std::string& Behind, int Wide) const
 	if (!Behind.empty()) Out += "\"\":\"" + Behind + "\"";
 	Out += R"JS(},I={},c=document.getElementById('c'),x=c.getContext('2d'),Face=['Sign','Bold','ExtraBold','Black'];
 const Way=m=>x.setTransform(...m);
+function C(m,w,h,f){x.save();Way(m);x.beginPath();x.rect(0,0,w,h);x.clip();f();x.restore()}
 function F(m,w,h,r,k){Way(m);x.fillStyle=k;x.beginPath();x.roundRect(0,0,w,h,Math.min(r,w/2,h/2));x.fill()}
 const Dyed={};function Dye(n,k){const i=I[n],p=k.match(/[\d.]+/g).map(Number);if(p[0]>250&&p[1]>250&&p[2]>250)return[i,p[3]];const id=n+p.slice(0,3);if(!Dyed[id]){const d=Object.assign(document.createElement('canvas'),{width:i.width,height:i.height}),y=d.getContext('2d');y.drawImage(i,0,0);y.globalCompositeOperation='multiply';y.fillStyle=`rgb(${p.slice(0,3)})`;y.fillRect(0,0,d.width,d.height);y.globalCompositeOperation='destination-in';y.drawImage(i,0,0);Dyed[id]=d}return[Dyed[id],p[3]]}
 function P(n,m,w,h,u,v,U,V,tile,k){if(!I[n])return;const[i,a]=Dye(n,k),X=i.width,Y=i.height;Way(m);x.globalAlpha=a;const put=(at,wide)=>x.drawImage(i,u*X,v*Y,(U-u)*X*wide/(tile||w),(V-v)*Y,at,0,wide+(U<1?.7:0),h+(V<1?.7:0));if(tile)for(let at=0;at<w;at+=tile)put(at,Math.min(tile,w-at));else put(0,w);x.globalAlpha=1}
@@ -88,6 +89,6 @@ function B(s){const d=Object.assign(document.createElement('canvas'),{width:c.wi
 async function Draw(){await Promise.all(Face.map(f=>document.fonts.load('20px '+f)));await Promise.all(Object.entries(Files).map(([n,f])=>new Promise(go=>{const i=new Image;i.onload=()=>{I[n]=i;go()};i.onerror=go;i.src=f})));
 if(I['']){const i=I[''],k=Math.max(c.width/i.width,1080/i.height);x.drawImage(i,(c.width-i.width*k)/2,(1080-i.height*k)/2,i.width*k,i.height*k)}else F([1,0,0,1,0,0],c.width,1080,0,'#7fb3a6');
 )JS";
-	for (const FItem& I : All) Out += I.Js + ";\n";
+	for (const FItem& I : All) Out += (I.Clip.empty() ? I.Js : I.Clip + (I.Js.find('\n') == std::string::npos ? I.Js : "{" + I.Js + "}") + ")") + ";\n";
 	return Out + "}window.Done=Draw()</script>";
 }

@@ -480,11 +480,11 @@ namespace
 		Expect(Prof->Stars() == 0, "Fresh profile should start with 0 stars");
 		Expect(Prof->Owns("Map", "Coast"), "Fresh profile should own Coast");
 		Expect(!Prof->Owns("Map", "Redwater"), "Fresh profile should not own Redwater");
-		Expect(!Prof->CanRace("Redwater"), "Redwater race should be locked before winning Coast");
+		Expect(!Prof->CanUse("Map", "Redwater"), "Redwater should be locked before winning Coast");
 		const int32 SpotsBefore = Prof->TowerSpots();
 		Expect(SpotsBefore == 4, "Fresh profile should start with 4 tower spots, got " + std::to_string(SpotsBefore));
 
-		// Losing a round pays wave progress points without awarding win stars or opening Redwater race.
+		// Losing a round pays wave progress points without awarding win stars or opening Redwater.
 		FRoundResult Loss;
 		Loss.Map = "Coast";
 		Loss.Difficulty = "Medium";
@@ -496,11 +496,11 @@ namespace
 		Expect(LossPay.Points > 0, "Loss after 10 waves should pay positive progress points");
 		Expect(Prof->Points() == LossPay.Points, "Bank did not match loss payout");
 		Expect(Prof->StarsOn("Coast") == 0, "Loss must not grant Coast stars");
-		Expect(!Prof->CanRace("Redwater"), "Loss must not unlock Redwater race");
+		Expect(!Prof->Owns("Map", "Redwater"), "Loss must not unlock Redwater");
 		Expect(Prof->BestWave("Coast", "Medium") == 10, "BestWave should record 10 cleared waves");
 
 		// Winning Coast on Hard cascades Easy + Medium + Hard stars (bits 0, 1, 2 => 3 stars),
-		// pays first-win bonus, unlocks star-gated towers + 5th tower spot, and opens Redwater race.
+		// pays first-win bonus, unlocks star-gated towers + 5th tower spot, and opens Redwater.
 		FRoundResult HardWin;
 		HardWin.Map = "Coast";
 		HardWin.Difficulty = "Hard";
@@ -518,7 +518,7 @@ namespace
 		Expect(Prof->Points() == BankBeforeWin + WinPay.Points, "Bank did not add Hard win points");
 		Expect((Prof->StarsOn("Coast") & 7) == 7, "Hard win must set Easy+Medium+Hard star bits (7), got " + std::to_string(Prof->StarsOn("Coast")));
 		Expect(Prof->Stars() == 3, "Hard win on Coast should give 3 total stars, got " + std::to_string(Prof->Stars()));
-		Expect(Prof->CanRace("Redwater"), "3 stars on Coast must open Redwater race");
+		Expect(Prof->Owns("Map", "Redwater"), "3 stars on Coast must open Redwater");
 		Expect(Prof->TowerSpots() >= 5, "3 stars must unlock 5th tower spot (TowerSpot_5), got " + std::to_string(Prof->TowerSpots()));
 		Expect(Prof->Owns("Tower", "Decoy"), "1+ star must unlock Decoy tower");
 		Expect(Prof->Owns("Tower", "RampTower"), "2+ stars must unlock RampTower");
@@ -574,18 +574,18 @@ namespace
 		Expect(!Prof->HasWonRace("SaltRush"), "SaltRush should start un-won");
 
 		// Losing the race pays style/participation points but must NOT unlock Redwater.
-		const FPay RaceLoss = Prof->FinishRace("SaltRush", "Redwater", false, 2);
+		const FPay RaceLoss = Prof->FinishRace("SaltRush", false, 2);
 		Expect(RaceLoss.Points > 0, "Losing race with style hits should pay positive points");
 		Expect(!Prof->HasWonRace("SaltRush"), "Race loss must not mark race won");
 		Expect(!Prof->Owns("Map", "Redwater"), "Race loss must not unlock Redwater");
 
-		// Winning the race marks it won and unlocks the destination map.
+		// Winning the race marks it won. Maps open by winning rounds.
 		const int32 BankBeforeWin = Prof->Points();
-		const FPay RaceWin = Prof->FinishRace("SaltRush", "Redwater", true, 3);
+		const FPay RaceWin = Prof->FinishRace("SaltRush", true, 3);
 		Expect(RaceWin.Points > RaceLoss.Points, "Race win should pay more than loss");
 		Expect(Prof->Points() == BankBeforeWin + RaceWin.Points, "Bank should add race win points");
 		Expect(Prof->HasWonRace("SaltRush"), "Race win must mark SaltRush won");
-		Expect(Prof->Owns("Map", "Redwater"), "First win on SaltRush must unlock Redwater");
+		Expect(!Prof->Owns("Map", "Redwater"), "a race opens no map");
 	}
 
 	// ================================================================ 5. Garage upgrades, car shop & physics stat scaling

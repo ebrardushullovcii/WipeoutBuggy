@@ -450,18 +450,17 @@ void ARaceTest::Trip(UWorld* Coast)
 		case 0:
 			Me.WinMap("Coast", "Medium");
 			if (To == "Dam") { Me.Unlock("Map", "Redwater"); Me.WinMap("Redwater", "Medium"); }
-			Check(TEXT("the next map is still locked"), !Me.Owns("Map", To));
-			Check(TEXT("the race to it is open"), Me.IsRaceOpen(To));
-			if (To == "Redwater") Check(TEXT("the one to the dam is not"), !Me.IsRaceOpen("Dam"));
+			Check(TEXT("the win opened the next map"), Me.Owns("Map", To));
+			if (To == "Redwater") Check(TEXT("but not the dam"), !Me.Owns("Map", "Dam"));
 			Check(TEXT("the menus know the race"), FMenuHooks::Races(To));
 			T->Before = Me.Points();
-			// The way a player goes: the card, then the car.
+			// The way a player goes: the course, then the car.
 			if (const ARoundController* C = Cast<ARoundController>(W->GetFirstPlayerController()); C && C->Menu())
 			{
 				SMenuScreens& Menu = *C->Menu();
-				Menu.Open(EMenu::Map);
+				Menu.Open(EMenu::Title);
 				Menu.PickRace(SMenuScreens::RaceTo(To));
-				Check(TEXT("the card leads to the car"), Menu.Current() == EMenu::Ride && !Menu.Racing.IsNone());
+				Check(TEXT("the course leads to the car"), Menu.Current() == EMenu::Ride && !Menu.Racing.IsNone());
 				Menu.Next();
 			}
 			T->Step = 1; T->Wait = 8.f;
@@ -487,7 +486,7 @@ void ARaceTest::Trip(UWorld* Coast)
 				const bool bWon = Director->GetPlayer()->Place == 1;
 				UE_LOG(LogTemp, Display, TEXT("RaceTrip: place %d, %d points before, %d for the race, %d now"), Director->GetPlayer()->Place, T->Before, Director->GetGaragePoints(), Me.Points());
 				Check(TEXT("the points on the sign are the points in the garage"), Me.Points() - T->Before == Director->GetGaragePoints());
-				Check(TEXT("winning opens the next map, losing doesn't"), Me.Owns("Map", To) == bWon);
+				Check(TEXT("a win is remembered"), Me.HasWonRace(Director->Course().Name) == bWon);
 				Picture(TEXT("result"));
 			}
 			T->Step = 3; T->Wait = 2.f;
@@ -500,8 +499,7 @@ void ARaceTest::Trip(UWorld* Coast)
 			Check(TEXT("back on the coast, with its menus"), !Director && Cast<ARoundController>(W->GetFirstPlayerController()));
 			if (const ARoundController* C = Cast<ARoundController>(W->GetFirstPlayerController()); C && C->Menu())
 			{
-				Check(TEXT("the race's card is up"), C->Menu()->Current() == EMenu::Map && C->Menu()->ShownRace == SMenuScreens::RaceTo(To));
-				Check(TEXT("and it can be raced again"), Me.CanRace(To));
+				Check(TEXT("the race club is open"), C->Menu()->Current() == EMenu::Races);
 			}
 			Picture(TEXT("back"));
 			T->Step = 9; T->Wait = 2.f;
