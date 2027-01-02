@@ -124,7 +124,7 @@ def tracks(piece, layers, extra=()):
 
     def one(k):
         if not p: p.append(piece())
-        return {f"{p[0].name}_{NAMES[k]}": bus(p[0].s, layers[k](p[0]), GAIN[k])}
+        return {f"{p[0].name}_{NAMES[k]}": bus(p[0].s, layers[k](p[0]), getattr(p[0], "gain", GAIN)[k])}
     return [lambda k=k: one(k) for k in range(5)]
 
 

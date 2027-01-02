@@ -35,7 +35,8 @@ F3 works as always. In a copy for friends it also puts one zip on the desktop, w
 | Part | State |
 |---|---|
 | Bowlby One and Barlow | SIL Open Font License. Named in the credits, license texts in the zip |
-| Icons, models, sounds, music | Our own work. The last borrowed icons are gone from the game's files too, compared on 25 December |
+| Icons, models, sounds | Our own work. The last borrowed icons are gone from the game's files too, compared on 25 December |
+| Music | Our own songs are played by recorded instruments from MuseScore_General, MIT License, in the zip and the credits. The songs from Google's Flow Music are out of the game, see [music-rights.md](music-rights.md) |
 | Unreal Engine | Epic's two sentences are on the credits page and in `Credits.txt`, with the warranty part. `make_zip.py` copies the licenses of all parts from the engine on the PC, so also of parts the game doesn't use |
 | ACL, which packs the animations | MIT License, in the zip |
 | Words painted into pictures with fonts from Windows (Impact, Arial, Arial Black, Bahnschrift, Comic Sans, Segoe Print) | Microsoft allows pictures of words. The number strip of the ice cream truck has the digits 0 to 9 in Impact one by one, which is closer to a font than a word is |

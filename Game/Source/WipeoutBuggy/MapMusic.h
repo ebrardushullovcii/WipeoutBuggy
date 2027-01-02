@@ -8,14 +8,14 @@ struct FMapMusic
 	static constexpr int32 Pieces = 31, Layers = 5, NewerMaps = 5;
 	/** Each map has two pieces and starts with its first. The other one plays in every second wave, and the last wave is always the first piece. */
 	static int32 PieceFor(FName Map, int32 Wave, bool bLast);
-	/** What plays while a piece isn't imported yet: for a new song the piece it replaces, on the newer maps the one they borrowed before they had their own, everywhere else the coast's. */
+	/** What plays while a piece isn't imported yet: for a newer song the piece it replaced, on the newer maps the one they borrowed before they had their own, everywhere else the coast's. */
 	static int32 Instead(FName Map, int32 Piece);
 	/** The five layers of a piece from the calm one to the boss's. All pieces have the same length, tempo and loudness. */
 	static FName Layer(int32 Piece, int32 Which);
 	/** What you hear under everything. */
 	static FName Surroundings(FName Map);
 	static const TArray<FName>& AllSurroundings();
-	/** What plays in the menus and after a race: the new song, or the earlier one if the new one isn't imported yet. */
+	/** What plays in the menus and after a race: the game's own song, or an earlier one if it isn't imported yet. */
 	static FName Title();
 	static const TArray<FName>& Titles();
 	/** False for music and backgrounds of other maps, so nobody loads them for nothing. */

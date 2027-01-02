@@ -24,7 +24,7 @@ Snowman,Ski,the Snowman,Sight,Maps/Ski/Meshes/Snowman_body+Snowman_things+Snowma
 GrandHotel,Ski,the Grand Hotel,Sight,Maps/Ski/Meshes/Hotel_front+Hotel_front_lamps,1,5,19,40,0,Any,Repair,0
 Church,Ski,the Church,Sight,Maps/Ski/Meshes/Church+Church_windows,1.6,1,12,40,0,Any,Stars,0
 WindPump,Coast,the Wind Pump,Sight,Map/Wind_pump,2.3,1,6,38,0,Any,Boost,0
-SandCastle,Coast,the Sandcastle,Sight,Maps/Redwater/Meshes/Sandcastle,2.3,1.5,14,26,0,Any,Stars,0
+Sandcastle,Coast,the Sandcastle,Sight,Maps/Redwater/Meshes/Sandcastle,2.3,1.5,14,26,0,Any,Stars,0
 GoldfishThrone,Moon,the Goldfish Throne,Sight,Maps/Moon/Meshes/Goldfish_throne,1.15,1,15,50,0,Any,Chest,0
 SwanRocket,Moon,the Swan Rocket,Sight,Maps/Moon/Meshes/Swan_rocket,2,0.5,9,40,0,Any,Repair,0
 Submarine,Redwater,the Optimist,Sight,Maps/Redwater/Meshes/Submarine_Optimist+Submarine_Optimist_trim,1.6,1,9,14,0,Any,Chest,0

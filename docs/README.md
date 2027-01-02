@@ -18,6 +18,7 @@
 | [release.md](release.md) | Releasing on Steam and the App Store: how the copy for Steam is made, whose rights are in the game, and drafts of both store pages, the privacy policy and the list of pictures and trailers |
 | [for-friends.md](for-friends.md) | The zip for friends: how to make it, licenses and what is unclear about them, and what the PC checks |
 | [store-features.md](store-features.md) | Achievements, leaderboards and cloud saves: how they work, how to add one, and what Steam and Apple allow. [stores/README.md](../stores/README.md) has the steps for both stores |
+| [music-rights.md](music-rights.md) | Where every piece of music in the main game comes from, whether it may be sold, and what to do before the sale |
 | [studio-tools.md](studio-tools.md) | Which studio tools we have, and which are ideas for later |
 | [cloud-guide.md](cloud-guide.md) | Who works on which computer, how work gets handed over, rules for models, Blender in the cloud |
 

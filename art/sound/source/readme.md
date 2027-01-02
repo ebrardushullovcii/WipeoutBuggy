@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-{{count}}, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
+{{count}}, made with code in `source`, without existing melodies. **One group isn't pure code:** the game's own songs, `music_…_own_…`, are written in code and played by recorded instruments that may be sold with a game, see [The game's own songs](#the-games-own-songs).
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -148,7 +148,7 @@ The WAVs of these ten pieces aren't in Git, because they'd make it 0.7 GB bigger
 
 ## Tower Defense and Road Trip
 
-Both modes have songs of their own, **all made with code and none with Flow Music**: no samples, no libraries, no existing melodies. `tide.py`, `trip.py` and `trip_lands.py` hold them, `modes_band.py` what they share. They keep to the maps' rules: 72.0 s, 160 beats a minute, five layers, the same loudness, the notes of E minor or G major.
+Both modes have songs of their own, **all made with code**: no samples, no libraries, no existing melodies. `tide.py`, `trip.py` and `trip_lands.py` hold them, `modes_band.py` what they share. They keep to the maps' rules: 72.0 s, 160 beats a minute, five layers, the same loudness, the notes of E minor or G major.
 
 | Song | What it is | When |
 |---|---|---|
@@ -162,42 +162,33 @@ Both modes have songs of their own, **all made with code and none with Flow Musi
 | `music_trip_last_…` | The last exit: half as fast, twice as heavy | The last boss |
 | `music_trip_garage`, `_win`, `_lose` | A lazy funk from the garage radio, and two endings | Garage, at the end |
 
-In between, the modes play the maps' pieces made with code, never the `_new_` ones. `ModeMusic.cpp` picks them, and F1 → Songs of the modes brings one to stay. The WAVs aren't in Git, like those of the five newer maps: run `tide.py`, `trip.py` and `trip_lands.py` in `source` (about four minutes with `WORKERS=4`), and `sha256sum -c mode-songs.sha256` in `music` compares them. Until they are imported, the map's older pieces play.
+In between, the modes play the maps' older pieces, never their own newer songs (`_own_`). `ModeMusic.cpp` picks them, and F1 → Songs of the modes brings one to stay. The WAVs aren't in Git, like those of the five newer maps: run `tide.py`, `trip.py` and `trip_lands.py` in `source` (about four minutes with `WORKERS=4`), and `sha256sum -c mode-songs.sha256` in `music` compares them. Until they are imported, the map's older pieces play.
 
 ## New songs
 
-Since 26 December 2026 the music comes from Google's Flow Music where it wins. A new song and the map's own piece are heard blind, without knowing which is which, and the better one goes into the game. So far these have won:
+## The game's own songs
 
-| Song | Plays instead of | Still made with code |
+Written on 2 January 2027, two for each map, the moon's second, and one for the menus. They play instead of `music_battle_…`, `music_battle_b_…` and so on, the pieces described above, which play only while a song's files are missing. The moon keeps its first piece.
+
+The songs from Google's Flow Music, `music_…_new_…`, were here from 26 December until then. They're out, because nobody could say for sure that they may be sold. Astra, an AI agent that can hear, compared both blind, song by song, and how that went is in [music-rights.md](../../docs/music-rights.md). Where everything comes from and what its license asks for is there too.
+
+| Map | First song | Second song |
 |---|---|---|
-| `music_battle_new_…` | `music_battle_…` on the coast | Layer 4 |
-| `music_battle_b_new_…` | `music_battle_b_…` on the coast | Layer 4 |
-| `music_redwater_new_…` | `music_redwater_…` | Layer 4 |
-| `music_redwater_b_new_…` | `music_redwater_b_…` | Layer 4 |
-| `music_dam_new_…` | `music_dam_…` | Layer 4 |
-| `music_dam_b_new_…` | `music_dam_b_…` | Layer 4 |
-| `music_ship_new_…`, a calypso | `music_ship_…` | Nothing |
-| `music_ship_b_new_…`, a mambo | `music_ship_b_…` | Layer 5 |
-| `music_corn_new_…` | `music_corn_…` | Layers 4 and 5 |
-| `music_corn_b_new_…` | `music_corn_b_…` | Layers 4 and 5 |
-| `music_airport_new_…` | `music_airport_…` | Layers 4 and 5 |
-| `music_airport_b_new_…` | `music_airport_b_…` | Layers 4 and 5 |
-| `music_ski_new_…` | `music_ski_…` | Layers 4 and 5 |
-| `music_ski_b_new_…` | `music_ski_b_…` | Layers 4 and 5 |
-| `music_moon_b_new_…` | `music_moon_b_…` | Layers 4 and 5 |
-| `music_title_new` | `music_title` in the menus and after a race | Nothing |
+| The coast | `music_battle_own_…`, a surf band | `music_battle_b_own_…`, a twist with a saxophone |
+| Redwater | `music_redwater_own_…`, a western with a trumpet and a whistler | `music_redwater_b_own_…`, outlaws with a muted trumpet |
+| The dam | `music_dam_own_…`, a big band after a spy | `music_dam_b_own_…`, a court orchestra with a drum kit |
+| The ship | `music_ship_own_…`, a calypso with steel drums | `music_ship_b_own_…`, a mambo |
+| The corn field | `music_corn_own_…`, a barn dance | `music_corn_b_own_…`, a stomp with a harmonica |
+| The airport | `music_airport_own_…`, a bossa nova | `music_airport_b_own_…`, a samba |
+| The ski valley | `music_ski_own_…`, a polka | `music_ski_b_own_…`, a gallop with sleigh bells |
+| The moon | `music_moon_…` stays | `music_moon_b_own_…`, a disco |
+| The menus | `music_title_own`, a whistler with a ukulele | |
 
-The moon's first piece, `music_moon_…`, won against the new song and stays.
-
-Maps that borrow another map's pieces in F1 still get the earlier ones.
-
-The new songs were generated, so never say in the game, its credits or its docs that somebody composed or played them. What Google's terms say is in [sound-and-music.md](../../docs/research/sound-and-music.md).
-
-- **To get the files:** they aren't in Git, like the ones above. In the draft release `workshop-files` they are called `<map>-new-layers.zip` and `<map>-b-new-layers.zip`, for the corn field, the airport and the ski valley. The coast, the dam and Redwater have new boss layers, so take their zips that end in `-2`. The ship has `ship-new-layers-2.zip` and `ship-b-new-layers.zip`, the moon only `moon-b-new-layers.zip`, and the menus `title-new-music.zip`. In `source`, run `python bring_song.py` with their paths. It checks them against `music/new-songs.sha256` and puts them into `music` under their new names. Without them the earlier piece plays.
-- **To go back:** F1 → Sound, a line for each map, such as "The coast's music", and "The menus' music".
-- **To add a song:** its files need the names, length, tempo and format of the piece they replace. Run `bring_song.py --add` with the zip, then follow the comment at `Songs` in `MapMusic.cpp`, and add the rows to `music_table.py` and `sounds.csv`.
-- **Leave the levels alone.** Layers 1 and 2 of a song share the same drums, so they only sound right together as they are. All five layers together come to between -16.4 and -17.3 LUFS. The highest peaks are -0.3 dB in the mambo, -0.4 in the coast's first song and -0.9 in the calypso.
-- **The notes:** apart from the calypso, every new song keeps to the notes of the piece it replaces. The calypso is in G major with an F natural instead of F sharp in the bass, in 12 of 48 bars, and a B flat in two. Against that, the tuba, the disco ball, the loud speakers and the ice cream truck never play an F sharp. The conga line, the flamingo ballet, the synchronised sharks, the leader's march and the can-can have a few short ones, so now and then one rubs for a moment. `music_build` has F sharps too, but it only plays between waves and while you build.
+- **To get the files:** their WAVs aren't in Git. In `source`, run `python recorded.py` once, which fetches the instruments (330 MB), and then `WORKERS=4 python own_songs.py`, about three minutes. `sha256sum -c own-songs.sha256` in `music` compares the result. Another processor may round differently: then `check.py music battle_own` and so on says whether the sound is right. Without the files the earlier pieces play. **On a phone those are left out, so render the songs before you import for a phone.**
+- **To hear the earlier ones:** F1 → Sound, "Battle music" plays any single piece on any map.
+- **Say what they are:** an AI agent wrote them as code, and recorded instruments play them. So never say in the game, its credits or its docs that a person composed or played them.
+- **Everything else is the same as before:** length, tempo, bars, layers and the notes that fit the weapons. All five layers together come to about -17 LUFS.
+- **To change a song:** its tune, chords and band are a few lines in `own_songs.py`. `python own_songs.py look` lists the notes that don't belong to their chord.
 
 ## Engines
 
@@ -418,5 +409,6 @@ On Windows the paths are `..\work\venv\Scripts\python`. The same script always m
 | `library.py` | All sounds together |
 | `fight.py` | Plays a late fight and measures if everything can be heard |
 | `music.py`, `redwater.py`, `dam.py`, `second.py`, `places_band.py`, `ship.py`, `corn.py`, `airport.py`, `ski.py`, `moon.py`, `ride.py`, `music_table.py` | All music and its facts |
+| `recorded.py`, `own_band.py`, `own_songs.py` | The recorded instruments, the band that plays them, and the game's own songs |
 | `check.py` | Compares every sound with real-life ranges |
 | `demo.py`, `demo_late.py`, `demo_race.py`, `demo_cars.py`, `demo_redwater.py`, `demo_new.py`, `demo_finale.py`, `demo_evolutions.py`, `demo_drivers.py`, `demo_newcomers.py`, `demo_storm.py`, `demo_second.py`, `page.py` | Demo mixes, page and tables |

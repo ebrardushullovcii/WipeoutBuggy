@@ -240,29 +240,25 @@ namespace
 		using M = FMapMusic;
 		const auto Plays = [](const char* Map, int32 Wave, bool bLast = false) { return ToUtf8(*M::Layer(M::PieceFor(FName(Map), Wave, bLast), 0).ToString()); };
 		const auto Is = [](const std::string& Got, const std::string& Want, const char* When) { Expect(Got == Want, std::string(When) + ": " + Got + " and not " + Want); };
-		Is(Plays("Ship", 1), "music_ship_new_1_groove", "the ship starts with its new song");
-		Is(Plays("Ship", 2), "music_ship_b_new_1_groove", "every second wave plays its second new song");
-		Is(Plays("Ship", 10, true), "music_ship_new_1_groove", "the last wave plays the first piece");
-		Is(Plays("Coast", 1), "music_battle_new_1_groove", "the coast has its new song too");
-		Is(Plays("Coast", 2), "music_battle_b_new_1_groove", "and its second one");
-		for (const char* Map : { "Redwater", "Dam", "Corn", "Airport", "Ski" })
+		for (const char* Map : { "Coast", "Redwater", "Dam", "Ship", "Corn", "Airport", "Ski", "Moon" })
 		{
-			std::string Piece = "music_" + std::string(Map);
+			std::string Piece = "music_" + std::string(std::string(Map) == "Coast" ? "battle" : Map);
 			std::transform(Piece.begin(), Piece.end(), Piece.begin(), [](unsigned char C) { return char(std::tolower(C)); });
-			Is(Plays(Map, 1), Piece + "_new_1_groove", Map);
-			Is(Plays(Map, 2), Piece + "_b_new_1_groove", Map);
+			Is(Plays(Map, 1), Piece + (std::string(Map) == "Moon" ? "_1_groove" : "_own_1_groove"), Map);
+			Is(Plays(Map, 2), Piece + "_b_own_1_groove", Map);
+			// Without the files the piece it replaced plays.
+			Is(ToUtf8(*M::Layer(M::Instead(FName(Map), M::PieceFor(FName(Map), 2, false)), 0).ToString()), Piece + "_b_1_groove", "instead of the song");
 		}
-		Is(Plays("Moon", 1), "music_moon_1_groove", "the moon keeps its first piece");
-		Is(Plays("Moon", 2), "music_moon_b_new_1_groove", "and has a new second one");
+		Is(Plays("Ship", 10, true), "music_ship_own_1_groove", "the last wave plays the first piece");
 		std::set<std::string> Names;
 		for (int32 i = 0; i < M::Pieces; ++i) for (int32 k = 0; k < M::Layers; ++k) Names.insert(ToUtf8(*M::Layer(i, k).ToString()));
 		Expect(int32(Names.size()) == M::Pieces * M::Layers && !Names.count("None"), "every piece has five layers of its own");
-		Expect(M::IsFor("music_ship_new_5_boss", "Ship") && !M::IsFor("music_ship_5_boss", "Ship") && !M::IsFor("music_ship_new_5_boss", "Corn"), "only the pieces that play are loaded");
-		const int32 New = M::PieceFor("Ship", 1, false), Old = M::Instead("Ship", New), Older = M::Instead("Ship", Old);
-		Is(ToUtf8(*M::Layer(Old, 0).ToString()), "music_ship_1_groove", "without the new files the earlier piece plays");
+		for (const std::string& Name : Names) Expect(Name.find("_new") == std::string::npos, Name + " is out of the game");
+		Expect(M::IsFor("music_ship_own_5_boss", "Ship") && !M::IsFor("music_ship_5_boss", "Ship") && !M::IsFor("music_ship_own_5_boss", "Corn"), "only the pieces that play are loaded");
+		const int32 Old = M::Instead("Ship", M::PieceFor("Ship", 1, false)), Older = M::Instead("Ship", Old);
+		Is(ToUtf8(*M::Layer(Old, 0).ToString()), "music_ship_1_groove", "without the song's files the earlier piece plays");
 		Is(ToUtf8(*M::Layer(Older, 0).ToString()), "music_battle_b_1_groove", "without those the borrowed one");
-		Is(ToUtf8(*M::Layer(M::Instead("Ship", M::PieceFor("Ship", 2, false)), 0).ToString()), "music_ship_b_1_groove", "the same for the second one");
-		Expect(M::Title() == "music_title" && M::IsFor("music_title", "Ship") && !M::IsFor("music_title_new", "Ship"), "the menus keep their music while the new song isn't imported");
+		Expect(M::Title() == "music_title" && M::IsFor("music_title", "Ship") && !M::IsFor("music_title_own", "Ship"), "the menus keep their music while the song isn't imported");
 	}
 }
 
