@@ -644,7 +644,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 		P.Text(S, { W * .5f, Y + 17 }, EFont::Bold, 28, Cream, EAlign::Center);
 	}
 	My->Bits(P);
-	Wash(P, Washed(), LeaveTo);
+	Wash(P, Washed(), LeaveTo.IsNone() && ShowsIsland() ? ADriveMap::NameOf(Owner->GetWorld()) : LeaveTo); // Tower Defense opens under water too, with its own name on it
 	if (!bGoing && LeaveTo.IsNone()) Spots.DrawDuck(P, Dt, FGameSettings::Live.bCalm ? 0.0 : Now);
 	return P.Layer + 1;
 }
