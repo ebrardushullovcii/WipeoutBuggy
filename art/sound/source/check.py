@@ -227,7 +227,7 @@ def check_track(name):
     if abs(side) > 2.5: bad.append(f"leans to one side by {side:.1f} dB")
     if loop:
         j, ch, usual = seam(x)
-        if j > 1.5: bad.append(f"loop click {j:.1f}")
+        if j > 1.5 and j > 1.3 * np.median([seam(np.roll(x, len(x) * q // 6, axis=0))[0] for q in range(1, 6)]): bad.append(f"loop click {j:.1f}")   # a kick on every downbeat isn't one
         lv = [20 * np.log10(np.sqrt(np.mean(x[max(0, k):k + secs(.02)] ** 2)) + 1e-6) for q in range(1, 6) for k in (len(x) * q // 6 - secs(.03), len(x) * q // 6)]
         usual = max(usual, np.median(np.array(lv[1::2]) - np.array(lv[::2])) / 1.3)      # a section that starts with a bang does so at the loop, too
         if ch > usual * 1.3 + 1: bad.append(f"loop level jump {ch:.1f} dB, usually {usual:.1f}")
@@ -263,6 +263,14 @@ def _place_tune(w):
     return importlib.import_module(w.removesuffix("_b")).SET[w][0]().lead()
 
 
+OWN = [w + b + "_own" for w in ("battle", "redwater", "dam", "ship", "corn", "airport", "ski", "moon") for b in ("", "_b") if w + b != "moon"]
+
+
+def _own_tune(w):
+    import own_songs
+    return (own_songs.TITLE if w == "title_own" else own_songs.BAND[w][0])().lead()
+
+
 def music_report(names):
     import music
     found = sorted(f[6:-4] for f in os.listdir(os.path.join(ROOT, "music")) if f.endswith(".wav"))
@@ -273,7 +281,7 @@ def music_report(names):
     bad = [b for r in res for b in r[1]]
     for r in res: print(r[0])
     x = dict(zip(names, (r[2] for r in res)))
-    for STEMS_ in ([q.replace("battle", w) for q in STEMS] for w in ("battle", "battle_b", "redwater", "redwater_b", "dam", "dam_b", *PLACES)):
+    for STEMS_ in ([q.replace("battle", w) for q in STEMS] for w in ("battle", "battle_b", "redwater", "redwater_b", "dam", "dam_b", *PLACES, *OWN)):
         if not all(q in x for q in STEMS_):
             continue
         for k in range(1, 6):
@@ -290,6 +298,8 @@ def music_report(names):
         "dam_3_tune": (160, lambda: _dam_tune(), .85),
         **{f"{w}_b_3_tune": (160, lambda w=w: _second_tune(w), .85) for w in ("battle", "redwater", "dam")},
         **{f"{w}_3_tune": (160, lambda w=w: _place_tune(w), .85) for w in PLACES},
+        **{f"{w}_3_tune": (160, lambda w=w: _own_tune(w), .85) for w in OWN},
+        "title_own": (128, lambda: _own_tune("title_own"), .75),
         "title": (128, lambda: music.tune(music.TITLE_TUNE), .75),          # other instruments play at the same time
         "race": (180, lambda: music.tune(music.RACE["A"]), .75)}
     for t, (bpm, notes, least) in tunes.items():
