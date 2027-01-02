@@ -9,8 +9,8 @@ namespace Tide
 		// Name, picture, health, pace, pay, lives lost, traits, weak to, tough against, armour, tip
 		{ "Surfer", "surfer", 36, 93, 3, 1, 0, 0, 0, 0, "Just a lot of them. While somebody still wears a swim ring, most hits bounce off." },
 		{ "Nipper", "small", 24, 144, 2, 1, 0, 0, 0, 0, "Quick but weak." },
-		{ "Breaker", "breaker", 99, 68, 5, 2, Armoured|Large, Heat, 0, 5, "Armour takes a bite out of every hit, and he puts towers out of action. Use big hits, spines or fire." },
-		{ "Kite", "flyer", 52, 121, 4, 2, Flies, Wind|Shock|Heat, 0, 0, "Flies over most things. Fans blow him down, lightning strikes him, and a lighthouse burns holes in his kite." },
+		{ "Breaker", "breaker", 99, 68, 5, 2, Armoured|Large, Heat, 0, 5, "Armour shrinks small hits, and he knocks towers out. Use big hits, spines or fire." },
+		{ "Kite", "flyer", 52, 121, 4, 2, Flies, Wind|Shock|Heat, 0, 0, "Flies over most towers. Fans blow him down; lightning and lighthouses hit him too." },
 		{ "Rubber", "rubber", 44, 88, 4, 1, 0, Spine|Cold, Shock|Blow, 0, "Lightning and blows bounce off. Spines and cold don't." },
 		{ "Loudmouth", "leader", 65, 89, 5, 2, 0, 0, 0, 0, "Everyone near him runs faster. Get him first." },
 		{ "Worried mum", "mum", 57, 79, 5, 2, 0, 0, 0, 0, "Her snacks heal everyone near her." },
@@ -56,7 +56,7 @@ namespace Tide
 		{ "On the hour", "Hit him hard now, and his clock backfires", 3.f, 0 },
 		{ "Midnight", "Hit him hard now, and his clock backfires", 3.f, 210 },
 		{ "Belly flop", "Hit her hard before she jumps", 1.8f, 140 },
-		{ "Big breath", "Hit her hard, or she eats her way to a new ring", 2.8f, 230 },
+		{ "Big breath", "Hit her hard before she eats a new ring", 2.8f, 230 },
 		{ "Big wave", "Hit him hard while he plunges", 2.4f, 120 }
 	};
 
