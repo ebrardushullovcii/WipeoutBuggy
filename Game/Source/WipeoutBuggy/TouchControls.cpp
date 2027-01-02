@@ -388,7 +388,7 @@ bool STouchControls::Finger(int32 Index, ETouchType::Type Type, FVector2f Pixels
 		F->At = F->Soft = F->SoftWas = At;
 		F->SoftSpeed = FVector2f::ZeroVector;
 		if (F->What == FFinger::Stick) F->From = Stays() ? StickHome() : At;
-		else if (F->What == FFinger::Press && (F->Act == EAct::Item1 || F->Act == EAct::Item2)) F->From = At;
+		else if (F->What == FFinger::Press && (F->Act == EAct::Item1 || F->Act == EAct::Item2)) { F->From = At; F->bAway = false; } // letting go right now must not count as taken back
 		return true;
 	}
 	// Holding a throw and dragging aims it, because the ring goes where the player looks.

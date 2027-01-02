@@ -6482,6 +6482,14 @@ namespace
 		Expect(T.TakeLook().X > 10.f, "look drag after 180-degree flip still turns camera");
 		T.LetGo();
 
+		// A throw that is being aimed starts over from here. Letting go must not take it back.
+		STouchControls::FFinger Aims; Aims.What = STouchControls::FFinger::Press; Aims.Act = EAct::Item1; Aims.From = FVector2f(1500.f, 700.f); Aims.At = FVector2f(1400.f, 600.f); Aims.bAway = true;
+		T.Down.Add(5, Aims);
+		FPhoneApp::NoteOrientationChanged();
+		T.Finger(5, ETouchType::Moved, FVector2f(520.f, 480.f));
+		Expect(T.Down.Contains(5) && !T.Down[5].bAway, "180-degree flip must not turn an aimed throw into a cancelled one");
+		T.Down.Remove(5);
+
 		// Build mode 2-finger flip: both fingers must be marked for rebase and absorb their first post-flip Moved.
 		R->SetBuilding(true);
 		PC->PlayerTick(0.016f);
