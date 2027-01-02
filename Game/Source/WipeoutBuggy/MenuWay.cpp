@@ -25,6 +25,12 @@ namespace MenuWayLocal
 		TMap<FName, FString> Status, Waits;
 		MenuKit::FSpring Plank;
 		FName Chosen;
+		/** On the way to it, since when, from where on the screen, and what is said on the way. */
+		FName Leaves;
+		double LeftAt = 0;
+		FVector2f From = FVector2f::ZeroVector, Was = FVector2f::ZeroVector;
+		int32 Hint = 0;
+		bool bGone = false;
 	};
 	static FState& State() { static FState S; return S; }
 	static FName Taken;
@@ -34,6 +40,7 @@ namespace MenuWayLocal
 	{
 		P.Group = ETuneGroup::Rounds;
 		P.Switch(TEXT("The postcards sway on their rope"), "WaySway", [] { return bSway; }, [](bool b) { bSway = b; }).Starts(1).EveryCar();
+		P.Number(TEXT("How fast signs and cards arrive, here and on the pages of both modes"), TEXT("x"), "MenuPace", .1, .1, 3, 1, [] { return MenuKit::Pace; }, [](double V) { MenuKit::Pace = float(V); }).Starts(1).EveryCar();
 		P.Action(TEXT("Let the postcards drop in again"), [] { State().Opened = -1; }, [] { return FString::Printf(TEXT("%d ways to play"), FMenuWay::Doors().Num()); });
 	});
 
@@ -71,6 +78,51 @@ FString FMenuWay::TitleLine()
 	return Line;
 }
 
+namespace MenuWayLocal
+{
+	/** How long the postcard grows, and when the page really leaves. */
+	static constexpr float Grows = .45f, Leaves = .95f;
+
+	static const FMenuDoor* DoorOf(FName Name) { return All().FindByPredicate([Name](const FMenuDoor& D) { return D.Name == Name; }); }
+}
+
+/** The chosen postcard over the whole screen, with where it goes and something worth knowing. It stays there while the level loads. */
+void FMenuWay::OnTheWay(SMenuScreens& M, FPainter& P)
+{
+	using namespace MenuWayLocal;
+	FState& S = State();
+	const FMenuDoor* D = DoorOf(S.Leaves);
+	if (!D) return;
+	const bool bCalm = FGameSettings::Live.bCalm;
+	const float Age = float(M.Now - S.LeftAt), T = MenuKit::Come(Age, 0.f, MenuWayLocal::Grows, bCalm), Says = MenuKit::Come(Age, .25f, .35f, bCalm);
+	S.Scene.Paint(P, { M.W, M.H }, M.Now, true, .18f, bCalm);
+	const FVector2f At = FMath::Lerp(S.From, FVector2f::ZeroVector, T), Size = FMath::Lerp(S.Was, FVector2f(M.W, M.H), T);
+	P.Fill(At - FVector2f(10, 10), Size + FVector2f(20, 20), Cream, 18.f * (1.f - T));
+	MenuKit::Photo(P, D->Picture, At, Size, 1.f, { .5f, .5f });
+	if (Says <= 0.f) return;
+	MenuKit::ShadeDown(P, { 0, M.H - 420 }, { M.W, 420 }, 0.f, .8f * Says);
+	const FPainter Q = P.Faded(Says).Group({ 0, 60.f * (1.f - Says) }, { M.W, M.H });
+	Q.Text(TEXT("Next stop"), { 72, M.H - 280 }, EFont::Bold, 38, Cream, EAlign::Left, 4);
+	Q.Text(TitleOf(*D), { 72, M.H - 250 }, EFont::Sign, 104, Mustard, EAlign::Left, 9, 7);
+	const FString Hint = D->Hints[S.Hint % D->Hints.Num()];
+	MenuKit::Fitted(Q, Hint, { 76, M.H - 108 }, M.W - 152, EFont::ExtraBold, 36, Cream, EAlign::Left, 4);
+	P.Layer = Q.Layer;
+}
+
+bool FMenuWay::Leaving() { return !MenuWayLocal::State().Leaves.IsNone(); }
+
+void FMenuWay::Tick(SMenuScreens& M)
+{
+	using namespace MenuWayLocal;
+	FState& S = State();
+	if (S.Leaves.IsNone() || S.bGone || S.Opened != M.PageAt || M.Now - S.LeftAt < (FGameSettings::Live.bCalm ? .3f : MenuWayLocal::Leaves)) return;
+	const FMenuDoor* D = DoorOf(S.Leaves);
+	S.bGone = true;
+	if (D && D->Go && D->Go(M)) return;
+	S.Leaves = NAME_None;
+	if (D) M.Shake(D->Name);
+}
+
 void FMenuWay::Paint(SMenuScreens& M, FPainter& P)
 {
 	using namespace MenuWayLocal;
@@ -80,13 +132,14 @@ void FMenuWay::Paint(SMenuScreens& M, FPainter& P)
 	const bool bCalm = FGameSettings::Live.bCalm || !bSway;
 	if (S.Opened != M.PageAt)
 	{
-		S.Opened = M.PageAt; S.Springs.Reset(); S.Plank = {}; S.Status.Reset(); S.Waits.Reset();
+		S.Opened = M.PageAt; S.Leaves = NAME_None; S.Springs.Reset(); S.Plank = {}; S.Status.Reset(); S.Waits.Reset();
 		for (const FMenuDoor* D : Cards) { if (D->Status) S.Status.Add(D->Name, D->Status()); if (D->Waits) S.Waits.Add(D->Name, D->Waits()); }
 		S.Status.Add("Maps", FString::Printf(TEXT("%d of %d stars"), M.Me().Stars(), UProfile::MostStars()));
 		if (FRoundSave::Get().Has(M.Me())) S.Waits.Add("Maps", SMenuScreens::MapTitle(FRoundSave::Get().Word(TEXT("map"))) + TEXT(", ") + FRoundSave::Get().Line());
 		S.Chosen = Cards.ContainsByPredicate([](const FMenuDoor* D) { return D->Name == Taken; }) ? Taken : N > 1 ? Cards[1]->Name : N ? Cards[0]->Name : NAME_None;
 		M.Spots.Focus(S.Chosen);
 	}
+	if (!S.Leaves.IsNone()) { OnTheWay(M, P); return; }
 	const float Age = float(M.Now - M.PageAt);
 	const FName Was = S.Chosen;
 	for (const FMenuDoor* D : Cards) if (M.On(D->Name)) S.Chosen = D->Name;
@@ -115,7 +168,7 @@ void FMenuWay::Paint(SMenuScreens& M, FPainter& P)
 			const float Here = bCalm ? (bUp ? 1.f : 0.f) : S.Springs.FindOrAdd(D.Name).To(bUp ? 1.f : 0.f, M.Dt, 260.f, 19.f);
 			const FVector2f Size(Wide, High), At(Left + i * (Wide + Gap) + M.ShakeOf(D.Name), RopeY + Sag(Left + i * (Wide + Gap) + Wide * .5f));
 			float Fall = 0.f, Angle = 0.f;
-			if (!bCalm) Drop(FMath::Clamp((Age - .05f - .07f * i) / .75f, 0.f, 1.f), Fall, Angle);
+			if (!bCalm) Drop(FMath::Clamp((Age * MenuKit::Pace - .05f - .07f * i) / .75f, 0.f, 1.f), Fall, Angle);
 			const float Tilt = (i % 2 ? 1.3f : -1.5f) * (1.f - Here) + (bCalm ? 0.f : .55f * FMath::Sin(float(FMath::Fmod(M.Now, 1000.)) * 1.1f + i * 1.9f));
 			const FPainter Q = P.Group(At + FVector2f(0.f, Fall * 1.6f), Size, 1.f + .045f * Here, Angle + Tilt, { .5f, 0.f });
 			if (bUp) Q.FocusRing({ 0, 0 }, Size);
@@ -140,10 +193,11 @@ void FMenuWay::Paint(SMenuScreens& M, FPainter& P)
 			}
 			P.Layer = Q.Layer;
 			const FName Id = D.Name;
-			M.Add(Id, At, Size, [&M, &D]
+			M.Add(Id, At, Size, [&M, &D, At, Size]
 			{
 				M.Sound(TEXT("ui_click"), 3);
 				Taken = D.Name;
+				if (D.Hints.Num()) { FState& Is = State(); Is.Leaves = D.Name; Is.LeftAt = M.Now; Is.From = At; Is.Was = Size; Is.bGone = false; ++Is.Hint; return; }
 				if (!D.Go || !D.Go(M)) M.Shake(D.Name);
 			}, false, .5f);
 		}

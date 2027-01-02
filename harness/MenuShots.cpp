@@ -69,12 +69,15 @@ int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::st
 	Menu->Open(EMenu::Modes); Sizes("way");
 	for (const char* Name : { "Maps", "TowerDefense" }) { Menu->Spots.Focus(Name); Save(std::string("way-") + Name, 1.f); }
 	Save("way-moving", .5f);
+	// On the way: the postcard grows, and then the level loads. Stopped just before that.
+	for (const char* Name : { "RoadTrip", "TowerDefense" }) { Menu->Open(EMenu::Title); Menu->Open(EMenu::Modes); Save(std::string("way-before-") + Name, .7f); Menu->Spots.Focus(Name); Menu->Spots.Act(); Save(std::string("way-growing-") + Name, .15f); Save(std::string("way-leaving-") + Name, .7f); }
 
 	Menu->Open(EMenu::Defense); FTideBoard& B = *Menu->Defense;
 	Sizes("tide-new");
 	for (int i = 0; i < 7; ++i) { B.Best[i][0] = 3; B.Best[i][1] = i % 3 + 1; B.Farthest[i][1] = 20; } B.Best[0][2] = 2; B.Gifted = 30; B.JobsDone[1] = 5; B.Medals[0] = 22; B.Toll[0] = 400; B.Toll[1] = 90; B.Toll[3] = 20; B.Crew = Tide::Kinds;
 	B.Island = 1; B.Level = 1;
 	Sizes("tide-islands");
+	Menu->PageAt = Menu->Now; Save("tide-islands-arriving", .2f);
 	using EView = FTideBoard::EView;
 	for (const auto& [View, Name] : { std::pair<EView, const char*>{ EView::Workshop, "tide-workshop" }, { EView::Souvenirs, "tide-souvenirs" }, { EView::Today, "tide-today" }, { EView::Book, "tide-book" } }) { B.View = View; Menu->PageAt = Menu->Now; Save(Name); }
 	for (int i = 1; i < 5; ++i) { B.View = EView::Book; B.Chapter = i; B.Entry = 1; Save("tide-book-" + std::to_string(i)); }
