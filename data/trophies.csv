@@ -1,16 +1,16 @@
 Name,DisplayName,Mode,Group,Stat,Amount,Points,Hidden,Icon,What
-FirstWave,Lifeguard on Duty,Main,Start,WavesCleared,1,5,False,life-ring-8,Clear your first wave
+FirstWave,Lifeguard on Duty,Main,Start,WavesCleared,1,5,False,personal-wave,Clear your first wave
 FirstTower,Some Assembly Required,Main,Start,TowersBuilt,1,5,False,tower-lifeguard,Build your first tower
 FirstFlip,Objects in Mirror Are Upside Down,Main,Start,Flips,1,5,False,air-time,Land a flip
 FirstUpgrade,It Makes a Noise Now,Main,Start,GarageLevels,1,5,False,part-engine,Buy your first upgrade in the garage
 FirstLoss,Learning Experience,Main,Start,RoundsLost,1,5,False,tank-face-crying,Lose a round. The tank forgives you
 FirstSuper,"Two Bad Ideas, One Good One",Main,Start,SuperWeapons,1,5,False,sharknado,Merge your first super weapon
-FirstRace,Left Lane Enthusiast,Main,Start,RacesWon,1,5,False,boost-full,Win your first race
+FirstRace,Left Lane Enthusiast,Main,Start,RacesWon,1,5,False,car-dragster,Win your first race
 SecondDriver,Carpool,Main,Start,Drivers,2,5,False,driver-nana-nitro,Get a second driver
 WinCoast,Beach Property,Main,Maps,Won_Coast,1,10,False,big-tank,Win on Sunbreak Cay
 WinRedwater,Dry Humor,Main,Maps,Won_Redwater,1,10,False,cactus-hug,Win in Redwater
 WinDam,Nobody Pulled the Plug,Main,Maps,Won_Dam,1,10,False,tsunami,Win at the giant dam
-WinShip,Still Floating,Main,Maps,Won_Ship,1,10,False,life-ring-4,Win on Unsinkable 7
+WinShip,Still Floating,Main,Maps,Won_Ship,1,10,False,car-swan-boat,Win on Unsinkable 7
 WinCorn,All Ears,Main,Maps,Won_Corn,1,10,False,popcorn,Win in Crop Circle County
 WinAirport,Nothing to Declare,Main,Maps,Won_Airport,1,10,False,car-lost-luggage,Win at Lost Luggage International
 WinSki,All Downhill from Here,Main,Maps,Won_Ski,1,10,False,curling,Win at Off-Piste

@@ -1,5 +1,5 @@
 // Steam, straight on Steam's own interface. Unreal's Online Subsystem would bring sessions, voice and a second way to save along, and it can still be added beside this for playing together.
-// It's only compiled in with [Stores] SteamAppId in Config/DefaultGame.ini, see WipeoutBuggy.Build.cs. harness/StoreTests.cpp runs all of it against a small stand-in for Steam.
+// It's only compiled in with [Stores] SteamAppId in Config/DefaultGame.ini, see WipeoutBuggy.Build.cs. harness/SteamTry.cpp runs all of it against a small stand-in for Steam.
 #include "Stores.h"
 
 #if !defined(WB_STEAM)

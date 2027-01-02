@@ -53,3 +53,6 @@ private:
 	static inline TMap<FName, int32> Told;
 	static inline bool bOnItsWay = false;
 };
+
+/** The sign itself, for the desk and for pictures of it. */
+TSharedRef<SWidget> MakeTrophySign(UTrophyDesk* Desk);

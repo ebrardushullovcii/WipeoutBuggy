@@ -141,7 +141,7 @@ public:
 	}
 	virtual bool PutLetter(const FString& From, const FString& Text) override
 	{
-		// All devices together get 1 MB. A letter of a full save is about 10 kB, see harness/StoreTests.cpp.
+		// All devices together get 1 MB. A letter of a full save is about 5 kB, see harness/TrophyTests.cpp.
 		if (!bCloud || Text.Len() > 200000) return false;
 		[Cloud setString:IdOf(Text) forKey:IdOf(LetterKey + From)];
 		return true; // Apple sends it when it likes. Until then it's safe on the phone

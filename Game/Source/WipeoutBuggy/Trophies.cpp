@@ -363,6 +363,7 @@ FString FTrophies::Progress(const FTrophy& T) const
 		for (int32 i = S.Len() - 3; i > 0; i -= 3) S.InsertAt(i, TEXT(','));
 		return S;
 	};
+	if (T.Stat.ToString().EndsWith(TEXT("Seconds")) && Most >= 600.) return Say(FMath::Min(Now(T), Most) / 60.) + TEXT(" of ") + Say(Most / 60.) + TEXT(" min");
 	return Say(Now(T)) + TEXT(" of ") + Say(Most);
 }
 

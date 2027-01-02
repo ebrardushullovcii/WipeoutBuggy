@@ -33,9 +33,9 @@ public:
 		constexpr float High = 124.f, Face = 92.f;
 		const float Words = FMath::Max(Measure(S.Title, Font(EFont::Sign, 36)).X, Measure(S.Head, Font(EFont::ExtraBold, 25)).X);
 		const float Fits = FMath::Min(1.f, 640.f / FMath::Max(Words, 1.f)), Wide = Face + 78.f + Words * Fits;
-		// It hangs from the upper edge, where a round has its wave and a race its place only in the corners. In calm mode it fades and nothing moves.
-		const FVector2f At((W - Wide) * .5f, bCalm ? 132.f : 132.f - (1.f - K) * 280.f);
-		const FPainter Q = (bCalm ? P.Faded(K) : P).Group(At, { Wide, High }, 1.f, bCalm ? 0.f : FMath::Sin(S.Age * 9.f) * 2.2f * FMath::Max(1.f - S.Age * 1.1f, 0.f), { .5f, -.6f });
+		// It hangs from the upper edge, where a round has its wave and a race its place only in the corners, and it's as small as the other signs, so the road stays free. In calm mode it fades and nothing moves.
+		const FVector2f At((W - Wide) * .5f, bCalm ? 64.f : 64.f - (1.f - K) * 220.f);
+		const FPainter Q = (bCalm ? P.Faded(K) : P).Group(At, { Wide, High }, .7f, bCalm ? 0.f : FMath::Sin(S.Age * 9.f) * 2.2f * FMath::Max(1.f - S.Age * 1.1f, 0.f), { .5f, -.6f });
 		if (!bCalm) for (const float X : { 46.f, Wide - 55.f }) Q.Rope(X, 2.f);
 		Q.Plate(EPlate::Mustard, { 0, 0 }, { Wide, High });
 		Q.Circle({ 22 + Face * .5f, High * .5f }, Face * .5f + 2.f, Teal, 5.f, Ink);
@@ -48,6 +48,8 @@ public:
 private:
 	TWeakObjectPtr<UTrophyDesk> Desk;
 };
+
+TSharedRef<SWidget> MakeTrophySign(UTrophyDesk* Desk) { return SNew(STrophySign, Desk); }
 
 void UTrophyDesk::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -74,7 +76,7 @@ void UTrophyDesk::Hang()
 	UGameViewportClient* View = World ? World->GetGameViewport() : nullptr;
 	if (!View || HungIn.Get() == World) return;
 	if (Board) View->RemoveViewportWidgetContent(Board.ToSharedRef());
-	Board = SNew(STrophySign, this);
+	Board = MakeTrophySign(this);
 	View->AddViewportWidgetContent(Board.ToSharedRef(), 12); // over the round and its menus, and under F1
 	HungIn = World;
 }

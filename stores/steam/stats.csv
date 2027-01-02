@@ -1,0 +1,19 @@
+API Name,Type,Set By,Increment Only,Default,Display Name
+n_SecondDriver,INT,Client,Yes,0,Get a second driver
+n_StarsHalf,INT,Client,Yes,0,Earn 16 stars
+n_AirTime,INT,Client,Yes,0,Stay in the air for 4 seconds in one jump
+n_TwentyFlips,INT,Client,Yes,0,Land 20 flips in one round
+n_RamRound,INT,Client,Yes,0,Ram 500 surfers in one round
+n_BigCrowd,INT,Client,Yes,0,"Have 1,500 surfers on the map at the same time"
+n_FourTricks,INT,Client,Yes,0,Have 4 evolved weapons on your car at the same time
+n_RaceStyle,INT,Client,Yes,0,Score 10 style hits in a race you finish
+n_Endless5,INT,Client,Yes,0,Clear 5 extra waves in Endless
+n_Endless10,INT,Client,Yes,0,Clear 10 extra waves in Endless
+n_Endless20,INT,Client,Yes,0,Clear 20 extra waves in Endless
+n_CarsFive,INT,Client,Yes,0,Own 5 cars
+n_HatsThree,INT,Client,Yes,0,Win 3 hats for the water tank
+n_Kills100k,INT,Client,Yes,0,"Beat 100,000 surfers"
+n_Kills5M,INT,Client,Yes,0,"Beat 5,000,000 surfers"
+n_Rounds50,INT,Client,Yes,0,Play 50 rounds
+n_DriftHour,INT,Client,Yes,0,Drift for an hour in total
+n_FarDrive,INT,Client,Yes,0,"Drive 1,000 km in total"

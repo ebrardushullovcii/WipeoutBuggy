@@ -1,0 +1,16 @@
+Name,Community Name,Sort Method,Display Type,Writes
+Race_SaltRush,Race: Salt Rush,Ascending,Time (Milliseconds),Client
+Race_PipeDream,Race: Pipe Dream,Ascending,Time (Milliseconds),Client
+Race_DownTheDrain,Race: Down the Drain,Ascending,Time (Milliseconds),Client
+Race_AbandonShip,Race: Abandon Ship,Ascending,Time (Milliseconds),Client
+Race_ShortCut,Race: Short Cut,Ascending,Time (Milliseconds),Client
+Race_FinalBoardingCall,Race: Final Boarding Call,Ascending,Time (Milliseconds),Client
+Race_BlackRun,Race: Black Run,Ascending,Time (Milliseconds),Client
+Endless_Coast,Endless: Sunbreak Cay,Descending,Numeric,Client
+Endless_Redwater,Endless: Redwater,Descending,Numeric,Client
+Endless_Dam,Endless: The giant dam,Descending,Numeric,Client
+Endless_Ship,Endless: Unsinkable 7,Descending,Numeric,Client
+Endless_Corn,Endless: Crop Circle County,Descending,Numeric,Client
+Endless_Airport,Endless: Lost Luggage International,Descending,Numeric,Client
+Endless_Ski,Endless: Off-Piste,Descending,Numeric,Client
+Endless_Moon,Endless: Moon Beach,Descending,Numeric,Client
