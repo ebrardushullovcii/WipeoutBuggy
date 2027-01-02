@@ -67,7 +67,7 @@ void FTideMarks::Clear()
 	// The towers' models outlive this, and whoever dyes them next has to find them as they came. Else they get darker with every game.
 	for (const FDyed& D : All) if (UMaterialInstanceDynamic* M = D.Paint.Get()) M->SetVectorParameterValue(D.Name, D.Was);
 	Shapes.Reset(); Seen.Reset(); Paints.Reset(); Cuts.Reset(); All.Reset();
-	WasStrong = WasBright = -1.f;
+	WasStrong = WasBright = WasLifted = -1.f;
 }
 
 UMaterialInterface* FTideMarks::Plain(const FLinearColor& Color, float Glow)
@@ -225,19 +225,25 @@ void FTideMarks::Dye(UMeshComponent& C, const FLinearColor& Color)
 		if (!M)
 		{
 			UMaterialInstanceDynamic* Own = Cast<UMaterialInstanceDynamic>(Paint);
+			const bool bOurs = Own && Own->GetOuter() == Owner.Get();
 			// Parts of one model share their paint, and dyed twice it would go black.
-			if (Own && All.ContainsByPredicate([Own](const FDyed& D) { return D.Paint == Own; })) continue;
+			if (bOurs && All.ContainsByPredicate([Own](const FDyed& D) { return D.Paint == Own; })) continue;
 			for (const FName Name : Names)
 			{
 				FLinearColor Was;
 				if (!Paint->GetVectorParameterValue(FHashedMaterialParameterInfo(Name), Was)) continue;
-				if (!M) M = Own ? Own : UMaterialInstanceDynamic::Create(Paint, Owner.Get());
+				if (!M)
+				{
+					if (bOurs) M = Own;
+					else if (Own) { M = UMaterialInstanceDynamic::Create(Own->Parent ? Own->Parent.Get() : static_cast<UMaterialInterface*>(Own), Owner.Get()); M->CopyParameterOverrides(Own); }
+					else M = UMaterialInstanceDynamic::Create(Paint, Owner.Get());
+				}
 				const FDyed D{ M, Was, Color, Name };
 				M->SetVectorParameterValue(Name, Mix(D));
 				All.Add(D);
 			}
 			if (!M) continue;
-			if (!Own) Paints.Add({ Paint, Color.ToString() }, TStrongObjectPtr<UMaterialInstanceDynamic>(M));
+			if (!bOurs) Paints.Add({ Paint, Color.ToString() }, TStrongObjectPtr<UMaterialInstanceDynamic>(M));
 		}
 		if (M != Paint) C.SetMaterial(i, M);
 	}
@@ -267,7 +273,7 @@ UMaterialInterface* FTideMarks::Cut(UMaterialInterface* Paint, int32 Which)
 	if (!Mine) return Paint;
 	// It keeps its name, because lamps are found by it.
 	UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Mine, Owner.Get(), MakeUniqueObjectName(Owner.Get(), UMaterialInstanceDynamic::StaticClass(), *Paint->GetName()));
-	M->CopyParameterOverrides(Cast<UMaterialInstance>(Paint));
+	if (UMaterialInstance* Src = Cast<UMaterialInstance>(Paint)) M->CopyParameterOverrides(Src);
 	const FBig& B = BigOf(Which);
 	M->SetVectorParameterValue("Only", FLinearColor(B.From, B.To, B.Over, 0.f));
 	Copy.Reset(M);

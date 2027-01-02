@@ -282,13 +282,21 @@ void ATideWorld::Tick(float Dt)
 	if (!Crew) if (const ARoundController* C = FTideSight::Hand(*this); C && C->GetRound()) Crew = GetWorld()->SpawnActor<ATideCrew>();
 	if (ATideCrew* C = Cast<ATideCrew>(Crew))
 	{
-		if (ShownGame != FTideBoard::Games) { ShownGame = FTideBoard::Games; ShownTime = B->Game.Time; C->Clear(); C->Setup(&B->Game, Tide::Cm, [this](Tide::Point P) { return Tide::Place(P, Height(P)); }); }
-		// After the last hit the game stands still, but whoever flies through the air has to land.
-		C->Show(B->Game.Finished() && B->Ended < 0 ? FMath::Min(Dt, .1f) : B->Game.Time - ShownTime);
-		ShownTime = B->Game.Time;
-		const Tide::Point At = B->Aimed();
-		const bool bShows = !B->bSetup && B->Tool >= 0 && !B->Game.Finished() && At.X >= 64 && At.X < 1430 && At.Y > 116 && At.Y < 969;
-		C->Ghost(bShows ? B->Tool : -1, At, bShows && B->Game.Ground(At) == Tide::Site::Clear);
+		if (B->bSetup)
+		{
+			if (C->Stage()) C->Clear();
+			ShownGame = FTideBoard::Games;
+		}
+		else
+		{
+			if (ShownGame != FTideBoard::Games || !C->Stage()) { ShownGame = FTideBoard::Games; ShownTime = B->Game.Time; C->Clear(); C->Setup(&B->Game, Tide::Cm, [this](Tide::Point P) { return Tide::Place(P, Height(P)); }); }
+			// After the last hit the game stands still, but whoever flies through the air has to land.
+			C->Show(B->Game.Finished() && B->Ended < 0 ? FMath::Min(Dt, .1f) : B->Game.Time - ShownTime);
+			ShownTime = B->Game.Time;
+			const Tide::Point At = B->Aimed();
+			const bool bShows = B->Tool >= 0 && !B->Game.Finished() && At.X >= 64 && At.X < 1430 && At.Y > 116 && At.Y < 969;
+			C->Ghost(bShows ? B->Tool : -1, At, bShows && B->Game.Ground(At) == Tide::Site::Clear);
+		}
 	}
 #endif
 #if TIDE_LAND
@@ -389,7 +397,7 @@ void ATideWorld::Follow(bool bWheel, float Dt)
 	ATideCrew* Hands = Cast<ATideCrew>(Crew);
 	if (Hands) Hands->Down = FMath::InterpEaseInOut(0.f, 1.f, Down, 2.f);
 	FVector Car; float Yaw = 0, Speed = 0;
-	if (!Hands || !Hands->Car(Car, Yaw, Speed)) { Down = 0.f; Framed = FVector4f(0, 0, 0, 0); return; }
+	if (!Hands || !Hands->Car(Car, Yaw, Speed)) { Down = 0.f; if (Hands) Hands->Down = 0.f; Framed = FVector4f(0, 0, 0, 0); return; }
 	if (Was <= 0.f) { Swing = Yaw; Wider = 0; Behind = Car; }
 	// It swings round a little later than the car, so that a turn is something to see.
 	Swing += FMath::FindDeltaAngleDegrees(Swing, Yaw) * (1.f - FMath::Exp(-4.2f * Dt));
