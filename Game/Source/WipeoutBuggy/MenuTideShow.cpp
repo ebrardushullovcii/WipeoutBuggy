@@ -55,6 +55,12 @@ namespace MenuTideShowLocal
 		}); };
 		const struct { const TCHAR* Name; int A, B; bool bMerged; int First = 0; } Shows[] = { { TEXT("new"), 0, 0, false }, { TEXT("left3"), 3, 0, false }, { TEXT("right3"), 0, 3, false }, { TEXT("left6"), 6, 2, false }, { TEXT("right6"), 2, 6, false }, { TEXT("merged3"), 3, 0, true }, { TEXT("merged3b"), 3, 0, true, 7 }, { TEXT("merged6"), 6, 2, true }, { TEXT("merged6b"), 6, 2, true, 7 } };
 		for (const auto& X : Shows) if (Picked(X.Name)) { Add(TEXT("put"), 1.f, Row(X.A, X.B, X.bMerged, X.First), Yes, false); Add(TEXT("settle"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true); Add(X.Name, 1.5f, nullptr, Yes); }
+		// Every single step of both sides, for a look at whether each one shows.
+		if (Only.Contains(TEXT("steps"))) for (int Side = 0; Side < 2; ++Side) for (int Step = 1; Step <= 6; ++Step)
+		{
+			Add(TEXT("put"), 1.f, Row(Side ? 0 : Step, Side ? Step : 0, false), Yes, false); Add(TEXT("settle"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true);
+			Add(FString::Printf(TEXT("%s%d"), Side ? TEXT("right") : TEXT("left"), Step), 1.5f, nullptr, Yes);
+		}
 		// -TidePick=parade -TideParade=Shark:Shark_Bite+Duck shows any models of props.json side by side.
 		if (FString These; Only.Contains(TEXT("parade")) && FParse::Value(FCommandLine::Get(), TEXT("TideParade="), These))
 		{

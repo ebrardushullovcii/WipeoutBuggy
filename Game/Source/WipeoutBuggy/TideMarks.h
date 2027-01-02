@@ -22,6 +22,9 @@ public:
 	static const FLinearColor Towers[Tide::Kinds], Merged[Tide::Merges];
 	static FLinearColor Of(const Tide::Structure& S) { return S.Merge >= 0 ? Merged[S.Merge] : Towers[FMath::Clamp(S.Type, 0, Tide::Kinds - 1)]; }
 
+	/** The same colour for light, shots and rings: as bright as it gets, because a dark one doesn't glow. */
+	static FLinearColor Glow(const FLinearColor& C) { const float Most = FMath::Max3(C.R, C.G, C.B); FLinearColor Out = C / FMath::Max(Most, .01f); Out.A = 1.f; return Out; }
+
 	/** What of a merged model is its one big thing: from and to across and everything above a height, in the model's own cm, and how big that is drawn. */
 	struct FBig { float From, To, Over, Size, Down = 0.f; float Middle() const { return From < -5.e5f ? 0.f : (From + To) * .5f; } };
 	static const FBig BigThings[Tide::Merges];

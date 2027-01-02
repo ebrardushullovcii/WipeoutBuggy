@@ -127,6 +127,8 @@ private:
 		FVector Push = FVector::ZeroVector;
 		/** A boss: the health of the last picture, how much has gone lately, and how much it staggers right now. */
 		float Was = 0.f, Taken = 0.f, Stagger = 0.f, StaggerRest = 0.f;
+		/** A boss with less than half of its health left. */
+		bool bFurious = false;
 	};
 	FSurfer* SurferOf(FRiderShown& R) const;
 	void MakeRoads();
@@ -135,7 +137,7 @@ private:
 	static void Grow(ATowerActor& T, FName Name, int32 A, int32 B);
 	static void Enlarge(ATowerActor& T, float Recoil = 0.f, float Big = 1.f);
 	/** From the tower to whoever it hits, in the tower's color. */
-	struct FTracer { FVector From, To; int32 Type = 0; float Time = 0.f, Flight = .2f; bool bBig = false; };
+	struct FTracer { FVector From, To; int32 Type = 0; float Time = 0.f, Flight = .2f; /* how far up the better of its two sides is */ int32 Step = 0; };
 	TArray<FTracer> Tracers;
 	void Trace(const Tide::Effect& E);
 	void DrawTracers(float Dt);

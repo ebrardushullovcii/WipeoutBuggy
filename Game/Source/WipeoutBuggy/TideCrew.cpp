@@ -207,8 +207,8 @@ void ATideCrew::Enlarge(ATowerActor& T, float Recoil, float Big)
 {
 	static const FName Merged("TideMerged");
 	static const FName Packed("TidePacked");
-	// Every step makes it a little bigger, so an old hand towers over a beginner.
-	const FVector Size = FVector(1.f - .05f * Recoil, 1.f - .05f * Recoil, 1.f + .11f * Recoil) * Big * (TowerSize * (T.ActorHasTag(Merged) ? MergedSize : 1.f + .025f * FMath::Max(T.Tier[0], T.Tier[1])) * (T.ActorHasTag(Packed) ? .45f : 1.f));
+	// Every step makes it bigger, so an old hand towers over a beginner.
+	const FVector Size = FVector(1.f - .05f * Recoil, 1.f - .05f * Recoil, 1.f + .11f * Recoil) * Big * (TowerSize * (T.ActorHasTag(Merged) ? MergedSize : (.85f + .05f * FMath::Min(FMath::Max(T.Tier[0], T.Tier[1]), 6))) * (T.ActorHasTag(Packed) ? .45f : 1.f));
 	if (T.Foot.GetScale3D().Equals(Size)) return;
 	T.SetActorScale3D(Size);
 	T.Foot.SetScale3D(Size);
@@ -295,7 +295,7 @@ void ATideCrew::SetTowers()
 			Grow(*T, Name, S.A, S.B);
 			// The higher the step, the bigger the party.
 			const int32 Step = FMath::Max(S.A, S.B);
-			const FLinearColor Own = FTideMarks::Of(S);
+			const FLinearColor Own = FTideMarks::Glow(FTideMarks::Of(S));
 			T->Squash = .35f + .05f * Step;
 			Round->Effects->Confetti(T->GetActorLocation() + FVector(0, 0, 1500), 10 + Step * 4);
 			Round->Effects->Ring(Where + TideUp * 30., 900.f + 200.f * Step, Own, .45f);
@@ -920,6 +920,30 @@ void ATideCrew::ShowHeroShot(const Tide::Effect& E, const Tide::Structure& Hero)
 	case 6: T.Strip = "Smoke_Puff"; T.Paint = "DarkSmoke"; T.Size = .6f; T.High = 120.f; T.Lands = "Shock_Ring"; T.Landing = .35f; break;
 	default: T.Strip = "Shock_Ball"; T.Size = .7f; T.High = 500.f; T.Lands = "Shock_Ring"; T.Landing = .4f; break;
 	}
+	// What a hero has learned makes the throw bigger, and it lands harder.
+	int32 Learned = 0;
+	for (const int One : Hero.Talent) Learned += One >= 0;
+	const float More = 1.f + .22f * Learned;
+	T.Size *= More; T.Landing *= More;
+	// Those who throw something that exists throw that very thing.
+	struct FThrown { const TCHAR *Piece, *Clip, *Then; float Tall, High, Tumble, Stay; };
+	static const FThrown Thrown[] = {
+		{ TEXT("Shot_BigPhony"), TEXT("Shot_Fly"), nullptr, 420.f, 600.f, 540.f, 0.f },
+		{ TEXT("Coconut_Bomb"), TEXT("Still"), nullptr, 380.f, 900.f, 620.f, 0.f },
+		{ TEXT("Gull"), TEXT("Gull_Dive"), TEXT("Gull_Snatch"), 420.f, 500.f, 0.f, .5f },
+		{ TEXT("Bubble"), TEXT("Bubble_Float"), TEXT("Bubble_Pop"), 560.f, 450.f, 0.f, .45f },
+		{ nullptr, nullptr, nullptr, 0.f, 0.f, 0.f, 0.f },
+		{ TEXT("Shot_BrainFreeze"), TEXT("Shot_Fly"), nullptr, 420.f, 150.f, 0.f, 0.f },
+	};
+	if (const FThrown* Its = Hero.Role >= 0 && Hero.Role < int32(UE_ARRAY_COUNT(Thrown)) && Thrown[Hero.Role].Piece ? &Thrown[Hero.Role] : nullptr)
+	{
+		FTidePlay P;
+		P.Piece = Its->Piece; P.Clip = Its->Clip; if (Its->Then) P.Then = Its->Then;
+		P.From = From; P.To = To; P.Tall = Its->Tall * More; P.Flight = T.Flight * 1.25f; P.High = Its->High; P.Stay = Its->Stay; P.Tumble = Its->Tumble;
+		P.Lands = [this, Strip = T.Lands, Size = T.Landing](const FVector& V) { AFxStrips::Play(this, FStrip(Strip, V, Size)); };
+		Plays.Add(MoveTemp(P));
+		return;
+	}
 	Tosses.Add(T);
 }
 
@@ -1195,7 +1219,7 @@ void ATideCrew::Trace(const Tide::Effect& E)
 		if (!Shown || Shown->Traced > 0.f) return; // whoever fires like mad shows some of it
 		Shown->Traced = .07f;
 		FTracer T;
-		T.Type = E.Type; T.bBig = FMath::Max(S.A, S.B) >= 6;
+		T.Type = E.Type; T.Step = FMath::Max(S.A, S.B);
 		T.From = At(E.From) + TideUp * (1350. * TowerSize); T.To = At(E.To) + TideUp * 200.;
 		T.Flight = E.Type == Tide::Zap || E.Type == Tide::Light ? .16f : .24f;
 		Tracers.Add(T);
@@ -1210,13 +1234,14 @@ void ATideCrew::DrawTracers(float Dt)
 	for (int32 i = Tracers.Num() - 1; i >= 0; --i)
 	{
 		FTracer& T = Tracers[i];
-		const FLinearColor C = FTideMarks::Towers[T.Type];
-		const float More = T.bBig ? 1.5f : 1.f;
+		const FLinearColor C = FTideMarks::Glow(FTideMarks::Towers[T.Type]);
+		const float More = .85f + .11f * T.Step; // every step makes its shots bigger
 		T.Time += Dt;
 		if (T.Time >= T.Flight)
 		{
 			AFxStrips::Play(this, FStrip("Spark_Burst", T.To, .75f * More * TracerSize).Tinted(C));
 			Fx.Ring(T.To - TideUp * 150., 260.f * More * Big, C, .25f);
+			if (T.Step >= 4) AFxStrips::Play(this, FStrip("Shock_Ring", T.To - TideUp * 140., .22f * More * TracerSize).Tinted(C));
 			Tracers.RemoveAtSwap(i, EAllowShrinking::No);
 			continue;
 		}
@@ -1244,7 +1269,7 @@ void ATideCrew::DrawStates(float Dt)
 {
 	AFxField& Fx = *Round->Effects;
 	States.SetNum(int32(Match->Pack.size()) * 2);
-	if (!bSigns) { bSigns = true; Signs.Setup(this, TEXT("props.json"), true); Signs.Need("IceBlock"); Signs.Need("DizzyRing"); Signs.Need("Find_Gnorman"); }
+	if (!bSigns) { bSigns = true; Signs.Setup(this, TEXT("props.json"), true); Signs.Need("IceBlock"); Signs.Need("DizzyRing"); Signs.Need("Fury"); Signs.Need("Find_Gnorman"); }
 	Signs.Begin();
 	DrawGnome();
 	int32 Nth = 0;
@@ -1271,6 +1296,7 @@ void ATideCrew::DrawStates(float Dt)
 		}
 		if (!bStatesShow || U.Under > 0.f) continue;
 		const FVector Head = S->Pos + TideUp * (Tall * .98), Middle = S->Pos + TideUp * (Tall * .42);
+		if (R->bFurious && U.Boss()) Signs.Put("Fury", FTransform(FPropArt::Facing(S->Yaw), Head, FVector(Big * 1.3f)), "Fury_Steam", FMath::Fmod(Now, 1.03f), nullptr);
 		if (U.Floats) Marks.Ring(Middle, 46.f * Big, S->Yaw);
 		if (U.Armour > 0.f && !U.Boss()) Marks.Plate(S->Pos + TideUp * (Tall * .5), S->Yaw, Big * .8f);
 		if (U.Held > 0.f && U.Iced > 0) Signs.Put("IceBlock", FTransform(FPropArt::Facing(S->Yaw), S->Pos, FVector(Big * (U.Boss() ? .8f : 1.f))), "Ice_Grow", .4f, &States[Nth++]);

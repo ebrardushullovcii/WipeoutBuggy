@@ -93,6 +93,21 @@ bool ATideCrew::Flinches(const Tide::Unit& U, FRiderShown& R, FSurfer& S, float 
 	// A boss takes a lot before it shows, and then it shows a lot.
 	const float Lost = FMath::Max(R.Was - U.Health, 0.f) / FMath::Max(U.Max, 1.f);
 	if (R.Was > 0.f) R.Taken += Lost;
+	// Half of it gone: it stops, roars, and steams from then on. See DrawStates.
+	if (const bool bHalf = U.Health < U.Max * .5f; bHalf != R.bFurious)
+	{
+		R.bFurious = bHalf;
+		if (bHalf && R.Was > 0.f && bFlinch)
+		{
+			const FLinearColor Angry(1.f, .12f, .02f);
+			AFxStrips::Play(this, FStrip("Shock_Ring", S.Pos + FVector(0, 0, 40.f), 1.3f).Tinted(Angry));
+			AFxStrips::Play(this, FStrip("Shock_Ring", S.Pos + FVector(0, 0, 40.f), .8f).Tinted(Angry).Later(.15f));
+			AFxStrips::Play(this, FStrip("Spark_Burst", S.Pos + FVector(0, 0, 170.f * S.Size), 3.2f).Tinted(Angry));
+			Round->Effects->Ring(S.Pos + FVector(0, 0, 30.f), 2200.f, Angry, .6f);
+			R.Stagger = 1.f; R.StaggerRest = 4.f; R.Taken = 0.f;
+			Rumble = FMath::Max(Rumble, .6f);
+		}
+	}
 	R.Was = U.Health;
 	R.Taken *= FMath::Exp(-.9f * Dt);
 	R.StaggerRest = FMath::Max(R.StaggerRest - Dt, 0.f); R.Stagger = FMath::Max(R.Stagger - Dt * 1.5f, 0.f);
