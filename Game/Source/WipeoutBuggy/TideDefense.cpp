@@ -1,5 +1,6 @@
 // The match itself: money, waves, steps, winning and losing. Towers, riders and islands have files of their own.
 #include "TideCareer.h"
+#include "TideTogether.h"
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -155,15 +156,15 @@ namespace Tide
 		Structure T;
 		T.Type = Type; T.Pos = P; T.Paid = Cost(Type); T.Prefer = Kits[Type].First; T.Id = ++Ids; T.Roof = std::min(Rule().Roof, More.Roof);
 		if (const int Q = Square(P); Q >= 0) T.Under = 1u << Islands[Map].Squares[size_t(Q)].Kind;
-		// The driver stays the last in the list, and makes room for whoever is built where the car stands.
-		const int H = Hired(), At = H < 0 ? int(Towers.size()) : H;
+		// The drivers stay the last in the list, and make room for whoever is built where a car stands.
+		const int At = Built();
 		const int StartSteps = (Has(Tune.Shop,Type,Gain::Head) ? 1 : 0) + (Won(Prize::Starter) ? 1 : 0);
 		if (StartSteps > 0) T.A = T.B = std::min(StartSteps, T.Roof);
 		Towers.insert(Towers.begin()+At,T);
 		Book.Most = std::max(Book.Most,Built()); Book.Used |= 1u << Type;
-		if (H >= 0)
+		for (size_t C = size_t(At)+1; C < Towers.size(); ++C)
 		{
-			const Point CarPos = Towers.back().Pos;
+			const Point CarPos = Towers[C].Pos;
 			const Point Home = Door();
 			const auto ToDoor = Route(CarPos, Home);
 			if (ToDoor.empty() || Distance(ToDoor.back(), Home) > DriveWide + 24)
@@ -171,17 +172,17 @@ namespace Tide
 				const auto Escape = Route(Home, CarPos);
 				bool bEscaped = !Escape.empty() && Rolls(Escape.back());
 				if (bEscaped) { const auto Back = Route(Escape.back(), Home); bEscaped = !Back.empty() && Distance(Back.back(), Home) <= DriveWide + 24; }
-				Towers.back().Pos = bEscaped ? Escape.back() : Home;
-				Towers.back().Goto = Towers.back().Pos;
-				Towers.back().bDrives = false;
-				Towers.back().Turns.clear();
+				Towers[C].Pos = bEscaped ? Escape.back() : Home;
+				Towers[C].Goto = Towers[C].Pos;
+				Towers[C].bDrives = false;
+				Towers[C].Turns.clear();
 			}
 			else if (Distance(CarPos, P) < DriveWide + 22)
-				Go(Towers.back().bDrives ? Towers.back().Goto : CarPos);
+				Go(Towers[C].bDrives ? Towers[C].Goto : CarPos, Towers[C].Seat);
 		}
 		for (Parcel& X : Parcels)
 		{
-			const Point FromCar = H >= 0 ? Towers.back().Pos : Door();
+			const Point FromCar = Towers.back().Star >= 0 ? Towers.back().Pos : Door();
 			const auto Way = Route(FromCar, X.Pos);
 			if (!Rolls(X.Pos) || Way.empty() || Distance(Way.back(), X.Pos) > DriveWide + 20)
 			{
@@ -235,7 +236,7 @@ namespace Tide
 		// Whoever can't walk has to be where somebody can hit them.
 		U.Along = std::clamp(Visitors[Type].Is(Stays) ? std::max(Along,Shoreline+1) : Along,0.f,R.Length-1);
 		U.Pos = R.At(U.Along) + R.Side(U.Along) * U.Lane;
-		U.Health = U.Max = Visitors[Type].Health * Growth(Deep() + (Fair.Trial() ? TrialSkips : 0), U.Boss()) * Grades[Level].Health * Islands[Map].Health * Tune.Health * (More.Health * Steep() * (U.Boss() ? More.Bosses : 1.f)) * (Visitors[Type].Is(Large) || U.Boss() ? Rule().Large : 1.f);
+		U.Health = U.Max = Visitors[Type].Health * Growth(Deep() + (Fair.Trial() ? TrialSkips : 0), U.Boss()) * Grades[Level].Health * Islands[Map].Health * Tune.Health * Together(Seats) * (More.Health * Steep() * (U.Boss() ? More.Bosses : 1.f)) * (Visitors[Type].Is(Large) || U.Boss() ? Rule().Large : 1.f);
 		// The easy level starts gently and still asks for more than the first few towers later on.
 		if (!U.Boss()) U.Health = U.Max *= 1 + Grades[Level].Late * float(std::max(0, Deep()-8));
 		// A boss is one long fight, and on a short road there is less time for it.
@@ -389,7 +390,7 @@ namespace Tide
 			const Trail& R = Roads[U.Way];
 			const float LaneShift = U.Lane * std::clamp((R.Length-U.Along) / 90.f, 0.f, 1.f);
 			U.Pos = LaneShift != 0.f ? R.At(U.Along) + R.Side(U.Along) * LaneShift + U.Stray : R.At(U.Along) + U.Stray;
-			if (U.Rides > 0) if (const int H = Hired(); H >= 0) U.Pos = Towers[size_t(H)].Pos;
+			if (U.Rides > 0) if (const int H = Hired(U.Host); H >= 0) U.Pos = Towers[size_t(H)].Pos;
 		}
 		if (Race.Power == Spoils::Gates || Race.Power == Spoils::Hurry) Toll();
 		Root(Dt);

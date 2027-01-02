@@ -104,7 +104,7 @@ namespace Tide
 	{
 		// After every third wave, and never after the last one. What's on this week goes without, so that everybody plays the same. The prizes come from luck of their own, so nothing else in the game changes with them.
 		Race = Derby();
-		if (State != Phase::Ready || Hired() < 0 || (!bNow && (Fair.On() || !Races() || Wave < 1 || Wave%Tune.Races != 0))) return;
+		if (State != Phase::Ready || Hired() < 0 || Seats > 1 /* only one of two could drive */ || (!bNow && (Fair.On() || !Races() || Wave < 1 || Wave%Tune.Races != 0))) return;
 		if (CoursesOn(Map).empty()) return;
 		Race.Now = Derby::Stage::Offered; Race.Left = Derby::Tries;
 		unsigned D = Luck*2654435761u + unsigned(Wave)*40503u;
@@ -260,7 +260,7 @@ namespace Tide
 	}
 	void Match::Root(float Dt)
 	{
-		const int H = Hired();
+		const int H = Nearest(Hoop.Pos); // with two drivers it's for whoever gets there first
 		if (H < 0 || Tune.Rings <= 0) { Hoop.Left = 0; return; }
 		const Point Car = Towers[size_t(H)].Pos;
 		if (Hoop.Lit())

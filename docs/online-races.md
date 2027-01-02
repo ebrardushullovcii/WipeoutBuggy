@@ -13,7 +13,7 @@ Two to eight people race together, with Tank Chasers on the places that are left
 - **Afterwards** the table fills up while the others come in. Then the host starts the next one, or all go back to the lobby. The host stays until everybody is home, because their game drives the Tank Chasers. Whoever needs much longer than the first one is out of time, so nobody waits for them.
 - **Who leaves** hands their car to a Tank Chaser's brain. If the host leaves, the next player takes over, in the lobby or in the middle of a race. The next one is the first of those who still drive, and nobody who waits in the lobby. Places stay taken until the race is over.
 - **Thrown out or cut off:** the game goes back to the page for friends, which says why.
-- **It pays garage points** like other races, but sets no records and opens no maps.
+- **It pays garage points** like other races, but sets no records, brings no achievements and opens no maps.
 
 ## The files
 

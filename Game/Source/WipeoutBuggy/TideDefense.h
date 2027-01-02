@@ -146,6 +146,8 @@ namespace Tide
 		int Kills = 0, Caught = 0;
 		// A hero: which of Cast, whose tricks (Kevin borrows them), level and how far to the next.
 		int Star = -1, Role = -1, Level = 0, Learned = 0;
+		/** Whose driver this is, when two play together: 0 or 1. */
+		int Seat = 0;
 		/** The corners still to come on the way there. */
 		std::vector<Point> Turns;
 		// A hero drives: where to, which way the car points (radians on the board) and how fast it goes.
@@ -229,6 +231,8 @@ namespace Tide
 		/** How far somebody has left the road, and seconds on the driver's car. */
 		Point Stray;
 		float Rides = 0, Shakes = 0;
+		/** The driver whose car somebody rides on. */
+		int Host = 0;
 		/** The boss of the week: which tier he is, or 0 for everybody else. */
 		int Titan = 0;
 		bool Is(int What) const { return Visitors[Type].Is(What); }
@@ -290,6 +294,8 @@ namespace Tide
 		/** Lives at the start. */
 		int Full = TankLife;
 		std::vector<Structure> Towers;
+		/** How many people play this game, each with a driver of their own. Two meet stronger surfers, see TideTogether.h. */
+		int Seats = 1;
 		std::vector<Unit> Pack;
 		std::vector<Effect> Effects;
 		std::vector<Thing> Things;
@@ -386,7 +392,7 @@ namespace Tide
 		/** The life ring has been used. */
 		bool Spent = false;
 		bool Allows(int Type) const { return !(Banned >> Type & 1); }
-		bool Crowded() const { return Rule().Most && int(Towers.size()) - (Hired() >= 0 ? 1 : 0) >= Rule().Most; }
+		bool Crowded() const { return Rule().Most && Built() >= Rule().Most; }
 		/** What 1 XP is worth in this game. */
 		float Pay() const { return Rule().Purse[Level] ? 0.f : Tune.Income * Rule().Pay * More.Pay * (Won(Prize::Tips) ? 1.12f : 1.f); }
 		bool Send();
@@ -421,18 +427,18 @@ namespace Tide
 		/** Every tower hurries after an ability, with that prize. */
 		void Clap();
 		/** Puts a hero on the island, for free: you come with a driver. Only one a game, but until the first wave another one may take over. */
-		int Hire(int Which, Point P);
+		int Hire(int Which, Point P, int Seat = 0);
 		/** Next hero talent tier waiting to be picked (0..2 for levels 3, 6, 9), or -1. */
-		int TalentWaiting() const;
+		int TalentWaiting(int Seat = 0) const;
 		/** Picks talent Choice (0 or 1) for Tier (0..2) once the hired hero reaches that level. */
-		bool PickTalent(int Tier, int Choice);
+		bool PickTalent(int Tier, int Choice, int Seat = 0);
 		bool HasTalent(int Tier, int Choice) const;
 		int TalentChoice(int Tier) const;
 		/** Sends the hero there, over grass and road alike, straight through whoever is in the way. False without one or for a place in the sea. */
-		bool Go(Point P);
+		bool Go(Point P, int Seat = 0);
 		/** The player drives the hero's car, until Park. */
-		void Steer(float Gas, float Turn, bool bBoost);
-		void Park();
+		void Steer(float Gas, float Turn, bool bBoost, int Seat = 0);
+		void Park(int Seat = 0);
 		// TideRace.cpp: the races between the waves.
 		Derby Race;
 		Cheer Hoop;
@@ -459,12 +465,21 @@ namespace Tide
 		/** The place on this island that is furthest from every road. */
 		Point Nook() const;
 		/** Open ground close to the tank, where the driver waits at first. */
-		Point Door() const;
+		Point Door(const Structure* Beside = nullptr) const;
 		/** The way a car takes from here to there, round water and towers. Ends as close as it can get. */
 		std::vector<Point> Route(Point From, Point To) const;
-		/** Towers that stand here, without the driver. The driver is always the last in the list. */
-		int Built() const { return int(Towers.size()) - (Hired() >= 0 ? 1 : 0); }
-		int Hired() const { for (size_t I = 0; I < Towers.size(); ++I) if (Towers[I].Star >= 0) return int(I); return -1; }
+		/** Towers that stand here, without the drivers. Those are always the last in the list. */
+		int Built() const { int N = int(Towers.size()); while (N > 0 && Towers[size_t(N-1)].Star >= 0) --N; return N; }
+		int Hired(int Seat = 0) const { for (size_t I = 0; I < Towers.size(); ++I) if (Towers[I].Star >= 0 && Towers[I].Seat == Seat) return int(I); return -1; }
+		/** The driver closest to this place, or -1. */
+		int Nearest(Point P) const;
+		// TideTogether.cpp: two people in one game.
+		/** A second player comes in with a driver. */
+		bool Join(int Star);
+		/** Somebody goes, and the other one plays on with everything that stands. */
+		void Leave(int Seat);
+		/** One step of the clock, a 60th of a second. Advance does the same from any time that has passed. */
+		void Tick() { Step(1.f/60.f); }
 		/** What a new tower of this kind costs in this game. */
 		int Cost(int Type) const;
 		bool Afford(int Price) const { return Coins + Credit() >= Price; }
@@ -502,6 +517,7 @@ namespace Tide
 		/** Riders of that one kind, when a wave was started that way. */
 		Set Special;
 	private:
+		friend struct Snapshot;
 		friend bool HandleExtraEvent(Match& G, const Event& E, float Dt, std::vector<float>& StepStart);
 		void Bend(unsigned Seed);
 		// TideCurses.cpp
@@ -586,6 +602,8 @@ namespace Tide
 		void TalentShine(Structure& T, const std::vector<Unit*>& Aimed, float P, float Reach);
 		void TalentEncore(Structure& T, int Slot, float M, float Reach, const std::vector<Unit*>& All, const std::vector<Unit*>& In, Unit* Top);
 		void TalentSupport();
+		void TalentSupport(int Who);
+		void TalentHurt(const Structure& T, int Who, Unit& U, float& Power);
 		void TalentHurt(Structure* T, Unit& U, int What, float& Power);
 		void TalentEvening(Structure& T);
 		// TideWeek.cpp

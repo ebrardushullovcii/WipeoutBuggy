@@ -59,7 +59,7 @@ void FTideBoard::Bargains(SMenuScreens& M, FPainter& P)
 void FTideBoard::TakeBargain(SMenuScreens& M, int Which)
 {
 	const int Won = Game.Three[Which], Curse = Game.More.Offered[Which];
-	if (!Game.Take(Which)) return;
+	if (Do(Tide::Order::Take,Which) < 0) return;
 	Dealt = 0;
 	Undone.Reset();
 	M.Sound(TEXT("tide_curse"),Tide::Curses,Curse+1); // each says what it is

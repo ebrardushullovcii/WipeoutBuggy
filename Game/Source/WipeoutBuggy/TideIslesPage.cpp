@@ -216,7 +216,6 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 	// ---- everything else there is, on planks at the left. A new player has enough to look at without them.
 	const FKeyName Back_ = FGameSettings::Get().Hint(EAct::Back);
 	M.Button(P,"Back",EPlate::Cream,{30,30},{240,66},TEXT("Back"),26,[this,&M] { Back(M); },&Back_,true,true);
-	if (bNew) return;
 	bool bCan = false;
 	for (int B = 0; B < Tide::Benches; ++B) bCan |= Tide::Bought(Shop,B) < Tide::BenchSteps && ShellsLeft() >= Tide::BenchCost[Tide::Bought(Shop,B)];
 	// Two doors after the first game, three more with the first win and two with the second. Whatever somebody has used already stays.
@@ -233,15 +232,18 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 		{ TEXT("Souvenirs"), TEXT("Souvenirs"), FString::Printf(TEXT("%d of %d found"),FMath::CountBits64(uint64(Tide::Earned(AllStars()))),Tide::Souvenirs), UTF8_TO_TCHAR(Tide::Shelf[0].Art), EView::Souvenirs, "Back", false, Won_ > 0 },
 		{ TEXT("Book"), TEXT("The book"), TEXT("Surfers, towers, legends"), TEXT("enemy-surfer"), EView::Book, "Page0", false },
 		{ TEXT("Maker"), TEXT("Your islands"), TEXT("Draw one, or paste one"), FString(), EView::Maker, "Maker", false, Won_ > 1 || Drawn() },
+		// A browser page can't reach another one. Somebody new may have come only to play with a friend, so it's there from the start.
+		{ TEXT("Friend"), TEXT("With a friend"), TEXT("Two cars, one island"), TEXT("tank-face-calm"), EView::Friend, "OpenTide", false, !bThrough },
 	};
 	// As many as fit between the title and the islands, and a little closer together when there are many.
 	int Row = 0;
+	const auto Shows = [bNew](const FPlace& Of) { return Of.bOpen && (!bNew || Of.To == EView::Friend); };
 	int Rows = 0;
-	for (const FPlace& Of : Places) Rows += Of.bOpen;
-	const float Apart = FMath::Min(103.f,(M.H-436)/float(Rows)), Less = (103-Apart)*.5f;
+	for (const FPlace& Of : Places) Rows += Shows(Of);
+	const float Apart = FMath::Min(103.f,(M.H-436)/float(FMath::Max(Rows,1))), Less = (103-Apart)*.5f;
 	for (const FPlace& Of : Places)
 	{
-		if (!Of.bOpen) continue;
+		if (!Shows(Of)) continue;
 		const int I = Row++;
 		const FName Id(Of.Id);
 		const FVector2f At(34,126+float(I)*Apart), Size(344,Apart-15);
@@ -253,8 +255,8 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 		if (Of.To == EView::Today) Q.Standing(TideArt::RiderArt(Tide::GiantOn(ThisWeek()).Boss),{6,-22-Less},{92,104}); // this week's giant looks over the plank
 		else if (Of.To == EView::Maker) { Q.Circle({52,45-Less},31,WaterLight,4,Ink); Q.Circle({52,45-Less},22,Hex(0xF2D08A)); Q.Circle({52,45-Less},15,Green); }
 		else if (Of.Art.IsEmpty()) TideClubLocal::Shell(Q,{52,45-Less},24); else Q.Standing(Of.Art,{20,13-Less},{64,62});
-		MenuKit::Fitted(Q,Of.Title,{100,11-Less*1.5f},222,EFont::Sign,29,Mustard);
-		MenuKit::Fitted(Q,Of.Under,{100,51-Less*2.3f},222,EFont::ExtraBold,23,Cream);
+		MenuKit::Fitted(Q,Of.Title,{100,11-Less*.75f},222,EFont::Sign,29-Less*.35f,Mustard);
+		MenuKit::Fitted(Q,Of.Under,{100,51-Less*1.75f},222,EFont::ExtraBold,23-Less*.25f,Cream);
 		if (Of.bCalls) { Q.Circle({Size.X-8,8},15+1.5f*FMath::Sin(float(FMath::Fmod(M.Now,100.))*4),Red,3,Cream); Q.Text(TEXT("!"),{Size.X-8,-9},EFont::Black,26,Cream,EAlign::Center); }
 		P.Layer = Q.Layer;
 		M.Add(Id,At,Size,[this,&M,To = Of.To,Sits = Of.First] { if (To == EView::Maker) { M.PageAt = M.Now; OpenMaker(M); return; } View = To; M.PageAt = M.Now; M.Sound(TEXT("ui_click"),3); M.Spots.Focus(Sits); },true);

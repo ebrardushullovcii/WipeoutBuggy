@@ -28,12 +28,15 @@ namespace Tide
 			{ "Uh, this one?", "Whatever the hero he copies would do", 45 }, { "And this?", "The other thing", 60 } }
 	};
 
-	int Match::Hire(int Which, Point P)
+	int Match::Hire(int Which, Point P, int Seat)
 	{
 		if (Finished() || Which < 0 || Which >= Heroes || !std::isfinite(P.X) || !std::isfinite(P.Y) || Inland(Map,P) < 20) return -1;
-		if (const int Old = Hired(); Old >= 0) { if (Wave > 0 || State != Phase::Ready) return -1; Towers.erase(Towers.begin()+Old); }
+		// Nobody takes the other one's driver.
+		for (const auto& F : Towers) if (F.Star == Which && F.Seat != Seat) return -1;
+		if (const int Old = Hired(Seat); Old >= 0) { if (Wave > 0 || State != Phase::Ready) return -1; Towers.erase(Towers.begin()+Old); }
 		Structure T;
 		T.Type = Kinds; T.Pos = P; T.Id = ++Ids;
+		T.Seat = Seat;
 		T.Star = Which; T.Level = Owns(Gift::Trophy) ? 2 : 1;
 		T.Role = Which == Heroes-1 ? int(Roll()*float(Heroes-1)) % (Heroes-1) : Which;
 		if (T.Role == 4) T.Prefer = Aim::Strong;
@@ -42,7 +45,7 @@ namespace Tide
 		Support();
 		return int(Towers.size())-1;
 	}
-	Point Match::Door() const
+	Point Match::Door(const Structure* Beside) const
 	{
 		const Point End = Road.Nodes.back();
 		// Right beside a road first: no tower fits in between, so the car always gets out.
@@ -51,6 +54,7 @@ namespace Tide
 			// Towards the middle of the island first.
 			const float Mid = std::atan2(545-End.Y,740-End.X) + float(A%2 ? (A+1)/2 : -A/2)*.39f;
 			const Point P{ End.X + std::cos(Mid)*R, End.Y + std::sin(Mid)*R };
+			if (Beside && DistSq(P,Beside->Pos) < 80*80) continue; // two cars need two places
 			if (From(P) < Near && Ground(P) == Site::Clear && Snap(P).X == P.X) return P;
 		}
 		return End;
@@ -432,9 +436,9 @@ namespace Tide
 		}
 		return Way;
 	}
-	bool Match::Go(Point P)
+	bool Match::Go(Point P, int Seat)
 	{
-		const int I = Hired();
+		const int I = Hired(Seat);
 		if (Finished() || I < 0 || !std::isfinite(P.X) || !std::isfinite(P.Y) || (Inland(Map,P) < 20 && !(CustomOf(Map).What == Quirk::Rocks && From(P) < 30))) return false; // between rocks the bridges are all there is
 		Structure& T = Towers[size_t(I)];
 		T.Turns = Route(T.Pos,P);
@@ -444,9 +448,9 @@ namespace Tide
 		T.Goto = P; T.bDrives = true;
 		return true;
 	}
-	void Match::Steer(float Gas, float Way, bool bBoost)
+	void Match::Steer(float Gas, float Way, bool bBoost, int Seat)
 	{
-		const int I = Hired();
+		const int I = Hired(Seat);
 		if (I < 0) return;
 		if (!std::isfinite(Gas)) Gas = 0;
 		if (!std::isfinite(Way)) Way = 0;
@@ -527,7 +531,7 @@ namespace Tide
 		for (int I = 0; I < 60; ++I)
 		{
 			const Point P{ 110 + Lucky()*1260, 190 + Lucky()*710 };
-			if ((Inland(Map,P) < 40 && !(CustomOf(Map).What == Quirk::Rocks && this->From(P) < 22)) || !Rolls(P) || Distance(P,From) < 330) continue;
+			if ((Inland(Map,P) < 40 && !(CustomOf(Map).What == Quirk::Rocks && this->From(P) < 22)) || !Rolls(P) || Distance(P,From) < 330 || (Seats > 1 && Distance(P,Towers[size_t(Nearest(P))].Pos) < 330)) continue;
 			if (!Reaches(P)) continue;
 			const float L = Lucky();
 			const Treat What = L < (Pay() > 0 ? .5f : 0.f) ? Treat::Coins : L < .78f ? Treat::Hurry : Treat::Sea;
@@ -541,9 +545,9 @@ namespace Tide
 	void Match::Unpack(float Dt)
 	{
 		if (State == Phase::Running && Due >= 0 && (Due -= Dt) < 0) { Drop(); Due = --Falls > 0 ? 9.f : -1.f; }
-		const int H = Hired();
 		for (Parcel& X : Parcels)
 		{
+			const int H = Nearest(X.Pos);
 			X.Age += Dt;
 			// Between waves they wait.
 			if (State == Phase::Running && X.Landed()) X.Left -= Dt;
@@ -560,9 +564,9 @@ namespace Tide
 		}
 		Parcels.erase(std::remove_if(Parcels.begin(),Parcels.end(),[](const Parcel& X){ return X.Left <= 0; }),Parcels.end());
 	}
-	void Match::Park()
+	void Match::Park(int Seat)
 	{
-		if (const int I = Hired(); I >= 0) { Structure& T = Towers[size_t(I)]; T.bWheel = T.bBoost = false; T.Pace = 0; }
+		if (const int I = Hired(Seat); I >= 0) { Structure& T = Towers[size_t(I)]; T.bWheel = T.bBoost = false; T.Pace = 0; }
 	}
 	void Match::Drive(Structure& T, float Dt)
 	{

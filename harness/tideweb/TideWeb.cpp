@@ -318,6 +318,17 @@ FGameModes::FStarter::FStarter(FName, FStart) {}
 TArray<const FModeInfo*> FGameModes::Shown() { return {}; }
 bool FGameModes::Start(UWorld*, FName) { return false; }
 
+// Nobody else can come in here, see TideWithFriend.cpp in the game.
+int FTideBoard::Seat() const { return 0; }
+bool FTideBoard::MayUndo() const { return Undone.Num() > 0; }
+int FTideBoard::DoTogether(const Tide::Order&) { return -1; }
+void FTideBoard::LeaveFriend() {}
+void FTideBoard::Meanwhile(SMenuScreens&, float) {}
+void FTideBoard::AdvanceTogether(double) {}
+void FTideBoard::ShowFriend(SMenuScreens&, Sign::FPainter&) {}
+void FTideBoard::FriendHud(SMenuScreens&, Sign::FPainter&) const {}
+bool FTideBoard::FriendEnd(SMenuScreens&, Sign::FPainter&, FVector2f, FVector2f, float) { return false; }
+
 FTuneLine& FTunePage::Number(const TCHAR* InName, const TCHAR* Unit, FName Key, double Step, double Least, double Most, int32 Digits, TFunction<double()> Get, TFunction<void(double)> Set)
 {
 	FTuneLine L; L.Name = InName; L.Key = Key; L.Get = Get; L.Set = [Set, Least, Most](double V) { Set(FMath::Clamp(V, Least, Most)); };

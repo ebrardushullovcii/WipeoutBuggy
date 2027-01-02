@@ -152,9 +152,9 @@ namespace Tide
 		return Talents[Hero][Tier][Choice];
 	}
 
-	int Match::TalentWaiting() const
+	int Match::TalentWaiting(int Seat) const
 	{
-		const int H = Hired();
+		const int H = Hired(Seat);
 		if (H < 0 || Finished()) return -1;
 		const Structure& T = Towers[size_t(H)];
 		for (int Tier = 0; Tier < TalentTiers; ++Tier)
@@ -162,9 +162,9 @@ namespace Tide
 		return -1;
 	}
 
-	bool Match::PickTalent(int Tier, int Choice)
+	bool Match::PickTalent(int Tier, int Choice, int Seat)
 	{
-		const int H = Hired();
+		const int H = Hired(Seat);
 		if (H < 0 || Finished() || Tier < 0 || Tier >= TalentTiers || Choice < 0 || Choice >= TalentChoices) return false;
 		Structure& T = Towers[size_t(H)];
 		if (T.Level < TalentLevels[Tier] || T.Talent[Tier] >= 0) return false;
@@ -199,7 +199,7 @@ namespace Tide
 		// Kevin L6-1 (Read the manual): driving shakes off hitchhikers quickly via normal throw-off.
 		if (T.Star == 8 && T.Talent[1] == 1 && std::abs(T.Pace) >= 120)
 		{
-			for (Unit& U : Pack) if (U.Rides > 0) U.Shakes += 2.5f * Dt;
+			for (Unit& U : Pack) if (U.Rides > 0 && U.Host == T.Seat) U.Shakes += 2.5f * Dt;
 		}
 
 		// Professor Puddle L3-0 (Splash zone): driving leaves wet puddles along the road.
@@ -701,8 +701,11 @@ namespace Tide
 
 	void Match::TalentSupport()
 	{
-		const int H = Hired();
-		if (H < 0) return;
+		for (size_t C = size_t(Built()); C < Towers.size(); ++C) TalentSupport(int(C));
+	}
+
+	void Match::TalentSupport(int H)
+	{
 		Structure& HeroT = Towers[size_t(H)];
 		if (!HeroT.HasAnyTalent()) return;
 		const bool bParked = std::abs(HeroT.Pace) < 60;
@@ -770,11 +773,15 @@ namespace Tide
 	void Match::TalentHurt(Structure* T, Unit& U, int What, float& Power)
 	{
 		if (!T || T->Star >= 0) return;
-		const int H = Hired();
-		if (H < 0) return;
+		for (size_t C = size_t(Built()); C < Towers.size(); ++C) TalentHurt(*T,int(C),U,Power);
+		(void)What;
+	}
+
+	void Match::TalentHurt(const Structure& T, int H, Unit& U, float& Power)
+	{
 		const Structure& HeroT = Towers[size_t(H)];
 		if (!HeroT.HasAnyTalent() || std::abs(HeroT.Pace) >= 60) return;
-		const float D = Distance(T->Pos, HeroT.Pos);
+		const float D = Distance(T.Pos, HeroT.Pos);
 
 		// Nana Nitro L3-1 (Front porch): nearby towers hit bosses & large surfers harder.
 		if (HeroT.Star == 0 && HeroT.Talent[0] == 1 && D <= std::max(HeroT.Reach(), PitReach) && (U.Boss() || U.Is(Large)))
@@ -791,7 +798,6 @@ namespace Tide
 			if (U.Is(Flies)) Power *= 1.25f;
 			if (U.Is(Large) || U.Boss()) Chill(U, 1.2f, .2f);
 		}
-		(void)What;
 	}
 
 	void Match::TalentEvening(Structure& T)

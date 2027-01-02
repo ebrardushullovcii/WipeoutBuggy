@@ -286,7 +286,7 @@ namespace Tide
 	/** Car hunters and hitchhikers only have eyes for the driver. */
 	void Match::Hunt(Unit& U, float Dt)
 	{
-		const int H = Hired();
+		const int H = U.Rides > 0 ? Hired(U.Host) : Nearest(U.Pos);
 		Structure* T = H >= 0 ? &Towers[size_t(H)] : nullptr;
 		const float Off = std::sqrt(U.Stray.X*U.Stray.X + U.Stray.Y*U.Stray.Y);
 		const auto Home = [&](float Step) { U.Stray = Off <= Step ? Point{ 0,0 } : U.Stray*((Off-Step)/Off); };
@@ -324,7 +324,7 @@ namespace Tide
 		}
 		if (T->Riding < 3 && std::abs(T->Pace) < 240 && Tank > 320 && Distance(T->Pos,U.Pos) < DriveWide+34)
 		{
-			U.Rides = .01f; U.Shakes = 0; U.Hit = .8f; ++T->Riding;
+			U.Rides = .01f; U.Host = T->Seat; U.Shakes = 0; U.Hit = .8f; ++T->Riding;
 			EffectAt(Cue::Board,U.Pos,T->Pos,U.Type,.6f);
 		}
 	}

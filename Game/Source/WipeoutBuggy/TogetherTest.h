@@ -34,4 +34,6 @@ private:
 	bool bCounted = false, bNoMenus = false;
 	TSharedPtr<class IRaceLink> Link;
 	friend struct FTogetherTestStart;
+	friend struct FFriendTest;
+	friend struct FFriendTestStart;
 };

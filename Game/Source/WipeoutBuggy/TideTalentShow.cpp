@@ -2,6 +2,7 @@
 #include "TideCrew.h"
 #include "GiftShow.h"
 #include "PassportGifts.h"
+#include "TideBoard.h"
 #include "TideTalents.h"
 
 namespace TideTalentLocal
@@ -49,7 +50,7 @@ void ATideCrew::DrawTalents(const Tide::Structure& S, FTowerShown& Shown)
 {
 	using namespace TideTalentLocal;
 	const AActor* Ride = Shown.Car.Get();
-	if (const FPassportGift* G = PassportGifts::Worn(EGift::Roof); G && Ride && !Ride->IsHidden() && S.Star >= 0)
+	if (const FPassportGift* G = PassportGifts::Worn(EGift::Roof); G && Ride && !Ride->IsHidden() && S.Star >= 0 && !(FTideBoard::Live && FTideBoard::Live->IsTheirs(S)))
 	{
 		// Who rides along in the other modes rides along here. What the driver has learned floats above it.
 		const float Act = AGiftShow::Busy(), Tall = G->Tall * AGiftShow::RoofSize * 1.35f * CarSize * FMath::Lerp(1.f, .73f, Down) * (1.f + .15f * FMath::Abs(FMath::Sin(Act * PI * 2.f)));

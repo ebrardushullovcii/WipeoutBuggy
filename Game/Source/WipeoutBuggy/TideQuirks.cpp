@@ -244,10 +244,8 @@ namespace Tide
 		if (C.What == Quirk::Junk && State == Phase::Running)
 		{
 			// One heap at a time, the nearest. It takes a wave, because nobody tidies up while nothing else is going on.
-			const int H = Hired();
-			if (H < 0) return;
 			int Best = -1; float Near = TidyNear;
-			for (size_t I = 0; I < C.Where.size(); ++I) if (!(Odd.Tidy >> I & 1)) if (const float D = Distance(Towers[size_t(H)].Pos,C.Where[I].At); D < Near) { Near = D; Best = int(I); }
+			for (const Structure& Car : Towers) if (Car.Star >= 0) for (size_t I = 0; I < C.Where.size(); ++I) if (!(Odd.Tidy >> I & 1)) if (const float D = Distance(Car.Pos,C.Where[I].At); D < Near) { Near = D; Best = int(I); }
 			if (Best < 0) return;
 			Odd.Work[Best] += Dt/TidyTakes;
 			if (Odd.Work[Best] >= 1) { Odd.Work[Best] = 1; Odd.Tidy |= 1u << Best; Coins += int(TidyPays*Pay()); }
@@ -305,15 +303,18 @@ namespace Tide
 		if (bStops) Support(); // everybody has other neighbours now
 		// A way across it is only good until the towers have moved.
 		Odd.Again -= Dt;
-		if (const int H = Hired(); H >= 0 && Towers[size_t(H)].bDrives && (Odd.Again <= 0 || Odd.Owes <= 0))
+		if (Odd.Again > 0 && Odd.Owes > 0) return;
+		bool bAsked = false;
+		for (int Seat = 0; Seat < Seats; ++Seat) if (const int H = Hired(Seat); H >= 0 && Towers[size_t(H)].bDrives)
 		{
-			Odd.Again = 1;
+			bAsked = true;
 			const Point To = Towers[size_t(H)].Goto;
 			const auto& Turns = Towers[size_t(H)].Turns;
 			bool bOver = bCar || Distance(To,Mid) < R+40;
 			for (const Point& P : Turns) bOver = bOver || Distance(P,Mid) < R+60;
-			if (bOver && !Go(To)) { Towers[size_t(H)].bDrives = false; Towers[size_t(H)].Turns.clear(); }
+			if (bOver && !Go(To,Seat)) { Towers[size_t(H)].bDrives = false; Towers[size_t(H)].Turns.clear(); }
 		}
+		if (bAsked) Odd.Again = 1;
 	}
 	/** After every wave. */
 	void Match::OddEvening()

@@ -38,6 +38,8 @@ int TestFoes(const std::string& Repo);
 int TestSurround(const std::string& Repo, const std::vector<std::string>& More);
 int TestBosses(const std::string& Repo, const std::vector<std::string>& More);
 int TestTripKeys(const std::string& Repo);
+int TestTideFriends(const std::vector<std::string>& W);
+int TidePair(const std::string& Repo);
 int TestTideSound(const std::string& Repo);
 int TapeTide(const std::string& Repo, const std::string& Out, const std::vector<std::string>& More);
 int TestModes(const std::string& Repo, const std::string& Maps, const std::string& Only);
@@ -195,6 +197,8 @@ int main(int N, char** A)
 	if (N >= 4 && std::string(A[1]) == "feel") return TestFeel(A[2], A[3], std::vector<std::string>(A + 4, A + N));
 	if (N == 3 && std::string(A[1]) == "foes") return TestFoes(A[2]);
 	if (N == 3 && std::string(A[1]) == "tripkeys") return TestTripKeys(A[2]);
+	if (N >= 2 && std::string(A[1]) == "tidefriends") return TestTideFriends(std::vector<std::string>(A + 2, A + N));
+	if (N >= 3 && std::string(A[1]) == "tidepair") return TidePair(A[2]);
 	if (N == 3 && std::string(A[1]) == "tidesound") return TestTideSound(A[2]);
 	if (N >= 4 && std::string(A[1]) == "tidetape") return TapeTide(A[2], A[3], std::vector<std::string>(A + 4, A + N));
 	if (N >= 4 && std::string(A[1]) == "modes") return TestModes(A[2], A[3], N > 4 ? A[4] : "");

@@ -334,7 +334,7 @@ namespace Tide
 		T.Special -= Dt; T.Ready = std::max(0.f, T.Ready-Rest); T.Again = std::max(0.f, T.Again-Rest); T.Hurry -= Dt; T.Loud -= Dt; T.Stored = std::min(60.f, T.Stored+Dt);
 		if ((T.Asleep -= Owns(Gift::Stopwatch) ? Dt*1.5f : Dt) > 0) return;
 		T.bPacked = false;
-		const int Car = Won(Prize::Pit) && T.Star < 0 ? Hired() : -1;
+		const int Car = Won(Prize::Pit) && T.Star < 0 ? Nearest(T.Pos) : -1;
 		const float Pace = Car >= 0 && Distance(Towers[size_t(Car)].Pos,T.Pos) <= PitReach ? Dt*1.3f : Dt;
 		const bool bBeat = int(Time*2) != int((Time-Dt)*2);
 		for (Arm* W : Arms(T))

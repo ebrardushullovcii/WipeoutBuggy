@@ -9,6 +9,7 @@
 #include "RaceData.h"
 #include "RaceHomeLink.h"
 #include "RoundController.h"
+#include "TideFriends.h"
 
 using namespace Sign;
 
@@ -23,16 +24,28 @@ namespace
 		const float K = FMath::Min(1.f, Room / FMath::Max(Measure(S, Font(Face, Px)).X, 1.f));
 		P.Text(S, At + FVector2f(0, Px * (1.f - K) * .7f), Face, Px * K, C, Align);
 	}
-	/** What a key types into the code. Letters and, for an address, numbers and the dot. */
-	TCHAR Typed(const FKey& K)
-	{
-		static const TCHAR* Digits[] = { TEXT("Zero"), TEXT("One"), TEXT("Two"), TEXT("Three"), TEXT("Four"), TEXT("Five"), TEXT("Six"), TEXT("Seven"), TEXT("Eight"), TEXT("Nine") };
-		const FString N = K.ToString();
-		if (N.Len() == 1 && N[0] >= 'A' && N[0] <= 'Z') return N[0];
-		for (int32 i = 0; i < 10; ++i) if (N == Digits[i] || N == FString(TEXT("NumPad")) + Digits[i]) return TCHAR('0' + i);
-		if (N == TEXT("Period") || N == TEXT("Decimal")) return '.';
-		return 0;
-	}
+}
+
+/** What a key types into the code. Letters and, for an address, numbers and the dot. */
+TCHAR FTogether::Typed(const FKey& K)
+{
+	static const TCHAR* Digits[] = { TEXT("Zero"), TEXT("One"), TEXT("Two"), TEXT("Three"), TEXT("Four"), TEXT("Five"), TEXT("Six"), TEXT("Seven"), TEXT("Eight"), TEXT("Nine") };
+	const FString N = K.ToString();
+	if (N.Len() == 1 && N[0] >= 'A' && N[0] <= 'Z') return N[0];
+	for (int32 i = 0; i < 10; ++i) if (N == Digits[i] || N == FString(TEXT("NumPad")) + Digits[i]) return TCHAR('0' + i);
+	if (N == TEXT("Period") || N == TEXT("Decimal")) return '.';
+	return 0;
+}
+
+bool FTogether::Type(FString& Code, TCHAR C)
+{
+	const bool bAddress = C == '.' || (C >= '0' && C <= '9');
+	// An address and a code can't be mixed.
+	if (!Code.IsEmpty() && ((Code[0] >= '0' && Code[0] <= '9') != bAddress)) Code.Reset();
+	int32 At;
+	if ((!bAddress && !FString(FRaceHomeLink::Letters).FindChar(C, At)) || Code.Len() >= (bAddress ? 15 : FRaceHomeLink::CodeLetters)) return false;
+	Code.AppendChar(C);
+	return true;
 }
 
 FRacePerson FTogether::Who(const UProfile& Me)
@@ -101,14 +114,9 @@ void SMenuScreens::TypeTogether(TCHAR C)
 {
 	if (!Friends || !Friends->Link) return;
 	FString& Code = Friends->Code;
-	const bool bAddress = C == '.' || (C >= '0' && C <= '9');
-	// An address and a code can't be mixed.
-	if (!Code.IsEmpty() && ((Code[0] >= '0' && Code[0] <= '9') != bAddress)) Code.Reset();
-	int32 At;
-	if ((!bAddress && !FString(FRaceHomeLink::Letters).FindChar(C, At)) || Code.Len() >= (bAddress ? 15 : FRaceHomeLink::CodeLetters)) { Shake("Code"); return; }
-	Code.AppendChar(C);
+	if (!FTogether::Type(Code, C)) { Shake("Code"); return; }
 	Hop();
-	if (!bAddress && Friends->Link->IsCode(Code)) JoinTogether(Code);
+	if (!Code.Contains(TEXT(".")) && Code[0] > '9' && Friends->Link->IsCode(Code)) JoinTogether(Code);
 }
 
 bool SMenuScreens::TogetherKey(const FKey& K)
@@ -121,7 +129,7 @@ bool SMenuScreens::TogetherKey(const FKey& K)
 		return true;
 	}
 	if (K.IsGamepadKey()) return false;
-	const TCHAR C = Typed(K);
+	const TCHAR C = FTogether::Typed(K);
 	if (C) TypeTogether(C);
 	return C != 0;
 }
@@ -141,6 +149,40 @@ void SMenuScreens::Together(FPainter& P)
 	P.Text(TEXT("Race with friends"), { W * .5f, 24 }, EFont::Sign, 56, Mustard, EAlign::Center, 6);
 	Button(P, "Back", EPlate::Cream, { 30, 30 }, { 270, 66 }, Net.GetState() == EState::Off ? TEXT("Race club") : TEXT("Leave"), 26, [this] { LeaveTogether(); }, &KeyBack, true, true);
 	if (Net.GetState() == EState::Lobby || Net.GetState() == EState::Loading) Lobby(P); else Doors(P);
+}
+
+/** Where a code is typed or clicked together. */
+void FTogether::CodeSheet(SMenuScreens& M, FPainter& P, const FString& Code, FVector2f At0, float Half, TFunction<void(TCHAR)> Type, TFunction<void()> Erase)
+{
+	const float X1 = At0.X, Top = At0.Y;
+	P.Plate(EPlate::Rivets, At0, { Half, 800 });
+	P.Text(TEXT("Join with a code"), { X1 + Half * .5f, Top + 34 }, EFont::Sign, 44, Mustard, EAlign::Center);
+	const float Sx = X1 + Half * .5f + M.ShakeOf("Code");
+	if (Code.Contains(TEXT(".")) || (!Code.IsEmpty() && Code[0] <= '9'))
+	{
+		P.Outlined({ Sx - 320, Top + 104 }, { 640, 104 }, Ink, 14, 4, Mustard);
+		P.Text(Code, { Sx, Top + 124 }, EFont::Black, 52, Cream, EAlign::Center);
+	}
+	else for (int32 i = 0; i < FRaceHomeLink::CodeLetters; ++i)
+	{
+		const FVector2f At(Sx + (i - FRaceHomeLink::CodeLetters * .5f) * 124 + 8, Top + 104);
+		P.Outlined(At, { 108, 104 }, Ink, 14, 4, i == Code.Len() ? Mustard : Cream);
+		if (i < Code.Len()) P.Text(Code.Mid(i, 1), At + FVector2f(54, 8), EFont::Sign, 66, Cream, EAlign::Center);
+	}
+	const FString All = FRaceHomeLink::Letters;
+	constexpr int32 Across = 5;
+	const float Step = FMath::Min((Half - 80.f) / Across, 150.f), Left = X1 + (Half - Step * Across) * .5f;
+	for (int32 i = 0; i < All.Len(); ++i)
+	{
+		const FVector2f At(Left + i % Across * Step + 6, Top + 244 + i / Across * 98), Size(Step - 12, 86);
+		const FName Id = Spot(TEXT("Letter"), i);
+		if (M.On(Id)) P.FocusRing(At, Size, 14);
+		P.Outlined(At, Size, M.On(Id) ? Mustard : NavyLight, 14, 3);
+		P.Text(All.Mid(i, 1), At + FVector2f(Size.X * .5f, 12), EFont::Sign, 44, M.On(Id) ? Ink : Cream, EAlign::Center);
+		M.Add(Id, At, Size, [Type, C = All[i]] { Type(C); }, true);
+	}
+	M.Button(P, "Erase", EPlate::Cream, { Left + 6, Top + 648 }, { 250, 72 }, TEXT("Erase"), 30, MoveTemp(Erase), nullptr, true);
+	P.Wrapped(TEXT("Or just type it. An address like 192.168.1.20 works too."), { Left + 280, Top + 648 }, Step * Across - 290, EFont::Bold, 26, Cream, 1.2f);
 }
 
 /** Open a race, or find one. */
@@ -171,7 +213,8 @@ void SMenuScreens::Doors(FPainter& P)
 	});
 	P.Wrapped(TEXT("Your friends come in with a code. At home they also see your race here, without one."), { X0 + 44, Top + 176 }, Half - 88, EFont::Bold, 28, Cream, 1.2f);
 	P.Text(TEXT("Races at home"), { X0 + 44, Top + 276 }, EFont::Sign, 40, Mustard);
-	const TArray<IRaceLink::FOpenRace> Near = F.Link ? F.Link->Nearby() : TArray<IRaceLink::FOpenRace>();
+	TArray<IRaceLink::FOpenRace> Near = F.Link ? F.Link->Nearby() : TArray<IRaceLink::FOpenRace>();
+	Near.RemoveAll([](const IRaceLink::FOpenRace& R) { return R.About.StartsWith(FTideFriends::Mark); }); // the tower page shows those
 	for (int32 i = 0; i < FMath::Min(Near.Num(), 4); ++i)
 	{
 		const FVector2f At(X0 + 40, Top + 340 + i * 106), Size(Half - 80, 90);
@@ -184,35 +227,7 @@ void SMenuScreens::Doors(FPainter& P)
 	}
 	if (Near.IsEmpty()) P.Wrapped(TEXT("None yet. They show up here by themselves."), { X0 + 44, Top + 346 }, Half - 88, EFont::Bold, 30, Cream, 1.2f);
 
-	// ---- right: a code
-	P.Plate(EPlate::Rivets, { X1, Top }, { Half, 800 });
-	P.Text(TEXT("Join with a code"), { X1 + Half * .5f, Top + 34 }, EFont::Sign, 44, Mustard, EAlign::Center);
-	const float Sx = X1 + Half * .5f + ShakeOf("Code");
-	if (F.Code.Contains(TEXT(".")) || (!F.Code.IsEmpty() && F.Code[0] <= '9'))
-	{
-		P.Outlined({ Sx - 320, Top + 104 }, { 640, 104 }, Ink, 14, 4, Mustard);
-		P.Text(F.Code, { Sx, Top + 124 }, EFont::Black, 52, Cream, EAlign::Center);
-	}
-	else for (int32 i = 0; i < FRaceHomeLink::CodeLetters; ++i)
-	{
-		const FVector2f At(Sx + (i - FRaceHomeLink::CodeLetters * .5f) * 124 + 8, Top + 104);
-		P.Outlined(At, { 108, 104 }, Ink, 14, 4, i == F.Code.Len() ? Mustard : Cream);
-		if (i < F.Code.Len()) P.Text(F.Code.Mid(i, 1), At + FVector2f(54, 8), EFont::Sign, 66, Cream, EAlign::Center);
-	}
-	const FString All = FRaceHomeLink::Letters;
-	constexpr int32 Across = 5;
-	const float Step = FMath::Min((Half - 80.f) / Across, 150.f), Left = X1 + (Half - Step * Across) * .5f;
-	for (int32 i = 0; i < All.Len(); ++i)
-	{
-		const FVector2f At(Left + i % Across * Step + 6, Top + 244 + i / Across * 98), Size(Step - 12, 86);
-		const FName Id = Spot(TEXT("Letter"), i);
-		if (On(Id)) P.FocusRing(At, Size, 14);
-		P.Outlined(At, Size, On(Id) ? Mustard : NavyLight, 14, 3);
-		P.Text(All.Mid(i, 1), At + FVector2f(Size.X * .5f, 12), EFont::Sign, 44, On(Id) ? Ink : Cream, EAlign::Center);
-		Add(Id, At, Size, [this, C = All[i]] { TypeTogether(C); }, true);
-	}
-	Button(P, "Erase", EPlate::Cream, { Left + 6, Top + 648 }, { 250, 72 }, TEXT("Erase"), 30, [this] { if (Friends) Friends->Code = Friends->Code.LeftChop(1); }, nullptr, true);
-	P.Wrapped(TEXT("Or just type it. An address like 192.168.1.20 works too."), { Left + 280, Top + 648 }, Step * Across - 290, EFont::Bold, 26, Cream, 1.2f);
+	FTogether::CodeSheet(*this, P, F.Code, { X1, Top }, Half, [this](TCHAR C) { TypeTogether(C); }, [this] { if (Friends) Friends->Code = Friends->Code.LeftChop(1); });
 
 	if (!Net.GetProblem().IsEmpty())
 	{

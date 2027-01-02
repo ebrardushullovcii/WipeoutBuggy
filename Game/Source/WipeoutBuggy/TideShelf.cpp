@@ -169,8 +169,8 @@ void FTideBoard::TakePrize(SMenuScreens& M, int Which)
 	if (Dealt < .35f) return; // no accident with a key still held from the fight
 	if (Asks() == EAsk::Talent)
 	{
-		const int Tier = Game.TalentWaiting(), Star = Game.Towers[Game.Hired()].Star;
-		if (!Game.PickTalent(Tier,Which)) return;
+		const int Tier = Game.TalentWaiting(Seat()), Star = Game.Towers[Own()].Star;
+		if (Do(Tide::Order::Talent,Tier,Which) < 0) return;
 		Dealt = 0;
 		Undone.Reset();
 		Play(M,TEXT("loot_choose"),3,.8f);
@@ -183,7 +183,7 @@ void FTideBoard::TakePrize(SMenuScreens& M, int Which)
 	if (!Game.Choosing() || Which < 0 || Which > 2) return;
 	if (Game.Bargaining()) { TakeBargain(M,Which); return; }
 	const Tide::Reward& R = Tide::Rewards[Game.Three[Which]];
-	if (!Game.Take(Which)) return;
+	if (Do(Tide::Order::Take,Which) < 0) return;
 	Dealt = 0;
 	Undone.Reset();
 	Play(M,TEXT("loot_choose"),3,.8f);
@@ -203,8 +203,8 @@ void FTideBoard::Prizes(SMenuScreens& M, FPainter& P)
 /** The driver has reached level 3, 6 or 9: one of two ways to go on. */
 void FTideBoard::Talents(SMenuScreens& M, FPainter& P)
 {
-	const Tide::Structure& T = Game.Towers[Game.Hired()];
-	const int Tier = Game.TalentWaiting();
+	const Tide::Structure& T = Game.Towers[Own()];
+	const int Tier = Game.TalentWaiting(Seat());
 	TArray<FOffer> Offers;
 	for (int I = 0; I < Tide::TalentChoices; ++I) { const Tide::TalentInfo& A = Tide::TalentOf(T.Star,Tier,I); Offers.Add({ UTF8_TO_TCHAR(A.Art), UTF8_TO_TCHAR(A.Name), UTF8_TO_TCHAR(A.Line), FString() }); }
 	Hand(M,P,FString::Printf(TEXT("%s is level %d!"),UTF8_TO_TCHAR(Tide::Cast[T.Star].Name),Tide::TalentTierLevel(Tier)),bTouring ? TEXT("Pick a talent. The other one is gone for this journey.") : TEXT("Pick a talent. The other one is gone for this game."),Offers,Dealt,[this,&M](int I) { TakePrize(M,I); });

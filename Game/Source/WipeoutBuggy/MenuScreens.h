@@ -155,11 +155,13 @@ private:
 	friend class AMenuTest;
 	friend class ARaceTest;
 	friend struct FTogetherTest;
+	friend struct FFriendTest;
 	friend class FFingerSettingsTest;
 	friend struct FUpgradeBook;
 	friend struct FRaceClubPage;
 	friend struct FClubShots;
 	friend struct FTideBoard;
+	friend struct FTogether;
 	friend struct FTideMaker;
 	friend struct FMenuWay;
 	friend struct FBarefootSwitch;

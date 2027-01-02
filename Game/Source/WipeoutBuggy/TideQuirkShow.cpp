@@ -339,7 +339,7 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 				if (!(Cleared >> I & 1)) { Cleared |= 1u << I; if (Fx) { Fx->Confetti(Place(P, 3.f), 30); Fx->Ring(Place(P, .4f), 1100.f, Yellow, .8f); } Noise("tide_tidy", .9f); B->Tell(TEXT("All clear! This spot is yours now")); }
 				continue;
 			}
-			const bool bWorks = bGame && B->Game.State == Tide::Phase::Running && B->Game.Hired() >= 0 && Tide::Distance(B->Game.Towers[size_t(B->Game.Hired())].Pos, P) < Tide::TidyNear;
+			const bool bWorks = bGame && B->Game.State == Tide::Phase::Running && B->Own() >= 0 && Tide::Distance(B->Game.Towers[size_t(B->Own())].Pos, P) < Tide::TidyNear;
 			constexpr int32 Many = 9;
 			for (int32 K = 0; K < Many; ++K)
 			{
