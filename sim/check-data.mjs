@@ -255,7 +255,7 @@ trophies.forEach((t, i) => {
   if (/^Won_/.test(t.Stat)) need(mapNames.includes(t.Stat.slice(4)), at('trophies', t), `There is no map ${t.Stat.slice(4)}.`, 'Use a name from data/maps.csv.');
 });
 for (const b of table('boards')) {
-  need(['Time', 'Waves'].includes(b.Kind), at('boards', b), `There is no kind ${b.Kind}.`, 'Write Time or Waves.');
+  need(['Time', 'ExtraWaves'].includes(b.Kind), at('boards', b), `There is no kind ${b.Kind}.`, 'Write Time or ExtraWaves.');
   need((b.Kind === 'Time' ? trackNames : [...mapNames]).includes(b.Of), at('boards', b), `There is no ${b.Kind === 'Time' ? 'race' : 'map'} ${b.Of}.`, 'Use a name from data/race_tracks.csv or data/maps.csv.');
   need(b.Name === `${b.Kind === 'Time' ? 'Race' : 'Endless'}_${b.Of}`, at('boards', b), 'The game looks for it under another name.', 'Call it Race_ or Endless_ and then what it is of.');
 }

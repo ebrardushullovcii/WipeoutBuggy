@@ -6,11 +6,11 @@ Race_AbandonShip,Abandon Ship,Time,AbandonShip
 Race_ShortCut,Short Cut,Time,ShortCut
 Race_FinalBoardingCall,Final Boarding Call,Time,FinalBoardingCall
 Race_BlackRun,Black Run,Time,BlackRun
-Endless_Coast,Sunbreak Cay,Waves,Coast
-Endless_Redwater,Redwater,Waves,Redwater
-Endless_Dam,The giant dam,Waves,Dam
-Endless_Ship,Unsinkable 7,Waves,Ship
-Endless_Corn,Crop Circle County,Waves,Corn
-Endless_Airport,Lost Luggage International,Waves,Airport
-Endless_Ski,Off-Piste,Waves,Ski
-Endless_Moon,Moon Beach,Waves,Moon
+Endless_Coast,Sunbreak Cay,ExtraWaves,Coast
+Endless_Redwater,Redwater,ExtraWaves,Redwater
+Endless_Dam,The giant dam,ExtraWaves,Dam
+Endless_Ship,Unsinkable 7,ExtraWaves,Ship
+Endless_Corn,Crop Circle County,ExtraWaves,Corn
+Endless_Airport,Lost Luggage International,ExtraWaves,Airport
+Endless_Ski,Off-Piste,ExtraWaves,Ski
+Endless_Moon,Moon Beach,ExtraWaves,Moon

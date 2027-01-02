@@ -90,10 +90,10 @@ namespace
 			for (const FName P : UProfile::Parts()) { const int32 L = Me.Level(Car, P); Levels += L; Full += L >= UProfile::MostLevels; }
 			Done += Full == UProfile::Parts().Num();
 		}
-		N.Put("Cars", Cars); N.Put("ShopCars", Shop, ForSale); N.Put("ShoppingCarts", Carts); N.Put("FinishedCars", Done); N.Put("GarageLevels", Levels);
+		N.Put("CarsOwned", Cars); N.Put("ShopCars", Shop, ForSale); N.Put("ShoppingCarts", Carts); N.Put("FinishedCars", Done); N.Put("GarageLevels", Levels);
 		int32 Drivers = 0;
 		for (const FDataRow& R : D.Table("drivers").Rows) Drivers += Me.Owns("Driver", FName(*R.Cells[0]));
-		N.Put("Drivers", Drivers, D.Table("drivers").Rows.Num());
+		N.Put("DriversOwned", Drivers, D.Table("drivers").Rows.Num());
 
 		int32 Supers = 0, Merged = 0;
 		for (const FDataRow& R : D.Table("super_weapons").Rows) Supers += Me.HasSticker(FName(*R.Cells[0]));

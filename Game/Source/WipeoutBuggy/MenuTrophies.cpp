@@ -17,7 +17,7 @@ namespace
 	struct FGroupName { const TCHAR* Group; const TCHAR* Title; const TCHAR* Hint; };
 	const FGroupName GroupNames[] = {
 		{ TEXT("Start"), TEXT("First steps"), TEXT("Everybody starts somewhere. Most of us start upside down.") },
-		{ TEXT("Maps"), TEXT("Maps"), TEXT("Places to go, people to splash.") },
+		{ TEXT("MapWins"), TEXT("Maps"), TEXT("Places to go, people to splash.") },
 		{ TEXT("Skill"), TEXT("Skill"), TEXT("For when winning alone is too easy.") },
 		{ TEXT("Collection"), TEXT("Collection"), TEXT("Have it all. Dust it yourself.") },
 		{ TEXT("LongHaul"), TEXT("Long haul"), TEXT("These take a while. Bring snacks.") },

@@ -7,7 +7,7 @@ import csv, io, math, pathlib, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parent
-GROUPS = {"Start": "#0C8784", "Maps": "#2B86DC", "Skill": "#F24A22", "Collection": "#A95CF2", "LongHaul": "#FDB92A", "Secret": "#6CC24A"}
+GROUPS = {"Start": "#0C8784", "MapWins": "#2B86DC", "Skill": "#F24A22", "Collection": "#A95CF2", "LongHaul": "#FDB92A", "Secret": "#6CC24A"}
 
 
 def rows(name):
