@@ -46,9 +46,10 @@
 | Batch 4 | `113..152` | 40 | 0 | 40/40 clean in 6m29s under ASan+UBSan (`152/152` cumulative, 0 failed) |
 | Batch 5 | `153..200` | 48 | 0 | 48/48 clean in 7m53s under ASan+UBSan (`200/200` cumulative, 0 failed) |
 | Batch 6 | `201..248` | 48 | 0 | 48/48 clean in 7m17s under ASan+UBSan (`248/248` cumulative, 0 failed) |
-| Batch 7 | `249..296` | 48 | *running* | In progress |
+| Batch 7 | `249..296` | 48 | 0 | 48/48 clean in 7m10s under ASan+UBSan (`296/296` cumulative, 0 failed) |
+| Batch 8 | `297..344` | 48 | *running* | In progress |
 
 ## What Remains Unproven (WIP)
 
-- Batches `249..1000` (1,000-trip sanitizer target in progress; `248/1000` complete with 0 failures).
+- Batches `297..1000` (1,000-trip sanitizer target in progress; `296/1000` complete with 0 failures).
 - Final `tripkeys`, `foes`, `tripmore`, `names.py`, `trip_tables.py` pass after all 1,000 trips complete.
