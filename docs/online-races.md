@@ -69,7 +69,7 @@ A car is about four metres long, so up to Europe nobody sees any of it. Across t
 | Four and four Tank Chasers, the host leaves | 7 cm | 28 cm | 53 of 54 | 127 kbit/s |
 | Three and five Tank Chasers, one game crashes | 6 cm | 26 cm | 34 of 35 | 75 kbit/s |
 
-In every one of these races all players saw the same order and the same times at the end.
+In every one of these races all players saw the same order and the same times at the end. The other four courses gave numbers like these too, each driven once by two people and six Tank Chasers.
 
 Unsteady hands make no difference: robots that steer like somebody on a keyboard, all the way or not at all, with a wrong tap now and then, gave the same numbers as the smooth ones. When one connection is cut for three seconds, the cars jump once when it's back, and the race still ends the same for both.
 
@@ -94,7 +94,7 @@ A client's secret ends up inside every copy of a game that uses Epic, so it isn'
 - **Two people at home:** both start the game and choose **Races**, then **With friends**. Windows asks once whether the game may use the network, and both have to say yes.
 - **Alone on one PC:** start the game twice. The F1 page **Race with friends** then makes the connection as bad as you like.
 - **The real game by itself:** start it once with `-Together=host` and once more with `-Together=join`, both with `-TogetherPeople=2 -TogetherOut=<folder>` and a `-ProfileDir` of their own. It goes through the menus, races, takes pictures, and writes `together.txt`. `-TogetherRaces=2` races twice, `-TogetherPace=<folder>` lets a slow computer take its time, `-TogetherLeave=30` leaves after half a minute, and `-TogetherCut=30` stops dead.
-- **In the harness:** `build/play net . maps SaltRush players=4 rivals=4 delay=50 uneven=10 lost=0.01`. With `home` instead of the course it tries the real home network. `online_races.py` runs many and measures, and `online_film.py` makes a film from above.
+- **In the harness:** `build/play net .. maps SaltRush players=4 rivals=4 delay=50 uneven=10 lost=0.01`. With `home` instead of the course it tries the real home network. `online_races.py` runs many and measures, and `online_film.py` makes a film from above.
 - **Epic's stand-in:** `make epic EOS=<Unreal>/Engine/Source/ThirdParty/EOSSDK/SDK/Include`, then `build/play-epic net .. maps epic`. The headers come with Unreal and stay there.
 
 ## What's missing

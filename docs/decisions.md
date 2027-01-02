@@ -396,6 +396,7 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 ### The Race club · 2 January 2027
 
 - **The Race club's content and numbers** (2 January 2027): five cups, seven duels, the race of the day, seven sets of rules for your own race, three classes, medals, stamps and ranks. Opening a map pays 250 points (`NewMap`), which is what the race on the way there used to bring. Courses open with their map. The gate on a map still offers the course behind it. See [race-club.md](race-club.md).
+- **Racing with friends** (2 January 2027): the owner asked for multiplayer to be taken as far as it goes. Every player's own computer drives their car, the host's drives the Tank Chasers, and nobody rents a server. Up to eight people, with a code of four letters. By default everybody gets a fully upgraded car, so the garage doesn't decide. Such a race pays like others but sets no records. Over the internet it goes through Epic Online Services, because that is free and lets a PC and an iPhone race each other. That needs the game's product at Epic. See [online-races.md](online-races.md) and [what else there is](research/multiplayer.md).
 
 ### Edge arrows · 29 December 2026
 
