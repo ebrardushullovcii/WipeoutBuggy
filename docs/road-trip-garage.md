@@ -57,6 +57,10 @@ Bigger things each have a file of their own, `TripLadders`, `TripDares`, `TripDa
 
 What stays between trips goes into the book: `FTripBook::Get().Note("Ladder.Buggy")` and `SetNote`. `Total` and `Best` read what trips have counted.
 
+## The end of a trip
+
+`TripReveal.cpp` shows everything a trip has opened, each with its picture, what it does and the challenge it came from, before the board with the numbers. It takes what it shows from `TripAlbum::TileOf`, so a new kind of prize needs a line there. Something that was open already isn't shown again. "Meet the next challenge now" in F1 (Road Trip) fills it.
+
 ## The album
 
 `TripAlbum.cpp` shows everything there is to find. It reads what trips have counted, so a new weapon, souvenir, surfer, boss or sight is in it by itself.
@@ -64,5 +68,7 @@ What stays between trips goes into the book: `FTripBook::Get().Note("Ladder.Bugg
 ## How to check it
 
 - `harness/build/play tripkeys ..` has to end with "0 failed", and `play tripfuzz .. --regress` too.
+- `python3 harness/trip_tables.py` finds rows the game would skip without a word, names that don't exist and challenges nobody can meet.
+- `play tripmore ..` runs the tests of all pieces, and `play tripmore .. dares` one of them. A piece has its own in `harness/Trip<Piece>Tests.cpp`, and `harness/TripMore.h` shows how. No shared file needs a line for it.
 - `python3 harness/trip_screens.py /tmp/out` makes a picture of every page without Unreal.
 - `play builds .. career 4 10` drives four players who start with nothing through ten trips each.

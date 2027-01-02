@@ -134,6 +134,7 @@ namespace
 			return Out;
 		}, [] { return PickGoal; }, [](int32 I) { PickGoal = I; })
 			.OnEnter([] { TArray<FTripGoal> All = FTripBook::Get().Goals(); All.RemoveAll([](const FTripGoal& G) { return G.bDone; }); if (All.IsValidIndex(PickGoal)) FTripBook::Get().Meet(All[PickGoal].Name); });
+		P.Action(TEXT("Meet the next challenge now. The end of the trip shows what it opens"), [] { FTripBook::Get().MeetNext(); }, [] { const TArray<FTripGoal> Next = FTripBook::Get().Next(1); return Next.Num() ? Next[0].Title : FString(TEXT("All done")); }).Live();
 		P.Action(TEXT("All cards that stay at home come along again"), [] { FTripBook::Get().AllAlong(); }, [] { return FString::Printf(TEXT("%d at home"), FTripBook::Get().AtHome()); }).Live();
 		P.Switch(TEXT("What was bought in the shop counts, from the next trip on"), "TripShop", [] { return bShop; }, [](bool b) { bShop = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Shop prices"), TEXT("x"), "TripPrices", .1, .1, 10, 1,

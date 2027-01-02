@@ -73,6 +73,11 @@ private:
 	void Pause(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
 	void Won(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
 	void Wrecked(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
+	/** What the trip has opened, big and with a picture, before the board with the numbers. TripReveal.cpp. */
+	void Reveal(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
+	bool HasReveal(const ARoadTrip& Trip) const;
+	TArray<FTripGoal> Unwrapped() const;
+	void EndReveal();
 	void Found(const Sign::FPainter& P, const ARoadTrip& Trip, FVector2f At, bool bBelow) const;
 	void Question(const Sign::FPainter& P, const ARoadTrip& Trip, float W, float H);
 	void Ask(const FString& Title, const FString& Yes, TFunction<void()> Act);
@@ -96,4 +101,6 @@ private:
 	/** 1 pause, 2 won, 3 wrecked, 4 the garage. */
 	uint8 Was = 0;
 	float Soft = 0.f;
+	/** Challenges whose prize was shown already. Whoever wins and drives on ends twice. */
+	TSet<FName> Shown;
 };

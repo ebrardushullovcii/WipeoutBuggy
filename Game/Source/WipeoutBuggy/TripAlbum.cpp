@@ -153,6 +153,29 @@ namespace
 	};
 }
 
+FTripTile TripAlbum::TileOf(FName Kind, FName Name)
+{
+	FTripTile T;
+	T.Name = Name; T.Title = FTripBook::TitleOf(Kind, Name);
+	if (Kind == "Car" || Kind == "Driver")
+	{
+		T.bCar = Kind == "Car";
+		for (const FTripChoice& C : T.bCar ? FTripBook::Get().Cars() : FTripBook::Get().Drivers()) if (C.Name == Name) T.What = C.What;
+		T.Icon = !T.bCar ? FChallenges::Icon(Name) : Name == "Buggy" ? FString(TEXT("buggy")) : TEXT("car-") + FLootScreen::Icon(Name);
+		return T;
+	}
+	if (Kind == "Feature") { TripTables::Read(TEXT("trip_features.csv"), [&](const FDataRow& R) { if (FName(*R.Cells[0]) == Name) T.What = R.Text("What"); }); T.Color = Sign::Hex(0x2F7DB8); return T; }
+	if (Kind == "Badge") { T.What = TEXT("Wear it and start every trip with one card of this set"); T.Color = Sign::Hex(0xB23A48); return T; }
+	if (Kind == "Ware") { TripTables::Read(TEXT("trip_shop.csv"), [&](const FDataRow& R) { if (FName(*R.Cells[0]) == Name) { T.What = R.Text("What"); T.Icon = R.Text("Icon"); } }); return T; }
+	if (Kind == "Target") { T.Icon = SRoundScreens::EnemyIcon(Name); T.What = FString::Printf(TEXT("You know how they move by now. Weapons hit them %d%% harder"), FMath::RoundToInt(FTripBook::TargetMore * 100.f)); return T; }
+	if (Kind == "Local") { T.Icon = TEXT("trip-") + Name.ToString().ToLower(); T.What = FString::Printf(TEXT("People wave at you here. %d%% more XP and money in this land"), FMath::RoundToInt(FTripBook::LocalMore * 100.f)); return T; }
+	T.Icon = FLootScreen::Icon(Name);
+	if (Kind == "Skill" || Kind == "Skill3") { T.What = Kind == "Skill" ? TEXT("You know how to use it now. It starts at level 2 when it comes onto the car") : TEXT("Nobody is better with it. It starts at level 3 when it comes onto the car"); return T; }
+	if (const FTripPart* P = TripCards::Find(Name)) { T.What = P->What; return T; }
+	for (const TCHAR* Table : { TEXT("weapons"), TEXT("effects") }) if (const FDataRow* R = FGameData::Get().Table(Table).Find(Name)) { T.What = R->Text("What"); return T; }
+	return T;
+}
+
 FTripTilePage& TripAlbum::Album() { static FAlbumPage Page; return Page; }
 FTripTilePage& TripAlbum::Home() { static FHomePage Page; return Page; }
 

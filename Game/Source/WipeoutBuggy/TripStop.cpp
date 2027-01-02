@@ -84,6 +84,7 @@ bool FTripPages::PressStop(ARoadTrip& Trip, const FKey& Key)
 {
 	// The end comes by itself. For a moment a press still belongs to the driving, as after a round.
 	if (Was > 1 && Was < 4 && Now - PageAt < .95) return true;
+	if (HasReveal(Trip)) { if (Key == EKeys::Enter || Key == EKeys::SpaceBar || Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Bottom || Key == EKeys::Gamepad_FaceButton_Right) { Say(&Trip, TEXT("ui_click"), 2); EndReveal(); } return true; }
 	const FVector2f Way = Key == EKeys::Up || Key == EKeys::W || Key == EKeys::Gamepad_DPad_Up ? FVector2f(0, -1) : Key == EKeys::Down || Key == EKeys::S || Key == EKeys::Gamepad_DPad_Down ? FVector2f(0, 1)
 		: Key == EKeys::Left || Key == EKeys::A || Key == EKeys::Gamepad_DPad_Left ? FVector2f(-1, 0) : Key == EKeys::Right || Key == EKeys::D || Key == EKeys::Gamepad_DPad_Right ? FVector2f(1, 0) : FVector2f::ZeroVector;
 	if (!Way.IsZero()) { const FName Last = Spots.Current; Spots.Step(Way); if (Last != Spots.Current) Say(&Trip, TEXT("ui_hop"), 6); return true; }
@@ -133,6 +134,7 @@ void FTripPages::Stop(const FPainter& P, ARoadTrip& R, float W, float H)
 {
 	const bool bQuestion = bool(Asked.Yes);
 	ARoadTrip* T = &R;
+	if (HasReveal(R)) { Reveal(P, R, W, H); return; }
 	if (R.IsOver()) Wrecked(P, R, W, H); else if (R.bAtFinish) Won(P, R, W, H); else Pause(P, R, W, H);
 	// Where the round has it, and not before "Try again" is there.
 	const FKeyName Home = FGameSettings::Get().Hint(EAct::Back);
