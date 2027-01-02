@@ -414,7 +414,7 @@ namespace MenuTideShowLocal
 			FParse::Value(FCommandLine::Get(), TEXT("TideRank="), Rank);
 			if (Rank > 0) for (int I = 0; I < 4; ++I)
 			{
-				Add(FString::Printf(TEXT("wave%s_talent%d"), *W[1], I), 20.f, nullptr, [Yes] { return Yes() && ATideCrew::TalentsLanded > 0; }, true, true);
+				Add(FString::Printf(TEXT("wave%s_talent%d"), *W[1], I), 400.f, nullptr, [Yes] { return Yes() && ATideCrew::TalentsLanded > 0; }, true, true);
 				Add(TEXT("on"), 1.2f, nullptr, Yes, false);
 			}
 		}

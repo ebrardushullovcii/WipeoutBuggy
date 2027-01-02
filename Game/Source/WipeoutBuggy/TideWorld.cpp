@@ -212,7 +212,7 @@ struct FTideSight : FTideEye
 			const FVector2f Mid = Spot(F.Where, 1500) - FVector2f(0, 14 + 10 * F.Share);
 			P.Shape({ Mid + FVector2f(-.45f * R, R * .86f), Mid + FVector2f(.45f * R, R * .86f), Mid + FVector2f(0, R * 1.6f) }, F.Color);
 			P.Circle(Mid, R + 2, Navy, 5, F.Color);
-			P.Standing(UTF8_TO_TCHAR(Tide::Cast[F.Driver].Art), Mid - FVector2f(R, R) * .88f, FVector2f(R, R) * 1.76f);
+			P.Standing(UTF8_TO_TCHAR(Tide::Cast[F.Driver].Art), Mid - FVector2f(R, R) * 1.02f, FVector2f(R, R) * 2.04f);
 		}
 		for (const auto& X : G.Effects)
 		{
