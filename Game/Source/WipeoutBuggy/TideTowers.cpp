@@ -59,7 +59,7 @@ namespace Tide
 			{ { "Wider bowl", "Bigger pools, and dizzy surfers take more damage" }, { "Stir it up", "Spins them for longer" }, { "Three of a kind", "Three whirlpools at once" },
 			  { "Dizzy", "They swing their boards around and hit each other" }, { "Heavy duty", "The big ones get stuck and lose their armour" }, { "Maelstrom", "Ability: swallow everyone in reach, twice the damage", 40 } },
 			{ { "Strong pull", "Hurts more" }, { "Soaked", "Stay wet for much longer" }, { "Plughole", "Nearly beaten surfers go down the drain" },
-			  { "Big gulp", "Takes a big bite out of the strongest" }, { "Blocked pipes", "Whoever goes down comes up as a geyser" }, { "Royal Flush", "Ability: flush everyone in reach back to the start, even a boss halfway", 60 } } },
+			  { "Big gulp", "Takes a big bite out of the strongest" }, { "Blocked pipes", "Whoever goes down comes up as a geyser" }, { "Royal Flush", "Ability: flush everyone in reach back to the start, even a boss halfway", 45 } } },
 		{ // Ramp
 			{ { "Springy ramp", "Knocks them farther" }, { "Score cards", "Every wipeout makes it shoot faster for a while" }, { "Ring of fire", "Burning coconuts burst" },
 			  { "Ooooh!", "Every fifth shot makes everyone stop and stare" }, { "Stunt team", "Three shots at once" }, { "Perfect Ten", "Ability: ten stunt buggies land on the path", 30 } },
