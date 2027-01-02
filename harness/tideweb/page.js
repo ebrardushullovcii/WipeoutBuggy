@@ -63,7 +63,7 @@ const pN = M._malloc(16);
 // ---- the window. Upright phones get the picture turned, so nobody has to unlock anything.
 let W = 1920, H = 1080, K = 1, turned = false, ratio = 1, wide = 0, high = 0;
 function fit() {
-	wide = innerWidth; high = innerHeight; turned = high > wide * 1.05 && matchMedia('(pointer: coarse)').matches; ratio = Math.min(devicePixelRatio || 1, 2);
+	wide = innerWidth; high = innerHeight; turned = high > wide * 1.05 && matchMedia('(pointer: coarse)').matches; document.body.classList.toggle('turned', turned); ratio = Math.min(devicePixelRatio || 1, 2);
 	canvas.width = Math.round(wide * ratio); canvas.height = Math.round(high * ratio); canvas.style.width = wide + 'px'; canvas.style.height = high + 'px';
 	const a = turned ? high : wide, b = turned ? wide : high; K = Math.min(a / 1920, b / 1080); W = a / K; H = b / K;
 }
