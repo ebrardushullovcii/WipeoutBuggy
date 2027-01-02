@@ -1,10 +1,31 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "GameData.h"
 #include "RaceClub.h"
+#include "RaceData.h"
 #include "SignKit.h"
 
 class SMenuScreens;
+
+/** What the club's page needs on every screen, big or small. */
+namespace ClubParts
+{
+	inline const TCHAR* Tabs[] = { TEXT("Cups"), TEXT("Time trials"), TEXT("Duels"), TEXT("Race of the day"), TEXT("Your race"), TEXT("Your card") };
+	inline constexpr int32 TabCount = UE_ARRAY_COUNT(Tabs);
+	inline FName Id(const TCHAR* What, int32 i) { return FName(*FString::Printf(TEXT("%s%d"), What, i)); }
+	inline const TArray<FRaceTrackRow>& Courses() { return FRaceData::Get().Tracks; }
+	inline FString CourseTitle(FName Course) { return FRaceData::Get().Track(Course).Title; }
+	inline FString CarTitle(FName Car) { return FGameData::Get().Table("cars").Get(Car).Text("DisplayName"); }
+	/** car-tow-truck for TowTruck, as the icons are called. */
+	inline FString CarIcon(FName Car)
+	{
+		if (Car == "Buggy") return TEXT("buggy");
+		FString Out = TEXT("car");
+		for (const TCHAR C : Car.ToString()) { if (FChar::IsUpper(C)) Out.AppendChar(TEXT('-')); Out.AppendChar(FChar::ToLower(C)); }
+		return Out;
+	}
+}
 
 /** The race club's page in the menus. Six parts, next to each other like the pages of the settings. */
 struct FRaceClubPage
@@ -48,5 +69,18 @@ private:
 	void PaintCard(Sign::FPainter& P);
 	void PaintPrize(Sign::FPainter& P);
 	void PaintWelcome(Sign::FPainter& P);
+	/** The same page for fingers, with letters for a small screen: MenuRaceClubPhone.cpp. */
+	void PaintPhone(Sign::FPainter& P);
+	void PhoneGo(Sign::FPainter& P, const FString& Text, TFunction<void()> Act, Sign::EPlate Kind = Sign::EPlate::Red);
+	void PhoneCups(Sign::FPainter& P);
+	void PhoneTrials(Sign::FPainter& P);
+	void PhoneDuels(Sign::FPainter& P);
+	void PhoneDaily(Sign::FPainter& P);
+	void PhoneFree(Sign::FPainter& P);
+	void PhoneCard(Sign::FPainter& P);
+	void PhonePrize(Sign::FPainter& P);
+	void PhoneWelcome(Sign::FPainter& P);
 	void Welcomed();
+	static inline const TCHAR* WelcomeLine = TEXT("Seven rivals live here. They don't brake, and they don't say sorry.");
+	TArray<TPair<FString, FString>> WelcomeLines() const;
 };

@@ -2,6 +2,7 @@
 #include "RaceTape.h"
 #include "RaceFeel.h"
 #include "BuggyPawn.h"
+#include "MapActors.h"
 #include "PutBack.h"
 #include "SeeCar.h"
 #include "FrameCost.h"
@@ -132,7 +133,7 @@ void ARaceRival::Setup(const FRaceRivalRow& Who, const FRaceType& What)
 	for (float& R : Sim.Radii) R = B.PhysRadius;
 	Sim.World = GetWorld();
 	Sim.Self = this;
-	Sim.WaterLevel = 2.f;
+	Sim.WaterLevel = float(ADriveMap::WaterAt(GetWorld()));
 	Sim.State.Boost = 0.4f;
 	bReady = true;
 }

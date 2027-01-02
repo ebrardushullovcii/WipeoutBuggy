@@ -1,5 +1,6 @@
 // What hangs on the screen in the race club's own races, and what their end leads to. Everything else is in RaceScreens.cpp.
 #include "RaceScreens.h"
+#include "Fingers.h"
 #include "GameSettings.h"
 #include "MenuScreens.h"
 #include "Profile.h"
@@ -16,13 +17,19 @@ using namespace Sign;
 void SRaceScreens::ClubHud(const FPainter& P) const
 {
 	if (!Race->GetSetup() || Race->GetPhase() == ERacePhase::Done) return;
+	// On a phone the clock takes the spot of the place sign in RacingCalm, right of the notch, and everything in the middle is smaller and higher, so that the words below it stay free.
+	const bool bTouch = Fingers::Drive();
+	int32 Vx = 0, Vy = 0;
+	if (Owner.IsValid()) Owner->GetViewportSize(Vx, Vy);
+	const FMargin Safe = Fingers::Safe();
+	const float Unit = H / FMath::Max(Vy, 1), Top = bTouch ? FMath::Max(Safe.Top * Unit, 10.f) : 28.f, Left = bTouch ? FMath::Max(Safe.Left * Unit, 24.f) : 30.f, MidSize = bTouch ? .9f : 1.f;
 	if (const float Out = Race->GetNextOut(); Out >= 0.f)
 	{
 		const bool bMe = Me->Place == Race->GetRacers().Num() - Race->GetRacers().FilterByPredicate([](const FRacer& X) { return X.bGone; }).Num(), bSoon = Out < 6.f;
 		const FString Line = bMe ? TEXT("You're last. Overtake somebody!") : TEXT("Last one swims in");
 		const float Wide = FMath::Max(Measure(Line, Font(EFont::ExtraBold, 28)).X + 150.f, 380.f);
 		const float Jump = bSoon && !FGameSettings::Live.bCalm ? 1.f + .05f * FMath::Max(FMath::Sin(Out * 2.f * PI), 0.f) : 1.f;
-		const FPainter Q = P.Group({ (W - Wide) * .5f, 28 }, { Wide, 92 }, Jump);
+		const FPainter Q = P.Group({ (W - Wide) * .5f, Top }, { Wide, 92 }, Jump * MidSize, 0.f, { .5f, 0.f });
 		Q.Plate(bMe ? EPlate::Red : EPlate::Navy, { 0, 0 }, { Wide, 92 });
 		Q.Text(Line, { 26, 29 }, EFont::ExtraBold, 28);
 		Q.Text(FString::FromInt(FMath::CeilToInt(Out)), { Wide - 24, 12 }, EFont::Sign, 48, Mustard, EAlign::Right);
@@ -36,13 +43,19 @@ void SRaceScreens::ClubHud(const FPainter& P) const
 	const bool bGhost = Ghost && FRaceClub::bGhost && Ghost->Lead(Lead) && T > 2.f;
 	float Aim = 0.f; int32 Which = 0;
 	for (int32 M = 3; M >= 1 && !Which; --M) if (const float Most = FRaceClub::MedalSeconds(Race->Course().Name, M); Most > T) { Aim = Most; Which = M; }
-	P.Plate(EPlate::Navy, { 30, 28 }, { 330, Which ? 168.f : 112.f });
-	P.Text(FRaceClub::ClockText(T), { 54, 36 }, EFont::Black, 72, Mustard);
-	if (Which) { ClubSigns::Medal(P, Which, { 76, 158 }, 18); P.Text(FRaceClub::ClockText(Aim), { 110, 138 }, EFont::ExtraBold, 32); }
+	{
+		const FPainter Q = P.Group({ Left, Top }, { 330, 168 }, bTouch ? .62f : 1.f, 0.f, { 0.f, 0.f });
+		Q.Plate(EPlate::Navy, { 0, 0 }, { 330, Which ? 168.f : 112.f });
+		Q.Text(FRaceClub::ClockText(T), { 24, 8 }, EFont::Black, 72, Mustard);
+		if (Which) { ClubSigns::Medal(Q, Which, { 46, 130 }, bTouch ? 22 : 18); Q.Text(FRaceClub::ClockText(Aim), { 80, bTouch ? 102.f : 110.f }, EFont::ExtraBold, bTouch ? 44 : 32); }
+		P.Layer = Q.Layer;
+	}
 	if (!bGhost) return;
 	const FString Says = FString::Printf(TEXT("%s%.1f"), Lead >= 0.f ? TEXT("-") : TEXT("+"), FMath::Abs(Lead));
-	P.Plate(Lead >= 0.f ? EPlate::Teal : EPlate::Red, { 30, Which ? 208.f : 152.f }, { 190, 72 });
-	P.Text(Says, { 125, Which ? 217.f : 161.f }, EFont::Black, 44, Cream, EAlign::Center);
+	const FPainter Q = P.Group(bTouch ? FVector2f(W * .5f - 95.f, Top) : FVector2f(30, Which ? 208.f : 152.f), { 190, 72 }, bTouch ? .9f : 1.f, 0.f, { .5f, 0.f });
+	Q.Plate(Lead >= 0.f ? EPlate::Teal : EPlate::Red, { 0, 0 }, { 190, 72 });
+	Q.Text(Says, { 95, 9 }, EFont::Black, 44, Cream, EAlign::Center);
+	P.Layer = Q.Layer;
 }
 
 FString SRaceScreens::ClubHead() const
@@ -111,7 +124,9 @@ void SRaceScreens::ClubTable(const FPainter& P) const
 	if (!Mine) return;
 	const float T = float(Now - ClubSheetAt);
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .55f));
-	const FVector2f Size(980, 940), At((W - Size.X) * .5f, 64);
+	// A phone's sheet is lower, so that the letters are bigger.
+	const float Top = H < 1000.f ? 24.f : 64.f;
+	const FVector2f Size(980, FMath::Min(940.f, H - Top * 2.f)), At((W - Size.X) * .5f, Top);
 	P.Rope(At.X + 130, At.Y); P.Rope(At.X + Size.X - 148, At.Y);
 	P.Plate(EPlate::Navy, At, Size);
 	const float ButtonY = At.Y + Size.Y - 92 - 34;
@@ -119,7 +134,7 @@ void SRaceScreens::ClubTable(const FPainter& P) const
 	{
 		ClubSigns::Fit(P, ClubSigns::PrizeTitle(*ClubPrize), At + FVector2f(Size.X * .5f, 26), Size.X - 80, EFont::Sign, 76, Mustard, EAlign::Center);
 		P.Wrapped(ClubSigns::PrizeText(*ClubPrize), At + FVector2f(60, 136), Size.X - 120, EFont::Bold, 31, Cream, 1.18f, EAlign::Center);
-		ClubSigns::Podium(P, *ClubPrize, Race->GetDriver(), At + FVector2f(60, 220), { Size.X - 120, 500 }, T);
+		ClubSigns::Podium(P, *ClubPrize, Race->GetDriver(), At + FVector2f(60, 220), { Size.X - 120, FMath::Min(500.f, ButtonY - At.Y - 220 - 34) }, T);
 		const FString N = TEXT("+") + Number(ClubPrize->Points);
 		P.Text(N, { At.X + 60, ButtonY + 8 }, EFont::Black, 64, Mustard);
 		P.Piece(TEXT("garage-bolt"), { At.X + 72 + Measure(N, Font(EFont::Black, 64)).X, ButtonY + 20 }, { 58, 53 });

@@ -1,7 +1,6 @@
 // The race club's page: cups, time trials, duels, the race of the day, any race you like, and the card with everything you did. See RaceClub.h and docs/race-club.md.
 #include "MenuRaceClub.h"
-#include "CarModels.h"
-#include "GameData.h"
+#include "Fingers.h"
 #include "Kismet/GameplayStatics.h"
 #include "MenuScreens.h"
 #include "RaceClubSigns.h"
@@ -12,23 +11,11 @@
 using namespace Sign;
 using namespace ClubSigns;
 
+using namespace ClubParts;
+
 namespace
 {
-	const TCHAR* Tabs[] = { TEXT("Cups"), TEXT("Time trials"), TEXT("Duels"), TEXT("Race of the day"), TEXT("Your race"), TEXT("Your card") };
-	constexpr int32 TabCount = UE_ARRAY_COUNT(Tabs);
 	constexpr float Left = 366.f, ListWide = 560.f, TopY = 128.f;
-	FName Id(const TCHAR* What, int32 i) { return FName(*FString::Printf(TEXT("%s%d"), What, i)); }
-	const TArray<FRaceTrackRow>& Courses() { return FRaceData::Get().Tracks; }
-	FString CarTitle(FName Car) { return FGameData::Get().Table("cars").Get(Car).Text("DisplayName"); }
-	/** car-tow-truck for TowTruck, as the icons are called. */
-	FString CarIcon(FName Car)
-	{
-		if (Car == "Buggy") return TEXT("buggy");
-		FString Out = TEXT("car");
-		for (const TCHAR C : Car.ToString()) { if (FChar::IsUpper(C)) Out.AppendChar(TEXT('-')); Out.AppendChar(FChar::ToLower(C)); }
-		return Out;
-	}
-	FString CourseTitle(FName Course) { return FRaceData::Get().Track(Course).Title; }
 }
 
 void FRaceClubPage::Show(int32 To)
@@ -132,6 +119,7 @@ void FRaceClubPage::Paint(FPainter& P)
 	if (Tab == Free) Behind = Own.Course;
 	const FString Shot = CoursePicture(Behind);
 	Menu.Backdrop(P, Shot.IsEmpty() ? TEXT("race-map") : *Shot, true, .42f);
+	if (Fingers::Used()) { PaintPhone(P); return; }
 
 	const FKeyName KeyBack = FGameSettings::Get().Hint(EAct::Back);
 	Menu.Button(P, "Home", EPlate::Cream, { 30, 30 }, { 300, 66 }, TEXT("Main menu"), 26, [this] { Menu.Press(EKeys::Escape); }, &KeyBack, true, true);
@@ -202,19 +190,27 @@ void FRaceClubPage::Go(FPainter& P, const FString& Text, TFunction<void()> Act, 
 /** The races of a cup, one below the other. */
 void FRaceClubPage::PaintLegs(FPainter& P, const FRaceCupRow& C, FVector2f At, float Room, float High, bool bOpen)
 {
-	const float LegHigh = FMath::Min(High / C.Legs.Num(), 112.f);
+	// Many races in little room: two next to each other.
+	const int32 Columns = High / C.Legs.Num() < 50.f ? 2 : 1, Lines = (C.Legs.Num() + Columns - 1) / Columns;
+	const float LegHigh = FMath::Min(High / Lines, 112.f), Column = (Room - (Columns - 1) * 20.f) / Columns;
 	for (int32 i = 0; i < C.Legs.Num(); ++i)
 	{
-		const FVector2f L(At.X, At.Y + i * LegHigh);
+		const FVector2f L(At.X + i / Lines * (Column + 20.f), At.Y + i % Lines * LegHigh);
 		const FRaceRuleRow& Rule = FRaceRuleRow::Of(C.Legs[i].Rule);
-		const float Inner = LegHigh - 10, Wide = Inner * 1.65f, X = L.X + Wide + 22, Rest = Room - Wide - 22;
+		const bool bClassic = C.Legs[i].Rule == "Classic";
+		const float Inner = LegHigh - 10, Wide = Inner * 1.65f, X = L.X + Wide + 22, Rest = Column - Wide - 22;
 		CourseShot(P, C.Legs[i].Course, L, { Wide, Inner }, !bOpen);
 		if (LegHigh > 80.f)
 		{
 			Fit(P, CourseTitle(C.Legs[i].Course), { X, L.Y + Inner * .5f - 44 }, Rest, EFont::Sign, 31);
-			Fit(P, C.Legs[i].Rule == "Classic" ? Rule.Title : Rule.Title + TEXT(": ") + Rule.Line, { X, L.Y + Inner * .5f + 6 }, Rest, EFont::Bold, 26, C.Legs[i].Rule == "Classic" ? Cream : Mustard);
+			Fit(P, bClassic ? Rule.Title : Rule.Title + TEXT(": ") + Rule.Line, { X, L.Y + Inner * .5f + 6 }, Rest, EFont::Bold, 27, bClassic ? Cream : Mustard);
 		}
-		else Fit(P, CourseTitle(C.Legs[i].Course), { X, L.Y + Inner * .5f - 20 }, Rest, EFont::Sign, 28);
+		else
+		{
+			const float RuleWide = bClassic || Columns > 1 ? 0.f : Measure(Rule.Title, Font(EFont::Bold, 27)).X + 16.f;
+			Fit(P, CourseTitle(C.Legs[i].Course), { X, L.Y + Inner * .5f - 20 }, Rest - RuleWide, EFont::Sign, 28);
+			if (RuleWide > 0.f) P.Text(Rule.Title, { L.X + Column, L.Y + Inner * .5f - 18 }, EFont::Bold, 27, Mustard, EAlign::Right);
+		}
 	}
 }
 
@@ -600,6 +596,17 @@ void FRaceClubPage::Welcomed()
 	Show(Cups);
 }
 
+TArray<TPair<FString, FString>> FRaceClubPage::WelcomeLines() const
+{
+	bool bRaced = false;
+	for (const FRaceTrackRow& T : Courses()) bRaced |= Menu.Me().HasWonRace(T.Name);
+	return {
+		{ TEXT("Cups"), TEXT("A few races in a row. Every place brings points, and the best three get a trophy.") },
+		{ TEXT("Time trials"), TEXT("Just you and the ghost of your best time. Medals for the quick.") },
+		{ TEXT("Duels"), TEXT("One rival at a time, for garage points and bragging rights.") },
+		{ TEXT("Courses"), bRaced ? TEXT("The races you've won and your best times came along. More courses open with every new map.") : TEXT("The first one is open. Every new map you reach brings its own course.") } };
+}
+
 void FRaceClubPage::PaintWelcome(FPainter& P)
 {
 	Menu.Spots.Begin();
@@ -608,16 +615,9 @@ void FRaceClubPage::PaintWelcome(FPainter& P)
 	const FVector2f Size(1120, 850), At((W - Size.X) * .5f, 115);
 	P.Plate(EPlate::Rivets, At, Size);
 	Fit(P, TEXT("Welcome to the Race club"), At + FVector2f(Size.X * .5f, 30), Size.X - 100, EFont::Sign, 66, Mustard, EAlign::Center);
-	P.Wrapped(TEXT("Seven rivals live here. They don't brake, and they don't say sorry."), At + FVector2f(60, 128), Size.X - 120, EFont::Bold, 32, Cream, 1.18f, EAlign::Center);
-	bool bRaced = false;
-	for (const FRaceTrackRow& T : Courses()) bRaced |= Menu.Me().HasWonRace(T.Name);
-	const TPair<FString, FString> Lines[] = {
-		{ TEXT("Cups"), TEXT("A few races in a row. Every place brings points, and the best three get a trophy.") },
-		{ TEXT("Time trials"), TEXT("Just you and the ghost of your best time. Medals for the quick.") },
-		{ TEXT("Duels"), TEXT("One rival at a time, for garage points and bragging rights.") },
-		{ TEXT("Courses"), bRaced ? TEXT("The races you've won and your best times came along. More courses open with every new map.") : TEXT("The first one is open. Every new map you reach brings its own course.") } };
+	P.Wrapped(WelcomeLine, At + FVector2f(60, 128), Size.X - 120, EFont::Bold, 32, Cream, 1.18f, EAlign::Center);
 	float Y = At.Y + 200;
-	for (const auto& L : Lines)
+	for (const auto& L : WelcomeLines())
 	{
 		P.Plate(EPlate::Navy, { At.X + 50, Y }, { Size.X - 100, 110 });
 		Fit(P, L.Key, { At.X + 82, Y + 34 }, 250, EFont::Sign, 34, Mustard);

@@ -314,19 +314,25 @@ bool ARaceController::InputKey(const FInputKeyEventArgs& Args)
 	if (Held.Eats(Args, Panel && Panel->IsModal(), true)) return true;
 	// Sticks still have to reach the engine, or the page could not ask where they are.
 	if (Panel && Panel->SettingsInput(Args.Key, Args.Event)) return Args.Key.IsAxis1D() || Args.Key.IsAxis2D() ? Super::InputKey(Args) : true;
-	if (bDown && Panel)
+	if (Panel && Panel->IsModal())
 	{
-		const FKey K = Panel->IsModal() ? FGameSettings::Get().PageKey(Args.Key) : Args.Key;
-		if (Panel->IsModal())
+		if (bDown)
 		{
+			const FKey K = FGameSettings::Get().PageKey(Args.Key);
 			if (K == EKeys::LeftMouseButton) { Panel->Click(); return true; }
 			const FVector2f Way = K == EKeys::Up || K == EKeys::W || K == EKeys::Gamepad_DPad_Up ? FVector2f(0, -1) : K == EKeys::Down || K == EKeys::S || K == EKeys::Gamepad_DPad_Down ? FVector2f(0, 1)
 				: K == EKeys::Left || K == EKeys::A || K == EKeys::Gamepad_DPad_Left ? FVector2f(-1, 0) : K == EKeys::Right || K == EKeys::D || K == EKeys::Gamepad_DPad_Right ? FVector2f(1, 0) : FVector2f::ZeroVector;
 			if (!Way.IsZero()) { Panel->Step(Way); return true; }
-			if (Panel->Press(K)) return true;
+			Panel->Press(K);
 		}
-		else if ((K == EKeys::Escape || K == EKeys::Gamepad_Special_Right) && Resume <= 0.f) { Stop(true); return true; }
-		else if (const FGameSettings& Set = FGameSettings::Get(); Resume <= 0.f && (Set.Uses(EAct::Camera, K)))
+		// Sticks still have to reach the engine, or the menu could not ask where they are.
+		return Args.Key.IsAxis1D() || Args.Key.IsAxis2D() ? Super::InputKey(Args) : true;
+	}
+	if (bDown && Panel)
+	{
+		const FKey K = Args.Key;
+		if ((K == EKeys::Escape || K == EKeys::Gamepad_Special_Right) && Resume <= 0.f) { Stop(true); return true; }
+		if (const FGameSettings& Set = FGameSettings::Get(); Resume <= 0.f && (!GetRace() || GetRace()->GetPhase() != ERacePhase::Done) && Set.Uses(EAct::Camera, K))
 		{
 			if (const ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) FDriveCamera::Next(*Car);
 			return true;

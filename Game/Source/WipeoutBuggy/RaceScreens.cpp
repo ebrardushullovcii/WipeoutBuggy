@@ -141,7 +141,7 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	if (Fingers::Used() && (Settings.IsOpen() || bStopped || bResult))
 	{
 		int32 VX = 0, VY = 0; if (Owner.IsValid()) Owner->GetViewportSize(VX, VY);
-		Sheet = FPhoneSheet({ W, H }, VY / 1080.f, Settings.IsOpen() ? 860.f : bStopped ? 820.f : 1000.f, Settings.IsOpen() ? 1660.f : 1400.f);
+		Sheet = FPhoneSheet({ W, H }, VY / 1080.f, Settings.IsOpen() ? 860.f : bStopped || ClubSheet ? 820.f : 1000.f, Settings.IsOpen() ? 1660.f : 1400.f);
 		SRaceScreens* Self = const_cast<SRaceScreens*>(this);
 		const FVector2f Full(W, H);
 		FPainter Q = Sheet.Painter(P);
@@ -717,6 +717,16 @@ void SRaceScreens::Pause(const FPainter& P) const
 	}
 }
 
+TArray<FString> SRaceScreens::DriftPadLabels()
+{
+	const FGameSettings& S = FGameSettings::Get();
+	// X and RB drift as well while nothing else has them in a race, see ABuggyPawn::MapKeys.
+	TArray<FString> Drifts = { S.Hint(EAct::Drift).Pad };
+	if (S.Holder(EKeys::Gamepad_FaceButton_Left, true, true) == EAct::Count) Drifts.Add(TEXT("X"));
+	if (S.Holder(EKeys::Gamepad_RightShoulder, true, true) == EAct::Count) Drifts.Add(TEXT("RB"));
+	return Drifts;
+}
+
 /** How to race, with the player's own keys. As big as art/screens/controls-sign.html, which used to be here as a picture and only knew the first ones. */
 void SRaceScreens::Controls(const FPainter& P, FVector2f At, float Size) const
 {
@@ -724,9 +734,7 @@ void SRaceScreens::Controls(const FPainter& P, FVector2f At, float Size) const
 	struct FRow { const TCHAR* What; TArray<FString> Pc, Con; bool bOr = true; };
 	const auto Two = [&S](EAct A, EAct B, bool bPad) { return TArray<FString>{ bPad ? S.Hint(A).Pad : S.Hint(A).Key, bPad ? S.Hint(B).Pad : S.Hint(B).Key }; };
 	const auto One = [&S](EAct A, bool bPad) { return TArray<FString>{ bPad ? S.Hint(A).Pad : S.Hint(A).Key }; };
-	// X drifts as well while nothing else has it, see ABuggyPawn::MapKeys.
-	TArray<FString> Drifts = One(EAct::Drift, true);
-	if (S.Holder(EKeys::Gamepad_FaceButton_Left, true, true) == EAct::Count) Drifts.Add(TEXT("X"));
+	const TArray<FString> Drifts = DriftPadLabels();
 	const TArray<FRow> Rows = {
 		{ TEXT("Gas"), One(EAct::Go, false), One(EAct::Go, true) }, { TEXT("Brake, reverse"), One(EAct::Brake, false), One(EAct::Brake, true) },
 		{ TEXT("Steer"), Two(EAct::Left, EAct::Right, false), S.KeyOf(EAct::Left,true) == S.KeyOf(EAct::Right,true) ? One(EAct::Left,true) : Two(EAct::Left,EAct::Right,true), false }, { TEXT("Boost"), One(EAct::Boost, false), One(EAct::Boost, true) },
@@ -878,7 +886,7 @@ void SRaceScreens::MouseMoved(FVector2f At)
 
 bool SRaceScreens::Press(const FKey& K)
 {
-	if (K == EKeys::Enter || K == EKeys::Gamepad_FaceButton_Bottom) { Spots.Act(); return true; }
+	if (K == EKeys::Enter || K == EKeys::SpaceBar || K == EKeys::Gamepad_FaceButton_Bottom) { Spots.Act(); return true; }
 	if (Owner.IsValid() && Owner->IsStopped() && (K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right || K == EKeys::Gamepad_Special_Right))
 	{
 		if (Asking != EAsk::Nothing) PausePage(EAsk::Nothing); else Owner->Stop(false);

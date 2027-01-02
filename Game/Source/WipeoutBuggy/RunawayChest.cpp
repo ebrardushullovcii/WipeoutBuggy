@@ -311,6 +311,7 @@ void FRunawayChest::Advance(ARoundGame& Game, float Dt)
 {
 	if (State == EState::Lies)
 	{
+		if (Game.IsOver()) { Owed = 0; Set(EState::Away); return; }
 		// Without its line in ALootField::Close, or after loading, the next pick opens here.
 		if (Game.Loot()->IsPicking()) return;
 		if (Owed > 0) OpenNext(Game);
@@ -349,6 +350,7 @@ void FRunawayChest::Catch(ARoundGame& Game)
 
 void FRunawayChest::OpenNext(ARoundGame& Game)
 {
+	if (Game.IsOver()) { Owed = 0; return; }
 	// When nothing is left to improve, a chest repairs the car and there is nothing to pick. Then the next one follows at once.
 	while (Owed > 0 && !Game.Loot()->IsPicking()) { --Owed; Game.Loot()->Open(false); }
 }

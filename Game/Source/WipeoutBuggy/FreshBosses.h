@@ -242,8 +242,11 @@ private:
 	TArray<FFeather> Feathers;
 	/** Where the car drove in the last seconds, a dot every metre. */
 	TArray<FStepped> Trail;
-	/** Waiters on their way: how many still have to come, to whom, and what holds them together. */
-	int32 WaitersDue = 0, WaitersTo = INDEX_NONE, WaitersCall = 0;
+	/** Waiters on their way: pending bell rings and active waiter lures, one per Lord Thermidor. */
+	struct FWaiterOrder { int32 BossId = INDEX_NONE, Count = 0; };
+	struct FWaiterCall { int32 BossId = INDEX_NONE, Call = 0; };
+	TArray<FWaiterOrder> WaitersDue;
+	TArray<FWaiterCall> WaiterCalls;
 	/** What the car feels from all of them together. */
 	FBossForces Feels;
 	bool bFelt = false;
