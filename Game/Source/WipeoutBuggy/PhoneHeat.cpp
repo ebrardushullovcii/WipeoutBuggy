@@ -297,7 +297,7 @@ namespace PhoneHeatLocal
 		FPhonePicture::Warm(Counts() > (FreshRace() ? 1 : 0));
 		// A little less after some minutes without a rest, while the phone still says it's cool: a hot chip needs more power for the same work.
 		const bool bEarly = Drove >= P::EarlyAfter && Step < 2 && !FreshRace();
-		const float Mine = FMath::Min(S.Dots, FPhonePicture::Dots());
+		const float Mine = FMath::Min(S.Dots, FPhonePicture::Dots() + (FPhoneDetail::bRaces ? FPhoneDetail::RaceDots : 0.f));
 		const float Size = bEarly ? FMath::Max(Mine - P::EarlyDots, FMath::Min(Mine, P::Steps[2].Dots)) : Mine;
 		const int32 Specks = FMath::Min(S.Specks, FPhonePicture::Specks());
 		FViewCull::MaxGlobalPuffs = bEarly ? Specks * 2 / 3 : Specks;
@@ -343,6 +343,8 @@ namespace PhoneHeatLocal
 		bHeld = FParse::Param(FCommandLine::Get(), TEXT("PhoneHold"));
 		FParse::Value(FCommandLine::Get(), TEXT("PhoneRest="), FPhoneHeat::RestFor);
 		FParse::Value(FCommandLine::Get(), TEXT("PhoneEarly="), FPhoneHeat::EarlyAfter);
+		FParse::Value(FCommandLine::Get(), TEXT("RaceReach="), RaceReach);
+		FParse::Value(FCommandLine::Get(), TEXT("RaceFine="), RaceFine);
 		if (FParse::Value(FCommandLine::Get(), TEXT("PhoneWant="), GivenWant)) Want = FPhoneHeat::EWant(FMath::Clamp(GivenWant, 0, 2));
 		if (FParse::Value(FCommandLine::Get(), TEXT("PhonePace="), GivenPace)) Pace = FPhoneHeat::EPace(FMath::Clamp(GivenPace, 0, 3));
 		if (FParse::Param(FCommandLine::Get(), TEXT("NoBetween120"))) FPhoneHeat::bBetween120 = false;
@@ -400,6 +402,10 @@ namespace PhoneHeatLocal
 		P.Switch(TEXT("Models and textures keep their details while boosting"), "PhoneKeepDetail", [] { return FPhoneDetail::bKeep; }, [](bool b) { FPhoneDetail::bKeep = b; });
 		Share(TEXT("Streaks at the edges while boosting, compared with the PC"), "PhoneLines", FPhoneDetail::Lines, 0, 150);
 		P.Switch(TEXT("In a race: neither driving before it nor a warm phone make the picture poorer"), "PhoneRaceFresh", [] { return FPhoneDetail::bRaceFresh; }, [](bool b) { FPhoneDetail::bRaceFresh = b; });
+		P.Number(TEXT("In a race: this much more of the picture's size"), TEXT("%"), "PhoneRaceDots", 2.5, 0, 35, 1, [] { return FPhoneDetail::RaceDots; }, [](double V) { FPhoneDetail::RaceDots = float(V); });
+		P.Number(TEXT("In a race: how far models keep their details"), TEXT("%"), "PhoneRaceFar", 10, 50, 300, 0, [] { return FPhoneDetail::RaceFar * 100.0; }, [](double V) { FPhoneDetail::RaceFar = float(V / 100.0); });
+		P.Number(TEXT("In a race: up to which slant the road stays sharp, 0 as the sharpness says"), TEXT(""), "PhoneRaceFlat", 4, 0, 16, 0, [] { return FPhoneDetail::RaceFlat; }, [](double V) { FPhoneDetail::RaceFlat = FMath::RoundToInt(V); });
+		P.Number(TEXT("In a race: how small a thing may be and still throw a shadow, 0 as in rounds"), TEXT("%"), "PhoneRaceTiny", .5, 0, 5, 1, [] { return FPhoneDetail::RaceTiny; }, [](double V) { FPhoneDetail::RaceTiny = float(V); });
 		P.Number(TEXT("In a race: how far real shadows reach"), TEXT("m"), "PhoneRaceReach", 10, 20, 150, 0, [] { return RaceReach; }, [](double V) { RaceReach = float(V); });
 		P.Number(TEXT("In a race: how much of that gets the fine shadows"), TEXT("m"), "PhoneRaceFine", 2, 8, 60, 0, [] { return RaceFine; }, [](double V) { RaceFine = float(V); });
 		P.Number(TEXT("In a race: how far shadows may be moved off their things"), TEXT(""), "PhoneRaceBias", 1, 0, 20, 0, [] { return RaceBias; }, [](double V) { RaceBias = float(V); });

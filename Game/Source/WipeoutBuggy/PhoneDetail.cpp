@@ -22,8 +22,8 @@ namespace PhoneDetailLocal
 		virtual void BeginRenderViewFamily(FSceneViewFamily&) override {}
 		virtual void SetupView(FSceneViewFamily&, FSceneView& View) override
 		{
-			if (!FPhoneDetail::bKeep || View.FOV <= 90.f || View.FOV >= 170.f) return;
-			View.LODDistanceFactor = 1.f / FMath::Tan(FMath::DegreesToRadians(View.FOV * 0.5f));
+			if (FPhoneDetail::bKeep && View.FOV > 90.f && View.FOV < 170.f) View.LODDistanceFactor = 1.f / FMath::Tan(FMath::DegreesToRadians(View.FOV * 0.5f));
+			if (FPhoneDetail::bRaces) View.LODDistanceFactor /= FMath::Max(FPhoneDetail::RaceFar, 0.1f);
 		}
 	};
 	static TSharedPtr<FKeepDetail, ESPMode::ThreadSafe> Keeper;
@@ -32,6 +32,10 @@ namespace PhoneDetailLocal
 
 void FPhoneDetail::Start()
 {
+	FParse::Value(FCommandLine::Get(), TEXT("RaceDots="), RaceDots);
+	FParse::Value(FCommandLine::Get(), TEXT("RaceFar="), RaceFar);
+	FParse::Value(FCommandLine::Get(), TEXT("RaceFlat="), RaceFlat);
+	FParse::Value(FCommandLine::Get(), TEXT("RaceTiny="), RaceTiny);
 	if (int32 Fresh = 1; FParse::Value(FCommandLine::Get(), TEXT("RaceFresh="), Fresh)) bRaceFresh = Fresh != 0;
 	int32 Given = 1;
 	if (FParse::Value(FCommandLine::Get(), TEXT("PhoneKeep="), Given)) { if (!Given) { FPhonePicture::Set("pic_boost", 0); FPhonePicture::Set("pic_blur", 2); } }
@@ -40,11 +44,26 @@ void FPhoneDetail::Start()
 #endif
 }
 
+void FPhoneDetail::Flat()
+{
+	const int32 Own = FPhonePicture::Flat();
+	FSharedSettings::Want(FSharedSettings::EOwner::Phone, TEXT("r.MaxAnisotropy"), FString::FromInt(bRaces ? FMath::Max(Own, RaceFlat) : Own));
+}
+
 void FPhoneDetail::Update(const ABuggyPawn* Car)
 {
 	using FShared = FSharedSettings;
 	static bool bAsks = false;
 	bRaces = Car && Cast<ARaceController>(Car->GetController());
+	static int32 WasFlat = -1;
+	if (const int32 Now = bRaces ? RaceFlat : 0; Now != WasFlat) { WasFlat = Now; Flat(); }
+	static float WasTiny = 0.f;
+	if (const float Now = bRaces ? RaceTiny : 0.f; Now != WasTiny)
+	{
+		WasTiny = Now;
+		if (Now > 0.f) FShared::Want(FShared::EOwner::Phone, TEXT("r.Shadow.RadiusThreshold"), FString::SanitizeFloat(Now / 100.f));
+		else FShared::Drop(FShared::EOwner::Phone, TEXT("r.Shadow.RadiusThreshold"));
+	}
 	const bool bWant = bKeep && bRaces;
 	if (bWant == bAsks) return;
 	bAsks = bWant;

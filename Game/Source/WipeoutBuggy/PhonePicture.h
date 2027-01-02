@@ -25,6 +25,8 @@ struct FPhonePicture
 	static TMap<FName, int32> Preset(int32 Which);
 
 	/** What the steps mean for PhoneHeat.h: the size of the picture in percent, the reach of real shadows in metres, and the most specks and surfers. */
+	/** Up to which slant the ground stays sharp. */
+	static int32 Flat();
 	static float Dots();
 	static float Shadows();
 	static int32 Specks();

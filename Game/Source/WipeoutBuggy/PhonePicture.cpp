@@ -34,8 +34,7 @@ namespace PhonePictureLocal
 		S = FMath::Min(S, Most(Key));
 		if (Key == "pic_sharp")
 		{
-			static constexpr float Ground[] = { 1, 2, 4, 8 };
-			Want(TEXT("r.MaxAnisotropy"), Ground[S]);
+			FPhoneDetail::Flat();
 		}
 		else if (Key == "pic_far")
 		{
@@ -89,6 +88,7 @@ TMap<FName, int32> FPhonePicture::Preset(int32 Which)
 	return Out;
 }
 
+int32 FPhonePicture::Flat() { static constexpr int32 Ground[] = { 1, 2, 4, 8 }; return Ground[PhonePictureLocal::At("pic_sharp")]; }
 float FPhonePicture::Dots() { static constexpr float Size[] = { 65.f, 75.f, 87.5f, 100.f }; return Size[PhonePictureLocal::At("pic_sharp")]; }
 float FPhonePicture::Shadows() { static constexpr float Reach[] = { 0.f, 45.f, 110.f }; return Reach[PhonePictureLocal::At("pic_shadows")]; }
 int32 FPhonePicture::Specks() { static constexpr int32 Most[] = { 150, 280, 420 }; return Most[PhonePictureLocal::At("pic_effects")]; }
