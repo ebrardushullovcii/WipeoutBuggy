@@ -1393,13 +1393,13 @@ void FRoundSave::SaveCrowd(const ARoundGame& R, const TSharedRef<FJsonObject>& O
 	FList Shots;
 	if (R.Effects) for (const FFxShot& Shot : R.Effects->Shots)
 	{
-		if (!Shot.FiredBy || !Shot.TowerFlight) continue;
+		if (!Shot.FiredBy || !Shot.bHasTowerFlight) continue;
 		const auto Row = MakeShared<FJsonObject>();
 		Row->SetNumberField(TEXT("tower"), Shot.FiredBy->Index);
 		Put(Row, TEXT("kind"), Shot.FiredBy->Info->Name);
 		FFxShot Copy = Shot;
 		FMapKeep Write(Row, false);
-		Copy.TowerFlight->Keep(Copy, Write, R.Roads.Roads.Num() - 1);
+		TowerFlightKeep::Keep(Copy.TowerFlight, Copy, Write, R.Roads.Roads.Num() - 1);
 		Shots.Add(MakeShared<FJsonValueObject>(Row));
 	}
 	if (Shots.Num()) M->SetArrayField(TEXT("towerShots"), Shots);
@@ -1848,9 +1848,9 @@ TArray<int32> FRoundSave::PutCrowd(ARoundGame& R, const TSharedPtr<FJsonObject>&
 		FFxShot Shot;
 		Shot.From = Shot.To = Tower->GetActorLocation();
 		Shot.Look = Kind == "Freezer" ? EFxLook::Snow : EFxLook::Water;
-		Shot.TowerFlight = MakeShared<FTowerFlight>();
+		Shot.bHasTowerFlight = true;
 		FMapKeep Read(Row.ToSharedRef(), true);
-		Shot.TowerFlight->Keep(Shot, Read, R.Roads.Roads.Num() - 1);
+		TowerFlightKeep::Keep(Shot.TowerFlight, Shot, Read, R.Roads.Roads.Num() - 1);
 		FTowerFlight::Bind(*Tower, Shot);
 		// Throw() would apply the player's effect size to this shot a second time.
 		R.Effects->Shots.Add(MoveTemp(Shot));

@@ -3,6 +3,7 @@
 #include "TripFoes.h"
 #include "BuggyPawn.h"
 #include "FxField.h"
+#include "TripBook.h"
 #include "RoadTrip.h"
 #include "TripGround.h"
 #include "TripSettings.h"
@@ -16,9 +17,11 @@ namespace
 	{
 		static const TMap<FName, FPattern> All = {
 			{ "Donuts", { 2, 1.35f, 1, false } }, { "Fins", { 2, 1.3f, 1, false } }, { "Rows", { 3, 1.25f, 1, false } }, { "Swing", { 2, 1.2f, 1, true } }, { "Bombs", { 3, 1.05f, 1, false } },
-			{ "Pincers", { 2, 1.15f, 1, false } }, { "Carousel", { 1, 6.2f, 0, true } }, { "Clock", { 14, .27f, 3, true } }, { "Ripples", { 4, .6f, 2, true } } };
+			{ "Pincers", { 2, 1.15f, 1, false } }, { "Carousel", { 1, 6.2f, 0, true } }, { "Clock", { 14, .27f, 3, true } }, { "Ripples", { 4, .6f, 2, true } },
+			{ "Claw", { 1, 1.7f, 1, true } }, { "Gust", { 1, 4.4f, 0, false } }, { "Hook", { 1, 3.2f, 1, false } } };
 		return All.Find(Act);
 	}
+	constexpr float GustWarn = 1.3f, GustBlows = 2.9f, GustPush = 1250.f, HookWarn = 1.15f, HookLong = 4600.f, HookWide = 170.f, HookPulls = 1.9f;
 	float Angle(const FVector2f& V) { return FMath::Atan2(V.Y, V.X); }
 	FVector2f Along(float A) { return FVector2f(FMath::Cos(A), FMath::Sin(A)); }
 }
@@ -92,9 +95,26 @@ void FTripFoes::Beat(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, int32 i)
 	else if (B.Act == "Clock")
 	{
 		// The hand starts behind him and comes round. Stay ahead of it, or get out of its reach.
-		if (i == 0) { B.Spin = Trip.Dice.FRand() < .5f ? -1.f : 1.f; B.Way = -To.GetSafeNormal(); }
+		if (i == 0) { if (!B.SecondHalf.bRewound) B.Spin = Trip.Dice.FRand() < .5f ? -1.f : 1.f; B.Way = -To.GetSafeNormal(); }
 		FTripDanger& D = Mark(Trip, EKind::Cone, S.Flat(), 2900.f, .95f, 11.f, By, S.Id);
 		D.Way = Along(Angle(B.Way) + B.Spin * i * .5f); D.Length = .25f;
+	}
+	else if (B.Act == "Gust")
+	{
+		// His big fan. It blows the car at a strip along the road, and whoever steers against it stays off.
+		const float Hand = Trip.Dice.FRand() < .5f ? -1.f : 1.f;
+		B.Way = Side * Hand;
+		FTripDanger& D = Lane(Trip, Here + B.Way * 1600.f - F * 1500.f, F, 11000.f, 520.f, GustWarn, By, S.Id);
+		D.Damage = 9.f; D.Turns = .0001f; D.Ends = D.Lands + GustBlows * Warn;
+		Trip.Noise("FanGust", S.Pos);
+		if (Openings < 4) Trip.Say(TEXT("Wind!   /   Steer against it"), true);
+	}
+	else if (B.Act == "Hook")
+	{
+		// A line with a hook on it, straight at the car.
+		B.Aim = S.Flat(); B.Way = (Soon(Trip, HookWarn * Warn * .8f) - S.Flat()).GetSafeNormal();
+		Lane(Trip, B.Aim, B.Way, HookLong, HookWide, HookWarn, By, S.Id);
+		Trip.Noise("CaptainSwitch", S.Pos);
 	}
 	else if (B.Act == "Ripples")
 	{
@@ -103,6 +123,72 @@ void FTripFoes::Beat(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, int32 i)
 		if (Ring == 0) Mark(Trip, EKind::Circle, S.Flat(), 720.f, 1.2f, 11.f, By, S.Id);
 		else Mark(Trip, EKind::Donut, S.Flat(), (Ring + 1) * 720.f, 1.2f, 11.f, By, S.Id).Length = Ring * 720.f;
 	}
+	else if (B.Act == "Claw")
+	{
+		// The big claw hangs over the car and comes along, then it stops and drops. TripShowsNew.cpp draws it.
+		FTripDanger& D = Mark(Trip, EKind::Circle, Soon(Trip, .4f), 420.f, 2.2f, 14.f, By, S.Id);
+		D.Kick = 1100.f; D.bFollows = true;
+		Trip.Noise("CaptainSwitch", S.Pos);
+	}
+}
+
+/** The wind of the kite captain's fan: streaks first, then it pushes the car and everybody small. */
+void FTripFoes::Blow(ARoadTrip& Trip, const FTripBoss& B, float Time, float Dt)
+{
+	const float Warn = TripSettings::Warning, Strong = FMath::Clamp((Time - GustWarn * Warn * .5f) / (GustWarn * Warn * .5f), 0.f, 1.f) * FMath::Clamp(((GustWarn + GustBlows) * Warn - Time) * 3.f, 0.f, 1.f);
+	const FVector2f Here = Soon(Trip, 0.f), Side(-B.Way.Y, B.Way.X);
+	for (int32 i = 0; i < 16; ++i)
+	{
+		const float Run = FMath::Frac(Time * (.9f + .05f * (i % 5)) + i * .37f), Off = ((i * 7) % 16 - 7.5f) * 330.f;
+		const FVector2f P = Here + Side * Off + B.Way * (Run * 4400.f - 2200.f), Q = P + B.Way * (260.f + 380.f * Strong);
+		Trip.Effects->Beam(FVector(P.X, P.Y, Trip.FloorAt(P) + 90.f + 40.f * (i % 4)), FVector(Q.X, Q.Y, Trip.FloorAt(Q) + 90.f + 40.f * (i % 4)), 9.f + 9.f * Strong, FLinearColor(.75f, .95f, 1.f), .7f * FMath::Sin(Run * UE_PI));
+	}
+	if (Strong <= 0.f) return;
+	// The side of a car catches all of it. With the nose turned a bit into the wind hardly anything is left.
+	const FVector Nose = Trip.Buggy->GetActorForwardVector();
+	const float Into = -float(Nose.X * B.Way.X + Nose.Y * B.Way.Y);
+	Trip.Buggy->Knock(FVector(B.Way.X, B.Way.Y, 0.) * (GustPush * Strong * FMath::GetMappedRangeValueClamped(FVector2f(0.f, .4f), FVector2f(1.f, .1f), Into) * Dt));
+	for (FSurfer& O : Trip.Surfers->Surfers) if (!O.bDead && !O.Info->bBoss && !O.bSwinging && FVector2f::Distance(O.Flat(), Here) < 4500.f) { O.Pos.X += B.Way.X * 420.f * Strong * Dt; O.Pos.Y += B.Way.Y * 420.f * Strong * Dt; }
+}
+
+/** The kite captain's hook. Once it has the car it pulls it over to him and then lifts it, unless a boost tears it off. */
+void FTripFoes::Reel(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, float Time, float Dt)
+{
+	const float Warn = TripSettings::Warning, Lands = HookWarn * Warn;
+	ABuggyPawn& Car = *Trip.Buggy;
+	const FVector2f Here = Soon(Trip, 0.f);
+	const FVector Hand = S.Pos + FVector(0, 0, 200), Roof = Car.GetActorLocation() + FVector(0, 0, 90);
+	if (Time < Lands) { B.Roped = 0.; return; }
+	if (Time - Dt < Lands)
+	{
+		const FVector2f To = Here - B.Aim;
+		const float Ahead = FVector2f::DotProduct(To, B.Way), Off = FMath::Abs(To.X * B.Way.Y - To.Y * B.Way.X);
+		const bool bHas = Ahead > 0.f && Ahead < HookLong && Off < HookWide + 110.f && Roof.Z - Trip.FloorAt(Here) < 380.f;
+		if (bHas) { B.Roped = 1.; Trip.Noise("CaptainHit", Roof); Trip.Say(TEXT("Hooked!   /   Boost to tear loose"), true); Car.Shake(.4f); }
+	}
+	if (B.Roped <= 0.)
+	{
+		// Missed: the line lies there for a moment.
+		if (const float Left = 1.f - (Time - Lands) / .35f; Left > 0.f) { const FVector2f End = B.Aim + B.Way * (HookLong * Left); Trip.Effects->Beam(Hand, FVector(End.X, End.Y, Trip.FloorAt(End) + 60.f), 12.f, FLinearColor::White, .5f); }
+		return;
+	}
+	const FVector2f Pull = (S.Flat() - Here).GetSafeNormal();
+	if (Car.GetState().bBoosting)
+	{
+		B.Roped = 0.; S.Lift = 0.f; Trip.Meta.Count("HooksTorn", 1.f);
+		Trip.Effects->Burst(Roof, 24, 1.1f, FLinearColor::White, FLinearColor(.35f, .92f, 1.f), .6f);
+		Trip.Noise("CaptainFalls", Hand); Trip.TakeStars(4, 0); Trip.Say(TEXT("Torn loose!   /   +4 XP"), true);
+		if (TripSettings::bChallenges && FTripBook::Get().IsOpen("Feature", "LineDancer")) { B.Act = NAME_None; B.Time = 0.f; Opens(Trip, S, B); }
+		return;
+	}
+	Trip.Effects->Beam(Hand, Roof, 14.f, FLinearColor(1.f, .95f, .8f), .8f);
+	Car.Knock(FVector(Pull.X, Pull.Y, 0.) * (1150.f * Dt));
+	if (Time < Lands + HookPulls * Warn - .05f) return;
+	// Up you go.
+	B.Roped = 0.;
+	const FVector V = Car.GetState().Velocity;
+	Car.Toss(FVector(V.X * .4 + Pull.X * 500., V.Y * .4 + Pull.Y * 500., 950.));
+	Hit(Trip, 10.f, S.Info->Name, S.Flat());
 }
 
 /** Runs the boss's big move. True once it's over. */
@@ -120,8 +206,10 @@ bool FTripFoes::Pattern(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, float Dt)
 		const FVector2f Goal = B.Aim + Along(A) * FMath::FInterpTo(Out.Size(), 1500.f, Dt, 3.f), Go = Goal - S.Flat();
 		Walk(Trip, S, Go.GetSafeNormal(), Go.Size() / FMath::Max(Dt, .001f), Dt);
 	}
+	if (B.Act == "Gust" && B.State > 0) Blow(Trip, B, B.Time - .25f, Dt);
+	if (B.Act == "Hook" && B.State > 0) Reel(Trip, S, B, B.Time - .25f - (B.State - 1) * Every, Dt);
 	Trip.Surfers->Play(S, B.State < Beats ? ESurferClip::SpecialLoop : ESurferClip::Attack);
-	return B.State >= Beats && B.Time > .25f + (Beats - 1) * Every + (B.Act == "Carousel" ? 6.1f : 1.35f) * Warn;
+	return B.State >= Beats && B.Time > .25f + (Beats - 1) * Every + (B.Act == "Carousel" ? 6.1f : B.Act == "Gust" ? GustWarn + GustBlows + .1f : B.Act == "Hook" ? HookWarn + HookPulls + .1f : 1.35f) * Warn;
 }
 
 void FTripFoes::Opens(ARoadTrip& Trip, FSurfer& S, FTripBoss& B)
@@ -156,7 +244,7 @@ void FTripFoes::Rammed(ARoadTrip& Trip, FSurfer& S, FTripBoss& B)
 	const FVector V = Car.GetState().Velocity;
 	Car.Toss(FVector(V.X * .35 - Out.X * 350., V.Y * .35 - Out.Y * 350., 330.));
 	Car.Shake(.9f);
-	Trip.Effects->Burst(S.Pos + FVector(0, 0, 150), 50, 1300.f, FLinearColor(1.f, .75f, .1f), FLinearColor(1.f, .95f, .7f), 1.f);
+	Trip.Effects->Burst(S.Pos + FVector(0, 0, 150), 50, 1.9f, FLinearColor(1.f, .75f, .1f), FLinearColor(1.f, .95f, .7f), 1.f);
 	Trip.Effects->Ring(S.Pos, 1100.f, FLinearColor(1.f, .75f, .1f), .5f);
 	Trip.Splash(S.Pos, 2.f);
 	TripSound::Near(Trip, "TripBossHit", S.Pos);

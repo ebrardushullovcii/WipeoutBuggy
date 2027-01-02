@@ -14,6 +14,7 @@
 #endif
 #include "HAL/PlatformTime.h"
 #include "LoadBook.h"
+#include "PhoneQuickStart.h"
 #include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/DateTime.h"
@@ -24,6 +25,9 @@
 #include "OldCard.h"
 #include "PlayLog.h"
 #include "Problems.h"
+#if PLATFORM_IOS
+#include "RHIGlobals.h"
+#endif
 #include "SoundFile.h"
 #include "SpeedSwitches.h"
 
@@ -167,10 +171,15 @@ class FWipeoutBuggyModule : public FDefaultGameModuleImpl
 public:
 	virtual void StartupModule() override
 	{
+#if PLATFORM_IOS
+		// Unreal takes 8192 for every iPhone, but all that can run this game draw 16384. The finale keeps its movements in a picture 9565 high.
+		GMaxTextureDimensions = FMath::Max<int32>(GMaxTextureDimensions, 16384);
+#endif
 		FSoundFile::Begin();
 		FOldCard::Check();
 		FFirstStart::Look();
 		FFrameBlackBox::RegisterDelegates();
+		FPhoneQuickStart::Begin();
 		FLoadBook::Begin();
 		FGameFirst::Begin();
 		BeginFrame = FCoreDelegates::OnBeginFrame.AddLambda([]
@@ -212,6 +221,7 @@ public:
 		if (CrashTest.IsValid()) FCoreDelegates::OnBeginFrame.Remove(CrashTest);
 		FGameFirst::End();
 		FLoadBook::End();
+		FPhoneQuickStart::End();
 		FFrameBlackBox::UnregisterDelegates();
 	}
 };

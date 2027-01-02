@@ -11,6 +11,7 @@
 #include "TripGround.h"
 #include "TripLaps.h"
 #include "TripSettings.h"
+#include "TripVacation.h"
 #include "TripTables.h"
 #include "TunePanel.h"
 #include "Engine/GameInstance.h"
@@ -101,7 +102,8 @@ void FTripMeta::End(ARoadTrip& Trip)
 	const FName Route = Trip.Journey.Route.Name, Level = Trip.Journey.Level.Name;
 	// A dare brings its own rules, so it opens no routes.
 	if (TripDares::FOver Dare; !TripDares::Is(Dare)) Best(FName(*FString::Printf(TEXT("Bosses@%s@%s"), *Route.ToString(), *Level.ToString())), float(Trip.BossCount));
-	if (Trip.bWonTrip)
+	const bool bWon = Trip.bWonTrip && !TripVacation::IsStop(TripDares::Running()); // the king at the end of a vacation gives a stamp
+	if (bWon)
 	{
 		Counted.FindOrAdd("Wins") = 1.f;
 		Counted.FindOrAdd(FName(*FString::Printf(TEXT("Route@%s"), *Route.ToString()))) = 1.f;
@@ -113,7 +115,7 @@ void FTripMeta::End(ARoadTrip& Trip)
 	TripExtras::End(Trip);
 	// What only the end of a trip decides, such as the first win, counts right away and is on the page of the end.
 	for (FTripGoal Goal; FTripBook::Get().Look(Counted, Goal);) {}
-	FTripBook::Get().Finish(Counted, Trip.Setup.Car, Trip.DriverName(), Trip.bWonTrip);
+	FTripBook::Get().Finish(Counted, Trip.Setup.Car, Trip.DriverName(), bWon);
 }
 
 // ---------------------------------------------------------------- numbers

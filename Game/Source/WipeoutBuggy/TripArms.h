@@ -124,7 +124,7 @@ protected:
 		for (FSurfer* S : Near(At, Range, W))
 		{
 			if (S->bDead || Taken(*S)) continue;
-			const float Worth = S->Health * (S->Info->bBoss ? 100.f : 1.f) * (InView(S->Pos) ? 3.f : 1.f) * (1.f + 0.2f * Dice().FRand());
+			const float Worth = S->Health * (S->Info->bBoss ? 100.f : 1.f) * (InView(S->Pos) ? 12.f : 1.f) * (1.f + 0.2f * Dice().FRand());
 			if (Worth > Most) { Most = Worth; Best = S; }
 		}
 		return Best;

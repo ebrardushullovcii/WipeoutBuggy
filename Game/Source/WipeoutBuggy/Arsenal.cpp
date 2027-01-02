@@ -1,4 +1,5 @@
 #include "Arsenal.h"
+#include "LensRoom.h"
 #include "FrameBlackBox.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "GlareAct.h"
@@ -489,7 +490,9 @@ void AArsenal::SampleLevelQuad(const FVector2f& At, float FromZ, float& OutH00, 
 			}
 		}
 		const float Mid = FMath::Max(FMath::Min(Found[0], Found[1]), FMath::Min(FMath::Max(Found[0], Found[1]), Found[2]));
-		LevelHeights.Add(CX, CY, Mid);
+		// Only cache cells where all 3 rays hit solid ground (matching ACrowd::Ground): miss cells fall back to
+		// FromZ, so caching a miss would let visual DrawWeapons()/RestOnSlope() queries leak FromZ into gameplay.
+		if (bAllHit) LevelHeights.Add(CX, CY, Mid);
 		// Every lower level whose Top lies strictly above MaxHit (by >=5 cm) traversed proven empty air on all 3 rays and must yield the exact same Mid.
 		if (bFloorCache && bAllHit && MaxHit <= Top)
 		{
@@ -599,11 +602,21 @@ FSurfer* AArsenal::Who(int32 Id)
 	return Crowd ? Crowd->Find(Id) : nullptr;
 }
 
-TArray<FSurfer*> AArsenal::Near(const FVector2f& At, float Radius, const FShot& W)
+AArsenal::FNearList AArsenal::Near(const FVector2f& At, float Radius, const FShot& W)
 {
-	TArray<FSurfer*> Out = Crowd->Gather(At, Radius);
-	if (W.Info && W.Info->FlyerDamage <= 0.f) Out.RemoveAll([this](const FSurfer* S) { return Crowd->InAir(*S); });
-	return Out;
+	int32 Slot = INDEX_NONE;
+	for (int32 i = 0; i < UE_ARRAY_COUNT(NearPool); ++i)
+		if ((NearInUse & uint8(1u << i)) == 0) { Slot = i; break; }
+	FNearList Guard = Slot != INDEX_NONE ? FNearList(&NearPool[Slot], &NearInUse, uint8(1u << Slot)) : FNearList();
+	TArray<FSurfer*>& Out = Guard.Arr();
+	Crowd->Gather(At, Radius, Out);
+	if (W.Info && W.Info->FlyerDamage <= 0.f)
+	{
+		int32 Write = 0;
+		for (FSurfer* S : Out) if (!Crowd->InAir(*S)) Out[Write++] = S;
+		Out.SetNum(Write, EAllowShrinking::No);
+	}
+	return Guard;
 }
 
 bool AArsenal::AnyNear(const FVector2f& At, float Radius, const FShot& W) const
@@ -612,15 +625,15 @@ bool AArsenal::AnyNear(const FVector2f& At, float Radius, const FShot& W) const
 	return Crowd->AnyNear(At, Radius, [this, bSkipAir](const FSurfer& S) { return !bSkipAir || !Crowd->InAir(S); });
 }
 
-FSurfer* AArsenal::BossIn(const TArray<FSurfer*>& List)
+FSurfer* AArsenal::BossIn(TConstArrayView<FSurfer*> List)
 {
 	const float Share = Round->BossFirst();
 	if (Share <= 0.f) return nullptr;
-	FSurfer* const* Boss = List.FindByPredicate([](const FSurfer* S) { return S->Info->bBoss && !S->bDead; });
-	return Boss && Dice.FRand() < Share ? *Boss : nullptr;
+	for (FSurfer* S : List) if (S->Info->bBoss && !S->bDead) return Dice.FRand() < Share ? S : nullptr;
+	return nullptr;
 }
 
-FSurfer* AArsenal::Choose(const TArray<FSurfer*>& List, int32 Tries, TFunctionRef<float(const FSurfer&)> Score)
+FSurfer* AArsenal::Choose(TConstArrayView<FSurfer*> List, int32 Tries, TFunctionRef<float(const FSurfer&)> Score)
 {
 	if (FSurfer* Boss = BossIn(List)) return Boss;
 	if (!bTastes || List.Num() < 2) return Any(List);
@@ -643,8 +656,8 @@ int32 AArsenal::Around(const FVector2f& At, float Radius) const
 
 FSurfer* AArsenal::Thickest(const FVector2f& At, float Reach, float Blast, const FShot& W, int32 Tries)
 {
-	const TArray<FSurfer*> List = Near(At, Reach, W);
-	if (FSurfer* Boss = BossIn(List)) return Boss;
+	const FNearList List = Near(At, Reach, W);
+	if (FSurfer* Boss = BossIn(TConstArrayView<FSurfer*>(List.Arr().GetData(), List.Num()))) return Boss;
 	FSurfer* Best = nullptr; int32 Most = 0;
 	for (int32 i = 0; i < Tries && List.Num(); ++i)
 	{
@@ -1098,6 +1111,7 @@ void AArsenal::Draw(float Dt)
 	Calm.MeterDt = Dt;
 	FWeaponShow::Falls = FCalmView::bOn && FCalmView::bGrows ? FMath::Clamp(0.2f + Late2 * 1.6f, 0.2f, 1.f) : 1.f;
 	{ TRACE_CPUPROFILER_EVENT_SCOPE(WB_Arsenal_CalmBegin); Calm.Begin(*Round->Car(), Late2, Round->IsOver(), BossScratch, Dt, [this](const FVector& P) { return Floor(FVector2f(P.X, P.Y), P.Z); }); }
+	FLensRoom::Car = CarAt();
 	struct FWeaponShadow { FVector Mid, Half; float Yaw, Fade; };
 	TArray<FWeaponShadow, TInlineAllocator<64>> Shadows;
 	const bool bSoftShadows = WeaponShadowMode == 1 && Props.Has("Burp_Shadow");

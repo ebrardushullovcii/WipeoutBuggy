@@ -261,7 +261,7 @@ namespace
 {
 	FTunePageMaker DaysPage(TEXT("Road Trip days"), 50, [](FTunePage& P, UTunePanel& Panel)
 	{
-		P.Group = ETuneGroup::Maps;
+		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
 		const auto OnTrip = [](UWorld* World) { return ARoadTrip::In(World) != nullptr; };
 		const auto Play = [Me](FName Which) { if (!ARoadTrip::In(Me->World())) return; TripDares::Want(Which); if (Me->IsOpen()) Me->Key(EKeys::F1); ARoadTrip::StartTrip(Me->World()); };

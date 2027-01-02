@@ -11,14 +11,17 @@ namespace
 {
 	const FLinearColor Sea(.22f, .72f, 1.f), Fire(1.f, .42f, .05f), Dust(1.f, .82f, .45f), Ice(.75f, .95f, 1.f), Pink(1.f, .45f, .75f), Gold(1.f, .82f, .15f), Grass(.4f, .85f, .2f), Violet(.62f, .35f, 1.f), Green(.35f, 1.f, .55f);
 	const FName Mine("Ranks");
+	/** How strong the rule is that's doing something right now: its Value in data/trip_ranks.csv. */
+	float Strong = 1.f;
+	struct FStrong { FStrong(const FTripStep* S) { Strong = S && S->Value > 0.f ? S->Value : 1.f; } ~FStrong() { Strong = 1.f; } };
 
 	FVector Ground(const ARoadTrip& Trip, const FVector2f& P, float Up = 30.f) { return FVector(P.X, P.Y, Trip.FloorAt(P) + Up); }
 	FVector2f Left(const FVector2f& W) { return FVector2f(-W.Y, W.X); }
 	int32 Bang(ARoadTrip& Trip, const FVector& At, float Metres, float Flat, float Share, const FLinearColor& Color, float Throw = 800.f, FName Of = Mine)
 	{
-		return Trip.Upgrades().Stunts.Bang(Trip, Trip.Upgrades(), At, Metres, TripLadders::Power(Flat), TripLadders::Power(Share), Of, Color, Throw);
+		return Trip.Upgrades().Stunts.Bang(Trip, Trip.Upgrades(), At, Metres, TripLadders::Power(Flat * Strong), TripLadders::Power(Share * Strong), Of, Color, Throw);
 	}
-	void Hit(ARoadTrip& Trip, FSurfer& S, float Flat, float Share, const FVector& Kick, FName Of = Mine) { Trip.Upgrades().Stunts.Hit(Trip, Trip.Upgrades(), S, TripLadders::Power(Flat), TripLadders::Power(Share), Of, Kick); }
+	void Hit(ARoadTrip& Trip, FSurfer& S, float Flat, float Share, const FVector& Kick, FName Of = Mine) { Trip.Upgrades().Stunts.Hit(Trip, Trip.Upgrades(), S, TripLadders::Power(Flat * Strong), TripLadders::Power(Share * Strong), Of, Kick); }
 
 	/** Do two pieces of road cross each other? */
 	bool Cross(const FVector2f& A, const FVector2f& B, const FVector2f& C, const FVector2f& D)
@@ -169,6 +172,7 @@ void FTripCarRules::Step(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& Did
 
 void FTripCarRules::One(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& Did, FRandomStream& Dice, float Dt, FRule& R)
 {
+	const FStrong Mark(TripLadders::Find(R.Car, R.bBig ? 10 : 5));
 	ACrowd& Crowd = *Trip.Crowd();
 	AFxField& Fx = *Trip.Fx();
 	ABuggyPawn& Car = *Trip.Car();
@@ -178,7 +182,7 @@ void FTripCarRules::One(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& Did,
 	const auto Done = [&] { ++Went.FindOrAdd(FName(*(R.Car.ToString() + (R.bBig ? TEXT("10") : TEXT("5"))))); };
 	const auto Roll = [&](const FVector2f& From, const FVector2f& Way, float Pace, float Seconds, float Wide, float Flat, float Share, const FLinearColor& Color) -> FTripPush::FRoll&
 	{
-		FTripPush::FRoll X; X.At = From; X.Way = Way; X.Pace = Pace; X.Left = Seconds; X.Wide = Wide; X.Flat = Flat; X.Share = Share; X.Color = Color;
+		FTripPush::FRoll X; X.At = From; X.Way = Way; X.Pace = Pace; X.Left = Seconds; X.Wide = Wide; X.Flat = Flat * Strong; X.Share = Share * Strong; X.Color = Color;
 		return Push.Rolls.Add_GetRef(X);
 	};
 	for (auto It = R.Had.CreateIterator(); It; ++It) if ((It.Value() -= Dt) <= 0.f) It.RemoveCurrent();
@@ -186,8 +190,8 @@ void FTripCarRules::One(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& Did,
 
 	if (R.Car == "Buggy" && !R.bBig) // a wave rolls on ahead after a drift
 	{
-		if (Did.Drift < .7f || R.Hold > 0.f) return;
-		R.Hold = 1.5f; Done();
+		if (Did.Drift < .35f || R.Hold > 0.f) return;
+		R.Hold = 1.f; Done();
 		Roll(C + Did.Way * 400.f, Did.Way, 2600.f, FMath::Min(.9f + .3f * Did.Drift, 1.6f), 420.f, 30.f, .4f, Sea).bWave = true;
 		Trip.Noise("PersonalWaveBig", At, .8f);
 	}
@@ -196,8 +200,8 @@ void FTripCarRules::One(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& Did,
 		for (float& S : R.Since) S += Dt;
 		R.A = FMath::Max(R.A - Dt, 0.f);
 		if (R.A <= 0.f && R.N) { R.N = 0; bNews = true; }
-		if (Did.Drift > .5f) R.Since[0] = 0.f;
-		if (Did.Air > .45f) R.Since[1] = 0.f;
+		if (Did.Drift > .35f) R.Since[0] = 0.f;
+		if (Did.Air > .3f) R.Since[1] = 0.f;
 		if (Did.bBoost) R.Since[2] = 0.f;
 		R.M += Did.Rams; if (!Did.Rams && (R.B += Dt) > 3.f) R.M = 0; else if (Did.Rams) R.B = 0.f;
 		if (R.M >= 5) { R.Since[3] = 0.f; R.M = 0; }
@@ -296,7 +300,7 @@ void FTripCarRules::One(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& Did,
 	{
 		if (R.Hold > 0.f || Crowd.Gather(C, 2000.f).Num() < 8) return;
 		R.Hold = 13.f; Done();
-		FTripPush::FWhirl W; W.At = C - Did.Way * 900.f; W.Left = 2.2f; W.Wide = 1700.f; W.Pull = 900.f; W.Metres = 9.f; W.Flat = 40.f; W.Share = .5f; W.Color = Pink;
+		FTripPush::FWhirl W; W.At = C - Did.Way * 900.f; W.Left = 1.7f; W.Wide = 2600.f; W.Pull = 1700.f; W.Metres = 12.f; W.Flat = 40.f * Strong; W.Share = .5f * Strong; W.Color = Pink;
 		Push.Whirls.Add(W); Trip.Noise("surfer_voice_icecream", At);
 	}
 	else if (R.Car == "IceCreamTruck") // three flavors, one after the other
@@ -375,14 +379,14 @@ void FTripCarRules::One(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& Did,
 		R.M += Did.Stars;
 		if (R.M < 20 || R.Hold > 0.f) return;
 		R.M = 0; R.Hold = 1.f; Done();
-		Trip.Upgrades().Stunts.Lane(Trip, Trip.Upgrades(), C, Did.Way, 2400.f, 700.f, TripLadders::Power(35.f), TripLadders::Power(.45f), Mine, 1100.f);
+		Trip.Upgrades().Stunts.Lane(Trip, Trip.Upgrades(), C, Did.Way, 2400.f, 700.f, TripLadders::Power(35.f * Strong), TripLadders::Power(.45f * Strong), Mine, 1100.f);
 		for (int32 i = 1; i <= 3; ++i) { const FVector2f P = C + Did.Way * (700.f * i); Fx.Ring(Ground(Trip, P), 350.f + 120.f * i, FLinearColor::White, .2f + .08f * i); }
 		Trip.Noise("GooseHonk", At, 1.2f, .8f);
 	}
 	else if (R.Car == "SwanBoat") // every clean landing leaves a lake
 	{
 		if (!Did.bClean || Did.Air < .4f) return;
-		Done(); FTripPush::FPool P; P.At = C; P.Left = 8.f; P.Wide = 900.f + 250.f * FMath::Min(Did.Air, 2.f); P.Flat = 8.f; P.Share = .09f; P.Color = Sea;
+		Done(); FTripPush::FPool P; P.At = C; P.Left = 8.f; P.Wide = 900.f + 250.f * FMath::Min(Did.Air, 2.f); P.Flat = 8.f * Strong; P.Share = .09f * Strong; P.Color = Sea;
 		if (Push.Pools.Num() >= 4) Push.Pools.RemoveAt(0);
 		Push.Pools.Add(P); Fx.Splash(At, 2.f); Trip.Noise("SwanLands", At);
 	}
@@ -402,7 +406,7 @@ void FTripCarRules::One(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& Did,
 		else { R.B = 0.f; R.A += Did.Speed * Dt; }
 		if (R.A < 300.f) return;
 		R.A = 0.f; Done(); if (R.N < 6) { ++R.N; bNews = true; }
-		Trip.Upgrades().Stunts.Lane(Trip, Trip.Upgrades(), C, Did.Way, 4000.f, 420.f, TripLadders::Power(40.f), TripLadders::Power(.25f + .06f * R.N), Mine, 900.f);
+		Trip.Upgrades().Stunts.Lane(Trip, Trip.Upgrades(), C, Did.Way, 4000.f, 420.f, TripLadders::Power(40.f * Strong), TripLadders::Power((.25f + .06f * R.N) * Strong), Mine, 900.f);
 		for (int32 i = 1; i <= 4; ++i) Fx.Ring(Ground(Trip, C + Did.Way * (900.f * i)), 220.f + 60.f * i, Fire, .18f + .06f * i);
 		Trip.Noise("TripGear", At, 1.f, .85f + .07f * R.N);
 	}
@@ -422,7 +426,7 @@ void FTripCarRules::One(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& Did,
 	}
 	else if (R.Car == "SnowCat" && !R.bBig) // drifts freeze
 	{
-		if (Did.Drift < .6f) return;
+		if (Did.Drift < .35f) return;
 		Done(); const float Wide = 1100.f + 350.f * FMath::Min(Did.Drift, 2.f);
 		for (FSurfer* S : Crowd.Gather(C, Wide)) if (!S->bDead)
 		{
@@ -445,7 +449,7 @@ void FTripCarRules::One(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& Did,
 	{
 		if (!Did.bBoost) { R.A = 0.f; return; }
 		if ((R.A += Did.Speed * Dt) < 8.f || Push.Laters.Num() > 30) return;
-		R.A = 0.f; Done(); FTripPush::FLater L; L.Wait = 1.1f; L.At = C - Did.Way * 400.f + Left(Did.Way) * (R.N++ % 2 ? 220.f : -220.f); L.Metres = 6.f; L.Flat = 28.f; L.Share = .42f; L.Color = Dust; L.Sound = "PopcornPops";
+		R.A = 0.f; Done(); FTripPush::FLater L; L.Wait = 1.1f; L.At = C - Did.Way * 400.f + Left(Did.Way) * (R.N++ % 2 ? 220.f : -220.f); L.Metres = 6.f; L.Flat = 28.f * Strong; L.Share = .42f * Strong; L.Color = Dust; L.Sound = "PopcornPops";
 		Push.Laters.Add(L); Fx.Burst(Ground(Trip, L.At), 2, .5f, Gold, Dust);
 	}
 	else if (R.Car == "PopcornHarvester") // the pot is full
@@ -457,7 +461,7 @@ void FTripCarRules::One(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& Did,
 			if ((R.B -= Dt) > 0.f) return;
 			R.B = .16f; R.M = 0;
 			const TArray<FSurfer*> Round = Crowd.Gather(C, 2800.f);
-			FTripPush::FLater L; L.Wait = .45f; L.bFalls = true; L.Look = EFxLook::Snow; L.Metres = 5.5f; L.Flat = 30.f; L.Share = .45f; L.Color = Dust;
+			FTripPush::FLater L; L.Wait = .45f; L.bFalls = true; L.Look = EFxLook::Snow; L.Metres = 5.5f; L.Flat = 30.f * Strong; L.Share = .45f * Strong; L.Color = Dust;
 			const float A = Dice.FRand() * 2.f * UE_PI;
 			L.At = Round.Num() ? Round[Dice.RandHelper(Round.Num())]->Flat() : C + FVector2f(FMath::Cos(A), FMath::Sin(A)) * 1200.f;
 			Push.Laters.Add(L); return;
@@ -468,11 +472,12 @@ void FTripCarRules::One(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& Did,
 	}
 	else if (R.Car == "RunawayPiano" && !R.bBig) // a scale, and then the chord
 	{
-		if (!Did.Rams || R.Hold > 0.f) return;
+		R.M += Did.Rams;
+		if (R.N >= R.M || R.Hold > 0.f) return;
 		R.Hold = .11f; static const float Notes[] = { 1.f, 1.122f, 1.26f, 1.335f, 1.498f, 1.682f, 1.888f, 2.f };
-		Trip.Noise("PianoHighNote", At, .45f, .6f * Notes[R.M % 8]);
-		if (++R.M < 8) return;
-		R.M = 0; Done(); Bang(Trip, At, 13.f, 45.f, .5f, Violet, 900.f); Fx.Ring(At, 900.f, Pink, .3f); Trip.Noise("PianoEncore", At, .8f);
+		Trip.Noise("PianoHighNote", At, .45f, .6f * Notes[R.N % 8]);
+		if (++R.N < 8) return;
+		R.M = FMath::Min(R.M - 8, 8); R.N = 0; Done(); Bang(Trip, At, 13.f, 45.f, .5f, Violet, 900.f); Fx.Ring(At, 900.f, Pink, .3f); Trip.Noise("PianoEncore", At, .8f);
 	}
 	else if (R.Car == "RunawayPiano") // louder and louder while the rams go on
 	{
@@ -559,7 +564,7 @@ TArray<FTripCarRules::FSay> FTripCarRules::Say() const
 		const auto Put = [&](const FString& Words, int32 Level, int32 Most, const FLinearColor& Color) { Out.Add({ Words, Level, Most, Color }); };
 		if (!R.bBig)
 		{
-			if (R.Car == "RunawayPiano") Put(Title(R.Car, false), R.M, 8, Violet);
+			if (R.Car == "RunawayPiano") Put(Title(R.Car, false), R.N, 8, Violet);
 			else if (R.Car == "LostLuggage" && R.N) Put(TEXT("Lost suitcase ahead"), 0, 0, Violet);
 			continue;
 		}

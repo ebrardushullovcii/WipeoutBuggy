@@ -17,6 +17,8 @@ struct FPlantDraw
 	static inline bool bQuick = true;
 	/** F1: how far away plants keep their detail, 1 is what they were made for. */
 	static inline float Detail = 1.f;
+	/** How far away grass, flowers and bushes are drawn at all, 1 is as on the PC. A phone's picture page turns it. Trees always stay. */
+	static inline float Reach = 1.f;
 	/** F1: off takes their shadows away, to see what those cost. */
 	static inline bool bShadows = true;
 

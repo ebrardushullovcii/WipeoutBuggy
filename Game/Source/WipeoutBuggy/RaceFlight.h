@@ -25,6 +25,8 @@ public:
 	/** Once per level, when the director is there and everyone stands on the grid. */
 	static void Begin(ARaceDirector* Race);
 	static ARaceFlight* Of(const UWorld* World);
+	/** It flies over the grid before the start, and a tap ends that. */
+	static bool OverGrid(const UWorld* World) { const ARaceFlight* F = Of(World); return F && F->Flight == EFlight::Grid; }
 	/** Paints the flight's own words. True while the signs for driving should stay away. */
 	static bool Paint(const Sign::FPainter& P, const UWorld* World, float W, float H);
 

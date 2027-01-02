@@ -124,6 +124,7 @@ void FSpecialEnemies::Setup(ACrowd& InCrowd, ARoundGame& InRound, FEnemyDress& I
 	Current = this;
 	Table(true);
 	Pieces.Reset();
+	CarryCache.Reset();
 	for (const FName Enemy : Known())
 	{
 		if (!HasModel(Enemy)) continue;
@@ -155,7 +156,7 @@ void FSpecialEnemies::Clear()
 {
 	if (!Crowd) return;
 	Table(true);
-	Jobs.Reset(); Melons.Reset(); Castles.Reset(); Naps.Reset(); Shows.Reset(); Alone.Reset();
+	Jobs.Reset(); Melons.Reset(); Castles.Reset(); TripCastles.Reset(); Naps.Reset(); Shows.Reset(); Alone.Reset();
 	CarInAir = CarDrifts = 0.f;
 	NextSweep = 0;
 	SeatsOf = NAME_None; // the car may be another one now
@@ -665,11 +666,19 @@ void FSpecialEnemies::Carry(const FSurfer& S, int32 Lod, const FTransform& At, c
 	if (!J) return;
 	if (!S.Kind) { if (bShapes) Shapes(S, *J, At.GetLocation()); return; }
 	if (Pieces.IsEmpty()) return;
+	const int32 ModelIdx = FMath::Clamp(S.Model, 0, 2);
+	const FName EnemyName = S.Info->Name;
 	Things(S, *J, [&](const TCHAR* Thing)
 	{
-		const FString Name = S.Info->Name.ToString() + TEXT("_") + Thing;
-		const FName Here(*(Name + MapNames[FMath::Clamp(S.Model, 0, 2)]));
-		AddPiece(Pieces.Contains(Here) ? Here : FName(*Name), Lod, At, Was, Numbers);
+		const FCarryKey Key{ EnemyName, Thing, ModelIdx };
+		FName* Cached = CarryCache.Find(Key);
+		if (!Cached)
+		{
+			const FString Name = EnemyName.ToString() + TEXT("_") + Thing;
+			const FName Here(*(Name + MapNames[ModelIdx]));
+			Cached = &CarryCache.Add(Key, Pieces.Contains(Here) ? Here : FName(*Name));
+		}
+		AddPiece(*Cached, Lod, At, Was, Numbers);
 	});
 }
 
@@ -817,7 +826,9 @@ void FSpecialEnemies::DrawProps()
 		// Where it is going to be, so whoever drives there can leave.
 		if (M.bAtCar) Fx->Disc(FVector(M.To.X, M.To.Y, AttackMarks::Surface(M.To.Z)), Num("MelonRadius") * 100.f, Pink, 0.35f);
 	}
-	for (const FCastle& C : Castles)
+	TArray<FCastle> All = Castles;
+	for (const FTripCastle& T : TripCastles) { FCastle& C = All.AddDefaulted_GetRef(); C.At = T.At; C.Yaw = T.Yaw; C.Built = T.Built; C.Opened = T.Opened; C.Left = T.Built >= 1.f; }
+	for (const FCastle& C : All)
 	{
 		const FName Stage = Local(C.Built < 0.4f ? TEXT("CastleHeap") : C.Left <= 0 ? TEXT("CastleHalf") : TEXT("CastleOpen"));
 		if (Props.Has(Stage))

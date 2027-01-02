@@ -157,7 +157,7 @@ namespace
 {
 	FTunePageMaker DetoursPage(TEXT("Road Trip detours"), 50, [](FTunePage& P, UTunePanel& Panel)
 	{
-		P.Group = ETuneGroup::Maps;
+		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
 		const auto OnTrip = [](UWorld* World) { return ARoadTrip::In(World) != nullptr; };
 		P.Choice(TEXT("Which route"), NAME_None, [] { TArray<FString> All; for (const FTripRoute& R : TripRoutes::All()) All.Add(R.Title); return All; }, [] { return TestRoute; }, [](int32 I) { TestRoute = I; }).Starts(0);

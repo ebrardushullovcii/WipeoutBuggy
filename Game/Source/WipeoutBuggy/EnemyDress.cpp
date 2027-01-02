@@ -42,6 +42,7 @@ void FEnemyDress::Load(FGear& G, ACrowd& Crowd, const FString& Name, TArray<TObj
 		FCrowdClothes::Keep(C, Name, L);
 		if (bHadShadow) Crowd.TrackExtraShadow(C);
 		G.Pools[L].Mesh = C;
+		if (L >= 2) G.Pools[L].FarGroup = 1; // Kind 0 surfers only, held in lockstep with Kinds[0] far pools
 	}
 }
 
