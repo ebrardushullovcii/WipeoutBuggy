@@ -457,9 +457,13 @@ void USoundBoard::Play(FName Event, const FVector* At, float Volume, float Pitch
 	if (Requested) Requested(Event);
 #endif
 	if (bOwnEnd && (Event == "Win" || Event == "Lose")) return;
-	// A Road Trip ends with tunes of its own.
-	if (Mix && Event == "Win" && Find("music_trip_win")) Event = "TripWin";
-	else if (Mix && Event == "Lose" && Find("music_trip_lose")) Event = "TripLose";
+	// A Road Trip has sounds of its own for some events, as long as they are there.
+	if (Instead)
+	{
+		const FName Own = Instead(Event);
+		const TArray<FCue>* Ours = Cues().Find(Own);
+		if (Find(Ours && Ours->Num() ? (*Ours)[0].Sound : Own)) Event = Own;
+	}
 	const TArray<FCue>* List = Cues().Find(Event);
 	if (!List)
 	{

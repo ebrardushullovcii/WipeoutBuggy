@@ -107,7 +107,6 @@ void FTripFoes::Beat(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, int32 i)
 		B.Way = Side * Hand;
 		FTripDanger& D = Lane(Trip, Here + B.Way * 1600.f - F * 1500.f, F, 11000.f, 520.f, GustWarn, By, S.Id);
 		D.Damage = 9.f; D.Turns = .0001f; D.Ends = D.Lands + GustBlows * Warn;
-		Trip.Noise("FanGust", S.Pos);
 		if (Openings < 4) Trip.Say(TEXT("Wind!   /   Steer against it"), true);
 	}
 	else if (B.Act == "Hook")
@@ -115,7 +114,6 @@ void FTripFoes::Beat(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, int32 i)
 		// A line with a hook on it, straight at the car.
 		B.Aim = S.Flat(); B.Way = (Soon(Trip, HookWarn * Warn * .8f) - S.Flat()).GetSafeNormal();
 		Lane(Trip, B.Aim, B.Way, HookLong, HookWide, HookWarn, By, S.Id);
-		Trip.Noise("CaptainSwitch", S.Pos);
 	}
 	else if (B.Act == "Ripples")
 	{
@@ -129,7 +127,7 @@ void FTripFoes::Beat(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, int32 i)
 		// The big claw hangs over the car and comes along, then it stops and drops. TripShowsNew.cpp draws it.
 		FTripDanger& D = Mark(Trip, EKind::Circle, Soon(Trip, .4f), 420.f, 2.2f, 14.f, By, S.Id);
 		D.Kick = 1100.f; D.bFollows = true;
-		Trip.Noise("CaptainSwitch", S.Pos);
+		TripSound::Near(Trip, "trip_claw_hunts", FVector(D.At.X, D.At.Y, S.Pos.Z), 1.2f);
 	}
 	else if (B.Act == "RedLight")
 	{
@@ -137,7 +135,6 @@ void FTripFoes::Beat(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, int32 i)
 		FTripDanger& D = Mark(Trip, EKind::Circle, Here, 560.f, 2.1f, 15.f, By, S.Id);
 		D.Kick = 500.f; D.bStill = true;
 		Trip.Say(TEXT("RED LIGHT!   /   Brake, or be in the air"), true);
-		Trip.Noise("CaptainSwitch", S.Pos);
 	}
 	else if (B.Act == "Snap")
 	{
@@ -179,7 +176,7 @@ void FTripFoes::Reel(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, float Time, floa
 		const FVector2f To = Here - B.Aim;
 		const float Ahead = FVector2f::DotProduct(To, B.Way), Off = FMath::Abs(To.X * B.Way.Y - To.Y * B.Way.X);
 		const bool bHas = Ahead > 0.f && Ahead < HookLong && Off < HookWide + 110.f && Roof.Z - Trip.FloorAt(Here) < 380.f;
-		if (bHas) { B.Roped = 1.; Trip.Noise("CaptainHit", Roof); Trip.Say(TEXT("Hooked!   /   Boost to tear loose"), true); Car.Shake(.4f); }
+		if (bHas) { B.Roped = 1.; TripSound::Near(Trip, "trip_kite_hooked", Roof); Trip.Say(TEXT("Hooked!   /   Boost to tear loose"), true); Car.Shake(.4f); }
 	}
 	if (B.Roped <= 0.)
 	{

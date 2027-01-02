@@ -90,11 +90,11 @@ The first comes after three minutes and the last one, the king, when it's time t
 | `Carousel` | Three arms turn around him | Drive round with them, or stay away |
 | `Clock` | One hand turns around him | Stay ahead of it |
 | `Ripples` | Ring after ring | Wait for a ring to pass, then follow it in |
+| `Gust` | The kite captain's fan blows the car at a strip along the road | Steer against the wind |
+| `Hook` | His line flies at the car, pulls it in and lifts it | Out of the lane, or boost to tear it off |
 | `Claw` | Rigged Rita's claw hangs over the car and then drops | Turn off when it stops following |
 | `RedLight` | Red Light Fred shows red, and whoever still drives when it ends pays for it | Brake, or be in the air |
 | `Snap` | Lefty pulls his rubber band back and a lane follows the car | Leave the lane once it stands still |
-| `Gust` | The kite captain's fan blows the car at a strip along the road | Steer against the wind |
-| `Hook` | His line flies at the car, pulls it in and lifts it | Out of the lane, or boost to tear it off |
 | `Arena` | The king's ropes | Nobody leaves until one of them has won |
 
 Every move shows on the ground before it hits. Between moves a boss stays in front of the car, and if the car passes him he leaps ahead again. Fewer people press the car during a fight.

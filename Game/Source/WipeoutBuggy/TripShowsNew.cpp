@@ -6,6 +6,7 @@
 #include "FxField.h"
 #include "RoadTrip.h"
 #include "TripFoes.h"
+#include "TripSound.h"
 
 namespace
 {
@@ -193,10 +194,12 @@ void FTripShows::DrawDrops(ARoadTrip& Trip)
 		const FTransform To(Swing, P + FVector(0., 0., 3500.) - Swing.RotateVector(FVector(0., 0., 3500.)), FVector(.92f));
 		if (X.Open) { X.Open->SetWorldTransform(To); X.Open->SetVisibility(!bShut); }
 		if (X.Shut) { X.Shut->SetWorldTransform(To); X.Shut->SetVisibility(bShut); }
+		if (!X.bFell && Falls > 0.f) { X.bFell = true; if (!bShut) TripSound::Near(Trip, "trip_claw_drops", P, 1.2f); } // the whirring has stopped: clack
+		if (!X.bRose && After > .45f) { X.bRose = true; TripSound::Near(Trip, "trip_claw_bear", P); }
 		if (bShut && !X.bDone)
 		{
 			X.bDone = true;
-			Trip.Noise("VanRamHit", P);
+			TripSound::Near(Trip, "trip_claw_lands", P, 1.2f);
 			const FVector Car = Trip.Car()->GetActorLocation();
 			if (FVector::Dist2D(Car, P) > 650. && FVector::Dist2D(Car, P) < 2600.) Trip.Say(TEXT("SO CLOSE!"));
 		}

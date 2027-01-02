@@ -86,6 +86,8 @@ public:
 #endif
 	/** Has the last word about every sound that is about to start: how loud, or not at all. Only a Road Trip has one, see TripSound.cpp. */
 	TFunction<bool(FName Name, FName Group, const FVector* At, float& Volume)> Mix;
+	/** Another sound for the same event. Only a Road Trip has one too. */
+	TFunction<FName(FName Event)> Instead;
 	/** The calm tune instead of the battle, whatever the round is doing. A Road Trip has it in its garage. */
 	bool bRests = false;
 	/** The music steps back this long. */

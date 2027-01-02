@@ -20,17 +20,22 @@ namespace
 		{ "music_trip_corn_1_groove", "music_trip_corn_2_drive", "music_trip_corn_3_tune", "music_trip_corn_4_wild", "music_trip_corn_5_boss" },
 		{ "music_trip_airport_1_groove", "music_trip_airport_2_drive", "music_trip_airport_3_tune", "music_trip_airport_4_wild", "music_trip_airport_5_boss" },
 		{ "music_trip_ski_1_groove", "music_trip_ski_2_drive", "music_trip_ski_3_tune", "music_trip_ski_4_wild", "music_trip_ski_5_boss" },
-		{ "music_trip_moon_1_groove", "music_trip_moon_2_drive", "music_trip_moon_3_tune", "music_trip_moon_4_wild", "music_trip_moon_5_boss" } };
+		{ "music_trip_moon_1_groove", "music_trip_moon_2_drive", "music_trip_moon_3_tune", "music_trip_moon_4_wild", "music_trip_moon_5_boss" },
+		{ "music_trip_park_1_groove", "music_trip_park_2_drive", "music_trip_park_3_tune", "music_trip_park_4_wild", "music_trip_park_5_boss" },
+		{ "music_trip_city_1_groove", "music_trip_city_2_drive", "music_trip_city_3_tune", "music_trip_city_4_wild", "music_trip_city_5_boss" },
+		{ "music_trip_nap_1_groove", "music_trip_nap_2_drive", "music_trip_nap_3_tune", "music_trip_nap_4_wild", "music_trip_nap_5_boss" } };
 	/** The number of each and, behind it, what the main game has in its place. */
 	const FName Tunes[][2] = { { "music_tide_build", "music_build" }, { "music_tide_win", "music_win" }, { "music_tide_lose", "music_lose" }, { "music_trip_garage", "music_build" }, { "music_trip_win", "music_win" }, { "music_trip_lose", "music_lose" } };
 
-	/** The map's first piece in MapMusic's table, its second is the next one. Lands keeps the same order as that table does. */
-	int32 MapPiece(FName Place) { return FMath::Max(FModeMusic::Lands().IndexOfByKey(Place), 0) * 2; }
+	/** The map's first piece in MapMusic's table, its second is the next one. Lands keeps the same order as that table does, and the lands that no map has come behind and borrow. */
+	constexpr int32 Maps = 8, Borrows[] = { 6, 5, 7 }; // the park takes the ski valley's polkas, the city the airport's pieces, the bed the moon's
+	int32 PieceOf(int32 Land) { return (Land < Maps ? FMath::Max(Land, 0) : Borrows[FMath::Min(Land - Maps, int32(UE_ARRAY_COUNT(Borrows)) - 1)]) * 2; }
+	int32 MapPiece(FName Place) { return PieceOf(FModeMusic::Lands().IndexOfByKey(Place)); }
 }
 
 const TArray<FName>& FModeMusic::Lands()
 {
-	static const TArray<FName> All = { "Coast", "Redwater", "Dam", "Ship", "Corn", "Airport", "Ski", "Moon" };
+	static const TArray<FName> All = { "Coast", "Redwater", "Dam", "Ship", "Corn", "Airport", "Ski", "Moon", "Park", "City", "Nap" };
 	return All;
 }
 
@@ -62,7 +67,7 @@ bool FModeMusic::Has(FName Sound)
 int32 FModeMusic::Instead(int32 Piece)
 {
 	static constexpr int32 Before[] = { 0, 1, 0, 0, 1, 1 };
-	return Piece >= TripCoast ? (Piece - TripCoast) * 2 : Before[FMath::Clamp(Piece - First, 0, 5)];
+	return Piece >= TripCoast ? PieceOf(Piece - TripCoast) : Before[FMath::Clamp(Piece - First, 0, 5)];
 }
 
 FName FModeMusic::Tune(ETune Which)
