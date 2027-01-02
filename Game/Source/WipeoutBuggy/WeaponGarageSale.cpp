@@ -46,7 +46,7 @@ public:
 			if (S.T > W.Seconds) { const FVector At = S.At; Storms.RemoveAtSwap(i); if (EffectOn()) Clear2(At, W); continue; }
 			if ((S.Look -= Dt) <= 0.f) { S.Look = 1.2f; if (const FVector Mid = Thickest(W.Reach * 1.3f, W.Radius, W, 12, 0.5f); !Mid.IsZero()) S.Goal = Mid; }
 			if (const FVector To = S.Goal - S.At; To.SizeSquared2D() > 1.) S.At = Grounded(S.At + To.GetSafeNormal2D() * FMath::Min(double(Effect(TEXT("Speed")) * 100.f * Dt), To.Size2D()));
-			Hum("fan_loop", S.At, 1.f);
+			Hum("tornado_loop", S.At, 1.f);
 			if (!Every(S.Next, Dt, 0.25f)) continue;
 			Tug(S.At, W.Radius * 1.7f, 0.9f, W);
 			const FVector Mid = S.At;
@@ -73,7 +73,7 @@ public:
 		for (FStorm& S : Storms)
 		{
 			const float Grow = FMath::Clamp(FMath::Min(S.T / 0.4f, (S.W.Seconds - S.T) / 0.2f), 0.05f, 1.f), High = 1150.f * S.W.Look * Grow;
-			FWeaponStage::Twister(Fx(), S.At, S.W.Radius * Grow, High, S.Spin, FLinearColor(0.62f, 0.5f, 0.34f), Froth, FMath::Max(FWeaponStage::Twist(), 0.6f), 1.2f);
+			FWeaponStage::Twister(Fx(), S.At, S.W.Radius * Grow, High, S.Spin, FLinearColor(0.62f, 0.5f, 0.34f), Froth, FMath::Max(FWeaponStage::Twist(), 1.3f), 2.f);
 			for (int32 k = 0; k < 8; ++k)
 			{
 				const FKind& K = Of(k);

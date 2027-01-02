@@ -60,7 +60,7 @@ public:
 			const bool bThere = To.Size2D() <= Step;
 			if (!bThere) R.Way = FMath::VInterpTo(R.Way, To.GetSafeNormal2D(), Dt, 14.f).GetSafeNormal2D();
 			R.At = bThere ? Goal : Grounded(R.At + To.GetSafeNormal2D() * Step);
-			Hum("bus_loop", R.At, 1.f);
+			Hum("ghost_loop", R.At, 1.f);
 			TArray<int32, TInlineAllocator<64>> Ids;
 			for (const int32 Id : Along2D(R.Was, R.At, W.Radius, W)) if (Due(Id, 0.3f)) Ids.Add(Id);
 			const FVector Way = R.Way, From = R.At;

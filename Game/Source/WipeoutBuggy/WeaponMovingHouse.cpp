@@ -75,7 +75,7 @@ public:
 		{
 			FPiece& P = Pieces2[i];
 			const FFurniture& F = FFurniture::All()[i % FFurniture::All().Num()];
-			const float Size = 0.72f * W.Look, Yaw = YawAlong(P.At - CarAt());
+			const float Size = 0.95f * W.Look, Yaw = YawAlong(P.At - CarAt());
 			const bool bFlies = P.Out >= 0.f && P.Out < DropFor;
 			const FVector Mid = P.At + Skyward((F.Half + (bFlies ? 0.f : 45.f)) * Size);
 			Put(F.Piece, FTransform(FPropArt::Facing(Yaw) * FQuat(FVector::ForwardVector, bFlies ? P.Out * 9.f : 0.32f), Mid, FVector(Size)), NAME_None, 0.f, &P.Memo);

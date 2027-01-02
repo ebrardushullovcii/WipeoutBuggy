@@ -70,9 +70,9 @@ public:
 				const FVector Foot1 = Foot(C, k);
 				Put("TelephoneBox", FTransform(FPropArt::Facing(YawAlong(C.At - Foot1)) * FQuat(FVector::ForwardVector, 0.12f * FMath::Sin(Clock() * 40.f) * Hop), Foot1 + Skyward(175.f * Size + 2600.f * (1.f - Fall * Fall) + 40.f * Hop), FVector(Size)), NAME_None, 0.f, &C.Memo[k]);
 				if (Fall < 1.f) { Fx().Disc(Grounded(Foot1, 12.f), 220.f, Fiery, 0.3f * Fall); continue; }
-				Rope(Foot1 + Skyward(190), Foot(C, k + 2) + Skyward(190), 60.f, 13.f, FMath::Lerp(FLinearColor(0.03f, 0.05f, 0.08f), Sun, Hop), 5, 16.f, 0.2f + Hop);
+				Rope(Foot1 + Skyward(190), Foot(C, k + 2) + Skyward(190), 40.f, 26.f + 16.f * Hop, FMath::Lerp(FLinearColor(1.f, 0.5f, 0.05f), Froth, Hop * 0.7f), 5, 20.f, 0.5f + Hop);
 			}
-			Fx().Disc(Grounded(C.At, 11.f), C.Wide, FLinearColor(1.f, 0.25f, 0.15f), 0.1f + 0.14f * Hop);
+			Fx().Disc(Grounded(C.At, 11.f), C.Wide, FLinearColor(1.f, 0.25f, 0.15f), 0.2f + 0.2f * Hop);
 		}
 	}
 

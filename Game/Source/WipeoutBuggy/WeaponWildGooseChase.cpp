@@ -77,7 +77,7 @@ public:
 		const float Clip = FMath::Max(ClipSeconds("GooseMarshal", "Marshal_Clear"), 0.1f);
 		for (FFlock& F : Flocks)
 		{
-			const float Size = 1.15f * F.W.Look * FMath::Clamp(FMath::Min(F.T, F.W.Seconds - F.T) / 0.25f, 0.05f, 1.f);
+			const float Size = 1.f * F.W.Look * FMath::Clamp(FMath::Min(F.T, F.W.Seconds - F.T) / 0.25f, 0.05f, 1.f);
 			for (int32 k = 0; k < F.Birds.Num(); ++k)
 			{
 				FBird& B = F.Birds[k];
