@@ -2,6 +2,7 @@
 // The game paints, exactly as it does on the PC, and engine/SlateTape.cpp writes down what it paints.
 #include "Settle.h"
 #include "TripOwnRoute.h"
+#include "TripFreight.h"
 #include "Stage.h"
 #include "TripPacking.h"
 #include "TripSquads.h"
@@ -50,6 +51,16 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out, const std::
 	{ std::ifstream In(Out + "/widths.txt"); for (int i = 0; i < 4; ++i) { for (float& W : FSlateTape::Wide[i]) In >> W; In >> FSlateTape::Up[i] >> FSlateTape::Down[i]; } }
 	FHarnessFiles::Saved = "/tmp/trips/" + std::to_string(getpid()) + "/"; FStage::Wake(Repo);
 	for (const char* F : { "BowlbyOne-Regular", "BarlowSemiCondensed-Bold", "BarlowSemiCondensed-ExtraBold", "BarlowSemiCondensed-Black" }) FHarnessFiles::Put(FHarnessFiles::Project + "/Content/UI/Fonts/" + F + ".ttf", "");
+	// Every button of the garage has to be within reach of arrows and a stick.
+	Sign::FSpots* Garage = nullptr; int Lost = 0, Walked = 0;
+	const auto Walk = [&](const char* Name)
+	{
+		Sign::FSpots Spots = *Garage; if (!Spots.All.Num()) return;
+		if (!Spots.Get()) Spots.Current = Spots.All[0].Id;
+		TArray<FName> Seen = { Spots.Current };
+		for (int i = 0; i < Seen.Num(); ++i) for (const FVector2f D : { FVector2f(1, 0), FVector2f(-1, 0), FVector2f(0, 1), FVector2f(0, -1) }) { Spots.Current = Seen[i]; Spots.Step(D); Seen.AddUnique(Spots.Current); }
+		for (const auto& S : Spots.All) if (++Walked; !Seen.Contains(S.Id)) { ++Lost; printf("out of reach on %s: %s\n", Name, TCHAR_TO_UTF8(*S.Id.ToString())); }
+	};
 	const auto Save = [&](SWidget& Screen, const char* Name, const char* Behind = "drive", FVector2D Sheet = FVector2D(1920, 1080))
 	{
 		if (!Only.empty() && !bGarage) return;
@@ -59,6 +70,7 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out, const std::
 		std::ofstream F(Out + "/" + Name + ".html"); F << "<meta charset=utf-8><style>body{margin:0}"; const char* Faces[] = { "Sign", "BowlbyOne-Regular", "Bold", "BarlowSemiCondensed-Bold", "ExtraBold", "BarlowSemiCondensed-ExtraBold", "Black", "BarlowSemiCondensed-Black" };
 		for (int i = 0; i < 8; i += 2) F << "@font-face{font-family:" << Faces[i] << ";src:url(" << Art << "screens/fonts/" << Faces[i + 1] << ".ttf)}";
 		F << "</style>" << Tape.Page(*Behind ? Art + "screens/img/bg/" + Behind + ".jpg" : std::string(), int(Sheet.X)); FSlateTape::On = nullptr;
+		if (Garage) Walk(Name);
 	};
 	const auto Eyes = [](UWorld* W) { APlayerController* C = W->GetFirstPlayerController(); C->GetLocalPlayer()->ViewportClient = NewObject<UGameViewportClient>(W); return C; };
 	FStage::LoadMap("", TEXT("Blank")); FTripBook::Get().Pick("Car", "Buggy");
@@ -160,7 +172,7 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out, const std::
 	}
 	T->SaveTrip(); T->bAtFinish = true; Save(*Screen, "end-won"); T->bAtFinish = false;
 	{ const auto Was = T->Phase; T->Phase = ERoundPhase::Lost; Save(*Screen, "end-wreck", "wipeout"); T->Phase = Was; }
-	TripSettings::bChallenges = true; const char* Names[] = { "routes", "cars", "drivers", "weapons", "badges", "dares", "daily", "vacation", "shop", "carstuff", "ranks", "home", "goals", "album", "secrets", "scrapbook", "records" }; T->Pages.bOpen = bGarage = true;
+	TripSettings::bChallenges = true; const char* Names[] = { "routes", "cars", "drivers", "weapons", "badges", "freight", "dares", "daily", "vacation", "shop", "carstuff", "ranks", "home", "goals", "album", "secrets", "scrapbook", "records" }; T->Pages.bOpen = bGarage = true; Garage = &T->Pages.Spots;
 	TripLadders::SetRank("Buggy", 7); TripLadders::SetRank("NanaNitro", 7); TripLadders::SetRank("BigTuna", 3); TripLadders::SetRank("Lawnmower", 10);
 	for (int i = 0; i < FTripPages::Count; ++i) { if (!FTripPages::Exists(FTripPages::EPage(i))) continue; T->Pages.TurnTo(FTripPages::EPage(i)); T->Pages.Selected = i == 1 ? 8 : i == FTripPages::Ranks ? 0 : 3; Save(*Screen, Names[i]); if (i == FTripPages::Dares) for (int f = 1; f < 4; ++f) { T->Pages.Filter = f; T->Pages.Selected = f == 3 ? 0 : 2; Save(*Screen, f == 1 ? "dares-luggage" : f == 2 ? "dares-trophies" : "dares-detours"); } if (i == FTripPages::Scrapbook) { T->Pages.Filter = 1; T->Pages.Selected = 1; Save(*Screen, "scrapbook-plates"); T->Pages.Filter = 2; Save(*Screen, "scrapbook-recipes"); } if (i == FTripPages::Daily) { T->Pages.Selected = 0; Save(*Screen, "daily-today"); T->Pages.Filter = 1; T->Pages.Selected = 6; Save(*Screen, "daily-surprise"); } if (i == FTripPages::Ranks) { T->Pages.Filter = 1; T->Pages.Selected = 1; Save(*Screen, "ranks-drivers"); } if (i == FTripPages::Album) { T->Pages.Filter = 10; T->Pages.Selected = 0; Save(*Screen, "album-laps"); } }
 	// Car stuff: something that is worn, something that costs money, and something that has to be won. And the bosses in the scrapbook.
@@ -169,6 +181,18 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out, const std::
 		T->Pages.TurnTo(FTripPages::Trims); const int At[] = { 13, 5, 16, 3, 9 }; const char* Called[] = { "stuff-antenna", "stuff-air", "stuff-string", "stuff-falls", "stuff-horns" };
 		for (int f = 0; f < 5; ++f) { T->Pages.Filter = f; T->Pages.Selected = At[f]; Save(*Screen, Called[f]); }
 		T->Pages.TurnTo(FTripPages::Scrapbook); T->Pages.Filter = 3; T->Pages.Selected = 1; Save(*Screen, "bosses-has"); T->Pages.Selected = 4; Save(*Screen, "bosses-open");
+	}
+	// Freight: three offers with one picked, signs with one on the door and one of them golden, and everything there is.
+	{
+		FTripBook& Book = FTripBook::Get(); Book.Meet("FirstBoard"); int32 i = 2; for (const TCHAR* N : { TEXT("Grandma"), TEXT("Snow"), TEXT("Zoo"), TEXT("Museum"), TEXT("Party") }) Book.SetNote(FName(*(FString(TEXT("Freight.For.")) + N)), float(i++ * 2 - 3));
+		for (const TCHAR* N : { TEXT("Piano"), TEXT("Eggs"), TEXT("Cow"), TEXT("Bomb") }) Book.SetNote(FName(*(FString(TEXT("Freight.Best.")) + N)), .87f);
+		TripFreight::Pick(TripFreight::Board()[1]); TripFreight::WearSign("Museum");
+		T->Pages.TurnTo(FTripPages::Freight); T->Pages.Selected = 1; Save(*Screen, "freight-board"); T->Pages.Selected = 2; Save(*Screen, "freight-other");
+		T->Pages.Filter = 1; T->Pages.Selected = 3; Save(*Screen, "freight-signs"); T->Pages.Selected = 5; Save(*Screen, "freight-nosign"); T->Pages.Filter = 2; T->Pages.Selected = 1; Save(*Screen, "freight-all"); TripFreight::WearSign(NAME_None); TripFreight::Pick(NAME_None);
+		// The plate while driving, in the middle of the way and with a piece that is almost gone.
+		TripFreight::FNow& On = const_cast<TripFreight::FNow&>(TripFreight::Now()); T->Pages.bOpen = false; UGameplayStatics::SetGamePaused(T, false);
+		On.Piece = "Piano"; On.Whole = .82f; On.ToGo = 2; Save(*Screen, "freight-road"); On.Piece = "Snowman"; On.Whole = .24f; On.ToGo = 1; Save(*Screen, "freight-melts"); On = TripFreight::FNow();
+		T->Pages.bOpen = true; UGameplayStatics::SetGamePaused(T, true);
 	}
 	// An own route: on the page of routes, and on the desk with each of the three things to choose.
 	{
@@ -191,6 +215,7 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out, const std::
 	// A laptop's 16:10 and an old 4:3 screen: nothing may stick out on the sides. And an ultrawide one.
 	for (const auto& [Called, Sheet] : { std::pair<const char*, FVector2D>{ "laptop", FVector2D(1728, 1080) }, { "square", FVector2D(1440, 1080) }, { "wide", FVector2D(2560, 1080) } })
 		for (const int i : { int(FTripPages::Routes), int(FTripPages::Cars), int(FTripPages::Album), int(FTripPages::Goals) }) { T->Pages.TurnTo(FTripPages::EPage(i)); Save(*Screen, (std::string(Called) + "-" + Names[i]).c_str(), "drive", Sheet); }
+	Garage = nullptr; printf("%d of %d buttons out of reach\n", Lost, Walked);
 	if (!Only.empty()) return 0;
 	// The same moments of a normal round, to hold against the trip's.
 	if (!FStage::LoadMap(Repo + "/harness/maps", TEXT("Coast"))) return 0;

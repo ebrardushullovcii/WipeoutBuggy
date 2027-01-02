@@ -45,8 +45,8 @@ BaggageDown,Nothing to declare,Beat@ExcessBaggage,Total,2,Ware,MailOrder,None,Fa
 KlausDown,Five to twelve,Beat@CuckooKlaus,Total,1,Ware,Thermos,None,False,False,Beat Cuckoo Klaus
 GoudaDown,Say cheese,Beat@PlanetGouda,Total,1,Ware,GoldPaint,None,False,False,Beat Planet Gouda
 KingDown,Off with the crown,Beat@SurferKing,Total,3,Ware,HouseRules,None,False,False,Beat the Surfer king 3 times
-OwnPlan,Left at the big rock,Level,Trip,26,Ware,RoadMap,None,False,False,Reach level 26
-WideAwake,Wide awake,Level,Trip,46,Ware,Espresso,None,False,False,Reach level 46
+OwnPlan,Left at the big rock,Level,Trip,20,Ware,RoadMap,None,False,False,Reach level 20
+WideAwake,Wide awake,Level,Trip,35,Ware,Espresso,None,False,False,Reach level 35
 BarnDoor,Right through the barn door,Flips,Total,250,Ware,Practice,None,False,False,Land 250 flips
 ReadTheManual,Read the manual,Evolutions,Total,15,Ware,BigGun,None,False,False,Teach weapons their trick 15 times
 NoRoomLeft,No room left,Trips,Total,6,Ware,RoofCargo,None,False,False,Start 6 trips
@@ -196,7 +196,7 @@ OpenLawnSprinkler,Keep off the grass,Kills@Coast,Total,120000,Card,LawnSprinkler
 OpenTrafficCone,Men at work,Jobs,Total,10,Card,TrafficCone,None,False,False,Finish 10 jobs
 OpenHulaHoop,Loop the hoop,AirSeconds,Total,700,Card,HulaHoop,None,False,False,Spend 700 seconds in the air
 OpenTuba,Marching band,Trips,Total,10,Card,Tuba,None,False,False,Go on 10 trips
-OpenFortuneCookie,You will go far,Level,Trip,38,Card,FortuneCookie,None,False,False,Reach level 38 in one trip
+OpenFortuneCookie,You will go far,Level,Trip,29,Card,FortuneCookie,None,False,False,Reach level 29 in one trip
 OpenYoYo,Ups and downs,Flips,Total,600,Card,YoYo,None,False,False,Land 600 flips
 OpenWateringCan,Green thumb,Kills@Corn,Total,30000,Card,WateringCan,None,False,False,"Beat 30,000 surfers in the corn"
 OpenDominoes,One thing leads to another,Rammed,Total,4500,Card,Dominoes,None,False,False,"Ram 4,500 surfers"
@@ -231,7 +231,7 @@ CurioKazoo,Noisy passenger,Stars,Total,80000,Card,Kazoo,None,False,False,"Pick u
 CurioBeachTowel,Wet slap,BoostRammed,Total,6000,Card,BeachTowel,None,False,False,"Ram 6,000 surfers while boosting"
 CurioSpareBattery,Jump start,TopSpeedSeconds,Total,2400,Card,SpareBattery,None,False,False,Drive at top speed for 40 minutes in total
 CurioPlasticFlamingo,Yard ornament,Doughnuts,Total,20,Card,PlasticFlamingo,None,False,False,Drive 20 full circles
-CurioDiscoKeychain,Pocket mirror ball,Level,Trip,34,Card,DiscoKeychain,None,False,False,Reach level 34
+CurioDiscoKeychain,Pocket mirror ball,Level,Trip,26,Card,DiscoKeychain,None,False,False,Reach level 26
 CurioRustyAnchor,Drop the hook,Flips,Total,140,Card,RustyAnchor,None,False,False,Land 140 flips
 CurioMarshmallow,Campfire snacks,Kills,Total,150000,Card,CampfireMarshmallow,None,False,False,"Beat 150,000 surfers"
 CurioSqueakyHorn,Honk if you ram,Rammed,Total,25000,Card,SqueakyHorn,None,False,False,"Ram 25,000 surfers"
@@ -371,3 +371,13 @@ PhotoOne,Say cheese and run,Photos,Total,1,Money,300,None,False,False,Take a pho
 PhotoTen,Boss paparazzi,Photos,Total,10,Money,1500,PhotoOne,False,False,Take 10 photos of bosses
 PhotoTwenty,They know your face now,Photos,Total,20,Trim,TowFans,PhotoTen,False,False,Take 20 photos of bosses
 PhotoAll,Full album,Photos,Total,39,Trim,TowBand,PhotoTwenty,False,False,Take all 39 photos of bosses
+FirstBoard,Word gets around,Jobs,Total,3,Feature,Freight,None,False,False,Finish 3 jobs on the road
+FreightOne,Sign here please,Freight,Total,1,Money,300,FirstBoard,False,False,Deliver something
+FreightTen,Almost a real job,Freight,Total,10,Money,1200,FreightOne,False,False,Deliver 10 things
+FreightThirty,The neighbours know you,Freight,Total,30,Trim,TopBoot,FreightTen,False,False,Deliver 30 things
+FreightWhole,Not one scratch,FreightWhole,Total,5,Money,1500,FreightOne,False,False,Deliver 5 things with at least 80% of each left
+FreightHard,Steady hands,FreightHard,Total,6,Trim,TopPhone,FreightWhole,False,False,Deliver 6 things on hard or storm with at least 80% of each left
+FreightKinds,One of everything,FreightKinds,Total,18,Trim,TowSofa,FreightTen,False,False,Deliver all 18 things at least once
+SignOne,Somebody's favorite,FreightSigns,Total,1,Money,500,FreightOne,False,False,Get a sign for the door from a customer
+SignAll,All over the door,FreightSigns,Total,6,Money,4000,SignOne,False,False,Get the signs of all 6 customers
+SignGold,Employee of the year,FreightGold,Total,3,Trim,AirPiano,SignOne,False,False,Get 3 golden signs

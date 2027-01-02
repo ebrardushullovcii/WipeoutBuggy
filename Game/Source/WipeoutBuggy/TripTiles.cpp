@@ -38,7 +38,7 @@ void FTripPages::PaintTiles(const FPainter& P, ARoadTrip& Trip, const FTripTileP
 void FTripPages::ShowModel(ARoadTrip& Trip)
 {
 	static const FName None;
-	const FTripTilePage* Of = bOpen && Page == Trims ? TilesOf(Trims) : nullptr;
+	const FTripTilePage* Of = bOpen && (Page == Trims || (Page == Freight && Filter == 0)) ? TilesOf(Page) : nullptr;
 	if (!Of) { if (!ModelOf.IsNone()) { ModelOf = None; Model.Prepare(nullptr, None, None, false); } return; }
 	const TArray<FTripTile> All = Of->Tiles(Filter);
 	const FName Look = All.IsValidIndex(Selected) ? All[Selected].Name : None;

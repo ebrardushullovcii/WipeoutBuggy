@@ -71,13 +71,17 @@ def _(r, i):
     return x
 
 
-@fx("trip_claw_hunts", B, "The big claw hangs over you and comes along. The motor whirs, the chain ticks, and every beep is a bit sooner than the last.", 3, -17.5, 1, 600, 0, prio="high", real=((1.2, 1.8), (200, 2600), (0, 1.5), (.06, 1.6), "a claw machine with your car in it"), note="1.5 s, while the circle follows. Then it stops dead: that is when to turn away")
+@fx("trip_claw_hunts", B, "The big claw hangs over you and comes along. The motor whirs, the chain ticks, and every beep is a bit sooner than the last.", 3, -17.5, 1, 600, 0, prio="high", real=((1.2, 1.8), (200, 2600), (0, 1.5), (.03, 1.6), "a claw machine with your car in it"), note="1.5 s, while the circle follows. Then it stops dead: that is when to turn away")
 def _(r, i):
-    d = 1.5; f = (1, .93, 1.07)[i]; x = np.zeros(secs(d + .15))
-    add(x, motor(r, d, [(0, 150 * f), (.3, 230 * f), (1.1, 250 * f), (1.5, 300 * f)] if i != 1 else [(0, 150), (.3, 235), (.62, 215), (.72, 110), (.85, 190), (1.5, 290)]), 0, .55)
-    at, gap = .08, .27
-    while at < d - .05: add(x, modes([880 * f, 1766 * f], [.07, .03], [1, .3], .11, .0008), at, .55); at += gap; gap = max(.075, gap * .84)
-    for k in range(18): add(x, click(r, 700 + 90 * (k % 2)), .03 + k * .08, .35)
+    """Short and thin, there and back again, with a click at every turn: nothing your own car would ever say."""
+    f = (1, .9, 1.1)[i]; x = np.zeros(secs(1.65)); at = .02
+    for k, (l, a, b) in enumerate((((.34, 330, 400), (.56, 250, 200), (.30, 340, 400)), ((.28, 350, 400), (.62, 260, 205), (.30, 330, 390)), ((.40, 320, 390), (.50, 240, 190), (.30, 350, 410)))[i]):
+        q = tline(l); p = np.interp(q, [0, l * .3, l * .8, l], [a * .8, (a + b) / 2, b, b * .9]) * f; ph = TAU * np.cumsum(p) / SR
+        whir = bp(sum(np.sin(h * ph) / h ** .7 for h in range(1, 8)), 380, 1900, 1) * (.6 + .4 * np.sign(np.sin(TAU * (34 if k != 1 else 21) * q))) + .5 * bp(white(r, len(q)), 1000, 2400, 1)     # gears, no voice: the pitch hardly moves, and in the middle the motor runs backwards
+        add(x, whir * env([(0, 0), (.02, 1), (l - .03, .9), (l, 0)], l), at, .24); at += l
+        add(x, click(r, 760 if k % 2 else 980), at, .34); add(x, modes([430 * f, 1130 * f], [.03, .02], [1, .5], .06, .0015), at + .012, .25); at += .065
+    at, gap = .10, .27
+    while at < 1.42: add(x, modes([1320 * f, 2640 * f], [.05, .02], [1, .2], .08, .0008), at, .42); at += gap; gap = max(.09, gap * .84)
     return x
 
 
@@ -156,14 +160,14 @@ def _(r, i):
 
 @fx("trip_kite_gust", K, "The kite captain turns on his own wind: the propeller winds up, then it blows for three seconds and everything that is tied down flaps.", 2, -18, 1, 2000, 0, prio="high", real=((3.4, 4.6), (200, 2600), (0, 2.4), (.5, 4.2), "a hair dryer for a whole beach"), note="1.3 s of warning, 2.9 s of wind")
 def _(r, i):
-    d = 4.3; t = tline(d); f = (1, 1.35)[i]; x = np.zeros(secs(d))
-    spin = np.interp(t, [0, 1.3, 3.9, d], [5, (27, 17)[i], (29, 21)[i], 8]); ph = TAU * np.cumsum(spin) / SR
-    wind = env([(0, .05), (.9, .25), (1.35, 1), (3.5, .85), (d, 0)], d)
-    add(x, bp(pink(r, len(t), -.7), 250 * f, 2300) * (.55 + .45 * np.sin(ph)) * wind, 0, 1.6)
-    add(x, bp(np.tanh(2 * np.sin(4 * ph) + np.sin(8 * ph)), 90, 1300, 1) * env([(0, 0), (.1, .7), (1.2, 1), (1.4, .35), (3.6, .25), (d, 0)], d), 0, .32); add(x, bp(white(r, len(t)), 300, 1900, 1) * (.7 + .3 * np.sin(TAU * .9 * t + 1)) * env(([(0, 0), (1.15, .1), (1.4, 1), (2.4, .6), (3.0, .9), (3.6, .6), (d, 0)], [(0, 0), (1.15, .1), (1.5, .6), (2.1, .35), (2.5, 1), (3.3, .8), (d, 0)])[i], d), 0, (.9, .6)[i])
-    at = 1.3
-    while at < 3.9: add(x, bp(white(r, secs(.05)), 300, 1700, 1) * np.exp(-tline(.05) / .012), at, r.uniform(.5, .9)); at += r.uniform(.05, .11)   # his kite
-    for k in range(3): add(x, click(r, 620 + 90 * k), .04 + .12 * k, .8)                                                                       # the switch is old
+    d = 4.3; t = tline(d); f = (1, 1.3)[i]; x = np.zeros(secs(d))
+    for k in range(3): add(x, click(r, 620 + 90 * k), .04 + .12 * k, .7)                                                                       # the switch is old
+    at, g = .22, .26
+    while at < 1.3: u = (at - .2) / 1.1; l = .30 - .10 * u; add(x, whoosh(r, l, 330 * f, (700 + 500 * u) * f, .5), at, .35 + .35 * u); at += g; g = max(.085, g * .84)   # the blades, one by one, until nobody can tell them apart
+    gust = env(([(0, 0), (.9, .05), (1.5, 1), (2.3, .68), (2.9, .82), (3.6, .5), (d, 0)], [(0, 0), (1.0, .05), (1.45, 1), (1.9, .55), (2.6, .84), (3.4, .6), (d, 0)])[i], d)
+    c = np.interp(t, [0, 1.0, 1.6, 2.9, d], [300, 420, 950, 800, 260]) * f * (1 + .16 * np.sin(TAU * .8 * t + i))
+    add(x, svf(pink(r, len(t), -.6), c, .8)[1] * gust, 0, 2.3); add(x, bp(pink(r, len(t), -1), 90, 420) * gust, 0, 1.5)                            # all that air, and there is a lot of it
+    add(x, svf(white(r, len(t)), c * 1.9, 6)[1] * gust ** 2 * (.6 + .4 * np.sin(TAU * .55 * t + 2)), 0, .16)                                    # it whistles around your mirrors
     return x
 
 
@@ -180,4 +184,64 @@ def _(r, i):
     f = (1, 1.1)[i]; x = np.zeros(secs(1.3))
     add(x, _thunk(r, .5, 1.0 * f), 0, 1.0); add(x, modes(np.array([390, 815, 1390, 2180]) * f, [.25, .16, .09, .05], [1, .7, .4, .2], .5, .0006), 0, .8)
     add(x, creak(r, .8, [(0, 45), (.5, 120), (.8, 150)]), .16, .9); add(x, squeak(r, [(0, 260 * f), (.6, 520 * f)], .6, .25, 900), .25, .25)
+    return x
+
+
+# ================================================================ Moments of the road that nobody heard before
+
+O = "Road Trip: moments"
+
+
+@fx("trip_coin", O, "A coin on the road is yours now.", 5, -25, 3, 60, 3, real=((.08, .6), (900, 4200), (0, .1), (.01, .45), "change in a coat pocket"), note="Money. The boss drops 16 at once, so it is short and quiet")
+def _(r, i):
+    f = (1, 1.12, .94, 1.19, 1.06)[i]; x = np.zeros(secs(.4))
+    for at, g, v in (((0, 1, 1), (.045, 1.335, .7)), ((0, 1, 1), (.07, 1.19, .8)), ((0, 1.26, .7), (.04, 1, 1)), ((0, 1, 1),), ((0, 1, .8), (.035, 1.5, .8), (.08, 1.335, .5)))[i]: add(x, modes(np.array([1480, 2990, 4330]) * f * g, [.10, .06, .03], [1, .35, .15], .3, .0005), at, v)
+    return x
+
+
+@fx("trip_land_clean", O, "All four wheels at once, and the springs say thank you.", 5, -19.5, 1, 250, 2, real=((.3, 1.1), (200, 3000), (0, .4), (.03, .9), "a gymnast with tires"), note="Clean landing. Higher with every one in a row")
+def _(r, i):
+    f = (1, 1.06, .95, 1.12, 1)[i]; x = np.zeros(secs(.95)); add(x, _thunk(r, .25, 1.1 * f), 0, .8); add(x, lp(boing(r, 190 * f, .35), 2200, 1), .01, .5)
+    for k, m in enumerate(((67, 74), (69, 74), (67, 71, 74), (71, 79), (62, 67, 74))[i]): add(x, marimba(m, .4), .06 + .07 * k, 1.3); add(x, vibes(m + 12, .6), .06 + .07 * k, .55)
+    return x
+
+
+CALLS = [(((0, "e"), (.10, "e"), (.22, "i")), ((0, 190), (.06, 250), (.22, 200)), .22), (((0, "o"), (.24, "o")), ((0, 170), (.05, 215), (.24, 160)), .24)]
+
+
+@fx("trip_gang", O, "A whole gang has an idea: one of them whistles, all of them shout, and then there are a lot of feet.", 4, -17.5, 1, 1500, 2, prio="high", real=((1.0, 2.4), (150, 2900), (0, 1.5), (.05, 2.1), "a school trip without a teacher"), note="A wave that crosses, a human wall, a ring around you, two packs, hands in hands, a flood of kids")
+def _(r, i):
+    x = np.zeros(secs(2.1)); f = (1, .9, 1.1, .96)[i]
+    add(x, whistle(([(0, 1150), (.12, 1700), (.26, 1350)], [(0, 1600), (.10, 1250), (.28, 1750)], [(0, 1300), (.22, 1800)], [(0, 1750), (.14, 1300), (.26, 1300)])[i], .28, .12, .01, r), .02, .30)
+    for at, w in ((.36, 0), (.66, (0, 1, 0, 1)[i])):
+        v, p, l = CALLS[w]
+        for k in range(7): q = r.uniform(.8, 1.45) * f; add(x, lp(say(r, list(v), [(t, h * q) for t, h in p], [(0, 0), (.02, 1), (l * .7, .8), (l, 0)], l, r.uniform(.95, 1.35), .18), 3000, 1), at + abs(r.normal(0, .02)), .26)
+    for k in range(16): add(x, _thunk(r, .12, r.uniform(1.1, 1.9)), .92 + .058 * k + r.uniform(0, .02), .24 * (.35 + .65 * np.sin(np.pi * (k + 1) / 17)))
+    return x
+
+
+@fx("trip_tough", O, "Somebody large is here, in a costume that was larger in the catalog: two steps, and he clears his throat.", 3, -17, 1, 1500, 2, prio="high", real=((.9, 2.2), (90, 2400), (0, 1.2), (.03, 1.9), "a wardrobe that learned to walk"), note="An elite appears")
+def _(r, i):
+    f = (1, .86, 1.15)[i]; x = np.zeros(secs(1.8))
+    for at, v in ((0, .9), (.36, 1.1)): add(x, _thunk(r, .7, .55 * f), at, v); add(x, np.sin(TAU * 62 * f * tline(.25)) * np.exp(-tline(.25) / .07), at, .7)
+    l = .62; add(x, lp(say(r, [(0, "a"), (.2, "o"), (l, "u")], [(0, 96 * f), (.15, 128 * f), (l, 74 * f)], [(0, 0), (.03, 1), (.4, .8), (l, 0)], l, .78, .2, .05), 2600, 1), .72, 1.0)
+    for k, m in enumerate(((40, 39), (38, 41), (43, 42))[i]): add(x, marimba(m, .5), .72 + .2 * k, .9)
+    return x
+
+
+@fx("trip_charge", O, "He scrapes his foot, he snorts, and he means you.", 4, -17.5, 2, 700, 3, prio="high", real=((.5, 1.3), (150, 2600), (0, .9), (.03, 1.1), "a bull on a beach towel"), note="While the lane lights up: bulls and tire rollers. .9 s later he runs")
+def _(r, i):
+    f = (1, 1.12, .9, 1.05)[i]; x = np.zeros(secs(1.3))
+    for k, at in enumerate(((0, .24), (.10,), (0, .13, .26), (.02, .30))[i]): q = tline(.17); add(x, bp(white(r, len(q)), 350 * f, 1700 * f, 1) * env([(0, 0), (.05, 1), (.17, 0)], .17), at, .9); add(x, _thunk(r, .15, 1.2 * f), at + .13, .5)
+    l = (.42, .55, .36, .46)[i]; a, b = ((135, 190), (150, 128), (120, 205), (175, 150))[i]; add(x, lp(say(r, [(0, "u"), (.18, "o"), (l, "a")], [(0, 92 * f), (.2, a * f), (l, b * f)], [(0, 0), (.04, .7), (.32, 1), (l, 0)], l, .85, .3, .06), 2600, 1), (.48, .32, .5, .5)[i], 1.0)
+    return x * np.clip(((.96, .92, .90, 1.0)[i] - np.arange(len(x)) / SR) / .1, 0, 1)
+
+
+@fx("trip_new_land", O, "Welcome. Four tires over the cattle grid, and a sign that has seen better days.", 2, -19, 1, 4000, 0, prio="high", real=((.9, 2.6), (200, 3000), (0, 1.5), (.05, 2.3), "a border with nobody at it"), note="With the name of the land")
+def _(r, i):
+    x = np.zeros(secs(2.2))
+    for a in (0, .30):
+        for k in range(5): add(x, modes(np.array([176, 410, 760]) * r.uniform(.97, 1.03), [.05, .04, .02], [1, .6, .3], .15, .0008), a + .034 * k, .55)
+    for k, m in enumerate(((62, 67, 71, 74), (64, 67, 74, 79))[i]): add(x, vibes(m, 1.1), .52 + .12 * k, .55); add(x, marimba(m, .5), .52 + .12 * k, .5)
+    add(x, creak(r, .5, [(0, 44), (.5, 30)]), 1.25, .35)
     return x

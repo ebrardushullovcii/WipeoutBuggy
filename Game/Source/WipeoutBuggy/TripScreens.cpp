@@ -30,7 +30,7 @@ namespace TripGarage
 	{
 		{ TEXT("Route"), TEXT("Where are we going?"), 0, TEXT("Route"), nullptr, TEXT("secret-map") }, { TEXT("Car"), TEXT("Pick a car"), 0, TEXT("Car"), nullptr, TEXT("buggy") },
 		{ TEXT("Driver"), TEXT("Who drives?"), 0, TEXT("Driver"), nullptr, TEXT("driver-nitro") }, { TEXT("Weapon"), TEXT("What's on the roof?"), 0, TEXT("Weapon"), nullptr, TEXT("roof-rack") },
-		{ TEXT("Badge"), TEXT("One card of a set from the start"), 0, TEXT("Badge"), TEXT("Badges"), TEXT("nitro-sticker") }, { TEXT("Dares"), TEXT("Odd trips"), 0, TEXT("Dare"), TEXT("Dares"), TEXT("dead-end") },
+		{ TEXT("Badge"), TEXT("One card of a set from the start"), 0, TEXT("Badge"), TEXT("Badges"), TEXT("nitro-sticker") }, { TEXT("Freight"), TEXT("Something to deliver"), 0, TEXT("Freight"), TEXT("Freight"), TEXT("freight-piano") }, { TEXT("Dares"), TEXT("Odd trips"), 0, TEXT("Dare"), TEXT("Dares"), TEXT("dead-end") },
 		{ TEXT("Today"), TEXT("New every day"), 0, TEXT("Day"), TEXT("Daily"), TEXT("fortune-cookie") },
 		{ TEXT("Vacation"), TEXT("Seven stops"), 0, TEXT("Vacation"), TEXT("Vacations"), TEXT("stamp-long-weekend") },
 		{ TEXT("Shop"), TEXT("It stays on every car"), 1, TEXT("Ware"), nullptr, TEXT("shop-toolbox") }, { TEXT("Car stuff"), TEXT("It only looks good"), 1, TEXT("Trim"), TEXT("Trimmings"), TEXT("trim-duck") }, { TEXT("Ranks"), TEXT("Driving makes them better"), 1, TEXT("Rank"), nullptr, TEXT("racing-stripes") },
@@ -114,6 +114,7 @@ FTripTilePage* FTripPages::TilesOf(EPage Of)
 	case Shop: return &TripShop::Page();
 	case Home: return &TripAlbum::Home();
 	case Album: return &TripAlbum::Album();
+	case Freight: return TripExtras::Page(ETripShelf::Freight);
 	case Dares: return TripExtras::Page(ETripShelf::Dares);
 	case Daily: return TripExtras::Page(ETripShelf::Daily);
 	case Vacation: return TripExtras::Page(ETripShelf::Vacation);
@@ -127,7 +128,7 @@ FTripTilePage* FTripPages::TilesOf(EPage Of)
 
 bool FTripPages::Exists(EPage Of)
 {
-	if (Of != Dares && Of != Daily && Of != Vacation && Of != Ranks && Of != Secrets && Of != Scrapbook && Of != Trims) return true;
+	if (Of != Freight && Of != Dares && Of != Daily && Of != Vacation && Of != Ranks && Of != Secrets && Of != Scrapbook && Of != Trims) return true;
 	const FTripTilePage* Tiles = TilesOf(Of);
 	return Tiles && Tiles->Tiles(0).Num() > 0;
 }

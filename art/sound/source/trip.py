@@ -6,7 +6,7 @@
   trip_win, trip_lose"""
 from modes_band import *
 
-ONE = lambda: Piece("trip", "A A B C A B", dict(A="g g c g em d c d", B="em c g d em c am d7", C="g g c c g g c d"), dict(
+ONE = lambda: Piece("trip", "A A B C D B", dict(A="g g c g em d c d", B="em c g d em c am d7", C="g g c c g g c d", D="em em c c g g am d7"), dict(
     A=("""d5! - d5 b4 - g4 a4 b4     | - - g4 - . d4 g4 a4       | c5! - c5 e5 - c5 a4 g4     | b4~ - - - - - . .
           e5! - e5 g5 - e5 d5 b4     | a4 - - d5 - - f#5 -       | g5! - e5 c5 - g4 a4 c5     | d5 - f#5 - a5 - f#5 d5""",
        """d5! - d5 b4 - g4 a4 b4     | - - g4 - . d4 g4 a4       | c5! - c5 e5 - c5 a4 g4     | b4~ - - - - - . .
@@ -14,7 +14,9 @@ ONE = lambda: Piece("trip", "A A B C A B", dict(A="g g c g em d c d", B="em c g 
     B=("""b5~ - - - g5 - e5 -        | g5~ - - - e5 - c5 -       | d5~ - - - b4 - g4 -        | a4 - d5 - f#5 - - -
           b5~ - - - g5 - e5 -        | c6~ - - - g5 - e5 -       | a5 - - e5 - - c5 -         | f#5 - a5 - c6 - a5 f#5""",),
     C=("""g4! g4 b4 d5 . . g5! .     | . . . . . . . .           | c5! c5 e5 g5 . . c6! .     | . . . . . . . .
-          b4! - d5 g5 - d5 b4 -      | g4 - b4 d5 - b4 g4 -      | e5! - g5 c6 - g5 e5 -      | f#5 - a5 - d5 e5 f#5 a5""",)), {"C1": "", "C3": "bdrc"}, (0, 1, 2))
+          b4! - d5 g5 - d5 b4 -      | g4 - b4 d5 - b4 g4 -      | e5! - g5 c6 - g5 e5 -      | f#5 - a5 - d5 e5 f#5 a5""",),
+    D=("""e4! . e4 g4 . a4 b4! .     | - . b4 a4 g4! - e4 .      | c5! . c5 b4 . a4 g4! .     | - . e4 g4 a4! - g4 .
+          b4! . b4 d5 . b4 g4! .     | - . g4 a4 b4! - d5 .      | c5! . a4 . e4 . a4 b4      | c5! - a4 - f#4 - d4 -""",)), {"C1": "", "C3": "bdrc"}, (0, 1, 2), low="D")
 TWO = lambda: Piece("trip_b", "A B A B C A", dict(A="em em c d em em am b7", B="c d g em am c d b7", C="em em d d c c am b7"), dict(
     A=("""b4! - - e5 - - g5 -        | f#5~ - - - . . . .        | g5! - - e5 - - c5 -        | a5~ - - - . . . .
           b5! - - g5 - - e5 -        | b4~ - - - . . . .         | c5 - - e5 - - a5 -         | f#5~ - - - d#5 - b4 -""",
@@ -63,7 +65,8 @@ def one2(p):
 
 
 def one3(p):
-    return [place(slide_guitar(p.s, p.lead()), -.1, .6, p.sp, 1.0), p.guitar(p.lead("A", "C", up=-12), .35, .45), p.tuned(p.lead("B"), lambda n, d, v, i: reed(n, d, v, i, (0.0, 3.0), .5, .85, True), .35, .5, lot(), .9)]
+    return [place(slide_guitar(p.s, p.lead()), -.1, .6, p.sp, 1.0), p.guitar(p.lead("A", "C", up=-12), .35, .45), p.tuned(p.lead("B"), lambda n, d, v, i: reed(n, d, v, i, (0.0, 3.0), .5, .85, True), .35, .5, lot(), .9),
+            p.tuned(p.lead("D", up=-12), lambda n, d, v, i: mix(trombone(n, d, v, i, .8), .7 * tuba(n - 12, d, v, i)), -.15, .45, lot(), 2.2), p.tuned(p.lead("D"), lambda n, d, v, i: reed(n, d, v, i, (0.0, 3.0), .5, .85, True), .35, .5, lot(), .35)]
 
 
 def one4(p):
@@ -121,8 +124,10 @@ def last1(p):
 
 def last2(p):
     wall = p.bars(lambda l, k, c, o: [] if p.hold(l, k) else [e for q, d, v in ((0, 1.4, 1), (1.5, .4, .7), (2, .9, .9), (3, .4, .7), (3.5, .4, .8)) for e in strum(c, o + q, d, v, gap=.006, pick=(0, 4))])
-    jabs = p.bars(lambda l, k, c, o: [dict(b=o + q, n=root(c) + 12) for q in (3, 3.5)] if k % 4 == 3 else [])
-    return [*grooves(p, "9.....6...7.....", "........9......4", "hat", "9.5.9.5.9.5.9.5.", None), place(crunch(p.s, wall), .5, .4, p.sp, .34), place(crunch(p.s, [{**e, "v": e["v"] * .95, "late": e.get("late", 0) + .012} for e in wall], 2.6), -.5, .4, p.sp, .26),
+    jabs = p.bars(lambda l, k, c, o: [dict(b=o + q, n=root(c) + 12) for q in (3, 3.5)] if k % 4 == 3 or 128 <= o < 160 else [])
+    run_ = p.bars(lambda l, k, c, o: [] if o < 160 else [dict(b=o + q, on="snare", v=.85) for q in (1, 3)] + [dict(b=o + q * .5, on="kick", v=.8 if q % 2 == 0 else .5) for q in range(8)] + [dict(b=o + q * .25, on="snare", v=.16 + .045 * k) for q in range(16) if k > 3 and q % 4])
+    run_ += [dict(b=80 + q * .5, on="kick", v=.8 if q % 2 == 0 else .5) for q in range(16)] + [dict(b=80 + q * .25, on="snare", v=.85 if q % 8 == 4 else .2 + .012 * q) for q in range(32) if q % 4 or q % 8 == 4]   # half a minute in, a short taste of the end
+    return [*grooves(p, "9.....6...7.....", "........9......4", "hat", "9.5.9.5.9.5.9.5.", None), *p.kit(run_), place(crunch(p.s, wall), .5, .4, p.sp, .34), place(crunch(p.s, [{**e, "v": e["v"] * .95, "late": e.get("late", 0) + .012} for e in wall], 2.6), -.5, .4, p.sp, .26),
             p.play(each(p, ((2,),), lambda c, b: dict(b=b, v=1)), lambda e: clap(e["id"], 1, 10), -.2, .9, tunnel(), .6),
             p.play(jabs, lambda e: mix(brass(e["n"], .2, .9, e["id"]), trombone(e["n"] - 12, .2, 1, e["id"]), .5 * anvil(e["id"], .8)), .1, .5, tunnel(), .8)]
 
@@ -141,8 +146,9 @@ def last5(p):
         pool = [n for n in range(64, 89) if n % 12 in {x % 12 for x in top(c, 3)}]
         n = pool[min(len(pool) - 1, k)]
         return [dict(b=o + q * .25, n=n, len=.22, v=.5 + .05 * k + (.12 if q % 4 == 0 else 0)) for q in range(16)]
+    chase = p.bars(lambda l, k, c, o: [] if l == "A" and k < 4 and o < 128 or p.hold(l, k) else [dict(b=o + q, on="snare", v=.8) for q in (1, 3)] + [dict(b=o + q, on="kick", v=v) for q, v in ((0, .9), (.5, .55), (1.5, .6), (2, .9), (2.5, .55), (3.5, .7))])   # this lap he doesn't walk
     climb = p.bars(higher)
-    return [*p.boss(lambda n, d, v, i: brass(n - 12, d, v, i) + .9 * trombone(n - 12, d, v, i, 2), ((0, 0, .5), (.75, 0, .3), (1.5, 1, .4), (2, 0, .5), (2.75, 0, .3), (3.25, 1, .7)), ((0, 1), (.75, .6), (1.5, .8), (2, 1), (2.5, .5), (3, .7), (3.5, .7)), True, wide=tunnel()),
+    return [*p.kit(chase), *p.boss(lambda n, d, v, i: brass(n - 12, d, v, i) + .9 * trombone(n - 12, d, v, i, 2), ((0, 0, .5), (.75, 0, .3), (1.5, 1, .4), (2, 0, .5), (2.75, 0, .3), (3.25, 1, .7)), ((0, 1), (.75, .6), (1.5, .8), (2, 1), (2.5, .5), (3, .7), (3.5, .7)), True, wide=tunnel()),
             p.play(ah, lambda e: choir(tuple(top(e["c"], 3)), e["d"] * p.s.beat, 1, "o", e["id"], .88), 0, .9, tunnel(), .3), p.tuned(climb, lambda n, d, v, i: fiddle(n, d, v, i), -.35, .6, tunnel(), .75), p.play(grid("9.5.7.5.9.5.7.57", .25, bars=48), lambda e: timpani(40, e["id"], e["v"]), .1, .4, tunnel(), .5), p.play(answers(p, ((0, 0), (.5, 0), (1, 0), (2, 0), (3, 0))), lambda e: anvil(e["id"], .9), .4, .6, tunnel(), .6)]
 
 

@@ -36,6 +36,8 @@ namespace TripTrims
 	void Reload();
 	/** Whoever has a horn can use it with the key of the driver's special while that isn't ready. False without one. */
 	bool Honk(ARoadTrip& Trip);
+	/** This is on the string instead of whatever is worn, or null again. Whoever gives it keeps it. */
+	void Haul(const FTrim* What);
 	/** What flies about when a boss falls. */
 	void Party(ARoadTrip& Trip);
 	/** Puts it all on a car that only stands for a picture. Look is what would be worn with this one thing changed. */
