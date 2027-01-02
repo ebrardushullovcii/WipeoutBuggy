@@ -3732,6 +3732,7 @@ namespace
 		for (const FSettingRow* R : RaceMenu.Shown()) if (R && R->Key == "vib") bHasVibRow = true;
 		Expect(bHasVibRow, "Race settings Driving page shows Vibration");
 
+		PC->bPadNow = false;
 		ARaceController* RC = W->SpawnActor<ARaceController>();
 		if (!RC->Panel) RC->Panel = MakeShared<SRaceScreens>();
 		if (!RC->Panel->Owner.IsValid()) RC->Panel->Construct(SRaceScreens::FArguments(), RC);
