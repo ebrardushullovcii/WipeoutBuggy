@@ -30,6 +30,8 @@ namespace
 		{ TEXT("LongHaul"), TEXT("Long haul"), TEXT("These take a while. Bring snacks.") },
 		{ TEXT("TowerDefense"), TEXT("Tower Defense"), TEXT("Small islands. Large problems.") },
 		{ TEXT("RoadTrip"), TEXT("Survival"), TEXT("The trip is the goal. So is surviving it.") },
+		{ TEXT("Races"), TEXT("Races"), TEXT("Somebody has to be first. Might as well be you.") },
+		{ TEXT("All"), TEXT("Everywhere"), TEXT("It counts wherever you do it.") },
 		{ TEXT("Secret"), TEXT("Secret"), TEXT("Nobody tells you how. Something silly usually helps.") },
 	};
 

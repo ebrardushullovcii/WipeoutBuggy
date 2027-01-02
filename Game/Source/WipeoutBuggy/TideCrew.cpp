@@ -2,6 +2,7 @@
 #include "Components/BoxComponent.h"
 #include "Components/MeshComponent.h"
 #include "CarModels.h"
+#include "GiftShow.h"
 #include "Crowd.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -776,6 +777,8 @@ namespace
 void ATideCrew::End(bool bWon)
 {
 	const FVector Tank = Round->WaterTank->GetActorLocation();
+	// The show from the passport, in the size of the towers here.
+	if (bWon) if (AGiftShow* G = AGiftShow::Make(GetWorld())) G->Celebrate(Tank, TideFacing, CarSize * 1.6f);
 	if (!bWon)
 	{
 		// The glass goes first, then everything that was in there, and the sea takes it.

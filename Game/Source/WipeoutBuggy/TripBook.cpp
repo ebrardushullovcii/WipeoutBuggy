@@ -1,4 +1,5 @@
 #include "TripBook.h"
+#include "Crossing.h"
 #include "ModeTrophies.h"
 #include "SignKit.h"
 #include "Dom/JsonObject.h"
@@ -337,7 +338,12 @@ void FTripBook::Meet(const FTripGoalInfo& G)
 {
 	const bool bHad = G.Kind != "Money" && IsOpenAlways(G.Kind, G.Opens); // by another challenge, from the shop or from before
 	Done.Add(G.Name); New.Add(G.Name);
-	if (bHad) Had.Add(G.Name);
+	if (bHad)
+	{
+		// It opens something that was there already, so it pays instead.
+		Had.Add(G.Name);
+		if (G.Kind == "Car" || G.Kind == "Driver") { Purse += HadPays; Won += HadPays; }
+	}
 	else if (G.Kind != "Money") Unseen.Add(FName(*(G.Kind.ToString() + TEXT(".") + G.Opens.ToString())));
 	if (G.Kind == "Money") { Purse += FCString::Atof(*Pays(G)); Won += FCString::Atof(*Pays(G)); }
 }
@@ -368,6 +374,7 @@ bool FTripBook::IsOpenAlways(FName Kind, FName Name) const
 {
 	if (!TripSettings::bChallenges) return true;
 	if (Kind == "Car" && Bought.Contains(FName(*(TEXT("Car.") + Name.ToString())))) return true;
+	if ((Kind == "Car" || Kind == "Driver") && Crossing::Owns(Kind, Name)) return true; // from the main game's garage
 	bool bFree = true;
 	for (const FTripGoalInfo& G : All()) if (G.Kind == Kind && G.Opens == Name) { if (Done.Contains(G.Name) || (bOldHand && G.bWasOpen)) return true; bFree = false; }
 	return bFree;

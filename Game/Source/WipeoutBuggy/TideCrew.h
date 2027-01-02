@@ -131,6 +131,8 @@ private:
 		FPropMemo Top;
 		/** What a hero has learned, and where the thing behind the car is. */
 		FPropMemo Carried[3];
+		/** The figure from the passport. */
+		FPropMemo Gift;
 		FVector Tail = FVector::ZeroVector;
 	};
 	struct FRiderShown

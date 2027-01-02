@@ -1,5 +1,6 @@
 // The page in front of Tower Defense: the real island behind everything, its cards along the bottom, and what waits there on the right. It is laid out like the main game's map page.
 #include "TideBoard.h"
+#include "Barefoot.h"
 #include "TideArt.h"
 #include "GameSettings.h"
 #include "TideCareer.h"
@@ -146,6 +147,8 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 			Y += 78;
 		}
 	}
+
+	if (!bNew) Barefoot::Button(M,R,{W-330,30},{300,66},"TowerDefense",FName(*FString(UTF8_TO_TCHAR(Tide::Islands[Island].Name)).Replace(TEXT(" "),TEXT(""))));
 
 	// ---- go
 	const FString Old = Waiting();

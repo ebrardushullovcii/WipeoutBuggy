@@ -1,5 +1,6 @@
 // The page where a route and its level are picked, and the picture between two lands.
 #include "TripScreens.h"
+#include "Barefoot.h"
 #include "BuggyPawn.h"
 #include "EndlessLand.h"
 #include "RoadTrip.h"
@@ -48,6 +49,7 @@ void FTripPages::TakeRoute(ARoadTrip& Trip)
 	FTripBook& Book = FTripBook::Get();
 	const TArray<FTripRoute>& All = TripRoutes::All();
 	const int32 N = All.Num();
+	if (Selected > N + TripRoutes::Levels().Num()) { Barefoot::Press(); Trip.Noise2D("Trick"); return; }
 	if (Selected > N)
 	{
 		const FTripLevel& L = TripRoutes::Levels()[FMath::Min(Selected - N - 1, TripRoutes::Levels().Num() - 1)];
@@ -133,6 +135,14 @@ void FTripPages::PaintRoutes(const FPainter& P, ARoadTrip& Trip, float W, float 
 	}
 	// How hard, below the routes.
 	P.Text(TEXT("How hard?"), { 40.f, LevelTop - 43.f }, EFont::Sign, 30, Mustard, EAlign::Left, 5);
+	{
+		const int32 Which = Any + 1 + Levels.Num();
+		const FVector2f At(34.f + Room - 300.f, LevelTop - 53.f), Size(300.f, 48.f);
+		const FName Goes = Selected < Any ? All[Selected].Name : Book.Route();
+		Barefoot::Face(P, At, Size, Selected == Which, "Survival", Goes);
+		if (Selected == Which || Barefoot::JustPressed()) Barefoot::Note(P, { At.X - 120.f, At.Y }, 420.f, true, "Survival", Goes);
+		Tile(Which, At, Size);
+	}
 	const float Lw = (Room - Space * (Levels.Num() - 1)) / FMath::Max(Levels.Num(), 1);
 	for (int32 i = 0; i < Levels.Num(); ++i)
 	{

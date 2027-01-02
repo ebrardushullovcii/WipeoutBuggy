@@ -215,6 +215,7 @@ TArray<STouchControls::FButton> STouchControls::UsualButtons() const
 	Add(EAct::Drift, 368.f, 120.f, 98.f, TEXT("DRIFT"), Teal);
 	Top(EAct::Menu, 70.f, 78.f, 66.f, TEXT(""), Navy).Key = EKeys::Escape;
 	Top(EAct::Behind, 66.f, 385.f, 62.f, TEXT("BACK"), Navy);
+	Top(EAct::Horn, 186.f, 210.f, 50.f, TEXT("HONK"), Navy);
 	if (const ARaceController* C = InRace())
 	{
 		static const TCHAR* const Pictures[] = { TEXT(""), TEXT("water-balloon"), TEXT("banana-board"), TEXT("mini-wave"), TEXT("seagull-thief") };

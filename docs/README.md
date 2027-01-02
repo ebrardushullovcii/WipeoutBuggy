@@ -36,6 +36,7 @@ What's decided and what's a suggestion stands at the top of each one.
 | [tower-defense.md](tower-defense.md) | The mode without a car, seen from above: how to play it, its code, counting and tests. |
 | [tower-defense-own-islands.md](tower-defense-own-islands.md) | Tower defense: the workbench where players draw their own islands, the codes friends paste in, and how tough a drawn island gets |
 | [race-club.md](race-club.md) | Races as a mode of their own: cups, time trials, duels, its tables and code. Decided by the owner, content by agents, 2 January 2027 |
+| [four-modes.md](four-modes.md) | How upgrades, rewards and achievements fit together across all four modes. The passport, its gifts, Barefoot, the page for today and the Round of the week. Decided by the owner, 2 January 2027 |
 | [road-trip-state.md](road-trip-state.md) | Where Road Trip stands: what works, how hard it is, what is open and how to check it |
 | [road-trip-garage.md](road-trip-garage.md) | Everything between two Road Trips: challenges, the garage, and how to add a piece of your own |
 | [mode-menus.md](mode-menus.md) | The menus of every way to play: the way in, how a page is laid out, adding a page or a door, and pictures of them without Unreal |

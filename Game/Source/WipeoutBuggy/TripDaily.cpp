@@ -3,6 +3,7 @@
 #include "TripDaily.h"
 #include "Arsenal.h"
 #include "GameModes.h"
+#include "Passport.h"
 #include "RoadTrip.h"
 #include "TripBook.h"
 #include "TripCards.h"
@@ -172,6 +173,7 @@ struct FTripDaily : FTripExtra
 		FTripBook& Book = FTripBook::Get();
 		if (const FName Key = BestKey(D.Name); Has > Book.Note(Key)) Book.SetNote(Key, Has);
 		const int32 Had = TripDaily::BestMedal(D.Name);
+		if (Medal > 0 && Kind != TEXT("Mix") && !TripDaily::DaysLater) Passport::DayDone("Survival"); // one of the last days is as good as today's
 		if (Medal <= Had) return;
 		Book.SetNote(D.Name, float(Medal));
 		int32 Pays[3]; PayOf(Kind, Pays);

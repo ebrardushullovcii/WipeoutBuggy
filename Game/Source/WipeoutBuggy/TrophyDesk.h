@@ -31,6 +31,8 @@ public:
 	static inline bool bSigns = true;
 	/** F1 and tests: a sign for this one, earned or not. */
 	void Show(FName Trophy);
+	/** A sign for something else that was won, such as a car from another mode. They come one after the other, after the achievements. */
+	static void Tell(const FString& Head, const FString& Title, const FString& Icon) { FSign S; S.Head = Head; S.Title = Title; S.Icon = Icon; More.Add(S); }
 
 	/** One look at what is missing. True when something went over. */
 	static bool HandOver(IGameStore& Store);
@@ -49,7 +51,10 @@ private:
 	TWeakObjectPtr<UWorld> HungIn;
 	TArray<FName> Shown;
 	FTSTicker::FDelegateHandle Ticker;
-	float Look = 0.f, Score = 0.f, Keep = 0.f;
+	float Look = 0.f, Score = 0.f, Keep = 0.f, Cross = 0.f;
+	static inline TArray<FSign> More;
+	/** Full pages of the passport, as somebody has last been told. */
+	int32 Pages = -1;
 	static inline TMap<FName, int32> Told;
 	static inline bool bOnItsWay = false;
 };

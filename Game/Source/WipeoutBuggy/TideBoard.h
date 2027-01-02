@@ -371,6 +371,8 @@ struct FTideBoard
 	uint32 Glued = 0, Crowned = 0;
 	/** Gnorman was found on his island, and may be placed once in every game. */
 	bool bGnorman = false;
+	/** This game is played with nothing from the workshop and no souvenirs, see Barefoot.h. */
+	bool bBare = false;
 	void Meet(SMenuScreens& M);
 	/** Lets him hide, if this is his island and nobody found him yet. */
 	void Hide();
@@ -383,6 +385,10 @@ struct FTideBoard
 	static inline int Pockets = 0;
 	/** F1: how many days from now the game of the day is. */
 	static inline int Ahead = 0;
+	/** From the title's page for today: the next one opens with its game of the day. */
+	static inline bool bOpensDay = false;
+	/** Or with the boss of the week. */
+	static inline bool bOpensBoss = false;
 	/** The day this game belongs to, or -1 for any other game. */
 	int Day = -1;
 	/** The island and level that were picked before the game of the day, or -1. */
@@ -396,8 +402,6 @@ struct FTideBoard
 	bool Beaten(int Which) const { return LastDay >= Which; }
 	void StartDay(SMenuScreens& M);
 	void WinDay();
-	/** The days won in a row, if today can still carry them on. */
-	int InRow() const { return LastDay >= Today() - 1 ? Streak : 0; }
 	void ShowShelf(SMenuScreens& M, Sign::FPainter& P, float X);
 	// TideWeekShow.cpp: the boss of the week, the time trials, and the page they share with the game of the day.
 	/** The event this game belongs to, and the one the next game begins with. */
@@ -424,6 +428,9 @@ struct FTideBoard
 	int SawBeaten = 99;
 	static inline int WeeksOn = 0, TrialsOn = 0, TierFrom = 1;
 	/** Events open with the first island that was won. */
+	/** For the title's page for today: whether this week's giant is beaten, and how far somebody got. */
+	bool GiantDone() const;
+	FString GiantLine() const;
 	bool Festive() const { return bAll || Wins() > 0; }
 	static int ThisWeek() { return Tide::WeekOf(Today()) + WeeksOn; }
 	static int ThisTrial() { return Tide::TrialOf(Today()) + TrialsOn; }

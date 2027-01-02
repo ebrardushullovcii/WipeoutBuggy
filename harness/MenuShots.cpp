@@ -11,8 +11,10 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "SignKit.h"
+#include "PassportGifts.h"
 #include "TideBoard.h"
 #include "TideMakerShow.h"
+#include "Trophies.h"
 #include <filesystem>
 #include <fstream>
 #include <unistd.h>
@@ -69,7 +71,22 @@ int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::st
 	Menu->Open(EMenu::Title); Save("title-first", 3.f);
 	Menu->Me().SkipTutorial(); Menu->Me().SetPoints(1640); Menu->Me().Played = 9;
 	Menu->Open(EMenu::Title); Save("title", 3.f); Menu->Spots.Focus("TowerDefense"); Sizes("title-ways"); Menu->Spots.Focus("Races"); Save("title-races", 1.f);
+	// The passport with two gifts to pick, then with some of them taken, and the page for today.
+	const auto Pages = [&](const auto& Each)
+	{
+		FTrophies::Get().Add("PlaySeconds", 15000); FTrophies::Get().Look();
+		PassportGifts::Pretend = 1;
+		Menu->OpenPassport(); Each("passport-pick");
+		for (int i = 0; i < 9; ++i) { if (!PassportGifts::Waiting()) PassportGifts::Pretend = 1; if (const TArray<FName> Three = PassportGifts::Offers(); Three.Num()) PassportGifts::Take(Three[i % Three.Num()]); }
+		PassportGifts::Pretend = 0;
+		for (int i = 0; i < 4; ++i) { Menu->OpenPassport(); Menu->ShowGifts(i); Each("passport-shelf" + std::to_string(i)); }
+		Menu->OpenToday(); Each("today");
+	};
+	if (Only == "phone") { Pages([&](const std::string& N) { Save("phone-" + N, 1.f, { 2556, 1179 }); }); Menu->Open(EMenu::Title); Menu->Spots.Focus("Races"); }
 	if (Only == "phone") { Save("phone-title", 1.f, { 2556, 1179 }); Menu->Spots.Act(); Save("phone-leaving", 1.f, { 2556, 1179 }); printf("%d of %d buttons out of reach\n", Lost, Walked); return Lost > 0; } // the filter "phone" plays with a finger from the start
+	Pages(Sizes);
+	for (const FPassportGift& Who : PassportGifts::All()) if (Who.Kind == EGift::Title) { PassportGifts::Try[int32(EGift::Title)] = Who.Name; Menu->Open(EMenu::Title); Save("guest-" + std::string(TCHAR_TO_UTF8(*Who.Name.ToString())), 1.f); }
+	PassportGifts::Try[int32(EGift::Title)] = NAME_None;
 	// On the way: the postcard grows, and then the level loads. Stopped just before that.
 	for (const char* Name : { "RoadTrip", "TowerDefense" }) { Menu->Open(EMenu::Title); Menu->Spots.Focus(Name); Save(std::string("way-before-") + Name, .7f); Menu->Spots.Act(); Save(std::string("way-first-") + Name, .017f); Save(std::string("way-growing-") + Name, .15f); Save(std::string("way-leaving-") + Name, .7f); }
 	FMenuWay::Forget();

@@ -1,6 +1,8 @@
 #include "Trophies.h"
 #include "Arsenal.h"
+#include "Barefoot.h"
 #include "BuggyPawn.h"
+#include "Crossing.h"
 #include "Dom/JsonObject.h"
 #include "FirstHour.h"
 #include "GameData.h"
@@ -8,9 +10,11 @@
 #include "Misc/DateTime.h"
 #include "Newcomers.h"
 #include "Profile.h"
+#include "RaceClub.h"
 #include "RaceData.h"
 #include "RaceDirector.h"
 #include "RaceFeel.h"
+#include "RoadTrip.h"
 #include "RoundGame.h"
 #include "SaveWriter.h"
 #include "TankHats.h"
@@ -77,6 +81,12 @@ namespace
 		const TArray<FRaceTrackRow>& Tracks = FRaceData::Get().Tracks;
 		for (const FRaceTrackRow& T : Tracks) Races += Me.HasWonRace(T.Name);
 		N.Put("RacesWon", Races, Tracks.Num());
+		int32 Cups = 0, Gold = 0, StormGold = 0, Duels = 0, Medals = 0, Best = 0;
+		for (const FRaceCupRow& C : FRaceCupRow::All()) { const int32 T = FRaceClub::Trophy(Me, C.Name); Cups += T > 0; Gold += T == 3; StormGold += FRaceClub::Trophy(Me, C.Name, "Storm") == 3; }
+		for (const FRaceDuelRow& W : FRaceDuelRow::All()) Duels += FRaceClub::HasBeaten(Me, W.Rival);
+		for (const FRaceTrackRow& T : Tracks) { const int32 M = FRaceClub::Medal(Me, T.Name); Medals += M > 0; Best += M == 3; }
+		N.Put("RaceTrophies", Cups); N.Put("RaceGoldCups", Gold); N.Put("RaceStormCups", StormGold); N.Put("RaceWholeTank", FRaceClub::Trophy(Me, "WholeTank") == 3);
+		N.Put("RaceDuels", Duels, FRaceDuelRow::All().Num()); N.Put("RaceMedals", Medals, Tracks.Num()); N.Put("RaceGoldMedals", Best);
 
 		int32 Cars = 0, Shop = 0, ForSale = 0, Done = 0, Levels = 0, Carts = 0;
 		for (const FDataRow& R : D.Table("cars").Rows)
@@ -308,6 +318,20 @@ double FTrophies::Counted(FName Stat) const
 	return Sum;
 }
 
+int32 FTrophies::BestsLike(const FString& Begin) const
+{
+	int32 N = 0;
+	for (const auto& B : Bests) N += B.Value > 0. && B.Key.ToString().StartsWith(Begin);
+	return N;
+}
+
+void FTrophies::ForgetBests(const FString& Begin)
+{
+	TArray<FName> Names;
+	Bests.GenerateKeyArray(Names);
+	for (const FName N : Names) if (N.ToString().StartsWith(Begin)) { Bests.Remove(N); bDirty = true; }
+}
+
 void FTrophies::Ask()
 {
 	FTrophyNumbers New = Numbers;
@@ -317,6 +341,7 @@ void FTrophies::Ask()
 
 void FTrophies::ProfileSaved(const UProfile& Who)
 {
+	Crossing::Hear(Who);
 	FTrophyNumbers New;
 	FromProfile(Who, New);
 	// What F1 has given since the last time doesn't count, and what it has taken away again isn't held against anybody.
@@ -521,6 +546,9 @@ void FTrophyWatch::Watch(ARoundGame& Round, float Dt, bool bCovered)
 			{
 				if (N.TankLost <= 0.f) Add("CleanWins");
 				if (Built <= 3) Add("SmallWins");
+				int32 Bought = 0;
+				for (const auto& L : Round.GetSetup().Levels) Bought += L.Value;
+				if (!Bought && Round.DifficultyName() != "Easy" && !Round.IsA<ARoadTrip>()) Barefoot::Win("Wipeout", Round.MapName());
 			}
 			else if (bReal)
 			{

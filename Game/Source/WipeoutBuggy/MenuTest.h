@@ -147,6 +147,8 @@ private:
 	void FillTowerWindow();
 	/** In MenuTrophyTest.cpp. */
 	void FillTrophies();
+	/** In MenuPassportTest.cpp. */
+	void FillPassport();
 	/** In MenuFlashes.cpp. */
 	void FillFlashes();
 	/** In MenuFinishTip.cpp. */
