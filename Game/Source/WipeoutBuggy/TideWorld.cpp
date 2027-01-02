@@ -320,14 +320,14 @@ void ATideWorld::Tick(float Dt)
 		// Nothing grows through a tower.
 		int32 Count = 0;
 		bool bSame = true;
-		if (!B->bSetup) for (const auto& T : B->Game.Towers) if (T.Star < 0) { ++Count; if (!Stood.Contains(T.Id)) bSame = false; }
+		if (!B->bSetup) for (const auto& T : B->Game.Towers) if (T.Star < 0) { ++Count; if (const FVector2D* Was = Stood.Find(T.Id); !Was || !Was->Equals(FVector2D(T.Pos.X, T.Pos.Y))) bSame = false; } // a new game counts from the start again
 		if (!bSame || Count != Stood.Num())
 		{
 			TMap<unsigned, FVector2D> Now;
 			Now.Reserve(Count);
 			if (!B->bSetup) for (const auto& T : B->Game.Towers) if (T.Star < 0) Now.Add(T.Id, FVector2D(T.Pos.X, T.Pos.Y)); // a car needs no foundation
-			for (const auto& Was : Stood) if (!Now.Contains(Was.Key)) L->MakeRoom(Was.Value, 500, false);
-			for (const auto& Is : Now) if (!Stood.Contains(Is.Key)) L->MakeRoom(Is.Value, 500, true);
+			for (const auto& Was : Stood) if (const FVector2D* Is = Now.Find(Was.Key); !Is || !Is->Equals(Was.Value)) L->MakeRoom(Was.Value, 500, false);
+			for (const auto& Is : Now) if (const FVector2D* Was = Stood.Find(Is.Key); !Was || !Was->Equals(Is.Value)) L->MakeRoom(Is.Value, 500, true);
 			Stood = MoveTemp(Now);
 		}
 	}
@@ -539,7 +539,7 @@ void ATideWorld::Rings(const FTideBoard& B)
 
 static FTunePageMaker TideWorldPage(TEXT("Tower Defense: view"), 73, [](FTunePage& P, UTunePanel&)
 {
-	P.Group = ETuneGroup::Rounds;
+	P.Group = ETuneGroup::Modes;
 	P.Number(TEXT("How steeply the camera looks down"), TEXT("degrees"), "TidePitch", 1, 30, 85, 0, [] { return double(ATideWorld::Pitch); }, [](double V) { ATideWorld::Pitch = float(V); }).Starts(40);
 	P.Number(TEXT("How wide the camera sees"), TEXT("degrees"), "TideFov", 1, 8, 70, 0, [] { return double(ATideWorld::Fov); }, [](double V) { ATideWorld::Fov = float(V); }).Starts(36);
 	P.Number(TEXT("How near the island is"), TEXT("%"), "TideNear", 5, 40, 250, 0, [] { return ATideWorld::Near * 100.; }, [](double V) { ATideWorld::Near = float(V * .01); }).Starts(100);

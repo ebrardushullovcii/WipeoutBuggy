@@ -184,7 +184,7 @@ void AMenuTest::FillTide()
 	};
 	const auto Count = [this,Open](int N) { return TFunction<bool()>([this,Open,N] { return Open() && Menu->Defense->Game.Built() == N; }); };
 	Stops = {
-		{ TEXT("title"), 1.8f, [] { FGameModes::bShowUnfinished = true; }, [this] { return Menu->Current() == EMenu::Title && Menu->Spots.MiddleOf("Modes").X>0; } },
+		{ TEXT("title"), 1.8f, [] {}, [this] { return Menu->Current() == EMenu::Title && Menu->Spots.MiddleOf("Modes").X>0; } },
 		{ TEXT("modes"), 1.3f, Go("Modes"), [this] { return Menu->Current() == EMenu::Modes; } },
 		{ TEXT("island"), 1.8f, Go("TowerDefense"), Open },
 		{ TEXT("board"), 1.1f, Go("StartTide"), Count(0) },
@@ -221,7 +221,7 @@ void AMenuTest::FillTideTrip()
 	const auto In = [this] { return FTideBoard::Eye && Menu->Current() == EMenu::Defense && Menu->Defense; };
 	const auto Click = [this](float X, float Y) { return TFunction<void()>([this, X, Y] { Then([this, X, Y] { Menu->MouseMoved(Aimed(X, Y) * Player->ViewScale() * Menu->Fit); }); Press(EKeys::LeftMouseButton); }); };
 	if (Leg++ == 0) Stops = {
-		{ TEXT("title"), 1.8f, [] { FGameModes::bShowUnfinished = true; }, [this] { return Menu->Current() == EMenu::Title; } },
+		{ TEXT("title"), 1.8f, [] {}, [this] { return Menu->Current() == EMenu::Title; } },
 		{ TEXT("modes"), 1.3f, Go("Modes"), [this] { return Menu->Current() == EMenu::Modes; } },
 		{ TEXT("never_left"), 600.f, Go("TowerDefense"), [] { return false; } }
 	};
@@ -341,7 +341,7 @@ void AMenuTest::FillTideGame(bool bWin)
 	}); };
 	const auto Fresh = [Board] { const FTideBoard* D = Board(); return D && !D->bSetup && D->Game.State == Tide::Phase::Ready && D->Game.Wave == 0 && D->Game.Built() == 0 && D->Game.Life == D->Game.Full; };
 	Stops = {
-		{ TEXT("title"), 1.8f, [] { FGameModes::bShowUnfinished = true; }, [this] { return Menu->Current() == EMenu::Title; }, false },
+		{ TEXT("title"), 1.8f, [] {}, [this] { return Menu->Current() == EMenu::Title; }, false },
 		{ TEXT("modes"), 1.f, Go("Modes"), [this] { return Menu->Current() == EMenu::Modes; }, false },
 		{ TEXT("islands"), 1.f, Go("TowerDefense"), [Board] { return Board() && Board()->bSetup && !Board()->Bendable(0); } },
 		{ TEXT("level"), .5f, Go(FName(*FString::Printf(TEXT("Level%d"), Difficulty))), [Board, Difficulty] { return Board() && Board()->Level == Difficulty; }, false },
@@ -802,7 +802,7 @@ void AMenuTest::FillTideFilm()
 		return;
 	}
 	Stops = {
-		{ TEXT("title"), 1.5f, [] { FGameModes::bShowUnfinished = true; FTideBoard::bAll = true; }, [this] { return Menu->Current() == EMenu::Title; } },
+		{ TEXT("title"), 1.5f, [] { FTideBoard::bAll = true; }, [this] { return Menu->Current() == EMenu::Title; } },
 		{ TEXT("modes"), 1.1f, Go("Modes"), [this] { return Menu->Current() == EMenu::Modes; } },
 		{ TEXT("islands"), 1.7f, Go("TowerDefense"), Yes },
 		{ TEXT("more"), 1.7f, Go("ShelfNext"), Yes },

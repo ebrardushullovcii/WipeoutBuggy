@@ -20,11 +20,6 @@ namespace
 	const FKeyName BackKey{ TEXT("Esc"), TEXT("B") };
 }
 
-bool FTideBoard::Offered()
-{
-	return FGameModes::Shown().Num() > 0;
-}
-
 bool FTideBoard::Start(UWorld* World)
 {
 	const ARoundController* Controller = World ? Cast<ARoundController>(World->GetFirstPlayerController()) : nullptr;
@@ -812,7 +807,7 @@ bool FTideBoard::Press(SMenuScreens& M, FKey Key)
 
 void FTideBoard::Tuning(FTunePage& P, UTunePanel&)
 {
-	P.Group = ETuneGroup::Rounds;
+	P.Group = ETuneGroup::Modes;
 	P.Switch(TEXT("Open every island"), "TideAll", [] { return bAll; }, [](bool V) { bAll = V; }).Starts(0);
 	P.Switch(TEXT("Gnorman is yours"), "TideGnorman", [] { return Live && Live->bGnorman; }, [](bool V) { if (auto* B = Live; B && B->bGnorman != V) { B->bGnorman = V; B->Game.Gnome = Tide::Angler(); if (!B->bSetup) B->Hide(); B->Write(); } });
 	P.Switch(TEXT("Tank never loses life"), "TideSafe", [] { return Settings.Invincible; }, [](bool V) { Settings.Invincible = V; }).Starts(0);

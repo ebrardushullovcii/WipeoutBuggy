@@ -71,7 +71,6 @@ struct FTideBoard
 	static float Wide(const SMenuScreens& M) { return M.W; }
 	static float Tall(const SMenuScreens& M) { return M.H; }
 	static float Shrunk(const SMenuScreens& M) { return M.Fit; }
-	static bool Offered();
 	static bool Start(UWorld* World);
 	static void Tuning(class FTunePage& P, class UTunePanel& Panel);
 	/** Carry: the souvenirs of a game that is continued. */

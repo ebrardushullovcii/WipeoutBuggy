@@ -397,7 +397,7 @@ const TArray<FTideSound::FMoment>& FTideSound::Moments()
 
 static FTunePageMaker TideSoundPage(TEXT("Tower Defense: sound"), 74, [](FTunePage& P, UTunePanel& Panel)
 {
-	P.Group = ETuneGroup::Rounds;
+	P.Group = ETuneGroup::Modes;
 	const auto Percent = [&P](const TCHAR* Title, FName Id, float& Number, int Usual = 100, int Most = 300)
 	{
 		P.Number(Title, TEXT("%"), Id, 5, 0, Most, 0, [&Number] { return Number * 100.; }, [&Number](double V) { Number = float(V * .01); }).Starts(Usual);

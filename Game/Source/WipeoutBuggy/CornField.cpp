@@ -94,6 +94,8 @@ TArray<UInstancedStaticMeshComponent*> FCornField::Plant(AActor& Home, TFunction
 		{
 			B.Straw = FInstancePool::Make(&Home, Combed, 0, false);
 			Own(B.Straw);
+			B.Straw->ClearInstances();
+			B.Straw->SetVisibility(false);
 			All.Add(B.Straw);
 		}
 		for (const int32 c : B.Cells) B.Middle += MiddleOf(c) / (float)B.Cells.Num();
@@ -157,7 +159,12 @@ void FCornField::Show(const FVector& Eye)
 		const float Far = FMath::Max(FVector2f::Distance(B.Middle, FVector2f(Eye.X, Eye.Y)) / 100.f - 14.f, 0.f);
 		const int32 Detail = Far < Whole ? 1 : Far < Simple ? 2 : 3;
 		if (Detail != B.Detail) { B.Detail = Detail; if (!bPlain) B.Mesh->SetForcedLodModel(Detail); if (B.Straw) B.Straw->SetForcedLodModel(FMath::Min(Detail, 2)); }
-		if (B.Mesh->IsVisible() != bShow) B.Mesh->SetVisibility(bShow);
-		if (B.Straw && B.Straw->IsVisible() != bShow) B.Straw->SetVisibility(bShow);
+		const bool bShowMesh = bShow && B.Mesh->GetInstanceCount() > 0;
+		if (B.Mesh->IsVisible() != bShowMesh) B.Mesh->SetVisibility(bShowMesh);
+		if (B.Straw)
+		{
+			const bool bShowStraw = bShow && B.Straw->GetInstanceCount() > 0;
+			if (B.Straw->IsVisible() != bShowStraw) B.Straw->SetVisibility(bShowStraw);
+		}
 	}
 }
