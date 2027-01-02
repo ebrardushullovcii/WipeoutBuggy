@@ -3,28 +3,30 @@
 **Built by agents on 2 January 2027, on the owner's wish for full modes.** Sixty small puzzles in [Tower Defense](tower-defense.md): a few places to build, a few kinds of towers, some XP, and one to three waves. Everything is built before the first surfer comes, and then it runs by itself. Nobody may reach the tank.
 
 - **Three stars** are for XP that's left over: one for solving it, two and three for doing it with less. The page says how much has to be left.
-- **Order:** from easy to hard. First one idea each, then where a tower stands, towers that help others, one boss each, a curse, several waves, merged towers, and the king at the end. Five unsolved ones are open at any time, so nobody gets stuck on one.
+- **Order:** from easy to hard. Half of all crews solve the first one, and it gets less with each up to number ten. From number eleven on only few do, often less than one in a hundred. First one idea each, then where a tower stands, towers that help others, one boss each, a curse, several waves, merged towers, and the king at the end. Five unsolved ones are open at any time, so nobody gets stuck on one.
+- **How tough the surfers are** stands beside them, compared with usual ones.
+- **Places to build** shine, and the list shows them on the postcard of the island.
 - **Hints** are free and say what to look at.
 - **The same towers always play the same way,** whatever was tried before, so an answer stays an answer.
 
 ## Every one has been proven
 
-`puzzles prove` plays every crew the XP can buy on every place. "Obvious tries" are what somebody in a hurry builds: the same tower everywhere, one of each, or a single big one on any place. None of them may work.
+`puzzles prove` plays every crew the XP can buy on every place. "Obvious tries" are what somebody in a hurry builds: the same tower everywhere, one of each, or a single big one on any place. From number eleven on none of them may work.
 
 Measured on 2 January 2027: 3,334,013 crews and 1,616 obvious tries in all. Where few crews solve it, the puzzle is a hard one.
 
 | | Puzzle | XP | Crews tried | Of them solve it | Cheapest answer | Obvious tries | Of them solve it |
 |---|---|---|---|---|---|---|---|
-| 1 | Wet hair | 690 | 6,089 | 51 | 595 XP | 18 | 0 |
-| 2 | Fragile | 690 | 18,980 | 287 | 575 XP | 26 | 0 |
-| 3 | Two by two | 690 | 18,318 | 217 | 580 XP | 26 | 0 |
-| 4 | Coat check | 690 | 18,537 | 232 | 610 XP | 26 | 0 |
-| 5 | Look up | 690 | 18,060 | 137 | 665 XP | 26 | 0 |
-| 6 | Bouncy | 690 | 20,597 | 142 | 600 XP | 26 | 0 |
-| 7 | Spare tires | 680 | 40,725 | 492 | 550 XP | 34 | 0 |
-| 8 | Mum's the word | 690 | 19,762 | 139 | 645 XP | 26 | 0 |
-| 9 | Last stop | 690 | 18,318 | 172 | 570 XP | 26 | 0 |
-| 10 | Kitchen duty | 690 | 18,566 | 24 | 630 XP | 26 | 0 |
+| 1 | Wet hair | 690 | 6,089 | 3,037 | 365 XP | 18 | 5 |
+| 2 | Fragile | 690 | 18,980 | 8,142 | 200 XP | 26 | 8 |
+| 3 | Two by two | 690 | 18,318 | 7,336 | 390 XP | 26 | 7 |
+| 4 | Coat check | 690 | 18,537 | 5,797 | 355 XP | 26 | 5 |
+| 5 | Look up | 690 | 18,060 | 4,429 | 220 XP | 26 | 3 |
+| 6 | Bouncy | 690 | 20,597 | 4,165 | 335 XP | 26 | 2 |
+| 7 | Spare tires | 680 | 40,725 | 6,286 | 350 XP | 34 | 2 |
+| 8 | Mum's the word | 690 | 19,762 | 2,284 | 475 XP | 26 | 5 |
+| 9 | Last stop | 690 | 18,318 | 1,203 | 500 XP | 26 | 3 |
+| 10 | Kitchen duty | 690 | 18,566 | 598 | 390 XP | 26 | 2 |
 | 11 | Front row | 690 | 20,141 | 98 | 585 XP | 26 | 0 |
 | 12 | Crossroads | 690 | 20,141 | 106 | 620 XP | 26 | 0 |
 | 13 | Holding hands | 680 | 17,897 | 55 | 555 XP | 26 | 0 |
@@ -80,6 +82,6 @@ Measured on 2 January 2027: 3,334,013 crews and 1,616 obvious tries in all. Wher
 
 1. `puzzles check` says in seconds which answers don't hold any more, and which obvious tries do now. It's part of `harness/tide/run-tests.sh`.
 2. `puzzles mend all` keeps the places and finds the health and the XP again. `puzzles design <number>` looks for new places when that isn't enough.
-3. `puzzles write Game/Source/WipeoutBuggy/TidePuzzleList.cpp` puts them into the game, and `puzzles prove` writes the table above.
+3. `puzzles write Game/Source/WipeoutBuggy/TidePuzzleList.cpp` (about four minutes, because it makes the first ten gentler) puts them into the game, and `puzzles prove` writes the table above.
 
 What each puzzle is about, with its name and hint, stands in `harness/tide/puzzle_specs.h`. The rules are in `TidePuzzles.h` and `.cpp`, the pages in `TidePuzzleShow.cpp`. F1 has a page **Tower Defense: puzzles** with a crew that solves the open puzzle, the health of its surfers, and forgetting all stars. Pictures: `-MenuTest=tidepuzzles` in Unreal, and `harness/menu_shots.py` with `puzzle-` for the pages alone.
