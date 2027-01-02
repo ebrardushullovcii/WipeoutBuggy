@@ -165,7 +165,7 @@ TRACKS = [
     _t("music_tide_3_tune", "Tower Defense, the guard of the sandcastle, layer 3: the tune on a trumpet, with a recorder and somebody whistling.", True, "160, G major", "Same rules as music_battle_3_tune"),
     _t("music_tide_4_wild", "Tower Defense, the guard of the sandcastle, layer 4: a fast marimba, trumpets, more hammers.", True, "160, G major", "Same rules as music_battle_4_wild"),
     _t("music_tide_5_boss", "Tower Defense, the guard of the sandcastle, extra layer while a boss is there: tubas, kettle drums, an anvil and a choir of guards.", True, "160, G major", "Same rules as music_battle_5_boss"),
-    _t("music_tide_b_1_groove", "Tower Defense, the bucket brigade, layer 1: ska: an organ on the offbeat, a walking bass, a hammer.", True, "160, E minor", "Same rules as music_battle_1_groove"),
+    _t("music_tide_b_1_groove", "Tower Defense, the bucket brigade, layer 1: ska: an organ on the offbeat, a walking bass, a hammer and a solo on beach buckets.", True, "160, E minor", "Same rules as music_battle_1_groove"),
     _t("music_tide_b_2_drive", "Tower Defense, the bucket brigade, layer 2: four on the floor, a chopping guitar and trombones.", True, "160, E minor", "Same rules as music_battle_2_drive"),
     _t("music_tide_b_3_tune", "Tower Defense, the bucket brigade, layer 3: the tune on two trombones.", True, "160, E minor", "Same rules as music_battle_3_tune"),
     _t("music_tide_b_4_wild", "Tower Defense, the bucket brigade, layer 4: a fast organ, trumpets and a cowbell.", True, "160, E minor", "Same rules as music_battle_4_wild"),

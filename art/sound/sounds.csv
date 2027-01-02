@@ -1424,7 +1424,7 @@ music_tide_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Tower Defense, the 
 music_tide_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Tower Defense, the guard of the sandcastle, layer 3: the tune on a trumpet, with a recorder and somebody whistling.",Same rules as music_battle_3_tune,,0
 music_tide_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Tower Defense, the guard of the sandcastle, layer 4: a fast marimba, trumpets, more hammers.",Same rules as music_battle_4_wild,,0
 music_tide_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Tower Defense, the guard of the sandcastle, extra layer while a boss is there: tubas, kettle drums, an anvil and a choir of guards.",Same rules as music_battle_5_boss,,0
-music_tide_b_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Tower Defense, the bucket brigade, layer 1: ska: an organ on the offbeat, a walking bass, a hammer.",Same rules as music_battle_1_groove,,0
+music_tide_b_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Tower Defense, the bucket brigade, layer 1: ska: an organ on the offbeat, a walking bass, a hammer and a solo on beach buckets.",Same rules as music_battle_1_groove,,0
 music_tide_b_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Tower Defense, the bucket brigade, layer 2: four on the floor, a chopping guitar and trombones.",Same rules as music_battle_2_drive,,0
 music_tide_b_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Tower Defense, the bucket brigade, layer 3: the tune on two trombones.",Same rules as music_battle_3_tune,,0
 music_tide_b_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Tower Defense, the bucket brigade, layer 4: a fast organ, trumpets and a cowbell.",Same rules as music_battle_4_wild,,0
