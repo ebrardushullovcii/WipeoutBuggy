@@ -451,7 +451,15 @@ namespace Tide
 			if (Left > 180) Brace(U,Dive,R.At(To),To);
 			break;
 		}
-		case Giant: U.Trick = 8*Pause; if (Tower(260,false)) Brace(U,Smash,R.At(Ahead(70))); else U.Trick = 1.5f; break;
+		case Giant:
+		{
+			U.Trick = 8*Pause;
+			const Point At = R.At(Ahead(70));
+			bool bIn = false;
+			for (const auto& T : Towers) if (T.Star < 0 && !T.bPacked && T.Asleep <= 0 && Distance(T.Pos,At) < Stunts[Smash].Wide) { bIn = true; break; }
+			if (bIn) Brace(U,Smash,At); else U.Trick = 1.5f;
+			break;
+		}
 		case Thermidor:
 			U.Trick = 6.5f*Pause;
 			if (const Structure* T = U.Did%2 ? nullptr : Tower(210,false)) Brace(U,Snip,T->Pos);
