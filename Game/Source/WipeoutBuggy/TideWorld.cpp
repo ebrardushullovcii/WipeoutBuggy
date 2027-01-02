@@ -13,6 +13,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
 #include "Materials/MaterialInterface.h"
+#include "PadRumble.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "SignKit.h"
@@ -122,7 +123,10 @@ struct FTideSight : FTideEye
 		// The tank's lives, right where they are lost.
 		const Tide::Point End = G.Road.Nodes.back();
 		const FVector2f Tank = Spot(End, 0);
-		P.Bar(Tank + FVector2f(-59, 30), { 118, 18 }, G.Life / float(G.Full), Green);
+		const float Left = G.Life / float(FMath::Max(G.Full, 1));
+		P.Fill(Tank + FVector2f(-69, 21), { 138, 36 }, Ink, 11);
+		P.Fill(Tank + FVector2f(-65, 25), { 130, 28 }, Cream, 8);
+		P.Bar(Tank + FVector2f(-61, 29), { 122, 20 }, Left, Left > .5f ? Green : Left > .25f ? Mustard : Hex(0xE8472B), 5);
 		// In a thick wave the bars would hide everybody, so only the toughest keep theirs.
 		TArray<const Tide::Unit*, TInlineAllocator<128>> Hurt;
 		for (const auto& U : G.Pack) if (!U.Boss() && U.Under <= 0 && U.Down <= 0 && U.Health > 0 && U.Health < U.Max) Hurt.Add(&U);
@@ -428,9 +432,14 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 	FVector Off = FVector::ZeroVector;
 #if TIDE_CREW
 	// Big things shake the ground: a boss who comes or falls, and the strongest abilities.
-	if (const ATideCrew* Hands = Cast<ATideCrew>(Crew); Hands && Hands->Rumble > 0.f && !bPicking)
+	const ATideCrew* Hands = Cast<ATideCrew>(Crew);
+	if (!Hands || Hands->Rumble <= 0.f) Felt = 0.f;
+	else if (!bPicking)
 	{
-		const float T = float(GetWorld()->GetTimeSeconds()), R = Hands->Rumble * Hands->Rumble * Shakes * 190.f;
+		const float T = float(GetWorld()->GetTimeSeconds()), R = Hands->Rumble * Hands->Rumble * Shakes * FGameSettings::Live.Shake * 190.f;
+		// The pad feels the big ones once, as they begin.
+		if (Hands->Rumble > Felt + .05f && Hands->Rumble >= .35f) if (ARoundController* Pad = Cast<ARoundController>(C)) PadRumble::Pulse(Pad, Pad->UsingGamepad(), PadRumble::EKind::Hit, Hands->Rumble * PadShakes);
+		Felt = Hands->Rumble;
 		Off = Eye->GetActorRightVector() * (FMath::Sin(T * 47.f) * R) + Eye->GetActorUpVector() * (FMath::Sin(T * 61.f + 1.f) * R);
 	}
 #endif
@@ -588,6 +597,7 @@ static FTunePageMaker TideWorldPage(TEXT("Tower Defense: view"), 73, [](FTunePag
 	P.Number(TEXT("At the wheel: metres behind the car"), TEXT("m"), "TideBehind", 1, 8, 50, 0, [] { return double(ATideWorld::BehindBy); }, [](double V) { ATideWorld::BehindBy = float(V); }).Starts(29);
 	P.Number(TEXT("At the wheel: metres above the car"), TEXT("m"), "TideAbove", 1, 3, 30, 0, [] { return double(ATideWorld::AboveBy); }, [](double V) { ATideWorld::AboveBy = float(V); }).Starts(18);
 	P.Number(TEXT("At the wheel: how wide you see"), TEXT("°"), "TideWheelFov", 2, 50, 110, 0, [] { return double(ATideWorld::WheelFov); }, [](double V) { ATideWorld::WheelFov = float(V); }).Starts(74);
+	P.Number(TEXT("The gamepad shakes along"), TEXT("%"), "TidePadShake", 10, 0, 100, 0, [] { return ATideWorld::PadShakes * 100.; }, [](double V) { ATideWorld::PadShakes = float(V * .01); }).Starts(100).EveryCar();
 	P.Number(TEXT("The ground shakes"), TEXT("%"), "TideShake", 10, 0, 300, 0, [] { return ATideWorld::Shakes * 100.; }, [](double V) { ATideWorld::Shakes = float(V * .01); }).Starts(100);
 #if TIDE_CREW
 	ATideCrew::Tuning(P);

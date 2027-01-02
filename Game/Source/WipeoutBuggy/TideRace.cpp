@@ -94,9 +94,9 @@ namespace Tide
 	bool Match::Races() const { return !Rule().Pure && !Rule().Nonstop && Hired() >= 0 && Tune.Races > 0; }
 	void Match::Kindle(bool bNow)
 	{
-		// After every third wave, and never after the last one. The prizes come from luck of their own, so nothing else in the game changes with them.
+		// After every third wave, and never after the last one. What's on this week goes without, so that everybody plays the same. The prizes come from luck of their own, so nothing else in the game changes with them.
 		Race = Derby();
-		if (State != Phase::Ready || Hired() < 0 || (!bNow && (!Races() || Wave < 1 || Wave%Tune.Races != 0))) return;
+		if (State != Phase::Ready || Hired() < 0 || (!bNow && (Fair.On() || !Races() || Wave < 1 || Wave%Tune.Races != 0))) return;
 		if (CoursesOn(Map).empty()) return;
 		Race.Now = Derby::Stage::Offered; Race.Left = Derby::Tries;
 		unsigned D = Luck*2654435761u + unsigned(Wave)*40503u;

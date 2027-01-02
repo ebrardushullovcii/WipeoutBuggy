@@ -3,6 +3,7 @@
 // Races between the waves: every third wave a course of gates lights up on the roads and beaches of the island, and the driver may race through it.
 // Plain C++ like all rules. Whoever drives the car, the match with Steer or the real car in Unreal, only has to say where it is.
 #include "TideIslands.h"
+#include "TideWeek.h" // for Medal
 #include <utility>
 #include <vector>
 
@@ -57,7 +58,6 @@ namespace Tide
 	/** Makes the line from gate to gate, round whatever is blocked. A gate nobody can get to is taken out. False when too few are left. */
 	bool Draw(Course& C, const Terrain& Ground, const std::vector<char>* Blocked = nullptr);
 
-	enum class Medal { None, Bronze, Silver, Gold };
 	/** What a course is driven for. The last three work in the next wave. */
 	enum class Spoils { Sea, Purse, Gates, Hurry, Wheels, Count };
 	struct Spoil { const char *Name, *Line; };

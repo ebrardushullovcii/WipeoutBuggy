@@ -494,28 +494,13 @@ void FTideBoard::Riders(const FPainter& Sheet) const
 	}
 }
 
-void FTideBoard::Little(const FPainter& P, int Which, FVector2f At, float Size)
-{
-	const Tide::Island& Isle = Tide::Islands[Which];
-	P.Fill(At,FVector2f(318,226)*Size,Hex(Isle.Paint.Sea),16);
-	std::vector<Tide::Trail> Paths(Isle.Roads.size());
-	for (int R = 0; R < int(Paths.size()); ++R) Paths[R].Layout(Which,R);
-	const float Z = .215f*Size;
-	const FVector2f Move = At+FVector2f(7,41-.215f*177)*Size;
-	Ground(P,Isle,6,Hex(Isle.Paint.Sand),Z,Move); Ground(P,Isle,-22,Hex(Isle.Paint.Lawn),Z,Move);
-	for (const Tide::Pool& W : Isle.Pools) P.Circle(Move+V(W.At)*Z,W.Radius*Z,Hex(Isle.Paint.Shore));
-	Ways(P,Paths,18*Size,[](int) { return Ink; },Z,Move);
-	Ways(P,Paths,12*Size,[&](int) { return Hex(Isle.Paint.Sand); },Z,Move);
-	P.Circle(Move+V(Paths[0].Nodes.back())*Z,13*Size,Teal,3,Ink);
-}
-
 void FTideBoard::Choose(SMenuScreens& M, FPainter& P, float X)
 {
 	if (bRules) { Rules(M,P,X); return; }
 	if (View == EView::Souvenirs) { ShowShelf(M,P,X); return; }
 	if (View == EView::Book) { ShowBook(M,P,X); return; }
 	if (View == EView::Workshop) { ShowShop(M,P,X); return; }
-	if (View == EView::Today) { ShowDay(M,P,X); return; }
+	if (View == EView::Today) { ShowEvents(M,P,X); return; }
 	if (Usual >= 0) { Island = Usual; Level = UsualLevel; Usual = -1; }
 	if (!Unlocked(Island)) Island = 0;
 	ShowIslands(M,P);
@@ -641,7 +626,8 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		M.Button(P,"Undo",EPlate::Navy,{(bLow ? 20.f : X+26),112},{196,58},TEXT("Undo"),25,[this,&M] { Undo(M); },bTouch ? nullptr : &Back_,true);
 	}
 	const bool Ready = Game.State == Tide::Phase::Ready;
-	const FString Go = Ready ? FString::Printf(TEXT("Start wave %d"),Game.Wave+1) : bPaused ? FString(TEXT("Resume")) : Game.Endless || Game.Wave > Game.Last() ? FString::Printf(TEXT("Pause   wave %d"),Game.Wave) : FString::Printf(TEXT("Pause   %d / %d"),Game.Wave,Game.Last());
+	const bool bHurries = !bPaused && Game.CanHurry();
+	const FString Go = bHurries ? FString::Printf(TEXT("Send wave %d now"),Game.Wave+1) : Ready ? FString::Printf(TEXT("Start wave %d"),Game.Wave+1) : bPaused ? FString(TEXT("Resume")) : Game.Endless || Game.Wave > Game.Last() ? FString::Printf(TEXT("Pause   wave %d"),Game.Wave) : FString::Printf(TEXT("Pause   %d / %d"),Game.Wave,Game.Last());
 	// The very first steps come before anything else there is to say, with a ring around what to press.
 	const int First = Game.Wave || bWheel || Tool >= 0 || Toast > 0 || Over ? 0 : Bare() ? 1 : Ready && Selected < 0 ? 2 : 0;
 	const float Beat = 5*float(FMath::Sin(M.Now*5));
@@ -653,7 +639,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	// In the real level this line only comes when there is something to say, just above the towers.
 	bool bBoss = false;
 	for (const auto& U : Game.Pack) bBoss |= U.Boss() && U.Health > 0;
-	const float News = bBoss ? 204.f : 134.f; // under the bar of a boss
+	const float News = Game.Fair.Id ? 244.f : bBoss ? 204.f : 134.f; // under the bar of a boss
 	// A low tower's card would lie over half of it, so then it goes up there.
 	const float LX = bLow ? M.W*.5f-509 : X+25;
 	const bool bUnder = bLow && Selected >= 0 && CardEnd.Y > Rim-98 && CardEnd.X > LX && CardEnd.X-575 < LX+1018;
@@ -734,10 +720,10 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		}
 		// Several of them share one row, so that they never cover the road.
 		int Bosses = 0, Nth = 0;
-		for (const auto& U : Game.Pack) Bosses += U.Boss() && U.Health > 0;
+		for (const auto& U : Game.Pack) Bosses += U.Boss() && U.Health > 0 && !U.Titan;
 		Bosses = FMath::Min(Bosses,3);
 		const float Long = Bosses < 2 ? 640.f : Bosses < 3 ? 440.f : 320.f, From = (bLow ? M.W*.5f : X+750) - (Bosses*Long + (Bosses-1)*28)*.5f;
-		for (const auto& U : Game.Pack) if (U.Boss() && U.Health > 0 && Nth < Bosses)
+		for (const auto& U : Game.Pack) if (U.Boss() && U.Health > 0 && !U.Titan && Nth < Bosses)
 		{
 			const float L = From + Nth++*(Long+28);
 			P.Bar({L,148},{Long,22},U.Health/U.Max,U.Soft > 0 ? Mustard : Red,8);
@@ -763,7 +749,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 			}
 		}
 		Warn(M,P,X); ShowRing(P,X);
-		if (bLow) { JobHud(M,P); BagHud(M,P); FreeHud(M,P); }
+		if (Event.On()) ShowHud(M,P,X); else if (bLow) { JobHud(M,P); BagHud(M,P); FreeHud(M,P); }
 		if (!bLow) Panel(M,P,X);
 		if (Game.Valid(Selected)) { ++P.Layer; Compare(M,P,bLow ? Rim : 1066,bLow ? M.W : X+1478); }
 		return;
