@@ -13,12 +13,9 @@
 #include "GameData.h"
 #include "MapActors.h"
 #include "RoundScreens.h"
-#include "Surprises.h"
 #include "TankHats.h"
-#include "TunePanel.h"
 #include "Tutorial.h"
 #include "WorldOff.h"
-#include "Engine/GameInstance.h"
 #include "Engine/World.h"
 
 using namespace Sign;
@@ -351,41 +348,7 @@ void SMenuScreens::PhoneResult(FPainter& P)
 void SMenuScreens::CoverWorld()
 {
 	if (!Owner.IsValid()) return;
-	UWorld* World = Owner->GetWorld();
-	if (CoversWorld())
-	{
-		FWorldOff::Want(World, FWorldOff::EWho::Menus, true);
-		return;
-	}
-	if (!FWorldOff::Enabled())
-	{
-		FWorldOff::Want(World, FWorldOff::EWho::Menus, false);
-		return;
-	}
-	// Whoever has F1 open wants to see live changes; arrival/settle and the Picture tab also need the live world.
-	const UTunePanel* F1Panel = World && World->GetGameInstance() ? World->GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
-	if ((F1Panel && F1Panel->IsOpen()) || bArriving || Settle.IsUp())
-	{
-		FWorldOff::Cover(Owner.Get(), FWorldOff::EWho::Menus, false, false);
-		return;
-	}
-	if (Page == EMenu::Settings || Page == EMenu::Book)
-	{
-		FWorldOff::Want(World, FWorldOff::EWho::Menus, !ShowsPicture());
-		return;
-	}
-	const bool bPause = Page == EMenu::Pause;
-	const bool bChest = !IsOpen() && Round && Round->IsPicking();
-	const bool bResult = Page == EMenu::Result;
-	if (bPause || bChest || bResult)
-	{
-		// Keep visible scenes sharp (Pause, Victory Result, runaway chest); soften regular chests and loss/endless results.
-		const bool bCaught = bChest && Round && ASurprises::Header(*Round) != nullptr;
-		const bool bSoft = (bChest && !bCaught) || (bResult && Round && (!Last.bWon || Round->IsEndless()));
-		FWorldOff::Cover(Owner.Get(), FWorldOff::EWho::Menus, true, bSoft);
-		return;
-	}
-	FWorldOff::Cover(Owner.Get(), FWorldOff::EWho::Menus, false, false);
+	FWorldOff::Update(Owner->GetWorld());
 }
 
 bool SMenuScreens::Moves() const

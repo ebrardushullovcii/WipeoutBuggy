@@ -119,6 +119,7 @@ void ARaceController::ReleaseControls()
 	if (Panel) Panel->SettingsInput(EKeys::LeftMouseButton, IE_Released);
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
 	FlushPressedKeys();
+	FWorldOff::Update(GetWorld());
 }
 
 void ARaceController::PauseForWindow(const TCHAR* Why)
@@ -166,6 +167,7 @@ void ARaceController::Stop(bool bOn, bool bAskAgain)
 	// Keys that were down when the game paused must not stay stuck afterwards.
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
 	FlushPressedKeys();
+	FWorldOff::Update(GetWorld());
 }
 
 void ARaceController::Again()

@@ -1,15 +1,24 @@
 #include "WorldOff.h"
 #include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Fingers.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformTime.h"
+#include "MenuScreens.h"
 #include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/Parse.h"
 #include "PhoneHeat.h"
+#include "RaceController.h"
+#include "RaceDirector.h"
+#include "RaceScreens.h"
+#include "RoundController.h"
+#include "RoundGame.h"
+#include "Surprises.h"
 #include "TuneMenu.h"
+#include "TunePanel.h"
 
 #if !defined(WB_HARNESS)
 #include "Components/SceneCaptureComponent2D.h"
@@ -17,6 +26,7 @@
 #include "Engine/LocalPlayer.h"
 #include "Engine/Texture2D.h"
 #include "Engine/TextureRenderTarget2D.h"
+#include "Framework/Application/SlateApplication.h"
 #include "Kismet/KismetRenderingLibrary.h"
 #include "SceneView.h"
 #include "SignKit.h"
@@ -26,60 +36,35 @@
 
 namespace WorldOffLocal
 {
-	static constexpr int32 WhoCount = int32(FWorldOff::EWho::Count);
-	/** Opaque full-screen menus (Title, Maps, Garage, non-Picture Settings, Book): always disable world rendering. */
-	static bool WantsOpaque[WhoCount] = {};
-	/** Translucent overlays (Pause, Chest, Result, Race Pause, Race Finish): disable world behind a captured still when bStill is on. */
-	static bool WantsCover[WhoCount] = {};
-	static bool WantsSoft[WhoCount] = {};
+	struct FVerdict
+	{
+		FWorldOff::EMode Mode = FWorldOff::EMode::Live;
+		APlayerController* Owner = nullptr;
+	};
 
+	/** Seconds after race finish before the result sign settles and stops needing the live finish coast. */
+	static constexpr float RaceResultSettledAge = 2.3f;
+
+	static FWorldOff::EMode ActiveMode = FWorldOff::EMode::Live;
+	static bool bAppliedOff = false;
 	static bool bDrawnWithout = false;
 	static bool bHas = false;
 	static bool bSoftNow = false;
 	static bool bLowResNow = false;
+	static bool bBackgrounded = false;
 	static double MovesUntil = 0.0;
 	static TWeakObjectPtr<UGameViewportClient> OfView;
-	static TWeakObjectPtr<APlayerController> CoverOwner;
+	static TWeakObjectPtr<UWorld> LastWorld;
 	static bool bCliParsed = false;
-	static bool bCliNoStill = false;
-	static bool bCliNoSoft = false;
-	static bool bCliNoRest = false;
 
 	static void ParseCliOnce()
 	{
 		if (bCliParsed) return;
 		bCliParsed = true;
 		const TCHAR* Cmd = FCommandLine::Get();
-		bCliNoStill = FParse::Param(Cmd, TEXT("NoStillWorld"));
-		bCliNoSoft = FParse::Param(Cmd, TEXT("NoSoftBackdrops"));
-		bCliNoRest = FParse::Param(Cmd, TEXT("NoMenuRest"));
-		if (bCliNoStill) FWorldOff::bStill = false;
-		if (bCliNoSoft) FWorldOff::bSoftBackdrops = false;
-		if (bCliNoRest) FWorldOff::RestPictures = 0;
-	}
-
-	static bool AnyOpaque()
-	{
-		for (const bool b : WantsOpaque) if (b) return true;
-		return false;
-	}
-
-	static bool AnyCover()
-	{
-		for (const bool b : WantsCover) if (b) return true;
-		return false;
-	}
-
-	static bool AnySoftCover()
-	{
-		for (int32 i = 0; i < WhoCount; ++i) if (WantsCover[i] && WantsSoft[i]) return true;
-		return false;
-	}
-
-	static bool AnyEffective()
-	{
-		ParseCliOnce();
-		return AnyOpaque() || (FWorldOff::bStill && AnyCover() && bHas);
+		if (FParse::Param(Cmd, TEXT("NoStillWorld"))) FWorldOff::bStill = false;
+		if (FParse::Param(Cmd, TEXT("NoSoftBackdrops"))) FWorldOff::bSoftBackdrops = false;
+		if (FParse::Param(Cmd, TEXT("NoMenuRest"))) FWorldOff::RestPictures = 0;
 	}
 
 	static UGameViewportClient* ViewportOf(UWorld* World)
@@ -87,6 +72,84 @@ namespace WorldOffLocal
 		if (World) if (UGameViewportClient* V = World->GetGameViewport()) return V;
 		if (GEngine && GEngine->GameViewport) return GEngine->GameViewport;
 		return OfView.Get();
+	}
+
+	static UWorld* ResolveWorld(UWorld* Given)
+	{
+		if (Given) return Given;
+		if (UGameViewportClient* V = ViewportOf(nullptr)) if (UWorld* W = V->GetWorld()) return W;
+		return LastWorld.Get();
+	}
+
+	static FVerdict Evaluate(UWorld* World)
+	{
+		ParseCliOnce();
+		if (!World || World->bIsTearingDown || bBackgrounded) return {};
+		if (const UGameInstance* GI = World->GetGameInstance())
+		{
+			if (const UTunePanel* Panel = GI->GetSubsystem<UTunePanel>(); Panel && Panel->IsOpen())
+			{
+				// Whoever has F1 open wants to see live changes.
+				return {};
+			}
+		}
+
+		APlayerController* PC = World->GetFirstPlayerController();
+
+		// ---- Defense round menus, pause, chests, and results
+		if (ARoundController* RC = Cast<ARoundController>(PC))
+		{
+			const SMenuScreens* Menu = RC->Menu();
+			const ARoundGame* Round = RC->GetRound();
+			if (Menu)
+			{
+				// Full-screen opaque pages cover everything on both PC and phone.
+				if (Menu->CoversWorld()) return { FWorldOff::EMode::Opaque, RC };
+				if (!FWorldOff::Enabled()) return {};
+				// Arrival / settle transition keeps live world so the reveal runs cleanly.
+				if (Menu->IsSettling()) return {};
+				const EMenu Page = Menu->Current();
+				// In-round Settings or Book: opaque on phone except Settings -> Picture, which shows the live round beside it.
+				if (Page == EMenu::Settings || Page == EMenu::Book)
+				{
+					return Menu->ShowsPicture() ? FVerdict{} : FVerdict{ FWorldOff::EMode::Opaque, RC };
+				}
+				if (Page == EMenu::Pause)
+				{
+					return FWorldOff::bStill ? FVerdict{ FWorldOff::EMode::StillSharp, RC } : FVerdict{};
+				}
+				if (Page == EMenu::Result)
+				{
+					if (!FWorldOff::bStill) return {};
+					const bool bSoft = !Round || !Menu->WonLast() || Round->IsEndless();
+					return { bSoft ? FWorldOff::EMode::StillSoft : FWorldOff::EMode::StillSharp, RC };
+				}
+				if (!Menu->IsOpen() && Round && Round->IsPicking())
+				{
+					if (!FWorldOff::bStill) return {};
+					const bool bCaught = ASurprises::Header(*Round) != nullptr;
+					return { bCaught ? FWorldOff::EMode::StillSharp : FWorldOff::EMode::StillSoft, RC };
+				}
+				return {};
+			}
+		}
+
+		// ---- Race pause, settings, and settled finish screen
+		if (ARaceController* RacePC = Cast<ARaceController>(PC))
+		{
+			if (!FWorldOff::Enabled() || !FWorldOff::bStill) return {};
+			const SRaceScreens* Screens = RacePC->Screens();
+			const ARaceDirector* Race = RacePC->GetRace();
+			if (Screens && Screens->ShowsPicture()) return {};
+			if (RacePC->IsStopped()) return { FWorldOff::EMode::StillSharp, RacePC };
+			if (Race && Race->GetPhase() == ERacePhase::Done && Race->GetDoneAge() > RaceResultSettledAge)
+			{
+				return { FWorldOff::EMode::StillSharp, RacePC };
+			}
+			return {};
+		}
+
+		return {};
 	}
 
 #if !defined(WB_HARNESS)
@@ -102,7 +165,15 @@ namespace WorldOffLocal
 	};
 	static TMap<FString, TSharedPtr<FSmallBackdrop>> SoftCache;
 
-	/** Lies under every menu, HUD sign, and touch control. Draws only on frames where world rendering is off. */
+	static bool CanRender()
+	{
+		if (bBackgrounded) return false;
+		if (!FSlateApplication::IsInitialized()) return true;
+		const TSharedPtr<GenericApplication> App = FSlateApplication::Get().GetPlatformApplication();
+		return !App.IsValid() || App->IsAllowedToRender();
+	}
+
+	/** Lies under every menu, HUD sign, and touch control. Draws only on frames where world rendering is off for a still. */
 	class SStill : public SLeafWidget
 	{
 	public:
@@ -112,7 +183,7 @@ namespace WorldOffLocal
 		virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(1920, 1080); }
 		virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const override
 		{
-			if (!bDrawnWithout || !bHas || !StillPicture || AnyOpaque()) return Layer;
+			if (!bDrawnWithout || !bHas || !StillPicture || ActiveMode == FWorldOff::EMode::Opaque || ActiveMode == FWorldOff::EMode::Live) return Layer;
 			const FVector2f Size(Geo.GetLocalSize());
 			if (!bSoftNow)
 			{
@@ -140,12 +211,12 @@ namespace WorldOffLocal
 		}
 		DrawBegins.Reset();
 		OfView = V;
-		// Runs after WildPicture::Begin() so an external world-off request is never clobbered at a 120 Hz frame boundary.
+		// Runs after WildPicture::Begin() on every frame: re-derives the real open pages fresh so no switch can ever stick.
 		DrawBegins = V->OnBeginDraw().AddLambda([]
 		{
 			UGameViewportClient* Cur = OfView.Get();
 			if (!Cur) return;
-			if (AnyEffective()) Cur->bDisableWorldRendering = true;
+			FWorldOff::Update(Cur->GetWorld());
 			bDrawnWithout = Cur->bDisableWorldRendering;
 		});
 		if (!StillSign) StillSign = SNew(SStill);
@@ -155,11 +226,11 @@ namespace WorldOffLocal
 	/**
 	 * Captures what the player sees right now, without UI signs. Uses the player camera's exact view and
 	 * projection FOV so the still aligns pixel-for-pixel with the live 3D frame.
-	 * Sharp captures (Pause, Race Pause, Victory, Race Finish, Runaway Chest) keep full viewport sharpness;
-	 * soft captures (Chest, Loss/Endless Result) use 1/4 resolution for cheap frosted blur.
+	 * Sharp captures keep full viewport sharpness; soft captures use 1/4 resolution for cheap frosted blur.
 	 */
 	static bool Take(APlayerController* Who, bool bSoft)
 	{
+		if (!CanRender()) return false;
 		UWorld* World = Who ? Who->GetWorld() : nullptr;
 		ULocalPlayer* Local = Who ? Who->GetLocalPlayer() : nullptr;
 		if (!World || !Local || !Local->ViewportClient || !Local->ViewportClient->Viewport || !Who->PlayerCameraManager) return false;
@@ -208,57 +279,44 @@ namespace WorldOffLocal
 		bLowResNow = bSoft;
 		return true;
 	}
-
-	static struct FExitCleanup
-	{
-		FExitCleanup()
-		{
-			FCoreDelegates::OnPreExit.AddLambda([]
-			{
-				FWorldOff::Reset();
-				StillPicture.Reset();
-				SoftCache.Reset();
-			});
-		}
-	} ExitCleanupInstance;
 #else
-	static void Follow(UGameViewportClient* V)
-	{
-		if (V) OfView = V;
-	}
-
+	static bool CanRender() { return !bBackgrounded; }
+	static void Follow(UGameViewportClient* V) { if (V) OfView = V; }
 	static bool Take(APlayerController*, bool bSoft)
 	{
+		if (!CanRender()) return false;
 		bSoftNow = bSoft;
 		bLowResNow = bSoft;
 		return true;
 	}
 #endif
 
-	static void Apply(UGameViewportClient* V)
+	static struct FLifecycleHooks
 	{
-		if (!V) return;
-		Follow(V);
-		const bool bWantOff = AnyEffective();
-		if (V->bDisableWorldRendering != bWantOff)
+		FLifecycleHooks()
 		{
-			V->bDisableWorldRendering = bWantOff;
-			if (!bWantOff) bDrawnWithout = false;
-			FPhoneHeat::Wake();
+			FCoreUObjectDelegates::PreLoadMap.AddLambda([](const FString&) { FWorldOff::Reset(); });
+			FWorldDelegates::OnWorldBeginTearDown.AddLambda([](UWorld*) { FWorldOff::Reset(); });
+			FCoreDelegates::ApplicationWillDeactivateDelegate.AddLambda([] { FWorldOff::SetBackground(true); });
+			FCoreDelegates::ApplicationWillEnterBackgroundDelegate.AddLambda([] { FWorldOff::SetBackground(true); });
+#if !defined(WB_HARNESS)
+			FCoreDelegates::ApplicationHasReactivatedDelegate.AddLambda([] { FWorldOff::SetBackground(false); });
+			FCoreDelegates::OnPreExit.AddLambda([]
+			{
+				FWorldOff::Reset();
+				StillPicture.Reset();
+				SoftCache.Reset();
+			});
+#endif
 		}
-		else if (bWantOff)
-		{
-			// Ensure WildPicture rests immediately when switching directly between opaque and still modes.
-			FPhoneHeat::SyncBetween();
-		}
-	}
+	} LifecycleHooksInstance;
 
 	static FTunePageMaker Page(TEXT("Menus on a phone"), 13, [](FTunePage& P, UTunePanel&)
 	{
 		P.Group = ETuneGroup::Picture;
 		P.Switch(TEXT("Still picture behind pause, chests and results"), "WorldOffStill",
 			[] { return FWorldOff::bStill; },
-			[](bool b) { FWorldOff::bStill = b; FWorldOff::Sync(); })
+			[](bool b) { FWorldOff::bStill = b; FWorldOff::Update(); })
 			.Starts(1.0).EveryCar();
 		P.Switch(TEXT("Pre-blur menu wallpapers once"), "WorldOffSoftBg",
 			[] { return FWorldOff::bSoftBackdrops; },
@@ -275,119 +333,134 @@ namespace WorldOffLocal
 bool FWorldOff::Enabled()
 {
 	WorldOffLocal::ParseCliOnce();
+	if (ForcePhone >= 0) return ForcePhone > 0;
 	return FPhoneHeat::On() || Fingers::Has();
 }
 
-void FWorldOff::Want(UWorld* World, EWho Who, bool bOff)
+FWorldOff::EMode FWorldOff::Inspect(UWorld* World)
 {
-	using namespace WorldOffLocal;
-	ParseCliOnce();
-	const int32 Idx = int32(Who);
-	WantsOpaque[Idx] = bOff;
-	if (bOff)
-	{
-		WantsCover[Idx] = false;
-		WantsSoft[Idx] = false;
-	}
-	if (!AnyCover()) { bHas = false; bSoftNow = false; bLowResNow = false; }
-	Apply(ViewportOf(World));
+	return WorldOffLocal::Evaluate(World).Mode;
 }
 
-void FWorldOff::Cover(APlayerController* Who, EWho As, bool bOff, bool bSoft)
+void FWorldOff::Update(UWorld* GivenWorld)
 {
 	using namespace WorldOffLocal;
-	ParseCliOnce();
-	const int32 Idx = int32(As);
-	UWorld* World = Who ? Who->GetWorld() : nullptr;
+	UWorld* World = ResolveWorld(GivenWorld);
+	if (World) LastWorld = World;
 	UGameViewportClient* V = ViewportOf(World);
-	if (!bOff)
-	{
-		// A page that covered everything may close straight into the round. Without this, the world would stay off, and the round black.
-		WantsOpaque[Idx] = false;
-		WantsCover[Idx] = false;
-		WantsSoft[Idx] = false;
-		if (!AnyCover())
-		{
-			bHas = false;
-			bSoftNow = false;
-			bLowResNow = false;
-			CoverOwner.Reset();
-		}
-		else
-		{
-			bSoftNow = AnySoftCover();
-		}
-		Apply(V);
-		return;
-	}
+	if (V) Follow(V);
 
-	WantsOpaque[Idx] = false;
-	WantsCover[Idx] = true;
-	WantsSoft[Idx] = bSoft;
-	if (Who) CoverOwner = Who;
+	const FVerdict Verdict = Evaluate(World);
+	bool bWantOff = false;
 
-	if (!bStill)
+	if (Verdict.Mode == EMode::Live)
 	{
+		ActiveMode = EMode::Live;
 		bHas = false;
-		Apply(V);
-		return;
+		bSoftNow = false;
+		bLowResNow = false;
+		bWantOff = false;
 	}
-
-	const bool bWantSoft = AnySoftCover();
-#if !defined(WB_HARNESS)
-	const bool bSizeChanged = V && V->Viewport && CapturedViewport != FIntPoint::ZeroValue && V->Viewport->GetSizeXY() != CapturedViewport;
-#else
-	const bool bSizeChanged = false;
-#endif
-	// Capture once when entering cover, or re-capture if transitioning from a low-res soft still to a sharp one (or viewport resized).
-	if (!bHas || (bLowResNow && !bWantSoft) || bSizeChanged)
+	else if (Verdict.Mode == EMode::Opaque)
 	{
-		if (V && V->bDisableWorldRendering && !AnyOpaque())
-		{
-			// Ensure world rendering isn't blocked if a previous frame toggled it before capture.
-		}
-		bHas = Take(Who, bWantSoft);
+		ActiveMode = EMode::Opaque;
+		bHas = false;
+		bSoftNow = false;
+		bLowResNow = false;
+		bWantOff = true;
 	}
 	else
 	{
-		bSoftNow = bWantSoft;
+		const bool bWantSoft = (Verdict.Mode == EMode::StillSoft);
+#if !defined(WB_HARNESS)
+		const bool bSizeChanged = V && V->Viewport && CapturedViewport != FIntPoint::ZeroValue && V->Viewport->GetSizeXY() != CapturedViewport;
+#else
+		const bool bSizeChanged = false;
+#endif
+		if (!bHas || (bLowResNow && !bWantSoft) || bSizeChanged)
+		{
+			bHas = Take(Verdict.Owner, bWantSoft);
+		}
+		else
+		{
+			bSoftNow = bWantSoft;
+		}
+		if (bHas)
+		{
+			ActiveMode = Verdict.Mode;
+			bWantOff = true;
+		}
+		else
+		{
+			// Never disable world rendering if capture could not run (e.g. viewport not ready or app backgrounded).
+			ActiveMode = EMode::Live;
+			bWantOff = false;
+		}
 	}
-	Apply(V);
+
+	if (V)
+	{
+		if (bWantOff)
+		{
+			const bool bChanged = !V->bDisableWorldRendering || !bAppliedOff;
+			V->bDisableWorldRendering = true;
+			bAppliedOff = true;
+			if (bChanged) FPhoneHeat::Wake();
+			else FPhoneHeat::SyncBetween();
+		}
+		else if (bAppliedOff)
+		{
+			V->bDisableWorldRendering = false;
+			bAppliedOff = false;
+			bDrawnWithout = false;
+			FPhoneHeat::Wake();
+		}
+	}
+	else
+	{
+		bAppliedOff = bWantOff;
+		if (!bWantOff) bDrawnWithout = false;
+	}
 }
 
-void FWorldOff::Sync(UWorld* World)
+void FWorldOff::SetBackground(bool bInBackground)
 {
 	using namespace WorldOffLocal;
-	ParseCliOnce();
-	if (bStill && AnyCover() && !bHas && CoverOwner.IsValid())
+	if (bBackgrounded == bInBackground) return;
+	bBackgrounded = bInBackground;
+	if (bBackgrounded)
 	{
-		bHas = Take(CoverOwner.Get(), AnySoftCover());
-	}
-	else if (!bStill)
-	{
+		// Drop any still and restore live state so Metal never captures in background or shows a stale black frame on return.
 		bHas = false;
+		bSoftNow = false;
+		bLowResNow = false;
+		ActiveMode = EMode::Live;
+		if (UGameViewportClient* V = OfView.Get(); V && bAppliedOff)
+		{
+			V->bDisableWorldRendering = false;
+		}
+		bAppliedOff = false;
+		bDrawnWithout = false;
 	}
-	Apply(ViewportOf(World));
+	else
+	{
+		Update();
+	}
 }
 
-bool FWorldOff::Is() { return WorldOffLocal::AnyEffective(); }
-bool FWorldOff::HasStill() { return WorldOffLocal::bHas && FWorldOff::bStill && WorldOffLocal::AnyCover() && !WorldOffLocal::AnyOpaque(); }
+bool FWorldOff::IsBackgrounded() { return WorldOffLocal::bBackgrounded; }
+bool FWorldOff::Is() { return WorldOffLocal::bAppliedOff; }
+bool FWorldOff::HasStill() { return WorldOffLocal::bAppliedOff && WorldOffLocal::bHas && (WorldOffLocal::ActiveMode == EMode::StillSharp || WorldOffLocal::ActiveMode == EMode::StillSoft); }
 bool FWorldOff::IsSoft() { return HasStill() && WorldOffLocal::bSoftNow; }
 bool FWorldOff::SoftBackdropsOn() { WorldOffLocal::ParseCliOnce(); return Enabled() && bSoftBackdrops; }
 
 void FWorldOff::Reset()
 {
 	using namespace WorldOffLocal;
-	for (int32 i = 0; i < WhoCount; ++i)
-	{
-		WantsOpaque[i] = false;
-		WantsCover[i] = false;
-		WantsSoft[i] = false;
-	}
-	CoverOwner.Reset();
+	ActiveMode = EMode::Live;
 	if (UGameViewportClient* V = OfView.Get())
 	{
-		V->bDisableWorldRendering = false;
+		if (bAppliedOff) V->bDisableWorldRendering = false;
 #if !defined(WB_HARNESS)
 		if (DrawBegins.IsValid()) V->OnBeginDraw().Remove(DrawBegins);
 		if (StillSign) V->RemoveViewportWidgetContent(StillSign.ToSharedRef());
@@ -399,10 +472,13 @@ void FWorldOff::Reset()
 	CapturedViewport = FIntPoint::ZeroValue;
 #endif
 	OfView.Reset();
+	LastWorld.Reset();
+	bAppliedOff = false;
 	bHas = false;
 	bDrawnWithout = false;
 	bSoftNow = false;
 	bLowResNow = false;
+	bBackgrounded = false;
 }
 
 const FSlateBrush* FWorldOff::Soft(UWorld* World, const FString& Name)
@@ -413,7 +489,7 @@ const FSlateBrush* FWorldOff::Soft(UWorld* World, const FString& Name)
 	return nullptr;
 #else
 	using namespace WorldOffLocal;
-	if (!SoftBackdropsOn()) return nullptr;
+	if (!SoftBackdropsOn() || !CanRender()) return nullptr;
 	if (const TSharedPtr<FSmallBackdrop>* Has = SoftCache.Find(Name)) return &(*Has)->Brush;
 	const FSlateBrush* From = Sign::Picture(Name);
 	UTexture2D* Sharp = From ? Cast<UTexture2D>(From->GetResourceObject()) : nullptr;
@@ -463,18 +539,13 @@ int32 FWorldOff::Pictures()
 {
 	using namespace WorldOffLocal;
 	ParseCliOnce();
-	return RestPictures > 0 && AnyEffective() && FWorldOff::Enabled() && FPlatformTime::Seconds() > MovesUntil ? FMath::Max(RestPictures, 1) : 0;
+	return RestPictures > 0 && bAppliedOff && FWorldOff::Enabled() && FPlatformTime::Seconds() > MovesUntil ? FMath::Max(RestPictures, 1) : 0;
 }
 
 FString FWorldOff::Summary()
 {
 	using namespace WorldOffLocal;
-	if (!AnyEffective()) return TEXT("world=live");
-	const TCHAR* Kind = AnyOpaque() ? TEXT("opaque") : (bSoftNow ? TEXT("still-soft") : TEXT("still-sharp"));
-	const int32 Pace = Pictures();
-	return FString::Printf(TEXT("world=off (%s%s%s, rest=%d)"),
-		Kind,
-		(WantsOpaque[0] || WantsCover[0]) ? TEXT(" Menus") : TEXT(""),
-		(WantsOpaque[1] || WantsCover[1]) ? TEXT(" Race") : TEXT(""),
-		Pace);
+	if (!bAppliedOff) return bBackgrounded ? TEXT("world=live (background)") : TEXT("world=live");
+	const TCHAR* Kind = ActiveMode == EMode::Opaque ? TEXT("opaque") : (bSoftNow ? TEXT("still-soft") : TEXT("still-sharp"));
+	return FString::Printf(TEXT("world=off (%s, rest=%d)"), Kind, Pictures());
 }

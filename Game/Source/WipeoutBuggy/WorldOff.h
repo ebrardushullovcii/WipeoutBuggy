@@ -2,7 +2,6 @@
 
 #include "CoreMinimal.h"
 
-class APlayerController;
 class UWorld;
 struct FSlateBrush;
 
@@ -11,27 +10,30 @@ struct FSlateBrush;
  * and on a phone translucent overlays (pause, chest cards, results, race pause, race finish) sit over a
  * single captured still of the world instead of re-rendering the 3D scene every frame.
  *
- * Several parts of the game want that at different times, so nobody sets bDisableWorldRendering directly:
- * each says what it wants here, and the world stays off while anybody wants it off.
- * Call from ticks, input, and menu transitions, never mid-draw: WildPicture (60 drawn / 120 shown) uses
- * the same viewport switch inside a draw and restores it in End().
+ * Stateless by design: nobody holds a sticky off-switch that a closing page can forget to clear.
+ * Inspect(World) derives the exact desired mode fresh from the pages that are really open in World
+ * right now, and Update(World) runs on menu/race transitions as well as right before every viewport draw.
  */
 struct FWorldOff
 {
-	enum class EWho : uint8 { Menus, Race, Count };
+	enum class EMode : uint8 { Live, Opaque, StillSharp, StillSoft };
 
 	/** True on iPhone or when phone mode (-PhoneHeat / -Fingers) is active. */
 	static bool Enabled();
-	/** Opaque full-screen page covers the world completely (no still snapshot needed). */
-	static void Want(UWorld* World, EWho Who, bool bOff);
-	/**
-	 * Translucent overlay over the world on a phone: captures one still of the world when nothing else
-	 * had it off, then disables 3D world rendering.
-	 * bSoft: false keeps the still at sharp viewport resolution (pause, race pause, victory, race finish,
-	 * runaway chest); true renders a smaller, softly blurred still (regular chest, loss/endless result).
-	 */
-	static void Cover(APlayerController* Who, EWho As, bool bOff, bool bSoft);
-	/** True while the 3D world is currently turned off by any caller (opaque page or still cover). */
+	/** Derives what the world renderer should do right now from the pages actually open in World. */
+	static EMode Inspect(UWorld* World);
+	/** Re-evaluates Inspect(World), captures or drops the still if needed, and applies bDisableWorldRendering. */
+	static void Update(UWorld* World = nullptr);
+	/** Re-syncs after a live F1 toggle. */
+	static void Sync(UWorld* World = nullptr) { Update(World); }
+	/** Called on iOS deactivate/background/reactivate so CaptureScene never runs in the background. */
+	static void SetBackground(bool bInBackground);
+	/** True while the app is deactivated or in the background. */
+	static bool IsBackgrounded();
+	/** A level ends or starts loading: drop any still and restore live world rendering. */
+	static void Reset();
+
+	/** True while the 3D world is currently turned off (opaque page or captured still). */
 	static bool Is();
 	/** True while a captured still picture is covering the disabled 3D world. */
 	static bool HasStill();
@@ -39,10 +41,6 @@ struct FWorldOff
 	static bool IsSoft();
 	/** True when menu wallpapers should be pre-blurred once on a phone instead of every frame. */
 	static bool SoftBackdropsOn();
-	/** Re-syncs bDisableWorldRendering after a live F1 toggle. */
-	static void Sync(UWorld* World = nullptr);
-	/** A level ends: nobody wants anything any more, and the viewport is restored. */
-	static void Reset();
 
 	/**
 	 * One of the big menu pictures out of focus, made once and small. A full-screen 31-tap blur costs a
@@ -65,4 +63,6 @@ struct FWorldOff
 	static inline bool bSoftBackdrops = true;
 	/** Frame rate when a static menu has stopped moving and the 3D world is off (0 disables extra slowdown). */
 	static inline int32 RestPictures = 10;
+	/** Test-only override: -1 = platform default, 0 = force PC, 1 = force phone. */
+	static inline int32 ForcePhone = -1;
 };

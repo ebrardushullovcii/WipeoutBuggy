@@ -21,9 +21,7 @@
 #include "RaceTrack.h"
 #include "ShaderPrep.h"
 #include "PhoneHeat.h"
-#include "TunePanel.h"
 #include "WorldOff.h"
-#include "Engine/GameInstance.h"
 #include "Engine/World.h"
 
 using namespace Sign;
@@ -64,14 +62,9 @@ void SRaceScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 	if (Me && Race->GetTrack()) Watch();
 	if (Owner.IsValid() && FWorldOff::Enabled())
 	{
-		UWorld* World = Owner->GetWorld();
-		const UTunePanel* Tune = World && World->GetGameInstance() ? World->GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
-		const bool bPause = Owner->IsStopped() && !Settings.ShowsPicture();
-		// Let the car coast past the finish line, rivals cross, and the result sign drop live before switching to a sharp still.
+		FWorldOff::Update(Owner->GetWorld());
 		const bool bDone = Race && Race->GetPhase() == ERacePhase::Done && Race->GetDoneAge() > ResultTakesKeys;
-		const bool bStill = (bPause || bDone) && !(Tune && Tune->IsOpen());
-		FWorldOff::Cover(Owner.Get(), FWorldOff::EWho::Race, bStill, false);
-		if (!bStill || (bDone && Race->GetDoneAge() < 4.f)) FWorldOff::Busy(.3);
+		if (!FWorldOff::Is() || (bDone && Race->GetDoneAge() < 4.f) || Settings.IsOpen()) FWorldOff::Busy(.3);
 	}
 }
 
