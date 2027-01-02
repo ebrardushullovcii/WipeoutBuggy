@@ -406,7 +406,7 @@ namespace
 					float BestD = 1e9f;
 					for (const Parcel& X : Game.Parcels)
 						if (const float D = Distance(Car.Pos, X.Pos); D < BestD) { BestD = D; BestP = &X; }
-					if (BestP && (!Car.bDrives || Distance(Car.Goto, BestP->Pos) > 25))
+					if (BestP && Distance(Car.Pos, BestP->Pos) > 28 && (!Car.bDrives || Distance(Car.Goto, BestP->Pos) > 25))
 						Game.Go(BestP->Pos);
 				}
 				else if (Cfg.bToppleMode)
