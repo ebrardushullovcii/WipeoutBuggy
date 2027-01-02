@@ -111,3 +111,71 @@ HonkFifty,name,They Can Hear You
 HonkFifty,description,Honk 50 times
 LastPlace,name,Scenic Route
 LastPlace,description,Finish a race in last place
+TideFirst,name,Low Tide
+TideFirst,description,Hold your first island
+TideFive,name,Island Hopping
+TideFive,description,Hold 5 islands
+TideAll,name,The Whole Archipelago
+TideAll,description,Hold every island
+StormOne,name,Umbrella Optional
+StormOne,description,Hold an island on Storm
+StormAll,name,Weather Permitting
+StormAll,description,Hold every island on Storm
+TideStars60,name,Three Out of Three Lifeguards
+TideStars60,description,Earn 60 stars in Tower Defense
+TideStarsAll,name,Clear Night Sky
+TideStarsAll,description,Earn every star in Tower Defense
+FirstJob,name,Odd Jobs
+FirstJob,description,Do a job on an island
+JobsAll,name,Employee of the Decade
+JobsAll,description,Do every job on every island
+Medals10,name,Heavy Shirt
+Medals10,description,Earn 10 medals in Tower Defense
+DayOne,name,Tide of the Day
+DayOne,description,Win a game of the day
+DayWeek,name,No Day at the Beach
+DayWeek,description,Win the game of the day 7 days in a row
+MergeOne,name,Load-Bearing Glue
+MergeOne,description,Glue two towers together
+MergeAll,name,Glued to the Job
+MergeAll,description,Build every glued tower
+LegendOne,name,Tower With a Capital T
+LegendOne,description,Turn a tower into a legend
+GnormanMet,name,Gnome Man Is an Island
+GnormanMet,description,Find Gnorman
+TripFirst,name,Are We There Yet?
+TripFirst,description,Go on your first road trip
+TripWin,name,We Are There
+TripWin,description,Finish a road trip
+TripWins10,name,Frequent Driver Program
+TripWins10,description,Finish 10 road trips
+RoutesAll,name,Every Exit
+RoutesAll,description,Finish every route
+HardestOne,name,No Refunds on Gas
+HardestOne,description,Finish a route on the hardest level
+HardestAll,name,The Road Gives Up
+HardestAll,description,Finish every route on the hardest level
+TripKills1M,name,Roadside Assistance
+TripKills1M,description,"Beat 1,000,000 surfers on road trips"
+TripKills10M,name,Traffic Report
+TripKills10M,description,"Beat 10,000,000 surfers on road trips"
+TripFar,name,Are We Still in the Same Country?
+TripFar,description,"Drive 1,000 km on road trips"
+TripBossOne,name,Roadblock Removed
+TripBossOne,description,Beat a boss on the road
+TripBosses100,name,Hundred-Boss Pileup
+TripBosses100,description,Beat 100 bosses on the road
+Challenges25,name,Bucket List
+Challenges25,description,Complete 25 challenges in Road Trip
+Challenges100,name,Bigger Bucket
+Challenges100,description,Complete 100 challenges in Road Trip
+ChallengesAll,name,Nothing Left to Tow
+ChallengesAll,description,Complete every challenge in Road Trip
+DareOne,name,Hold My Popsicle
+DareOne,description,Win a dare
+DaresAll,name,Insurance Hung Up
+DaresAll,description,Win every dare
+AlbumAll,name,Wish You Were Here
+AlbumAll,description,Fill the whole album
+TripLong,name,I Said No Bathroom Breaks
+TripLong,description,Last 25 minutes on one road trip

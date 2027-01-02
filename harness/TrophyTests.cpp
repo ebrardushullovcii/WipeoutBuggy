@@ -6,6 +6,7 @@
 #include "Engine/GameInstance.h"
 #include "GameData.h"
 #include "Misc/CommandLine.h"
+#include "ModeTrophies.h"
 #include "Newcomers.h"
 #include "Passport.h"
 #include "Profile.h"
@@ -17,6 +18,7 @@
 #include "Stores.h"
 #include "TankHats.h"
 #include "Trophies.h"
+#include "TripBook.h"
 #include "TrophyDesk.h"
 #include "steam/steam_api.h"
 #include <cstdio>
@@ -64,6 +66,7 @@ namespace
 				FStores::Pretend(true);
 				static_cast<FPretendStore&>(FStores::Get()).Who = On.Who;
 			}
+			{ FSafeFile Book(TEXT("RoadTripBook"), false); FSafeFile::EFound How; FTripBook::Get().Read(FSafeFile::MakeText(Book.Load(How))); }
 			UProfile* P = NewObject<UProfile>(NewObject<UGameInstance>());
 			FSubsystemCollectionBase Col;
 			P->Initialize(Col);
@@ -108,7 +111,7 @@ namespace
 			const TSet<FName> Counted = { "WavesCleared", "TowersBuilt", "RoundsLost", "CleanWins", "SmallWins", "LongestAir", "FlipsInRound", "RamsInRound", "BiggestCrowd", "BossLandings", "EvolvedAtOnce", "StyleInRace",
 				"DriftSeconds", "Kilometres", "CartRaces", "SeaDives", "IdleWaves", "FirstWaveLosses", "LastWaveLosses", "Honks", "LastPlaces" };
 			const FTrophies& All = FTrophies::Get();
-			Expect(FTrophies::All().Num() == 56, "the list has 56 lines, got " + std::to_string(FTrophies::All().Num()));
+			Expect(FTrophies::All().Num() == 90, "the list has 90 lines, got " + std::to_string(FTrophies::All().Num()));
 			for (const FTrophy& T : FTrophies::All())
 			{
 				Expect(All.Numbers.Has.Contains(T.Stat) || Counted.Contains(T.Stat), "somebody counts " + S(T.Stat.ToString()) + " for " + S(T.Name.ToString()));
@@ -502,6 +505,142 @@ namespace
 		Play("m1", 9, 1, 9, 1); Play("m2", 4, 2, 9, 3); Play("m1", 0, 0, 9, 3); Play("m2", 12, 4, 12, 7); Play("m1", 0, 0, 12, 7);
 	}
 
+	TSharedRef<FJsonObject> Json(const char* Text)
+	{
+		TSharedPtr<FJsonObject> O;
+		const TSharedRef<TJsonReader<>> R = TJsonReaderFactory<>::Create(FString(UTF8_TO_TCHAR(Text)));
+		const bool bGood = FJsonSerializer::Deserialize(R, O) && O;
+		Expect(bGood, std::string("reads ") + Text);
+		return bGood ? O.ToSharedRef() : MakeShared<FJsonObject>();
+	}
+	double N(const FJsonObject& O, const char* Path)
+	{
+		FString P(UTF8_TO_TCHAR(Path)), First;
+		const FJsonObject* At = &O;
+		const TSharedPtr<FJsonObject>* In = nullptr;
+		while (P.Split(TEXT("/"), &First, &P)) { if (!At->TryGetObjectField(First, In)) return -1.; At = In->Get(); }
+		double V = -1.; bool b = false;
+		if (At->TryGetNumberField(P, V)) return V;
+		return At->TryGetBoolField(P, b) ? double(b) : -1.;
+	}
+	void Same(const FJsonObject& O, const char* Path, double Want, const char* Of) { Expect(N(O, Path) == Want, std::string(Of) + ": " + Path + " is " + std::to_string(Want) + ", got " + std::to_string(N(O, Path))); }
+
+	void TideOfTwo()
+	{
+		// 3 bought steps on the first bench cost 14 shells, and 3 on the second 14 more. Each computer has earned them once.
+		const char* A = R"({"Met":5,"Crew":4,"Learned":1,"Glued":3,"Shop":3,"Beaten":"5,0,7","DayLast":100,"DayRow":4,"DayLongest":4,"DayWins":4,"Driver":2,"SunscreenBay_0_stars":3,"SunscreenBay_0_jobs":3})";
+		const char* B = R"({"Met":10,"Crew":9,"Learned":6,"Glued":4,"Shop":12,"Beaten":"1,2,3,4","DayLast":101,"DayRow":1,"DayLongest":2,"DayWins":2,"Driver":7,"Gnorman":true,"Crowned":1})";
+		for (int i = 0; i < 2; ++i)
+		{
+			const TSharedRef<FJsonObject> Mine = Json(i ? B : A), Theirs = Json(i ? A : B);
+			Expect(FModeTrophies::MergeTide(*Mine, *Theirs), "something is new");
+			for (const auto& [Name, Want] : std::initializer_list<std::pair<const char*, double>>{ { "Met", 15 }, { "Crew", 9 }, { "Learned", 7 }, { "Glued", 7 }, { "Shop", 15 }, { "DayLast", 101 }, { "DayRow", 1 }, { "DayLongest", 4 }, { "DayWins", 4 }, { "Gnorman", 1 }, { "Crowned", 1 }, { "Driver", i ? 7. : 2. } })
+				Same(*Mine, Name, Want, "Tower Defense");
+			FString Beaten; Mine->TryGetStringField(TEXT("Beaten"), Beaten);
+			Expect(Beaten == TEXT("5,2,7,4"), "every rider's best count, got " + S(Beaten));
+			Expect(N(*Mine, "Gifted") + 4 >= 28 - 9, "nobody owes shells, given " + std::to_string(N(*Mine, "Gifted")));
+			Expect(!FModeTrophies::MergeTide(*Mine, *Theirs), "the same letter twice changes nothing");
+		}
+		// The workshop can be taken back too. The newer round of buying counts, and the older one doesn't bring its steps along.
+		const auto Old = Json(R"({"Shop":15,"ShopRound":0})"), New = Json(R"({"Shop":1,"ShopRound":1})");
+		FModeTrophies::MergeTide(*New, *Old); Same(*New, "Shop", 1, "taken back");
+		FModeTrophies::MergeTide(*Old, *New); Same(*Old, "Shop", 1, "the other one"); Same(*Old, "ShopRound", 1, "the other one");
+	}
+
+	void BookOfTwo()
+	{
+		const auto A = Json(R"({"Money":100,"Totals":{"Wins":3,"Kills":1000},"Bests":{"Minutes":12},"Done":["First","Mine"],"Paid":{"Skill.X":50},"Home":{"Coast":2},"Notes":{"Ladder.Buggy":3,"Packed":1},"CarWins":{"Buggy":3},"Hand":2})");
+		const auto B = Json(R"({"Money":30,"Totals":{"Wins":2,"Kills":500,"Trips":4},"Bests":{"Minutes":20},"Done":["First","Theirs"],"Paid":{"Skill.X":80},"Notes":{"Ladder.Buggy":2,"Ladder.Van":1,"Packed":0},"Hand":1})");
+		FModeTrophies::StampBook(*B, TEXT("b"));
+		const auto Check = [](const FJsonObject& O, const char* Of)
+		{
+			for (const auto& [Name, Want] : std::initializer_list<std::pair<const char*, double>>{ { "Totals/Wins", 5 }, { "Totals/Kills", 1500 }, { "Totals/Trips", 4 }, { "Bests/Minutes", 20 }, { "Notes/Ladder.Buggy", 3 }, { "Notes/Ladder.Van", 1 }, { "CarWins/Buggy", 3 }, { "Paid/Skill.X", 80 }, { "Hand", 1 } }) Same(O, Name, Want, Of);
+			// 150 and 110 were earned, and 80 of it is spent.
+			Same(O, "Money", 180, Of);
+			const TArray<TSharedPtr<FJsonValue>>* Done = nullptr;
+			Expect(O.TryGetArrayField(TEXT("Done"), Done) && Done->Num() == 3, std::string(Of) + ": three goals are done");
+		};
+		Expect(FModeTrophies::MergeBook(*A, *B, TEXT("a")), "something is new");
+		Check(*A, "first"); Same(*A, "Notes/Packed", 1, "first"); Same(*A, "Home/Coast", 2, "first");
+		Expect(!FModeTrophies::MergeBook(*A, *B, TEXT("a")), "the same letter twice adds nothing");
+		Check(*A, "again");
+		FModeTrophies::MergeBook(*B, *A, TEXT("b"));
+		Check(*B, "back at the other one"); Same(*B, "Notes/Packed", 0, "back");
+		// One more trip there, and then on a third computer that has never played.
+		for (const TSharedPtr<FJsonObject>* T = nullptr; B->TryGetObjectField(TEXT("Totals"), T);) { (*T)->SetNumberField(TEXT("Wins"), 6); break; }
+		B->SetNumberField(TEXT("Money"), 200);
+		FModeTrophies::StampBook(*B, TEXT("b"));
+		const auto C = MakeShared<FJsonObject>();
+		FModeTrophies::MergeBook(*C, *B, TEXT("c")); FModeTrophies::MergeBook(*C, *A, TEXT("c"));
+		Same(*C, "Totals/Wins", 6, "a new computer"); Same(*C, "Money", 200, "a new computer");
+		// Everything taken back in the shop stays taken back, although the other computer still has it, and it follows. A present stays.
+		const auto D = Json(R"({"Money":20,"Totals":{"Wins":1},"Paid":{"Skill.X":80},"Bought":{"Skill.X":2,"Gift.Y":1}})"), E = MakeShared<FJsonObject>();
+		FModeTrophies::StampBook(*D, TEXT("d"));
+		FModeTrophies::MergeBook(*E, *D, TEXT("e"));
+		Same(*E, "Bought/Skill.X", 2, "bought"); Same(*E, "Money", 20, "bought");
+		D->SetObjectField(TEXT("Paid"), MakeShared<FJsonObject>()); D->SetObjectField(TEXT("Bought"), Json(R"({"Gift.Y":1})")); D->SetNumberField(TEXT("Money"), 100);
+		FModeTrophies::MergeBook(*D, *E, TEXT("d"));
+		Same(*D, "Money", 100, "taken back"); Same(*D, "Bought/Skill.X", -1, "taken back"); Same(*D, "Bought/Gift.Y", 1, "taken back");
+		Expect(FModeTrophies::MergeBook(*E, *D, TEXT("e")), "the other one hears of it");
+		Same(*E, "Money", 100, "the other one"); Same(*E, "Bought/Skill.X", -1, "the other one"); Same(*E, "Bought/Gift.Y", 1, "the other one");
+	}
+
+	void RaceClubOfTwo()
+	{
+		const char* A = R"({"version":1,"points":10,"raceClub":{"marks":{"count.races":5,"count.wins":2,"count.trophies":1,"cup.Sun.Easy":1,"rank":2,"daily.day":100,"daily.place":1,"daily.time":80,"daily.won":100},"trials":{"SaltRush":93.5,"Sluice":70},"cup":{"name":"Mine"}}})";
+		const char* B = R"({"version":1,"points":20,"raceClub":{"marks":{"count.races":3,"count.trophies":2,"cup.Sun.Easy":3,"cup.Rain.Hard":1,"duel.Norbert":1,"rank":1,"daily.day":101,"daily.place":4,"daily.time":99},"trials":{"SaltRush":91.25,"Dunes":0}}})";
+		for (int i = 0; i < 2; ++i)
+		{
+			const auto Mine = Json(i ? B : A), Theirs = Json(i ? A : B);
+			FCloudSaves::Stamp(*Theirs, i ? TEXT("a") : TEXT("b"));
+			for (int Twice = 0; Twice < 2; ++Twice)
+			{
+				Expect(FCloudSaves::Merge(*Mine, *Theirs, i ? TEXT("b") : TEXT("a")) == !Twice, "something new the first time only");
+				for (const auto& [Name, Want] : std::initializer_list<std::pair<const char*, double>>{ { "count.races", 8 }, { "count.wins", 2 }, { "count.trophies", 2 }, { "cup.Sun.Easy", 3 }, { "cup.Rain.Hard", 1 }, { "duel.Norbert", 1 }, { "rank", 2 }, { "daily.day", 101 }, { "daily.place", 4 }, { "daily.time", 99 }, { "daily.won", 100 } })
+					Same(*Mine, (std::string("raceClub/marks/") + Name).c_str(), Want, "Race club");
+				Same(*Mine, "raceClub/trials/SaltRush", 91.25, "Race club"); Same(*Mine, "raceClub/trials/Sluice", 70, "Race club"); Same(*Mine, "points", 30, "Race club");
+				Expect(Mine->GetObjectField(TEXT("raceClub"))->HasField(TEXT("cup")) == !i, "a running cup stays where it is");
+			}
+		}
+	}
+
+	void ModesCount()
+	{
+		Start("modes", {}, [](UProfile&, std::vector<double>&)
+		{
+			FSafeFile Tide(TEXT("Tide"), false);
+			FSafeFile::EFound How;
+			Tide.Load(How);
+			Tide.SaveText(TEXT(R"({"version":1,"Crew":2,"Gnorman":true,"DayWins":1,"Glued":5})"));
+			Expect(FTripBook::Get().Read(TEXT(R"({"Totals":{"Trips":2,"Wins":1,"Bosses":1}})")), "the book reads");
+			FModeTrophies::Saved();
+			for (const char* Id : { "GnormanMet", "DayOne", "MergeOne", "TripFirst", "TripWin", "TripBossOne" }) Expect(FTrophies::Get().Has(FName(Id)), std::string(Id) + " is there");
+			for (const char* Id : { "MergeAll", "TideFirst", "StarsAll", "JobsAll", "TripWins10", "RoutesAll", "DaresAll", "ChallengesAll", "AlbumAll", "HardestAll" }) Expect(!FTrophies::Get().Has(FName(Id)), std::string(Id) + " is not");
+		});
+	}
+
+	void ModesCloud()
+	{
+		// Both modes have been played on two computers, and each gets what the other one has when it starts.
+		const FOn Cloud_{ "modes-cloud" };
+		const auto Put = [](const std::string& Pc, const char* Tide, const char* Trip) { Write(Root + "/" + Pc + "/Tide.json", Tide); Write(Root + "/" + Pc + "/RoadTripBook.json", Trip); };
+		const auto Look = [](const std::string& Pc, double Stars, double Wins, double Money)
+		{
+			const auto Tide = Json(Read(Root + "/" + Pc + "/Tide.json").c_str()), Trip = Json(Read(Root + "/" + Pc + "/RoadTripBook.json").c_str());
+			Same(*Tide, "SunscreenBay_0_stars", Stars, Pc.c_str()); Same(*Trip, "Totals/Wins", Wins, Pc.c_str()); Same(*Trip, "Money", Money, Pc.c_str());
+		};
+		Put("t1", R"({"version":1,"Crew":3,"SunscreenBay_0_stars":1})", R"({"version":1,"Money":100,"Totals":{"Wins":1}})");
+		Put("t2", R"({"version":1,"Crew":2,"SunscreenBay_0_stars":3})", R"({"version":1,"Money":40,"Totals":{"Wins":2}})");
+		Start("t1", Cloud_, {}); Look("t1", 1, 1, 100);
+		Start("t2", Cloud_, {}); Look("t2", 3, 3, 140);
+		Start("t1", Cloud_, [](UProfile&, std::vector<double>&) { Expect(FTripBook::Get().Total("Wins") == 3.f, "the open book has the other's wins too"); FTripBook::Get().Save(); });
+		Look("t1", 3, 3, 140);
+		// The same letters over and over add nothing, and a computer that is new gets it all.
+		for (int i = 0; i < 2; ++i) { Start("t2", Cloud_, {}); Start("t1", Cloud_, {}); }
+		Look("t1", 3, 3, 140); Look("t2", 3, 3, 140);
+		Start("t3", Cloud_, {}); Look("t3", 3, 3, 140);
+	}
+
 	void SaveVersions()
 	{
 		Start("v", {}, [](UProfile& P, std::vector<double>&) { P.FinishRound(Round("Coast", "Easy", true)); });
@@ -590,7 +729,7 @@ int TestTrophies(const std::string& InRepo, const std::string& Only)
 	const std::vector<FCase> Cases = {
 		{ "the_list", TheList }, { "counts_from_before", CountsFromBefore }, { "the_passport", ThePassport }, { "handed_over_later", HandedOverLater }, { "f1_doesnt_count", F1DoesntCount }, { "no_cloud_no_trace", NoCloudNoTrace },
 		{ "two_computers", TwoComputers }, { "any_order", [] { for (int i = 1; i <= 6; ++i) AnyOrder(i); } }, { "old_and_broken", OldAndBroken }, { "old_save_meets_cloud", OldSaveMeetsCloud }, { "no_network", NoNetwork }, { "at_the_same_time", AtTheSameTime }, { "starting_fresh", StartingFresh }, { "copied_folder", CopiedFolder },
-		{ "small_files_too", SmallFilesToo }, { "another_mode", AnotherMode }, { "save_versions", SaveVersions }, { "on_steam", OnSteam } };
+		{ "small_files_too", SmallFilesToo }, { "another_mode", AnotherMode }, { "tide_of_two", TideOfTwo }, { "book_of_two", BookOfTwo }, { "race_club_of_two", RaceClubOfTwo }, { "modes_count", ModesCount }, { "modes_cloud", ModesCloud }, { "save_versions", SaveVersions }, { "on_steam", OnSteam } };
 	int Failed = 0, Ran = 0;
 	for (const FCase& C : Cases)
 	{

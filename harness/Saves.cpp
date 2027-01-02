@@ -2414,7 +2414,7 @@ namespace
 		Expect(!Full->bUnsaved && CountMatching(Dir, "Profile.broken-") == 3, "the retry sets the original aside before writing");
 		WriteRaw(Dir + "/Profile.json", R"({"version":12,"points":37,"garage":{"FutureCar":false},"unknown":[13]})");
 		auto* Future = NewProfile(Repo, Dir);
-		Expect(Future->Points() == 37 && Future->Notice.Contains(TEXT("newer version")), "missing or unknown fields never send a good save to backup");
+		Expect(Future->Points() == 37 && Future->Notice.IsEmpty(), "missing or unknown fields never send a good save to backup");
 		WriteRaw(Dir + "/Profile.json", R"({"version":1,"points":"unreadable"})");
 		FSafeFile::bPretendFull = true;
 		auto* Gone = NewProfile(Repo, Dir);

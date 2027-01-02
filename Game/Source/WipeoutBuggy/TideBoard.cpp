@@ -1,4 +1,5 @@
 #include "TideBoard.h"
+#include "ModeTrophies.h"
 #include "TideArt.h"
 #include "TideLegends.h"
 #include "TideTalents.h"
@@ -122,6 +123,7 @@ void FTideBoard::Write()
 			if (Farthest[I][D]) Data->SetNumberField(ScoreKey(I,D,TEXT("wave")),Farthest[I][D]);
 		}
 	bSaved = Scores.Save(Data);
+	FModeTrophies::Saved();
 }
 
 void FTideBoard::Keep()

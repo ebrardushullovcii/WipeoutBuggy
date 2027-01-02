@@ -55,3 +55,37 @@ WaveOneLoss,Speed Run,Lose the round in the very first wave,Yes,,,,icons/WaveOne
 LastWaveLoss,You Had One Job,Lose the round in the very last wave,Yes,,,,icons/LastWaveLoss_ACHIEVED.png,icons/LastWaveLoss_UNACHIEVED.png
 HonkFifty,They Can Hear You,Honk 50 times,Yes,,,,icons/HonkFifty_ACHIEVED.png,icons/HonkFifty_UNACHIEVED.png
 LastPlace,Scenic Route,Finish a race in last place,Yes,,,,icons/LastPlace_ACHIEVED.png,icons/LastPlace_UNACHIEVED.png
+TideFirst,Low Tide,Hold your first island,No,,,,icons/TideFirst_ACHIEVED.png,icons/TideFirst_UNACHIEVED.png
+TideFive,Island Hopping,Hold 5 islands,No,n_TideFive,0,5,icons/TideFive_ACHIEVED.png,icons/TideFive_UNACHIEVED.png
+TideAll,The Whole Archipelago,Hold every island,No,,,,icons/TideAll_ACHIEVED.png,icons/TideAll_UNACHIEVED.png
+StormOne,Umbrella Optional,Hold an island on Storm,No,,,,icons/StormOne_ACHIEVED.png,icons/StormOne_UNACHIEVED.png
+StormAll,Weather Permitting,Hold every island on Storm,No,,,,icons/StormAll_ACHIEVED.png,icons/StormAll_UNACHIEVED.png
+TideStars60,Three Out of Three Lifeguards,Earn 60 stars in Tower Defense,No,n_TideStars60,0,60,icons/TideStars60_ACHIEVED.png,icons/TideStars60_UNACHIEVED.png
+TideStarsAll,Clear Night Sky,Earn every star in Tower Defense,No,,,,icons/TideStarsAll_ACHIEVED.png,icons/TideStarsAll_UNACHIEVED.png
+FirstJob,Odd Jobs,Do a job on an island,No,,,,icons/FirstJob_ACHIEVED.png,icons/FirstJob_UNACHIEVED.png
+JobsAll,Employee of the Decade,Do every job on every island,No,,,,icons/JobsAll_ACHIEVED.png,icons/JobsAll_UNACHIEVED.png
+Medals10,Heavy Shirt,Earn 10 medals in Tower Defense,No,n_Medals10,0,10,icons/Medals10_ACHIEVED.png,icons/Medals10_UNACHIEVED.png
+DayOne,Tide of the Day,Win a game of the day,No,,,,icons/DayOne_ACHIEVED.png,icons/DayOne_UNACHIEVED.png
+DayWeek,No Day at the Beach,Win the game of the day 7 days in a row,No,n_DayWeek,0,7,icons/DayWeek_ACHIEVED.png,icons/DayWeek_UNACHIEVED.png
+MergeOne,Load-Bearing Glue,Glue two towers together,No,,,,icons/MergeOne_ACHIEVED.png,icons/MergeOne_UNACHIEVED.png
+MergeAll,Glued to the Job,Build every glued tower,No,,,,icons/MergeAll_ACHIEVED.png,icons/MergeAll_UNACHIEVED.png
+LegendOne,Tower With a Capital T,Turn a tower into a legend,No,,,,icons/LegendOne_ACHIEVED.png,icons/LegendOne_UNACHIEVED.png
+GnormanMet,Gnome Man Is an Island,Find Gnorman,Yes,,,,icons/GnormanMet_ACHIEVED.png,icons/GnormanMet_UNACHIEVED.png
+TripFirst,Are We There Yet?,Go on your first road trip,No,,,,icons/TripFirst_ACHIEVED.png,icons/TripFirst_UNACHIEVED.png
+TripWin,We Are There,Finish a road trip,No,,,,icons/TripWin_ACHIEVED.png,icons/TripWin_UNACHIEVED.png
+TripWins10,Frequent Driver Program,Finish 10 road trips,No,n_TripWins10,0,10,icons/TripWins10_ACHIEVED.png,icons/TripWins10_UNACHIEVED.png
+RoutesAll,Every Exit,Finish every route,No,,,,icons/RoutesAll_ACHIEVED.png,icons/RoutesAll_UNACHIEVED.png
+HardestOne,No Refunds on Gas,Finish a route on the hardest level,No,,,,icons/HardestOne_ACHIEVED.png,icons/HardestOne_UNACHIEVED.png
+HardestAll,The Road Gives Up,Finish every route on the hardest level,No,,,,icons/HardestAll_ACHIEVED.png,icons/HardestAll_UNACHIEVED.png
+TripKills1M,Roadside Assistance,"Beat 1,000,000 surfers on road trips",No,n_TripKills1M,0,1000000,icons/TripKills1M_ACHIEVED.png,icons/TripKills1M_UNACHIEVED.png
+TripKills10M,Traffic Report,"Beat 10,000,000 surfers on road trips",No,n_TripKills10M,0,10000000,icons/TripKills10M_ACHIEVED.png,icons/TripKills10M_UNACHIEVED.png
+TripFar,Are We Still in the Same Country?,"Drive 1,000 km on road trips",No,n_TripFar,0,1000,icons/TripFar_ACHIEVED.png,icons/TripFar_UNACHIEVED.png
+TripBossOne,Roadblock Removed,Beat a boss on the road,No,,,,icons/TripBossOne_ACHIEVED.png,icons/TripBossOne_UNACHIEVED.png
+TripBosses100,Hundred-Boss Pileup,Beat 100 bosses on the road,No,n_TripBosses100,0,100,icons/TripBosses100_ACHIEVED.png,icons/TripBosses100_UNACHIEVED.png
+Challenges25,Bucket List,Complete 25 challenges in Road Trip,No,n_Challenges25,0,25,icons/Challenges25_ACHIEVED.png,icons/Challenges25_UNACHIEVED.png
+Challenges100,Bigger Bucket,Complete 100 challenges in Road Trip,No,n_Challenges100,0,100,icons/Challenges100_ACHIEVED.png,icons/Challenges100_UNACHIEVED.png
+ChallengesAll,Nothing Left to Tow,Complete every challenge in Road Trip,No,,,,icons/ChallengesAll_ACHIEVED.png,icons/ChallengesAll_UNACHIEVED.png
+DareOne,Hold My Popsicle,Win a dare,No,,,,icons/DareOne_ACHIEVED.png,icons/DareOne_UNACHIEVED.png
+DaresAll,Insurance Hung Up,Win every dare,No,,,,icons/DaresAll_ACHIEVED.png,icons/DaresAll_UNACHIEVED.png
+AlbumAll,Wish You Were Here,Fill the whole album,No,,,,icons/AlbumAll_ACHIEVED.png,icons/AlbumAll_UNACHIEVED.png
+TripLong,I Said No Bathroom Breaks,Last 25 minutes on one road trip,No,n_TripLong,0,25,icons/TripLong_ACHIEVED.png,icons/TripLong_UNACHIEVED.png

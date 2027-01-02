@@ -28,6 +28,8 @@ namespace
 		{ TEXT("Skill"), TEXT("Skill"), TEXT("For when winning alone is too easy.") },
 		{ TEXT("Collection"), TEXT("Collection"), TEXT("Have it all. Dust it yourself.") },
 		{ TEXT("LongHaul"), TEXT("Long haul"), TEXT("These take a while. Bring snacks.") },
+		{ TEXT("TowerDefense"), TEXT("Tower Defense"), TEXT("Small islands. Large problems.") },
+		{ TEXT("RoadTrip"), TEXT("Road Trip"), TEXT("The trip is the goal. So is surviving it.") },
 		{ TEXT("Secret"), TEXT("Secret"), TEXT("Nobody tells you how. Something silly usually helps.") },
 	};
 
