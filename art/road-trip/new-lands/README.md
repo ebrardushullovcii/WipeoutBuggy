@@ -11,7 +11,7 @@ Three lands only exist on a Road Trip. Everything in them is made by scripts in 
 ## Use them
 
 - One unit is a metre, Z is up and the front looks to −Y. Pieces that move are files of their own (`Ferris_wheel` turns on `Ferris_stand`), with their middle where they turn.
-- All colors are painted on the corners. Five surfaces do for everything: `matt`, `shine`, `metal`, `glow` and `neon` (letters, which have to stay easy to read). `Game/Tools/build_trip_lands.py` makes the five paints and imports every file to `/Game/Art/Trip/<Land>`.
+- All colors are painted on the corners. Five surfaces do for everything: `matt`, `shine`, `metal`, `glow` and `neon` (letters, which have to stay easy to read). `Game/Tools/build_trip_lands.py` makes the five paints and imports every file to `/Game/Art/Trip/<Land>`. `Import-Art.ps1 -Only modes` brings the lands, their pictures and their sounds, `-Only round` the three bosses with the crowd.
 - Where things stand is in `data/trip_scenery.csv` and `data/trip_places.csv`, and what they do when the car comes in `data/trip_toys.csv`.
 
 ## The bosses

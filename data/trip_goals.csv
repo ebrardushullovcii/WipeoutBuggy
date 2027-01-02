@@ -305,6 +305,10 @@ FamilyReunion,Family reunion,TwinPairs,Total,10,Feature,FamilyDiscount,None,Fals
 LineDancer,Cut the line,HooksTorn,Total,3,Feature,LineDancer,None,False,False,Tear off the kite captain's hook 3 times
 SeenThrough,Saw that coming,BossTricks,Total,8,Feature,SlowClap,None,False,False,Beat 8 tricks of bosses in their second half
 SeenItAll,Seen it all,BossTricks,Total,40,Money,2500,SeenThrough,False,False,Beat 40 tricks of bosses in their second half
+SecretCity,Room for one more,SecretCity,Total,1,Card,ParkingPermit,None,True,False,Solve the secret of Rush Hour
+LocalCity,Resident,Kills@City,Total,200000,Local,City,None,False,False,"Beat 200,000 surfers in Rush Hour"
+SecretNap,Counting sheep,SecretNap,Total,1,Card,SleepMask,None,True,False,Solve the secret of The Big Nap
+LocalNap,Night owl,Kills@Nap,Total,200000,Local,Nap,None,False,False,"Beat 200,000 surfers at The Big Nap"
 Plates3,Screwed on,Plates,Total,3,Money,300,None,False,False,Collect 3 license plates
 Plates10,A wall full of tin,Plates,Total,10,Money,1000,Plates3,False,False,Collect 10 license plates
 Plates20,Known to the police,Plates,Total,20,Money,2000,Plates10,False,False,Collect 20 license plates
@@ -349,10 +353,6 @@ GoodBusLine,Exact change only,With@BusLine,Total,15000,Skill,BusLine,MissedItAga
 GreatBusLine,End of the line,With@BusLine,Total,120000,Skill3,BusLine,GoodBusLine,False,False,"Beat 120,000 surfers with the bus line"
 GoodCraterMice,Hard hats on,With@CraterMice,Total,20000,Skill,CraterMice,WhoDugThat,False,False,"Beat 20,000 surfers with the crater mice"
 GreatCraterMice,Whack away,With@CraterMice,Total,150000,Skill3,CraterMice,GoodCraterMice,False,False,"Beat 150,000 surfers with the crater mice"
-SecretCity,Room for one more,SecretCity,Total,1,Card,ParkingPermit,None,True,False,Solve the secret of Rush Hour
-LocalCity,Resident,Kills@City,Total,200000,Local,City,None,False,False,"Beat 200,000 surfers in Rush Hour"
-SecretNap,Counting sheep,SecretNap,Total,1,Card,SleepMask,None,True,False,Solve the secret of The Big Nap
-LocalNap,Night owl,Kills@Nap,Total,200000,Local,Nap,None,False,False,"Beat 200,000 surfers at The Big Nap"
 MapMaker,Who needs a map,Wins,Total,3,Feature,OwnRoute,None,False,False,Finish 3 trips
 OwnOne,It was on no map,OwnRoutes,Total,1,Money,500,MapMaker,False,False,Finish a route of your own
 OwnTen,Road builder,OwnRoutes,Total,10,Money,2500,OwnOne,False,False,Finish 10 routes of your own

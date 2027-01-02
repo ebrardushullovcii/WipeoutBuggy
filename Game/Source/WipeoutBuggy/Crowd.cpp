@@ -274,7 +274,7 @@ void ACrowd::LoadClips()
 		if (From->TryGetArrayField(TEXT("hat"), Hats)) for (int32 i = 0; i + 7 < Hats->Num(); i += 8)
 		{
 			const auto N = [&](int32 k) { return (*Hats)[i + k]->AsNumber(); };
-			K.Hats.Add(FTransform(FQuat(N(3), N(4), N(5), N(6)), FVector(N(0), N(1), N(2)), FVector(N(7))));
+			K.Hats.Add(FTransform(FQuat(N(3), N(4), N(5), N(6)).GetNormalized(), FVector(N(0), N(1), N(2)), FVector(N(7)))); // rounded in the file, and Unreal insists on exactly 1
 		}
 		const TSharedPtr<FJsonObject>* Own = nullptr;
 		if (From->TryGetObjectField(TEXT("towers"), Own))
@@ -292,7 +292,7 @@ void ACrowd::LoadClips()
 			for (int32 i = 0; i + 7 < At.Num(); i += 8)
 			{
 				const auto N = [&](int32 k) { return At[i + k]->AsNumber(); };
-				W.At.Add(FTransform(FQuat(N(3), N(4), N(5), N(6)), FVector(N(0), N(1), N(2)), FVector(N(7))));
+				W.At.Add(FTransform(FQuat(N(3), N(4), N(5), N(6)).GetNormalized(), FVector(N(0), N(1), N(2)), FVector(N(7))));
 			}
 		}
 	}
