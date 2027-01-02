@@ -465,7 +465,15 @@ FLinearColor ATideLand::Paint(FVector2D World, const FSpot& S, float Up, float S
 		const float Layer = .5f + .5f * FMath::Sin((Up * .01f + .8f * N + .5f * M) * 1.35f);
 		FLinearColor Rock = Mix(Hex(L.RockA), Hex(L.RockB), Layer * .75f + .25f * Smooth(-.6f, .6f, Q));
 		Rock = Rock * (1.f + .1f * Grit); Rock.A = 1.f; // on a wall every point is a metre high, and more would look like combed hair
-		C = Mix(C, Rock, Smooth(.86f, 1.12f, Steep + .12f * N + .1f * Q) * (S.bOver ? 1.f : Smooth(Half + .2f, Half + 1.f, S.Road)));
+		// Small banks get no stones, so they stay meadow.
+		float Bare = Smooth(.86f, 1.12f, Steep + .12f * N + .1f * Q);
+		if (Bare > 0.f && Walls > 0.f && L.Stone != EStone::Model && L.Stone != EStone::Crystal)
+		{
+			const auto At = [&](double X_, double Y_) { return double(Height(ToBoard(World + FVector2D(X_, Y_)))); };
+			const FVector2D Down = FVector2D(At(-120, 0) - At(120, 0), At(0, -120) - At(0, 120)).GetSafeNormal();
+			Bare *= Smooth(290.f, 400.f, float(At(-Down.X * 320., -Down.Y * 320.) - At(Down.X * 320., Down.Y * 320.)));
+		}
+		C = Mix(C, Rock, Bare * (S.bOver ? 1.f : Smooth(Half + .2f, Half + 1.f, S.Road)));
 	}
 	// What somebody mowed, raked or painted into it
 	if (Patterns > 0.f && S.In > -7.f) for (const FDrawn& D : L.Drawn) if (const float How = Pattern(D, (World - ToWorld(D.At)) * .01f); How > 0.f) { FLinearColor Dye = Hex(D.Dye) * (1.f + .22f * Grit + .14f * Tuft); Dye.A = C.A; C = Mix(C, Dye, FMath::Min(How * D.Strong * Patterns, 1.f)); }
@@ -652,6 +660,12 @@ void ATideLand::Put(const FString& Mesh, FVector2D World, float Yaw, float Size,
 		Turn = FQuat::FindBetweenNormals(FVector::UpVector, FVector(High_(-90, 0) - High_(90, 0), High_(0, -90) - High_(0, 90), 180.).GetSafeNormal()) * Turn;
 	}
 	Waiting.FindOrAdd(Mesh).Add(FTransform(Turn, FVector(World, Z), FVector(Size)));
+	if (const int32 Tree = Mesh.Find(TEXT("Citrus_0")); Tree >= 0 && Theme(Map).bLemons)
+	{
+		const FString Fruit = FString::Printf(TEXT("Giant/%d"), 10 + FMath::Clamp(Mesh[Tree + 8] - TEXT('0'), 0, 2));
+		if (Soft.Contains(Mesh)) Soft.Add(Fruit); // a tower that takes the tree's place takes them too
+		Waiting.FindOrAdd(Fruit).Add(FTransform(Turn, FVector(World, Z), FVector(Size)));
+	}
 }
 
 /** Looks for room behind the island for the houses, and leaves out the small islands that would lie in the way. */
@@ -884,7 +898,7 @@ void ATideLand::Furnish()
 		{
 			const FVector4& One = Built[I]; int32 Near = -1;
 			for (const FVector4& Other : Built) if (FVector::DistSquared(FVector(One), FVector(Other)) < FMath::Square(560. * One.W)) ++Near;
-			if (Near > 2) Put(FString::Printf(TEXT("Wall/%d"), Dice.RandHelper(StoneCuts)), FVector2D(One.X, One.Y), Turned[I], float(One.W), 48.f * float(One.W));
+			if (Near > 2) Put(FString::Printf(TEXT("Wall/%d"), Dice.RandHelper(StoneCuts)), FVector2D(One.X, One.Y), Turned[I], float(One.W), (L.Stone == EStone::Column ? 8.f : 48.f) * float(One.W));
 		}
 		if (const UStaticMesh* One = Model(TEXT("Wall/0"))) UE_LOG(LogTemp, Display, TEXT("Tide: %d pieces of cliff, %d triangles each, %d from far away"), Built.Num(), One->GetNumTriangles(0), One->GetNumLODs() > 1 ? One->GetNumTriangles(1) : 0);
 	}
@@ -1119,7 +1133,7 @@ void ATideLand::Finish()
 		const FString Name = FPaths::GetCleanFilename(Kind.Key);
 		UStaticMesh* Mesh = Model(Kind.Key);
 		if (!Mesh) { UE_LOG(LogTemp, Warning, TEXT("Tide: no mesh %s"), *Kind.Key); continue; }
-		const bool bPlant = Kind.Key.Contains(TEXT("Plants/")), bCover = Name.StartsWith(TEXT("Dune")) || Name.StartsWith(TEXT("Oats")) || Name.StartsWith(TEXT("Goldgrass")), bLow = bCover || Soft.Contains(Kind.Key) || Name.StartsWith(TEXT("Poppy")) || Name.StartsWith(TEXT("Marigold")) || Name.StartsWith(TEXT("Youngfir"));
+		const bool bFruit = Kind.Key.StartsWith(TEXT("Giant/1")) && Kind.Key.Len() > 7, bPlant = bFruit || Kind.Key.Contains(TEXT("Plants/")), bCover = Name.StartsWith(TEXT("Dune")) || Name.StartsWith(TEXT("Oats")) || Name.StartsWith(TEXT("Goldgrass")), bLow = bCover || Soft.Contains(Kind.Key) || Name.StartsWith(TEXT("Poppy")) || Name.StartsWith(TEXT("Marigold")) || Name.StartsWith(TEXT("Youngfir"));
 		UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this, Mesh->GetNumLODs() > 1 && !Kind.Key.StartsWith(TEXT("Props/")) ? UHierarchicalInstancedStaticMeshComponent::StaticClass() : UInstancedStaticMeshComponent::StaticClass());
 		if (bPlant) C->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Rigid; // they sway, their shadows stay
 		C->SetupAttachment(RootComponent);
@@ -1129,8 +1143,8 @@ void ATideLand::Finish()
 		if (Name.StartsWith(TEXT("Corn_"))) C->SetForcedLodModel(1); // its last version is one yellow lump, which is what the camera above would see
 		C->SetCanEverAffectNavigation(false);
 		C->SetGenerateOverlapEvents(false);
-		C->SetCastShadow(!bCover);
-		if (!bLow || bPlant) Solid(*C);
+		C->SetCastShadow(!bCover && !bFruit);
+		if (!bFruit && (!bLow || bPlant)) Solid(*C);
 		C->RegisterComponent();
 		if (Kind.Key.StartsWith(TEXT("Props/"))) C->SetNumCustomDataFloats(4);
 		C->AddInstances(Kind.Value, false, true);
