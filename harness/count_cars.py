@@ -54,8 +54,8 @@ def cars(t):
     return [r[0] for r in rows] + ["ShoppingCart"]
 
 
-def each(t, x, tricks, extra):
-    weapon = t.cell("cars", "Buggy" if x["car"] == "ShoppingCart" else x["car"], "StartingWeapon")
+def each(t, x, tricks, extra, start=None):
+    weapon = start or t.cell("cars", "Buggy" if x["car"] == "ShoppingCart" else x["car"], "StartingWeapon")
     style, more = scenario.PLAYERS[x["robot"]]
     kinds = towers(t, x["map"], x["seed"])
     return {"style": style, "player": {**scenario.MANY[style], **more, "tricks": int(tricks), **extra},
@@ -118,7 +118,7 @@ def play(o):
             for i, x in enumerate(b):
                 one = to / str(i)
                 one.mkdir()
-                e = each(t, x, not o.no_tricks, extra)
+                e = each(t, x, not o.no_tricks, extra, o.start)
                 (one / "job.json").write_text(json.dumps({**job, "state": e["state"], "each": {str(x["seed"]): e}, "seeds": [x["seed"]]}), encoding="utf-8")
                 subprocess.run([str(play_), "job", str(harness.REPO), str(maps), str(one / "job.json"), str(one)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 f = one / f"{x['seed']}.json"
@@ -178,8 +178,9 @@ def main():
     a.add_argument("--level", nargs="*", default=["Medium"])
     a.add_argument("--robots", nargs="*", default=list(ROBOTS))
     a.add_argument("--player", nargs="*", default=[], help="change the robots, for example keep_away=0")
+    a.add_argument("--start", help="this weapon for every car instead of its own, to see what the own one is worth")
     a.add_argument("--no-tricks", action="store_true")
-    a.add_argument("--data")
+    a.add_argument("--data", type=Path)
     a.add_argument("--steps", type=int, default=2, help="1 plays 120 pictures a second, 2 plays 60")
     a.add_argument("--minutes", type=float, default=600)
     a.add_argument("-j", "--workers", type=int, default=harness.default_workers("WORKERS") if hasattr(harness, "default_workers") else 2)
