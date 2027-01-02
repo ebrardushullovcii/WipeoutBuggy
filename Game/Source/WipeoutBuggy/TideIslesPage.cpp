@@ -230,7 +230,7 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 		const FVector2f At(34,126+float(I)*Apart), Size(344,Apart-15);
 		const bool bOn = M.On(Id);
 		const FPainter Q = P.Group(At-FVector2f(0,620*(1-Come(.03f*(4-I),.4f))),Size,bOn ? 1.04f : 1.f,I%2 ? .7f : -.8f);
-		MenuKit::Ropes(Q,50,294,I ? -30.f : -34.f,6);
+		MenuKit::Ropes(Q,50,294,I ? -21.f : -34.f,6);
 		if (bOn) Q.FocusRing({0,0},Size);
 		Q.Plate(EPlate::Navy,{0,0},Size);
 		if (Of.To == EView::Today) Q.Standing(TideArt::RiderArt(Tide::GiantOn(ThisWeek()).Boss),{6,-22-Less},{92,104}); // this week's giant looks over the plank
