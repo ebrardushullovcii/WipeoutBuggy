@@ -287,7 +287,7 @@ namespace Tide
 	}
 	const Rung* Match::Ability(int Index, int Slot) const
 	{
-		if (!Valid(Index)) return nullptr;
+		if (!Valid(Index) || Slot < 0 || Slot > 1) return nullptr;
 		const Structure& T = Towers[Index];
 		if (T.Star >= 0) return T.Level < (Slot ? SecondTrick : FirstTrick) ? nullptr : Slot ? &Cast[T.Role].Second : &Cast[T.Role].First;
 		if (Slot) return nullptr;
