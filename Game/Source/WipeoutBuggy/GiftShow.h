@@ -31,6 +31,8 @@ public:
 	void Celebrate();
 	void Celebrate(const FVector& Where, float Yaw, float Big);
 	bool IsCelebrating() const { return Age >= 0.f; }
+	/** How long the show has been on. Below zero when there is none. */
+	float SecondsIn() const { return Age; }
 	virtual void Tick(float Dt) override;
 
 	/** From the F1 menu. */

@@ -124,7 +124,8 @@ void AGiftShow::DrawRoof(const ABuggyPawn& Car)
 				}
 	}
 	const FVector At = T.TransformPosition(Foot);
-	float Tall = G->Tall * RoofSize;
+	// The sizes in the table are true to life. From twelve metres behind, that is a speck.
+	float Tall = G->Tall * 1.6f * RoofSize;
 	// The road ahead stays free, like with Dustin: its head ends below the line from the camera to the road twelve metres ahead.
 	const FVector Eye = Car.CameraSpot(), Ahead = Car.GetActorLocation() + Car.GetActorForwardVector().GetSafeNormal2D() * 1200., Line = Ahead - Eye;
 	const double Far = Line.SizeSquared2D(), Along = (At.X - Eye.X) * Line.X + (At.Y - Eye.Y) * Line.Y;
