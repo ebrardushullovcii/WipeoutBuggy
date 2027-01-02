@@ -110,7 +110,9 @@ With a keyboard the page shows the game's own screens: they paint as on the PC, 
 
 ## The modes and the main game together
 
-**`harness/build/play modes . <maps>`** plays Tower Defense in its own level and a trip, and then the same round and the same race before and after each of them. The state has to match to the last bit, so a mode can't leave anything behind that changes how the main game plays. One of `tide`, `trip`, `round` and `race` (needs `PipeDream`) at the end plays only that.
+**`harness/build/play modes . <maps>`** plays Tower Defense in its own level and a trip, and then the same round and the same race before and after each of them. The state has to match to the last bit, so a mode can't leave anything behind that changes how the main game plays. One of `tide`, `trip`, `files`, `round` and `race` (needs `PipeDream`) at the end plays only that.
+
+`files` saves into a folder of its own and then plays both modes: the player's points and a round left in the middle have to stay as they are, and what the modes write has to open again at the next start.
 
 `statics` lists every variable of the whole program that a mode leaves changed, for everything that changes only looks or sound. It's a list to read and never fails.
 

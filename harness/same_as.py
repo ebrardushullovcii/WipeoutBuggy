@@ -4,7 +4,7 @@
 
 Both checkouts need a build (harness/build/play). Each plays with its own data. Every round is compared by a checksum every 30 steps, and the first step that differs is named with what differs.
 """
-import argparse, json, os, subprocess, sys, tempfile
+import argparse, json, os, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -15,11 +15,11 @@ import scenario  # noqa: E402
 PARTS = ["round", "car", "surfers", "towers", "loadout"]
 
 
-def play(repo, job, seed, maps, folder):
+def play(program, repo, job, seed, maps, folder):
     folder.mkdir(parents=True)
     (folder / "job.json").write_text(json.dumps({**job, "workers": 1, "seeds": [seed], "checksum": 30}))
     env = {**os.environ, "HARNESS_CHECKSUM_DETAIL": "1", "HARNESS_NO_FORK": "1"}
-    done = subprocess.run([str(repo / "harness/build/play"), "job", str(repo), str(maps), str(folder / "job.json"), str(folder)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    done = subprocess.run([str(program), "job", str(repo), str(maps), str(folder / "job.json"), str(folder)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
     file = folder / f"{seed}.json"
     return json.loads(file.read_text()) if done.returncode == 0 and file.exists() else {"error": f"exit {done.returncode}: {done.stderr[-300:]}"}
 
@@ -50,9 +50,12 @@ def main():
     want = ask.parse_args()
     runs = [(Path(s).stem, job, seed) for s in want.scenarios for job in scenario.read(s)["jobs"] for seed in range(1, want.seeds + 1)]
     with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(want.workers) as pool:
+        # Copies, so a build can go on beside it.
+        both = [(n, r, shutil.copy2(r / "harness/build/play", Path(tmp, n))) for n, r in (("other", want.other.resolve()), ("this", HERE.parent))]
+
         def one(i):
             _, job, seed = runs[i]
-            return [play(r, job, seed, want.maps.resolve(), Path(tmp, str(i), n)) for n, r in (("other", want.other.resolve()), ("this", HERE.parent))]
+            return [play(p, r, job, seed, want.maps.resolve(), Path(tmp, str(i), n)) for n, r, p in both]
         bad = 0
         for (name, job, seed), (a, b) in zip(runs, pool.map(one, range(len(runs)))):
             why = differs(a, b)

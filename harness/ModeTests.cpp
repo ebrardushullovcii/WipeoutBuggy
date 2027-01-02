@@ -1,5 +1,8 @@
 // Goes from one way to play into another in one process, like somebody who never closes the game: play modes <repo> <maps> [round | race | statics | tide | trip]
 // A round and a race have to play the very same after Road Trip and Tower Defense as before them, and nothing that belongs to the whole game may still be changed.
+#include <iterator>
+#include <fstream>
+#include <filesystem>
 #include "Stage.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -9,7 +12,9 @@
 #include "MenuScreens.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "RoundSave.h"
 #include "RoundTest.h"
+#include "Profile.h"
 #include "TideBoard.h"
 #include "TideCrew.h"
 #include "TideWorld.h"
@@ -32,13 +37,15 @@ namespace
 {
 	std::string Repo, Maps;
 	int Failed = 0;
+	/** More for every command line, for example where the saves go. Without a folder of their own nothing is written. */
+	FString Always;
 	void Say(bool bGood, const std::string& What) { Failed += !bGood; std::printf("%s  %s\n", bGood ? "ok  " : "FAIL", What.c_str()); std::fflush(stdout); }
 
 	UWorld* Go(const TCHAR* Map, const FString& Switches, uint64 Seed)
 	{
 		CloseLevel();
 		if (!FStage::LoadMap(Maps, Map)) return nullptr;
-		return FStage::Open(Switches, Seed);
+		return FStage::Open(Switches + Always, Seed);
 	}
 
 	/** The robot plays so many seconds of a round. What comes back is different as soon as anything in it went another way. */
@@ -138,6 +145,15 @@ namespace
 		return All;
 	}
 
+	/** Every file the game has written, by name. */
+	std::map<std::string, std::string> Files()
+	{
+		std::map<std::string, std::string> Out;
+		for (const auto& E : std::filesystem::recursive_directory_iterator(FHarnessFiles::Saved))
+			if (E.is_regular_file()) { std::ifstream In(E.path(), std::ios::binary); Out[std::filesystem::relative(E.path(), FHarnessFiles::Saved).string()] = std::string(std::istreambuf_iterator<char>(In), {}); }
+		return Out;
+	}
+
 	using FShot = std::vector<std::string>;
 	FShot Shot() { FShot S; for (const FStatic& X : Statics()) S.emplace_back(X.Size <= 4096 ? std::string((const char*)X.At, X.Size) : std::string()); return S; }
 
@@ -203,6 +219,34 @@ int TestModes(const std::string& InRepo, const std::string& InMaps, const std::s
 		Say(Before == Again && Before.size() > 10, "a race goes the same twice: " + Before);
 		Trip(100); const std::string AfterTrip = Race(45); Say(AfterTrip == Again, "and the same after a road trip: " + AfterTrip);
 		Defense(40); const std::string AfterTide = Race(45); Say(AfterTide == Again, "and the same after tower defense: " + AfterTide);
+	}
+	if (Runs("files"))
+	{
+		// Points, stars and a round somebody has left in the middle belong to the main game.
+		std::filesystem::create_directories(FHarnessFiles::Saved);
+		Always = FString((" -ProfileDir=\"" + FHarnessFiles::Saved + "player\"").c_str());
+		Round(40);
+		for (TActorIterator<ARoundGame> It(FStage::World); It; ++It) if (UProfile* P = UProfile::Get(FStage::World)) { P->Keep(); FRoundSave::Get().Keep(**It, *P); FRoundSave::Get().Finish(); break; }
+		CloseLevel(); const auto Before = Files();
+		Trip(60); CloseLevel(); Defense(40); CloseLevel(); FRoundSave::Get().Finish();
+		std::string Changed, Own;
+		for (const auto& [Name, Text] : Files())
+		{
+			const auto Was = Before.find(Name);
+			if (Was != Before.end() && Was->second == Text) continue;
+			if (Name.find(".previous") != std::string::npos || Name.find(".older-") != std::string::npos || Name.rfind("player/Runs/", 0) == 0) continue; // copies of the same, and the log of the round that was left
+			const bool bOwn = Name.find("Trip") != std::string::npos || Name.find("Tide") != std::string::npos;
+			(bOwn ? Own : Changed) += " " + Name;
+		}
+		std::string Kept; for (const auto& [Name, Text] : Before) Kept += " " + Name + " (" + std::to_string(Text.size()) + ")";
+		std::printf("      the main game has:%s\n      the modes wrote:%s\n", Kept.c_str(), Own.c_str());
+		Say(!Before.empty() && Changed.empty(), "both modes leave every file of the main game alone" + (Changed.empty() ? "" : ", but not" + Changed));
+		Say(Own.find(".broken") == std::string::npos, "and can read back what they wrote while they play");
+		for (const TCHAR* Name : { TEXT("RoadTripBook"), TEXT("Tide"), TEXT("TideGame"), TEXT("RoadTripGoing") })
+		{
+			FSafeFile File(Name, false); FSafeFile::EFound Found; File.Load(Found);
+			Say(Found == FSafeFile::EFound::Good, ToUtf8(Name) + " is a good file for the next start");
+		}
 	}
 	if (Runs("statics"))
 	{
