@@ -64,7 +64,11 @@ void FTripPages::MouseMoved(ARoadTrip& Trip, FVector2f At)
 	if (!Spots.Hover(At) || Last == Spots.Current) return;
 	Say(&Trip, TEXT("ui_hop"), 6);
 	const FString Id = Spots.Current.ToString();
-	if (Id.StartsWith(TEXT("Card"))) Trip.SelectedCard = FCString::Atoi(*Id.RightChop(4));
+	if (Id.StartsWith(TEXT("Card")))
+	{
+		const int32 Pick = FCString::Atoi(*Id.RightChop(4));
+		if (Trip.Meta.Cards(Trip).IsValidIndex(Pick)) Trip.SelectedCard = Pick;
+	}
 	// In the garage the picture of whatever is under the mouse stands on the side.
 	if (Id.StartsWith(TEXT("Tile"))) Selected = FCString::Atoi(*Id.RightChop(4));
 }

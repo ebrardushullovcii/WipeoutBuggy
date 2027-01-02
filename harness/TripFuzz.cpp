@@ -980,6 +980,57 @@ namespace
 			S2.TearDown();
 		}
 
+		// Regression 3: SelectedCard must never go out of bounds on stale Card hover after Throw/Roll or before P/X/Enter
+		{
+			ResetTripSettings();
+			FTripSave::Forget();
+			FTripBook::Get().Forget();
+			FTripBook::Get().OpenAll();
+			FTripBook::Get().BuyAll();
+			FTripSession S;
+			bool bOk = S.Open(TEXT("-TripSeed=3"), 3);
+			for (int32 i = 0; bOk && i < 15; ++i) bOk = S.Step(1.f / 60.f, true);
+			if (bOk)
+			{
+				S.T->Xp += S.T->Need();
+				bOk = S.Step(1.f / 60.f, true) && S.T->IsPicking();
+			}
+			// Wait until card deck is ready to accept input, painting spots for all cards
+			for (int32 i = 0; bOk && i < 30 && !S.T->Pages.Deck.IsReady(); ++i) bOk = S.Step(1.f / 60.f, true);
+			if (bOk)
+			{
+				const int32 WasCount = S.T->Meta.Cards(*S.T).Num();
+				bOk = WasCount >= 2;
+				if (bOk)
+				{
+					// Simulate stale out-of-bounds SelectedCard (e.g. from hovering stale Card spot before next paint)
+					S.T->SelectedCard = WasCount + 2;
+					S.Tap(EKeys::P);
+					bOk = S.Step(1.f / 60.f, false) && S.T->Meta.Cards(*S.T).IsValidIndex(S.T->SelectedCard);
+				}
+				if (bOk)
+				{
+					// Negative SelectedCard must also be clamped cleanly before P/Left/Right
+					S.T->SelectedCard = -3;
+					S.Tap(EKeys::P);
+					bOk = S.Step(1.f / 60.f, false) && S.T->Meta.Cards(*S.T).IsValidIndex(S.T->SelectedCard);
+				}
+				if (bOk)
+				{
+					// Banish a card (X) so card count shrinks, then sweep mouse across stale painted Card spots BEFORE next paint, then press P
+					const int32 BeforeThrow = S.T->Meta.Cards(*S.T).Num();
+					S.T->SelectedCard = BeforeThrow - 1;
+					S.Tap(EKeys::X);
+					for (float Mx = 200.f; Mx <= 1720.f; Mx += 80.f) S.MoveMouse(Mx, 560.f);
+					S.Tap(EKeys::P);
+					bOk = S.Step(1.f / 60.f, true) && (!S.T->IsPicking() || S.T->Meta.Cards(*S.T).IsValidIndex(S.T->SelectedCard));
+				}
+				if (bOk && S.T->IsPicking()) bOk = S.CloseAllModals();
+			}
+			Say(bOk, "bug3: SelectedCard stays in bounds on stale hover and P/X after card deck shrinks");
+			S.TearDown();
+		}
+
 		std::printf("%d failed\n", Failed);
 		return Failed ? 1 : 0;
 	}

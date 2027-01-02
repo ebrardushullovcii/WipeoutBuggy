@@ -93,6 +93,7 @@ bool ARoadTrip::Press(const FKey& Key)
 	{
 		const int32 Count = Meta.Cards(*this).Num();
 		if (!Count) return false;
+		SelectedCard = FMath::Clamp(SelectedCard, 0, Count - 1);
 		if (!Pages.Deck.IsReady()) return true;
 		if (Key == EKeys::Left || Key == EKeys::Gamepad_DPad_Left) { SelectedCard = (SelectedCard + Count - 1) % Count; Noise2D("Click"); }
 		else if (Key == EKeys::Right || Key == EKeys::Gamepad_DPad_Right) { SelectedCard = (SelectedCard + 1) % Count; Noise2D("Click"); }
@@ -107,7 +108,7 @@ bool ARoadTrip::Press(const FKey& Key)
 			else Noise2D("Denied");
 		}
 		else if (Key == EKeys::R || Key == EKeys::Gamepad_FaceButton_Left) { if (Meta.Roll(*this)) { SelectedCard = 0; Noise2D("LootOpen"); } else Noise2D("Denied"); }
-		else if (Key == EKeys::X || Key == EKeys::Gamepad_FaceButton_Top) { if (Meta.Throw(*this, SelectedCard)) { SelectedCard = FMath::Min(SelectedCard, Meta.Cards(*this).Num() - 1); Noise2D("Click"); } else Noise2D("Denied"); }
+		else if (Key == EKeys::X || Key == EKeys::Gamepad_FaceButton_Top) { if (Meta.Throw(*this, SelectedCard)) { SelectedCard = FMath::Clamp(SelectedCard, 0, FMath::Max(Meta.Cards(*this).Num() - 1, 0)); Noise2D("Click"); } else Noise2D("Denied"); }
 		else if (bEnter || Key == EKeys::SpaceBar) Choose(SelectedCard);
 		else if (Key == EKeys::One) Choose(0);
 		else if (Key == EKeys::Two) Choose(1);
