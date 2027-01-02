@@ -113,11 +113,11 @@ void FLicensePage::Read(int32 Row)
 	Go(EWhere::Text);
 	Title = One.Name;
 	Say1(TEXT("ui_click"), 3);
-	TArray<float> Wide;
-	Wide.Init(0.f, 127);
-	for (int32 C = 32; C < 127; ++C) Wide[C] = Measure(FString::Chr(TCHAR(C)), Font(EFont::Bold, TextPx)).X;
+	TArray<float> Letters;
+	Letters.Init(0.f, 127);
+	for (int32 C = 32; C < 127; ++C) Letters[C] = Measure(FString::Chr(TCHAR(C)), Font(EFont::Bold, TextPx)).X;
 	Asked = FPlatformTime::Seconds();
-	Reading = Async(EAsyncExecution::ThreadPool, [Path = PathOf(TEXT("texts.txt")), One, Wide = MoveTemp(Wide), Room = W - Side * 2.f - HandleWide]() -> FLines
+	Reading = Async(EAsyncExecution::ThreadPool, [Path = PathOf(TEXT("texts.txt")), One, Wide = MoveTemp(Letters), Room = W - Side * 2.f - HandleWide]() -> FLines
 	{
 		FLines Out = MakeShared<TArray<FString>>();
 		TArray<uint8> Raw;
@@ -145,12 +145,12 @@ void FLicensePage::Paint(FPainter& P, float InW, float InH, float Dt)
 	if (!bDown && Glide != 0.f)
 	{
 		Scroll += Glide * Dt;
-		Glide *= FMath::Exp(-2.2f * Dt);
+		Glide *= FMath::Exp(-2.8f * Dt);
 		if (FMath::Abs(Glide) < 12.f || Scroll <= 0.f || Scroll >= Most()) Glide = 0.f;
 	}
 	Scroll = FMath::Clamp(Scroll, 0.f, Most());
 
-	P.Fill({ -SheetRim.Left, -SheetRim.Top }, { W + SheetRim.Left + SheetRim.Right, H + SheetRim.Top + SheetRim.Bottom }, Hex(0x0E1B28, .97f));
+	P.Fill({ -SheetRim.Left, -SheetRim.Top }, { W + SheetRim.Left + SheetRim.Right, H + SheetRim.Top + SheetRim.Bottom }, Hex(0x0E1B28));
 	const float Right = W - Side - HandleWide;
 	if (bText)
 	{
@@ -169,7 +169,7 @@ void FLicensePage::Paint(FPainter& P, float InW, float InH, float Dt)
 		const FVector2f A(Side, Begin + 10.f + i * RowHigh - Scroll), Box(Right - Side, RowHigh - 10.f);
 		if (A.Y > H + SheetRim.Bottom) break;
 		const bool bUnreal = i >= Listed.Num();
-		const FString Name = bUnreal ? FString(TEXT("Parts of Unreal Engine")) : Rows[Listed[i]].Name, About = bUnreal ? FString::Printf(TEXT("%d licenses"), Parts - 1) : Rows[Listed[i]].About;
+		const FString Name = bUnreal ? FString(TEXT("Parts of Unreal Engine")) : Rows[Listed[i]].Name, About = bUnreal ? Number(Parts - 1) + TEXT(" licenses") : Rows[Listed[i]].About;
 		const FName Id(*FString::Printf(TEXT("License_%d"), i));
 		P.Fill(A, Box, Navy, 14);
 		if (Spots.Is(Id)) P.FocusRing(A, Box, 14);
@@ -206,7 +206,7 @@ void FLicensePage::Finger(ETouchType::Type Type, FVector2f At, float Unit)
 	const auto Pull = [this](float Y) { const float Room = H - Begin - 20.f, High = FMath::Max(Room * (H - Begin) / FMath::Max(Tall, 1.f), 110.f); Scroll = FMath::Clamp((Y - Begin - 10.f - High * .5f) / FMath::Max(Room - High, 1.f), 0.f, 1.f) * Most(); };
 	if (Type == ETouchType::Began)
 	{
-		bMoved = FMath::Abs(Glide) > 60.f; // it only stops what still glides
+		bMoved = FMath::Abs(Glide) > 60.f && At.Y > Begin; // on the page it only stops what still glides. Back always works
 		Glide = 0.f; bDown = true;
 		Came = Was = At; WasAt = T;
 		bHandle = At.X > W - HandleWide && At.Y > Begin && Most() > H;

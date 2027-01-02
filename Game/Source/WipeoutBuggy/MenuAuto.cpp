@@ -307,7 +307,7 @@ void AMenuTest::FillLicenses()
 		{ TEXT("credits"), 1.f, [Tap] { Tap("Credits"); }, [this] { return Menu->bCredits; } },
 		{ TEXT("licenses"), 1.f, [Tap] { Tap("Licenses"); }, [this, Is] { return Is(E::First)() && Menu->Licenses.Listed.Num() == 3 && Menu->Licenses.Rows.Num() > 1000; } },
 		{ TEXT("barlow"), 1.f, [Tap] { Tap("License_1"); }, [Is, Whole] { return Is(E::Text)() && Whole(1); } },
-		{ TEXT("text_scrolls"), .8f, [Drag] { Drag({ 500.f, 700.f }, { 540.f, 300.f }); }, [this, Is] { return Is(E::Text)() && Menu->Licenses.Scroll > 300.f; } },
+		{ TEXT("text_scrolls"), .2f, [Drag] { Drag({ 500.f, 700.f }, { 540.f, 300.f }); }, [this, Is] { return Is(E::Text)() && Menu->Licenses.Scroll > 300.f; } },
 		{ TEXT("barlow_back"), .6f, [Tap] { Tap("LicenseBack"); }, Is(E::First), false },
 		{ TEXT("unreal"), 1.f, [Tap] { Tap("License_3"); }, [this, Is] { return Is(E::Unreal)() && Menu->Licenses.Listed.Num() > 1000; } },
 		{ TEXT("about"), 1.f, [Tap] { Tap("License_0"); }, [Is, Whole] { return Is(E::Text)() && Whole(3); } },
