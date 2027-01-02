@@ -30,18 +30,67 @@ OUT_DIR = HERE / "counts" / "journey"
 
 
 class StudyTrip(journey.Trip):
-    """Extends journey.Trip with the built-in 'beginner' robot (scenario.py 'beginner' + RaceTest 'careful')
-    and keeps each player's own race skill without silently promoting beginner/average to good."""
+    """Extends journey.Trip with the built-in 'beginner' robot (scenario.py 'beginner' + RaceTest 'careful'),
+    keeps each player's own race skill, and checkpoints after every step so runs resume cleanly across short batches."""
 
-    def __init__(self, out, first_hour, tries, who="average", shop="upgrades", start=None, medium=3, seed=0, race_tries=12, keep_skill=True):
-        base_who = "average" if who == "beginner" else who
-        super().__init__(out, first_hour, tries, base_who, shop, start, medium, seed)
-        self.who = who
+    def __init__(self, out, first_hour, tries, who="average", shop="upgrades", start=None, medium=1, seed=0, race_tries=12, keep_skill=True, resume=True):
+        self.out = Path(out).resolve()
+        self.ckpt_path = self.out / "checkpoint.json"
+        has_ckpt = resume and self.ckpt_path.exists() and (self.out / "save").exists()
+        if has_ckpt:
+            # Avoid journey.Trip.__init__'s shutil.rmtree(self.out) by initializing attributes directly
+            self.first_hour, self.tries, self.who, self.shop = first_hour, tries, who, shop
+            self.save = self.out / "save"
+            self.start, self.medium = start, medium
+            self.files = {}
+            rules = (REPO / "data" / "rules.csv").read_text(encoding="utf-8-sig")
+            import re
+            row = re.search(r"\nFirstHour,([01]),", rules)
+            assert row, "data/rules.csv has no FirstHour row with 0 or 1"
+            ships = row.group(1) == "1"
+            if first_hour is None:
+                self.first_hour = first_hour = ships
+            elif first_hour != ships:
+                self.files = {"rules.csv": rules.replace(row.group(0), f"\nFirstHour,{int(first_hour)},")}
+            self.ships = ships
+            self.data = (self.out / "data") if self.files else (REPO / "data")
+            base_who = "average" if who == "beginner" else who
+            self.player = scenario.parse(f"name: x\nmap: Coast\nrounds: 1\n\n[a]\ndifficulty: Easy\nplayer: {'planner' if base_who == 'good' else 'average'}\n", "x")["jobs"][0]
+            self.things = mixes.Things(scenario.Tables()) if base_who in ("good", "average-four") else None
+            self.skip = []
+            ck = json.loads(self.ckpt_path.read_text(encoding="utf-8"))
+            self.phase = ck["phase"]
+            self.idx = ck["idx"]
+            self.attempt = ck["attempt"]
+            self.no = ck["no"]
+            self.hours = ck["hours"]
+            self.reached = ck["reached"]
+            self.stars = ck["stars"]
+            self.stuck_at = ck["stuck_at"]
+            self.last = ck["last"]
+            self.wrong = ck["wrong"]
+            self.notes = ck["notes"]
+            self.steps = ck["steps"]
+            self.wall_acc = float(ck.get("wall_seconds", 0.0))
+        else:
+            base_who = "average" if who == "beginner" else who
+            super().__init__(out, first_hour, tries, base_who, shop, start, medium, seed)
+            self.who = who
+            self.phase = "easy" if not start else "medium"
+            self.idx = 0
+            self.attempt = 0
+            self.reached = []
+            self.stars = {}
+            self.stuck_at = None
+            self.wall_acc = 0.0
+
         self.race_tries = race_tries
         self.keep_skill = keep_skill
         if who == "beginner":
             self.player = scenario.parse("name: x\nmap: Coast\nrounds: 1\n\n[a]\ndifficulty: Easy\nplayer: beginner\n", "x")["jobs"][0]
             self.things = None
+        self.ready = {r["Name"] for r in csv.DictReader(open(REPO / "data" / "towers.csv", encoding="utf-8-sig")) if r.get("Ready", "True").strip().lower() in ("true", "1", "yes")}
+        self.cars_ready = {r["Name"] for r in csv.DictReader(open(REPO / "data" / "car_extras.csv", encoding="utf-8-sig")) if r.get("Ready", "").strip().lower() == "true"}
 
     def race_driver(self, attempt_idx):
         if self.who == "good":
@@ -52,57 +101,96 @@ class StudyTrip(journey.Trip):
             return "good"
         return "average"
 
-    def play(self):
-        self.ready = {r["Name"] for r in csv.DictReader(open(REPO / "data" / "towers.csv", encoding="utf-8-sig")) if r.get("Ready", "True").strip().lower() in ("true", "1", "yes")}
-        self.cars_ready = {r["Name"] for r in csv.DictReader(open(REPO / "data" / "car_extras.csv", encoding="utf-8-sig")) if r.get("Ready", "").strip().lower() == "true"}
-        reached = []
-        self.stuck_at = None
-        for i, where in enumerate([] if self.start else journey.ORDER):
-            won = False
-            for n in range(self.tries):
-                if where == "Redwater" and n == 0:
+    def save_ckpt(self, wall_delta):
+        self.wall_acc += wall_delta
+        compact_steps = [compact_step(s) if "journey" in s else s for s in self.steps]
+        self.steps = compact_steps
+        ck = {
+            "phase": self.phase,
+            "idx": self.idx,
+            "attempt": self.attempt,
+            "no": self.no,
+            "hours": self.hours,
+            "reached": self.reached,
+            "stars": self.stars,
+            "stuck_at": self.stuck_at,
+            "last": self.last,
+            "wrong": self.wrong,
+            "notes": self.notes,
+            "wall_seconds": round(self.wall_acc, 1),
+            "steps": compact_steps,
+        }
+        tmp = self.out / "checkpoint.json.tmp"
+        tmp.write_text(json.dumps(ck, indent=1), encoding="utf-8")
+        os.replace(tmp, self.ckpt_path)
+
+    def play(self, deadline=None):
+        med_maps = [m for m in journey.ORDER if m not in self.skip]
+        while self.phase != "done":
+            if deadline is not None and time.time() >= deadline:
+                return False
+            t_step = time.time()
+            if self.phase == "easy":
+                where = journey.ORDER[self.idx]
+                if where == "Redwater" and self.attempt == 0:
                     s = self.round(where, "Easy", close_at=4)
                     at = s["journey"].get("closed_at")
                     s = self.round(where, "Easy", **{"continue": True, "expect_wave": at})
                 else:
                     s = self.round(where, "Easy")
-                if not s["journey"].get("open", False):
-                    break
-                won = any(p["won"] and not p["short"] for p in s["journey"].get("paid", []))
+                is_open = s["journey"].get("open", False)
+                won = is_open and any(p["won"] and not p["short"] for p in s["journey"].get("paid", []))
                 if won:
-                    break
-            if not won:
-                self.stuck_at = f"map:{where}:Easy"
-                self.bad(f"{where} wasn't won on Easy in {self.tries} tries, so the trip ends here")
-                break
-            reached.append(where)
-            if i + 1 == len(journey.ORDER):
-                break
-            nxt, through = journey.ORDER[i + 1], False
-            for n in range(self.race_tries):
-                s = self.race(nxt, self.race_driver(n))
-                through = bool(s.get("opened"))
-                if through:
-                    break
-            if not through:
-                self.stuck_at = f"race:{journey.RACE_TO[nxt]}->{nxt}"
-                self.bad(f"the race to {nxt} wasn't won in {self.race_tries} tries, so the trip ends here")
-                break
-        self.reached = reached
-        self.stars = {}
-        if len(reached) == len(journey.ORDER) or self.start:
-            if not self.start:
+                    self.reached.append(where)
+                    if self.idx + 1 == len(journey.ORDER):
+                        self.phase, self.attempt = "endless", 0
+                    else:
+                        self.phase, self.attempt = "race", 0
+                elif (not is_open) or (self.attempt + 1 >= self.tries):
+                    self.stuck_at = f"map:{where}:Easy"
+                    self.bad(f"{where} wasn't won on Easy in {self.tries} tries, so the trip ends here")
+                    self.phase = "done"
+                else:
+                    self.attempt += 1
+            elif self.phase == "race":
+                nxt = journey.ORDER[self.idx + 1]
+                s = self.race(nxt, self.race_driver(self.attempt))
+                if bool(s.get("opened")):
+                    self.idx += 1
+                    self.phase, self.attempt = "easy", 0
+                elif self.attempt + 1 >= self.race_tries:
+                    self.stuck_at = f"race:{journey.RACE_TO[nxt]}->{nxt}"
+                    self.bad(f"the race to {nxt} wasn't won in {self.race_tries} tries, so the trip ends here")
+                    self.phase = "done"
+                else:
+                    self.attempt += 1
+            elif self.phase == "endless":
                 self.round("Coast", "Easy", endless=True, last_wave=35)
-            for where in [m for m in journey.ORDER if m not in self.skip]:
-                s = None
-                for n in range(self.medium):
+                self.phase, self.idx, self.attempt = "medium", 0, 0
+            elif self.phase == "medium":
+                if self.idx >= len(med_maps):
+                    if self.last:
+                        self.owed(self.last, at_end=True)
+                    self.phase = "done"
+                else:
+                    where = med_maps[self.idx]
                     s = self.round(where, "Medium")
                     if s["result"] == "won":
-                        break
-                self.stars[where] = (n + 1) if (s and s["result"] == "won") else None
-            if self.last:
-                self.owed(self.last, at_end=True)
-        return self
+                        self.stars[where] = self.attempt + 1
+                        self.idx += 1
+                        self.attempt = 0
+                    elif self.attempt + 1 >= self.medium:
+                        self.stars[where] = None
+                        self.idx += 1
+                        self.attempt = 0
+                    else:
+                        self.attempt += 1
+                    if self.idx >= len(med_maps):
+                        if self.last:
+                            self.owed(self.last, at_end=True)
+                        self.phase = "done"
+            self.save_ckpt(time.time() - t_step)
+        return True
 
 
 def compact_step(s):
@@ -123,15 +211,26 @@ def compact_step(s):
     return {k: v for k, v in out.items() if v is not None}
 
 
-def run_one(player, seed, tries, race_tries, medium, shop, maps_dir):
+def run_one(player, seed, tries, race_tries, medium, shop, maps_dir, max_wall=0):
     os.environ["HARNESS_MAPS"] = str(maps_dir)
     out_file = OUT_DIR / f"{player}_{seed}.json"
     if out_file.exists():
-        return {"player": player, "seed": seed, "cached": True, "path": str(out_file)}
+        return {"player": player, "seed": seed, "status": "cached", "path": str(out_file)}
     work = harness.RUNS / "journey-study" / f"{player}_{seed}"
-    t0 = time.time()
-    trip = StudyTrip(work, first_hour=None, tries=tries, who=player, shop=shop, start=None, medium=medium, seed=seed, race_tries=race_tries, keep_skill=True)
-    trip.play()
+    deadline = (time.time() + max_wall) if max_wall and max_wall > 0 else None
+    trip = StudyTrip(work, first_hour=None, tries=tries, who=player, shop=shop, start=None, medium=medium, seed=seed, race_tries=race_tries, keep_skill=True, resume=True)
+    finished = trip.play(deadline=deadline)
+    if not finished:
+        return {
+            "player": player,
+            "seed": seed,
+            "status": "paused",
+            "phase": trip.phase,
+            "idx": trip.idx,
+            "steps": len(trip.steps),
+            "reached": len(trip.reached),
+            "wall_s": round(trip.wall_acc, 1),
+        }
     trip.report()
     payload = {
         "player": player,
@@ -148,18 +247,17 @@ def run_one(player, seed, tries, race_tries, medium, shop, maps_dir):
         "summary": trip.summary,
         "wrong": trip.wrong,
         "notes": trip.notes,
-        "wall_seconds": round(time.time() - t0, 1),
-        "steps": [compact_step(s) for s in trip.steps],
+        "wall_seconds": round(trip.wall_acc, 1),
+        "steps": [compact_step(s) if "journey" in s else s for s in trip.steps],
     }
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     out_file.write_text(json.dumps(payload, indent=1), encoding="utf-8")
-    # Clean large per-step run folder once compact JSON is saved
     import shutil
     shutil.rmtree(work, ignore_errors=True)
     return {
         "player": player,
         "seed": seed,
-        "cached": False,
+        "status": "done",
         "reached": len(trip.reached),
         "stuck_at": trip.stuck_at,
         "hours": trip.summary.get("hours"),
@@ -470,10 +568,10 @@ def cmd_run(args):
         if not args.player or not args.seeds:
             sys.exit("Pass either --jobs player:seed,... or both --player and --seeds")
         pairs = [(args.player, int(x)) for x in args.seeds.split(",") if x.strip()]
-    print(f"Running {len(pairs)} journeys {pairs} (tries={args.tries}, race_tries={args.race_tries}, medium={args.medium}, shop={args.shop}, maps={maps_dir}, workers={args.workers})", flush=True)
+    print(f"Running {len(pairs)} journeys {pairs} (tries={args.tries}, race_tries={args.race_tries}, medium={args.medium}, shop={args.shop}, max_wall={args.max_wall}s, maps={maps_dir}, workers={args.workers})", flush=True)
     t0 = time.time()
     with concurrent.futures.ProcessPoolExecutor(max_workers=args.workers) as pool:
-        futs = [pool.submit(run_one, pl, sd, args.tries, args.race_tries, args.medium, args.shop, str(maps_dir)) for pl, sd in pairs]
+        futs = [pool.submit(run_one, pl, sd, args.tries, args.race_tries, args.medium, args.shop, str(maps_dir), args.max_wall) for pl, sd in pairs]
         for fut in concurrent.futures.as_completed(futs):
             res = fut.result()
             print("DONE:", json.dumps(res), flush=True)
@@ -491,6 +589,7 @@ def main():
     r.add_argument("--race-tries", type=int, default=12)
     r.add_argument("--medium", type=int, default=1)
     r.add_argument("--shop", default="upgrades", choices=["upgrades", "cars", "nothing"])
+    r.add_argument("--max-wall", type=int, default=400, help="Pause cleanly between steps after this many seconds (0 = unlimited)")
     r.add_argument("--workers", type=int, default=4)
     sub.add_parser("report")
     args = p.parse_args()
