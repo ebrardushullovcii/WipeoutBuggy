@@ -24,7 +24,7 @@ HornGoose,Goose,Horn,goose-in-the-back,goose_honk,None,None,0,0.75,7,HONK!,The o
 HornFog,Lighthouse,Horn,tower-lighthouse,lighthouse_horn,None,None,0,1,4,HOOONK!,For driving in fog. Or next to people who sleep.
 HornVan,Surf van,Horn,enemy-boss-van,van_horn,None,None,0,1,3,TA-DAAA!,Borrowed from a van. It wants it back.
 HornDam,The whole dam,Horn,big-tank,dam_horn,None,None,0,0.4,1,BWAAAAAM!,It was made for a dam. It's a little much.
-HornBoo,Ghost,Horn,ghost-army,ghost_boo,None,None,0,1.5,7,BOO!,Nobody is ever scared. It tries so hard.
+HornBoo,Ghost,Horn,ghost-army,Ghost_Boo,None,None,0,1.5,7,BOO!,Nobody is ever scared. It tries so hard.
 HornWhistle,Lifeguard,Horn,tower-lifeguard,lifeguard_whistle,None,None,0,1.3,6,TWEEET!,No running at the pool!
 HornCat,Cat,Horn,black-cat,link_cat,None,None,0,1.6,5,MEOW!,It means move.
 HornDog,Little dog,Horn,wild-animals,fluffy_bark,None,None,0,1.4,5,WOOF!,Very brave behind a windshield.
