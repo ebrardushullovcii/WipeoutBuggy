@@ -608,7 +608,9 @@ void SRaceScreens::Edges(const FPainter& P) const
 			const float Half = FMath::Max(96.f * By, E.Tag.IsEmpty() ? 0.f : Measure(E.Tag, Font(EFont::Black, TagPx)).X * By * .5f) + 8.f, Tall = 120.f * By;
 			X = FMath::Clamp(X, Safe.Left * Unit + Half, W - Safe.Right * Unit - Half);
 			Y = FMath::Min(Y, H - Safe.Bottom * Unit - Tall);
-			for (const FBox2f& Box : STouchControls::Covered())
+			TArray<FBox2f> Thumbs = STouchControls::Covered();
+			Thumbs.Append(STouchControls::CoveredByHint());
+			for (const FBox2f& Box : Thumbs)
 			{
 				const FBox2f There(Box.Min * Unit, Box.Max * Unit);
 				if (Y + Tall < There.Min.Y || Y - Tall > There.Max.Y || X + Half < There.Min.X || X - Half > There.Max.X) continue;
