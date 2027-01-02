@@ -57,6 +57,7 @@
 #include "ShutIn.h"
 #include "MapActors.h"
 #include "MapTrick.h"
+#include "WaterShow.h"
 #include "MapGuards.h"
 #include "TownGuards.h"
 #include "CreekGuards.h"
@@ -5815,6 +5816,55 @@ namespace
 		FPhoneSleep::Refresh();
 	}
 
+	static void TestPhonePhysicsBoundsCull()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 72);
+		if (!W || !Round || !Car) { Expect(false, "phone_physics_bounds_cull: Coast failed to open"); return; }
+
+		const TGuardValue<int32> CpuModeGuard(FPhoneCpu::Mode, 1);
+		const TGuardValue<bool> CpuPhysGuard(FPhoneCpu::bPhysics, true);
+		FPhoneCpu::Refresh();
+
+		// 70 m long solid (like Flight 9 airliner): pivot is 50 m away from car, nose is only ~15 m away.
+		UStaticMesh* BigMesh = NewObject<UStaticMesh>(Round);
+		BigMesh->Box_ = FBox(FVector(-3500.0, -1000.0, -500.0), FVector(3500.0, 1000.0, 500.0));
+		UStaticMeshComponent* Comp = NewObject<UStaticMeshComponent>(Round);
+		Comp->SetStaticMesh(BigMesh);
+		Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Comp->RegisterComponent();
+
+		const FVector CarPos = Car->GetActorLocation();
+		const FTransform NearEdge(FQuat::Identity, CarPos + FVector(5000.0, 0.0, 0.0));
+		const FTransform VeryFar(FQuat::Identity, CarPos + FVector(12000.0, 0.0, 0.0));
+
+		FMapTrick::Place(Comp, NearEdge, true);
+		Expect(Comp->GetCollisionEnabled() == ECollisionEnabled::QueryAndPhysics,
+			"phone_physics_bounds_cull: FMapTrick::Place disabled collision on a 70 m mesh only 15 m from the car");
+		FMapTrick::Place(Comp, VeryFar, true);
+		Expect(Comp->GetCollisionEnabled() == ECollisionEnabled::NoCollision,
+			"phone_physics_bounds_cull: FMapTrick::Place kept collision enabled 120 m away");
+
+		AWaterShow* Show = AWaterShow::Get(W);
+		if (!Show) Show = W->SpawnActor<AWaterShow>();
+		if (Show)
+		{
+			Show->Place(Comp, NearEdge, true);
+			Expect(Comp->GetCollisionEnabled() == ECollisionEnabled::QueryAndPhysics,
+				"phone_physics_bounds_cull: AWaterShow::Place disabled collision on a 70 m mesh only 15 m from the car");
+			Show->Place(Comp, VeryFar, true);
+			Expect(Comp->GetCollisionEnabled() == ECollisionEnabled::NoCollision,
+				"phone_physics_bounds_cull: AWaterShow::Place kept collision enabled 120 m away");
+		}
+		else
+		{
+			Expect(false, "phone_physics_bounds_cull: AWaterShow missing");
+		}
+
+		FPhoneCpu::Refresh();
+	}
+
 	static bool RunInChild(const FCase& C)
 	{
 		std::fflush(stdout);
@@ -5955,6 +6005,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "sunscreen_evolved_fallback_stops", TestSunscreenEvolvedFallbackStops },
 		{ "kicker_flips_reset_on_takeoff", TestKickerFlipsResetOnTakeoff },
 		{ "phone_sleep_storm_grid_fires", TestPhoneSleepStormGridFires },
+		{ "phone_physics_bounds_cull", TestPhonePhysicsBoundsCull },
 	};
 
 	// With --case=<name> only that one runs, for the time while it is being repaired.
