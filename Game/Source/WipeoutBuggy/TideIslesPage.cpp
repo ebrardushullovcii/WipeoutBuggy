@@ -128,7 +128,7 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 			MenuKit::Fitted(R,Grades[D],{At.X+59,At.Y+68},88,EFont::Sign,22,C,EAlign::Center);
 			if (bDares) MenuKit::Stars(R,{At.X+59,At.Y+109},11,Best[Island][D],3,!bHere);
 			else M.Lock(R,{At.X+59,At.Y+108},26);
-			M.Add(Id,At,Size,[this,D,&M,bDares,Id] { if (!bDares) { M.Shake(Id); Tell(TEXT("Win here on Hard first")); return; } Level = D; M.Sound(TEXT("ui_click"),3); },true);
+			M.Add(Id,At,Size,[this,D,&M,bDares,Id] { if (!bDares) { M.Shake(Id); Tell(TEXT("Win here on Hard first")); return; } Level = D; M.Sound(TEXT("pick_difficulty"),3,FMath::Min(D+1,3)); },true);
 		}
 		Y += 150;
 		if (bRule)

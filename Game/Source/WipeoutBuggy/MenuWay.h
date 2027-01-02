@@ -28,6 +28,8 @@ struct FMenuDoor
 	TFunction<bool(SMenuScreens&)> Go;
 	/** With these, its postcard grows over the whole screen on the way there, with one of them on it. Something useful, in one sentence. */
 	TArray<FString> Hints;
+	/** Which of the car's honks goes with it: 1 HONK!, 2 QUACK!, 3 HONK HONK! */
+	int32 Honk = 1;
 };
 
 /** The page that leads to every way to play, and its sign on the title. */

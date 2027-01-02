@@ -238,6 +238,8 @@ void AMenuTest::FillTideMenus()
 		{ TEXT("book"), 1.5f, [Leave, Go] { Leave(); Go("Book")(); }, At(EView::Book) },
 		{ TEXT("today"), 3.f, [Leave, Go] { Leave(); Go("Today")(); }, At(EView::Today) },
 		{ TEXT("islands_again"), 3.f, Leave, At(EView::Islands) },
+		// Steep from above, for an island whose postcard has no photo yet: -TidePhoto=12. The free part between the signs is the photo.
+		{ TEXT("photo"), 5.f, [this] { int32 Which = 12; FParse::Value(FCommandLine::Get(), TEXT("TidePhoto="), Which); ATideWorld::Pitch = 66.f; if (Menu->Defense) { Menu->Defense->Island = Which; Menu->Defense->Level = 1; } }, At(EView::Islands) },
 	};
 	WaitForPictures();
 }
