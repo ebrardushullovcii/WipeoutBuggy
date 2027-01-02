@@ -148,7 +148,7 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 	const FKeyName Key = FGameSettings::Get().Hint(EAct::Accept);
 	const auto Start = [this,&M] { Day = -1; Begin(Island,Level,Twist); M.Sound(TEXT("ui_click"),3); };
 	float GoY = Old.IsEmpty() ? H-146 : H-226;
-	if (Old.IsEmpty()) M.Button(R,"StartTide",EPlate::Mustard,{W-590,H-134},{560,104},TEXT("Defend the tank"),42,Start,&Key,false);
+	if (Old.IsEmpty()) { M.Button(R,"StartTide",EPlate::Mustard,{W-590,H-134},{560,104},TEXT("Defend the tank"),42,Start,&Key,false); M.Spots.Perch(.94f); }
 	else
 	{
 		M.Button(R,"StartTide",EPlate::Cream,{W-590,H-216},{560,72},TEXT("Start a new game here"),29,Start,nullptr,true);
