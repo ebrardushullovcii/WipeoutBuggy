@@ -1,4 +1,5 @@
 #include "RaceScreens.h"
+#include "PhoneScreen.h"
 #include "Misc/CoreDelegates.h"
 #include "FrameCost.h"
 #include "SpeedSwitches.h"
@@ -129,7 +130,7 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 		FShaderPrep::Paint(P, { W * .5f, H * .5f + 80 });
 	}
 	if (FGameSettings::Live.bFrames && !IsModal())
-		P.Text(FString::FromInt(FMath::RoundToInt(1.f / FMath::Max(FrameTime, .001f))), { W * .5f, H - 34 }, EFont::Black, 22, Cream, EAlign::Center, 3.f);
+		P.Text(FPhoneScreen::Counter(FrameTime), { W * .5f, H - 34 }, EFont::Black, 22, Cream, EAlign::Center, 3.f);
 	const bool bResult = Race->GetPhase() == ERacePhase::Done && Race->GetDoneAge() > 1.2f, bStopped = Owner.IsValid() && Owner->IsStopped();
 	Sheet = FPhoneSheet();
 	if (Fingers::Used() && (Settings.IsOpen() || bStopped || bResult))

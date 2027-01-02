@@ -1,6 +1,7 @@
 // The settings screen, for the title and the pause menu. See MenuScreens.h, and GameSettings.h for the rows.
 #include "MenuScreens.h"
 #include "PhoneHeat.h"
+#include "PhoneScreen.h"
 #include "TouchControls.h"
 #include "Fingers.h"
 #include "SettingsDiagram.h"
@@ -506,7 +507,8 @@ void SMenuScreens::PhonePicturePage(FPainter& P)
 		if (R.Key == "pace")
 		{
 			const int32 Is = Wanted("pace");
-			What = (Is == 3 ? (FPhoneHeat::bBetween120 ? TEXT("Extra smooth. Needs a bit more battery than 60. ") : TEXT("Smoothest in races. In big waves it can drop, and your phone gets warm faster. ")) : Is == 1 ? TEXT("Always smooth, even when warm. ") : Is == 2 ? TEXT("Saves the most battery. ") : TEXT("Less when the phone gets warm. ")) + FString(TEXT("Now: ")) + FPhoneHeat::Why() + TEXT(".");
+			if (Is == 3 && FPhoneScreen::Failed()) What = FString::Printf(TEXT("No 120: %s. So you get 60, and it tries again by itself."), FPhoneScreen::Why());
+			else What = (Is == 3 ? (FPhoneHeat::bBetween120 ? TEXT("Extra smooth. Needs a bit more battery than 60. ") : TEXT("Smoothest in races. In big waves it can drop, and your phone gets warm faster. ")) : Is == 1 ? TEXT("Always smooth, even when warm. ") : Is == 2 ? TEXT("Saves the most battery. ") : TEXT("Less when the phone gets warm. ")) + FString(TEXT("Now: ")) + FPhoneHeat::Why() + TEXT(".");
 		}
 		// What the chosen step costs, measured on the Mac on 1 January 2027: of about 3.8 W for the whole phone, Full sharpness takes up to 1 W more than Medium, High 0.3 W, and the farthest two things 0.1 W.
 		if (FGameSettings::IsPhonePicture(R.Key) && R.Key != "pic_crowd")

@@ -1,6 +1,7 @@
 #include "MenuScreens.h"
 #include "PhoneApp.h"
 #include "PhoneHeat.h"
+#include "PhoneScreen.h"
 #include "PhoneQuickStart.h"
 #include "ControlsPage.h"
 #include "Fingers.h"
@@ -631,7 +632,7 @@ int32 SMenuScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 }
 
 /** In the strip along the bottom edge that every page and sign leaves free: its outline starts 24 pixels above the edge. Cards end 28 above it, the race's sign 33 at its smallest. */
-void SMenuScreens::Frames(const FPainter& P) const { P.Text(FString::FromInt(FMath::RoundToInt(1.f / FMath::Max(FrameTime, .001f))), { W * .5f, H - 27 }, EFont::Black, 22, Cream, EAlign::Center, 3.f); }
+void SMenuScreens::Frames(const FPainter& P) const { P.Text(FPhoneScreen::Counter(FrameTime), { W * .5f, H - 27 }, EFont::Black, 22, Cream, EAlign::Center, 3.f); }
 
 // ---------------------------------------------------------------- title
 
