@@ -30,3 +30,112 @@ Lollipop,Wobble,-1,Y,1,2.5,3,5,20,7,5,1,3,False,ff62a2,KickerNut,None
 CandyCane,Spin,-1,Z,3,2.4,3,5,20,7,5,1,3,False,ff5a5a,KickerNut,None
 PhotoBoard,Spin,-1,Z,2,3.4,4,6,25,8,6,1,4,False,fff2c9,FanLaunch,None
 TallSign,Tip,-1,Z,80,3,5,6,25,7,6,1,4,False,ffb52e,KickerNut,You must be this tall
+Parasol1,Spin,-1,Z,3,2.8,4,5,25,7,5,1,4,False,ff7a5a,FanLaunch,None
+Parasol2,Spin,-1,Z,3,2.8,4,5,25,7,5,1,4,False,46d6ff,FanLaunch,None
+BeachFlags1,Spin,-1,Z,4,2.6,3,5,20,6,5,1,3,False,ec3a30,FanLaunch,None
+BeachFlags2,Spin,-1,Z,4,2.6,3,5,20,6,5,1,3,False,3a7bec,FanLaunch,None
+BeachFlags3,Spin,-1,Z,4,2.6,3,5,20,6,5,1,3,False,ffb52e,FanLaunch,None
+Citrus,Wobble,-1,X,1,3,6,6,20,6,6,2,3,False,ffa02e,LootDrop,None
+Popcorn,Shoot,-1,Z,5,3,4,6,30,8,8,1,4,False,fff2c9,KickerNut,None
+PopcornB,Shoot,-1,Z,7,3,4,6,30,8,8,1,4,False,fff2c9,KickerNut,None
+MoonFlag,Spin,-1,Z,5,2.6,4,5,25,7,5,1,4,False,ec3a30,FanLaunch,None
+MoonFlags,Spin,-1,Z,5,2.6,4,5,25,7,5,1,4,False,ec3a30,FanLaunch,None
+MoonMeters,Tip,-1,Y,80,2.4,6,4,20,6,5,2,3,False,c9d2e0,LootDrop,Parking on the moon isn't free   /   It is now
+Tumbleweed,Shoot,-1,Z,4,2.8,3,5,20,7,5,1,4,False,d9a05a,FanLaunch,None
+Saguaro,Wobble,-1,X,1,2.8,3,5,30,8,6,1,3,False,4fae4a,KickerNut,None
+Barrel,Bounce,-1,Z,9,2.6,1,5,25,7,7,1,5,True,f06fa8,KickerNut,None
+CanyonFlags,Spin,-1,Z,4,2.6,3,5,20,6,5,1,3,False,ffb52e,FanLaunch,None
+WetStones,Spout,-1,Z,2.4,3.4,6,7,30,8,9,1,5,False,8fd8f2,LootDrop,None
+LakeCones,Shoot,-1,Z,6,2.2,3,4,20,6,5,1,3,False,ff8a1e,KickerNut,None
+MapleRed,Wobble,-1,X,1,3.2,4,5,15,5,4,1,3,False,f0492e,FanLaunch,None
+ParasolA,Spin,-1,Z,3,2.8,4,5,25,7,5,1,4,False,1f9fb9,FanLaunch,None
+ParasolC,Spin,-1,Z,3,2.8,4,5,25,7,5,1,4,False,ffb52e,FanLaunch,None
+Strawberry,Bounce,-1,Z,12,3.4,0.8,5,20,7,7,1,6,True,f03a3a,KickerNut,None
+BlownPalm,Bounce,-1,Z,13,3,0.8,5,20,7,7,1,6,True,46c65a,KickerNut,None
+Buffet,Spout,-1,Z,2.2,3.6,7,7,30,8,9,2,5,False,ffd88a,LootDrop,All you can eat   /   All you can wear
+Drum_Champagne,Shoot,-1,Z,12,3,6,7,30,9,8,2,6,False,fff2c9,KickerNut,None
+DeckChairsA,Tip,-1,Y,75,2.4,4,4,20,6,5,1,3,False,46d6ff,KickerNut,None
+DeckChairsB,Tip,-1,Y,75,2.4,4,4,20,6,5,1,3,False,ff8fc0,KickerNut,None
+Sunflower,Spin,-1,Z,2,2.4,3,4,15,5,4,1,3,False,ffc426,FanLaunch,None
+Pumpkin,Pop,-1,Z,1,2.6,7,5,25,7,7,1,4,False,ff8a1e,LootDrop,None
+Bale,Wobble,-1,X,1,3.2,4,6,30,9,6,1,4,False,ffd23a,GooseHonk,None
+Apple,Wobble,-1,X,1,3,6,6,20,6,6,2,3,False,ec3a30,LootDrop,None
+Cones,Shoot,-1,Z,7,2.4,3,4,20,6,5,1,3,False,ff8a1e,KickerNut,None
+ApronCones,Shoot,-1,Z,7,2.2,3,4,20,6,5,1,3,False,ff8a1e,KickerNut,None
+ApronPosters,Spin,-1,Z,3,3.4,4,6,25,7,5,1,4,False,46d6ff,FanLaunch,None
+Bags,Pop,-1,Z,1,3.2,7,6,25,8,8,2,4,False,c77be0,LootDrop,Your bags have left without you
+Train,Wobble,-1,X,1,4.5,5,7,30,9,6,1,4,False,ffd23a,GooseHonk,None
+Blossom,Wobble,-1,X,1,3.2,4,5,15,5,4,1,3,False,ff8fc0,FanLaunch,None
+Heap,Pop,-1,Z,1,3,7,5,20,7,6,1,4,False,ffffff,LootDrop,None
+HeapB,Pop,-1,Z,1,3,7,5,20,7,6,1,4,False,ffffff,LootDrop,None
+RunDiscs,Spin,-1,Z,5,2.4,3,4,20,6,5,1,3,False,3a7bec,KickerNut,None
+SnowFence,Tip,-1,Y,80,2.6,5,5,25,7,6,1,3,False,ffffff,KickerNut,None
+Youngfir,Wobble,-1,X,1,2.6,4,5,15,5,4,1,3,False,dff2ff,FanLaunch,None
+CityHall,Turn,1,Y,24,0,1,0,0,0,0,0,0,False,ffffff,None,None
+DonutDiner,Turn,1,Z,26,0,1,0,0,0,0,0,0,False,ffffff,None,None
+ParkingTower,Drop,1,Z,27,0,1,0,0,0,0,0,0,False,ffffff,None,None
+CityCrane,Sway,1,Y,16,0,1,0,0,0,0,0,0,False,ffffff,None,None
+GiantBlimp,Bob,-1,Z,9,0,1,0,0,0,0,0,0,False,ffffff,None,None
+CarRed,Fly,-1,Z,17,3.9,14,7,45,13,7,2,5,False,ff5a5a,KickerNut,It moved!   /   First time since 1987
+CarBlue,Fly,-1,Z,18,3.9,14,7,45,13,7,2,5,False,6cc4f5,KickerNut,None
+CarMint,Fly,-1,Z,19,3.9,14,7,45,13,7,2,5,False,23b3a8,KickerNut,None
+CarPink,Fly,-1,Z,16,3.9,14,7,45,13,7,2,5,False,ff9ec2,KickerNut,None
+Taxi,Fly,-1,Z,21,3.9,14,7,45,13,7,2,5,False,ffc33a,KickerNut,Keep the change
+Bus,Wobble,-1,Y,1,6.5,5,10,35,12,7,2,6,False,ff6b5e,GlareHorn,The 87   /   It is not leaving yet
+CityHydrant,Spout,-1,Z,2.6,2.9,8,8,25,9,11,2,6,False,8fdcff,trip_toy_spout,None
+TrafficLight,Spin,-1,Z,3,3,5,6,25,8,6,1,4,False,ff5a3c,KickerNut,Still red
+CityMail,Pop,-1,Z,1,2.8,8,6,20,7,8,1,4,False,fffaf0,trip_toy_paper,None
+CityNews,Spin,-1,Z,4,2.8,5,6,25,8,6,1,4,False,ff6b5e,trip_toy_paper,None
+NewsBox,Spin,-1,Z,4,2.8,5,6,25,8,6,1,4,False,ff6b5e,KickerNut,None
+HotDogCart,Spout,-1,Z,2.2,4,8,8,30,9,9,2,6,False,ffbf2f,LootDrop,Hot-ish dogs for everybody
+Cone,Fly,-1,Z,15,2.6,9,4,20,8,6,1,3,False,ff8a3c,KickerNut,None
+RoadBlock,Fly,-1,Z,13,2.6,9,4,20,8,6,1,3,False,ff8a3c,KickerNut,None
+CityPigeon,Shoot,-1,Z,16,4.5,6,0,0,0,0,0,1,False,c9d2e2,trip_toy_pigeon,None
+Pigeon,Shoot,-1,Z,16,4.5,6,0,0,0,0,0,1,False,c9d2e2,GooseHonk,None
+Billboard,Tip,-1,Z,80,5,7,8,35,8,6,2,4,False,6cc4f5,KickerNut,Nearly there   /   Not any more
+CityMeter,Tip,-1,Z,78,2.2,5,4,15,6,5,1,3,False,c9d2e2,trip_toy_coins,None
+CityStop,Tip,-1,Z,74,3.6,6,6,25,8,6,1,4,False,23b3a8,trip_toy_pole,He has waited long enough
+BusStop,Tip,-1,Z,74,3.6,6,6,25,8,6,1,4,False,23b3a8,KickerNut,He has waited long enough
+CityPot,Wobble,-1,X,1,3,3,5,20,7,5,1,3,False,7fcf58,trip_toy_wood,None
+PotTree,Wobble,-1,X,1,3,3,5,20,7,5,1,3,False,7fcf58,KickerNut,None
+SnoozeClock,Turn,1,Y,30,0,1,0,0,0,0,0,0,False,ffffff,None,None
+LeftSlipper,Sway,-1,Y,1.2,0,1,0,0,0,0,0,0,False,ffffff,None,None
+BedtimeStories,Bob,1,Z,1.6,0,1,0,0,0,0,0,0,False,ffffff,None,None
+GiantTeddy,Sway,-1,Y,1.5,0,1,0,0,0,0,0,0,False,ffffff,None,None
+GiantToes,Sway,-1,Y,0.8,0,1,0,0,0,0,0,0,False,ffffff,None,None
+Rails,Turn,1,Z,20,0,1,0,0,0,0,0,0,False,ffffff,None,None
+Button,Bounce,-1,Z,13,5.2,1.2,8,20,8,8,1,5,False,ff8fb0,Trampoline,Sewn on by somebody who was very sure
+ButtonBlue,Bounce,-1,Z,11,4.4,1.2,7,20,8,8,1,5,False,8fc4ff,Trampoline,None
+Spring,Bounce,-1,Z,17,3.4,1.5,8,25,9,10,1,6,False,ffe08a,Trampoline,That part of the mattress is still good
+BlockZ,Fly,-1,Z,16,3.6,11,6,40,11,7,2,5,False,e5484d,KickerNut,Z
+BlockA,Fly,-1,Z,17,3.6,11,6,40,11,7,2,5,False,3fb0a5,KickerNut,None
+BlockO,Fly,-1,Z,15,3.6,11,6,40,11,7,2,5,False,5a8fd8,KickerNut,Oh no
+Domino,Tip,-1,Z,86,3.0,7,6,35,10,5,1,4,False,fff6e2,KickerNut,And the next one   /   And the next one
+CardHouse,Tip,-1,Z,88,4.0,8,7,25,8,6,2,5,False,fffaf0,KickerNut,It took him a year
+YarnBall,Fly,-1,Z,24,3.3,10,7,30,10,7,1,5,False,f79ab4,SquishHit,None
+YarnBlue,Fly,-1,Z,26,3.3,10,7,30,10,7,1,5,False,9fd0f2,SquishHit,None
+SockBall,Fly,-1,Z,20,3.3,10,7,30,10,7,1,5,False,3fb0a5,SquishHit,None
+NapSock,Fly,-1,Z,20,3.3,10,7,30,10,7,1,5,False,3fb0a5,trip_toy_soft,None
+Sheep,Shoot,-1,Z,6,4.2,5,7,25,8,9,2,5,False,fff7ea,GooseHonk,One   /   Two   /   Where was I?
+PillowSmall,Pop,-1,Z,1,3.8,8,9,25,9,9,2,6,False,fffaf0,SquishHit,Pillow fight
+Duck,Wobble,-1,Y,1,3.6,4,7,20,9,8,2,5,False,ffd23f,GooseHonk,Squeak
+Spool,Spin,-1,Z,4,2.8,5,6,25,8,6,1,4,False,3fb0a5,KickerNut,None
+NapSpool,Spin,-1,Z,4,2.8,5,6,25,8,6,1,4,False,3fb0a5,trip_toy_wood,None
+Thimble,Spin,-1,Z,4,2.8,5,6,25,8,6,1,4,False,dbe4ee,KickerNut,None
+NapThimble,Spin,-1,Z,4,2.8,5,6,25,8,6,1,4,False,dbe4ee,trip_toy_wood,None
+NightLight,Wobble,-1,X,1,3.0,3,6,20,8,7,1,4,False,ff8f6b,SquishHit,None
+NapLight,Wobble,-1,X,1,3.0,3,6,20,8,7,1,4,False,ff8f6b,trip_toy_soft,None
+PinCushion,Wobble,-1,X,1,3.0,3,6,20,8,7,1,4,False,ff8f6b,SquishHit,None
+NapCushion,Wobble,-1,X,1,3.0,3,6,20,8,7,1,4,False,ff8f6b,trip_toy_soft,None
+Crayon,Tip,-1,Z,78,2.4,6,5,20,7,5,1,3,False,5a8fd8,KickerNut,None
+NapCrayon,Tip,-1,Z,78,2.4,6,5,20,7,5,1,3,False,5a8fd8,trip_toy_wood,None
+NapPinRed,Tip,-1,Z,78,2.4,6,5,20,7,5,1,3,False,e5484d,trip_toy_wood,None
+NapPinBlue,Tip,-1,Z,78,2.4,6,5,20,7,5,1,3,False,5a8fd8,trip_toy_wood,None
+NapPinGold,Tip,-1,Z,78,2.4,6,5,20,7,5,1,3,False,ffb92e,trip_toy_wood,None
+PinRed,Tip,-1,Z,78,2.4,6,5,20,7,5,1,3,False,e5484d,KickerNut,None
+PinBlue,Tip,-1,Z,78,2.4,6,5,20,7,5,1,3,False,5a8fd8,KickerNut,None
+PinGold,Tip,-1,Z,78,2.4,6,5,20,7,5,1,3,False,ffb92e,KickerNut,None
+NapFelt,Tip,-1,Z,78,2.4,6,5,20,7,5,1,3,False,6fb86a,trip_toy_wood,None
+NapPom,Tip,-1,Z,78,2.4,6,5,20,7,5,1,3,False,f79ab4,trip_toy_wood,None
+NapPomMint,Tip,-1,Z,78,2.4,6,5,20,7,5,1,3,False,a8e0c4,trip_toy_wood,None
+Cookie,Wobble,-1,X,1,7.2,4,7,20,8,6,2,5,False,d99a55,SquishHit,Crumbs in bed

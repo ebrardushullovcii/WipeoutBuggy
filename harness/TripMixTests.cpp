@@ -45,6 +45,7 @@ namespace
 		{
 			FCommandLine::Set(FString::Printf(TEXT(" -DataDir=%s/data"), *FString(Repo.c_str())));
 			FTripBook::Get().Totals.FindOrAdd(FName(*(FString(TEXT("Land@")) + Route.c_str()))) += 1.f;
+			for (const char* L : { "Park", "City", "Nap" }) FTripBook::Get().Totals.FindOrAdd(FName(*(FString(TEXT("Land@")) + L))) += 1.f; // their routes have names of their own
 			FTripBook::Get().Pick("Route", FName(Route.c_str()));
 			W = FStage::Open(FString::Printf(TEXT("-TripSeed=%d"), Seed), Seed); T = ARoadTrip::In(W);
 		}

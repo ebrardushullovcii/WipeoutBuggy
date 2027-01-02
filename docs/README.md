@@ -41,6 +41,7 @@ What's decided and what's a suggestion stands at the top of each one.
 | [road-trip-garage.md](road-trip-garage.md) | Everything between two Road Trips: challenges, the garage, and how to add a piece of your own |
 | [mode-menus.md](mode-menus.md) | The menus of every way to play: the way in, how a page is laid out, adding a page or a door, and pictures of them without Unreal |
 | [road-trip-weapons.md](road-trip-weapons.md) | The ten weapons and twelve merges only Road Trip has: what they do, what opens them, how to weigh them and how to build one |
+| [New lands for Road Trip](../art/road-trip/new-lands/README.md) | The lands that no map has: their models and bosses, and the scripts that make them |
 | [road-trip-enemies.md](road-trip-enemies.md) | What you fight in Road Trip: themes, events, elites, bosses and the endless part, and where to change them |
 | [Testing both new modes on a PC](../Game/Tools/modes-pc/README.md) | Tower Defense and Road Trip on hold: how to run their test in the shared line, and what reading the script showed |
 | [enemies-off-road.md](enemies-off-road.md) | How surfers leave the roads, with new tower ranges |

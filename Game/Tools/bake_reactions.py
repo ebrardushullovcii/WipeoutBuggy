@@ -123,7 +123,7 @@ for kind, data in kinds.items():
     print(kind, len(own), 'moves of its own,', len(clips) - len(own), 'reactions,', count, 'frames:', ', '.join(k for k, c in clips.items() if c.get('added')))
 # The milkshake on a boss's head: where it sits at rest in the art (x, y, z in metres, its size, how far it nods), and then for every frame, in Unreal's axes and cm
 HATS = dict(SurfVan=('chassis', 0, -1, 7.15, 2.3, 0), BoardGiant=('head', 0, -.35, 13.1, 2.35, -4), SharkRider=('head', 0, -3.9, 4.75, 1.9, 8), KiteCaptain=('head', 0, -.05, 5.2, .95, 0), SurferKing=('head', 0, .05, 16.5, 2, 0),
-            LordThermidor=('head', 0, -.25, 9.72, 1.6, 0), BigBrenda=('comb', 0, -3.95, 12.05, 1.6, 0), ExcessBaggage=('big_lid', -2.9, .71, 12.72, 2, 0), PlanetGouda=('crown', 0, -.6, 14, 2.4, 0), RiggedRita=('head', 0, .3, 13.9, 1.9, 0),
+            LordThermidor=('head', 0, -.25, 9.72, 1.6, 0), BigBrenda=('comb', 0, -3.95, 12.05, 1.6, 0), ExcessBaggage=('big_lid', -2.9, .71, 12.72, 2, 0), PlanetGouda=('crown', 0, -.6, 14, 2.4, 0), RiggedRita=('head', 0, .3, 13.9, 1.9, 0), RedLightFred=('head', 0, .1, 14.1, 1.8, 0), Lefty=('head', 0, -.7, 13.9, 1.7, 0),
             CuckooKlaus=('case', 0, .07, 15.15, 2, 0))  # Klaus's never nods: the hands of his clock hang on this place
 MIDDLE = dict(ExcessBaggage=('Mid_', 'mid_lid', -1.394, .422, 8.041, 1.4))  # In the clips that start like this, it sits somewhere else: the suitcase in the middle has a lid of its own
 for kind, (bone, x, y, z, big, nod) in HATS.items():

@@ -14,7 +14,9 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "RoadTrip.h"
+#include "TripBook.h"
 #include "TripGround.h"
+#include "TripTrims.h"
 #include "UnrealClient.h"
 
 /** The part in front of the trip and the one after it. The way between them belongs to FTripWalk. */
@@ -68,6 +70,33 @@ TSharedPtr<FTripWalk> FTripWalk::Begin(ARoadTrip& Trip)
 		{ TEXT("card_taken"), 6.f, [W, Key] { Key(EKeys::Right)(); W->bHold = false; }, [T, Cards] { return !Cards() && T->Rank > 1; }, true } };
 	// Every page of the garage in turn, and back to the first one.
 	for (int32 i = 1; i <= FTripPages::Count; ++i) W->Stops.Insert({ FString::Printf(TEXT("garage_%d"), i), .8f, Key(EKeys::E), Garage }, i);
+	FString Apart;
+	if (FParse::Param(Line, TEXT("TripStuff")) && FParse::Value(Line, TEXT("ProfileDir="), Apart)) // never with somebody's own save
+	{
+		// The garage with the things for the car, each on the real car behind the page, and then a drive with one of each kind.
+		FTripBook::Get().OpenAll();
+		TArray<FStop> Look;
+		static const FName Things[] = { "TopCob", "AirGull", "TowShark", "TowDucklings" };
+		for (const FName Called : Things)
+		{
+			const TripTrims::FTrim* Thing = TripTrims::Find(Called);
+			if (!Thing) { ++Failed; continue; }
+			int32 Before = 0;
+			for (const TripTrims::FTrim& Other : TripTrims::All()) { if (Other.Name == Called) break; Before += Other.Kind == Thing->Kind; }
+			Look.Add({ TEXT("stuff_") + Called.ToString(), 1.6f, [T, Before, Kind = int32(Thing->Kind)]
+				{
+					if (T->Pages.Page != FTripPages::Trims) T->Pages.Open(*T, FTripPages::Trims);
+					T->Pages.Filter = Kind;
+					T->Pages.Selected = Before;
+				}, [T] { return T->Pages.IsOpen() && T->Pages.bModel; } });
+		}
+		Look.Add({ TEXT("stuff_on"), .2f, [T]
+			{
+				for (const FName Called : { Things[0], Things[1], Things[3] }) if (const TripTrims::FTrim* Thing = TripTrims::Find(Called)) TripTrims::Try[int32(Thing->Kind)] = Called;
+				T->Pages.Open(*T);
+			}, Garage, false, false });
+		W->Stops.Insert(Look, 1);
+	}
 	FParse::Value(Line, TEXT("TripLands="), Lands);
 	float Fight = 10.f; FParse::Value(Line, TEXT("TripFight="), Fight);
 	TArray<FString> Picked;

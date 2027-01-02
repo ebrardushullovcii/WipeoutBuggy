@@ -884,7 +884,8 @@ namespace
 		const auto OnTrip = [](UWorld* World) { return ARoadTrip::In(World) != nullptr; };
 
 		P.Switch(TEXT("Endless laps after the win"), "TripLapsOn", [] { return TripLaps::bEnabled; }, [](bool b) { TripLaps::bEnabled = b; }).Starts(1).EveryCar();
-		P.Number(TEXT("Minutes per lap"), TEXT("min"), "TripLapMinutes", .5, .5, 15, 1, [] { return TripLaps::LapMinutes; }, [](double V) { TripLaps::LapMinutes = float(V); }).Starts(5).EveryCar();
+		P.Number(TEXT("Minutes per lap"), TEXT("min"), "TripLapMinutes", .5, .5, 15, 1, [] { return TripLaps::LapMinutes; }, [](double V) { TripLaps::LapMinutes = float(V); }).Starts(4).EveryCar();
+		P.Number(TEXT("How fast the crowd gets tougher after the win"), TEXT("a minute"), "TripLateHeat", .05, 0, 2, 2, [] { return TripLaps::LateHeat; }, [](double V) { TripLaps::LateHeat = float(V); }).Starts(.4).EveryCar();
 		P.Number(TEXT("How hard laps escalate"), TEXT("x"), "TripLapBite", .1, 0, 4, 1, [] { return TripLaps::LapBite; }, [](double V) { TripLaps::LapBite = float(V); }).Starts(1).EveryCar();
 		P.Switch(TEXT("Show lap counter and records board"), "TripLapBoard", [] { return TripLaps::bShowBoard; }, [](bool b) { TripLaps::bShowBoard = b; }).Starts(1).EveryCar();
 

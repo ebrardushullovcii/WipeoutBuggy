@@ -156,7 +156,7 @@ Both modes have songs of their own, **all made with code and none with Flow Musi
 | `music_tide_b_…` | The bucket brigade: ska with two trombones | Every fourth wave from the third |
 | `music_tide_king_…` | The king dances: a tango with castanets | Waves with the king |
 | `music_tide_build`, `_win`, `_lose` | Marimba and a hammer in no hurry, and two endings | Between waves, at the end |
-| `music_trip_coast_…` and seven more | Each land's own song, with one musician too many | The first song in a land |
+| `music_trip_coast_…` and ten more | Each land's own song, with one musician too many | The first song in a land |
 | `music_trip_…` | Windows down: road rock with a bottle neck guitar | In turn with the land's song |
 | `music_trip_b_…` | The night shift: disco on a surf board | The same |
 | `music_trip_last_…` | The last exit: half as fast, twice as heavy | The last boss |

@@ -70,7 +70,7 @@ static FTripMore SecondHalfSuite("secondhalf", [](FTripCheck& Say)
 		if (Row && FMath::IsNearlyEqual(Row->Trigger, .5f, .01f) && !Row->Title.IsEmpty() && !Row->Hint.IsEmpty() && !Row->Sound.IsNone() && Row->Warn >= 1.2f)
 			++RowsFound;
 	}
-	Say(AllBosses.Num() >= 10 && RowsFound == 10, "all 10 bosses have complete rows in data/trip_second_half.csv");
+	Say(AllBosses.Num() >= 10 && RowsFound == AllBosses.Num(), "all bosses have complete rows in data/trip_second_half.csv");
 
 	// 2. Every boss triggers second half once at <= 50% HP, places escapable ground warnings, and responds to driving.
 	int32 Triggered = 0, EscapableAll = 0, AnsweredAll = 0;
@@ -127,9 +127,9 @@ static FTripMore SecondHalfSuite("secondhalf", [](FTripCheck& Say)
 		EscapableAll += bRoomOk; AnsweredAll += bAns;
 		std::printf("      %-14s %s after %.1f s, %d signs on the ground\n", ToUtf8(*BossName.ToString()).c_str(), bAns ? "answered" : "NOT answered", Tick / 60.f, NewDangers);
 	}
-	Say(Triggered == 10, std::to_string(Triggered) + " of 10 bosses trigger second half at <= 50% HP and not above");
+	Say(Triggered == AllBosses.Num(), std::to_string(Triggered) + " bosses trigger second half at <= 50% HP and not above");
 	Say(EscapableAll == AllBosses.Num(), std::to_string(EscapableAll) + " of " + std::to_string(AllBosses.Num()) + " bosses place ground warnings escapable by Lawnmower (11 m/s)");
-	Say(AnsweredAll == 10, std::to_string(AnsweredAll) + " of 10 bosses respond to their driving answer");
+	Say(AnsweredAll == AllBosses.Num(), std::to_string(AnsweredAll) + " bosses respond to their driving answer");
 
 	// 3. CuckooKlaus turns time back ONCE and never twice, and survives TripSave leave-and-continue without rewinding again.
 	{

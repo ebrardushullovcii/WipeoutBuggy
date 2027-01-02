@@ -1,11 +1,13 @@
 Name,DisplayName,Line,Start,Lands,End,Rule,Crowd,Tough,Money,Opens,Picture
 CoastRoad,The coast road,Sun and sand and the easiest way to the king,Coast,Dam|Redwater|Corn|Ship|Airport,Coast,None,1,1,1,None,overview
-RedDust,Red dust,Long straights and no speed limit,Redwater,Corn|Airport|Moon|Coast,Redwater,NoSpeedLimit,1.15,1.4,1.15,Redwater,map-redwater
+RedDust,Red dust,Long straights and no speed limit,Redwater,Corn|Airport|Moon|Coast|City,Redwater,NoSpeedLimit,1.15,1.4,1.15,Redwater,map-redwater
 Sluice,Down the drain,Wet roads and weapons that fire twice as fast while you drift,Dam,Coast|Ship|Ski|Corn,Dam,SlipperyRoad,1.05,1.1,1.2,Dam,map-dam
-Harvest,Harvest time,A third more surfers and much more XP,Corn,Redwater|Dam|Airport|Ski|Park,Corn,WildAnimals,1,1.1,1.25,Corn,map-corn
-Cruise,All at sea,Two more of everything you throw and every hit hurts more,Ship,Coast|Moon|Dam|Airport,Ship,Passengers,1.05,1.1,1.3,Ship,map-ship
+Harvest,Harvest time,A third more surfers and much more XP,Corn,Redwater|Dam|Airport|Ski|Park|Nap,Corn,WildAnimals,1,1.1,1.25,Corn,map-corn
+Cruise,All at sea,Two more of everything you throw and every hit hurts more,Ship,Coast|Moon|Dam|Airport|City,Ship,Passengers,1.05,1.1,1.3,Ship,map-ship
 LastCall,Last call,Your weapons fire almost half again as fast but reach less far,Airport,Moon|Corn|Ship|Redwater|Park,Airport,ExpressLane,1.1,1.1,1.35,Airport,map-airport
-SnowChains,Snow chains,Hills and snow and everything you throw covers more ground,Ski,Moon|Dam|Corn|Redwater,Ski,RoadWorks,1.2,1.6,1.4,Ski,map-ski
-MoonShot,Over the moon,Long jumps and weapons that hit three times as hard in the air,Moon,Ski|Redwater|Airport|Ship|Park,Moon,LowGravity,1.15,1.3,1.5,Moon,map-moon
+SnowChains,Snow chains,Hills and snow and everything you throw covers more ground,Ski,Moon|Dam|Corn|Redwater|City,Ski,RoadWorks,1.2,1.6,1.4,Ski,map-ski
+MoonShot,Over the moon,Long jumps and weapons that hit three times as hard in the air,Moon,Ski|Redwater|Airport|Ship|Park|Nap,Moon,LowGravity,1.15,1.3,1.5,Moon,map-moon
 WorldTour,Around the world,Six different lands and a bonus for every one of them,Coast,Redwater|Dam|Corn|Ship|Airport|Ski,Moon,ScenicRoute,1.2,1.35,1.75,All,title
-NightShift,Night shift,Every chest holds one more prize and the lights never go out,Park,Moon|Corn|Ship|Coast,Park,TollRoad,1.15,1.25,1.4,Park,trip-park
+NightShift,Night shift,Every chest holds one more prize and the lights never go out,Park,Moon|Corn|Ship|Coast|Nap,Park,TollRoad,1.15,1.25,1.4,Park,trip-park
+RushHour,Rush hour,At red everybody stops for four seconds. Stop too and your weapons fire much faster,City,Coast|Dam|Airport|Park,City,TrafficLight,1.2,1.3,1.45,City,trip-city
+DoNotDisturb,Do not disturb,Stand still and the car repairs itself very fast. But nobody here stays asleep for long,Nap,Corn|Moon|Park|City,Nap,FreeParking,1.25,1.35,1.5,Nap,trip-nap

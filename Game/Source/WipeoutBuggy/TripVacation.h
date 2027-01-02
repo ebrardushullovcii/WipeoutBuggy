@@ -43,6 +43,8 @@ namespace TripVacation
 	int32 Choices();
 	/** Takes one. Driving starts a trip. False when it can't be had. */
 	bool Choose(ARoadTrip& Trip, int32 Which);
+	/** What the last choice sounds like: a keepsake, somebody at the roadside, or a purchase like any other. */
+	FName ChoiceSound();
 	/** A line about where it stands, for tests and counts. */
 	FString State();
 }

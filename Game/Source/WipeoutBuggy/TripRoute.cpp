@@ -1,5 +1,6 @@
 // Routes, levels and exits of Road Trip: what a trip is made of from the first stretch to the king.
 #include "TripRoute.h"
+#include "TripOwnRoute.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "FxField.h"
@@ -52,6 +53,7 @@ const TArray<FTripLevel>& TripRoutes::Levels()
 
 const FTripRoute& TripRoutes::Route(FName Name)
 {
+	if (const FTripRoute* Own = TripOwnRoute::Find(Name)) return *Own;
 	const FTripRoute* Found = All().FindByPredicate([Name](const FTripRoute& R) { return R.Name == Name; });
 	return Found ? *Found : All()[0];
 }
@@ -138,6 +140,7 @@ void FTripJourney::Open(ARoadTrip& Trip)
 		TArray<int32> Can, Old;
 		const bool bLast = !Trip.bWonTrip && Trip.BossCount == TripSettings::BossGoal - 1;
 		if (bLast) Can = { ZoneNamed(Trip, Route.End), ZoneNamed(Trip, Route.End) };
+		else if (!Trip.bWonTrip && Route.Order.IsValidIndex(Trip.BossCount) && ZoneNamed(Trip, Route.Order[Trip.BossCount]) >= 0) Can = { ZoneNamed(Trip, Route.Order[Trip.BossCount]) };
 		else
 		{
 			TArray<FName> From = Route.Lands;

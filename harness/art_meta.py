@@ -298,7 +298,7 @@ def build_crowd():
 
     # The bosses of the new lands have no .blend, only a GLB from a script: what bake_crowd.py made of them stays.
     for kind, k in json.loads((OUT / "crowd.json").read_text(encoding="utf-8"))["kinds"].items():
-        if kind in ("RiggedRita",):
+        if kind in ("RiggedRita", "RedLightFred", "Lefty"):
             kinds.setdefault(kind, k)
     out = {"kinds": kinds}
     (OUT / "crowd.json").write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
