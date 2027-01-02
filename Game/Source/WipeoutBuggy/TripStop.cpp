@@ -58,7 +58,7 @@ void FTripPages::Leave(ARoadTrip& Trip)
 
 void FTripPages::MouseMoved(ARoadTrip& Trip, FVector2f At)
 {
-	Mouse = At;
+	Mouse = At /= FMath::Max(Smaller, .1f);
 	if (Settings.IsOpen()) { Settings.MouseMoved(At); return; }
 	const FName Last = Spots.Current;
 	if (!Spots.Hover(At) || Last == Spots.Current) return;

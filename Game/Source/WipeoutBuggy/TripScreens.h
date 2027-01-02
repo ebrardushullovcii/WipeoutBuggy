@@ -42,6 +42,8 @@ struct FTripPages
 	/** The picture between two lands: the whole way with its stretches, and the car moving on to the next. */
 	void Between(const Sign::FPainter& P, const ARoadTrip& Trip, float W, float H) const;
 
+	/** How much smaller the pages are on a narrow screen. The mouse has to know. */
+	float Smaller = 1.f;
 	FTripDeck Deck;
 	Sign::FSpots Spots;
 	/** The settings page of the race's pause, because the round's belongs to the round's menus. */
