@@ -462,6 +462,6 @@ void UInstancedStaticMeshComponent::NoteBatch_(uint64_t N) const
 	if (!FHarnessCounters::bTraceAllocs.load(std::memory_order_relaxed)) return;
 	const char* CC = Class_ ? Class_->CppName.c_str() : "?";
 	const char* OC = (Owner_ && Owner_->Class_) ? Owner_->Class_->CppName.c_str() : "?";
-	const std::string MN = Mesh_ ? ToUtf8(Mesh_->GetName()) : std::string();
+	const std::string MN = Mesh_ ? ToUtf8(*Mesh_->GetName()) : std::string();
 	FHarnessCounters::RecordInstBatch(CC, OC, MN, N);
 }
