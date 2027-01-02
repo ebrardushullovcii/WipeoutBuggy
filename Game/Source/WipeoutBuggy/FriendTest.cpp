@@ -179,7 +179,7 @@ struct FFriendTest
 		{
 			bool bShows = false, bSoon = false;
 			for (const FVector2f& P : Parts) { bShows |= Age >= P.X && Age < P.X + P.Y; bSoon |= Age >= P.X - .5f && Age < P.X + P.Y; }
-			GEngine->GameViewport->bDisableWorldRendering = !bSoon;
+			SMenuScreens::bBlind = !bSoon; // the menu decides in every picture whether the world is drawn
 			if (bShows) FScreenshotRequest::RequestScreenshot(T.Out / FString::Printf(TEXT("film/%05d.png"),T.Filmed++),true,false);
 			else if (Age > Parts.Last().X + Parts.Last().Y + 1.f) { Close(true,TEXT("filmed")); return; }
 		}
