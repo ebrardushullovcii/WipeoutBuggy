@@ -23,7 +23,10 @@ def read(name, must=True):
 def names(rows): return {next(iter(r.values())) for r in rows}
 
 T = {p.stem: read(p.stem) for p in sorted(DATA.glob('trip_*.csv'))} # an exit has several lines
-weapons, effects, enemies = read('weapons'), read('effects'), read('enemies')
+# The weapons and merges only Road Trip has are in tables of their own, with the columns of the usual ones.
+ARMS = {'trip_arms': 'weapons', 'trip_arm_levels': 'weapon_levels', 'trip_arm_merges': 'super_weapons', 'trip_arm_evolutions': 'weapon_evolutions', 'trip_arm_evolution_stats': 'weapon_evolution_stats', 'trip_arm_signs': 'card_signs', 'trip_arm_leaves': 'leaves', 'trip_arm_effects': 'merge_effect_stats'}
+both = {usual: read(usual) + T.get(mine, []) for mine, usual in ARMS.items()}
+weapons, effects, enemies = both['weapons'], read('effects'), read('enemies')
 ready = {r['Name'] for r in weapons if r.get('Ready', 'True') == 'True'}
 cards = names(T['trip_cards']) | ready | names(effects)
 cars, drivers, routes, sets = (names(T[f'trip_{x}']) for x in ('cars', 'drivers', 'routes', 'sets'))
@@ -88,6 +91,40 @@ for m in T.get('trip_meetings', []):
     for c in ('GetA', 'GetB'):
         for e in m[c].split('|'):
             if not re.fullmatch(r'None|(Luck [\d.]+ )?(Heal|Hurt|Cash|Keep|Lose|Pick|Spare|Up|Chest|Gold) -?[\d.]+', e): bad.append(f'meeting {m["Name"]}: {c} says {e}')
+# What a trip's own weapons need to be whole.
+for mine, usual in ARMS.items():
+    if mine in T and (DATA / f'{mine}.csv').read_text().splitlines()[0] != (DATA / f'{usual}.csv').read_text(encoding='utf-8-sig').splitlines()[0]: bad.append(f'{mine}.csv has other columns than {usual}.csv')
+    for n in names(T.get(mine, [])) & names(read(usual)): bad.append(f'{mine}.csv: {n} is in {usual}.csv too')
+titles = {}
+for r in both['weapons'] + effects + T['trip_cards']:
+    if r['DisplayName'] in titles: bad.append(f'{r["Name"]} and {titles[r["DisplayName"]]} are both called {r["DisplayName"]}')
+    titles[r['DisplayName']] = r['Name']
+mine, recipes = T.get('trip_arms', []), {r['Name']: r for r in both['super_weapons']}
+goal_for = {(g['OpensKind'], g['Opens']) for g in goals}
+members = set(' '.join(r['Members'] for r in T['trip_sets']).split())
+for r in mine:
+    n, super_ = r['Name'], r['Kind'] == 'Super'
+    levels_ = sorted(int(x['Level']) for x in both['weapon_levels'] if x['Weapon'] == n)
+    if levels_ != ([1] if super_ else [1, 2, 3, 4, 5]): bad.append(f'{n}: levels {levels_}')
+    for t, want in (('trip_weapons', True), ('trip_arm_signs', not super_), ('trip_arm_leaves', True), ('trip_arm_evolutions', not super_), ('trip_arm_merges', super_)):
+        if want and n not in names(T.get(t, [])): bad.append(f'{n}: not in {t}.csv')
+    if n not in members: bad.append(f'{n}: in no set')
+    for kind in () if super_ else ('Card', 'Skill', 'Skill3'):
+        if (kind, n) not in goal_for: bad.append(f'{n}: no challenge gives {kind}')
+    if not super_ and not any(n in (m['Weapon1'], m['Weapon2']) for m in recipes.values()): bad.append(f'{n}: merges with nobody, so it can never learn its last trick')
+    icon = re.sub(r'(?<!^)(?<![A-Z])(?=[A-Z])|(?<!^)(?=[A-Z][a-z])', '-', n).lower()
+    if not (DATA.parent / 'art/screens/img/icons' / f'{icon}.png').exists(): bad.append(f'{n}: no picture {icon}.png')
+for m in T.get('trip_arm_merges', []):
+    for c in ('Weapon1', 'Weapon2'):
+        if m[c] not in names(weapons): bad.append(f'{m["Name"]}: no weapon {m[c]}')
+    for c in ('EffectNeeded', 'Effect2'):
+        if m[c] not in names(effects) | {'None'}: bad.append(f'{m["Name"]}: no effect {m[c]}')
+    if f'{m["Name"]}_On' not in names(T.get('trip_arm_effects', [])): bad.append(f'{m["Name"]}: no row that says its effect is on')
+pairs = {}
+for m in recipes.values():
+    key = frozenset((m['Weapon1'], m['Weapon2']))
+    if key in pairs: bad.append(f'{m["Name"]} and {pairs[key]} are made of the same two')
+    pairs[key] = m['Name']
 # A circle can never be started.
 after = {g['Name']: g.get('After', 'None') for g in goals}
 for g in after:

@@ -10,6 +10,7 @@
 #include "TripExtras.h"
 #include "TripGround.h"
 #include "TripLaps.h"
+#include "TripRecipes.h"
 #include "TripSettings.h"
 #include "TripVacation.h"
 #include "TripTables.h"
@@ -119,6 +120,8 @@ void FTripMeta::End(ARoadTrip& Trip)
 }
 
 // ---------------------------------------------------------------- numbers
+
+FName FTripMeta::OnRoad(const ARoadTrip& Trip) { return Trip.Setup.Car; }
 
 void FTripMeta::AddUp(ARoadTrip& Trip)
 {
@@ -324,6 +327,7 @@ FTripCard FTripMeta::Card(const ARoadTrip& Trip, const FOffer& O) const
 	}
 	else if (!O.Evolves.IsNone() && O.bEffect) C.GoesWith = TEXT("Gives ") + TripCards::Title(Load, O.Evolves) + TEXT(" its trick");
 	else if (!O.Evolves.IsNone() && !O.Key.IsNone()) C.GoesWith = (Load.EffectLevel(O.Key) ? TEXT("Trick at level 5, with ") : TEXT("Its trick needs ")) + TripCards::Title(Load, O.Key);
+	if (const FString Recipe = O.From || O.bEffect ? FString() : TripRecipes::ForCard(O.Name); !Recipe.IsEmpty()) C.Detail = Recipe;
 	return C;
 }
 
@@ -335,6 +339,7 @@ FTripCard FTripMeta::Card(const FTripPart& P) const
 	if (P.Kind == ETripCard::Stunt) { C.From = Stunt(P.Name); C.Level = C.From + 1; C.Detail = C.From ? FString::Printf(TEXT("%s, level %d"), *Word, C.Level) : FString(TEXT("New stunt")); if (C.From) C.What = P.What + TEXT(". Now bigger and stronger"); }
 	else if (P.Kind == ETripCard::Souvenir) { C.From = Souvenir(P.Name); C.Level = C.From + 1; C.Detail = C.From ? FString::Printf(TEXT("%s, your %s"), *Word, *Nth(C.Level)) : Word; }
 	else C.Detail = Word;
+	if (const FString Recipe = TripRecipes::ForCard(P.Name); !Recipe.IsEmpty()) C.Detail = Recipe;
 	return C;
 }
 
