@@ -13,6 +13,7 @@
 #include "TripExtras.h"
 #include "TripSettings.h"
 #include "TripSigns.h"
+#include "TripSound.h"
 #include "TripTables.h"
 #include "TunePanel.h"
 
@@ -290,7 +291,7 @@ struct FTripLadders : FTripExtra
 		if (!S) return;
 		const FString What = S->Title.IsEmpty() ? S->Words : S->Title + TEXT(". ") + S->Words;
 		Tell(Trip, FString::Printf(TEXT("%s: step %d!   /   %s"), *FTripBook::TitleOf(TripLadders::IsCar(Who) ? "Car" : "Driver", Who), Now, *What));
-		Trip.Noise2D("LootEpic");
+		TripSound::Play2D(Trip, "RankUp");
 		const FVector At = Trip.Car()->GetActorLocation();
 		Trip.Fx()->Ring(At, 1000.f, FLinearColor(1.f, .82f, .15f), .6f); Trip.Fx()->Confetti(At + FVector(0, 0, 180), 40);
 	}

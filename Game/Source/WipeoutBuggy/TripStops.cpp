@@ -7,6 +7,7 @@
 #include "TripGround.h"
 #include "TripScenery.h"
 #include "TripSettings.h"
+#include "TripSound.h"
 
 void ARoadTrip::StopStep(float Dt)
 {
@@ -32,7 +33,7 @@ void ARoadTrip::StopStep(float Dt)
 	}
 	else
 	{
-		if (StopHeld <= 0.f) Say((bNeedsFix ? TEXT("Fixing the car at ") : TEXT("Hold your ground at ")) + M.DisplayName);
+		if (StopHeld <= 0.f) { Say((bNeedsFix ? TEXT("Fixing the car at ") : TEXT("Hold your ground at ")) + M.DisplayName); TripSound::Play2D(*this, "SightHold"); }
 		StopHeld += Dt;
 		// It gets better while you stand your ground, so leaving early isn't for nothing.
 		if (bNeedsFix) HealCar(MaxHealth * TripSettings::Fix * Dt / FMath::Max(TripSettings::Hold, .1f));
@@ -73,7 +74,7 @@ void ARoadTrip::PayStop(FName Prize, const FString& Where)
 		What = TEXT("A golden chest");
 	}
 	Say(FString::Printf(TEXT("%s   /   %s"), *Where, *What), true);
-	Noise2D("LootEpic");
+	TripSound::Play2D(*this, "SightDone");
 }
 
 void ARoadTrip::Replant()

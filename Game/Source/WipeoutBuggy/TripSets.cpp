@@ -4,6 +4,7 @@
 #include "FxField.h"
 #include "RoadTrip.h"
 #include "TripSettings.h"
+#include "TripSound.h"
 #include "TripTables.h"
 
 namespace
@@ -85,7 +86,7 @@ void FTripSets::Recount(ARoadTrip& Trip, const FTripMeta& Meta)
 		else if (Was.IsValidIndex(i) && Now > TierOf(Was[i]))
 		{
 			Trip.Say(Sets[i].Title + FString::Printf(TEXT(" %d   /   "), Needs[Now - 1]) + Sets[i].What[Now - 1], true);
-			Trip.Noise2D("LootRare");
+			TripSound::Play2D(Trip, "SetTier");
 			Trip.Effects->Ring(Trip.Buggy->GetActorLocation(), 900.f, Sets[i].Color, .6f);
 			Trip.Effects->Burst(Trip.Buggy->GetActorLocation() + FVector(0, 0, 150), 16, 1.2f, Sets[i].Color, FLinearColor::White);
 		}
@@ -155,7 +156,7 @@ void FTripSets::Boom(ARoadTrip& Trip, FTripMeta& Meta, bool bFar)
 		const FVector2f P = C + Way * (Long * i / (bFar ? 6.f : 4.f));
 		Trip.Effects->Ring(FVector(P.X, P.Y, Trip.FloorAt(P) + 40.f), Wide * (.55f + .1f * i), Color, .25f + .06f * i);
 	}
-	Trip.Noise("CannonSplash", At, 1.f, .6f);
+	TripSound::PlayAt(Trip, "SetSpeedBoom", At);
 	Trip.Buggy->Shake(.15f);
 }
 
@@ -168,7 +169,7 @@ void FTripSets::Landed(ARoadTrip& Trip, FTripMeta& Meta, const FBuggyLanding& To
 	const FLinearColor Color = Find("Air") ? Find("Air")->Color : FLinearColor::White;
 	Meta.Stunts.Bang(Trip, Meta, At, 7.f + 5.f * Air, 40.f * Twice * (1.f + Air), FMath::Min((.22f + .2f * Air) * Twice, 1.2f), "Air", Color, 700.f + 200.f * Air);
 	Trip.Effects->Splash(At, 1.f + .5f * Air, EFxLook::Snow);
-	Trip.Noise("CannonSplash", At, 1.f, .75f);
+	TripSound::PlayAt(Trip, "SetAirSlam", At);
 	if (T >= 2 && FMath::Abs(Touch.Flips) > .7f) { Trip.Weapons->FireNow(); FlipRush = 4.f; }
 }
 
@@ -198,7 +199,7 @@ void FTripSets::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 		NextBreaker = T >= 3 ? 5.f : 9.f;
 		FBreaker B; B.Way = Nose(Car); B.At = C + B.Way * 500.f; B.Left = T >= 3 ? 1.9f : 1.5f;
 		Breakers.Add(B);
-		Trip.Noise("PersonalWaveBig", At);
+		TripSound::PlayAt(Trip, "SetWaterWave", At);
 	}
 	for (int32 i = Breakers.Num() - 1; i >= 0; --i)
 	{
@@ -231,6 +232,7 @@ void FTripSets::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 			Crowd.Hurt(*S, P.Health * (bBig ? .6f : .4f), { INDEX_NONE, "Fire" });
 		}
 		Fx.Burst(P.At + FVector(0, 0, 120), 7, .9f, FLinearColor(1.f, .32f, .03f), FLinearColor(1.f, .82f, .2f), 2.f);
+		if (Popped == 1) TripSound::PlayAt(Trip, "SetFirePop", P.At);
 		if (FVector::DistSquared2D(P.At, At) > FMath::Square(700.)) Fx.Ring(P.At, Wide, FLinearColor(1.f, .42f, .05f), .28f);
 	}
 
@@ -246,7 +248,7 @@ void FTripSets::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 			WildKills = 0; Wild = 5.f; WildRest = T >= 3 ? 10.f : 19.f;
 			if (T >= 3) Trip.HealCar(Trip.MaxHealth * .05f);
 			Trip.Say(TEXT("Feeding time!"));
-			Trip.Noise2D("GooseHonk");
+			TripSound::Play2D(Trip, "SetAnimalsRush");
 			Fx.Ring(At, 1100.f, Find("Animals")->Color, .5f);
 			Fx.Confetti(At + FVector(0, 0, 180), 18);
 		}
@@ -272,7 +274,7 @@ void FTripSets::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 		}
 		const FLinearColor Color = Find("Party")->Color;
 		Fx.Ring(At, Wide, Color, .5f); Fx.Ring(At, Wide * .7f, FLinearColor(1.f, .85f, .2f), .35f);
-		Trip.Noise("SpeakerLoud", At, .8f);
+		TripSound::PlayAt(Trip, "SetPartyBeat", At);
 	}
 
 	// ---- ramming: shock waves
@@ -288,7 +290,7 @@ void FTripSets::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 			const FVector2f Way = Nose(Car);
 			const FVector Ahead = At + FVector(Way.X, Way.Y, 0.) * 500.;
 			Meta.Stunts.Bang(Trip, Meta, Ahead, T >= 3 ? 15.f : 10.f, 80.f, T >= 3 ? .8f : .55f, "Ram", Find("Ram")->Color, 1100.f);
-			Trip.Noise("CannonSplash", At, 1.f, .8f);
+			TripSound::PlayAt(Trip, "SetRamShock", At);
 			Car.Shake(.2f);
 			if (T >= 3) Trip.HealCar(Trip.MaxHealth * .015f);
 		}
@@ -308,14 +310,14 @@ void FTripSets::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 		if ((Ghosts[i].Left -= Dt) > 0.f) continue;
 		const FGhost G = Ghosts[i];
 		Ghosts.RemoveAtSwap(i);
-		if (FSurfer* S = Crowd.Find(G.To); S && !S->bDead) Crowd.Hurt(*S, G.Damage * (S->Info->bBoss ? .5f : 1.f), { INDEX_NONE, "Weird" });
+		if (FSurfer* S = Crowd.Find(G.To); S && !S->bDead) { Crowd.Hurt(*S, G.Damage * (S->Info->bBoss ? .5f : 1.f), { INDEX_NONE, "Weird" }); TripSound::PlayAt(Trip, "SetWeirdGhost", S->Pos); }
 	}
 	if (const int32 T = Tier("Weird"); T >= 2 && bSomebody && Whirl.Left <= 0.f && (NextWhirl -= Dt) <= 0.f)
 	{
 		NextWhirl = T >= 3 ? 8.f : 12.f;
 		Whirl.At = C + Nose(Car) * (900.f + float(Car.GetState().Velocity.Size2D()) * .8f);
 		Whirl.Left = 1.5f; Whirl.Wide = T >= 3 ? 2600.f : 1900.f;
-		Trip.Noise("GurgleFlush", FVector(Whirl.At.X, Whirl.At.Y, At.Z));
+		TripSound::PlayAt(Trip, "SetWeirdWhirl", FVector(Whirl.At.X, Whirl.At.Y, At.Z));
 	}
 	if (Whirl.Left > 0.f)
 	{
@@ -334,7 +336,7 @@ void FTripSets::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 			const FVector Mid(Whirl.At.X, Whirl.At.Y, Trip.FloorAt(Whirl.At) + 60.f);
 			Meta.Stunts.Bang(Trip, Meta, Mid, 9.f, 90.f, .75f, "Weird", Find("Weird")->Color, 950.f);
 			Fx.Burst(Mid, 18, 1.5f, Find("Weird")->Color, FLinearColor(.5f, 1.f, .8f), 1.5f);
-			Trip.Noise("CannonSplash", Mid, 1.f, 1.2f);
+			TripSound::PlayAt(Trip, "SetWeirdPop", Mid);
 		}
 	}
 }

@@ -29,6 +29,7 @@
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundWave.h"
 #include "TankActor.h"
+#include "TripSound.h"
 #include "WeaponMerge.h"
 
 namespace
@@ -459,9 +460,20 @@ void USoundBoard::Start(FName Name, const FVector* At, float Volume, float Pitch
 		return;
 	}
 	const double Now = FSoundFile::Clock();
+	const bool bTripSound = TripSound::Active();
+	if (bTripSound && !TripSound::AllowBoardSound(Name, Now)) return;
+	const FString NameStr = bTripSound ? Name.ToString() : FString();
+	const bool bTripCrowd = bTripSound && (S->bCrowd || NameStr.StartsWith(TEXT("goose_")) || NameStr.StartsWith(TEXT("breaker_")) || (NameStr.StartsWith(TEXT("kite_")) && !NameStr.StartsWith(TEXT("kite_captain_"))) || NameStr.StartsWith(TEXT("carrier_")));
 	const float Ease = S->bCrowd ? CrowdEase : 0.f;
-	if (Now - S->Started < S->Gap * (1.f + 2.5f * Ease)) return;
-	Volume *= 1.f - .45f * Ease;
+	const float GapMul = bTripCrowd ? TripSound::CrowdGapScale(CrowdEase) : (1.f + 2.5f * Ease);
+	if (Now - S->Started < S->Gap * GapMul) return;
+	if (bTripCrowd) Volume *= TripSound::CrowdShotScale(CrowdEase);
+	else Volume *= 1.f - .45f * Ease;
+	if (bTripSound)
+	{
+		if (S->Group == "Drivers") { Volume *= TripSound::DriverVoiceScale(CrowdEase); TripSound::NoteDriverVoice(); }
+		else if (Name == "car_hit" || Name == "car_wrecked" || Name == "car_critical" || Name == "van_ram_hit") Volume *= TripSound::HitScale(CrowdEase);
+	}
 	if (Name == "surfer_bonk" || Name == "tough_hit")
 	{
 		// In a thick crowd they become one long rattle. A skipped one still counts, or the next would come a moment later instead.
@@ -712,8 +724,9 @@ void USoundBoard::Follow(float Dt)
 	}
 	static const FName CrowdFar(TEXT("crowd_far")), CrowdBig(TEXT("crowd_big")), CarCritical(TEXT("car_critical")), CarCritLoop(TEXT("car_critical_loop")), TankAlarmLoop(TEXT("tank_alarm_loop"));
 	const bool bLive = !Round->IsOver() && !bBuild;
-	Loop(CrowdFar, bLive ? FMath::Clamp((Near - 5) / 35.f, 0.f, 1.f) : 0.f, Dt, 1.f);
-	Loop(CrowdBig, bLive ? FMath::Clamp((Near - 40) / 110.f, 0.f, 1.f) : 0.f, Dt, 1.f);
+	const float CrowdLoopMul = TripSound::CrowdLoopScale(CrowdEase);
+	Loop(CrowdFar, bLive ? FMath::Clamp((Near - 5) / 35.f, 0.f, 1.f) * CrowdLoopMul : 0.f, Dt, 1.f);
+	Loop(CrowdBig, bLive ? FMath::Clamp((Near - 40) / 110.f, 0.f, 1.f) * CrowdLoopMul : 0.f, Dt, 1.f);
 	Surroundings(1.f, Dt);
 	const bool bLow = bLive && Round->CarHealth() <= Round->CarMax() * .3f;
 	if (bLow && !bCrit) Start(CarCritical, nullptr, 1.f);

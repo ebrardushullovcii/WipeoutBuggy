@@ -5,6 +5,7 @@
 #include "LootField.h"
 #include "TripGround.h"
 #include "TripSettings.h"
+#include "TripSound.h"
 #include "TripTables.h"
 #include "TripTest.h"
 
@@ -202,6 +203,7 @@ bool FTripFoes::Event(ARoadTrip& Trip, FName What)
 		else for (int32 i = 0, Many = 40 + 8 * Now; i < Many && Room(); ++i)
 			Trip.Send("SmallSurfer", Trip.Ahead(34.f + Trip.Dice.FRandRange(0.f, 14.f), Trip.Dice.FRandRange(-24.f, 24.f)));
 		Trip.Say(TEXT("School's out!"));
+		TripSound::Play2D(Trip, "EventFlood");
 	}
 	else if (What == "Stampede")
 	{
@@ -236,6 +238,7 @@ bool FTripFoes::Event(ARoadTrip& Trip, FName What)
 		}
 		L.Who = MoveTemp(Who);
 		Trip.Say(TEXT("They're holding hands!   /   Boost through or go around"));
+		TripSound::Play2D(Trip, "EventLink");
 	}
 	else if (What == "Ring")
 	{
@@ -250,6 +253,7 @@ bool FTripFoes::Event(ARoadTrip& Trip, FName What)
 			Give(S, ETripJob::Ring).Aim = Middle;
 		}
 		Trip.Say(TEXT("Surrounded!   /   Find the gap"));
+		TripSound::Play2D(Trip, "EventRing");
 	}
 	else return StartShow(Trip, What);
 	return true;
@@ -312,6 +316,7 @@ void ARoadTrip::CrossKind(int32 Kind)
 		}
 		Say(TEXT("They're closing in from both sides"));
 	}
+	TripSound::Play2D(*this, "EventCross");
 }
 
 void ARoadTrip::CallBoss(FName Who)
@@ -338,6 +343,7 @@ void ARoadTrip::SendPrize()
 		HuntId = Runner.Id;
 		RushLeft = 16.f;
 		Say(TEXT("Catch the chest thief!"));
+		TripSound::Play2D(*this, "EventThief");
 	}
 	else Chests->DropGold(FVector(P.X, P.Y, FloorAt(P)));
 }

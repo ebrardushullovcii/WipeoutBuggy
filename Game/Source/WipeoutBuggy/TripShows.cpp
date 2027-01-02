@@ -9,6 +9,7 @@
 #include "RoadTrip.h"
 #include "GameFramework/PlayerController.h"
 #include "TripSettings.h"
+#include "TripSound.h"
 #include "TripTables.h"
 
 namespace
@@ -192,12 +193,13 @@ void FTripShows::Roll(ARoadTrip& Trip, FLive& L, const FTripShow& S, float Dt)
 		Car.AddBoost(.5f);
 		Trip.TakeStars(10, 0);
 		Trip.Say(TEXT("Up the ice ramp!"), true);
+		TripSound::Play2D(Trip, "ShowIceRamp");
 		return;
 	}
 	if (L.bCar || FMath::Abs(Along) > Deep + 150.f || FMath::Abs(Across) > Half + 100.f) return;
 	const bool bOver = S.Kind == FTripShow::EKind::Solid ? Up > S.Tall * 100.f : Car.GetState().GroundedWheels == 0 && Up > 170.f;
 	L.bCar = true;
-	if (bOver) { Trip.Say(TEXT("Right over it!"), true); Trip.TakeStars(5, 0); Car.AddBoost(.3f); return; }
+	if (bOver) { Trip.Say(TEXT("Right over it!"), true); Trip.TakeStars(5, 0); Car.AddBoost(.3f); TripSound::Play2D(Trip, "ShowJumpOver"); return; }
 	Trip.Enemies().Hit(Trip, S.HurtsCar * TripSettings::ShowCar, S.Name, Flat(P) - L.Way * 300.f, 0.f);
 	// Pushed along, and a little up. That's a way to travel, too.
 	const FVector2f Push = S.Kind == FTripShow::EKind::Solid ? (L.Way * .7f + Side * (Across < 0.f ? -.8f : .8f)) : L.Way;
@@ -228,6 +230,7 @@ void FTripShows::Spots(ARoadTrip& Trip, FLive& L, const FTripShow& S)
 			const FVector V = Car.GetState().Velocity;
 			Car.Toss(FVector(V.X, V.Y, S.Up * 75.f));
 			Car.AddBoost(.15f);
+			TripSound::PlayAt(Trip, "ShowGeyserBounce", Ground);
 		}
 		if (S.Name == "WhyLever") { Trip.Fx()->Ring(Ground + FVector(0., 0., 80.), Wide, FLinearColor(1.f, .85f, .25f), 1.1f); continue; }
 		Trip.Fx()->Splash(Ground, S.Kind == FTripShow::EKind::Burst ? 1.7f : 1.2f, S.Kind == FTripShow::EKind::Burst ? EFxLook::Water : EFxLook::Heat);

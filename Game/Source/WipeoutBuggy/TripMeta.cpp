@@ -10,6 +10,7 @@
 #include "TripExtras.h"
 #include "TripGround.h"
 #include "TripSettings.h"
+#include "TripSound.h"
 #include "TripTables.h"
 #include "TunePanel.h"
 #include "Engine/GameInstance.h"
@@ -268,7 +269,7 @@ void FTripMeta::Step(ARoadTrip& Trip, float Dt)
 		if (FTripGoal Goal; FTripBook::Get().Look(Counted, Goal))
 		{
 			Trip.Say(Goal.Title + (TripSettings::bChallenges ? TEXT("!   /   ") + Goal.Opens : FString(TEXT("!   /   Challenge done"))), true);
-			Trip.Noise2D("Trick");
+			TripSound::Play2D(Trip, "SecretFound");
 			Trip.Effects->Confetti(At + FVector(0, 0, 150), 40);
 		}
 	}
@@ -541,7 +542,7 @@ void FTripMeta::Give(ARoadTrip& Trip, FName Name, int32 Many)
 		Add(Souvenirs, Name, Many); Count("Souvenirs", float(Many));
 		if (Name == "SpareKey") Rolls += int32(P->Value) * Many;
 	}
-	else if (P->Kind == ETripCard::Rule) { if (!Rule(Name)) Add(Rules, Name, 1); }
+	else if (P->Kind == ETripCard::Rule) { if (!Rule(Name)) { Add(Rules, Name, 1); TripSound::Play2D(Trip, "RulePick"); } }
 	else { Add(TuneUps, Name, Many); if (Name == "TuneHealth") Trip.HealCar(Trip.MaxHealth * .25f); }
 	AddUp(Trip);
 }

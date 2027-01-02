@@ -6,6 +6,7 @@
 #include "RoadTrip.h"
 #include "TripLadders.h"
 #include "TripSettings.h"
+#include "TripSound.h"
 #include "TripTables.h"
 
 namespace
@@ -66,7 +67,7 @@ bool FTripSpecial::Press(ARoadTrip& Trip, FTripMeta& Meta)
 	const FVector2f C(At.X, At.Y), Way = FVector2f(Car.GetActorForwardVector().X, Car.GetActorForwardVector().Y).GetSafeNormal();
 	const double Now = Crowd.Clock();
 	Trip.Say(Called + TEXT("!"), true);
-	Trip.Noise2D("Trick");
+	TripSound::Special(Trip, Does, At);
 	Car.Shake(.25f);
 
 	if (Does == "NanaNitro") { Car.AddBoost(1.f); Fx.Ring(At, 900.f, Red, .4f); Fx.Splash(At, 1.6f, EFxLook::Heat); }
@@ -74,7 +75,7 @@ bool FTripSpecial::Press(ARoadTrip& Trip, FTripMeta& Meta)
 	{
 		Hits.Bang(Trip, Meta, At, 24.f, 220.f, 1.f, "Special", Blue, 1300.f);
 		for (int32 i = 0; i < 8; ++i) { const float A = i * UE_PI * .25f; const FVector P = At + FVector(FMath::Cos(A), FMath::Sin(A), 0.) * 1300.; Fx.Splash(P, 1.5f); }
-		Fx.Splash(At, 2.6f); Trip.Noise("CannonSplash", At, 1.4f, .6f);
+		Fx.Splash(At, 2.6f);
 	}
 	else if (Does == "DJCoconut")
 	{
@@ -125,13 +126,12 @@ bool FTripSpecial::Press(ARoadTrip& Trip, FTripMeta& Meta)
 			Hits.Hit(Trip, Meta, *S, 90.f, .5f, "Special", FVector(Out.X, Out.Y, 620.));
 			if (!S->bDead && !S->Info->bBoss) { Crowd.KnockDown(*S, FVector(Out.X, Out.Y, 520.)); S->StopUntil = FMath::Max(S->StopUntil, Now + 3.2); }
 		}
-		Fx.Ring(At, 2600.f, Violet, .6f); Trip.Noise("GlareHorn", At, 1.f, 1.3f);
+		Fx.Ring(At, 2600.f, Violet, .6f);
 	}
 	else if (Does == "BellaForte")
 	{
 		Hits.Lane(Trip, Meta, C, Way, 6000.f, 900.f, 260.f, 1.3f, "Special", 1200.f);
 		for (int32 i = 1; i <= 8; ++i) { const FVector2f P = C + Way * (750.f * i); Fx.Ring(FVector(P.X, P.Y, Trip.FloorAt(P) + 40.f), 500.f + 70.f * i, Pink, .2f + .07f * i); }
-		Trip.Noise("PianoHighNote", At, 1.4f);
 	}
 	else if (Does == "CaptainJetlag")
 	{
@@ -160,7 +160,7 @@ void FTripSpecial::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 	if (Left <= 0.f)
 	{
 		Charge = FMath::Min(1.f, Charge + (Dt + FMath::Min(Rams, 6) * .12f) * TripSettings::SpecialRate * (1.f + Meta.Sum("SpecialRate")) / Needs);
-		if (Charge >= 1.f && !bTold) { bTold = true; Trip.Noise2D("RepairDone"); }
+		if (Charge >= 1.f && !bTold) { bTold = true; TripSound::Play2D(Trip, "SpecialReady"); }
 		if (Charge >= 1.f && (TripSettings::bSpecialAuto || Meta.Decide) && Trip.Surfers->Alive() > 30) Press(Trip, Meta);
 	}
 	for (int32 i = Drops.Num() - 1; i >= 0; --i)
@@ -176,7 +176,7 @@ void FTripSpecial::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 		const FVector P(D.At.X, D.At.Y, Trip.FloorAt(D.At));
 		Drops.RemoveAt(i);
 		Meta.Stunts.Bang(Trip, Meta, P, 8.5f, 160.f, .9f, "Special", Red, 1000.f);
-		Fx.Splash(P, 1.6f, EFxLook::Heat); Trip.Noise("CannonSplash", P, 1.1f, .8f);
+		Fx.Splash(P, 1.6f, EFxLook::Heat); TripSound::PlayAt(Trip, "SpecialCaptainJetlagBomb", P);
 	}
 	if (Left <= 0.f) return;
 	Left -= Dt; Every -= Dt;
@@ -194,7 +194,7 @@ void FTripSpecial::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 	else if (Does == "AuntieGravity" && Left <= 0.f)
 	{
 		Meta.Stunts.Bang(Trip, Meta, At, 28.f, 180.f, .85f, "Special", Violet, 300.f);
-		Trip.Noise("CannonSplash", At, 1.3f, .5f); Car.Shake(.3f);
+		TripSound::PlayAt(Trip, "SpecialAuntieSlam", At); Car.Shake(.3f);
 	}
 }
 

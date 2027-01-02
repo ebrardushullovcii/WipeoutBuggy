@@ -26,6 +26,7 @@
 #include "TripSettings.h"
 #include "TripFilm.h"
 #include "TripSave.h"
+#include "TripSound.h"
 #include "TripTables.h"
 #include "TripDares.h"
 #include "TripTest.h"
@@ -159,6 +160,7 @@ void ARoadTrip::BeginPlay()
 	Foes.Start(*this);
 	Shows.Start(*this);
 	Meta.Start(*this);
+	TripSound::Begin(*this);
 	Journey.Begin(*this);
 	if (Going) FTripSave::Put(*this, *Going);
 	Closing = FWorldDelegates::OnWorldBeginTearDown.AddWeakLambda(this, [this](UWorld* World) { if (World == GetWorld()) Close(); });
@@ -187,6 +189,7 @@ void ARoadTrip::EndPlay(const EEndPlayReason::Type Reason)
 void ARoadTrip::Close()
 {
 	USoundBoard::CrowdEase = 0.f;
+	TripSound::End();
 	if (!Land || bSaved) return;
 	// Nobody has driven the trip behind the garage.
 	if (!bBegan || (!bGivesUp && FTripSave::Keep(*this))) { bSaved = true; return; }
@@ -297,6 +300,7 @@ void ARoadTrip::TravelStep(float Dt)
 	WaveNow = 1 + int32(News.RoundSeconds / 60.f);
 	if (!bBegan && News.RoundSeconds > 1.f) { bBegan = true; FTripSave::PayOut(); }
 	NoticeLeft -= Dt;
+	TripSound::Step(Dt);
 	Surfers->PassTime(Dt);
 	ChangeLand(Dt);
 	MomentStep(Dt);

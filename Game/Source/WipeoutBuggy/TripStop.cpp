@@ -14,6 +14,7 @@
 #include "TripDares.h"
 #include "TripSettings.h"
 #include "TripSigns.h"
+#include "TripSound.h"
 
 using namespace TripSigns;
 
@@ -43,7 +44,9 @@ void FTripPages::Tick(ARoadTrip& Trip, double InNow)
 
 void FTripPages::GoOn(ARoadTrip& Trip)
 {
+	const bool bWasPaused = Trip.bPauseTrip;
 	Trip.bAtFinish = Trip.bPauseTrip = Trip.bSaved = false;
+	if (bWasPaused) TripSound::Play2D(Trip, "PauseResume");
 	if (!Trip.Journey.IsBetween() && !bOpen && !(Trip.Loot() && Trip.Loot()->IsPicking()) && !Trip.IsOver() && !Settings.IsOpen())
 		UGameplayStatics::SetGamePaused(&Trip, false);
 }

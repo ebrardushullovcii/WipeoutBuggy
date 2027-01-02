@@ -5,6 +5,7 @@
 #include "MapTables.h"
 #include "TripGround.h"
 #include "TripSettings.h"
+#include "TripSound.h"
 
 void ARoadTrip::Visit(int32 Zone)
 {
@@ -51,6 +52,7 @@ void ARoadTrip::Landed(const FBuggyLanding& Touch, float Earned)
 	{
 		TakeStars(Bonus, 0);
 		Say(FString::Printf(TEXT("Clean landing   /   +%d XP"), Bonus));
+		TripSound::Play2D(*this, "CleanLanding", 1.f, 1.f + .06f * FMath::Min(Flips, 4));
 	}
 	Chain = 0; ChainLeft = 0.f;
 	if (Flips) Weapons->FireNow();
@@ -58,6 +60,7 @@ void ARoadTrip::Landed(const FBuggyLanding& Touch, float Earned)
 	{
 		Blast(18.f, 50.f + 30.f * Flips);
 		Effects->Splash(Buggy->GetActorLocation(), 1.4f, EFxLook::Snow);
+		TripSound::PlayAt(*this, "SkiLanding", Buggy->GetActorLocation());
 	}
 }
 
@@ -95,7 +98,7 @@ void ARoadTrip::ChangeLand(float Dt)
 	if (!(SeenZones & Stamp))
 	{
 		SeenZones |= Stamp;
-		if (News.RoundSeconds > 1.f) { TakeStars(4, 0); Buggy->AddBoost(.4f); }
+		if (News.RoundSeconds > 1.f) { TakeStars(4, 0); Buggy->AddBoost(.4f); TripSound::Play2D(*this, "LandNew"); }
 	}
 	// A hint to the left and right lets the player aim at different zones before the border.
 	if ((NextForecast -= Dt) <= 0.f)

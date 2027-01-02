@@ -6,6 +6,7 @@
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "RoadTrip.h"
+#include "TripSound.h"
 
 namespace
 {
@@ -217,7 +218,7 @@ void FTripCarRules::One(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& Did,
 	{
 		R.A = Did.Pace > .88f ? FMath::Min(R.A + Dt, 2.f) : FMath::Max(R.A - Dt * 2.f, 0.f);
 		const int32 Live = R.A >= (R.N ? .5f : 1.5f);
-		if (Live != R.N) { R.N = Live; bNews = true; if (Live) Trip.Noise("BoltStun", At, .7f); }
+		if (Live != R.N) { R.N = Live; bNews = true; if (Live) TripSound::PlayAt(Trip, "CarRuleStun", At, .82f); }
 		if (!Live || (R.B -= Dt) > 0.f) return;
 		R.B = .2f; int32 Many = 0;
 		for (FSurfer* S : Crowd.Gather(C, 1200.f))
@@ -229,13 +230,13 @@ void FTripCarRules::One(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& Did,
 			Hit(Trip, *S, 22.f, .32f, FVector(Out.X, Out.Y, 450.)); Done();
 			if (++Many >= 5) break;
 		}
-		if (Many) Trip.Noise("LinkZap", At, .6f);
+		if (Many) TripSound::PlayAt(Trip, "CarRuleLink", At, .8f);
 	}
 	else if (R.Car == "MonsterTruck" && !R.bBig) // heavy landings
 	{
 		if (Did.Air < .3f) return;
 		Done(); Bang(Trip, At, 8.f + 4.f * FMath::Min(Did.Air, 2.f), 45.f, .45f, Dust, 750.f);
-		Fx.Splash(At, 1.2f, EFxLook::Snow); Trip.Noise("MonsterTruckLand", At); Car.Shake(.25f);
+		Fx.Splash(At, 1.2f, EFxLook::Snow); TripSound::PlayAt(Trip, "CarRuleMonsterLand", At); Car.Shake(.25f);
 	}
 	else if (R.Car == "MonsterTruck") // grows with what it runs over
 	{
@@ -245,7 +246,7 @@ void FTripCarRules::One(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& Did,
 		R.M = 0;
 		if (R.N >= 5) return;
 		++R.N; bNews = true; Done();
-		Fx.Ring(At, 800.f + 150.f * R.N, Gold, .5f); Trip.Noise("MonsterTruckWeight", At, 1.f, 1.2f - .08f * R.N);
+		Fx.Ring(At, 800.f + 150.f * R.N, Gold, .5f); TripSound::PlayAt(Trip, "CarRuleMonsterWeight", At, 1.f, 1.2f - .08f * R.N);
 		if (R.N == 5) TripLadders::Tell(Trip, TEXT("That's as big as trucks get"));
 	}
 	else if (R.Car == "TowTruck" && !R.bBig) // circles repair
@@ -297,7 +298,7 @@ void FTripCarRules::One(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& Did,
 		if (R.Hold > 0.f || Crowd.Gather(C, 2000.f).Num() < 8) return;
 		R.Hold = 13.f; Done();
 		FTripPush::FWhirl W; W.At = C - Did.Way * 900.f; W.Left = 2.2f; W.Wide = 1700.f; W.Pull = 900.f; W.Metres = 9.f; W.Flat = 40.f; W.Share = .5f; W.Color = Pink;
-		Push.Whirls.Add(W); Trip.Noise("SurferVoiceIcecream", At);
+		Push.Whirls.Add(W); TripSound::PlayAt(Trip, "CarRuleIceCream", At);
 	}
 	else if (R.Car == "IceCreamTruck") // three flavors, one after the other
 	{
@@ -393,7 +394,7 @@ void FTripCarRules::One(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& Did,
 		if (R.B <= 0.f || (R.B -= Dt) <= 0.f || Did.Pace < .7f) return;
 		R.B = 0.f; R.C = 6.f; bNews = true; Done();
 		Car.AddBoost(1.f); const FVector2f P = C - Did.Way * 600.f;
-		Bang(Trip, Ground(Trip, P), 13.f, 70.f, .7f, Fire, 1000.f); Fx.Splash(Ground(Trip, P), 1.8f, EFxLook::Heat); Trip.Noise("CannonSplash", At, 1.2f, .6f);
+		Bang(Trip, Ground(Trip, P), 13.f, 70.f, .7f, Fire, 1000.f); Fx.Splash(Ground(Trip, P), 1.8f, EFxLook::Heat); TripSound::PlayAt(Trip, "CarRuleDragsterFlame", At, 1.15f, .92f);
 		TripLadders::Tell(Trip, TEXT("What a start!"));
 	}
 	else if (R.Car == "Dragster") // one gear up every quarter mile
@@ -404,12 +405,12 @@ void FTripCarRules::One(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& Did,
 		R.A = 0.f; Done(); if (R.N < 6) { ++R.N; bNews = true; }
 		Trip.Upgrades().Stunts.Lane(Trip, Trip.Upgrades(), C, Did.Way, 4000.f, 420.f, TripLadders::Power(40.f), TripLadders::Power(.25f + .06f * R.N), Mine, 900.f);
 		for (int32 i = 1; i <= 4; ++i) Fx.Ring(Ground(Trip, C + Did.Way * (900.f * i)), 220.f + 60.f * i, Fire, .18f + .06f * i);
-		Trip.Noise("CannonSplash", At, .9f, .7f + .08f * R.N);
+		TripSound::PlayAt(Trip, "CarRuleDragsterFlame", At, .9f, .88f + .08f * R.N);
 	}
 	else if (R.Car == "StretchLimo" && !R.bBig) // the red carpet
 	{
 		if (!Did.Levels) return;
-		Done(); Bang(Trip, At, 19.f, 60.f, .7f, FLinearColor(1.f, .1f, .12f), 1000.f); Fx.Confetti(At + FVector(0, 0, 180), 40); Trip.Noise("RaceCrowdCheer", At, .8f);
+		Done(); Bang(Trip, At, 19.f, 60.f, .7f, FLinearColor(1.f, .1f, .12f), 1000.f); Fx.Confetti(At + FVector(0, 0, 180), 40); TripSound::PlayAt(Trip, "CarRuleCrowdCheer", At, .9f);
 	}
 	else if (R.Car == "StretchLimo") // guests get in while nothing shakes
 	{
@@ -429,7 +430,7 @@ void FTripCarRules::One(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& Did,
 			if (S->Info->bBoss) { Crowd.Chill(*S, .35f, 2.f); continue; }
 			S->StopUntil = FMath::Max(S->StopUntil, Now + 2.4); S->FrozenUntil = FMath::Max(S->FrozenUntil, Now + 2.4); S->StopClip = ESurferClip::Hit;
 		}
-		Fx.Ring(At, Wide, Ice, .5f); Fx.Splash(At, 1.6f, EFxLook::Snow); Trip.Noise("FrostSneeze", At, .8f);
+		Fx.Ring(At, Wide, Ice, .5f); Fx.Splash(At, 1.6f, EFxLook::Snow); TripSound::PlayAt(Trip, "CarRuleFrostSneeze", At, .95f);
 	}
 	else if (R.Car == "SnowCat") // whoever is cold breaks when it hits them
 	{
@@ -439,7 +440,7 @@ void FTripCarRules::One(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& Did,
 		Crowd.Near(P, 480.f, [&](const FSurfer& S) { bCold |= S.IsSlowed(Now) || Now < S.FrozenUntil; });
 		if (!bCold) return;
 		R.Hold = .22f; Done(); Bang(Trip, Ground(Trip, P, 60.f), 6.5f, 30.f, .42f, Ice, 700.f);
-		Fx.Burst(Ground(Trip, P, 90.f), 7, 1.f, Ice, FLinearColor::White, .6f); Trip.Noise("FrostBreak", At, .7f);
+		Fx.Burst(Ground(Trip, P, 90.f), 7, 1.f, Ice, FLinearColor::White, .6f); TripSound::PlayAt(Trip, "CarRuleFrostBreak", At, .9f);
 	}
 	else if (R.Car == "PopcornHarvester" && !R.bBig) // corn on the road behind a boost
 	{
@@ -486,7 +487,7 @@ void FTripCarRules::One(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& Did,
 		{
 			if ((R.A += Dt) < 22.f) return;
 			R.A = 0.f; R.N = 1; R.B = 14.f; R.Spots.Reset(); R.Spots.Add({ C + Did.Way * 4500.f + Left(Did.Way) * Dice.FRandRange(-900.f, 900.f), 0.f });
-			Trip.Noise2D("BuildOpen"); return;
+			TripSound::Play2D(Trip, "CarRuleLuggageDrop"); return;
 		}
 		const FVector2f P = R.Spots.Num() ? R.Spots[0].At : C;
 		const FVector G = Ground(Trip, P, 0.f);
@@ -498,7 +499,7 @@ void FTripCarRules::One(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& Did,
 		if (Inside == 0) { Trip.Upgrades().Money.Burst(Trip, G, 14, 7.f); TripLadders::Tell(Trip, TEXT("Somebody's holiday money")); }
 		else if (Inside == 1) { Trip.HealCar(Trip.CarMax() * .15f); TripLadders::Tell(Trip, TEXT("A first aid kit, and it's for cars")); }
 		else if (Inside == 2) { Trip.PullStars(At, 9000.f, Many); Car.AddBoost(1.f); TripLadders::Tell(Trip, TEXT("A magnet and a can of fuel. Airport security was asleep")); }
-		else { Bang(Trip, G, 24.f, 120.f, .9f, Violet, 1200.f); Trip.Noise("CannonSplash", G, 1.3f, .7f); TripLadders::Tell(Trip, TEXT("Fireworks! Who packs fireworks?")); }
+		else { Bang(Trip, G, 24.f, 120.f, .9f, Violet, 1200.f); TripSound::PlayAt(Trip, "CarRuleFireworks", G); TripLadders::Tell(Trip, TEXT("Fireworks! Who packs fireworks?")); }
 	}
 	else if (R.Car == "LostLuggage") // somebody else's label, FTripLadders puts that rule on
 	{
@@ -529,7 +530,7 @@ void FTripCarRules::One(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& Did,
 			if (Many >= 4 * Did.Flips) break;
 		}
 		if (!Many) return;
-		Done(); Trip.Noise("UfoGrab", At, 1.2f); R.M += Many;
+		Done(); TripSound::PlayAt(Trip, "CarRuleUfoGrab", At, 1.15f); R.M += Many;
 		if (const int32 To = FMath::Min(R.M / 8, 12); To != R.N) { R.N = To; bNews = true; }
 	}
 }

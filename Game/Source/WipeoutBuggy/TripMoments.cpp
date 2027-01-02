@@ -4,6 +4,7 @@
 #include "BuggyPawn.h"
 #include "FxField.h"
 #include "TripSettings.h"
+#include "TripSound.h"
 
 namespace
 {
@@ -48,8 +49,7 @@ void ARoadTrip::BossFalls(const FString& Name, const FString& Line)
 	Effects->Confetti(At + FVector(0., 0., 300.), 60);
 	Effects->Burst(At + FVector(0., 0., 150.), 70, 1500.f, Gold, FLinearColor(1.f, .95f, .7f), 1.f);
 	Buggy->Shake(.8f);
-	Noise2D("LootEpic");
-	Noise2D("WaveClear");
+	TripSound::BossDefeat(*this, Its);
 }
 
 void ARoadTrip::MergeLands()

@@ -7,6 +7,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "LootField.h"
 #include "TripSettings.h"
+#include "TripSound.h"
 
 int32 ARoadTrip::Need() const
 {
@@ -59,7 +60,7 @@ void ARoadTrip::Choose(int32 Index)
 			Chests->Answer(Super);
 		}
 		if (!Super.IsNone()) { Meta.Count("Merges", 1.f); Meta.Best(FName(*(TEXT("Super@") + Super.ToString())), 1.f); Meta.Merged(*this, Super); Merged = Super; }
-		Noise2D(Super.IsNone() ? "LootChoose" : "LootMerge");
+		TripSound::Play2D(*this, Super.IsNone() ? "CardPick" : "CardMerge");
 		const TFunction<int32(const TArray<FTripCard>&)> Decide = MoveTemp(Meta.Decide);
 		Meta.Decide = nullptr;
 		Show(Wanted);
@@ -67,7 +68,7 @@ void ARoadTrip::Choose(int32 Index)
 		return;
 	}
 	if (!Meta.Take(*this, Index) && Meta.Cards(*this).Num()) { Noise2D("Denied"); return; }
-	Noise2D("LootChoose");
+	TripSound::Play2D(*this, "CardPick");
 	Meta.Close();
 	Chests->Close();
 	Waiting = 0.f;
@@ -95,20 +96,20 @@ bool ARoadTrip::Press(const FKey& Key)
 		if (!Count) return false;
 		SelectedCard = FMath::Clamp(SelectedCard, 0, Count - 1);
 		if (!Pages.Deck.IsReady()) return true;
-		if (Key == EKeys::Left || Key == EKeys::Gamepad_DPad_Left) { SelectedCard = (SelectedCard + Count - 1) % Count; Noise2D("Click"); }
-		else if (Key == EKeys::Right || Key == EKeys::Gamepad_DPad_Right) { SelectedCard = (SelectedCard + 1) % Count; Noise2D("Click"); }
+		if (Key == EKeys::Left || Key == EKeys::Gamepad_DPad_Left) { SelectedCard = (SelectedCard + Count - 1) % Count; TripSound::Play2D(*this, "CardMove"); }
+		else if (Key == EKeys::Right || Key == EKeys::Gamepad_DPad_Right) { SelectedCard = (SelectedCard + 1) % Count; TripSound::Play2D(*this, "CardMove"); }
 		else if (Key == EKeys::P || Key == EKeys::Gamepad_LeftShoulder)
 		{
 			if (Meta.About() == ETripPick::Level && Meta.Cards(*this)[SelectedCard].Kind != ETripCard::TuneUp && Meta.Cards(*this)[SelectedCard].Kind != ETripCard::Souvenir && Meta.Cards(*this)[SelectedCard].Kind != ETripCard::Gold)
 			{
 				const FName Name = Meta.Cards(*this)[SelectedCard].Name;
 				Pocket = Name == Pocket ? NAME_None : Name;
-				Noise2D("Click");
+				TripSound::Play2D(*this, "CardHold");
 			}
 			else Noise2D("Denied");
 		}
-		else if (Key == EKeys::R || Key == EKeys::Gamepad_FaceButton_Left) { if (Meta.Roll(*this)) { SelectedCard = 0; Noise2D("LootOpen"); } else Noise2D("Denied"); }
-		else if (Key == EKeys::X || Key == EKeys::Gamepad_FaceButton_Top) { if (Meta.Throw(*this, SelectedCard)) { SelectedCard = FMath::Clamp(SelectedCard, 0, FMath::Max(Meta.Cards(*this).Num() - 1, 0)); Noise2D("Click"); } else Noise2D("Denied"); }
+		else if (Key == EKeys::R || Key == EKeys::Gamepad_FaceButton_Left) { if (Meta.Roll(*this)) { SelectedCard = 0; TripSound::Play2D(*this, "CardReroll"); } else Noise2D("Denied"); }
+		else if (Key == EKeys::X || Key == EKeys::Gamepad_FaceButton_Top) { if (Meta.Throw(*this, SelectedCard)) { SelectedCard = FMath::Clamp(SelectedCard, 0, FMath::Max(Meta.Cards(*this).Num() - 1, 0)); TripSound::Play2D(*this, "CardBanish"); } else Noise2D("Denied"); }
 		else if (bEnter || Key == EKeys::SpaceBar) Choose(SelectedCard);
 		else if (Key == EKeys::One) Choose(0);
 		else if (Key == EKeys::Two) Choose(1);
@@ -128,4 +129,4 @@ bool ARoadTrip::Press(const FKey& Key)
 	return false;
 }
 
-void ARoadTrip::PauseTrip() { if (Journey.IsBetween()) return; FTripSave::Keep(*this); bPauseTrip = true; Noise2D("BuildOpen"); UGameplayStatics::SetGamePaused(this, true); }
+void ARoadTrip::PauseTrip() { if (Journey.IsBetween()) return; FTripSave::Keep(*this); bPauseTrip = true; TripSound::Play2D(*this, "PauseOpen"); UGameplayStatics::SetGamePaused(this, true); }

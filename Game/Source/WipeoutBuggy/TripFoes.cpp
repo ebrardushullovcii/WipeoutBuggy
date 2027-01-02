@@ -9,6 +9,7 @@
 #include "RoadTrip.h"
 #include "SmallSurprises.h"
 #include "TripSettings.h"
+#include "TripSound.h"
 
 namespace TripWork
 {
@@ -178,7 +179,7 @@ void FTripFoes::MoveDangers(ARoadTrip& Trip, float Dt)
 			{
 				D.bDone = true;
 				// Boosting goes right through, and so does a jump.
-				if (Car.bBoosting) { Trip.Say(TEXT("Right through his shock wave!"), true); Trip.TakeStars(3, 0); }
+				if (Car.bBoosting) { Trip.Say(TEXT("Right through his shock wave!"), true); Trip.TakeStars(3, 0); TripSound::Play2D(Trip, "ShockwaveBoost"); }
 				else if (IsDown(*Trip.Buggy)) Hit(Trip, D.Damage, D.By, D.At, 700.f);
 			}
 			if (bMark) for (int32 i = 0; i < 20; ++i)
@@ -201,6 +202,7 @@ void FTripFoes::MoveDangers(ARoadTrip& Trip, float Dt)
 			if (D.Damage > 0.f)
 			{
 				if (IsDown(*Trip.Buggy) && D.Covers(Here, 60.f)) Hit(Trip, D.Damage, D.By, D.At, D.Kick);
+				TripSound::PlayAt(Trip, "BossSignImpact", FVector(D.At.X, D.At.Y, Trip.FloorAt(D.At)));
 				const auto Bang = [&](const FVector2f& P, float Big) { Trip.Effects->Splash(FVector(P.X, P.Y, Trip.FloorAt(P)), Big, EFxLook::Heat); };
 				if (D.Kind == FTripDanger::EKind::Circle) Bang(D.At, .8f + D.Radius * .001f);
 				else if (D.Kind == FTripDanger::EKind::Lane) for (float Far = 400.f; Far < D.Length; Far += 900.f) Bang(D.At + D.Way * Far, .8f);
@@ -395,6 +397,7 @@ void FTripFoes::Step(ARoadTrip& Trip, float Dt)
 	{
 		const FVector2f At = Blasts[i].Value;
 		Blasts.RemoveAtSwap(i);
+		TripSound::PlayAt(Trip, "EliteBomberBlast", FVector(At.X, At.Y, Trip.FloorAt(At)));
 		for (FSurfer* O : C.Gather(At, 950.f)) if (!O->Info->bBoss) { const FVector2f Out = (O->Flat() - At).GetSafeNormal() * 900.f; O->Kick = FVector(Out.X, Out.Y, 800.); C.Hurt(*O, 60.f * Trip.ToughNow(), { INDEX_NONE, "Ram" }); }
 	}
 	MoveLines(Trip, Dt);
@@ -486,7 +489,7 @@ void FTripFoes::Endless(ARoadTrip& Trip, float Dt)
 		const TCHAR* Line = Next == "Balls" ? TEXT("Giant beach balls fall from the sky") : Next == "Geese" ? TEXT("The geese never stop") : Next == "Bosses" ? TEXT("One more boss at a time") :
 			Next == "Geysers" ? TEXT("The ground blows up, boost through") : Next == "Tide" ? TEXT("Big waves roll across the road") : TEXT("They surround you again and again");
 		Trip.Say(FString::Printf(TEXT("Endless, minute %d   /   %s%s"), Now, Line, Times > 1 ? TEXT(", even more often") : TEXT("")), true);
-		Trip.Noise2D("LastRush");
+		TripSound::Play2D(Trip, "EndlessMinute");
 	}
 	const auto Due = [&](FName What, float Every)
 	{
@@ -560,9 +563,11 @@ void FTripFoes::Gone(ARoadTrip& Trip, const FTripMind& M, const FSurfer* S)
 		// He goes off a moment later, and takes the crowd around him along.
 		Mark(Trip, FTripDanger::EKind::Circle, S->Flat(), 950.f, 1.6f, 14.f, "Bomber", 0).Kick = 900.f;
 		Blasts.Add({ Trip.Surfers->Clock() + 1.6 * TripSettings::Warning, S->Flat() });
+		TripSound::PlayAt(Trip, "EliteBomberFuse", At);
 	}
 	if (M.Twist == ETripTwist::Splitter)
 	{
+		TripSound::PlayAt(Trip, "EliteSplitter", At);
 		for (int32 i = 0; i < 14 && Trip.Surfers->Alive() < TripSettings::Limit + 100; ++i)
 		{
 			const float A = i * UE_TWO_PI / 14.f;
@@ -613,6 +618,7 @@ void FTripFoes::MoveLines(ARoadTrip& Trip, float Dt)
 				if (Car.bBoosting)
 				{
 					Trip.Say(TEXT("STRIKE!   /   +6 XP"));
+					TripSound::Play2D(Trip, "ChainStrike");
 					Trip.TakeStars(6, 0);
 					for (const int32 Id : L.Who) if (FSurfer* S = C.Find(Id))
 					{
@@ -698,6 +704,7 @@ bool FTripFoes::Move(ARoadTrip& Trip, FSurfer& S, float Dt)
 			M.State = 1; M.Time = 0.f; NextCharge = Clock + .9;
 			M.Way = (Soon(Trip, FMath::Min(Far / 20.f + .8f, 2.2f)) - S.Flat()).GetSafeNormal();
 			Lane(Trip, S.Flat(), M.Way, 4600.f, 130.f, .9f, S.Info->Name, S.Id);
+			TripSound::PlayAt(Trip, "FoeRollerCharge", S.Pos);
 			return true;
 		}
 		if (M.State == 1) { Walk(Trip, S, M.Way, 0.f, Dt); if (M.Time > .9f * TripSettings::Warning) { M.State = 2; M.Time = 0.f; } return true; }
@@ -712,6 +719,7 @@ bool FTripFoes::Move(ARoadTrip& Trip, FSurfer& S, float Dt)
 			M.State = 1; M.Time = 0.f; NextCharge = Clock + .9;
 			M.Way = (Soon(Trip, FMath::Min(Far / 19.f + .7f, 2.f)) - S.Flat()).GetSafeNormal();
 			Lane(Trip, S.Flat(), M.Way, 3400.f, 170.f, 1.f, S.Info->Name, S.Id);
+			TripSound::PlayAt(Trip, "FoeBullCharge", S.Pos);
 			return true;
 		}
 		if (M.State == 1) { Walk(Trip, S, M.Way, 0.f, Dt); C.Play(S, ESurferClip::Cheer); if (M.Time > TripSettings::Warning) { M.State = 2; M.Time = 0.f; } return true; }
@@ -756,6 +764,7 @@ bool FTripFoes::Move(ARoadTrip& Trip, FSurfer& S, float Dt)
 				M.State = 1; M.Time = 0.f; M.Last = S.Pos;
 				M.Aim = Soon(Trip, 1.4f * TripSettings::Warning);
 				Mark(Trip, FTripDanger::EKind::Circle, M.Aim, 270.f, 1.4f, 5.f, "KiteSurfer", S.Id);
+				TripSound::PlayAt(Trip, "FoeKiteDive", S.Pos);
 			}
 			return true;
 		}
@@ -849,6 +858,7 @@ FSurfer& FTripFoes::SendElite(ARoadTrip& Trip, ETripTwist Twist)
 	M.Next = 2.5f;
 	static const TCHAR* Lines_[] = { TEXT(""), TEXT("he's faster than he looks"), TEXT("he takes a lot, and carries a chest"), TEXT("he's full of kids"), TEXT("everybody near him runs faster"), TEXT("keep changing direction"), TEXT("boost through his shock wave"), TEXT("beat him in the crowd, and then get away"), TEXT("he throws a rope, and a boost tears it") };
 	Trip.Say(FString(TwistName(Twist)) + TEXT(" ") + S.Info->DisplayName.ToLower() + TEXT("   /   ") + Lines_[int32(Twist)]);
+	TripSound::PlayAt(Trip, "EliteSpawn", S.Pos);
 	return S;
 }
 
@@ -876,6 +886,7 @@ void FTripFoes::Elite(ARoadTrip& Trip, FSurfer& S, FTripMind& M, float Dt)
 		// This far reaches his drum.
 		Drum = S.Flat(); DrumUntil = Trip.Surfers->Clock() + .2;
 		Trip.Effects->Disc(FVector(S.Pos.X, S.Pos.Y, Trip.FloorAt(S.Flat())), 1500.f * FMath::Frac(M.Carried * 1.2f), Color, .16f);
+		if (Far < 35.f && FMath::FloorToInt(Was * 1.2f) != FMath::FloorToInt(M.Carried * 1.2f)) TripSound::PlayAt(Trip, "EliteDrummer", S.Pos);
 	}
 	else if (M.Twist == ETripTwist::Splitter)
 	{
@@ -903,6 +914,7 @@ void FTripFoes::Elite(ARoadTrip& Trip, FSurfer& S, FTripMind& M, float Dt)
 	{
 		M.Next = 2.6f;
 		for (int32 i = 0; i < 2; ++i) Throw(Trip, S.Pos, Soon(Trip, 1.3f * TripSettings::Warning) + FVector2f(Trip.Dice.FRandRange(-500.f, 500.f), Trip.Dice.FRandRange(-500.f, 500.f)) * float(i), 1.3f, 320.f, 8.f, "Thrower", S.Id);
+		TripSound::PlayAt(Trip, "EliteThrower", S.Pos);
 	}
 	else if (M.Twist == ETripTwist::Anchor && Far < 15.f)
 	{
@@ -914,6 +926,7 @@ void FTripFoes::Elite(ARoadTrip& Trip, FSurfer& S, FTripMind& M, float Dt)
 	{
 		M.Next = 5.f;
 		Mark(Trip, FTripDanger::EKind::Front, S.Flat(), 1700.f, 1.f, 9.f, "Slammer", S.Id);
+		TripSound::PlayAt(Trip, "EliteSlammer", S.Pos);
 		S.StopUntil = Trip.Surfers->Clock() + 1.1 * TripSettings::Warning; S.StopClip = ESurferClip::Attack;
 	}
 }

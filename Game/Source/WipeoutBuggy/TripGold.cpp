@@ -5,6 +5,7 @@
 #include "BuggyPawn.h"
 #include "RoadTrip.h"
 #include "TripSettings.h"
+#include "TripSound.h"
 
 namespace
 {
@@ -76,7 +77,9 @@ void FTripMeta::GiveGold(ARoadTrip& Trip, FName Weapon, FName Way)
 	const float T = Times(On ? On->Rarity : 0);
 	FOwnPower& P = Trip.Weapons->Load.Own.FindOrAdd(Weapon);
 	P.Damage += W->Damage * T; P.Rate += W->Rate * T; P.Area += W->Area * T; P.Count += W->Count;
-	if (++Golds.FindOrAdd(Weapon) == GoldLevels) P.Damage += LastOne;
+	const int32 NowGold = ++Golds.FindOrAdd(Weapon);
+	if (NowGold == GoldLevels) P.Damage += LastOne;
+	TripSound::Play2D(Trip, NowGold == GoldLevels ? FName("GoldMax") : FName("GoldPick"));
 	Count("Gold", 1.f);
 	Trip.Effects->Burst(Trip.Buggy->GetActorLocation() + FVector(0, 0, 160), 14, 1.1f, FLinearColor(1.f, .78f, .1f), FLinearColor(1.f, .95f, .6f), 2.f);
 }

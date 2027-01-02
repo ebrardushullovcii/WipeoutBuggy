@@ -18,6 +18,7 @@
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "Crowd.h"
+#include "TripSound.h"
 #include "Dom/JsonObject.h"
 #include "FxField.h"
 #include "GameModes.h"
@@ -262,7 +263,7 @@ struct FTripDares : FTripExtra
 		}
 		Trip.Weapons->Refresh();
 		Trip.Say(TEXT("New weapons!"), true);
-		Trip.Noise2D("Trick");
+		TripSound::Play2D(Trip, "DareSwap");
 		Trip.Effects->Confetti(Trip.Buggy->GetActorLocation() + FVector(0, 0, 160), 40);
 	}
 

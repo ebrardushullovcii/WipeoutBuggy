@@ -7,6 +7,7 @@
 #include "RoadTrip.h"
 #include "TripGround.h"
 #include "TripSettings.h"
+#include "TripSound.h"
 
 FSurfer& FTripFoes::SendBoss(ARoadTrip& Trip, float Metres, FName Want)
 {
@@ -39,7 +40,7 @@ FSurfer& FTripFoes::SendBoss(ARoadTrip& Trip, float Metres, FName Want)
 	B.Born = S.MaxHealth;
 	S.Boss.Act = EBossAct::None;
 	Trip.Say(S.Info->DisplayName + TEXT("   /   ") + (Who ? Who->Line : FString(TEXT("Watch for the charge"))), true);
-	Trip.Noise2D("LastRush");
+	TripSound::BossArrive(Trip, Name);
 	Trip.BossLands(S, Who ? Who->Line : FString(TEXT("Watch for the charge")));
 	return S;
 }
@@ -62,6 +63,7 @@ bool FTripFoes::StartMove(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, FName Act)
 		B.Way = (Soon(Trip, FMath::Min(Far / 33.f + .7f, 1.8f)) - S.Flat()).GetSafeNormal();
 		Lane(Trip, S.Flat(), B.Way, 4300.f, 280.f, .85f, By, S.Id);
 		Trip.Effects->Ring(S.Pos, 650.f, FLinearColor(1.f, .18f, .03f), .7f);
+		TripSound::BossSign(Trip, By, Act, S.Pos);
 		return true;
 	}
 	if (Act == "Slam")
@@ -69,9 +71,10 @@ bool FTripFoes::StartMove(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, FName Act)
 		if (Far > 27.f) return false;
 		B.Left = B.Phase;
 		Mark(Trip, FTripDanger::EKind::Front, S.Flat(), 2600.f, 1.1f, 13.f, By, S.Id);
+		TripSound::BossSign(Trip, By, Act, S.Pos);
 		return true;
 	}
-	if (Act == "Rain") { B.Left = 7 + 4 * B.Phase; return true; }
+	if (Act == "Rain") { B.Left = 7 + 4 * B.Phase; TripSound::BossSign(Trip, By, Act, S.Pos); return true; }
 	if (Act == "Leap")
 	{
 		// The car outran him, so he lands in front of it, where the player can see him.
@@ -100,7 +103,8 @@ bool FTripFoes::StartMove(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, FName Act)
 		if (Far > 45.f) return false;
 		return true;
 	}
-	return Act == "Summon" || Act == "Drop" || Act == "Arena";
+	if (Act == "Summon" || Act == "Drop" || Act == "Arena") { TripSound::BossSign(Trip, By, Act, S.Pos); return true; }
+	return false;
 }
 
 void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
@@ -123,6 +127,7 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 		if (B.Acts.Num()) { B.Moves = B.Acts[FMath::Min(Phase, B.Acts.Num() - 1)]; B.Next = 0; }
 		Trip.Say(S.Info->DisplayName + (Phase == 1 ? TEXT(" is getting angry") : TEXT(" is furious")), true);
 		Trip.Effects->Ring(S.Pos, 1100.f, FLinearColor(1.f, .1f, .1f), .6f);
+		TripSound::BossPhase(Trip, By, S.Pos);
 		// A breath for the car too: every act of a fight can be survived on its own.
 		Trip.HealCar(Trip.MaxHealth * (B.Lasts > 2.f ? .35f : .15f));
 	}

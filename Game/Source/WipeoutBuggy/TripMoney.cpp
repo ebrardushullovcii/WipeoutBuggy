@@ -5,6 +5,7 @@
 #include "LootField.h"
 #include "RoadTrip.h"
 #include "TripSettings.h"
+#include "TripSound.h"
 
 float FTripMoney::Worth(const ARoadTrip& Trip) { return .5f + Trip.News.RoundSeconds / 60.f * .06f; }
 
@@ -60,7 +61,7 @@ void FTripMoney::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 		C.At = FMath::Lerp(C.From, Car, A * A) + FVector(0, 0, 130.f * FMath::Sin(A * UE_PI));
 		if (A < 1.f) continue;
 		Pay(Trip, Meta, C);
-		Trip.Noise2D("XpPickup");
+		TripSound::Play2D(Trip, "CoinPickup");
 		Coins.RemoveAtSwap(i);
 	}
 }

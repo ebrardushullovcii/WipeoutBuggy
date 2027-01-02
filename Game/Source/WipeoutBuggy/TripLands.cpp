@@ -7,6 +7,7 @@
 #include "RoadTrip.h"
 #include "TripGround.h"
 #include "TripSettings.h"
+#include "TripSound.h"
 
 namespace
 {
@@ -33,7 +34,7 @@ bool FTripFoes::StartShow(ARoadTrip& Trip, FName What)
 	Show.Turn = Trip.Dice.FRand() < .5f ? -1.f : 1.f;
 	Show.What = What; Show.Left = Info->Beats; Show.Way = F; Show.At = Soon(Trip, 0.f); Show.Time = .4f;
 	Trip.Say(Info->Line);
-	Trip.Noise2D("LastRush");
+	TripSound::LandHazard(Trip, What);
 	return true;
 }
 
@@ -88,7 +89,7 @@ void FTripFoes::MoveShow(ARoadTrip& Trip, float Dt)
 		const FVector2f Meet = Soon(Trip, 2.3f * Warn), Way = (Side * (Dice.FRand() < .5f ? -1.f : 1.f) + F * Dice.FRandRange(-.5f, .5f)).GetSafeNormal();
 		Lane(Trip, Meet - Way * 5200.f, Way, 10400.f, 820.f, 2.3f, "Landing", 0).Damage = 11.f;
 		for (int32 k = 0; k < 5; ++k) Mark(Trip, EKind::Circle, Meet + Way * ((k - 2) * 1500.f + Dice.FRandRange(-400.f, 400.f)) + FVector2f(-Way.Y, Way.X) * (Dice.FRand() < .5f ? -1350.f : 1350.f), 300.f, 2.9f, 7.f, "Landing", 0);
-		Trip.Noise2D("PersonalWave");
+		TripSound::Play2D(Trip, "HazardLanding", .7f);
 	}
 	else if (Show.What == "Avalanche")
 	{

@@ -12,6 +12,7 @@
 #include "TripBook.h"
 #include "TripGround.h"
 #include "TripSettings.h"
+#include "TripSound.h"
 #include "TripTables.h"
 
 namespace
@@ -156,7 +157,6 @@ void FTripJourney::Open(ARoadTrip& Trip)
 		Exits.SetNum(2);
 		for (int32 i = 0; i < 2; ++i) { Exits[i].Zone = Can[FMath::Min(i, Can.Num() - 1)]; Exits[i].Perk = (i == 1) == bSwap ? One : Two; }
 		Trip.Say(bLast ? FString(TEXT("The last exit   /   The king waits behind it")) : FString(TEXT("Two exits   /   Drive through one to go on")), true);
-		Trip.Noise2D("Trick");
 	}
 	OpenFor = 0.f;
 	Trip.Exits.Open(Trip, Exits[0].Zone, Exits[1].Zone, PerkTitle(Exits[0].Perk).ToUpper(), PerkTitle(Exits[1].Perk).ToUpper());
@@ -171,7 +171,7 @@ void FTripJourney::Take(ARoadTrip& Trip, int32 Exit)
 	Next = Exits[Exit];
 	Close(Trip);
 	Cover = 0.f; Leave = -1.f; bMoved = false; StretchNow = FMath::Max(Trip.BossCount, Lands.Num());
-	Trip.Noise2D("RoundStart");
+	TripSound::Play2D(Trip, "ExitEnter");
 	UGameplayStatics::SetGamePaused(&Trip, true);
 }
 
@@ -228,6 +228,7 @@ void FTripJourney::Arrive(ARoadTrip& Trip)
 
 void FTripJourney::Reward(ARoadTrip& Trip)
 {
+	TripSound::Play2D(Trip, "ExitReward");
 	const auto Put = [&Trip](float Metres, float Side, bool bGold)
 	{
 		const FVector2f P = Trip.Ahead(Metres, Side);

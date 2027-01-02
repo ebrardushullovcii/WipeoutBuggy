@@ -7,6 +7,7 @@
 #include "LootField.h"
 #include "RoadTrip.h"
 #include "TripSettings.h"
+#include "TripSound.h"
 #include "TripTables.h"
 
 namespace
@@ -74,7 +75,7 @@ void FTripJobs::Offer(ARoadTrip& Trip, FName Name)
 	Which = Last = Can[Dice.RandRange(0, Can.Num() - 1)];
 	bOffered = true; bRunning = false; Since = NextRing = 0.f;
 	Places = { Spot(Trip, Trip.Ahead(Ahead, Dice.FRandRange(-18.f, 18.f))) };
-	Trip.Noise2D("XpPickup");
+	TripSound::Play2D(Trip, "JobOffer");
 }
 
 void FTripJobs::Start(ARoadTrip& Trip)
@@ -114,7 +115,7 @@ void FTripJobs::Start(ARoadTrip& Trip)
 	}
 	Left = Full = Full * Time;
 	Trip.Say(J->Title + TEXT("   /   ") + J->Line);
-	Trip.Noise2D("BuildOpen");
+	TripSound::Play2D(Trip, "JobStart");
 	Trip.Effects->Ring(Car, 1400.f, OfferLight, .5f);
 }
 
@@ -129,7 +130,7 @@ void FTripJobs::Finish(ARoadTrip& Trip, bool bGood)
 	{
 		++Failed;
 		Trip.Say((J->Kind == ETripTask::Clean ? TEXT("That was a scratch   /   ") : TEXT("Too late   /   ")) + J->Title);
-		Trip.Noise2D("Denied");
+		TripSound::Play2D(Trip, "JobFail");
 		return;
 	}
 	const bool bBig = NextIsBig();
@@ -146,7 +147,7 @@ void FTripJobs::Finish(ARoadTrip& Trip, bool bGood)
 	Trip.Effects->Confetti(Car + FVector(0., 0., 220.), bBig ? 40 : 22);
 	Trip.Effects->Ring(Car, 1800.f, TaskLight, .6f);
 	Trip.Say(TEXT("Job done   /   ") + PrizeTitle(J->Prize, bBig), true);
-	Trip.Noise2D("XpLarge");
+	TripSound::Play2D(Trip, "JobDone");
 }
 
 void FTripJobs::Step(ARoadTrip& Trip, float Dt)
@@ -181,10 +182,10 @@ void FTripJobs::Step(ARoadTrip& Trip, float Dt)
 	{
 	case ETripTask::Deliver: if (There(Places[0], Touch + 2.f)) Did = Need; break;
 	case ETripTask::Collect:
-		for (int32 i = Places.Num() - 1; i >= 0; --i) if (There(Places[i], Touch)) { Trip.Effects->Ring(Places[i], 900.f, TaskLight, .4f); Places.RemoveAt(i); Did += 1.f; Trip.Noise2D("Trick"); }
+		for (int32 i = Places.Num() - 1; i >= 0; --i) if (There(Places[i], Touch)) { Trip.Effects->Ring(Places[i], 900.f, TaskLight, .4f); Places.RemoveAt(i); Did += 1.f; TripSound::Play2D(Trip, "JobStep", 1.f, 1.f + .06f * Did); }
 		break;
 	case ETripTask::Rings:
-		if (There(Places[0], Touch + 1.f)) { Trip.Effects->Ring(Places[0], 1100.f, TaskLight, .4f); Places.RemoveAt(0); Did += 1.f; Left = FMath::Min(Left + 5.5f * Time, Full * 1.4f); Trip.Buggy->AddBoost(.12f); Trip.Noise2D("Trick"); }
+		if (There(Places[0], Touch + 1.f)) { Trip.Effects->Ring(Places[0], 1100.f, TaskLight, .4f); Places.RemoveAt(0); Did += 1.f; Left = FMath::Min(Left + 5.5f * Time, Full * 1.4f); Trip.Buggy->AddBoost(.12f); TripSound::Play2D(Trip, "JobStep", 1.f, 1.f + .06f * Did); }
 		break;
 	case ETripTask::Ram:
 		// Somebody has to stand there: ten of them like pins, right where the car is going.
