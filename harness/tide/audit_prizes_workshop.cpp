@@ -406,7 +406,7 @@ namespace
 
 		if (!bSummary) return;
 		// Full workshop vs empty across all 13 islands on Hard & Storm
-		std::printf("\n=== FULL WORKSHOP IMPACT ACROSS ALL 13 ISLANDS (%d games each, bot 1 & bot 2) ===\n", Games);
+		std::printf("\n=== FULL WORKSHOP IMPACT ACROSS ALL %d ISLANDS (%d games each, bot 1 & bot 2) ===\n", Maps, Games);
 		for (int L : { 2, 3 })
 		{
 			for (int Skill : { 1, 2 })

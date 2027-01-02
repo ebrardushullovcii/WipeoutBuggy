@@ -116,13 +116,13 @@ namespace
 		Early.Wave = 5; Want(Early.Ahead() == 10, "the first boss is announced");
 		Early.Wave = 25; Want(Early.Ahead() == 29, "the big kite wave is announced");
 		Early.Wave = 29; Want(Early.Ahead() == 0, "nothing is announced after the last wave");
-		for (int I = 0; I <= Throne; ++I) for (int N = 1; N <= WavesOn(I,Levels-1)+25; ++N)
+		for (int I = 0; I < Maps; ++I) for (int N = 1; N <= WavesOn(I,Levels-1)+25; ++N)
 		{
 			const Set& S = WaveAt(N,I);
 			const std::string Who = "island " + std::to_string(I) + ", wave " + std::to_string(N);
 			Want(*S.Name && S.Count > 0 && S.Count <= 260 && !S.Groups.empty(), Who + " brings somebody");
 			for (const Group& G : S.Groups) Want(G.Type >= 0 && G.Type < Riders && G.Count > 0 && G.Gap > .2f, Who + " knows who comes");
-			if (I < Throne && N%10 == 0 && N <= Written) Want(S.Boss >= Van, Who + " has a boss");
+			if (!IsThrone(I) && N%10 == 0 && N <= Written) Want(S.Boss >= Van, Who + " has a boss");
 		}
 		Want(WaveAt(WavesOn(Throne,0),Throne).Boss == King, "the king comes last on his own island");
 	}
@@ -298,7 +298,7 @@ namespace
 		for (int D = 0; D < 400; ++D)
 		{
 			const Dare X = Daily(D), Y = Daily(D+1);
-			Want(X.Map != Y.Map && X.Play != Y.Play && X.Play > 0 && X.Play < Twisted && X.Map >= 0 && X.Map < Maps, "every day is another game");
+			Want(X.Map != Y.Map && X.Play != Y.Play && X.Play > 0 && X.Play < Twisted && X.Map >= 0 && X.Map < Throne, "every day is another game");
 		}
 		for (int K = 0; K < Kinds; ++K) for (int R : { int(Kite), int(Sneak) })
 		{

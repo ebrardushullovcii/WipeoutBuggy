@@ -17,12 +17,14 @@ pass towers "$O/towers"
 pass merges "$O/merges"
 pass fuzz "$O/fuzz" 40 "${SEED:-1}"
 # Level, and the share of games the average robot should win there. Few games are off by about 8 points either way, so the limits are wide.
+MAPS=$(grep -oE 'Maps = [0-9]+' "$S/TideIslands.h" | grep -oE '[0-9]+')
+THRONE=$((MAPS - 1))
 for L in "1 68 92" "2 48 76" "3 4 30"; do
 	read -r LEVEL LOW HIGH <<< "$L"; SUM=0
-	for M in 0 1 2 3 4 5 6 7 8 9 10 11; do
-		W=$("$O/play" "$GAMES" 1 1 1 $M 1 "$LEVEL" | grep -o "wins *[0-9]*" | grep -o "[0-9]*$" | head -1); SUM=$((SUM+${W:-0}))
+	for ((M=0; M<THRONE; ++M)); do
+		W=$("$O/play" "$GAMES" 1 1 1 "$M" 1 "$LEVEL" | grep -o "wins *[0-9]*" | grep -o "[0-9]*$" | head -1); SUM=$((SUM+${W:-0}))
 	done
-	MEAN=$((SUM/12)); [ $MEAN -ge "$LOW" ] && [ $MEAN -le "$HIGH" ] && WORD=good || { WORD="BAD "; BAD=1; }
+	MEAN=$((SUM/THRONE)); [ $MEAN -ge "$LOW" ] && [ $MEAN -le "$HIGH" ] && WORD=good || { WORD="BAD "; BAD=1; }
 	echo "$WORD  level $LEVEL: the average robot wins $MEAN% (should be $LOW to $HIGH)"
 done
 exit $BAD

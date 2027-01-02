@@ -200,6 +200,7 @@ namespace Tide
 		{ Captain, Giant, Gouda },
 		{ Van, Captain, Baggage }
 	};
+	static_assert(sizeof(Bosses) / sizeof(Bosses[0]) == Throne, "Bosses must cover every regular island before Throne");
 	const Set& WaveAt(int Number, int Map)
 	{
 		static const std::vector<std::vector<Set>> All = []

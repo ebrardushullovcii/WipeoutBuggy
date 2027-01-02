@@ -177,7 +177,7 @@ namespace
 		Rules Tune;
 		const bool bShop = std::getenv("TIDE_SHOP") != nullptr;
 		if (bShop) { Tune.Shop = Everything; Tune.Gifts = (1u << Souvenirs) - 1; }
-		const std::vector<int> MapsToRun = MapArg >= 0 ? std::vector<int>{ MapArg } : std::vector<int>{ 0, 5, 8, 11, 12 };
+		const std::vector<int> MapsToRun = MapArg >= 0 ? std::vector<int>{ MapArg } : std::vector<int>{ 0, 5, 8, 11, Throne };
 		const std::vector<int> LevelsToRun = LevelArg >= 0 ? std::vector<int>{ LevelArg } : std::vector<int>{ 0, 1, 2, 3 };
 		const std::vector<int> BotsToRun = BotArg >= 0 ? std::vector<int>{ BotArg } : std::vector<int>{ 0, 1, 2 };
 

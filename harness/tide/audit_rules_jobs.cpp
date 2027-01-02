@@ -535,7 +535,7 @@ namespace
 		const int R1 = OnlyRule >= 0 ? OnlyRule : Twisted - 1;
 		for (int Skill = S0; Skill <= S1; ++Skill)
 		{
-			std::printf("\n=== SPECIAL RULES (bot %d, %d games per rule/level across all 13 islands) ===\n", Skill, Games);
+			std::printf("\n=== SPECIAL RULES (bot %d, %d games per rule/level across all %d islands) ===\n", Skill, Games, Maps);
 			for (int L = L0; L <= L1; ++L)
 			{
 				std::printf("\n-- Level %d (%d waves) --\n", L, Grades[L].Waves);

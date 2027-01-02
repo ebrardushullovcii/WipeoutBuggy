@@ -786,7 +786,7 @@ int main(int Argc, char** Argv)
 	{
 		const FailInfo F = ProbeHostileInputs();
 		if (F.Failed) { std::fprintf(stderr, "FAIL hostile: %s\n", F.Why.c_str()); return 1; }
-		std::puts("PASS hostile API sweep (all 13 islands)");
+		std::printf("PASS hostile API sweep (all %d islands)\n", Maps);
 		return 0;
 	}
 	if (Argc >= 2 && std::string(Argv[1]) == "regress")
