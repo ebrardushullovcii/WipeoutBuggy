@@ -5,12 +5,52 @@ from dam import recorder, timpani
 from redwater import anvil, whistler
 
 
+class Piece(Piece):
+    """A piece that decides itself where it holds its breath, and who doesn't.
+    rest: {"C1": "", "C5": "bd"}: the bars without a tune, and who plays on there: b bass, d drums, c chords and runs, r the ringing guitar, x the boss.
+    stops: the bars of C where the band only plays hits. clear: bars where the ringing guitar leaves room, though the tune goes on."""
+
+    def __init__(self, name, form, chords, tune_, rest=None, stops=(0, 1, 2, 3), rolls=4, clear=()):
+        super().__init__(name, form, chords, tune_)
+        self.stops, self.every, self.clear, self.who = stops, rolls, clear, ""
+        self.rest = {"C1": "", "C3": ""} if rest is None else rest
+        empty = {f"{l}{k}" for l in self.text for k, b in enumerate(q for q in self.text[l][0].replace("\n", "|").split("|") if q.strip()) if b.split() == REST.split()}
+        assert empty == set(self.rest), (name, empty)
+        self.gaps = [q for q in sorted(self.rest)]
+
+    def hold(self, l, k): return f"{l}{k}" in self.rest and not (self.who and self.who in self.rest[f"{l}{k}"])
+
+    def quiet(self, l, k, who):
+        self.who = who
+        try: return self.hold(l, k)
+        finally: self.who = ""
+
+    def bass(self, line, gain=1.7, stop=((0, 0, .9, .25), (3, 0, .5, .5), (6, 0, .9, .3))):
+        ev = self.bars(lambda l, k, c, o: [] if self.quiet(l, k, "b") else bassline(ROOT[c], stop if l == "C" and k in self.stops and f"C{k}" not in self.rest else line(l, k) if callable(line) else line, o))
+        return place(bass(self.s, ev), 0, gain=gain)
+
+    def ringing(self, hits, pan=.55, gain=.42, drive=1.5):
+        ev = self.bars(lambda l, k, c, o: [] if self.quiet(l, k, "r") or f"{l}{k}" in self.clear else strum(c, o, 1.6, .85) if l == "C" and k in self.stops else [e for q, d, v in hits for e in strum(c, o + q, d, v, up=q % 1 > 0)])
+        return place(amp(chords(self.s, ev, soft=.3, ring=2.1), drive), pan, .55, self.sp, gain)
+
+    def rolls(self, crash=True):
+        """Toms at the end of a phrase, never over the answer."""
+        ev = self.over(lambda l, at, n: [dict(b=at, on="crash", v=.9), dict(b=at + 16, on="crash", v=.8)] if crash else [])
+        ev += self.bars(lambda l, k, c, o: [dict(b=o + q * .25, on="tom", m=(0, 0, 0, 5, 0, 0, 5, 0, 0, 2, 7, 7, 9, 9, 5, 2)[q], v=.42 + .3 * (q % 4 == 0)) for q in range(16)] if k % self.every == self.every - 1 and not self.hold(l, k) else [])
+        return self.kit(ev)
+
+    def boss(self, *a, **k):
+        self.who = "x"
+        try: return super().boss(*a, **k)
+        finally: self.who = ""
+
+
 def grooves(p, kick_, snare_, cym="hat", c8="7.5.7.5.7.5.7.5.", stop=None, ghost=True):
     """Sixteenths as text. Every eighth bar ends in a fill, every part starts with a crash, and nobody plays where the band holds its breath."""
     def bar(l, k, c, o):
         ev = [dict(b=o, on="crash", v=.72)] if k == 0 else []
-        if p.hold(l, k): return ev
-        if stop and l == "C" and k < 5: return ev + [dict(b=o + q, on=w, v=.95) for q, w in stop]
+        if p.quiet(l, k, "d"): return ev
+        if stop and l == "C" and p.stops and k <= max(p.stops) + 1 and f"C{k}" not in p.rest: return ev + [dict(b=o + q, on=w, v=.95) for q, w in stop]
         half = 8 if k == 7 else 16
         for name, text in (("kick", kick_), ("snare", snare_), (cym, c8)):
             ev += [dict(b=o + q * .25, on=name, v=int(x) / 9) for q, x in enumerate(text[:half]) if x != "."]
@@ -23,7 +63,7 @@ def grooves(p, kick_, snare_, cym="hat", c8="7.5.7.5.7.5.7.5.", stop=None, ghost
 def each(p, hits, make, skip=True):
     """hits: (beat, whatever make wants). make(chord, beat, rest...) gives one event or a list."""
     def bar(l, k, c, o):
-        if skip and p.hold(l, k): return []
+        if skip and p.quiet(l, k, "c"): return []
         out = []
         for h in hits:
             e = make(c, o + h[0], *h[1:])
@@ -38,15 +78,19 @@ def stabs(p, hits, up=0, k=3, v=.7):
 
 def arps(p, pattern, up=12, step=.25, v=.8, when=lambda l, k: True):
     def bar(l, k, c, o):
-        if p.hold(l, k) or not when(l, k): return []
+        if p.quiet(l, k, "c") or not when(l, k): return []
         n = top(c, 3) + [top(c, 3)[0] + 12]
         return [dict(b=o + q * step, n=n[pattern[q % len(pattern)]] + up, len=step * .9, v=v * (1 if q % 4 == 0 else .68)) for q in range(int(4 / step))]
     return p.bars(bar)
 
 
-def answers(p, ev):
-    """What fills the bars where the band stops. ev: (beat, anything)"""
-    return p.bars(lambda l, k, c, o: [dict(b=o + q, w=w, c=c, k=k) for q, w in ev] if p.hold(l, k) else [])
+def answers(p, ev, second=None):
+    """What fills the bars where the band stops. ev: (beat, anything). second: what comes in the second gap, because a joke is only good once"""
+    def bar(l, k, c, o):
+        if not p.hold(l, k): return []
+        g = p.gaps.index(f"{l}{k}")
+        return [dict(b=o + q, w=w, c=c, k=k, g=g) for q, w in (ev if second is None or g % 2 == 0 else second)]
+    return p.bars(bar)
 
 
 def duck(x, song, deep=.45, beats=1.0):
