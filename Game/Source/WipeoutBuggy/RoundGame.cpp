@@ -596,7 +596,8 @@ void ARoundGame::Tick(float Dt)
 		// Clamp to MaxPhysicsDeltaTime (0.05 s) so fight simulation stays in lockstep with car physics on hitches/pauses,
 		// and cut frames above 34 ms into <= 1/60 s substeps so waves, towers and weapons never take giant leaps.
 		const int32 Steps = SafeDt > 0.034f ? FMath::CeilToInt(SafeDt / (1.f / 60.f)) : 1;
-		for (int32 i = 0; i < Steps && !bLooting; ++i) Fight(SafeDt / Steps);
+		const float SafeReal = FMath::Min(float(FApp::GetDeltaTime()), 0.05f);
+		for (int32 i = 0; i < Steps && !bLooting; ++i) Fight(SafeDt / Steps, SafeReal / Steps);
 	}
 	if (bPrepare && Beat.IsGliding() && Beat.StepCount() == BeforeFight
 		&& Phase == ERoundPhase::Fighting && !bBuilding && !bLooting && !bMenu)
@@ -670,7 +671,7 @@ void ARoundGame::ReleaseEscort()
 	Queue.Sort([](const FGroup& A, const FGroup& B) { return A.At < B.At; });
 }
 
-void ARoundGame::Fight(float Dt)
+void ARoundGame::Fight(float Dt, float RealDt)
 {
 	if (FNonstop::Num("SurfOn") <= 0.f) { RiderCredit = 0.f; ReleaseEscort(); }
 	const bool bRunning = !IsOver();
@@ -685,7 +686,7 @@ void ARoundGame::Fight(float Dt)
 	if (float(News.ExactSeconds) != News.RoundSeconds) News.ExactSeconds = News.RoundSeconds;
 	News.RoundSeconds = float(News.ExactSeconds += bRunning ? Dt : 0.f);
 	Surfers->PassTime(Dt);
-	const float Think = Beat.Take(Dt); // 0 in most pictures when they come fast
+	const float Think = Beat.Take(Dt, RealDt); // 0 in most pictures when they come fast
 	if (Think > 0.f)
 	{
 		if (Phase == ERoundPhase::Fighting)

@@ -683,7 +683,7 @@ bool AEndless::Step(FShow& A, float Dt)
 		A.Next -= Dt;
 		if (A.T >= A.Life || (A.Done.Num() >= 6 && A.Next <= 0.f)) return false;
 		const FVector Cloud = Ground + FVector(0, 0, 420.f);
-		if (A.Step-- <= 0) { A.Step = 2; Fx->Puff(Cloud + FVector(Dice.FRandRange(-90.f, 90.f), Dice.FRandRange(-90.f, 90.f), Dice.FRandRange(-25.f, 35.f)), Dice.FRandRange(75.f, 120.f), FLinearColor(0.1f, 0.12f, 0.2f), 0.4f, 0.9f, 0.f); }
+		if (const int32 PuffTick = FMath::FloorToInt(A.T / 0.05f) + 1; PuffTick > A.Step) { A.Step = PuffTick; Fx->Puff(Cloud + FVector(Dice.FRandRange(-90.f, 90.f), Dice.FRandRange(-90.f, 90.f), Dice.FRandRange(-25.f, 35.f)), Dice.FRandRange(75.f, 120.f), FLinearColor(0.1f, 0.12f, 0.2f), 0.4f, 0.9f, 0.f); }
 		if (A.Next > 0.f) return true;
 		for (FSurfer* O : Beside(Ground, I.Radius * 1.3f, A.Who))
 		{

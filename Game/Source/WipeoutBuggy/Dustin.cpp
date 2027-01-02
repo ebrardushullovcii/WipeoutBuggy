@@ -424,7 +424,7 @@ void FDustin::Draw(ARoundGame& Game, FPropArt& Art)
 		// The car drives on below him, so the camera may come close. There he gets see-through.
 		const float Off = Game.Car() ? float(FVector::Dist(Game.Car()->CameraSpot(), At)) : 1.e6f;
 		Show("Dustin_Fly", Age, FTransform(Spin, At, FMath::Lerp(Got > 0.f ? FlewAt : FVector(OnGround * Big), FVector(0.45f * Big), A)), 0.f, bLow ? FMath::GetMappedRangeValueClamped(FVector2f(350.f, 1000.f), FVector2f(0.1f, 1.f), Off) : 1.f);
-		if (!Game.GetWorld()->IsPaused()) Fx->Puff(At, 70.f * (1.f - A), Air, 0.45f, 0.5f);
+		if (!Game.GetWorld()->IsPaused() && (FlyPuffAt < 0.f || Age < FlyPuffAt || Age - FlyPuffAt >= 0.03f)) { FlyPuffAt = Age; Fx->Puff(At, 70.f * (1.f - A), Air, 0.45f, 0.5f); }
 		break;
 	}
 	case EState::Shows:
