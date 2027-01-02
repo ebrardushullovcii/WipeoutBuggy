@@ -30,6 +30,7 @@ public:
 
 	/** The desktop or friends profile in local app data, or the explicit -ProfileDir=. A test without one gets a folder beside its logs. */
 	static FString Folder();
+	static const TCHAR* ProfileName();
 	/** True when this run must not read or write what belongs to the player: every test, and whatever runs unattended or without a picture. -ProfileDir= gives it a save of its own. */
 	static bool IsTest();
 	/** For tests: every try to write fails, like on a full disk. */

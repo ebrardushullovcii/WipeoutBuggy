@@ -80,19 +80,30 @@ TSharedPtr<FJsonObject> UPlayLog::Stamp()
 	return nullptr;
 }
 
-bool UPlayLog::ForFriends()
+namespace PlayLines
 {
-	static const bool bFriends = []
+	/** A copy for others carries a marker beside the real executable, including when it is launched directly, and the same word in its stamp. */
+	static bool IsCopy(const TCHAR* Marker, const TCHAR* Word)
 	{
 #if PLATFORM_WINDOWS
-		// The marker travels beside the real executable, including when it is launched directly.
-		if (FPaths::FileExists(FPaths::Combine(FPlatformProcess::BaseDir(), TEXT("WipeoutBuggy.friends")))) return true;
+		if (FPaths::FileExists(FPaths::Combine(FPlatformProcess::BaseDir(), Marker))) return true;
 #endif
 		bool bYes = false;
-		if (const TSharedPtr<FJsonObject> O = Stamp()) O->TryGetBoolField(TEXT("for_friends"), bYes);
+		if (const TSharedPtr<FJsonObject> O = UPlayLog::Stamp()) O->TryGetBoolField(Word, bYes);
 		return bYes;
-	}();
+	}
+}
+
+bool UPlayLog::ForFriends()
+{
+	static const bool bFriends = PlayLines::IsCopy(TEXT("WipeoutBuggy.friends"), TEXT("for_friends"));
 	return bFriends;
+}
+
+bool UPlayLog::ForStore()
+{
+	static const bool bStore = PlayLines::IsCopy(TEXT("WipeoutBuggy.store"), TEXT("for_store"));
+	return bStore;
 }
 
 FString UPlayLog::GameVersion()

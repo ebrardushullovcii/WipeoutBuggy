@@ -1,5 +1,6 @@
 // The player's settings own these values. F1 edits the same rows, including their reset values.
 #include "GameSettings.h"
+#include "MenuScreens.h"
 #include "TunePanel.h"
 #include "Engine/World.h"
 #include "RaceController.h"
@@ -24,6 +25,8 @@ namespace PcComfortPage
 			const ARaceController* Race = Cast<ARaceController>(Player());
 			return FString((Round && Round->UsingGamepad()) || (Race && Race->UsingGamepad()) ? TEXT("Gamepad") : TEXT("Keyboard / mouse"));
 		}).Looks();
+		P.Action(TEXT("Ask about flashing lights again, on the title"), [] { SMenuScreens::bFlashesAnyway = true; FGameSettings::Get().Tell(SMenuScreens::FlashHint, false); },
+			[] { return FString(FGameSettings::Get().WasTold(SMenuScreens::FlashHint) ? TEXT("Answered") : TEXT("Asks on the title")); }).Looks();
 		for (const FName Key : { FName("sym"), FName("fps"), FName("ctr"), FName("sync"), FName("calm"), FName("danger"), FName("level") })
 		{
 			const FSettingRow* R = FGameSettings::Get().Row(Key);

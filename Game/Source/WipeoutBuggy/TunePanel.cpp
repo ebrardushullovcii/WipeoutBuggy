@@ -461,7 +461,7 @@ void UTunePanel::Reset(FTuneLine& L) { if (!L.Key.IsNone() && L.Set && L.Default
 
 bool& UTunePanel::KeysOn()
 {
-	static bool bOn = !UPlayLog::ForFriends() || FParse::Param(FCommandLine::Get(), TEXT("F1"));
+	static bool bOn = !UPlayLog::ForOthers() || FParse::Param(FCommandLine::Get(), TEXT("F1"));
 	return bOn;
 }
 

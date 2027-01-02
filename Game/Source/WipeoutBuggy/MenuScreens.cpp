@@ -19,6 +19,8 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/App.h"
+#include "Misc/CommandLine.h"
+#include "SafeFile.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundSave.h"
@@ -78,6 +80,7 @@ void SMenuScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 	for (FBit& B : Paper) { B.Age += Dt; B.Speed.Y += 1500.f * Dt; B.At += B.Speed * Dt; B.Turn += Dt * 400.f; }
 	Paper.RemoveAll([](const FBit& B) { return B.Age > 1.1f; });
 	if (bAsking && Asked.Seconds > 0.f && Now - AskedAt > Asked.Seconds) Answer(false);
+	WarnOfFlashes();
 	if (bListening && Now - ListenAt > 5.0) { bListening = false; Spots.Focus(Before); }
 	if (Page == EMenu::Title && bGoing && Now - GoAt > PlayTime) { bGoing = false; Open(EMenu::Map); }
 	Invalidate(EInvalidateWidgetReason::Paint);
@@ -736,6 +739,28 @@ void SMenuScreens::Title(FPainter& P)
 	}
 }
 
+void SMenuScreens::WarnOfFlashes()
+{
+	if (Page != EMenu::Title || bAsking || bCredits || bGoing || bArriving || !LeaveTo.IsNone() || !bPainted || Settle.IsUp() || Now - PageAt < .6) return;
+	FGameSettings& Mine = FGameSettings::Get();
+	if (Mine.WasTold(FlashHint)) return;
+	// The robots that walk the menus expect the plain title. Their own test, and F1 on PC comfort, ask for the question.
+	static const bool bRobot = FCString::Stristr(FCommandLine::Get(), TEXT("Test=")) != nullptr || FSafeFile::IsTest();
+	if (bRobot && !bFlashesAnyway) return;
+	const auto Say = [this](int32 Calm)
+	{
+		FGameSettings::Get().Set("calm", Calm, Owner.IsValid() ? Owner->GetWorld() : nullptr);
+		FGameSettings::Get().Tell(FlashHint);
+	};
+	FAsk Q;
+	Q.Title = TEXT("Flashing lights");
+	Q.Text = TEXT("This game has bright flashes, lightning and fast pictures. They can cause seizures in people with photosensitive epilepsy.\nCalm shows fewer of them, but not none. You can change it any time under Settings, Comfort.");
+	Q.Yes = TEXT("Play it calm"); Q.No = TEXT("Show everything"); Q.YesKind = EPlate::Teal;
+	Q.OnYes = [Say] { Say(1); };
+	Q.OnNo = [Say] { Say(0); };
+	Ask(MoveTemp(Q));
+}
+
 void SMenuScreens::Credits(FPainter& P)
 {
 	const FKeyName KeyBack = FGameSettings::Get().Hint(EAct::Back);
@@ -743,9 +768,9 @@ void SMenuScreens::Credits(FPainter& P)
 	const FVector2f Size(1180, 760), At((W - Size.X) * .5f, (H - Size.Y) * .5f);
 	P.Plate(EPlate::Rivets, At, Size);
 	P.Text(TEXT("Credits"), At + FVector2f(56, 34), EFont::Sign, 66, Mustard);
-	const TPair<const TCHAR*, const TCHAR*> Rows[] = { { TEXT("Game"), TEXT("Ebrar") }, { TEXT("Lettering"), TEXT("Bowlby One by Vernon Adams, SIL Open Font License") }, { TEXT("Text"), TEXT("Barlow by Jeremy Tribby, SIL Open Font License") },
+	const TPair<const TCHAR*, const TCHAR*> Rows[] = { { TEXT("Game"), TEXT("Ebrar, with the help of AI tools. Some of the songs were generated with Google Flow Music.") }, { TEXT("Lettering"), TEXT("Bowlby One by Vernon Adams, SIL Open Font License") }, { TEXT("Text"), TEXT("Barlow by Jeremy Tribby, SIL Open Font License") },
 		// Epic asks for these two sentences word for word. The licenses themselves lie in the folder that Game/Tools/make_zip.py makes.
-		{ TEXT("Engine"), TEXT("Wipeout Buggy uses Unreal\u00AE Engine. Unreal\u00AE is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere. Unreal\u00AE Engine, Copyright 1998 \u2013 2026, Epic Games, Inc. All rights reserved.") },
+		{ TEXT("Engine"), TEXT("Wipeout Buggy uses Unreal\u00AE Engine. Unreal\u00AE is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere. Unreal\u00AE Engine, Copyright 1998 \u2013 2027, Epic Games, Inc. All rights reserved.") },
 		{ TEXT("All licenses"), TEXT("In the folder \"Licenses\", next to the game.") }, { TEXT("Special thanks"), TEXT("A rubber duck, for holding on.") } };
 	float Y = At.Y + 140;
 	for (const auto& R : Rows) { P.Text(R.Key, { At.X + 56, Y }, EFont::ExtraBold, 29, Mustard); Y += P.Wrapped(R.Value, { At.X + 382, Y }, 742, EFont::Bold, 29, Cream, 1.2f) + 16; }
