@@ -128,7 +128,7 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 	const bool bGame = B && !B->bSetup && B->Game.Map == Map && !B->Game.Finished();
 	if (bGame && Ruled != FTideBoard::Games)
 	{
-		Ruled = FTideBoard::Games; bTurned = false;
+		Ruled = FTideBoard::Games; bTurned = false; Plugged = 99;
 		Broke = B->Game.Odd.Broken; Warned = 0; Cleared = B->Game.Odd.Tidy; for (float& D : Drift) D = 1e3f;
 		if (bRule && B->Game.Wave == 0) { B->Tell(UTF8_TO_TCHAR(C.Line)); B->Toast = 8.f; }
 	}
@@ -168,8 +168,8 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 		});
 		if (!bGame) break;
 		const bool bGoes = B->Game.Odd.Pace > 0;
-		if (bGoes && !bTurned) Noise("TireTank", .6f);
-		if (!bGoes && bTurned) Noise("CastleBoing", .5f);
+		if (bGoes && !bTurned) Noise("tide_turn_go", .7f);
+		if (!bGoes && bTurned) Noise("tide_turn_stop", .7f);
 		bTurned = bGoes;
 		if (bGoes && Fx) for (int32 I = 0; I < 12; ++I) { const float A = I * PI / 6 + Angle; Fx->Disc(Mid + FVector(FMath::Cos(A) * R * .95f, FMath::Sin(A) * R * .95f, 20), 190.f, int32(Clock * 6.f + I) % 2 ? Yellow : Cream, .8f); }
 		// Where whoever is built here will stand later
@@ -227,6 +227,9 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 		if (!bGame) break;
 		const Tide::Match& G = B->Game; std::vector<int> Links; const std::vector<int> From = G.Cables(&Links);
 		const bool bCut = G.Act.On();
+		int32 Now = 0; for (const int From_ : From) Now += From_ != -1000;
+		if (Now == Plugged + 1) Noise("tide_plug", .8f);
+		Plugged = Now;
 		uint32 Hash = uint32(Version(Map)) ^ (bCut ? 77u : 0u);
 		for (size_t I = 0; I < G.Towers.size(); ++I) if (From[I] != -1000) { const Tide::Point P = G.Towers[I].Pos, Q = SourceOf(G, From[I]); for (const float V : { P.X, P.Y, Q.X, Q.Y }) Hash = HashCombine(Hash, GetTypeHash(int32(V))); }
 		Wires = int32(Hash | 1u);
@@ -300,7 +303,7 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 			const Tide::Point P = C.Where[I].At; const float Work = bGame ? B->Game.Odd.Work[I] : 0.f; const bool bGone = bGame && B->Game.Odd.Tidy >> I & 1;
 			if (bGone)
 			{
-				if (!(Cleared >> I & 1)) { Cleared |= 1u << I; if (Fx) { Fx->Confetti(Place(P, 3.f), 30); Fx->Ring(Place(P, .4f), 1100.f, Yellow, .8f); } Noise("KickerGold", .8f); B->Tell(TEXT("All clear! This spot is yours now")); }
+				if (!(Cleared >> I & 1)) { Cleared |= 1u << I; if (Fx) { Fx->Confetti(Place(P, 3.f), 30); Fx->Ring(Place(P, .4f), 1100.f, Yellow, .8f); } Noise("tide_tidy", .9f); B->Tell(TEXT("All clear! This spot is yours now")); }
 				continue;
 			}
 			const bool bWorks = bGame && B->Game.State == Tide::Phase::Running && B->Game.Hired() >= 0 && Tide::Distance(B->Game.Towers[size_t(B->Game.Hired())].Pos, P) < Tide::TidyNear;
@@ -325,9 +328,9 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 	case Quirk::Floes:
 	{
 		const int32 Gone = bGame ? B->Game.Odd.Broken : 0;
-		if (bGame && Gone > Broke) { for (int32 I = Broke; I < Gone && I < 8; ++I) Drift[I] = 0.f; Broke = Gone; B->Selected = -1; Noise("WhaleFall"); Noise("KingWaveBreaks", .7f); }
+		if (bGame && Gone > Broke) { for (int32 I = Broke; I < Gone && I < 8; ++I) Drift[I] = 0.f; Broke = Gone; B->Selected = -1; Noise("tide_floe_off"); }
 		const int32 Next = bGame ? B->Game.Breaks(B->Game.Wave + (B->Game.State == Tide::Phase::Ready ? 1 : 0)) : -1;
-		if (Next >= 0 && Warned != Next + 1) { Warned = Next + 1; B->Tell(TEXT("Crack! The red floe drifts away after this wave. You get back all you paid")); B->Toast = 6.f; Noise("TowerAlarm", .6f); }
+		if (Next >= 0 && Warned != Next + 1) { Warned = Next + 1; B->Tell(TEXT("Crack! The red floe drifts away after this wave. You get back all you paid")); B->Toast = 6.f; Noise("tide_floe_crack", .9f); }
 		for (int32 I = 0; I < int32(C.Where.size()) && I < 8; ++I)
 		{
 			const Tide::Pool& F = C.Where[I]; if (bGame && I < Gone) Drift[I] += B->bPaused ? 0.f : Dt;
@@ -374,7 +377,7 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 		if (Warned != Now && !G.Choosing())
 		{
 			Warned = Now;
-			B->Tell(FString::Printf(TEXT("Half price: %s!  Next time: %s"), UTF8_TO_TCHAR(Tide::Kits[G.Bargain(Now)].Name), UTF8_TO_TCHAR(Tide::Kits[G.Bargain(Now + 1)].Name))); B->Toast = 6.f; Noise("NorbertBell", .6f);
+			B->Tell(FString::Printf(TEXT("Half price: %s!  Next time: %s"), UTF8_TO_TCHAR(Tide::Kits[G.Bargain(Now)].Name), UTF8_TO_TCHAR(Tide::Kits[G.Bargain(Now + 1)].Name))); B->Toast = 6.f; Noise("tide_half_price", .7f);
 		}
 		// Whoever is cheap today stands in gold: their upgrades cost half as well.
 		if (Fx) for (const auto& T : G.Towers) if (T.Star < 0 && G.Halved(T.Type)) { Fx->Disc(Place(T.Pos, .4f), 760.f, Gold, .5f + .2f * FMath::Sin(Clock * 4.f)); if (Dice.FRand() < Dt * 3.f) Fx->Puff(Place({ T.Pos.X + Any(-30, 30), T.Pos.Y + Any(-30, 30) }, 2.f), Any(50, 100), Yellow, .7f, .9f, 1.5f, FVector(0, 0, 300)); }
@@ -406,12 +409,12 @@ void ATideIslandShow::QuirkEvent(const FTideBoard& B, float Dt)
 	switch (E.What)
 	{
 	case Happens::FreeRide:
-		if (bFirst) { Noise("DiscoStart", .8f); Fx->Confetti(Place(C.Where[0].At, 9.f), 40); }
+		if (bFirst) { Noise("tide_far#1", .9f); Fx->Confetti(Place(C.Where[0].At, 9.f), 40); }
 		if (bBeat) { Beat = .5f; Noise("SpeakerBeat", .35f); const float T = Any(0, 2 * PI); Fx->Confetti(Place({ C.Where[0].At.X + 150.f * FMath::Cos(T), C.Where[0].At.Y + 150.f * FMath::Sin(T) }, 7.f), 8); }
 		break;
 	case Happens::Whale:
 	{
-		if (bFirst) Noise("WhaleFall");
+		if (bFirst) Noise("tide_far#2", .9f);
 		// From one splash to the next, high over the road and back into the sea
 		const float Hop = 290.f, On = A.Gone, T = FMath::Frac(On / Hop), High = (-4.f + 26.f * FMath::Sin(T * PI)) * Jumps;
 		size_t I = 1; float Left = On; for (; I + 1 < E.Path.size() && Left > Tide::Distance(E.Path[I - 1], E.Path[I]); ++I) Left -= Tide::Distance(E.Path[I - 1], E.Path[I]);
@@ -425,11 +428,11 @@ void ATideIslandShow::QuirkEvent(const FTideBoard& B, float Dt)
 		break;
 	}
 	case Happens::HappyHour:
-		if (bFirst) { Noise("KickerGold"); Fx->Confetti(Place({ 740, 480 }, 14.f), 50); }
+		if (bFirst) { Noise("tide_far#3", .9f); Fx->Confetti(Place({ 740, 480 }, 14.f), 50); }
 		if (bBeat) { Beat = .22f; const float On = Any(40, G.Road.Length - 120); const Tide::Point P = G.Road.At(On); Fx->Burst(Place(P, 1.f), 8, 1.3f, Gold, Cream, .8f); }
 		break;
 	case Happens::PowerCut:
-		if (bFirst) { Noise("LightningBig"); for (const Tide::Pool& S : C.Where) { Fx->Burst(Place(S.At, 2.f), 40, 2.4f, Yellow, Cream, 1.5f); Fx->Ring(Place(S.At, .6f), 1500.f, Yellow, .7f); } }
+		if (bFirst) { Noise("tide_far#4", .9f); for (const Tide::Pool& S : C.Where) { Fx->Burst(Place(S.At, 2.f), 40, 2.4f, Yellow, Cream, 1.5f); Fx->Ring(Place(S.At, .6f), 1500.f, Yellow, .7f); } }
 		if (bBeat)
 		{
 			Beat = .12f; std::vector<int> Links; const std::vector<int> From = G.Cables(&Links);
@@ -437,7 +440,7 @@ void ATideIslandShow::QuirkEvent(const FTideBoard& B, float Dt)
 		}
 		break;
 	case Happens::FleaMarket:
-		if (bFirst) Noise("CastleUp", .7f);
+		if (bFirst) Noise("tide_far#6", .9f);
 		for (int32 I = 0; I < 3; ++I)
 		{
 			const float On = G.Road.Length * Tide::Stalls[I], Up = FMath::Min3(A.Age * 2.f - I * .3f, (E.Lasts - A.Age) * 2.f, 1.f); if (Up <= 0) continue;
@@ -452,20 +455,20 @@ void ATideIslandShow::QuirkEvent(const FTideBoard& B, float Dt)
 		break;
 	case Happens::BlackIce:
 	{
-		if (bFirst) Noise("FanGust");
+		if (bFirst) Noise("tide_far#7", .9f);
 		const float Cold = FMath::Min3(A.Age * 1.2f, (E.Lasts - A.Age) * 1.2f, 1.f);
 		for (float On = 30; On < G.Road.Length - 60; On += 30.f) Fx->Disc(Place(G.Road.At(On), .25f), 640.f, FLinearColor(.25f, .7f, 1.f), .4f * Cold);
 		for (float N = Dt * 22.f; N > Dice.FRand(); N -= 1.f) { const Tide::Point P = G.Road.At(Any(20, G.Road.Length - 80)); Fx->Puff(Place({ P.X + Any(-40, 40), P.Y + Any(-40, 40) }, .5f), Any(40, 80), FLinearColor(.9f, .97f, 1.f), .5f, .9f, 1.4f, FVector(0, 0, 120)); }
 		break;
 	}
-	case Happens::FullBeam: if (bFirst) { Noise("VanHorn", .7f); Fx->Burst(Place(C.Where[0].At, 20.f), 40, 2.4f, Yellow, Cream, 1.5f); } break;
+	case Happens::FullBeam: if (bFirst) { Noise("tide_far#8", .9f); Fx->Burst(Place(C.Where[0].At, 20.f), 40, 2.4f, Yellow, Cream, 1.5f); } break;
 	case Happens::Closing:
-		if (bFirst) { Noise("KickerGold"); Noise("NorbertBell"); }
+		if (bFirst) Noise("tide_far#9", .9f);
 		if (bBeat) { Beat = .3f; Fx->Confetti(Place({ Any(200, 1280), Any(230, 880) }, 9.f), 10); }
 		break;
 	case Happens::Saucer:
 	{
-		if (bFirst) Noise("LightningCloud", .7f);
+		if (bFirst) Noise("tide_far#10", .9f);
 		// It flies from hedge to hedge and shines on each.
 		const int32 Many = int32(C.Where.size()) / 2; const float At = A.Age * 1.3f; const int32 I = int32(At) % Many, K = (I + 1) % Many; const float T = FMath::SmoothStep(.55f, 1.f, FMath::Frac(At));
 		const auto Mid = [&](int32 N) { return (C.Where[N * 2].At + C.Where[N * 2 + 1].At) * .5f; }; const Tide::Point P = Mid(I) + (Mid(K) - Mid(I)) * T;
@@ -477,7 +480,7 @@ void ATideIslandShow::QuirkEvent(const FTideBoard& B, float Dt)
 	}
 	case Happens::LowCloud:
 	{
-		if (bFirst) Noise("FanGust");
+		if (bFirst) Noise("tide_far#5", .9f);
 		const float Thick = FMath::Min3(A.Age * .5f, (E.Lasts - A.Age) * .5f, 1.f) * Clouds;
 		// They hang on the hills and leave the valley free.
 		for (float N = Dt * 60.f * Thick; N > Dice.FRand(); N -= 1.f)

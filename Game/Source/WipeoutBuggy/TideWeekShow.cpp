@@ -194,7 +194,7 @@ void FTideBoard::StartShow(SMenuScreens& M, Tide::Contest C)
 	bOnlyTry = From > 1 || C.Number > (C.Giant() ? Tide::WeekOf(Today()) : Tide::TrialOf(Today()));
 	Ticket = C;
 	Begin(C.Map,1,0,C.Seed);
-	SawBurst = SawDrink = 1.e6f;
+	SawBurst = SawDrink = 1.e6f; SawBeaten = 99;
 	if (From > 1) { Game.Skip((From-1)*Tide::GiantEvery+1); Game.Fair.Beaten = From-1; Game.Coins += 2600*(From-1); }
 	M.Sound(TEXT("ui_click"),3);
 }
@@ -213,9 +213,10 @@ void FTideBoard::WatchShow(SMenuScreens& M)
 {
 	const Tide::Contest& C = Game.Fair;
 	if (!C.Giant()) return;
-	if (C.Burst < SawBurst) { Play(M,TEXT("balloon_pops"),8,.9f*Loud); Play(M,TEXT("strike_sign"),4,.5f*Loud); }
-	if (C.Drank < SawDrink) Play(M,TEXT("whirlpool_gulp"),3,.9f*Loud);
-	SawBurst = C.Burst; SawDrink = C.Drank;
+	if (C.Burst < SawBurst) { Play(M,TEXT("tide_ring_bursts"),6,.9f*Loud); }
+	if (C.Drank < SawDrink) Play(M,TEXT("tide_giant_drinks"),4,.9f*Loud);
+	if (C.Beaten > SawBeaten) M.Sound(TEXT("tide_tier"),Tide::GiantTiers,C.Beaten);
+	SawBurst = C.Burst; SawDrink = C.Drank; SawBeaten = C.Beaten;
 }
 
 /** Big words in the middle, for what he has just done. */

@@ -475,6 +475,7 @@ void FTideBoard::Cheer(SMenuScreens& M, float From, float To)
 		if (Now(-4.f)) Play(M,TEXT("music_tide_win"),1,.8f*Tunes);
 		for (int I = 0; I < 7; ++I) if (Now(-3.4f+I*.42f)) Play(M,TEXT("decoy_fireworks"),4,.55f*Loud);
 		if (Now(-3.3f)) Play(M,TEXT("race_crowd_cheer"),3,.6f*Loud);
+		if (Game.Fair.Trial() && Now(-.8f)) if (const int Medal = int(Tide::MedalFor(Game.Fair,Game.TrialTime())); Medal > 0) M.Sound(TEXT("tide_medal"),3,Medal);
 		if (const int H = Game.Hired(); H >= 0 && Now(-2.4f)) FTideSound::Say(M,Game.Towers[H].Star,TEXT("win"));
 	}
 	else
@@ -507,7 +508,7 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	if (Stick.Size() > .2f && !Game.Finished() && !bWheel) Shift(Stick * Stick.Size() * 900.f * Dt);
 	if (const EAsk Now = Asks(); Now == EAsk::Nothing || Now != Asked) { Dealt = 0; Asked = Now; }
 	if (Asked == EAsk::Nothing) {}
-	else if ((Dealt += Dt) <= Dt) { Play(M,TEXT("loot_open"),2,.8f); M.Spots.Focus("Prize1"); Selected = Tool = -1; bMerge = false; Pressed.Reset(); }
+	else if ((Dealt += Dt) <= Dt) { if (Asks() == EAsk::Bargain) Play(M,TEXT("tide_bargain"),4,.9f); else Play(M,TEXT("loot_open"),2,.8f); M.Spots.Focus("Prize1"); Selected = Tool = -1; bMerge = false; Pressed.Reset(); }
 	if (Game.Finished() || bPaused || Asks() != EAsk::Nothing) return;
 	Introduce(Dt);
 	bool bSaves = false;
