@@ -248,7 +248,7 @@ namespace Tide
 	}
 	bool Match::Sell(int Index)
 	{
-		if (Finished() || !Valid(Index) || Rule().Pure || Towers[Index].Star >= 0) return false;
+		if (Finished() || !Valid(Index) || Rule().Pure || More.bNoSelling || Towers[Index].Star >= 0) return false;
 		const int Refund = Towers[Index].Paid * 3 / 4;
 		if (Coins + Refund < 0)
 		{

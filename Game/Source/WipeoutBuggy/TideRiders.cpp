@@ -64,11 +64,12 @@ namespace Tide
 	void Match::Meet(Unit& U)
 	{
 		U.Id = ++Ids;
-		U.Armour = Visitors[U.Type].Armour * (1 + float(Wave)*.05f);
+		U.Armour = (Visitors[U.Type].Armour + (More.Rank(Curse::Hats) ? 2.f + 3.f*float(More.Rank(Curse::Hats)) : 0.f)) * (1 + float(Deep())*.05f);
 		U.Trick = 2.5f + Roll()*1.5f;
 		U.Own = U.Boss() || U.Type == Chain ? 1.f : .9f + Roll()*.2f;
 		if (Rule().Boxes && !U.Boss() && !U.Is(Stays) && U.Id%5 == 0) U.Boxed = 1;
-		if (U.Type == Gouda) U.Ring = 24 + Wave/2;
+		if (const int R = More.Rank(Curse::Boxes); R && !U.Boss() && !U.Is(Stays) && U.Id%unsigned(5-R) == 0) U.Boxed = 1;
+		if (U.Type == Gouda) U.Ring = 24 + Deep()/2;
 		if (U.Type == Castle || U.Type == Egg) { U.Trick = 5; U.Lane = 0; }
 	}
 
@@ -201,7 +202,7 @@ namespace Tide
 		{
 			int N = 0;
 			for (Unit* F : Near(U.Pos,U.MarkWide)) if (N < 3 && !F->Boss() && !F->Is(Large) && !F->Is(Stays)) { ++N; F->Health = 0; F->Lost = 1; F->Purse = 0; }
-			U.Ring = std::min(24 + Wave/2, std::max(0,U.Ring) + 6 + N*6);
+			U.Ring = std::min(24 + Deep()/2, std::max(0,U.Ring) + 6 + N*6);
 			break;
 		}
 		case Plunge:
@@ -500,6 +501,7 @@ namespace Tide
 				return false;
 			}
 		}
+		if (const int R = More.Rank(Curse::Stowaways); R && !U.Boss() && !U.Is(Stays) && U.Type != Kid && U.Id%unsigned(5-R) == 0) for (int I = 0; I < 2; ++I) Coming.push_back({ Kid, U.Along - 20 - float(I)*34, U.Way });
 		if (U.Type == Carrier) for (int I = 0; I < 4; ++I) Coming.push_back({ Kid, U.Along - float(I)*34, U.Way });
 		int Drop = Visitors[U.Type].Bounty;
 		if (Feast > 0 && !U.Is(Stays)) Drop += 2;

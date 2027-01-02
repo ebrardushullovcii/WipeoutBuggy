@@ -133,6 +133,7 @@ namespace Tide
 		const Visitor& V = Visitors[U.Type];
 		if (V.Weak & What) Power *= 1.6f;
 		if (V.Tough & What) Power *= .35f;
+		if (More.bCursed) Power *= Shrugs(What);
 		if (T && Won(Prize::Bosses) && (U.Boss() || U.Is(Large))) Power *= 1.25f;
 		if (T && T->Under)
 		{
@@ -193,6 +194,7 @@ namespace Tide
 		if (U.Type == Roller || U.Linked || U.Is(Stays)) return;
 		if (U.Boss()) Seconds *= .2f;
 		else if (U.Is(Large) && !Strong) Seconds *= .4f;
+		if (More.Rank(Curse::Coffee)) Seconds *= 1 - .28f*float(More.Rank(Curse::Coffee));
 		Seconds /= 1 + U.Tired;
 		U.Tired += Seconds * .55f;
 		U.Held = std::max(U.Held, Seconds);
@@ -208,6 +210,7 @@ namespace Tide
 		}
 		if (U.Boss()) Far *= .15f;
 		else if (U.Is(Large) && !Strong) Far *= .35f;
+		if (More.Rank(Curse::Coffee)) Far *= 1 - .28f*float(More.Rank(Curse::Coffee));
 		if (U.Type == Roller) Far *= 1.8f;
 		Far /= 1 + U.Tired;
 		U.Tired += Far / 260;
@@ -217,6 +220,7 @@ namespace Tide
 	void Match::Chill(Unit& U, float Seconds, float By)
 	{
 		if (U.Boss()) By *= .4f;
+		if (More.Rank(Curse::Coffee)) By *= 1 - .28f*float(More.Rank(Curse::Coffee));
 		if (Won(Prize::Frost)) Seconds *= 1.5f;
 		if (U.Slow <= 0 || By >= U.SlowBy) U.SlowBy = By;
 		U.Slow = std::max(U.Slow, Seconds);
@@ -311,11 +315,12 @@ namespace Tide
 		}
 		if (Legends) SupportLegends();
 		if (bAnyTalent) TalentSupport();
+		if (More.bCursed) Jam();
 	}
 
 	void Match::Work(Structure& T, float Dt)
 	{
-		const float Rest = Owns(Gift::Hourglass) ? Dt*1.12f : Dt;
+		const float Rest = (Owns(Gift::Hourglass) ? Dt*1.12f : Dt) / (1 + .5f*float(More.Rank(Curse::Strike)));
 		T.Special -= Dt; T.Ready = std::max(0.f, T.Ready-Rest); T.Again = std::max(0.f, T.Again-Rest); T.Hurry -= Dt; T.Loud -= Dt; T.Stored = std::min(60.f, T.Stored+Dt);
 		if ((T.Asleep -= Owns(Gift::Stopwatch) ? Dt*1.5f : Dt) > 0) return;
 		T.bPacked = false;
@@ -932,11 +937,11 @@ namespace Tide
 				if (W->Type == Guard && !Rule().Pure) Life = std::min(Full, Life + 1 + (W->B >= 1 ? 1 : 0) + (W->B >= 4 ? 1 : 0));
 				if (W->Type == Bank)
 				{
-					Paid += int((float(Rent(W->A)) + (W->A >= 2 ? std::min(45.f, float(Wave)*1.1f) : 0.f)) * (W->A >= 5 && Life*2 < Full ? 2.f : 1.f) * Pay());
+					Paid += int((float(Tide::Rent(W->A)) + (W->A >= 2 ? std::min(45.f, float(Deep())*1.1f) : 0.f)) * (W->A >= 5 && Life*2 < Full ? 2.f : 1.f) * Pay());
 					bGift |= W->A >= 6;
 				}
 			}
-			if (T.Star >= 0) { Teach(T,40+5*Wave); if (T.Role == 2) Paid += int(float(3+T.Level/2)*Pay()); if (bAnyTalent) TalentEvening(T); }
+			if (T.Star >= 0) { Teach(T,40+5*Deep()); if (T.Role == 2) Paid += int(float(3+T.Level/2)*Pay()); if (bAnyTalent) TalentEvening(T); }
 			if (bQuiet) { T.Special = T.Asleep = T.Hurry = T.Loud = 0; T.bPacked = false; T.Caught = 0; }
 		}
 		if (bGift)

@@ -28,7 +28,7 @@ namespace Tide
 		const int Now = Wave + (State == Phase::Ready ? 1 : 0);
 		for (int W = Now+1; W <= Now+4 && (W <= Last() || Endless); ++W)
 		{
-			const Set& S = WaveAt(W,Map);
+			const Set& S = Ordered(W);
 			if (S.Boss >= 0) return W;
 			float High = 0, All = 0;
 			for (const auto& K : S.Coming) { const float H = float(K.Count)*Visitors[K.Type].Health; All += H; High += Visitors[K.Type].Is(Flies) ? H : 0; }
@@ -36,7 +36,8 @@ namespace Tide
 		}
 		return 0;
 	}
-	const Set& Match::Next() const { return State == Phase::Running && Special.Count ? Special : WaveAt(Wave + (State == Phase::Ready ? 1 : 0), Map); }
+	const Set& Match::Ordered(int Number) const { return More.Waves.empty() ? WaveAt(Number,Map) : More.Waves[size_t(std::clamp(Number,1,int(More.Waves.size()))-1)]; }
+	const Set& Match::Next() const { return State == Phase::Running && Special.Count ? Special : Ordered(Wave + (State == Phase::Ready ? 1 : 0)); }
 	int Match::Dry() const
 	{
 		return Islands[Map].Rule == Split::Tide ? (Wave + (State == Phase::Ready ? 1 : 0)) % int(Roads.size()) : -1;
@@ -54,8 +55,9 @@ namespace Tide
 		++Wave; LostBefore = Book.Leaked; Sent = Turn = 0; WaveAge = 0; bActed = false; Act.Age = -1; Act.Road = -1;
 		Out.assign(Next().Groups.size(), 0);
 		Falls = Won(Prize::Crates) ? 2 : 1;
-		Due = Wave >= 2 && !Rule().Pure && Special.Count == 0 ? 5.f + float((Fortune >> 9) % 8) : -1;
-		if (Rule().Parade && Wave%5 == 0) Coming.push_back({ Van + std::min(King-Van, Wave/7), 1, -1 });
+		Due = Wave >= 2 && !Rule().Pure && !More.bNoCrates && Special.Count == 0 ? 5.f + float((Fortune >> 9) % 8) : -1;
+		if (Rule().Parade && Wave%5 == 0) Coming.push_back({ Van + std::min(King-Van, Deep()/7), 1, -1 });
+		if (More.bCursed) Sulk();
 		return true;
 	}
 	void Match::Skip(int Number)
@@ -77,6 +79,7 @@ namespace Tide
 		if (Inland(Map,P) < 48 || P.Y < 177 || P.Y > 914) return Site::Beach;
 		if (From(P) < 76 || Distance(P,Road.Nodes.back()) < 123) return Site::Road;
 		for (const Pool& W : Islands[Map].Pools) if (Distance(P,W.At) < W.Radius + 30) return Site::Water;
+		if (!More.Pads.empty() && std::none_of(More.Pads.begin(), More.Pads.end(), [P](Point A) { return Distance(P,A) < 1; })) return Site::Occupied;
 		for (const Pool& W : Islands[Map].Stands) if (Distance(P,W.At) < W.Radius + 30) return Site::Occupied;
 		for (const auto& T : Towers) if (T.Star < 0 && Distance(P,T.Pos) < (T.Merge >= 0 ? 120 : 97)) return Site::Occupied; // a merged one is bigger
 		if (Gnome.Is == Angler::Sitting && Distance(P,Gnome.Pos) < 70) return Site::Occupied;
@@ -97,6 +100,8 @@ namespace Tide
 	{
 		if (!std::isfinite(P.X) || !std::isfinite(P.Y)) return P;
 		// Nobody can stand so close that the square is lost, because two towers need more room than this.
+		for (const Point A : More.Pads) if (Distance(P,A) < 60 && Ground(A) == Site::Clear) return A;
+		if (!More.Pads.empty()) return P;
 		const auto& All = Islands[Map].Squares;
 		for (size_t I = 0; I < All.size(); ++I) if (Distance(P,All[I].At) < 60 && Free(int(I))) return All[I].At;
 		// A hair too close to the road or to a neighbour: it slides to the nearest place that works.
@@ -171,7 +176,7 @@ namespace Tide
 	}
 	bool Match::Ring()
 	{
-		if (State != Phase::Running || Rule().Pure || Charge < SeaAt() || Surge >= 0) return false;
+		if (State != Phase::Running || Rule().Pure || More.bNoSea || Charge < SeaAt() || Surge >= 0) return false;
 		Charge = 0; ++Book.Seas; bEchoed = false;
 		for (auto& U : Pack) U.Washed = false;
 		Surge = 0;
@@ -195,6 +200,7 @@ namespace Tide
 	void Match::Spawn(int Type, float Along, int Which)
 	{
 		const int Count = int(Roads.size());
+		if (More.bCursed && Along <= 0) Type = Swapped(Type);
 		Unit U;
 		U.Type = Type;
 		U.Way = Which >= 0 ? Which % Count : Dry() >= 0 ? Dry() : Act.Road >= 0 && Events[Map].What == Happens::Ferry ? Act.Road : Turn % Count;
@@ -205,9 +211,9 @@ namespace Tide
 		const Trail& R = Roads[U.Way];
 		U.Along = std::clamp(Along,0.f,R.Length-1);
 		U.Pos = R.At(U.Along) + R.Side(U.Along) * U.Lane;
-		U.Health = U.Max = Visitors[Type].Health * Growth(Wave, U.Boss()) * Grades[Level].Health * Islands[Map].Health * Tune.Health * (Visitors[Type].Is(Large) || U.Boss() ? Rule().Large : 1.f);
+		U.Health = U.Max = Visitors[Type].Health * Growth(Deep(), U.Boss()) * Grades[Level].Health * Islands[Map].Health * Tune.Health * (More.Health * Steep() * (U.Boss() ? More.Bosses : 1.f)) * (Visitors[Type].Is(Large) || U.Boss() ? Rule().Large : 1.f);
 		// The easy level starts gently and still asks for more than the first few towers later on.
-		if (!U.Boss()) U.Health = U.Max *= 1 + Grades[Level].Late * float(std::max(0, Wave-8));
+		if (!U.Boss()) U.Health = U.Max *= 1 + Grades[Level].Late * float(std::max(0, Deep()-8));
 		// A boss is one long fight, and on a short road there is less time for it.
 		if (U.Boss()) U.Health = U.Max *= std::clamp(R.Length / Islands[Map].Pace / 3200, .42f, 1.f);
 		U.Floats = Along <= 0 && !U.Boss();
@@ -259,7 +265,7 @@ namespace Tide
 		// Ground they have walked before counts less, or somebody could be sent back and forth for ever.
 		const float New = std::max(0.f, U.Along - std::max(From, U.Far));
 		U.Far = std::max(U.Far, U.Along);
-		if (U.Floats && U.Far >= Roads[U.Way].Length*Tune.Slips) U.Floats = false;
+		if (U.Floats && U.Far >= Roads[U.Way].Length*std::max(Tune.Slips, More.Rank(Curse::Rings) ? .3f + .13f*float(More.Rank(Curse::Rings)) : 0.f)) U.Floats = false;
 		U.Stuck = std::clamp(U.Stuck - New/100 - std::max(0.f, Went-New)/250, 0.f, 9.f);
 	}
 
@@ -314,7 +320,7 @@ namespace Tide
 				U.Washed = true;
 				U.Wet = 5.f; U.Shown = 1.e6f;
 				const float WasGrip = Grip; Grip = 4;
-				Hurt(nullptr,U,Water,42.f + 9*Wave);
+				Hurt(nullptr,U,Water,42.f + 9*Deep());
 				Grip = WasGrip;
 				U.Along = std::max(0.f, U.Along - (U.Boss() ? 45.f : 225.f));
 				EffectAt(Cue::Horn,U.Pos,U.Pos,0,.38f);
@@ -367,13 +373,15 @@ namespace Tide
 		const bool bKeep = Rule().Nonstop && Special.Count == 0 && (Wave < Last() || Endless);
 		const bool bOn = bKeep && WaveAge > Calm+5;
 		if (!Pack.empty() && !bOn) return;
-		Saved = int((62 + Wave*5) * Pay());
+		Saved = int((62 + Deep()*5) * Pay());
 		if (Owns(Gift::HotDog)) Saved += int(5 * Pay());
 		if (Won(Prize::Piggy) && Pay() > 0 && Coins > 0) Saved += std::min(80, Coins*6/100);
 		if (Won(Prize::Breath) && Book.Leaked == LostBefore) Life = std::min(Full, Life+1);
 		Saved += Evening();
+		if (More.bCursed) Saved -= std::min(Saved + std::max(0,Coins), Rent());
 		Coins += Saved;
 		Book.Richest = std::max(Book.Richest, Coins);
+		if (Endless && More.bCursed && Wave > Last() && Special.Count == 0) More.Carried += More.AllRanks();
 		Special.Count = 0;
 		if (Pack.empty()) Surge = -1;
 		if (Act.On()) { Act.Age = -1; Act.Leaps.clear(); Support(); }
