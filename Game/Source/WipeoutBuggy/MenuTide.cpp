@@ -840,7 +840,8 @@ void AMenuTest::FillTideFilm()
 			FTideBoard::bAll = true;
 			struct FPart { const TCHAR* Word; int Most, Wave; float Tough, Time; FVector2f Near; };
 			static const FPart Parts[] = { { TEXT("early"), 4, 3, 1.5f, 9, { 480, 400 } }, { TEXT("late"), 20, 33, 9.f, 16, { 800, 480 } }, { TEXT("boss"), 20, 39, 9.f, 12, { 400, 680 } } };
-			for (int32 I = From; I <= To; ++I) for (const FPart& P : Parts) Stops.Append({
+			FString Only; FParse::Value(FCommandLine::Get(), TEXT("TidePart="), Only); // -TidePart=late takes only those
+			for (int32 I = From; I <= To; ++I) for (const FPart& P : Parts) if (Only.IsEmpty() || Only.Contains(P.Word)) Stops.Append({
 				{ TEXT("pick"), 1.f, [this, Board, I] { Menu->Spots.Focus("StartTide"); if (auto* D = Board()) { D->bSetup = true; D->Island = I; D->Settings.Invincible = true; D->Settings.Events = 0; } }, Yes, false },
 				{ TEXT("start"), 1.f, Go("StartTide"), Yes, false },
 				{ TEXT("crew"), 1.f, Crew(P.Most, I % Tide::Heroes, P.Wave, P.Tough), Yes, false },
