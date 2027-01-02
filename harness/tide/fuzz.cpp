@@ -5,7 +5,7 @@
 // Build with ASan + UBSan:
 //   S=Game/Source/WipeoutBuggy
 //   g++ -std=c++20 -O2 -g -fsanitize=address,undefined -fno-omit-frame-pointer -pthread \
-//       -I$S harness/tide/fuzz.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape,Legends,Talents,MoreIslands,Curses}.cpp -o /tmp/fuzz
+//       -I$S harness/tide/fuzz.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape,Legends,Talents,MoreIslands,Curses,Bag}.cpp -o /tmp/fuzz
 // Usage:
 //   /tmp/fuzz [games=2000] [base_seed=1] [--det-all]
 //   /tmp/fuzz one <seed>

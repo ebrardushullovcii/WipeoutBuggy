@@ -24,7 +24,7 @@ namespace Tide
 	};
 	const char* Roman(int Rank) { static const char* const Signs[] = { "", "I", "II", "III" }; return Signs[std::clamp(Rank,0,3)]; }
 
-	const Slope Slopes[Levels] = {};
+	const Slope Slopes[Levels] = { { -.04f, .0011f }, { -.045f, .0013f }, { -.03f, .0012f }, { -.02f, .0012f } };
 	const int WavePoints[Levels] = { 100, 120, 150, 180 };
 
 	void Match::Hex(Curse C, int Rank)

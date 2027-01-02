@@ -70,6 +70,7 @@ namespace Tide
 	bool Match::Deal(bool bGift)
 	{
 		if (More.bNoPrizes && !bGift) return false;
+		if (Endless && Wave >= Last() && !bGift) return DealBargain();
 		if (Choosing() || Rule().Pure || Finished() || (!bGift && Prized() >= Wave/PrizeEvery)) return false;
 		const auto Bad = [this](int I)
 		{
