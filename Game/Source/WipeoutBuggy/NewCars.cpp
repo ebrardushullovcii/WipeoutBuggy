@@ -22,7 +22,7 @@
 
 namespace NewCars
 {
-	const FName Buggy("Buggy"), Moto("Motorcycle"), Monster("MonsterTruck"), Mower("Lawnmower"), Bumper("BumperCar"), Swan("SwanBoat"), Dragster("Dragster"), Limo("StretchLimo");
+	const FName Buggy("Buggy"), Cart("ShoppingCart"), Moto("Motorcycle"), Monster("MonsterTruck"), Mower("Lawnmower"), Bumper("BumperCar"), Swan("SwanBoat"), Dragster("Dragster"), Limo("StretchLimo");
 	const FLinearColor Rubber(.02f, .02f, .022f), Gold(1.f, .6f, .08f), Rope(.62f, .02f, .05f), Straw(.86f, .6f, .16f), Clippings(.16f, .5f, .08f);
 
 	/** Numbers somebody changed in the F1 menu, by car and column. */
@@ -172,7 +172,7 @@ void FNewCars::Advance(ARoundGame& Round, float Dt)
 		if (M.Drifted > .01f) { Car->AddBoost(M.Drifted); M.Drifted = 0.f; }
 	}
 	// ---- the good neighbor. Towers ask at every hit, so the numbers are only looked up here
-	const bool bNeighbor = Name == NewCars::Buggy;
+	const bool bNeighbor = Name == NewCars::Buggy || Name == NewCars::Cart;
 	M.NeighborReach = bNeighbor ? Num(Name, "TowerBonusRadius") : 0.f;
 	M.NeighborMore = bNeighbor ? Num(Name, "TowerBonusValue") : 0.f;
 	// ---- the bodyguard, the same way
