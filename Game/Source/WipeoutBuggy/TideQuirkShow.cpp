@@ -504,6 +504,9 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 		});
 		// Small waves of light run from the fork towards that tank.
 		if (Fx && Arrow > 0) for (float A = FMath::Fmod(Clock * 90.f, 60.f); A < 300.f; A += 60.f) Fx->Disc(Place(G.Roads[size_t(To)].At(At + A), .3f), 330.f, bSour ? Pink : FLinearColor(.1f, .8f, .9f), 1.1f * FMath::Min3(A / 60.f, (300.f - A) / 90.f, 1.f));
+		// The arrow turns to the other tank. While both are equal they only take turns, and nothing is heard.
+		static int32 Liked = -1; if (G.Wave < 1 && G.State == Tide::Phase::Ready) Liked = -1;
+		if (Likes >= 0 && Likes != Liked) { if (Liked >= 0 && !bSour && G.State == Tide::Phase::Running) Noise("tide_fork", .7f); Liked = Likes; }
 		// Lemonade: a straw and a slice of lemon that nobody could carry alone
 		static int32 Last = 0; if (bSour) { Last = To; if (Straw <= 0.f) Noise("tide_far#11", .9f); }
 		Straw = FMath::FInterpConstantTo(Straw, bSour ? 1.f : 0.f, Dt, 1.1f);

@@ -131,11 +131,10 @@ def _(r, i):
 
 @fx("tide_ring_bursts", T, "One of the rubber rings around the giant bursts. It was under a lot of pressure.", 6, -17, 1, 200, 3, prio="high", real=((.35, 1.3), (110, 2700), (0, .7), (.01, 1.0), "a paddling pool and a nail"), note="Instead of balloon_pops and strike_sign. Many times a game")
 def _(r, i):
-    x = np.zeros(secs(1.1)); add(x, _pop(r, .5 + .05 * i), .01, 1.0); add(x, _thunk(r, .4, .6 + .06 * i), .01, 1.1); add(x, bp(white(r, secs(.08)), 400, 2000, 1) * np.exp(-tline(.08) / .016), .01, .7)
-    d = (.34, .24, .42, .28, .38, .2)[i]; q = tline(d); flap = np.cumsum(np.interp(q, [0, d], [(31, 26, 36, 29, 24, 33)[i], 12])) / SR                      # no note in it: only air, and the rubber that flaps behind it
-    add(x, bp(white(r, len(q)), 600, 2300, 1) * (.35 + .65 * np.abs(np.sin(np.pi * flap))) * env([(0, 0), (.02, 1), (d * .5, .6), (d, 0)], d), .05, .75); add(x, bp(pink(r, len(q), -1), 130, 500) * env([(0, 0), (.02, 1), (d, 0)], d), .05, .9)
-    add(x, rubber(r, 110 + 12 * i, .3, .3, .2, .4), .10 + d, .55)
-    if i % 2: add(x, rubber(r, 150 + 12 * i, .2, .3, .2, .4), .31 + d, .3)
+    x = np.zeros(secs(1.3)); add(x, _pop(r, .6 + .06 * i), .008, 1.5); add(x, _thunk(r, .16, .9 + .08 * i), .008, .6)            # one pop
+    d = (.72, .56, .86, .64, .78, .5)[i]; q = tline(d); c = np.interp(q, [0, d], [(1500, 1700, 1350, 1600, 1250, 1800)[i], 520])            # and then only air that gets tired
+    hiss = svf(pink(r, len(q), -.3), c, 1.1)[1] * env([(0, 0), (.03, 1), (d * .35, .6), (d, 0)], d) * (1 + .12 * np.sin(TAU * np.cumsum(np.interp(q, [0, d], [17 + i, 7])) / SR)); add(x, hiss, .035, .8)
+    if i % 2: add(x, rubber(r, 150 + 12 * i, .2, .2, .2, .3), .02 + d, .2)
     return x
 
 
