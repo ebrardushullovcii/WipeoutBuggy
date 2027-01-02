@@ -132,7 +132,7 @@ namespace Tide
 	void Trail::Layout(int Map, int Road)
 	{
 		const auto& Turns = Islands[Map].Roads[Road];
-		Length = 0; Nodes.clear(); Lengths.clear(); SegDelta.clear(); SegLenSq.clear(); BucketStep = 0;
+		Length = 0; Nodes.clear(); Lengths.clear(); SegDelta.clear(); SegLenSq.clear(); Spots.clear(); BucketStep = 0;
 		const auto Add = [this](Point P)
 		{
 			if (!Nodes.empty()) Length += Distance(P, Nodes.back());
@@ -169,6 +169,7 @@ namespace Tide
 				while (Pos + 1 < Lengths.size() && Lengths[Pos + 1] <= Target) ++Pos;
 				Bucket[B] = uint16_t(Pos);
 			}
+			for (float S = 30; S < Length - 40; S += 27) Spots.push_back(At(S));
 		}
 	}
 	Point Trail::At(float Along) const

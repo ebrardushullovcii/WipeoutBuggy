@@ -63,21 +63,22 @@ namespace Tide
 	{
 		return !U.Away() && (!U.Aloft() || Kits[W.Type].Air || T.High);
 	}
-	std::vector<Unit*> Match::Near(Point C, float R)
+	Match::UnitList Match::Near(Point C, float R)
 	{
-		std::vector<Unit*> Found;
+		UnitList Found;
 		const float R2 = R * R;
 		for (Unit& U : Pack) if (!U.Away() && DistSq(C,U.Pos) <= R2) Found.push_back(&U);
 		return Found;
 	}
-	std::vector<Unit*> Match::Pick(const Structure& T, const Arm& W, float Reach, int Count)
+	Match::UnitList Match::Pick(const Structure& T, const Arm& W, float Reach, int Count)
 	{
-		std::vector<Unit*> Found;
+		UnitList Found;
 		const bool bSight = T.Sight || W.Type == Light;
 		const float Sky = W.Type == Fan && W.B >= 3 ? Reach*1.8f : Reach;
 		const float Reach2 = Reach * Reach, Sky2 = Sky * Sky;
 		for (Unit& U : Pack)
 			if (Can(T,W,U) && (!U.Unseen() || bSight) && DistSq(T.Pos,U.Pos) <= (U.Aloft() ? Sky2 : Reach2)) Found.push_back(&U);
+		if (Found.size() <= 1) return Found;
 		const auto Left = [this](const Unit* U) { return Roads[U->Way].Length - U->Along; };
 		const auto Before = [&](const Unit* L, const Unit* R)
 		{
@@ -100,15 +101,20 @@ namespace Tide
 	bool Match::Spot(const Structure& T, float Reach, int& Way, float& Along)
 	{
 		int Seen = 0;
+		const float ReachSq = Reach * Reach + 1e-2f;
+		constexpr float FreeSq = 25.f * 25.f + 1e-2f;
 		for (int R = 0; R < int(Roads.size()); ++R)
 		{
 			if (Dry() >= 0 && R != Dry()) continue;
-			for (float S = 30; S < Roads[R].Length-40; S += 27)
+			const Trail& RoadRef = Roads[R];
+			const bool bCached = !RoadRef.Spots.empty();
+			size_t Idx = 0;
+			for (float S = 30; S < RoadRef.Length-40; S += 27, ++Idx)
 			{
-				const Point P = Roads[R].At(S);
-				if (Distance(P,T.Pos) > Reach) continue;
+				const Point P = bCached && Idx < RoadRef.Spots.size() ? RoadRef.Spots[Idx] : RoadRef.At(S);
+				if (DistSq(P,T.Pos) > ReachSq || Distance(P,T.Pos) > Reach) continue;
 				bool bFree = true;
-				for (const Thing& X : Things) if (X.Pace == 0 && Distance(X.Pos,P) < 25) { bFree = false; break; }
+				for (const Thing& X : Things) if (X.Pace == 0 && DistSq(X.Pos,P) < FreeSq && Distance(X.Pos,P) < 25) { bFree = false; break; }
 				if (bFree && Roll() * float(++Seen) < 1) { Way = R; Along = S; }
 			}
 		}
@@ -342,7 +348,13 @@ namespace Tide
 		if (W.Type == Volume || (W.Type == Bank && B == 0)) return false;
 		const auto Shoot = [&](Point To, float Seconds = .23f) { EffectAt(Cue::Shot,T.Pos,To,W.Type,Seconds); };
 		const auto Blast = [&](Point At, float R) { EffectAt(Cue::Blast,At,At,W.Type,.3f,R); };
-		const auto Group = [&](Point C, float R) { auto G = Near(C,R); G.erase(std::remove_if(G.begin(),G.end(),[&](Unit* U){ return !Can(T,W,*U); }),G.end()); return G; };
+		const auto Group = [&](Point C, float R)
+		{
+			UnitList G;
+			const float R2 = R * R;
+			for (Unit& U : Pack) if (Can(T,W,U) && DistSq(C,U.Pos) <= R2) G.push_back(&U);
+			return G;
+		};
 		const auto Drain = [&](Unit& U)
 		{
 			if (U.Boss() || U.Health <= 0 || U.Health > U.Max * (B >= 4 ? .3f : .2f)) return;
@@ -406,10 +418,12 @@ namespace Tide
 				}
 				break;
 			}
-			std::vector<Unit*> Marks = { &First };
-			if (A >= 3) for (Unit* U : Aimed) if (Distance(U->Pos,First.Pos) > 120) { Marks.push_back(U); break; }
-			for (Unit* M : Marks)
+			Unit* Marks[2] = { &First, nullptr };
+			int MarkN = 1;
+			if (A >= 3) for (Unit* U : Aimed) if (Distance(U->Pos,First.Pos) > 120) { Marks[MarkN++] = U; break; }
+			for (int MI = 0; MI < MarkN; ++MI)
 			{
+				Unit* M = Marks[MI];
 				const Point C = M->Pos;
 				const float R = 58.f + (A >= 1 ? 26.f : 0.f);
 				Shoot(C); Blast(C,R);
@@ -479,18 +493,18 @@ namespace Tide
 			}
 			else
 			{
-				std::vector<Unit*> Hit;
+				Unit* Hit[6]; int HitN = 0;
 				Unit* Now = &First; Point From = T.Pos; float Power = P;
 				for (int I = 0; Now && I < (A >= 2 ? 6 : 3); ++I)
 				{
 					EffectAt(Cue::Shot,From,Now->Pos,Zap,.18f);
-					Hit.push_back(Now); From = Now->Pos;
+					Hit[HitN++] = Now; From = Now->Pos;
 					const bool bWet = Now->Wet > 0;
 					Hurt(&T,*Now,Shock,Power*(A >= 1 ? 1.3f : 1.f));
 					if (B >= 2) Hold(*Now,.3f);
 					if (A >= 3 && bWet) for (Unit* U : Group(From,66)) if (U != Now) Hurt(&T,*U,Shock,P*.45f);
 					Power *= .88f; Now = nullptr; float Best = 135;
-					for (Unit* U : Group(From,135)) if (Distance(From,U->Pos) < Best && std::find(Hit.begin(),Hit.end(),U) == Hit.end()) { Best = Distance(From,U->Pos); Now = U; }
+					for (Unit* U : Group(From,135)) if (Distance(From,U->Pos) < Best && std::find(Hit,Hit+HitN,U) == Hit+HitN) { Best = Distance(From,U->Pos); Now = U; }
 				}
 			}
 			if (A >= 4)
@@ -525,14 +539,14 @@ namespace Tide
 		}
 		case Whirlpool:
 		{
-			std::vector<Point> Pools;
+			Point Pools[3]; int PoolN = 0;
 			for (Unit* M : Aimed)
 			{
 				bool bFar = true;
-				for (Point C : Pools) if (Distance(C,M->Pos) < 95) bFar = false;
+				for (int PI = 0; PI < PoolN; ++PI) if (Distance(Pools[PI],M->Pos) < 95) bFar = false;
 				if (!bFar) continue;
 				const Point C = M->Pos; const int Way = M->Way; const float At = M->Along;
-				Pools.push_back(C);
+				Pools[PoolN++] = C;
 				const float R = A >= 1 ? 105.f : 80.f;
 				EffectAt(Cue::Blast,C,C,Whirlpool,.8f,R);
 				auto In = Group(C,R);
@@ -547,7 +561,7 @@ namespace Tide
 					Hurt(&T,*U,Water,P*(B >= 1 ? 1.5f : 1.f) + (A >= 4 ? P*.3f*std::min(8.f,float(In.size()-1)) : 0.f));
 					if (B >= 3) Drain(*U);
 				}
-				if (Pools.size() >= (A >= 3 ? 3u : 1u)) break;
+				if (PoolN >= (A >= 3 ? 3 : 1)) break;
 			}
 			if (B >= 4)
 			{
@@ -619,16 +633,16 @@ namespace Tide
 		}
 		case Crab:
 		{
-			std::vector<Unit*> Marks;
+			Unit* Marks[4]; int MarkN = 0;
 			if (B >= 6)
 			{
 				Unit* Best = &First; size_t Most = 0;
 				for (Unit* U : Group(T.Pos,Reach)) if (const size_t N = CountNear(Pack,U->Pos,85); N > Most) { Most = N; Best = U; }
-				Marks.push_back(Best);
+				Marks[MarkN++] = Best;
 			}
-			else Marks.push_back(&First);
-			for (Unit* U : Aimed) if (int(Marks.size()) < (B >= 5 ? 4 : 1) && U != Marks[0]) Marks.push_back(U);
-			for (size_t I = 0; I < Marks.size(); ++I)
+			else Marks[MarkN++] = &First;
+			for (Unit* U : Aimed) if (MarkN < (B >= 5 ? 4 : 1) && U != Marks[0]) Marks[MarkN++] = U;
+			for (int I = 0; I < MarkN; ++I)
 			{
 				Unit& U = *Marks[I];
 				const Point C = U.Pos; const float At = U.Along; const int Way = U.Way;
@@ -853,7 +867,7 @@ namespace Tide
 		const Recipe& R = Recipes[T.Merge];
 		const float M = std::max(Might(T,T), Might(T,T.Mate)), Hit = R.Hit*M;
 		Point C = T.Pos;
-		std::vector<Unit*> In;
+		UnitList In;
 		if (R.Radius <= 0 || R.Radius >= Anywhere) In = Near(T.Pos,R.Radius > 0 ? Anywhere : T.Reach());
 		else
 		{
