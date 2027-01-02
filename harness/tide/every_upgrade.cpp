@@ -1,5 +1,5 @@
 // Audits and measures all 15 towers x 2 sides x 6 steps = 180 upgrades, plus all crosspaths.
-// Build: S=Game/Source/WipeoutBuggy; g++ -std=c++20 -O3 -march=native -pthread -I$S harness/tide/every_upgrade.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape}.cpp -o /tmp/every_upgrade
+// Build: S=Game/Source/WipeoutBuggy; g++ -std=c++20 -O3 -march=native -pthread -I$S harness/tide/every_upgrade.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Talents,Islands,Career,Waves,Events,Shape}.cpp -o /tmp/every_upgrade
 // Usage:
 //   /tmp/every_upgrade [seeds]          full 180-row table + crosspath dead-step check + direct mechanics audit
 //   /tmp/every_upgrade cross            only the crosspath dead-step check (fast)

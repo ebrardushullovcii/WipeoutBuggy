@@ -143,6 +143,7 @@ namespace Tide
 			if (T->On(ForFlyers) && bHigh) Power *= 1 + Bonus[ForFlyers]*Tune.Squares;
 			if (T->On(ForSlow)) Chill(U,1.5f,Bonus[ForSlow]*Tune.Squares);
 		}
+		if (bAnyTalent && T && T->Star < 0) TalentHurt(T,U,What,Power);
 		if ((What & Shock) && U.Wet > 0) Power *= 2;
 		if (U.Weak > 0) Power *= 1 + U.WeakBy;
 		if (U.Iced > 0 && U.Held > 0) Power *= 2;
@@ -309,6 +310,7 @@ namespace Tide
 			const size_t At = size_t(K)*Count + I;
 			Towers[I].Fast *= 1 + FastBuf[At]; Towers[I].Strong *= 1 + StrongBuf[At]; Towers[I].Far *= 1 + FarBuf[At];
 		}
+		if (bAnyTalent) TalentSupport();
 	}
 
 	void Match::Work(Structure& T, float Dt)
@@ -933,7 +935,7 @@ namespace Tide
 					bGift |= W->A >= 6;
 				}
 			}
-			if (T.Star >= 0) { Teach(T,40+5*Wave); if (T.Role == 2) Paid += int(float(3+T.Level/2)*Pay()); }
+			if (T.Star >= 0) { Teach(T,40+5*Wave); if (T.Role == 2) Paid += int(float(3+T.Level/2)*Pay()); if (bAnyTalent) TalentEvening(T); }
 			if (bQuiet) { T.Special = T.Asleep = T.Hurry = T.Loud = 0; T.bPacked = false; T.Caught = 0; }
 		}
 		if (bGift)
