@@ -145,8 +145,8 @@ namespace Tide
 	{
 		if (E.What != Happens::Roundabout) return false;
 		const LoopSpan Span = RingSpan(G.Road);
-		const float Lap = Span.Exit - Span.Start;
-		if (Lap <= 200.f) return true;
+		const float Long = Span.Exit - Span.Start;
+		if (Long <= 200.f) return true;
 		for (size_t I = 0; I < G.Pack.size(); ++I)
 		{
 			Unit& U = G.Pack[I];
@@ -155,7 +155,7 @@ namespace Tide
 			if (std::find(G.Act.Done.begin(), G.Act.Done.end(), U.Id) != G.Act.Done.end()) continue;
 			G.Act.Done.push_back(U.Id);
 			const Point WasPos = U.Pos;
-			U.Along = std::max(Shoreline, U.Along - Lap);
+			U.Along = std::max(Shoreline, U.Along - Long);
 			if (I < StepStart.size()) StepStart[I] = U.Along;
 			U.Stuck = std::max(0.f, U.Stuck - 3.f);
 			U.Pos = G.Roads[size_t(U.Way)].At(U.Along) + G.Roads[size_t(U.Way)].Side(U.Along) * U.Lane;
