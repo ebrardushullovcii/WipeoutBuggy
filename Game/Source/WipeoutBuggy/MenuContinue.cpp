@@ -43,11 +43,10 @@ namespace
 bool SMenuScreens::HasContinue() const { return FRaceResume::Get().Has(Me()) || FRoundSave::Get().Has(Me()); }
 bool SMenuScreens::CanWait() const { return Round && FRoundSave::Get().CanWait(*Round, Me()); }
 
-/** The title's first two planks while a round or interrupted race is waiting. Returns the next y. */
-float SMenuScreens::ContinuePlanks(FPainter& P, float Y)
+/** The title's first plank while a round is waiting. Returns the next y. */
+float SMenuScreens::ContinuePlank(FPainter& P, float Y)
 {
-	Y = Plank(P, "Continue", 58, Y, WaitingWide, TEXT("Continue"), [this] { Continue(); }, true, EPlate::Mustard, WhatWaits(Me()));
-	return Plank(P, "Play", 58, Y, WaitingWide, TEXT("Play"), [this] { Play(); });
+	return Plank(P, "Continue", 58, Y, WaitingWide, TEXT("Continue"), [this] { Continue(); }, true, EPlate::Mustard, WhatWaits(Me()));
 }
 
 void SMenuScreens::Continue()

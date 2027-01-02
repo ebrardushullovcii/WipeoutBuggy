@@ -554,6 +554,8 @@ def make_screens():
     # The menus' full pictures.
     for f in ['title', 'overview', 'race-finish', 'race-map', 'race-start', 'attack', 'nana', 'drive-jump', 'drive-open', 'buggy-side', 'garage', 'build-clean-5', 'late']:
         texture(os.path.normpath(f'{img}/img/bg/{f}.jpg'), dest, 'photo'); n += 1
+    # The postcards of the ways to play (way-*), and of Tower Defense's islands (place-*).
+    for f in sorted(glob.glob(f'{img}/ways/*.jpg') + glob.glob(f'{img}/islands/*.jpg')): texture(os.path.normpath(f), dest, 'photo'); n += 1
     texture(os.path.normpath(img + '/img/props/title-car.png'), dest, 'ui'); n += 1
     # The other maps, for their cards
     for name, f in (('map-redwater', 'map-redwater/renders/look-harbour.png'), ('map-dam', 'map-dam/renders/look-01-town-and-dam.jpg'),

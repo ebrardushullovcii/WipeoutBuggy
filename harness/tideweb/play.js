@@ -7,7 +7,7 @@ const { chromium } = require('playwright'), fs = require('fs'), [, , page, out, 
 	await p.evaluate(([island, level, seed]) => {
 		const T = tide.T; let r = seed * 7919 >>> 0; const dice = n => (r = Math.imul(r ^ r >>> 15, 0x2c1b3c6d) + 0x9e3779b9 >>> 0) % n;
 		const has = n => tide.spotOf(n)[0] >= 0, press = n => { if (!has(n)) return false; T.click(...tide.spotOf(n)); tide.step(1 / 60); return true; };
-		T.change(0, 1); tide.step(1 / 60); if (island >= 6) press('ShelfNext'); press('Island' + island); press('Level' + level); press('StartTide'); press('Fast'); press('Fast');
+		T.change(0, 1); tide.step(1 / 60); for (let i = 0; i < 6 && !has('Island' + island); ++i) press('ShelfNext'); press('Island' + island); press('Level' + level); press('StartTide'); press('Fast'); press('Fast');
 		const leaf = n => { press('Clear'); for (let i = 0; i < 3 && !has(n === 0 ? 'TideKit0' : n === 1 ? 'TideKit8' : 'Hero0'); ++i) press('More'); };
 		const spots = [], KITS = [0, 3, 1, 7, 5, 2, 6, 11, 4, 12, 13]; let placed = 0;
 		/** One thing a player might do between waves or during one. */

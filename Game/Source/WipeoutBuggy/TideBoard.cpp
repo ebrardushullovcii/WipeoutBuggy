@@ -34,33 +34,6 @@ bool FTideBoard::Start(UWorld* World)
 	return true;
 }
 
-void FTideBoard::Choices(SMenuScreens& M, FPainter& P)
-{
-	M.Backdrop(P, TEXT("title"), true, .35f);
-	const float Mid = M.W * .5f;
-	P.Text(TEXT("Other ways to play"), { Mid, 176 }, EFont::Sign, 70, Mustard, EAlign::Center, 6);
-	float Y = 336;
-	const auto Mode = [&](FName Name, const FString& Title, const FString& Line)
-	{
-		const FVector2f At(Mid-496, Y), Size(992, 166);
-		if (M.On(Name)) P.FocusRing(At,Size);
-		P.Plate(EPlate::Navy,At,Size);
-		P.Standing(Name == "TowerDefense" ? TEXT("cannon-0") : TEXT("buggy"), At + FVector2f(24, 10), { 144, 138 });
-		P.Text(Title, At + FVector2f(198, 16), EFont::Sign, 48, Mustard);
-		P.Text(Line, At + FVector2f(198, 89), EFont::ExtraBold, 27, Cream);
-		P.Text(TEXT(">"), At + FVector2f(917, 36), EFont::Sign, 56, Mustard);
-		M.Add(Name,At,Size,[&M,Name]
-		{
-			M.Sound(TEXT("ui_click"),3);
-			if (M.Owner.IsValid() && FGameModes::Start(M.Owner->GetWorld(), Name)) return;
-			M.Shake(Name);
-		},true);
-		Y += 198;
-	};
-	for (const FModeInfo* Item : FGameModes::Shown()) if (Item) Mode(Item->Name,Item->Title,Item->Line);
-	M.Button(P,"Back",EPlate::Cream,{ 30,30 },{ 276,70 },TEXT("Main menu"),29,[&M] { M.Open(EMenu::Title); M.Spots.Focus("Modes"); },&BackKey,true,true);
-}
-
 FTideBoard::FTideBoard()
 {
 	Live = this;

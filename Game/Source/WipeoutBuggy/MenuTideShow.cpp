@@ -266,7 +266,7 @@ void AMenuTest::FillTideShow()
 	}); };
 	const auto Rush = [Board](float Seconds) { return TFunction<void()>([Board, Seconds] { if (auto* D = Board()) { for (float S = 0; S < Seconds; S += .1f) D->Game.Advance(.1); D->Game.Effects.clear(); } }); };
 	Stops = {
-		{ TEXT("pick"), 1.f, [Board, Island, Part] { FTideBoard::bAll = true; if (auto* D = Board()) { D->bSetup = true; D->Island = Island; D->Shelf = Island / FTideBoard::PerPage; D->Level = Part == 1 ? 0 : 2; } }, Yes, false },
+		{ TEXT("pick"), 1.f, [Board, Island, Part] { FTideBoard::bAll = true; if (auto* D = Board()) { D->bSetup = true; D->Island = Island; D->Level = Part == 1 ? 0 : 2; } }, Yes, false },
 		{ TEXT("start"), 1.f, [this] { Point("StartTide"); Press(EKeys::Enter); }, Yes, false },
 		{ TEXT("stage"), 1.5f, Stage, Yes, false },
 		// Once through, so that everything it needs is loaded and compiled. Then again from the start.

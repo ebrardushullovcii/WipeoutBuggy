@@ -186,7 +186,7 @@ void FTripBook::BuyAll()
 TMap<FName, float> FTripBook::Extras(FName ForCar) const
 {
 	TMap<FName, float> Out;
-	if (!TripSettings::bShop) return Out;
+	if (!TripSettings::bShop || Loan.bFair) return Out;
 	for (const FShelf& S : Shelves())
 	{
 		const int32 L = Level(KeyOf(S, ForCar));
