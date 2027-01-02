@@ -51,7 +51,7 @@ In progress (measuring baseline and all 70 souvenirs in short pushed batches). R
 
 ## Measured Results (Updated Per Batch)
 
-Baseline (`None x0`, n=40): **75.0% wins** (30/40), mean damage 6213090084, mean total healed 661 HP. Coverage: **22/140** souvenir configs with >=4 seeds, **0/140** with 40 seeds.
+Baseline (`None x0`, n=40): **75.0% wins** (30/40), mean damage 6213090084, mean total healed 661 HP. Coverage: **24/140** souvenir configs with >=4 seeds, **0/140** with 40 seeds.
 
 | Souvenir | R | Sets | n(1/3) | 1x Win% (Δ) | 1x Dmg% | 1x Trig/m | 1x Heal | 1x Self | 3x Win% (Δ) | 3x Dmg% | 3x Trig/m | 3x Heal | 3x Self |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -66,3 +66,4 @@ Baseline (`None x0`, n=40): **75.0% wins** (30/40), mean damage 6213090084, mean
 | `Megaphone` | 1 | Speed | 4/4 | 75.0% (+0.0) | 0.41% | 5.96 | 0 | 0 | 75.0% (+0.0) | 0.86% | 5.97 | 0 | 0 |
 | `BlackCat` | 2 | Animals,Weird | 4/4 | 100.0% (+25.0) | 0.74% | 1.26 | 0 | 83 | 75.0% (+0.0) | 3.83% | 1.30 | 0 | 65 |
 | `LawnSprinkler` | 1 | Water | 4/4 | 100.0% (+25.0) | 0.86% | 27.64 | 0 | 0 | 100.0% (+25.0) | 1.48% | 45.15 | 0 | 0 |
+| `Tuba` | 1 | Party | 4/4 | 100.0% (+25.0) | 1.40% | 6.65 | 0 | 0 | 100.0% (+25.0) | 2.52% | 6.64 | 0 | 0 |
