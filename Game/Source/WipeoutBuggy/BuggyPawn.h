@@ -203,6 +203,8 @@ public:
 		In.bDrift |= StillHeld.bDrift;
 		return In;
 	}
+	/** What actually drives the car after automatic gas and boost toggle. */
+	const FBuggyInput& AppliedInput() const { return Used; }
 	/** From keys that were held through a page. The controller says it again every frame, see HeldKeys.h. */
 	void KeepHolding(const FBuggyInput& In) { StillHeld = In; StillHeldAt = GFrameCounter; }
 	UPuffField* GetPuffs() const { return Puffs; }
@@ -261,7 +263,8 @@ private:
 	void LoadDriver();
 	/** In NewCars.cpp. True when it bounced off instead of sliding along. */
 	bool Bounce(const FVector& Away, const AActor* Off);
-	float BounceRest = 0.f, WallRumbleAt = -10.f;
+	double BounceRest = 0.0;
+	float WallRumbleAt = -10.f;
 	/** The parts that only one of the five newest cars has. Empty for all others. */
 	TSharedPtr<struct FNewCarLooks> NewLooks;
 	bool bFlopSound = false;
@@ -332,7 +335,7 @@ private:
 	float SmokeDebt = 0.f;
 	bool bGamepad = false;
 
-	struct FSafeSpot { FVector Where; FVector Heading; float Time; };
+	struct FSafeSpot { FVector Where; FVector Heading; double Time; };
 	TArray<FSafeSpot> Safe;
 	/** For a car that was stuck: changes Spot, the last good spot, into the nearest one that has open ground ahead, when something stands before it. */
 	bool OpenGround(FSafeSpot& Spot);
@@ -340,7 +343,8 @@ private:
 	PutBack::FTroubles Caught;
 	PutBack::FNowhere GotNowhere;
 	/** Whether its hops get it anywhere when it lies around. */ PutBack::FWedged Wedged;
-	float SafeTimer = 0.f, StuckTime = 0.f, LyingTime = 0.f, HardTime = 0.f, LastRecovery = -100.f, HopRest = 0.f;
+	float SafeTimer = 0.f, StuckTime = 0.f, LyingTime = 0.f, HardTime = 0.f, HopRest = 0.f;
+	double LastRecovery = -100.0;
 	int32 Hops = 0;
 
 	const FCarModel* Shape = nullptr;
@@ -367,7 +371,8 @@ private:
 
 	FVector CamDir = FVector::ForwardVector;
 	FVector CamFocus = FVector::ZeroVector;
-	float CamAir = 0.f, CamSlope = 0.f, CamBack = 0.f, CamPull = 1.f, CamKick = 0.f, CamClock = 0.f, CamLift = 0.f;
+	float CamAir = 0.f, CamSlope = 0.f, CamBack = 0.f, CamPull = 1.f, CamKick = 0.f, CamLift = 0.f;
+	double CamClock = 0.0;
 	bool bCutCamera = true;
 	/** The way the car goes, for looking straight back. */
 	FVector CamBehind = FVector::ForwardVector;

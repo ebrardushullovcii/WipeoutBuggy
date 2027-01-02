@@ -41,6 +41,8 @@ public:
 	static void Signs(const UWorld* World, const FVector& Eye, const FVector& Car, float Side, TSet<class UStaticMeshComponent*>& Out);
 	/** After the F1 switch for the map pieces changed. */
 	static void Apply();
+	/** Counts how many of this map's big wall-less pieces have a live camera-findable physics body. False while bPieces is off or the subsystem isn't ready. */
+	static bool CountFindable(const UWorld* World, int32& OutTotal, int32& OutFindable);
 
 	// ---- for the F1 menu
 	static inline bool bTowers = true;

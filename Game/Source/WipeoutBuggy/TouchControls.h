@@ -51,6 +51,8 @@ public:
 	static inline float FlipLate = 1.25f;
 	/** What the buttons cover right now, in pixels of the viewport. Empty while there are none. For signs that keep off them. */
 	static const TArray<FBox2f>& Covered() { return Boxes; }
+	/** What a hint and the thumb that shows it cover, in the same pixels. Words and arrows keep off them, but no sign moves away for something that is gone in a moment. */
+	static const TArray<FBox2f>& CoveredByHint() { return HintBoxes; }
 
 	/** F1, page Fingers. */
 	static inline float ButtonSize = 1.f, See = 1.f, StickReach = 135.f, Dead = .1f, SteerCurve = 1.35f, CalmFast = 0.f, StickCatch = 1.7f, Straightens = .3f, BrakeFrom = .6f, LookTurns = 2.4f, SignSize = .9f;
@@ -116,6 +118,9 @@ private:
 	double BehindUntil = -1.;
 	int32 FlipHints = 0;
 	void StepHints(float Dt);
+	/** Where the hint's sign stands, and the middle of what its thumb does. False while there is none. */
+	struct FHintPlace { FSign Sign; FVector2f Thumb = FVector2f::ZeroVector, Boost = Thumb, Drift = Thumb, Item = Thumb; bool bStick = false, bHeld = false; };
+	bool PlaceHint(FHintPlace& Out) const;
 	void PaintHint(const Sign::FPainter& P, float Px) const;
 	bool LeftHanded() const;
 	bool Mirrors(EAct A) const;
@@ -134,7 +139,7 @@ private:
 	bool bWords = false, bWordsKnown = false, bWordsTold = false;
 	/** Vibrates for landings, hits and chests. */
 	void Feel(float Dt);
-	static inline TArray<FBox2f> Boxes;
+	static inline TArray<FBox2f> Boxes, HintBoxes;
 	float Flew = 0.f, FellAt = 0.f;
 	int32 SeenRammed = 0; double SeenHit = -100.; float SeenHurt = 99.f; bool bWasPicking = false;
 	void Soften(float Dt);

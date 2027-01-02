@@ -625,7 +625,7 @@ void ADamFinale::Lose(float Dt)
 		Look(FMath::Lerp(Tank + FVector(0, 6500, 5200), Tank + FVector(0, 2500, 3400), K), FMath::Lerp(Spot(0.f, 180.f, 10.f), Crest, K), FMath::Lerp(70.f, 48.f, K));
 		if (T > Curtain + .3f) Art.Put("FoamCurtain", FTransform(FQuat(FRotator(0, 90, 0))) * FTransform((EyeTo - EyeAt).Rotation(), EyeAt), "Curtain_Splash", T - Curtain - .3f);
 	}
-	else Look(Spot(-40.f, -345.f, 26.f), Spot(0.f, -200.f, 52.f), 70.f);
+	else Look(Spot(-16.f, -320.f, 30.f), Spot(0.f, -200.f, 52.f), 70.f); // between the trees. Below the water of the full lake, which would cover the valley from above
 	if (!ShowsCard() && T >= End) { CardAt = EndT; Noise(TEXT("camera_click")); }
 	// His card stays until somebody has read it. After that come the usual results.
 	if (ShowsCard() && CardSeconds() > 6.f) Finish(false);
