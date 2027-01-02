@@ -271,7 +271,16 @@ private:
 		for (int32 w = 0; w < Whirls.Num(); ++w)
 		{
 			FWhirl& W = Whirls[w];
-			if (!W.bOn || W.bCloses) continue;
+			if (!W.bOn) continue;
+			if (W.bCloses)
+			{
+				if (Now >= W.Until + 1.2)
+				{
+					for (int32 i = 0; i < 3; ++i) if (UStaticMeshComponent* M = W.Parts[i]) M->SetVisibility(false);
+					W.bOn = false;
+				}
+				continue;
+			}
 			if (Now >= W.Until) { Close(W); continue; }
 			if (W.bLooks) continue;
 			W.bStirred = Stir > 0.f && Car && Car->GetState().bDrifting && FVector::Dist2D(Car->GetActorLocation(), W.At) < Reach;
