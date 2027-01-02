@@ -57,6 +57,7 @@ namespace TripSigns
 		case ETripCard::Gold: return Hex(0xD89A12);
 		case ETripCard::Souvenir: case ETripCard::Merge: return Hex(0x7A3FC0);
 		case ETripCard::TuneUp: case ETripCard::Keep: return NavyLight;
+		case ETripCard::Lap: return Hex(0xC88A14);
 		}
 		return Navy;
 	}

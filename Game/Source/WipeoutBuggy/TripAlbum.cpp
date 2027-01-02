@@ -9,6 +9,7 @@
 #include "TripBook.h"
 #include "TripCards.h"
 #include "TripDares.h"
+#include "TripLaps.h"
 #include "TripSettings.h"
 #include "TripTables.h"
 
@@ -40,9 +41,9 @@ namespace
 
 	struct FAlbumPage : FTripTilePage
 	{
-		enum EWhat { Everything, Weapons, Effects, Stunts, Souvenirs, Rules, Surfers, Bosses, Places, Garage };
+		enum EWhat { Everything, Weapons, Effects, Stunts, Souvenirs, Rules, Surfers, Bosses, Places, Garage, Laps };
 
-		virtual TArray<FString> Filters() const override { return { TEXT("All"), TEXT("Weapons"), TEXT("Effects"), TEXT("Stunts"), TEXT("Souvenirs"), TEXT("Rules"), TEXT("Surfers"), TEXT("Bosses"), TEXT("Places"), TEXT("Garage") }; }
+		virtual TArray<FString> Filters() const override { return { TEXT("All"), TEXT("Weapons"), TEXT("Effects"), TEXT("Stunts"), TEXT("Souvenirs"), TEXT("Rules"), TEXT("Surfers"), TEXT("Bosses"), TEXT("Places"), TEXT("Garage"), TEXT("Laps") }; }
 		virtual int32 Columns() const override { return 7; }
 
 		virtual TArray<FTripTile> Tiles(int32 Filter) const override
@@ -89,6 +90,16 @@ namespace
 					T.Icon = !bCars ? FChallenges::Icon(C.Name) : C.Name == "Buggy" ? FString(TEXT("buggy")) : TEXT("car-") + FLootScreen::Icon(C.Name);
 					Out.Add(T);
 				}
+			if (Want(Laps))
+			{
+				for (const TripLaps::FLapInfo& L : TripLaps::AllLaps())
+				{
+					const FString Desc = FString::Printf(TEXT("Endless lap %d: %s"), L.Number, *L.Title);
+					const FString Where = FString::Printf(TEXT("Finish lap %d in endless to win this trophy"), L.Number);
+					Add(L.Name, L.Trophy, Desc, L.Icon, Book.Total(Of(TEXT("LapTrophy@"), L.Name)), NAME_None, *Where);
+					Out.Last().Color = Sign::Hex(0xB8860B);
+				}
+			}
 			return Out;
 		}
 
@@ -167,7 +178,7 @@ FTripTile TripAlbum::TileOf(FName Kind, FName Name)
 	}
 	if (Kind == "Feature") { TripTables::Read(TEXT("trip_features.csv"), [&](const FDataRow& R) { if (FName(*R.Cells[0]) == Name) T.What = R.Text("What"); }); T.Color = Sign::Hex(0x2F7DB8); return T; }
 	if (Kind == "Look") { T.Icon = TEXT("air-freshener"); T.What = TEXT("Something for the car to wear. It is on the page of secrets"); T.Color = Sign::Hex(0xD4A024); return T; }
-	if (Kind == "Trophy") { TripDares::Trophy(Name, T.Title, T.What); T.Icon = TripDares::Icon(Name); T.Color = Sign::Hex(0xB8860B); return T; }
+	if (Kind == "Trophy") { if (TripDares::Trophy(Name, T.Title, T.What)) T.Icon = TripDares::Icon(Name); else if (TripLaps::Trophy(Name, T.Title, T.What)) T.Icon = TripLaps::IconOf(Name); T.Color = Sign::Hex(0xB8860B); return T; }
 	if (Kind == "Ware") { TripTables::Read(TEXT("trip_shop.csv"), [&](const FDataRow& R) { if (FName(*R.Cells[0]) == Name) T.What = R.Text("What"); }); T.Icon = TEXT("shop-") + FLootScreen::Icon(Name); T.Color = Sign::Hex(0x2E8B57); return T; }
 	if (Kind == "Target") { T.Icon = SRoundScreens::EnemyIcon(Name); T.What = FString::Printf(TEXT("You know this one. Everything hits %d%% harder"), FMath::RoundToInt(FTripBook::TargetMore * 100.f)); return T; }
 	if (Kind == "Local") { T.Icon = TEXT("trip-") + Name.ToString().ToLower(); T.What = FString::Printf(TEXT("You know your way around. %d%% more XP and money here"), FMath::RoundToInt(FTripBook::LocalMore * 100.f)); return T; }

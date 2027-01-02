@@ -27,7 +27,10 @@
 #include "TripFilm.h"
 #include "TripSave.h"
 #include "TripTables.h"
+#include "TripBook.h"
+#include "TripCurios2.h"
 #include "TripDares.h"
+#include "TripLaps.h"
 #include "TripTest.h"
 #include "TripWalk.h"
 #include "TunePanel.h"
@@ -92,7 +95,7 @@ void ARoadTrip::BeginPlay()
 	if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport()) Viewport->bDisableWorldRendering = false;
 	AddTickPrerequisiteActor(Buggy);
 	FGameData::Reload(); TripTables::Forget();
-	RoundSeed = TripSettings::Seed ? TripSettings::Seed : FMath::Rand();
+	RoundSeed = TripSettings::Seed ? TripSettings::Seed : FTripBook::Get().Loan.Seed ? FTripBook::Get().Loan.Seed : FMath::Rand();
 	FParse::Value(FCommandLine::Get(), TEXT("TripSeed="), RoundSeed);
 	Dice.Initialize(RoundSeed);
 	Journey.Pick();
@@ -344,6 +347,7 @@ void ARoadTrip::TravelStep(float Dt)
 	if (Moment.HoldLeft > 0.f || (BossId && TripSettings::bBossShow && !Surfers->Find(BossId))) return; // the cards wait until the boss is really gone
 	Chests->Advance(Dt);
 	if (Chests->IsPicking()) Show(ETripPick::Chest);
+	if (!Chests->IsPicking() && TripLaps::OwesPrize()) { Chests->Open(); Show(ETripPick::Lap); }
 	if (!Chests->IsPicking() && Meta.OwesRule()) OfferRule();
 	if (!Chests->IsPicking() && Xp >= Need()) OfferLevel();
 }
@@ -412,7 +416,7 @@ void ARoadTrip::PlainForBoss()
 float ARoadTrip::WeaponMore(const FSurfer& S, FName Weapon) const
 {
 	const FVector2f W = Worth(Weapon);
-	return (S.Info->bBoss ? W.Y : W.X) * Meta.WeaponMore(*this, S, Weapon);
+	return (S.Info->bBoss ? W.Y : W.X) * Meta.WeaponMore(*this, S, Weapon) * (Meta.Rule("OneWayStreet") ? TripCurios2::WeaponMore(*this, S) : 1.f);
 }
 
 float ARoadTrip::ReachOf(FName Pattern, float Reach) const

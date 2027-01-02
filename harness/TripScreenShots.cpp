@@ -13,10 +13,13 @@
 #include "RoundController.h"
 #include "RoundScreens.h"
 #include "SignKit.h"
+#include "TripCurios2.h"
 #include "TripBook.h"
 #include "TripDares.h"
+#include "TripDeals.h"
 #include "TripExtras.h"
 #include "TripLadders.h"
+#include "TripLaps.h"
 #include "TripSettings.h"
 #include "TripTips.h"
 #include <filesystem>
@@ -74,6 +77,18 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out)
 	DriveTo(620.f, [&] { return T->News.RoundSeconds > 560.f && T->Hurts.Num() > 0 && T->Chain > 1; }); Save(*Screen, "drive-late");
 	{ const TGuardValue<int32> Limo(TripLadders::TryRule, TripLadders::Cars().IndexOfByKey(FName("StretchLimo")) + 1); DriveTo(T->News.RoundSeconds + 1.f, nullptr); for (FTripCarRules::FRule& R : TheTripCarRules().On) if (R.bBig) R.N = 6; Save(*Screen, "drive-rule"); FCalmScreen::ShowAll(1000.f); Save(*Screen, "drive-rule-all"); FCalmScreen::ShowAll(-1.f); }
 	{ const TGuardValue<int32> None(T->BossId, 0); T->Moment.SignLeft = 0.f; T->Merged = "DanceFloor"; T->MergeLands(); T->Moment.SignLeft = 1.4f; Save(*Screen, "merge-sign"); T->Moment.SignLeft = 0.f; T->Moment.Wave = -1.f; }
+	{
+		// The souvenirs and rules with the longest words, as cards, and what they say while driving.
+		TArray<FName> Long[2]; for (const FName N : TripCurios2::Names()) Long[TripCurios2::IsRule(N)].Add(N);
+		for (const bool bRule : { false, true })
+		{
+			Long[bRule].Sort([](FName A, FName B) { return TripCards::Find(A)->What.Len() > TripCards::Find(B)->What.Len(); });
+			T->Meta.Deck.Reset(); for (int32 i = 0; i < (bRule ? 3 : 5); ++i) T->Meta.Deck.Add(T->Meta.Card(*TripCards::Find(Long[bRule][i])));
+			T->Meta.Now = bRule ? ETripPick::Rule : ETripPick::Chest; ++T->Meta.Dealt; T->SelectedCard = 1; const TGuardValue<bool> Open(T->Loot()->bPicking, true), Loot(T->bLooting, true); Save(*Screen, bRule ? "cards-curios-rules" : "cards-curios"); T->Meta.Close(); T->SelectedCard = 0;
+		}
+		const TArray<FTripHas> Was = T->Meta.Souvenirs, Rules = T->Meta.Rules; for (const FName N : { FName("SundaeDash"), FName("GlassDuck"), FName("FortuneCookie"), FName("PawnShark"), FName("HolidayTraffic"), FName("TrafficLight") }) T->Meta.Give(*T, N);
+		DriveTo(T->News.RoundSeconds + 15.f, nullptr); Save(*Screen, "drive-curios"); T->Meta.Souvenirs = Was; T->Meta.Rules = Rules; T->Meta.Refresh(*T);
+	}
 	FCalmScreen::ShowAll(1000.f); Save(*Screen, "drive-all"); FCalmScreen::ShowAll(-1.f);
 	T->bPauseTrip = true; Save(*Screen, "pause"); T->Press(EKeys::Down); T->Press(EKeys::Down); T->Press(EKeys::Down); T->Press(EKeys::Enter); Save(*Screen, "pause-settings"); T->Pages.Settings.Close();
 	Save(*Screen, "pause"); T->Press(EKeys::Down); T->Press(EKeys::Enter); Save(*Screen, "pause-ask"); T->Press(EKeys::Escape); Save(*Screen, "pause"); T->bPauseTrip = false;
@@ -89,12 +104,39 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out)
 		const auto Dare = [&](const char* Which, bool bMet) { FJsonObject O; O.SetStringField(TEXT("dare"), Which); O.SetNumberField(TEXT("dareFuel"), 7.); O.SetBoolField(TEXT("dareMet"), bMet); TheTripDares().Resume(*T, O); };
 		Dare("OnFumes", false); DriveTo(T->News.RoundSeconds + .3f, nullptr); T->bAtFinish = false; Dare("OnFumes", false); Save(*Screen, "dare-drive"); T->bPauseTrip = true; Save(*Screen, "dare-pause"); T->bPauseTrip = false;
 		T->bAtFinish = true; Dare("LostAndFound", true); T->Pages.EndReveal(); Save(*Screen, "dare-won"); Dare("LostAndFound", false); Save(*Screen, "dare-late"); T->bAtFinish = false; TripDares::Want(NAME_None); TheTripDares().Leave(); FJsonObject None; TheTripDares().Resume(*T, None);
+		// A trip of the day with its first medal, wrecked and with gold, and a detour.
+		const auto Day = [&](const char* Which, int Medal, bool bMet) { FJsonObject O; O.SetStringField(TEXT("dare"), Which); O.SetNumberField(TEXT("dareMedal"), Medal); O.SetBoolField(TEXT("dareMet"), bMet); TheTripDares().Resume(*T, O); };
+		Day("Day@20820", 1, false); Save(*Screen, "day-drive"); { const auto Was = T->Phase; T->Phase = ERoundPhase::Lost; Save(*Screen, "day-wreck", "wipeout"); T->Phase = Was; }
+		T->bAtFinish = true; Day("Day@20820", 3, true); T->Pages.EndReveal(); Save(*Screen, "day-won"); T->bAtFinish = false;
+		FTripBook::Get().SetNote("Detour.CoastRoad", 3.f); Day("Detour@CoastRoad@3", 0, false); Save(*Screen, "detour-drive"); T->bAtFinish = true; Save(*Screen, "detour-won"); T->bAtFinish = false;
+		TripDares::Want(NAME_None); TheTripDares().Leave(); TheTripDares().Resume(*T, None);
+	}
+	{
+		// Endless laps: driving with the lap board, choosing a lap-only prize, and lap trophies in the album.
+		FTripBook& Book = FTripBook::Get(); Book.SetNote("Day@20820", 2.f); Book.SetNote("Day@20820.Best", 8.3f); Book.SetNote("Day@20819", 3.f);
+		Book.SetNote("LapBest.Overall", 4.f); Book.SetNote("LapBest.Car.MonsterTruck", 4.f); Book.SetNote("LapBest.Car.Dragster", 2.f); Book.SetNote("LapBest.Route.CoastRoad", 4.f);
+		const bool bWasWon = T->bWonTrip;
+		TripLaps::JumpToLap(*T, 3);
+		T->Meta.Decide = nullptr;
+		Save(*Screen, "lap-drive");
+		T->Loot()->Open(); T->Show(ETripPick::Lap); T->SelectedCard = 1;
+		Save(*Screen, "lap-cards");
+		T->Choose(0);
+		T->Meta.End(*T);
+		T->bWonTrip = bWasWon; TheTripLaps().Leave();
+		// Deals at the roadside: an offer sign on the road, and active deal timers with curses.
+		TripDeals::ClearNow(*T); TripDeals::OfferNow(*T, "BloodChest", true); Save(*Screen, "deal-offer");
+		TripDeals::AcceptNow(*T); TripDeals::OfferNow(*T, "CursedCard", true); TripDeals::AcceptNow(*T);
+		TripDeals::OfferNow(*T, "EliteBet", true); TripDeals::AcceptNow(*T);
+		TripDeals::OfferNow(*T, "RushHour", true); TripDeals::AcceptNow(*T);
+		TripDeals::OfferNow(*T, "EarlyBoss", true); Save(*Screen, "deal-active");
+		TripDeals::ClearNow(*T);
 	}
 	T->SaveTrip(); T->bAtFinish = true; Save(*Screen, "end-won"); T->bAtFinish = false;
 	{ const auto Was = T->Phase; T->Phase = ERoundPhase::Lost; Save(*Screen, "end-wreck", "wipeout"); T->Phase = Was; }
 	TripSettings::bChallenges = true; const char* Names[] = { "routes", "cars", "drivers", "weapons", "badges", "dares", "daily", "shop", "ranks", "home", "goals", "album", "secrets", "records" }; T->Pages.bOpen = true;
 	TripLadders::SetRank("Buggy", 7); TripLadders::SetRank("NanaNitro", 7); TripLadders::SetRank("BigTuna", 3); TripLadders::SetRank("Lawnmower", 10);
-	for (int i = 0; i < FTripPages::Count; ++i) { if (!FTripPages::Exists(FTripPages::EPage(i))) continue; T->Pages.TurnTo(FTripPages::EPage(i)); T->Pages.Selected = i == 1 ? 8 : i == FTripPages::Ranks ? 0 : 3; Save(*Screen, Names[i]); if (i == FTripPages::Dares) for (int f = 1; f < 3; ++f) { T->Pages.Filter = f; T->Pages.Selected = 2; Save(*Screen, f == 1 ? "dares-luggage" : "dares-trophies"); } if (i == FTripPages::Ranks) { T->Pages.Filter = 1; T->Pages.Selected = 1; Save(*Screen, "ranks-drivers"); } }
+	for (int i = 0; i < FTripPages::Count; ++i) { if (!FTripPages::Exists(FTripPages::EPage(i))) continue; T->Pages.TurnTo(FTripPages::EPage(i)); T->Pages.Selected = i == 1 ? 8 : i == FTripPages::Ranks ? 0 : 3; Save(*Screen, Names[i]); if (i == FTripPages::Dares) for (int f = 1; f < 4; ++f) { T->Pages.Filter = f; T->Pages.Selected = f == 3 ? 0 : 2; Save(*Screen, f == 1 ? "dares-luggage" : f == 2 ? "dares-trophies" : "dares-detours"); } if (i == FTripPages::Daily) { T->Pages.Selected = 0; Save(*Screen, "daily-today"); T->Pages.Filter = 1; T->Pages.Selected = 6; Save(*Screen, "daily-surprise"); } if (i == FTripPages::Ranks) { T->Pages.Filter = 1; T->Pages.Selected = 1; Save(*Screen, "ranks-drivers"); } if (i == FTripPages::Album) { T->Pages.Filter = 10; T->Pages.Selected = 0; Save(*Screen, "album-laps"); } }
 	// A laptop's 16:10 and an old 4:3 screen: nothing may stick out on the sides. And an ultrawide one.
 	for (const auto& [Called, Sheet] : { std::pair<const char*, FVector2D>{ "laptop", FVector2D(1728, 1080) }, { "square", FVector2D(1440, 1080) }, { "wide", FVector2D(2560, 1080) } })
 		for (const int i : { int(FTripPages::Routes), int(FTripPages::Cars), int(FTripPages::Album), int(FTripPages::Goals) }) { T->Pages.TurnTo(FTripPages::EPage(i)); Save(*Screen, (std::string(Called) + "-" + Names[i]).c_str(), "drive", Sheet); }
