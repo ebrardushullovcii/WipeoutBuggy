@@ -6,8 +6,6 @@
 #include "SignKit.h"
 #include "TideIslands.h"
 
-using namespace Sign;
-
 bool SMenuScreens::AtWheel() const { return Page == EMenu::Defense && Defense && Defense->bWheel; }
 void SMenuScreens::Hold(FKey Key, bool bDown) { if (Defense) Defense->Hold(Key,bDown); }
 
@@ -49,14 +47,15 @@ void FTideBoard::Drive(SMenuScreens& M, float)
 	Game.Steer(Gas,Turn,Down(EAct::Boost) > 0);
 }
 
-void FTideBoard::WheelButton(SMenuScreens& M, FPainter& P, FVector2f At, FVector2f Size)
+void FTideBoard::WheelButton(SMenuScreens& M, Sign::FPainter& P, FVector2f At, FVector2f Size)
 {
-	const FKeyName Key = FGameSettings::Get().Hint(EAct::Build);
-	M.Button(P,"Wheel",bWheel ? EPlate::Teal : EPlate::Mustard,At,Size,bWheel ? TEXT("Build") : TEXT("Drive"),27,[this,&M] { AtWheel(M,!bWheel); },bTouch ? nullptr : &Key,true);
+	const Sign::FKeyName Key = FGameSettings::Get().Hint(EAct::Build);
+	M.Button(P,"Wheel",bWheel ? Sign::EPlate::Teal : Sign::EPlate::Mustard,At,Size,bWheel ? TEXT("Build") : TEXT("Drive"),27,[this,&M] { AtWheel(M,!bWheel); },bTouch ? nullptr : &Key,true);
 }
 
-void FTideBoard::WheelHud(SMenuScreens& M, FPainter& P)
+void FTideBoard::WheelHud(SMenuScreens& M, Sign::FPainter& P)
 {
+	using namespace Sign;
 	const int H = Game.Hired();
 	if (H < 0) return;
 	const Tide::Structure& T = Game.Towers[H];
@@ -83,11 +82,11 @@ void FTideBoard::WheelHud(SMenuScreens& M, FPainter& P)
 	{
 		TArray<FVector2f> Way;
 		for (float S = 0; S <= R.Length; S += 24) Way.Add(Spot(R.At(S)));
-		P.Line(Way,Hex(0xC79A5B),9);
+		P.Line(Way,Sign::Hex(0xC79A5B),9);
 	}
 	for (const Tide::Structure& S : Game.Towers) if (S.Star < 0) P.Circle(Spot(S.Pos),6,Teal,2,Ink);
 	P.Circle(Spot(Game.Road.Nodes.back()),11,WaterLight,3,Cream);
-	for (const Tide::Unit& U : Game.Pack) if (U.Health > 0) P.Circle(Spot(U.Pos),U.Boss() ? 9 : 4,U.Along > .75f*Game.Roads[U.Way].Length ? Red : FLinearColor(1.f,.55f,.2f));
+	for (const Tide::Unit& U : Game.Pack) if (U.Health > 0) P.Circle(Spot(U.Pos),U.Boss() ? 9 : 4,U.Along > .75f*Game.Roads[U.Way].Length ? Sign::Red : FLinearColor(1.f,.55f,.2f));
 	for (const Tide::Parcel& X : Game.Parcels) P.Star(Spot(X.Pos),14+2*FMath::Sin(Game.Time*6),Mustard);
 	const FVector2f Car = Spot(T.Pos), Nose(FMath::Cos(T.Heading),FMath::Sin(T.Heading)), Side(-Nose.Y,Nose.X);
 	P.Shape({ Car+Nose*15, Car-Nose*9+Side*9, Car-Nose*9-Side*9 },Mustard);
