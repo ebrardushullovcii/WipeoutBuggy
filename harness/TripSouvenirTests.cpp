@@ -240,6 +240,24 @@ static FTripMore Souvenirs("souvenirs", [](FTripCheck& Say)
 	Say(AfterSpare == RollsBefore + 2, "SpareKey adds 2 rolls (" + std::to_string(AfterSpare - RollsBefore) + ")");
 	Say(AfterTicket == AfterSpare + 3, "GoldenTicket adds 1 roll per copy (" + std::to_string(AfterTicket - AfterSpare) + " for 3 copies)");
 
+	// Verify SnowGlobe actually freezes nearby surfers (sets FrozenUntil so Water set +25% applies and surfers freeze instead of cheering).
+	T->Meta.Souvenirs.Reset();
+	T->Meta.Give(*T, "SnowGlobe", 1);
+	T->Meta.Stunts.Globe = 0.05f;
+	Say.Drive(T, 3.f); // let crowd spawn around the car
+	T->Meta.Stunts.Globe = 0.01f;
+	Say.Drive(T, 0.2f);
+	int32 SnowNear = 0, SnowFrozen = 0;
+	const double SnowNow = T->Crowd()->Clock();
+	const FVector SnowAt = T->Car()->GetActorLocation();
+	for (FSurfer* S : T->Crowd()->Gather(FVector2f(SnowAt.X, SnowAt.Y), 1650.f))
+	{
+		if (S->bDead || S->Info->bBoss) continue;
+		++SnowNear;
+		if (SnowNow < S->FrozenUntil) ++SnowFrozen;
+	}
+	Say(SnowNear > 0 && SnowFrozen > 0, "SnowGlobe sets FrozenUntil on nearby surfers (" + std::to_string(SnowFrozen) + "/" + std::to_string(SnowNear) + ")");
+
 	bool bAllGiven = true;
 	for (const FName N : All)
 	{

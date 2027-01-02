@@ -16,6 +16,11 @@ In progress (measuring baseline and all 70 souvenirs in short pushed batches). R
 - **Fix:** Check `P->Stat == "Rolls"` and `P->Stat2 == "Rolls"` in `FTripMeta::Give`.
 - **Proof:** `./build/play tripmore .. souvenirs` failed before the fix (`GoldenTicket adds 1 roll per copy (0 for 3 copies)`) and passes (`0 failed`) after the fix.
 
+### 2. `SnowGlobe` never set `FrozenUntil` and played `Cheer` instead of freezing (`Game/Source/WipeoutBuggy/TripStunts.cpp:232`)
+- **What was wrong:** `data/trip_cards.csv` defines `SnowGlobe` (in the `Water` set) as `"Freezes everybody around you every 20 seconds"`, and `TripSets.cpp:107` grants the `Water` set `+25%`/`+60%` bonus damage when `Now < S.FrozenUntil` (and `Crowd.cpp:2564` / `Crowd.h:493` freeze animation and icy look via `FrozenUntil`). However, `TripStunts.cpp:232` only set `S->StopUntil` and `S->StopClip = ESurferClip::Cheer` without setting `S->FrozenUntil` or checking `!S->bDead`, so surfers cheered instead of freezing and never received `Water` set freeze vulnerability (instead matching `Party At6`'s `Cheer` check).
+- **Fix:** Guard `!S->bDead && !S->Info->bBoss`, set `S->FrozenUntil = FMath::Max(S->FrozenUntil, Until)`, `S->FrozenBy = INDEX_NONE`, and `S->StopClip = ESurferClip::Idle`.
+- **Proof:** `./build/play tripmore .. souvenirs` failed before the fix (`FAIL SnowGlobe sets FrozenUntil on nearby surfers (0/7)`) and passes (`0 failed`) after the fix.
+
 ## Method & Attribution Notes
 
 - **Baseline & isolation:** Both `None x0` and every souvenir run clear `T->Meta.Souvenirs` at trip start (removing `NanaNitro`'s starting `JerryCan` and the beginner `SecondSpare`) before calling `T->Meta.Give(*T, SouvName, Copies)`. Chests and level-ups run normally during the trip so `Luck`, `SpareKey`, `GoldenTicket`, `FortuneCookie`, `DiscoKeychain`, and `SundaeDash` behave as in real play.
