@@ -48,6 +48,8 @@ public:
 	/** The water's height in cm. */
 	static constexpr float Level = -150.f;
 	static FVector2D ToWorld(FVector2D Board) { return FVector2D(-(Board.Y - 540.) * Unit, (Board.X - 740.) * Unit); }
+	/** The weapons' models bend by one shared table of movements. This sets one of them to its own first picture, or its points end up somewhere else. Name is the mesh, as in Props/Arcade. */
+	static void Pose(UInstancedStaticMeshComponent& C, int32 Index, const FString& Name, bool bLast = true);
 	static FVector2D ToBoard(FVector2D World) { return FVector2D(World.Y / Unit + 740., 540. - World.X / Unit); }
 
 	/** For the F1 test menu, 1 is how it was made. How many plants there are, and how many things lie on the beach. */

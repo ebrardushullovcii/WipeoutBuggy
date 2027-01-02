@@ -13,6 +13,7 @@
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/SkyLightComponent.h"
+#include "Dom/JsonObject.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/ExponentialHeightFog.h"
 #include "Engine/PostProcessVolume.h"
@@ -27,8 +28,12 @@
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
 #include "MeshDescription.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "PhysicsEngine/BodySetup.h"
 #include "PlainMesh.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 #include "StaticMeshAttributes.h"
 #include "StaticMeshResources.h"
 #include "TimerManager.h"
@@ -1057,6 +1062,27 @@ void ATideLand::Grow()
 	}
 }
 
+void ATideLand::Pose(UInstancedStaticMeshComponent& C, int32 Index, const FString& Name, bool bLast)
+{
+	static const TMap<FString, float> Rests = []
+	{
+		TMap<FString, float> All;
+		for (const TCHAR* File : { TEXT("props.json"), TEXT("items.json"), TEXT("finale.json") })
+		{
+			FString Text; TSharedPtr<FJsonObject> Root; const TSharedPtr<FJsonObject>* Pieces = nullptr;
+			if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data") / File)) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root || !Root->TryGetObjectField(TEXT("pieces"), Pieces)) continue;
+			for (const auto& P : (*Pieces)->Values)
+			{
+				const TSharedPtr<FJsonObject>& J = P.Value->AsObject(); const TArray<TSharedPtr<FJsonValue>>* Clip = nullptr;
+				if (J->GetObjectField(TEXT("clips"))->TryGetArrayField(J->GetStringField(TEXT("first")), Clip) && Clip->Num()) All.Add(FPaths::GetExtension(J->GetStringField(TEXT("mesh"))), float((*Clip)[0]->AsNumber()));
+			}
+		}
+		return All;
+	}();
+	const float Row = Rests.FindRef(Name);
+	C.SetCustomDataValue(Index, 0, Row, false); C.SetCustomDataValue(Index, 1, Row, false); C.SetCustomDataValue(Index, 2, 1.f, bLast); // how solid it is
+}
+
 void ATideLand::Finish()
 {
 	for (auto& Kind : Waiting)
@@ -1065,7 +1091,7 @@ void ATideLand::Finish()
 		UStaticMesh* Mesh = Model(Kind.Key);
 		if (!Mesh) { UE_LOG(LogTemp, Warning, TEXT("Tide: no mesh %s"), *Kind.Key); continue; }
 		const bool bPlant = Kind.Key.Contains(TEXT("Plants/")), bCover = Name.StartsWith(TEXT("Dune")) || Name.StartsWith(TEXT("Oats")) || Name.StartsWith(TEXT("Goldgrass")), bLow = bCover || Soft.Contains(Kind.Key) || Name.StartsWith(TEXT("Poppy")) || Name.StartsWith(TEXT("Marigold")) || Name.StartsWith(TEXT("Youngfir"));
-		UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this, Mesh->GetNumLODs() > 1 ? UHierarchicalInstancedStaticMeshComponent::StaticClass() : UInstancedStaticMeshComponent::StaticClass());
+		UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this, Mesh->GetNumLODs() > 1 && !Kind.Key.StartsWith(TEXT("Props/")) ? UHierarchicalInstancedStaticMeshComponent::StaticClass() : UInstancedStaticMeshComponent::StaticClass());
 		if (bPlant) C->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Rigid; // they sway, their shadows stay
 		C->SetupAttachment(RootComponent);
 		C->SetStaticMesh(Mesh);
@@ -1075,9 +1101,10 @@ void ATideLand::Finish()
 		C->SetGenerateOverlapEvents(false);
 		C->SetCastShadow(!bCover);
 		C->RegisterComponent();
+		if (Kind.Key.StartsWith(TEXT("Props/"))) C->SetNumCustomDataFloats(4);
 		C->AddInstances(Kind.Value, false, true);
 		// The weapons' models bend on the graphics card and want to know which frame they show and that they aren't see-through.
-		if (Kind.Key.StartsWith(TEXT("Props/"))) { C->SetNumCustomDataFloats(4); for (int32 i = 0; i < Kind.Value.Num(); ++i) C->SetCustomDataValue(i, 2, 1.f, i == Kind.Value.Num() - 1); }
+		if (Kind.Key.StartsWith(TEXT("Props/"))) { for (int32 i = 0; i < Kind.Value.Num(); ++i) Pose(*C, i, Name, i == Kind.Value.Num() - 1); }
 		Things.Add(C);
 		if (bLow)
 		{
