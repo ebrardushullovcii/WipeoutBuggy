@@ -42,21 +42,21 @@ namespace Tide
 	}
 
 	const LegendInfo LegendTable[Kinds] = {
-		{ Cannon,   "King Tide",         "A scalding wall of water sweeps every road and strips all armour.", 2400, 5.0f, Anywhere, 2.00f, .80f, 45.f },
-		{ Ice,      "Glacier Express",   "Drops a hailstorm on the biggest crowd and shatters frozen foes.",  2400, 4.8f, 165.f,    1.95f, .82f, 40.f },
-		{ Fan,      "Eye of the Gale",   "A roaring vortex grounds every flyer and flings crowds skyward.",   2400, 4.8f, Anywhere, 1.90f, .80f, 50.f },
-		{ Zap,      "National Grid",     "Chains ten thousand volts across every wet and heavy surfer.",      2500, 4.5f, Anywhere, 2.00f, .80f, 45.f },
-		{ Decoy,    "Main Attraction",   "Red-carpet stampede: the crowd piles in, burns and drops gold.",    2300, 4.6f, 240.f,    1.95f, .80f, 45.f },
-		{ Whirlpool,"Bermuda Plughole",  "Opens a giant sinkhole that drags crowds down and strips armour.",  2500, 5.2f, 210.f,    2.05f, .82f, 45.f },
-		{ Ramp,     "Grand Stunt Arena", "A squad of flaming buggies leaps the road and bowls the lot over.", 2400, 4.6f, 190.f,    2.05f, .80f, 45.f },
-		{ Light,    "Solar Flare",       "Blinds the whole island in white heat. Nowhere left to hide.",      2500, 5.0f, Anywhere, 1.95f, .80f, 60.f },
-		{ Guard,    "Coastguard HQ",     "Sends out a rescue cutter that clears the lane and mends the tank.",2400, 5.0f, 180.f,    1.95f, .80f, 50.f },
-		{ Volume,   "Festival Stage",    "Turns the whole island up to eleven and rattles surfers loose.",   2600, 5.5f, 320.f,    1.85f, .85f, 60.f },
-		{ Urchin,   "Headmistress",      "Blankets every road in giant armoured urchins that never miss.",    2400, 4.8f, Anywhere, 2.00f, .78f, 45.f },
-		{ Crab,     "Grand Landlord",    "Collects rent from the biggest foes anywhere with a crushing snap.",2500, 4.2f, Anywhere, 2.05f, .78f, 50.f },
-		{ Shirt,    "World Cup XI",      "Signs a whole squad at once, and their tackles hit like trucks.",   2400, 5.2f, 290.f,    1.95f, .82f, 45.f },
-		{ Signpost, "Motorway Network",  "Sends a convoy of double-deckers roaring up every road at once.",   2400, 5.0f, Anywhere, 1.95f, .80f, 45.f },
-		{ Bank,     "Central Bank",      "Pays a hefty dividend, upgrades a tower free and taxes bosses.",    2400, 5.5f, Anywhere, 2.00f, .82f, 45.f }
+		{ Cannon,   "King Tide",         "A scalding wall of water sweeps every road and strips all armour.", 3800, 5.2f, Anywhere, 1.85f, .82f, 45.f },
+		{ Ice,      "Glacier Express",   "Drops a hailstorm on the biggest crowd and shatters frozen foes.",  3800, 5.0f, 165.f,    1.85f, .82f, 40.f },
+		{ Fan,      "Eye of the Gale",   "A roaring vortex grounds every flyer and flings crowds skyward.",   3800, 5.0f, Anywhere, 1.85f, .82f, 50.f },
+		{ Zap,      "National Grid",     "Chains ten thousand volts across every wet and heavy surfer.",      3900, 4.6f, Anywhere, 2.00f, .80f, 45.f },
+		{ Decoy,    "Main Attraction",   "Red-carpet stampede: the crowd piles in, burns and drops gold.",    3800, 4.8f, 240.f,    1.90f, .82f, 45.f },
+		{ Whirlpool,"Bermuda Plughole",  "Opens a giant sinkhole that drags crowds down and strips armour.",  3900, 5.2f, 210.f,    1.90f, .82f, 45.f },
+		{ Ramp,     "Grand Stunt Arena", "A squad of flaming buggies leaps the road and bowls the lot over.", 3800, 4.4f, 210.f,    2.25f, .78f, 45.f },
+		{ Light,    "Solar Flare",       "Blinds the whole island in white heat. Nowhere left to hide.",      3900, 5.2f, Anywhere, 1.85f, .82f, 60.f },
+		{ Guard,    "Coastguard HQ",     "Sends out a rescue cutter that clears the lane and mends the tank.",3800, 4.8f, Anywhere, 2.15f, .78f, 50.f },
+		{ Volume,   "Festival Stage",    "Turns the whole island up to eleven and rattles surfers loose.",   4200, 5.5f, 320.f,    1.85f, .85f, 60.f },
+		{ Urchin,   "Headmistress",      "Blankets every road in giant armoured urchins that never miss.",    3800, 4.4f, Anywhere, 2.45f, .75f, 45.f },
+		{ Crab,     "Grand Landlord",    "Collects rent from the biggest foes anywhere with a crushing snap.",3900, 4.4f, Anywhere, 2.00f, .80f, 50.f },
+		{ Shirt,    "World Cup XI",      "Signs a whole squad at once, and their tackles hit like trucks.",   3800, 5.2f, 290.f,    1.85f, .82f, 45.f },
+		{ Signpost, "Motorway Network",  "Sends a convoy of double-deckers roaring up every road at once.",   3800, 4.6f, Anywhere, 2.20f, .78f, 45.f },
+		{ Bank,     "Central Bank",      "Pays a hefty dividend, upgrades a tower free and taxes bosses.",    4000, 5.5f, Anywhere, 2.10f, .80f, 45.f }
 	};
 
 	float LegendPower(int KindIndex)
@@ -528,25 +528,25 @@ namespace Tide
 		}
 		case Ramp:
 		{
-			// Grand Stunt Arena: 5 flaming stunt landings along the busiest cluster + bowling sweep down the lane.
+			// Grand Stunt Arena: 6 flaming stunt landings along the busiest cluster + bowling sweep down the lane.
 			Unit* Focal = TideLegendsLocal::PickStrongest(LocalPool);
 			if (Focal)
 			{
 				const int LaneWay = Focal->Way;
 				const float FocalAlong = Focal->Along;
 				const Trail& LaneRoad = Roads[size_t(LaneWay)];
-				for (int LeapIdx = 0; LeapIdx < 5; ++LeapIdx)
+				for (int LeapIdx = 0; LeapIdx < 6; ++LeapIdx)
 				{
-					const float DropAlong = std::clamp(FocalAlong - float(LeapIdx) * 75.f, Shoreline, LaneRoad.Length - 20.f);
+					const float DropAlong = std::clamp(FocalAlong - float(LeapIdx) * 70.f, Shoreline, LaneRoad.Length - 20.f);
 					const Point DropPos = LaneRoad.At(DropAlong);
-					EffectAt(Cue::Blast, Tower.Pos, DropPos, Ramp, .55f, 110.f);
-					for (Unit* Target : Near(DropPos, 110.f))
+					EffectAt(Cue::Blast, Tower.Pos, DropPos, Ramp, .55f, 120.f);
+					for (Unit* Target : Near(DropPos, 120.f))
 					{
-						const float LeapHit = (Target->Boss() || Target->Is(Large) ? 68.f : 38.f) * Scale;
+						const float LeapHit = (Target->Boss() || Target->Is(Large) ? 92.f : 52.f) * Scale;
 						Hurt(&Tower, *Target, Blow | Heat, LeapHit);
-						Ignite(Tower, *Target, 3.5f, 14.f * Scale);
-						Hold(*Target, 1.1f, true);
-						Push(*Target, 150.f, true);
+						Ignite(Tower, *Target, 4.f, 20.f * Scale);
+						Hold(*Target, 1.2f, true);
+						Push(*Target, 165.f, true);
 					}
 				}
 			}
@@ -560,9 +560,9 @@ namespace Tide
 			{
 				Target->Shown = 1.e6f;
 				Weaken(*Target, 5.f, .35f);
-				const float FlareHit = (Target->Boss() ? 95.f : Target->Is(Flies) ? 75.f : 34.f) * Scale;
+				const float FlareHit = (Target->Boss() ? 75.f : Target->Is(Flies) ? 60.f : 24.f) * Scale;
 				Hurt(&Tower, *Target, Heat, FlareHit);
-				Ignite(Tower, *Target, 5.f, 22.f * Scale);
+				Ignite(Tower, *Target, 4.5f, 16.f * Scale);
 			}
 			break;
 		}
@@ -578,11 +578,12 @@ namespace Tide
 			}
 			if (FrontMost)
 			{
+				const float CutterRadius = 185.f;
 				const Point StrikePos = FrontMost->Pos;
-				EffectAt(Cue::Blast, Tower.Pos, StrikePos, Guard, .7f, Info.Radius);
-				for (Unit* Target : Near(StrikePos, Info.Radius))
+				EffectAt(Cue::Blast, Tower.Pos, StrikePos, Guard, .7f, CutterRadius);
+				for (Unit* Target : Near(StrikePos, CutterRadius))
 				{
-					Hurt(&Tower, *Target, Blow, (Target->Boss() ? 120.f : 72.f) * Scale);
+					Hurt(&Tower, *Target, Blow, (Target->Boss() ? 140.f : 82.f) * Scale);
 					Hold(*Target, Target->Boss() ? 1.8f : 2.8f, true);
 					Weaken(*Target, 5.f, .30f);
 					if (!Target->Boss()) Push(*Target, 260.f, true);
@@ -613,28 +614,32 @@ namespace Tide
 		}
 		case Urchin:
 		{
-			// Headmistress: blankets roads ahead of front threats with giant armoured Sisters + 8 piercing spines.
+			// Headmistress: blankets roads ahead of front threats with 3 giant armoured Sisters + 10 piercing spines.
 			for (int RoadIdx = 0; RoadIdx < int(Roads.size()); ++RoadIdx)
 			{
 				if (Dry() >= 0 && RoadIdx != Dry()) continue;
-				float LeadAlong = Roads[size_t(RoadIdx)].Length * .75f;
+				const float RoadLen = Roads[size_t(RoadIdx)].Length;
+				float LeadAlong = RoadLen * .72f;
 				for (Unit* Candidate : AllActive)
 				{
 					if (Candidate->Way == RoadIdx && Candidate->Along > LeadAlong) LeadAlong = Candidate->Along;
 				}
-				const float DropAt = std::clamp(LeadAlong + 55.f, Shoreline, Roads[size_t(RoadIdx)].Length - 35.f);
-				Lay(Tower, Item::Sister, RoadIdx, DropAt, 22.f, 52.f, 46.f * Scale, 0.f, 18, Steps * 16 + 5);
+				for (int DropIdx = 0; DropIdx < 3; ++DropIdx)
+				{
+					const float DropAt = std::clamp(LeadAlong + 40.f + float(DropIdx) * 48.f, Shoreline, RoadLen - 30.f);
+					Lay(Tower, Item::Sister, RoadIdx, DropAt, 26.f, 56.f, 92.f * Scale, 0.f, 24, Steps * 16 + 5);
+				}
 			}
 			std::vector<Unit*> Ranked = AllActive;
 			std::sort(Ranked.begin(), Ranked.end(), [](const Unit* LeftU, const Unit* RightU) { return LeftU->Health > RightU->Health; });
-			const size_t Volley = std::min<size_t>(8, Ranked.size());
+			const size_t Volley = std::min<size_t>(10, Ranked.size());
 			for (size_t SpineIdx = 0; SpineIdx < Volley; ++SpineIdx)
 			{
 				Unit& Target = *Ranked[SpineIdx];
 				EffectAt(Cue::Shot, Tower.Pos, Target.Pos, Urchin, .28f);
 				Target.Armour = 0.f;
-				Chill(Target, 3.f, .45f);
-				Hurt(&Tower, Target, Spine, (Target.Boss() || Target.Is(Large) ? 92.f : 52.f) * Scale);
+				Chill(Target, 3.5f, .50f);
+				Hurt(&Tower, Target, Spine, (Target.Boss() || Target.Is(Large) ? 135.f : 76.f) * Scale);
 			}
 			break;
 		}
@@ -705,17 +710,18 @@ namespace Tide
 			{
 				if (Dry() >= 0 && RoadIdx != Dry()) continue;
 				const float RoadLen = Roads[size_t(RoadIdx)].Length;
-				Lay(Tower, Item::Bus, RoadIdx, RoadLen - 15.f, 5.5f, 96.f, 54.f * Scale, 410.f, 1000, Steps);
-				Lay(Tower, Item::Bus, RoadIdx, RoadLen * .62f, 4.5f, 96.f, 54.f * Scale, 410.f, 1000, Steps);
+				Lay(Tower, Item::Bus, RoadIdx, RoadLen - 15.f, 6.f, 105.f, 82.f * Scale, 410.f, 1000, Steps);
+				Lay(Tower, Item::Bus, RoadIdx, RoadLen * .68f, 5.f, 105.f, 82.f * Scale, 410.f, 1000, Steps);
+				Lay(Tower, Item::Bus, RoadIdx, RoadLen * .38f, 4.f, 105.f, 82.f * Scale, 410.f, 1000, Steps);
 			}
 			for (Unit* Target : AllActive)
 			{
-				if (Target->Along >= Roads[size_t(Target->Way)].Length * .55f)
+				if (Target->Along >= Roads[size_t(Target->Way)].Length * .50f)
 				{
 					Weaken(*Target, 5.f, .45f);
 					Chill(*Target, 3.5f, .45f);
-					Push(*Target, 220.f, true);
-					Hurt(&Tower, *Target, Blow, 42.f * Scale);
+					Push(*Target, 240.f, true);
+					Hurt(&Tower, *Target, Blow, 68.f * Scale);
 				}
 			}
 			break;
