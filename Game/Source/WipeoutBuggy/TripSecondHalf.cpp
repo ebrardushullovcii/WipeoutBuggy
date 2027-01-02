@@ -118,13 +118,12 @@ void FTripSecondHalf::SpawnLooseSharks(ARoadTrip& Trip, FTripFoes& Foes, FSurfer
 void FTripSecondHalf::LayBrendaEggs(ARoadTrip& Trip, FTripFoes& Foes, FSurfer& S, FTripBoss& B, const FTripSecondHalfInfo& Row)
 {
 	FTripBossSecondHalf& H = B.SecondHalf;
-	const FVector2f Center = Foes.Soon(Trip, .7f);
+	// A row of eggs on the car's way, left and right in turns, with time for all three.
+	const FVector2f Here = Foes.Soon(Trip, .3f), Motion = Flat2(Trip.Car()->GetState().Velocity), Way = Motion.SizeSquared() > 350.f * 350.f ? Motion.GetSafeNormal() : (Here - S.Flat()).GetSafeNormal();
 	const float Dist = Row.Length * 100.f, Fuse = FMath::Max(Row.Extra, 3.2f);
-	const float Base = FMath::Fmod(float(Trip.Seed() * 1.37f) + H.Since * 1.9f + float(H.Count) * 1.1f, UE_TWO_PI);
 	for (int32 i = 0; i < 3; ++i)
 	{
-		const float A = Base + i * (UE_TWO_PI / 3.f);
-		H.Spot[i] = Center + UnitAngle(A) * Dist;
+		H.Spot[i] = Here + Way * (Dist * (i + 1)) + Perp(Way) * (i % 2 ? 500.f : -500.f);
 		H.Fuse[i] = Fuse;
 		H.bAlive[i] = true;
 		PlaceToyCircle(Trip, Foes, H.Spot[i], 380.f, Fuse, S.Info->Name, S.Id);
@@ -144,7 +143,7 @@ void FTripSecondHalf::StartSecondHalf(ARoadTrip& Trip, FTripFoes& Foes, FSurfer&
 	const FLinearColor Accent = AccentOf(Boss);
 	const FVector Floor(S.Pos.X, S.Pos.Y, Trip.FloorAt(S.Flat()) + 40.f);
 	Trip.Fx()->Ring(Floor, 1300.f, Accent, .8f);
-	Trip.Fx()->Burst(Floor + FVector(0, 0, 120), 45, 1100.f, Accent, FLinearColor(1.f, .95f, .7f), .9f);
+	Trip.Fx()->Burst(Floor + FVector(0, 0, 120), 45, 1.6f, Accent, FLinearColor(1.f, .95f, .7f), .9f);
 	Trip.Car()->Shake(.5f);
 	Trip.Say(S.Info->DisplayName + TEXT(": ") + Row.Title + TEXT("   /   ") + Row.Hint, true);
 	if (!Row.Sound.IsNone() && Row.Sound != "None") Trip.Noise(Row.Sound, S.Pos);
@@ -182,7 +181,7 @@ const TArray<FTripSecondHalfInfo>& FTripSecondHalf::All()
 			Row.Warn = FMath::Max(R.Num("Warn"), .6f);
 			Row.Cooldown = FMath::Max(R.Num("Cooldown"), 3.f);
 			Row.Damage = FMath::Max(R.Num("Damage"), 0.f);
-			Row.Radius = FMath::Max(R.Num("Radius"), 1.f);
+			Row.Radius = FMath::Max(R.Num("Radius"), .05f);
 			Row.Length = FMath::Max(R.Num("Length"), 4.f);
 			Row.Extra = R.Num("Extra");
 			CachedRows.Add(MoveTemp(Row));
@@ -269,8 +268,8 @@ bool FTripSecondHalf::Step(ARoadTrip& Trip, FTripFoes& Foes, FSurfer& S, FTripBo
 				B.Health = S.Health;
 				B.ByRam += Chunk;
 				++B.Rams;
-				Trip.Fx()->Burst(Roof, 45, 1200.f, Accent, FLinearColor(1.f, .88f, .25f), 1.f);
-				RewardAnswer(Trip, Foes, S, B, *Row, 8, .45f, true, TEXT("UP THE VAN RAMP!   /   Roof hit!"));
+				Trip.Fx()->Burst(Roof, 45, 1.7f, Accent, FLinearColor(1.f, .88f, .25f), 1.f);
+				RewardAnswer(Trip, Foes, S, B, *Row, 8, .45f, true, TEXT("Up the van and onto the roof!"));
 				return false;
 			}
 			else if (H.RampLeft <= 0.f)
@@ -327,7 +326,7 @@ bool FTripSecondHalf::Step(ARoadTrip& Trip, FTripFoes& Foes, FSurfer& S, FTripBo
 			{
 				H.bAlive[i] = false;
 				Trip.Splash(FinPos, 2.f);
-				RewardAnswer(Trip, Foes, S, B, *Row, 6, .3f, true, TEXT("LOOSE SHARK KNOCKED OUT!"));
+				RewardAnswer(Trip, Foes, S, B, *Row, 6, .3f, true, TEXT("One shark less!"));
 			}
 		}
 		if (!bAnyShark && H.Next <= 0.f)
@@ -354,7 +353,7 @@ bool FTripSecondHalf::Step(ARoadTrip& Trip, FTripFoes& Foes, FSurfer& S, FTripBo
 				H.bAlive[i] = false;
 				++SmashedThisStep;
 				++H.Count;
-				Trip.Fx()->Burst(EggAt + FVector(0., 0., 70.), 30, 850.f, Accent, FLinearColor(1.f, .98f, .85f), .8f);
+				Trip.Fx()->Burst(EggAt + FVector(0., 0., 70.), 30, 1.2f, Accent, FLinearColor(1.f, .98f, .85f), .8f);
 				Trip.Noise("EggOmelette", EggAt);
 				Trip.TakeStars(5, 0);
 				Trip.Car()->AddBoost(.25f);
@@ -379,14 +378,16 @@ bool FTripSecondHalf::Step(ARoadTrip& Trip, FTripFoes& Foes, FSurfer& S, FTripBo
 			}
 			++Remaining;
 		}
-		if (SmashedThisStep > 0 && Remaining == 0 && H.State == 1)
+		// One may hatch. Two that don't are enough to stop her.
+		H.State += SmashedThisStep;
+		if (Remaining == 0 && H.State > 2)
 		{
 			H.State = 0;
-			RewardAnswer(Trip, Foes, S, B, *Row, 6, .25f, true, TEXT("ALL EGGS SCRAMBLED!"));
+			RewardAnswer(Trip, Foes, S, B, *Row, 6, .25f, true, TEXT("Scrambled eggs!"));
 		}
 		else if (Remaining == 0 && H.Next <= 0.f)
 		{
-			H.Next = Row->Cooldown;
+			H.Next = Row->Cooldown; H.State = 0;
 			LayBrendaEggs(Trip, Foes, S, B, *Row);
 		}
 		return false;
@@ -511,7 +512,7 @@ void FTripSecondHalf::Begin(ARoadTrip& Trip, FTripFoes& Foes, FSurfer& S, FTripB
 	else if (Boss == "KiteCaptain")
 	{
 		// His three pegs stand on the car's way like a slalom.
-		for (int32 i = 0; i < 3; ++i) { H.bAlive[i] = true; H.Spot[i] = Here + Way * (2400.f + 2000.f * i) + Side * (i % 2 ? 700.f : -700.f); }
+		for (int32 i = 0; i < 3; ++i) { H.bAlive[i] = true; H.Spot[i] = Here + Way * (2200.f + 2400.f * i) + Side * (i % 2 ? 450.f : -450.f); }
 		H.Beat = 1.2f;
 		Trip.Noise("FanGust", S.Pos);
 	}
@@ -524,10 +525,12 @@ void FTripSecondHalf::Begin(ARoadTrip& Trip, FTripFoes& Foes, FSurfer& S, FTripB
 	}
 	else if (Boss == "ExcessBaggage")
 	{
+		const FVector2f Across = Perp(Aim);
 		for (int32 i = 0; i < 3; ++i)
 		{
 			H.bAlive[i] = true; H.Fuse[i] = Warn;
-			H.Spot[i] = Foes.Soon(Trip, Warn) + Way * 600.f + UnitAngle(YawRad(Way) + (i - 1) * 2.1f) * 950.f;
+			// Between the two of them, so whoever drives at him already has one in front of the car.
+			H.Spot[i] = S.Flat() + Aim * FMath::Clamp(To.Size() * .5f, 1200.f, 2000.f) + Across * ((i - 1) * 750.f);
 			Foes.Throw(Trip, S.Pos + FVector(0, 0, 200), H.Spot[i], Warn / FMath::Max(TripSettings::Warning, .1f), Row.Radius * 100.f, Dmg, Boss, S.Id);
 		}
 		Trip.Noise("BaggageBurst", S.Pos);
@@ -547,7 +550,7 @@ void FTripSecondHalf::Begin(ARoadTrip& Trip, FTripFoes& Foes, FSurfer& S, FTripB
 		const FVector2f Across = Perp(Aim);
 		FTripDanger& Ring = Foes.Mark(Trip, FTripDanger::EKind::Donut, S.Flat(), Row.Radius * 250.f, Warn, Dmg, Boss, S.Id);
 		Ring.Length = Row.Radius * 150.f;
-		for (int32 i = 0; i < 2; ++i) { H.bAlive[i] = true; H.Spot[i] = Here + Way * 1500.f + Across * (i ? 550.f : -550.f); PlaceToyCircle(Trip, Foes, H.Spot[i], 390.f, Row.Length, Boss, S.Id); }
+		for (int32 i = 0; i < 2; ++i) { H.bAlive[i] = true; H.Spot[i] = Here + Way * 2000.f + Across * (i ? 700.f : -700.f); PlaceToyCircle(Trip, Foes, H.Spot[i], 390.f, Row.Length, Boss, S.Id); }
 		Trip.Noise("GoudaRingBack", S.Pos);
 	}
 	else if (Boss == "SurferKing") { H.Spot[0] = Here; H.Fuse[0] = 0.f; H.Fuse[1] = 0.f; Trip.Noise("KingTantrum", S.Pos); }
@@ -601,10 +604,10 @@ bool FTripSecondHalf::Go(ARoadTrip& Trip, FTripFoes& Foes, FSurfer& S, FTripBoss
 		if (H.Beat <= 0.f)
 		{
 			H.Beat = 2.6f;
-			FTripDanger& D = Foes.Mark(Trip, FTripDanger::EKind::Cone, S.Flat(), 2200.f, Warn, Dmg, Boss, S.Id);
-			D.Way = H.Dir[0]; D.Length = .6f; D.Kick = 700.f;
+			FTripDanger& D = Foes.Mark(Trip, FTripDanger::EKind::Cone, S.Flat(), 2000.f, Warn, Dmg, Boss, S.Id);
+			D.Way = H.Dir[0]; D.Length = .42f; D.Kick = 700.f;
 		}
-		if (Far < 1700.f && FMath::Abs(Off) > 1.9f) { Won(6, TEXT("Behind you!")); return true; }
+		if (Far < 2000.f && FMath::Abs(Off) > 1.7f) { Won(6, TEXT("Behind you!")); return true; }
 		return true;
 	}
 	if (bUp)
@@ -617,7 +620,7 @@ bool FTripSecondHalf::Go(ARoadTrip& Trip, FTripFoes& Foes, FSurfer& S, FTripBoss
 		for (int32 i = 0; i < 3; ++i) if (H.bAlive[i])
 		{
 			// A peg that was missed is put in again further on.
-			if (const FVector2f Off = H.Spot[i] - Here; !Way.IsZero() && FVector2f::DotProduct(Off, Way) < -2000.f) H.Spot[i] = Here + Way * 4200.f + Perp(Way) * (i % 2 ? 650.f : -650.f);
+			if (const FVector2f Off = H.Spot[i] - Here; !Way.IsZero() && FVector2f::DotProduct(Off, Way) < -1300.f) H.Spot[i] = Here + Way * (3000.f + 1000.f * i) + Perp(Way) * (i % 2 ? 400.f : -400.f);
 			if (FVector2f::Distance(H.Spot[i], Here) < 460.f)
 			{
 				H.bAlive[i] = false; Fx.Burst(Ground(H.Spot[i], 80.f), 24, 1.2f, Accent, FLinearColor::White, .6f); Trip.Noise("CaptainSwitch", Ground(H.Spot[i], 0.f)); Trip.TakeStars(3, 0);
@@ -655,7 +658,7 @@ bool FTripSecondHalf::Go(ARoadTrip& Trip, FTripFoes& Foes, FSurfer& S, FTripBoss
 		// Butter everywhere, and he only knows one way: straight at the car. Keep a puddle between you and him.
 		for (int32 i = 0; i < 3; ++i)
 		{
-			if (FVector2f::Distance(H.Spot[i], Here) > 4200.f && B.Act.IsNone()) H.Spot[i] = Here + (Speed > 350.f ? Motion / Speed : -To.GetSafeNormal()) * 2000.f + UnitAngle(i * 2.1f) * 900.f;
+			if (FVector2f::Distance(H.Spot[i], Here) > 3200.f && B.Act.IsNone()) H.Spot[i] = Here + (Speed > 350.f ? Motion / Speed : -To.GetSafeNormal()) * 2000.f + UnitAngle(i * 2.1f) * 900.f;
 			Fx.Disc(Ground(H.Spot[i], 12.f), Row.Radius * 100.f, FLinearColor(1.f, .85f, .25f), .65f);
 			Fx.Disc(Ground(H.Spot[i], 16.f), Row.Radius * 55.f, FLinearColor(1.f, .96f, .6f), .6f);
 			if (B.Act == "Charge" && S.Boss.Act == EBossAct::Charge && FVector2f::Distance(H.Spot[i], S.Flat()) < Row.Radius * 100.f + 180.f)
@@ -668,10 +671,12 @@ bool FTripSecondHalf::Go(ARoadTrip& Trip, FTripFoes& Foes, FSurfer& S, FTripBoss
 		}
 		if (B.Act.IsNone() && H.Beat <= 0.f && B.Open <= 0.f)
 		{
-			if (Far < 1200.f || Far > 4200.f) return false; // comes closer or backs off like always
-			if (Foes.StartMove(Trip, S, B, "Charge")) { B.Left = 0; H.Beat = 1.2f; }
+			if (Far > 900.f && Far < 5000.f && Foes.StartMove(Trip, S, B, "Charge")) { B.Left = 0; H.Beat = 1.1f; return false; }
 		}
-		return false;
+		if (!B.Act.IsNone() || B.Open > 0.f) return false;
+		// Nothing but charges until the butter is gone.
+		Foes.Walk(Trip, S, To.GetSafeNormal(), Far > 2400.f ? 900.f : Far < 1500.f ? -700.f : 0.f, Dt);
+		return true;
 	}
 	if (Boss == "ExcessBaggage")
 	{
@@ -685,13 +690,13 @@ bool FTripSecondHalf::Go(ARoadTrip& Trip, FTripFoes& Foes, FSurfer& S, FTripBoss
 				H.Spot[i] += H.Dir[i] * (4200.f * Dt); H.Fuse[i] -= Dt;
 				for (FSurfer* O : C.Gather(H.Spot[i], 260.f)) if (!O->Info->bBoss) { O->Kick = FVector(H.Dir[i].X * 1100., H.Dir[i].Y * 1100., 700.); C.Hurt(*O, 60.f * Trip.ToughNow(), { INDEX_NONE, "Ram" }); O->Kick = FVector::ZeroVector; }
 				if (FVector2f::Distance(H.Spot[i], S.Flat()) < 620.f) { Fx.Burst(Ground(H.Spot[i], 150.f), 40, 1.5f, Accent, FLinearColor::White, .5f); Trip.Noise("BaggageUnpack", S.Pos); Won(7, TEXT("Return to sender!")); return true; }
-				if (H.Fuse[i] <= 0.f) { H.bAlive[i] = false; Fx.Burst(Ground(H.Spot[i], 90.f), 14, 1.f, Accent, FLinearColor::White, .3f); continue; }
+				if (H.Fuse[i] <= 0.f) { H.bAlive[i] = false; Fx.Burst(Ground(H.Spot[i], 90.f), 14, 1.0f, Accent, FLinearColor::White, .3f); continue; }
 			}
-			else if (FVector2f::Distance(H.Spot[i], Here) < 400.f && Speed > 500.f)
+			else if (FVector2f::Distance(H.Spot[i], Here) < 480.f && Speed > 400.f)
 			{
 				// Roughly at him is good enough.
 				const FVector2f Way = Motion / Speed, At = (S.Flat() - H.Spot[i]).GetSafeNormal();
-				H.Dir[i] = FVector2f::DotProduct(Way, At) > .64f ? At : Way;
+				H.Dir[i] = FVector2f::DotProduct(Way, At) > .4f ? At : Way;
 				H.bFlies[i] = true; H.Fuse[i] = 1.3f; Trip.Noise("PinballBonk", Ground(H.Spot[i], 0.f)); Trip.TakeStars(2, 0);
 			}
 			const FVector2f Long = UnitAngle(i * 1.3f + (H.bFlies[i] ? H.Fuse[i] * 14.f : 0.f)) * 130.f;

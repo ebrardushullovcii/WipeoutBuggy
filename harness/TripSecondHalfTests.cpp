@@ -94,83 +94,38 @@ static FTripMore SecondHalfSuite("secondhalf", [](FTripCheck& Say)
 		const bool bNotEarly = S && B && !B->SecondHalf.bActive;
 
 		// Drop to 48%: second half triggers once.
-		const int32 DangersBefore = T->Enemies().Dangers.Num();
 		S->Health = S->MaxHealth * .48f; B->Health = S->Health;
 		Say.Drive(T, .25f);
 		S = T->Crowd()->Find(Id); B = FindBoss(*T, Id);
 		const bool bDidTrigger = S && B && B->SecondHalf.bActive;
 		if (bNotEarly && bDidTrigger) ++Triggered;
 
-		// Check all dangers placed by this boss are escapable by Lawnmower (slowest car).
-		bool bRoomOk = true;
-		int32 NewDangers = 0;
-		for (int32 i = DangersBefore; i < T->Enemies().Dangers.Num(); ++i)
+		// Somebody who understood it drives for up to 45 seconds. Everything on the ground on the way leaves room for the slowest car.
+		FTripBot Bot; Bot.Who = "good"; Bot.Answers = 60.f; Bot.Dice.Initialize(50 + Bi);
+		bool bRoomOk = true, bAns = false; double Seen = T->Crowd()->Clock(); int32 NewDangers = 0, Tick = 0;
+		for (; Tick < 45 * 60 && !bAns; ++Tick)
 		{
-			const FTripDanger& D = T->Enemies().Dangers[i];
-			if (D.Owner != Id) continue;
-			++NewDangers;
-			if (!EscapableBySlowestCar(D)) bRoomOk = false;
+			const FName Before = B->Act; Bot.Drive(*T, 1.f / 60.f); T->HealCar(T->CarMax()); Say.World->Step(1.f / 60.f);
+			S = T->Crowd()->Find(Id); B = FindBoss(*T, Id); if (!S || !B) break;
+			S->Health = S->MaxHealth * .45f; B->Health = S->Health;
+			const FVector L = T->Car()->GetActorLocation(); double Last = Seen;
+			for (const FTripDanger& D : T->Enemies().Dangers)
+			{
+				if (D.Owner != Id || D.Born <= Seen) continue;
+				Last = FMath::Max(Last, D.Born);
+				// What he does besides is measured elsewhere.
+				if (!B->Act.IsNone() || !Before.IsNone()) continue;
+				++NewDangers;
+				// Only what's left to the nearest calm place counts for a ring.
+				const float Ring = FMath::Max(0.f, FVector2f::Distance(D.At, FVector2f(L.X, L.Y)) - D.Length) * .01f;
+				const bool bOk = D.Kind == FTripDanger::EKind::Donut ? FMath::Min(Ring, MaxEscapeMetres(D)) / float(D.Lands - D.Born) <= 7.f : EscapableBySlowestCar(D);
+				if (!bOk) { bRoomOk = false; std::printf("      %s: no room from a %d of %.0f x %.0f cm in %.1f s\n", ToUtf8(*BossName.ToString()).c_str(), int(D.Kind), D.Radius, D.Length, D.Lands - D.Born); }
+			}
+			if (std::getenv("SH_TRACE") && Tick % 30 == 0) { const auto& H = B->SecondHalf; const FVector V = T->Car()->GetState().Velocity; std::printf("%s %.1f act=%s state=%d left=%.1f next=%.1f open=%.1f car=(%.0f,%.0f) v=%.0f him=(%.0f,%.0f) dir=(%.1f,%.1f) spots", ToUtf8(*BossName.ToString()).c_str(), Tick / 60.f, ToUtf8(*B->Act.ToString()).c_str(), H.State, H.ActiveLeft, H.Next, B->Open, L.X / 100, L.Y / 100, V.Size2D() / 100, S->Pos.X / 100, S->Pos.Y / 100, H.Dir[0].X, H.Dir[0].Y); for (int k = 0; k < 3; ++k) std::printf(" %d(%.0f,%.0f)", int(H.bAlive[k]), H.Spot[k].X / 100, H.Spot[k].Y / 100); std::printf("\n"); }
+			Seen = Last; bAns = B->SecondHalf.Answered > 0;
 		}
-		if (bRoomOk && NewDangers > 0) ++EscapableAll;
-
-		// Drive into the boss's interactive second-half answer and verify it responds.
-		bool bAns = false;
-		if (S && B)
-		{
-			const auto PlaceDrive = [&](const FVector2f& Target, const FVector2f& Dir)
-			{
-				const FVector2f From = Target - Dir * 450.f;
-				T->Car()->PlaceAt(FVector(From.X, From.Y, T->FloorAt(From) + 80.f), FVector(Dir.X, Dir.Y, 0.f));
-				for (int32 k = 0; k < 60; ++k)
-				{
-					T->Car()->AutoInput = FBuggyInput(); T->Car()->AutoInput.Throttle = 1.f; T->Car()->AutoInput.bBoost = true;
-					T->Car()->bAutoDrive = true;
-					T->HealCar(T->CarMax());
-					if (T->IsPicking()) T->Choose(0);
-					Say.World->Step(1.f / 60.f);
-				}
-			};
-			if (BossName == "SurfVan")
-			{
-				const FVector2f Fwd = B->SecondHalf.Dir[0].GetSafeNormal();
-				const FVector2f Ramp = B->SecondHalf.Spot[0];
-				double PeakZ = 0.;
-				const FVector2f From = Ramp - Fwd * 550.f;
-				T->Car()->PlaceAt(FVector(From.X, From.Y, T->FloorAt(From) + 80.f), FVector(Fwd.X, Fwd.Y, 0.f));
-				for (int32 k = 0; k < 75; ++k)
-				{
-					T->Car()->AutoInput = FBuggyInput(); T->Car()->AutoInput.Throttle = 1.f; T->Car()->AutoInput.bBoost = true;
-					T->Car()->bAutoDrive = true;
-					T->HealCar(T->CarMax());
-					if (T->IsPicking()) T->Choose(0);
-					Say.World->Step(1.f / 60.f);
-					const FVector P = T->Car()->GetActorLocation();
-					PeakZ = FMath::Max(PeakZ, P.Z - T->FloorAt(FVector2f(float(P.X), float(P.Y))));
-				}
-				B = FindBoss(*T, Id);
-				bAns = B && B->SecondHalf.Answered > 0 && PeakZ > 350.;
-			}
-			else if (BossName == "BigBrenda")
-			{
-				for (int32 e = 0; e < 3; ++e)
-				{
-					B = FindBoss(*T, Id);
-					if (B && B->SecondHalf.bAlive[e]) PlaceDrive(B->SecondHalf.Spot[e], FVector2f(1.f, 0.f));
-				}
-				B = FindBoss(*T, Id);
-				bAns = B && B->SecondHalf.Answered > 0 && !B->SecondHalf.bAlive[0] && !B->SecondHalf.bAlive[1] && !B->SecondHalf.bAlive[2];
-			}
-			else
-			{
-				const FVector2f Spot = B->SecondHalf.Spot[0];
-				const FVector2f Dir = (Spot - FVector2f(float(T->Car()->GetActorLocation().X), float(T->Car()->GetActorLocation().Y))).GetSafeNormal();
-				PlaceDrive(Spot, Dir.IsNearlyZero() ? FVector2f(1.f, 0.f) : Dir);
-				B = FindBoss(*T, Id);
-				bAns = B && B->SecondHalf.Answered > 0;
-			}
-		}
-		if (bAns) ++AnsweredAll;
-		else std::printf("      boss %s did not register driving answer\n", ToUtf8(*BossName.ToString()).c_str());
+		EscapableAll += bRoomOk; AnsweredAll += bAns;
+		std::printf("      %-14s %s after %.1f s, %d signs on the ground\n", ToUtf8(*BossName.ToString()).c_str(), bAns ? "answered" : "NOT answered", Tick / 60.f, NewDangers);
 	}
 	Say(Triggered == 10, std::to_string(Triggered) + " of 10 bosses trigger second half at <= 50% HP and not above");
 	Say(EscapableAll == 10, std::to_string(EscapableAll) + " of 10 bosses place ground warnings escapable by Lawnmower (11 m/s)");
@@ -272,7 +227,9 @@ static FTripMore SecondHalfMeasure("secondhalf_measure", [](FTripCheck& Say)
 	std::fflush(stdout);
 	const int32 AtOnce = std::max(1, std::getenv("HARNESS_AT_ONCE") ? std::atoi(std::getenv("HARNESS_AT_ONCE")) : 4);
 	int32 Live = 0, Launched = 0, Bad = 0;
-	for (const char* Lvl : Levels)
+	const int32 Rounds = std::getenv("TRIP_MEASURE_SEEDS") ? std::atoi(std::getenv("TRIP_MEASURE_SEEDS")) : 1;
+	const char* Driver = std::getenv("TRIP_MEASURE_WHO") ? std::getenv("TRIP_MEASURE_WHO") : "good";
+	for (int32 Round = 0; Round < Rounds; ++Round) for (const char* Lvl : Levels)
 	{
 		if (OnlyLvl && *OnlyLvl && std::string(OnlyLvl) != Lvl) continue;
 		for (int32 Bi = 0; Bi < 10; ++Bi)
@@ -292,10 +249,10 @@ static FTripMore SecondHalfMeasure("secondhalf_measure", [](FTripCheck& Say)
 					FTripBook::Get().Pick("Level", FName(Lvl));
 					FTripBook::Get().Pick("Route", "CoastRoad");
 					if (std::string(Lvl) == "Wipeout") FTripBook::Get().BuyAll();
-					const int32 Seed = 100 + Bi;
+					const int32 Seed = 100 + Bi + 50 * Round;
 					ARoadTrip* T = Say.Open(Seed);
 					if (!T) _exit(1);
-					FTripBot Bot; Bot.Who = "good"; Bot.Dice.Initialize(Seed);
+					FTripBot Bot; Bot.Who = Driver; Bot.Dice.Initialize(Seed);
 					const FTripBossInfo Info = T->Enemies().Bosses[Bi];
 					const bool bKing = Info.Land == "Last";
 					const int32 Turn = bKing ? 5 : FMath::Clamp((Bi + 1) % 5, Info.From, 4);

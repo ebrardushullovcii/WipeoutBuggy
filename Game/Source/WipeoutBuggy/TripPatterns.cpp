@@ -154,7 +154,7 @@ void FTripFoes::Rammed(ARoadTrip& Trip, FSurfer& S, FTripBoss& B)
 	const FVector V = Car.GetState().Velocity;
 	Car.Toss(FVector(V.X * .35 - Out.X * 350., V.Y * .35 - Out.Y * 350., 330.));
 	Car.Shake(.9f);
-	Trip.Effects->Burst(S.Pos + FVector(0, 0, 150), 50, 1300.f, FLinearColor(1.f, .75f, .1f), FLinearColor(1.f, .95f, .7f), 1.f);
+	Trip.Effects->Burst(S.Pos + FVector(0, 0, 150), 50, 1.9f, FLinearColor(1.f, .75f, .1f), FLinearColor(1.f, .95f, .7f), 1.f);
 	Trip.Effects->Ring(S.Pos, 1100.f, FLinearColor(1.f, .75f, .1f), .5f);
 	Trip.Splash(S.Pos, 2.f);
 	Trip.Noise("VanRamHit", S.Pos);

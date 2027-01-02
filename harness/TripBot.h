@@ -16,10 +16,42 @@ inline bool InPicture(ARoadTrip& Trip, const FVector& Place, double Metres = 65.
 	return To.X > 50. && FMath::Abs(To.Y) < To.X * Wide && FMath::Abs(To.Z) < To.X * Wide * 9. / 16.;
 }
 
+/** Where somebody who understood a boss's second half wants to be now. */
+inline bool BossAnswer(ARoadTrip& Trip, FVector2f& To)
+{
+	for (const FTripBoss& B : Trip.Enemies().BossesHere())
+	{
+		const FTripBossSecondHalf& H = B.SecondHalf; const FSurfer* S = Trip.Crowd()->Find(B.Id);
+		if (!H.bActive || !S || B.Open > 0.f) continue;
+		const FName Who = S->Info->Name; const FVector L = Trip.Car()->GetActorLocation(); const FVector2f Car(L.X, L.Y), Him = S->Flat(), Out = (Car - Him).GetSafeNormal();
+		const auto Through = [&](const FVector2f& Spot, const FVector2f& Way, float Before) { return FVector2f::DotProduct((Spot - Car).GetSafeNormal(), Way) > .55f ? Spot + Way * 300.f : Spot - Way * Before; };
+		const auto Nearest = [&] { float Best = 1e9f; for (int32 i = 0; i < 3; ++i) if (H.bAlive[i] && !H.bFlies[i]) if (const float D = FVector2f::Distance(Car, H.Spot[i]); D < Best) { Best = D; To = H.Spot[i]; } return Best < 1e8f; };
+		if (Who == "SurfVan") { if (!H.bRampOpen) continue; To = Through(H.Spot[0], H.Dir[0], 1300.f); return true; }
+		if (Who == "SharkRider" || Who == "BigBrenda") { if (Nearest()) return true; continue; }
+		if (!H.State) continue;
+		if (Who == "KiteCaptain" || Who == "PlanetGouda") { if (Nearest()) return true; continue; }
+		if (Who == "SurferKing") { if (H.Fuse[0] <= 0.f) continue; To = H.Spot[0]; return true; }
+		if (Who == "CuckooKlaus") { const FVector2f Round = FVector2f(-Out.Y, Out.X) * B.Spin; To = Him + (Out + Round * .9f).GetSafeNormal() * 1500.f; return true; }
+		if (Who == "BoardGiant")
+		{
+			const FVector2f Side(-H.Dir[0].Y, H.Dir[0].X); const float Hand = FVector2f::DotProduct(Out, Side) < 0.f ? -1.f : 1.f;
+			To = FVector2f::DotProduct(Out, H.Dir[0]) > -.1f ? Him + (Side * Hand - H.Dir[0] * .3f) * 1500.f : Him - H.Dir[0] * 900.f; return true;
+		}
+		if (!Nearest()) continue;
+		const FVector2f Way = (Him - To).GetSafeNormal();
+		To = Who == "LordThermidor" ? To - Way * 900.f : Through(To, Way, 1000.f);
+		return true;
+	}
+	return false;
+}
+
 struct FTripBot
 {
+	/** How much he wants to do what a boss's second half asks for. Somebody good always gets it, a player every other time. */
+	float Answers = 24.f;
 	/** still: hands off. straight: full gas and nothing else. shy: keeps away from everybody. ram: only crowds count. player: stars, chests and crowds, and away from what's big. He sees half of what's marked on the ground. good: the same, but sees all of it, boosts through what boosting breaks, and picks upgrades that go together. new: a first evening, sees nothing coming. */
 	FName Who = "player";
+	bool bAnswer = false;
 	float Steer = 0.f, Think = 0.f, Hold = 0.f, Wait = 0.f, Back = 0.f, Slow = 0.f;
 	FRandomStream Dice = FRandomStream(1);
 	/** With TRIP_TRICKS in the environment every driver also does what people do for fun: a drift and now and then a full circle, and a stop to race off again. */
@@ -48,6 +80,9 @@ struct FTripBot
 		Slow = Pace < 2.5f && S.GroundedWheels ? Slow + Dt : 0.f; if (Slow > 1.2f) { Back = .9f; Slow = 0.f; } if ((Back -= Dt) > 0.f) { In.Throttle = -1.f; In.Steer = -1.f; return; }
 		if ((Think -= Dt) <= 0.f)
 		{
+			FVector2f Answer; bool bGets = Who == "good";
+			if (Who == "player" || Who == "worker") for (const FTripBoss& B : Trip.Enemies().BossesHere()) bGets |= (B.Id + int32(B.SecondHalf.Since / 12.f)) % 2 == 0;
+			bAnswer = bGets && BossAnswer(Trip, Answer);
 			Think = .15f; const FVector At = Car.GetActorLocation(); const double Yaw = FMath::DegreesToRadians(Car.GetActorRotation().Yaw); float Best = -1e9f;
 			for (int32 k = -4; k <= 4; ++k)
 			{
@@ -75,6 +110,7 @@ struct FTripBot
 					const FVector2f To = FVector2f(Jobs.Places[0].X, Jobs.Places[0].Y) - P;
 					Worth += (Who == "worker" ? 14.f : Jobs.IsRunning() ? 3.f : 2.f) * FVector2f::DotProduct(To.GetSafeNormal(), F);
 				}
+				if (bAnswer) Worth += Answers * FVector2f::DotProduct((Answer - P).GetSafeNormal(), F);
 				// An open boss is an invitation. A beginner sees it half of the time.
 				if (const FTripBoss* B = Who == "good" || (Who == "player" || Who == "worker") || Who == "ram" || (Who == "new" && Trip.BossId % 2) ? Trip.Enemies().OpenBoss() : nullptr) { if (const FSurfer* X = Trip.Crowd()->Find(B->Id)) { const FVector2f To = X->Flat() - P; if (To.Size() < 6000.f) Worth += 24.f * FVector2f::DotProduct(To.GetSafeNormal(), F); } }
 				else if (const FSurfer* X = Who != "shy" && Who != "straight" ? Trip.Crowd()->Find(Trip.BossId) : nullptr) { const FVector2f To = X->Flat() - P; const float L = To.Size() * .01f, Toward = FVector2f::DotProduct(To.GetSafeNormal(), F); Worth += L > 16.f ? 4.f * Toward : -5.f * FMath::Abs(Toward - .45f); }
@@ -88,6 +124,8 @@ struct FTripBot
 			}
 		}
 		In.Steer = FMath::Clamp(Steer, -1.f, 1.f);
+		// Going somewhere exact takes a tighter turn.
+		if (bAnswer && FMath::Abs(Steer) > .6f && Pace > 9.f) { In.Throttle = 0.f; return; }
 		// One who wants every job: lifts off when the marker is at the side, and drifts when that's the job.
 		if (const FTripJobInfo* J = Who == "worker" && Trip.Jobs.IsRunning() ? Trip.Jobs.Info() : nullptr)
 		{
