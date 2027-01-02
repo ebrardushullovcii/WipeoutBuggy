@@ -144,6 +144,10 @@ namespace Tide
 		bool bWheel = false, bBoost = false;
 		float Gas = 0, Turn = 0, Fuel = 1, Course = 3.14159f, Bump = 0;
 		float Again = 0; // Counts down to the second ability, like Ready to the first.
+		/** Hero talent choices at levels 3, 6 and 9 (-1 unchosen, 0 or 1), plus per-talent timer. */
+		int Talent[3] = { -1, -1, -1 };
+		float TalentClock = 0;
+		bool HasAnyTalent() const { return Talent[0] >= 0 || Talent[1] >= 0 || Talent[2] >= 0; }
 		int Needs() const { return Level >= TopLevel ? 0 : 60 * Level; }
 		double Dealt = 0;
 		// What neighbours give it. Match::Support fills these in.
@@ -347,6 +351,12 @@ namespace Tide
 		void Clap();
 		/** Puts a hero on the island, for free: you come with a driver. Only one a game, but until the first wave another one may take over. */
 		int Hire(int Which, Point P);
+		/** Next hero talent tier waiting to be picked (0..2 for levels 3, 6, 9), or -1. */
+		int TalentWaiting() const;
+		/** Picks talent Choice (0 or 1) for Tier (0..2) once the hired hero reaches that level. */
+		bool PickTalent(int Tier, int Choice);
+		bool HasTalent(int Tier, int Choice) const;
+		int TalentChoice(int Tier) const;
 		/** Sends the hero there, over grass and road alike, straight through whoever is in the way. False without one or for a place in the sea. */
 		bool Go(Point P);
 		/** The player drives the hero's car, until Park. */
@@ -444,6 +454,20 @@ namespace Tide
 		bool Shine(Structure& T);
 		void Teach(Structure& T, int Points);
 		float Feast = 0;
+		// TideTalents.cpp
+		bool bAnyTalent = false;
+		void TalentStep(Structure& T, float Dt);
+		float TalentSpeed(const Structure& T) const;
+		bool TalentKeepSpeedOnRam(const Structure& T) const;
+		int TalentRamHarm(const Structure& T) const;
+		void TalentRam(Structure& T, Unit& U, float Fast, float RamHit);
+		float TalentCrateReach(const Structure& T) const;
+		void TalentCrate(Structure& T, const Parcel& X);
+		void TalentShine(Structure& T, const std::vector<Unit*>& Aimed, float P, float Reach);
+		void TalentEncore(Structure& T, int Slot, float M, float Reach, const std::vector<Unit*>& All, const std::vector<Unit*>& In, Unit* Top);
+		void TalentSupport();
+		void TalentHurt(Structure* T, Unit& U, int What, float& Power);
+		void TalentEvening(Structure& T);
 		// TideAttack.cpp
 		void Work(Structure& T, float Dt);
 		bool Fire(Structure& T, Arm& W);

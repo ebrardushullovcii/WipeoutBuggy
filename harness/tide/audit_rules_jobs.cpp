@@ -2,7 +2,7 @@
 // Build:
 //   S=Game/Source/WipeoutBuggy
 //   g++ -std=c++20 -O3 -march=native -pthread -I$S harness/tide/audit_rules_jobs.cpp \
-//       $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape,Legends}.cpp -o /tmp/audit_rules_jobs
+//       $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape,Legends,Talents}.cpp -o /tmp/audit_rules_jobs
 #include "TideCareer.h"
 #include <algorithm>
 #include <array>

@@ -369,7 +369,7 @@ namespace Tide
 			X.Age += Dt;
 			// Between waves they wait.
 			if (State == Phase::Running && X.Landed()) X.Left -= Dt;
-			if (!X.Landed() || H < 0 || Distance(X.Pos,Towers[size_t(H)].Pos) > DriveWide+24) continue;
+			if (!X.Landed() || H < 0 || Distance(X.Pos,Towers[size_t(H)].Pos) > (bAnyTalent ? TalentCrateReach(Towers[size_t(H)]) : DriveWide+24)) continue;
 			X.Left = 0;
 			float Much = 0;
 			const float More = Tune.Parcels * (Has(Tune.Shop,CarBench,Gain::Crates) ? 1.5f : 1.f);
@@ -378,6 +378,7 @@ namespace Tide
 			else if (X.What == Treat::Hurry) { Much = 8*More; for (auto& T : Towers) if (T.Star < 0) T.Hurry = std::max(T.Hurry,Much); }
 			else { Much = std::round(10*More); Charge = std::min(SeaAt(),Charge+int(Much)); }
 			EffectAt(Cue::Opened,X.Pos,X.Pos,int(X.What),.8f,Much);
+			if (bAnyTalent) TalentCrate(Towers[size_t(H)],X);
 		}
 		Parcels.erase(std::remove_if(Parcels.begin(),Parcels.end(),[](const Parcel& X){ return X.Left <= 0; }),Parcels.end());
 	}
@@ -394,7 +395,9 @@ namespace Tide
 		{
 			const bool bFast = T.bBoost && T.Fuel > 0;
 			if (bFast) T.Fuel = std::max(0.f,T.Fuel - Dt/2.4f);
-			const float Top = (bFast ? WheelBoost : WheelFast)*(1-.16f*float(T.Riding)), Gas = bFast ? 1.f : T.Gas;
+			float Top = (bFast ? WheelBoost : WheelFast)*(1-.16f*float(T.Riding));
+			if (bAnyTalent) Top *= TalentSpeed(T);
+			const float Gas = bFast ? 1.f : T.Gas;
 			if (Gas > .05f) T.Pace += std::clamp(Top*Gas-T.Pace,-240*Dt,(T.Pace < 0 ? 1100 : bFast ? 700 : 340)*Dt);
 			else if (Gas < -.05f) T.Pace = std::max(T.Pace + 850*Gas*Dt,-150.f);
 			else T.Pace -= std::clamp(T.Pace,-190*Dt,190*Dt);
@@ -449,7 +452,8 @@ namespace Tide
 			// It turns like a car that slides: quickly, and slower while it still points somewhere else.
 			const float Most = 7.5f*Dt;
 			T.Heading += std::clamp(Off,-Most,Most);
-			const float Want = DriveFast * (1-.16f*float(T.Riding)) * std::clamp(Left/(Ends ? 90.f : 60.f),Ends ? .18f : .5f,1.f) * std::max(.12f,std::cos(std::min(1.5f,std::abs(Off))));
+			float Want = DriveFast * (1-.16f*float(T.Riding)) * std::clamp(Left/(Ends ? 90.f : 60.f),Ends ? .18f : .5f,1.f) * std::max(.12f,std::cos(std::min(1.5f,std::abs(Off))));
+			if (bAnyTalent) Want *= TalentSpeed(T);
 			T.Pace += std::clamp(Want-T.Pace,-1500*Dt,780*Dt);
 			if (Ends && Left <= std::max(5.f,T.Pace*Dt)) { T.Pos = T.Goto; T.bDrives = false; T.Pace = 0; }
 			else
@@ -461,6 +465,7 @@ namespace Tide
 		}
 		T.Under = 0;
 		if (std::abs(T.Pace) < 60) for (const auto& Q : Islands[Map].Squares) if (Distance(T.Pos,Q.At) < 45) T.Under = 1u << Q.Kind;
+		if (bAnyTalent) TalentStep(T,Dt);
 		if (State != Phase::Running) return;
 		// A suitcase with a tower in it opens as soon as the driver gets there.
 		for (auto& F : Towers) if (F.bPacked && Distance(F.Pos,T.Pos) < DriveWide+52) { F.bPacked = false; F.Asleep = 0; EffectAt(Cue::Freed,F.Pos,F.Pos,F.Type,.8f); }
@@ -471,14 +476,16 @@ namespace Tide
 			if (U.Hit > 0 || U.Away() || U.Aloft() || Distance(U.Pos,T.Pos) > DriveWide + (U.Boss() ? 30 : 0)) continue;
 			U.Hit = .8f; U.Shown = 1.e6f;
 			Grip = 5;
-			Hurt(&T,U,Blow,DriveHurts*Fast*Tune.Ram*(Won(Prize::Bumper) ? 2.f : 1.f)*(Has(Tune.Shop,CarBench,Gain::Ram) ? 1.5f : 1.f)*std::pow(1.16f,float(T.Level-1))*T.Strong*Tune.Damage);
+			const float RamHit = DriveHurts*Fast*Tune.Ram*(Won(Prize::Bumper) ? 2.f : 1.f)*(Has(Tune.Shop,CarBench,Gain::Ram) ? 1.5f : 1.f)*std::pow(1.16f,float(T.Level-1))*T.Strong*Tune.Damage;
+			Hurt(&T,U,bAnyTalent ? TalentRamHarm(T) : Blow,RamHit);
 			Grip = 1;
 			if (U.Health <= 0) { ++Book.Rammed; if (U.Boss()) ++Book.Toppled; }
 			U.Floats = false; // and the swim ring flies off
 			Push(U,34*Fast);
 			EffectAt(Cue::Ram,T.Pos,U.Pos,U.Type,.25f,Fast);
 			T.Fuel = std::min(1.f,T.Fuel+.03f); // every one of them gives some boost back
-			if (U.Boss() || U.Is(Large)) T.Pace *= U.Boss() ? .25f : .6f;
+			if (bAnyTalent) TalentRam(T,U,Fast,RamHit);
+			if ((U.Boss() || U.Is(Large)) && !(bAnyTalent && TalentKeepSpeedOnRam(T))) T.Pace *= U.Boss() ? .25f : .6f;
 		}
 	}
 	void Match::Teach(Structure& T, int Points)
@@ -513,6 +520,7 @@ namespace Tide
 		case 6: EffectAt(Cue::Blast,C,C,Kinds,.3f,70); for (Unit* U : Near(C,70)) { Push(*U,55); Hurt(&T,*U,Blow,P); } break;
 		default: for (Unit* U : Near(C,75)) { if (U->Is(Flies)) U->Low = 3.5f; Weaken(*U,2,.05f); Hurt(&T,*U,Shock,P*(U->Is(Flies) ? 1.8f : 1.f)); } break;
 		}
+		if (bAnyTalent) TalentShine(T,Aimed,P,Reach);
 		return true;
 	}
 
@@ -570,6 +578,7 @@ namespace Tide
 		}
 		Grip = WasGrip;
 		(Slot ? T.Again : T.Ready) = Slot ? Cast[T.Role].Second.Cool : Cast[T.Role].First.Cool;
+		if (bAnyTalent) TalentEncore(T,Slot,M,Reach,All,In,Top);
 		return true;
 	}
 }
