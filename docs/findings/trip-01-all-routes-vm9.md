@@ -10,7 +10,7 @@
 
 | Route | Level | Driver | Shop | Won | Win % | Wrecked | Mean s | Mean lvl | Mean bosses | When lost | Primary killer (last 20 s, losses) | Top damage share (last 20 s) |
 |---|---|---|---|---:|---:|---:|---:|---:|---:|---|---|---|
-| Harvest | Medium | `player` | - | 14/28 *(running)* | 50.0% | 16 | 1016 | 39.6 | 4.6 | med 10.8m (<6m:0, 6-14m:12, 14-20m:1, 20m+:1) | CuckooKlaus (3), RubberSurfer (2), Trip Sneak (2), Surfer (2) | CuckooKlaus 30%, SurferKing 12%, Trip Sneak 9% |
+| Harvest | Medium | `player` | - | 31/58 *(running)* | 53.4% | 30 | 1071 | 40.1 | 4.9 | med 12.2m (<6m:0, 6-14m:20, 14-20m:4, 20m+:3) | CuckooKlaus (3), Trip Sneak (3), SurferKing (3), RubberSurfer (2) | CuckooKlaus 18%, SurferKing 16%, Surfer 8% |
 | Harvest | Easy | `new` | - | *(pending)* | - | - | - | - | - | - | - | - |
 | Harvest | Hard | `good` | - | *(pending)* | - | - | - | - | - | - | - | - |
 | Harvest | Wipeout | `good` | shop | *(pending)* | - | - | - | - | - | - | - | - |
