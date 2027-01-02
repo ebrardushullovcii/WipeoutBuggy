@@ -211,13 +211,14 @@ def compact_step(s):
     return {k: v for k, v in out.items() if v is not None}
 
 
-def run_one(player, seed, tries, race_tries, medium, shop, maps_dir, max_wall=0):
+def run_one(player, seed, tries, race_tries, medium, shop, maps_dir, deadline=None):
     os.environ["HARNESS_MAPS"] = str(maps_dir)
     out_file = OUT_DIR / f"{player}_{seed}.json"
     if out_file.exists():
         return {"player": player, "seed": seed, "status": "cached", "path": str(out_file)}
+    if deadline is not None and time.time() >= deadline:
+        return {"player": player, "seed": seed, "status": "deferred"}
     work = harness.RUNS / "journey-study" / f"{player}_{seed}"
-    deadline = (time.time() + max_wall) if max_wall and max_wall > 0 else None
     trip = StudyTrip(work, first_hour=None, tries=tries, who=player, shop=shop, start=None, medium=medium, seed=seed, race_tries=race_tries, keep_skill=True, resume=True)
     finished = trip.play(deadline=deadline)
     if not finished:
@@ -590,6 +591,22 @@ def cmd_report(args):
         print(f"Journey invariant errors (excl. stuck): {sum(1 for _, w in wrongs if any('wasn\'t won' not in x for x in w))}/{n}")
 
 
+def all_study_jobs():
+    """Canonical 50-save study queue (20 beginner, 20 average, 10 good) with disjoint 1000-spaced seeds,
+    interleaved 2 beginner + 2 average + 1 good per block of 5 so partial runs stay balanced."""
+    beg = [("beginner", 1000 * i) for i in range(1, 21)]
+    avg = [("average", 20000 + 1000 * i) for i in range(1, 21)]
+    good = [("good", 40000 + 1000 * i) for i in range(1, 11)]
+    out = []
+    for k in range(10):
+        out.append(beg[2 * k])
+        out.append(beg[2 * k + 1])
+        out.append(avg[2 * k])
+        out.append(avg[2 * k + 1])
+        out.append(good[k])
+    return out
+
+
 def cmd_run(args):
     harness.build(quiet=True)
     maps_dir = harness.maps()
@@ -597,7 +614,9 @@ def cmd_run(args):
     if missing:
         sys.exit(f"Missing map bins in {maps_dir}: {', '.join(missing)}")
     pairs = []
-    if args.jobs:
+    if args.all:
+        pairs = all_study_jobs()
+    elif args.jobs:
         for item in args.jobs.split(","):
             item = item.strip()
             if not item:
@@ -606,22 +625,39 @@ def cmd_run(args):
             pairs.append((pl.strip(), int(sd.strip())))
     else:
         if not args.player or not args.seeds:
-            sys.exit("Pass either --jobs player:seed,... or both --player and --seeds")
+            sys.exit("Pass --all, --jobs player:seed,..., or both --player and --seeds")
         pairs = [(args.player, int(x)) for x in args.seeds.split(",") if x.strip()]
-    print(f"Running {len(pairs)} journeys {pairs} (tries={args.tries}, race_tries={args.race_tries}, medium={args.medium}, shop={args.shop}, max_wall={args.max_wall}s, maps={maps_dir}, workers={args.workers})", flush=True)
+
+    cached = sum(1 for pl, sd in pairs if (OUT_DIR / f"{pl}_{sd}.json").exists())
+    todo = [(pl, sd) for pl, sd in pairs if not (OUT_DIR / f"{pl}_{sd}.json").exists()]
+    # Always resume already-started checkpoints before starting fresh seeds.
+    todo.sort(key=lambda item: 0 if (harness.RUNS / "journey-study" / f"{item[0]}_{item[1]}" / "checkpoint.json").exists() else 1)
+    if not todo:
+        print(f"All {len(pairs)} journeys are already cached in {OUT_DIR}", flush=True)
+        return
+
     t0 = time.time()
+    deadline = (t0 + args.max_wall) if args.max_wall and args.max_wall > 0 else None
+    print(f"Running up to {len(todo)} remaining journeys ({cached}/{len(pairs)} cached; first 8: {todo[:8]}) "
+          f"(tries={args.tries}, race_tries={args.race_tries}, medium={args.medium}, shop={args.shop}, "
+          f"max_wall={args.max_wall}s, maps={maps_dir}, workers={args.workers})", flush=True)
+    counts = Counter()
     with concurrent.futures.ProcessPoolExecutor(max_workers=args.workers) as pool:
-        futs = [pool.submit(run_one, pl, sd, args.tries, args.race_tries, args.medium, args.shop, str(maps_dir), args.max_wall) for pl, sd in pairs]
+        futs = [pool.submit(run_one, pl, sd, args.tries, args.race_tries, args.medium, args.shop, str(maps_dir), deadline) for pl, sd in todo]
         for fut in concurrent.futures.as_completed(futs):
             res = fut.result()
-            print("DONE:", json.dumps(res), flush=True)
-    print(f"Batch finished in {time.time() - t0:.1f}s", flush=True)
+            counts[res["status"]] += 1
+            if res["status"] != "deferred":
+                print("DONE:", json.dumps(res), flush=True)
+    done_now = sum(1 for pl, sd in pairs if (OUT_DIR / f"{pl}_{sd}.json").exists())
+    print(f"Batch finished in {time.time() - t0:.1f}s | status={dict(counts)} | total_cached={done_now}/{len(pairs)}", flush=True)
 
 
 def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run")
+    r.add_argument("--all", action="store_true", help="Run the canonical 50-save study (20 beginner, 20 average, 10 good)")
     r.add_argument("--player", choices=["beginner", "average", "average-four", "good"])
     r.add_argument("--seeds", help="Comma-separated starting seeds (space by 1000 so runs never overlap)")
     r.add_argument("--jobs", help="Comma-separated player:seed pairs (e.g. beginner:1000,average:21000,good:41000)")
@@ -629,7 +665,7 @@ def main():
     r.add_argument("--race-tries", type=int, default=12)
     r.add_argument("--medium", type=int, default=1)
     r.add_argument("--shop", default="upgrades", choices=["upgrades", "cars", "nothing"])
-    r.add_argument("--max-wall", type=int, default=400, help="Pause cleanly between steps after this many seconds (0 = unlimited)")
+    r.add_argument("--max-wall", type=int, default=420, help="Shared batch pause deadline in seconds (0 = unlimited)")
     r.add_argument("--workers", type=int, default=4)
     sub.add_parser("report")
     args = p.parse_args()
