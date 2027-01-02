@@ -1,4 +1,4 @@
-"""Tower Defense: the journey from island to island, and the drivers' talents at work. Both had only clicks or nothing."""
+"""Tower Defense: the journey from island to island, the fork of Twin Tanks, and the drivers' talents at work. Both had only clicks or nothing."""
 from effects import *
 from effects import _thunk, _pop
 from band import marimba, vibes
@@ -134,6 +134,16 @@ def _(r, i):
     add(x, lp(people(r, 2.0, 14, lambda q: q.uniform(0, .4), .8, 1.35), 3200), 1.75, .75)
     for m, v in ((52, .5), (59, .35)): add(x, toot(m, .8, v), 3.1)
     for k in range(3): add(x, gull(r, 840, .25), 3.5 + .28 * k)
+    return x
+
+
+@fx("tide_fork", T, "Twin Tanks: now the other tank is the fuller one. Water slops from side to side, and the big arrow swings round.", 4, -21, 1, 2500, 0, real=((.5, 1.5), (150, 2200), (0, .8), (.02, 1.2), "a full bathtub on a cart"), note="When the crowd changes its mind, at most every 2.5 seconds")
+def _(r, i):
+    x = np.zeros(secs(1.3)); g = (.34, .28, .4, .31)[i]
+    add(x, water(r, .42, 180, 1100 + 120 * i), .0, .9); add(x, gurgle(r, .22, 210 + 20 * i, 330, 9), .08, .5)
+    add(x, _thunk(r, .3, .7 + .06 * i), g, .9); add(x, water(r, .5, 260, 1700 + 120 * i), g, .8)
+    add(x, creak(r, .22, [(0, 62 + 8 * i), (.22, 100 + 8 * i)]), g + .04, .5)
+    for k, m in enumerate(((71, 66), (69, 64), (74, 69), (67, 71))[i]): add(x, marimba(m, .35), g + .16 + .12 * k, .6)
     return x
 
 

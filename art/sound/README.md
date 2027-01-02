@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-1281 effects in 4237 files and 238 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
+1282 effects in 4242 files and 238 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -2077,6 +2077,7 @@ The speeds and distances are proposals.
 | `tide_buys` | Something from the shop is yours: a till, a paper bag, and no returns. | 4 | no | 0.6 s | -20 | 1 | 250 ms | - | In the corner shop of the journey, instead of loot_open |
 | `tide_mends` | The garage is done with it. Version 1 is for the tank: tape and a fresh bucket of water. Version 2 is for the driver: a whistle and two laps. | 2, Mend | no | 1.4 s | -19 | 1 | 500 ms | - | In the garage of the journey, instead of loot_open |
 | `tide_journey_won` **!** | The whole journey is won: the king bows, a brass band that missed every rehearsal plays, and all islands cheer. | 1 | no | 4.3 s | -16.5 | 1 | 4000 ms | - | Once a journey at most, instead of unlock_new |
+| `tide_fork` | Twin Tanks: now the other tank is the fuller one. Water slops from side to side, and the big arrow swings round. | 4 | no | 0.9 s | -21 | 1 | 2500 ms | - | When the crowd changes its mind, at most every 2.5 seconds |
 | `tide_talent_throw` | A talent flies at a surfer: a small spinning whoosh. | 6 | no | 0.3 s | -25 | 1 | 220 ms | ±5% | Under the driver's shot |
 | `tide_talent_slam` | A talent slams down where the car has rammed somebody: a heavy bag with something in it. | 6 | no | 0.3 s | -24 | 1 | 250 ms | ±5% | Under the ram |
 | `tide_talent_crate` | A talent jumps out of a crate: a lid, a spring, and two notes. | 4 | no | 0.6 s | -22.5 | 1 | 400 ms | ±3% | Under the crate |

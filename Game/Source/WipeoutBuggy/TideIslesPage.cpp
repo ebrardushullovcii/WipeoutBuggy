@@ -158,14 +158,14 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 		// Continue is the big one, until somebody picks another island. Then the big sign is for that one, and says what it costs.
 		const bool bElsewhere = PickedOver == Kept && !(Kept.StartsWith(FString(UTF8_TO_TCHAR(Tide::Islands[Island].Name))+TEXT("|")) && Also(TEXT("show")).IsEmpty());
 		const FVector2f Low(W-590,H-134), High(W-590,H-216), Big(560,106), Small(560,72);
-		const auto Sign_ = [&](FName Id, bool bBig, const TCHAR* Says, const FString& Under)
+		const auto Sign_ = [&](FName Id, bool bBig, const TCHAR* Words_, const FString& Under)
 		{
 			const FVector2f Size = bBig ? Big : Small;
 			const FPainter Q = R.Group((bBig ? Low : High)+FVector2f(M.ShakeOf(Id),0),Size,M.On(Id) ? 1.04f : 1.f);
 			if (M.On(Id)) Q.FocusRing({0,0},Size);
 			Q.Plate(bBig ? EPlate::Mustard : EPlate::Cream,{0,0},Size);
-			if (bBig) { Q.Text(Says,{280,8},EFont::Sign,42,Ink,EAlign::Center); MenuKit::Fitted(Q,Under,{280,64},480,EFont::ExtraBold,26,Ink,EAlign::Center); }
-			else MenuKit::Fitted(Q,Says,{280,19},500,EFont::Sign,29,Ink,EAlign::Center);
+			if (bBig) { Q.Text(Words_,{280,8},EFont::Sign,42,Ink,EAlign::Center); MenuKit::Fitted(Q,Under,{280,64},480,EFont::ExtraBold,26,Ink,EAlign::Center); }
+			else MenuKit::Fitted(Q,Words_,{280,19},500,EFont::Sign,29,Ink,EAlign::Center);
 			R.Layer = Q.Layer;
 		};
 		if (bElsewhere) { Sign_("Continue",false,*FString::Printf(TEXT("Continue %s"),*Old),FString()); Sign_("StartTide",true,TEXT("Start here"),FString::Printf(TEXT("ends your game: %s"),*Old)); }
