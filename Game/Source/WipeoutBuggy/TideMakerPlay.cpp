@@ -92,13 +92,34 @@ namespace Tide
 		return Found->second;
 	}
 
+	HandWave AsMade(const Draft& D, int Number)
+	{
+		HandWave W; W.Number = Number;
+		const Set S = WaveOf(D, Number);
+		const auto Nearest = [](const float (&List)[8], float V) { int Best = 0; for (int I = 1; I < 8; ++I) if (std::abs(List[I] - V) < std::abs(List[Best] - V)) Best = I; return Best; };
+		for (const Group& G : S.Groups)
+		{
+			Troop T; T.Who = -1;
+			for (int I = 0; I < GuestKinds; ++I) if (Guests[I] == G.Type) T.Who = I;
+			for (int I = 0; I < ChiefKinds; ++I) if (Chiefs[I] == G.Type) T.Who = 32 + I;
+			if (T.Who < 0 || int(W.Troops.size()) >= MostTroops) continue;
+			T.Many = std::clamp(G.Count, 1, MostInTroop); T.Gap = Nearest(Gaps, G.Gap); T.Start = Nearest(Starts, G.At);
+			W.Troops.push_back(T);
+		}
+		if (W.Troops.empty()) W.Troops.push_back({ 0, 8, 3, 0 });
+		return W;
+	}
+
 	// ---- how hard it is
 	float FairHealth(const Draft& D)
 	{
-		float Sum = 0;
-		for (const auto& R : D.Roads) { Trail T; T.Lay(R); Sum += T.Length; }
-		const float Mean = Sum / float(std::max<size_t>(1, D.Roads.size()));
-		return std::clamp(.3f + Mean / 5000, .3f, 1.5f) * (D.Roads.size() > 1 ? .75f : 1.f);
+		// Fitted to 81 drawn islands, so that the average robot wins about 60 of 100 games on Medium (harness/tide/fair.cpp).
+		float Shortest = 1.e9f;
+		for (const auto& R : D.Roads) { Trail T; T.Lay(R); Shortest = std::min(Shortest, T.Length); }
+		if (D.Roads.empty()) return 1;
+		const float Seen = std::max(100.f, SeenFrom(D));
+		const float More = D.Roads.size() > 1 ? -.4819f - (D.bTide ? .5615f : 0) : 0;
+		return std::clamp(std::exp(-6.5321f + .6356f * std::log(Seen) + .3312f * std::log(std::max(100.f, Shortest)) + More), .25f, 2.2f);
 	}
 	int UsualCoins(const Draft& D)
 	{

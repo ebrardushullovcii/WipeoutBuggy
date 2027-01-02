@@ -9,8 +9,10 @@
 // Usage:
 //   /tmp/fuzz [games=2000] [base_seed=1] [--det-all]
 //   /tmp/fuzz one <seed>
+//   /tmp/fuzz drawn [games] [base_seed]      the same on islands that players draw: surprises, and codes with broken letters
 //   /tmp/fuzz regress
 #include "TideCareer.h"
+#include "TideMaker.h"
 #include "TideTalents.h"
 #include <algorithm>
 #include <atomic>
@@ -492,13 +494,13 @@ namespace
 		Phase EndState = Phase::Ready;
 	};
 
-	GameOutcome RunOneGame(unsigned Seed, bool CheckCratesEveryStep)
+	GameOutcome RunOneGame(unsigned Seed, bool CheckCratesEveryStep, bool Drawn = false)
 	{
 		std::mt19937 Rng(Seed);
-		const int Map = int((Seed - 1) % Maps);
-		const int Level = int(((Seed - 1) / Maps) % Levels);
+		const int Map = Drawn ? Homemade : int((Seed - 1) % Maps);
+		const int Level = Drawn ? Installed().Get(Dial::Hard) : int(((Seed - 1) / Maps) % Levels);
 		// Cover Play=0 ("Just play") half the time and all 12 twists the other half.
-		const int Play = (Rng() % 2 == 0) ? 0 : int(1 + (Rng() % (Twisted - 1)));
+		const int Play = Drawn ? Twisted : (Rng() % 2 == 0) ? 0 : int(1 + (Rng() % (Twisted - 1)));
 
 		Match G;
 		// Mix souvenirs & workshop upgrades deterministically per seed.
@@ -589,8 +591,13 @@ namespace
 				if (auto F = CheckInvariants(G, "mid-wave step", CheckC); F.Failed)
 					return { true, F.Why, 0, G.Wave, G.State };
 			}
-			if (G.State == Phase::Running)
-				return { true, "wave exceeded 1300 chunks without finishing", 0, G.Wave, G.State };
+			// Without breaks and without an end, the next wave is already on its way.
+			if (G.State == Phase::Running && !(GoEndless && G.Wave >= MaxWaves))
+			{
+				char Line[160]; std::snprintf(Line, sizeof(Line), "wave exceeded 1300 chunks without finishing: last wave %d, %d still there, %d life left, the first one got to %.0f", G.Last(), int(G.Pack.size()), G.Life, G.Pack.empty() ? 0.f : G.Pack[0].Far);
+				const std::string Why = Line;
+				return { true, Why, 0, G.Wave, G.State };
+			}
 		}
 
 		// After game ends, try illegal actions (must be rejected cleanly and keep invariants).
@@ -850,8 +857,39 @@ namespace
 	}
 }
 
+// Any island a code can describe. Half are surprises, half are a code with a few letters changed, if it still loads.
+static Draft AnyDrawn(unsigned Seed)
+{
+	std::mt19937 Rng(Seed * 2654435761u);
+	Draft D = Surprise(Seed);
+	// Every number somewhere in its range, which no sane person would do.
+	if (Rng() % 2) for (int K = 0; K < Dials; ++K) if (Rng() % 3 == 0) D.Knob[K] = int(Rng() % DialOf(Dial(K)).Values.size());
+	if (Rng() % 3 == 0) D.Towers = unsigned(Rng());
+	D.bNonstop = Rng() % 4 == 0; D.bPure = Rng() % 5 == 0; D.bBoxes = Rng() % 3 != 0; D.bApart = Rng() % 6 == 0;
+	Mend(D);
+	Draft Back;
+	return ReadCode(WriteCode(D), Back) == Reading::Good ? Back : Surprise(Seed);
+}
+// The island is one for the whole program, so these games come one after the other.
+static int RunDrawn(int Games, unsigned First)
+{
+	int Fails = 0, Won = 0;
+	for (int K = 0; K < Games; ++K)
+	{
+		const unsigned Seed = First + unsigned(K);
+		Install(AnyDrawn(Seed));
+		const GameOutcome A = RunOneGame(Seed, false, true);
+		Won += A.EndState == Phase::Won;
+		if (A.Failed) { if (++Fails < 25) std::fprintf(stderr, "FAIL drawn seed=%u wave %d: %s\n", Seed, A.WavesReached, A.Why.c_str()); continue; }
+		if (K % 4 == 0 && RunOneGame(Seed, false, true).FinalHash != A.FinalHash) { ++Fails; std::fprintf(stderr, "NONDETERMINISTIC drawn seed=%u\n", Seed); }
+	}
+	std::printf("Drawn islands: %d/%d games passed, %d of them won\n", Games - Fails, Games, Won);
+	return Fails ? 1 : 0;
+}
+
 int main(int Argc, char** Argv)
 {
+	if (Argc >= 2 && std::string(Argv[1]) == "drawn") return RunDrawn(Argc >= 3 ? std::atoi(Argv[2]) : 60, Argc >= 4 ? unsigned(std::strtoul(Argv[3], nullptr, 10)) : 1u);
 	if (Argc >= 2 && std::string(Argv[1]) == "one")
 	{
 		const unsigned Seed = Argc >= 3 ? unsigned(std::strtoul(Argv[2], nullptr, 10)) : 1u;

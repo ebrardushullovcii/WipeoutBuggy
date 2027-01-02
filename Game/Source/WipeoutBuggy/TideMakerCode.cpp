@@ -208,7 +208,7 @@ namespace Tide
 		return "ISLE" + Spell(All);
 	}
 
-	Reading ReadCode(const std::string& Whole, Draft& Out)
+	Reading ReadCode(const std::string& Whole, Draft& Out, bool bUnfinished)
 	{
 		const std::string Text = Whole.substr(0, MostText);
 		Reading Worst = Reading::NoCode;
@@ -233,7 +233,7 @@ namespace Tide
 			if (R.bBad) continue;
 			const bool bProven = D.bProven;
 			Mend(D);
-			if (!Playable(D)) { Worst = Reading::Unplayable; continue; }
+			if (!bUnfinished && !Playable(D)) { Worst = Reading::Unplayable; continue; }
 			D.bProven = bProven;
 			Out = std::move(D);
 			return Reading::Good;

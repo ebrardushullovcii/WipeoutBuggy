@@ -211,6 +211,23 @@ namespace Tide
 		}
 		return int(Taken.size());
 	}
+	float SeenFrom(const Draft& D)
+	{
+		constexpr int Best = 20;
+		const auto Roads = Laid(D); const auto Land = LandOf(D);
+		std::vector<float> Seen;
+		for (float Y = 180; Y < 914; Y += 24) for (float X = 130; X < 1354; X += 24)
+		{
+			if (!Fits(D, Roads, Land, { X, Y })) continue;
+			float Much = 0;
+			for (const Trail& R : Roads) for (float A = 0; A < R.Length; A += 15) if (DistSq(R.At(A), { X, Y }) < 213.f*213.f) Much += 15;
+			Seen.push_back(Much);
+		}
+		std::sort(Seen.rbegin(), Seen.rend());
+		float Sum = 0; const int Count = std::min(Best, int(Seen.size()));
+		for (int I = 0; I < Count; ++I) Sum += Seen[size_t(I)];
+		return Count ? Sum / float(Count) : 0;
+	}
 	static bool Brings(const Draft& D, std::initializer_list<int> Who)
 	{
 		for (const int W : Who)
@@ -532,6 +549,11 @@ namespace Tide
 			const std::string N = std::string(First[Dice() % 20]) + " " + Second[Dice() % 16] + " " + Third[Dice() % 8];
 			if (N.size() <= size_t(Draft::MostLetters)) return N;
 		}
+	}
+	void Reshape(Draft& D, const Draft& Like)
+	{
+		D.Look = Like.Look; D.Shore = Like.Shore; D.Hills = Like.Hills; D.Happens = Like.Happens;
+		D.Roads = Like.Roads; D.bTide = Like.bTide; D.Water = Like.Water; D.bSquares = Like.bSquares; D.Squares = Like.Squares;
 	}
 	Draft Surprise(unsigned Seed)
 	{

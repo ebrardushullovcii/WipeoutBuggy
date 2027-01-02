@@ -119,12 +119,16 @@ namespace Tide
 	/** A new one every time, and always one that works. */
 	Draft Surprise(unsigned Seed);
 	std::string RandomName(unsigned Seed);
+	/** Takes only the shape of another one: its roads, water, squares and looks. Who comes and what the rules are stays. */
+	void Reshape(Draft& D, const Draft& Like);
+	/** That wave as the game would make it, as something to change by hand. */
+	HandWave AsMade(const Draft& D, int Number);
 
 	// ---- the code
 	std::string WriteCode(const Draft& D);
 	enum class Reading { Good, NoCode, Broken, Newer, Unplayable };
-	/** Looks for a code anywhere in the text. Out changes only when the answer is Good. */
-	Reading ReadCode(const std::string& Text, Draft& Out);
+	/** Looks for a code anywhere in the text. Out changes only when the answer is Good. Unfinished ones come back only for whoever made them. */
+	Reading ReadCode(const std::string& Text, Draft& Out, bool bUnfinished = false);
 	/** Letters, digits and signs that names may have. Leaves everything else out and cuts what is too long. */
 	std::string CleanName(const std::string& Text, int Most = Draft::MostLetters);
 
@@ -140,6 +144,8 @@ namespace Tide
 	std::vector<Strip> LandOf(const Draft& D);
 	/** How many different places there are for a tower, each with room for itself. */
 	int RoomFor(const Draft& D);
+	/** How much road a tower sees from the best places: that decides how easy an island is, far more than how long its roads are. */
+	float SeenFrom(const Draft& D);
 	/** What everybody starts with, when the maker hasn't said anything else. */
 	int UsualCoins(const Draft& D);
 }
