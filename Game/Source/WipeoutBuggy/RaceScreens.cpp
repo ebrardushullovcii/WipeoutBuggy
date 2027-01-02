@@ -136,7 +136,7 @@ int32 SRaceScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlat
 	if (Fingers::Used() && (Settings.IsOpen() || bStopped || bResult))
 	{
 		int32 VX = 0, VY = 0; if (Owner.IsValid()) Owner->GetViewportSize(VX, VY);
-		Sheet = FPhoneSheet({ W, H }, VY / 1080.f, Settings.IsOpen() ? 860.f : bStopped ? 820.f : 1000.f, Settings.IsOpen() ? 1660.f : 1400.f);
+		Sheet = FPhoneSheet({ W, H }, VY / 1080.f, Settings.IsOpen() ? 860.f : bStopped || ClubSheet ? 820.f : 1000.f, Settings.IsOpen() ? 1660.f : 1400.f);
 		SRaceScreens* Self = const_cast<SRaceScreens*>(this);
 		const FVector2f Full(W, H);
 		FPainter Q = Sheet.Painter(P);

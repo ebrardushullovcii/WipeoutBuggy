@@ -2,7 +2,9 @@
 #include "CarModels.h"
 #include "Dom/JsonObject.h"
 #include "GameData.h"
+#include "Misc/CommandLine.h"
 #include "Misc/DateTime.h"
+#include "Misc/Parse.h"
 #include "Profile.h"
 #include "RaceData.h"
 #include "RaceFeel.h"
@@ -285,6 +287,18 @@ FRaceClub::FStart FRaceClub::TrialRace(FName Course)
 	S.Setup.Course = Course; S.Setup.Rule = "AgainstTheClock"; S.Setup.Rivals = 0; S.Setup.bFullCar = true;
 	return S;
 }
+
+FRaceClub::FStart FRaceClub::Asked()
+{
+	FString Text, What, Of;
+	FStart S;
+	if (!FParse::Value(FCommandLine::Get(), TEXT("RaceClub="), Text)) return S;
+	if (!Text.Split(TEXT(":"), &What, &Of)) { if (FRaceSetup::FromText(Text, S.Setup)) { S.For = ERaceFor::Free; S.Name = S.Setup.Course; } return S; }
+	if (What == TEXT("Trial")) return TrialRace(*Of);
+	if (const FRaceDuelRow* D = What == TEXT("Duel") ? FRaceDuelRow::Of(*Of) : nullptr) return DuelRace(*D);
+	return S;
+}
+
 FName FRaceClub::TrialRecord(FName Course) { return FRaceFeel::RecordOf(Course); }
 
 float FRaceClub::MedalSeconds(FName Course, int32 Medal)

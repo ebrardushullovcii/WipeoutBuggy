@@ -48,6 +48,7 @@ void SMenuScreens::PhoneSheetFor(bool bTop)
 	case EMenu::Book: PhoneSheet(780, 1500); break;
 	case EMenu::Hard: PhoneSheet(1000, 1760); break;
 	case EMenu::Meet: PhoneSheet(900, 1500); break;
+	case EMenu::Races: PhoneSheet(820, 1480); break;
 	default: PhoneSheet(1080, 1920); break;
 	}
 }

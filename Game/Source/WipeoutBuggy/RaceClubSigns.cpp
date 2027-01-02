@@ -91,7 +91,7 @@ void ClubSigns::Podium(const FPainter& P, const FRaceClub::FPrize& Prize, FName 
 		const bool bYou = Prize.Table[i].Who == "You";
 		P.Outlined({ X + 8, Top }, { Third - 16, Tall }, NavyLight, 10, 4);
 		P.Fill({ X + 8, Top }, { Third - 16, FMath::Min(20.f, Tall) }, Tops[i], 8);
-		if (Tall > 90.f) P.Text(FString::FromInt(i + 1), { X + Third * .5f, Top + 30 }, EFont::Sign, 54, Tops[i], EAlign::Center);
+		if (const float Px = FMath::Min(54.f, Tall * .46f); Px > 30.f) P.Text(FString::FromInt(i + 1), { X + Third * .5f, Top + (Tall + 20.f) * .5f - Px * .7f }, EFont::Sign, Px, Tops[i], EAlign::Center);
 		const float R = FMath::Min(Third * .3f, 74.f);
 		Face(P, Prize.Table[i].Who, Driver, { X + Third * .5f, Top - R - 46 }, R, bYou);
 		P.Text(bYou ? FString(TEXT("You")) : Prize.Table[i].Who.ToString(), { X + Third * .5f, Top - 42 }, EFont::ExtraBold, 30, bYou ? Mustard : Cream, EAlign::Center);
