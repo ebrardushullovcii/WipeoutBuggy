@@ -122,7 +122,10 @@ struct FTideSight : FTideEye
 		// The tank's lives, right where they are lost.
 		const Tide::Point End = G.Road.Nodes.back();
 		const FVector2f Tank = Spot(End, 0);
-		P.Bar(Tank + FVector2f(-59, 30), { 118, 18 }, G.Life / float(G.Full), Green);
+		const float Left = G.Life / float(FMath::Max(G.Full, 1));
+		P.Fill(Tank + FVector2f(-69, 21), { 138, 36 }, Ink, 11);
+		P.Fill(Tank + FVector2f(-65, 25), { 130, 28 }, Cream, 8);
+		P.Bar(Tank + FVector2f(-61, 29), { 122, 20 }, Left, Left > .5f ? Green : Left > .25f ? Mustard : Hex(0xE8472B), 5);
 		// In a thick wave the bars would hide everybody, so only the toughest keep theirs.
 		TArray<const Tide::Unit*, TInlineAllocator<128>> Hurt;
 		for (const auto& U : G.Pack) if (!U.Boss() && U.Under <= 0 && U.Down <= 0 && U.Health > 0 && U.Health < U.Max) Hurt.Add(&U);

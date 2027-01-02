@@ -29,14 +29,16 @@ fi
 echo "==> [1/3] Building pure C++20 rules + towers + stay ($JOBS jobs)..."
 # The rules are all files that need nothing of Unreal, so a new one is in by itself.
 PURE_SRCS=($(bash "$(dirname "$0")/rules.sh" | sed 's|.*/Tide||; s|\.cpp$||'))
+# A changed header changes every file, so that no old number stays behind in one of them.
+PURE_NEW="$(ls -t "$S"/Tide*.h | head -1)"
 build_pure_list() {
 	for f in "${PURE_SRCS[@]}"; do
-		if [ ! -f "$B/pure/Tide$f.o" ] || [ "$S/Tide$f.cpp" -nt "$B/pure/Tide$f.o" ] || [ "$S/TideDefense.h" -nt "$B/pure/Tide$f.o" ] || [ "$S/TideCareer.h" -nt "$B/pure/Tide$f.o" ]; then
+		if [ ! -f "$B/pure/Tide$f.o" ] || [ "$S/Tide$f.cpp" -nt "$B/pure/Tide$f.o" ] || [ "$PURE_NEW" -nt "$B/pure/Tide$f.o" ]; then
 			printf '%s\n%s\n' "$S/Tide$f.cpp" "$B/pure/Tide$f.o"
 		fi
 	done
 	for f in towers stay weekly; do
-		if [ ! -f "$B/pure/$f.o" ] || [ "$H/tide/$f.cpp" -nt "$B/pure/$f.o" ] || [ "$S/TideDefense.h" -nt "$B/pure/$f.o" ] || [ "$S/TideCareer.h" -nt "$B/pure/$f.o" ]; then
+		if [ ! -f "$B/pure/$f.o" ] || [ "$H/tide/$f.cpp" -nt "$B/pure/$f.o" ] || [ "$PURE_NEW" -nt "$B/pure/$f.o" ]; then
 			printf '%s\n%s\n' "$H/tide/$f.cpp" "$B/pure/$f.o"
 		fi
 	done
