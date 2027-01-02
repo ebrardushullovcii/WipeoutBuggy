@@ -102,7 +102,7 @@ struct FTripRecipes : FTripExtra
 	// ---------------------------------------------------------------- what starts it
 
 	/** How much of what a recipe waits for has come in this step, and how much it takes. */
-	static void Read(const TripRecipes::FRow& R, const FTripMoves& M, float DriftNow, int32 Chests, float& More, float& Needs)
+	static void Read(const TripRecipes::FRow& R, const FTripMoves& M, float Drifting, int32 Chests, float& More, float& Needs)
 	{
 		const FName W = R.When;
 		Needs = 1.f; More = 0.f;
@@ -113,7 +113,7 @@ struct FTripRecipes : FTripExtra
 		else if (W == "Land") More = M.bLanded && M.Air >= R.Amount ? 1.f : 0.f;
 		else if (W == "Flip") More = float(M.Flips);
 		else if (W == "Drift") More = M.Drift >= R.Amount ? 1.f : 0.f;
-		else if (W == "Drifting") More = DriftNow > .2f ? 1.f : 0.f;
+		else if (W == "Drifting") More = Drifting > .2f ? 1.f : 0.f;
 		else if (W == "Boosting") More = M.bBoost ? 1.f : 0.f;
 		else if (W == "Fast") More = M.Pace > .9f ? 1.f : 0.f;
 		else if (W == "Hurt") More = M.Hurt >= R.Amount ? 1.f : 0.f;
