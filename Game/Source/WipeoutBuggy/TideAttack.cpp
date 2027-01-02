@@ -541,7 +541,7 @@ namespace Tide
 				Shoot(C);
 				if (A >= 3) { Blast(C,68); for (Unit* F : Group(C,68)) if (F != &U) { Hurt(&T,*F,Blow|Heat,P*.75f); Ignite(T,*F,2.5f,P*.2f); } }
 				Hurt(&T,U,A >= 3 ? Blow|Heat : Blow,P*(B >= 2 ? 1.6f : 1.f)*(B >= 5 && U.Is(Large) ? 2.f : 1.f));
-				Push(U,B >= 3 ? 170.f : A >= 1 ? 62.f : 40.f,B >= 5);
+				Push(U,(B >= 3 ? 170.f : 40.f) + (A >= 1 ? 22.f : 0.f),B >= 5);
 				if (B >= 3) for (Unit& F : Pack) if (&F != &U && F.Way == Way && F.Along < At+20 && F.Along > At-190 && Can(T,W,F)) Hurt(&T,F,Blow,P*(B >= 5 ? 1.5f : .95f));
 			}
 			if (A >= 4 && W.Shots%5 == 0) { Blast(T.Pos,Reach); for (Unit* U : Group(T.Pos,Reach)) Hold(*U,.9f,true); }
