@@ -21,6 +21,7 @@
 #include "Phone.h"
 #include "PhoneDetail.h"
 #include "PhonePicture.h"
+#include "PhoneScreen.h"
 #include "PlantDraw.h"
 #include "PuffField.h"
 #include "RoundGame.h"
@@ -34,6 +35,7 @@
 #include "WeaponCalm.h"
 #include "WeaponStage.h"
 #include "WildMoving.h"
+#include "WorldOff.h"
 
 // Measured on a Mac with an M3, about as many dots as an iPhone, full wave, graphics only: 60 pictures a second 1.6 W and 30 only 0.8 W, but 70 to 55 % of the size just 0.15 W less.
 FPhoneHeat::FStep FPhoneHeat::Steps[Num] = {
@@ -72,7 +74,8 @@ namespace PhoneHeatLocal
 		const UWorld* World = View ? View->GetWorld() : nullptr;
 		const bool bWorldPaused = World && World->IsPaused();
 		const bool bTesting = Check && Check->GetInt() > 0;
-		const int32 WantDouble = (Pictures == 120 && FPhoneHeat::bBetween120 && !bIdle && !bWorldPaused && !bTesting) ? 1 : 0;
+		const bool bWorldOff = FWorldOff::Is();
+		const int32 WantDouble = (Pictures == 120 && FPhoneHeat::bBetween120 && !bIdle && !bWorldPaused && !bWorldOff && !bTesting && FPhoneScreen::MayMakeUp()) ? 1 : 0;
 		if (Double && (bForce || WantDouble != LastWildDouble))
 		{
 			LastWildDouble = WantDouble;
@@ -80,7 +83,7 @@ namespace PhoneHeatLocal
 		}
 		if (Rests)
 		{
-			const int32 WantRest = (bIdle || bWorldPaused || Pictures <= 60) ? 1 : 0;
+			const int32 WantRest = (bIdle || bWorldPaused || bWorldOff || Pictures <= 60) ? 1 : 0;
 			if (Rests->GetInt() != WantRest) Rests->Set(WantRest, ECVF_SetByCode);
 		}
 		if (!WantDouble && !bTesting && FWildMoving::bOn) FWildMoving::Reset();
@@ -128,8 +131,9 @@ namespace PhoneHeatLocal
 		const TActorIterator<ARoundGame> Round(World);
 		// Keep full frame pace during the short world-settle reveal so Settle finishes quickly at 60 fps instead of 30 fps.
 		if (FPhoneQuickStart::FastSettle() && Round && Round->bSettling && !View->bDisableWorldRendering) return false;
-		if (View->bDisableWorldRendering) return true;
+		// Chest cards stay smooth at 60 fps even while FWorldOff stops drawing the 3D world behind them.
 		if (Round && !Round->IsPaused() && (Round->IsBuilding() || Round->IsPicking() || Round->CountDown() > 0.f)) return false;
+		if (View->bDisableWorldRendering) return true;
 		return World->IsPaused() || (Round && Round->IsPaused());
 	}
 
@@ -138,9 +142,12 @@ namespace PhoneHeatLocal
 	{
 		const UGameViewportClient* View = GEngine ? GEngine->GameViewport : nullptr;
 		UWorld* World = View ? View->GetWorld() : nullptr;
-		if (!World || View->bDisableWorldRendering) return false;
+		if (!World) return false;
 		const TActorIterator<ARoundGame> Round(World);
-		return Round && !Round->IsPaused() && (Round->IsBuilding() || Round->IsPicking() || Round->CountDown() > 0.f);
+		if (!Round || Round->IsPaused()) return false;
+		if (Round->IsPicking()) return true;
+		if (View->bDisableWorldRendering) return false;
+		return Round->IsBuilding() || Round->CountDown() > 0.f;
 	}
 
 	static void SetPictures(int32 To)
@@ -176,8 +183,12 @@ namespace PhoneHeatLocal
 		else if (Heated == 2) { To = 30; Because = TEXT("the phone is hot"); }
 		else if (Heated == 1) { To = 40; Because = TEXT("the phone is warm"); }
 		else Because = bTries ? TEXT("the phone had a rest") : TEXT("the phone is cool");
-		if (bIdle && FPlatformTime::Seconds() > BusyUntil && P::IdlePictures < To) { To = P::IdlePictures; Because = TEXT("a menu is open and nothing moves"); }
+		const int32 RestRate = FWorldOff::Pictures();
+		const int32 IdleRate = RestRate > 0 ? FMath::Min(P::IdlePictures, RestRate) : P::IdlePictures;
+		if (bIdle && FPlatformTime::Seconds() > BusyUntil && IdleRate < To) { To = IdleRate; Because = TEXT("a menu is open and nothing moves"); }
 		else if (!bIdle && To > 60 && P::bBetween120 && CalmPause()) { To = 60; Because = TEXT("the world is paused"); }
+		// The screen or the phone may not manage it. Then all 60 are really drawn, and never 30 drawn and 30 made up.
+		if (To > 60) if (const int32 Gets = FPhoneScreen::Allow(To); Gets < To) { To = Gets; Because = FPhoneScreen::Why(); }
 		SetPictures(To);
 		ApplyBetween();
 	}
@@ -294,6 +305,7 @@ namespace PhoneHeatLocal
 		bIdle = Idles();
 		if (Counts() >= Heated) { Heated = Counts(); HeatedCooler = 0.f; }
 		else if ((HeatedCooler += Dt) >= P::Patience) { --Heated; HeatedCooler = 0.f; }
+		FPhoneScreen::Look(Dt, Pictures, LastWildDouble == 1, !bIdle && !FWorldOff::Is());
 		Repace();
 		// Smooth clouds in place of dotted ones, for 0.17 W more. A hot phone does without. So does a race: it mixes several pictures, and at boost speed the road lost a quarter of its sharpness and the wheels fell apart into dots.
 		const bool bSmoothNow = !bHeld && P::bSmoothClouds && FPhonePicture::Smooth() && Counts() < 2 && !(FPhoneDetail::bKeep && FPhoneDetail::bRaces);
@@ -315,7 +327,7 @@ namespace PhoneHeatLocal
 		Softer();
 		TellAll(Dt, bEarly);
 		static int32 Told = -1;
-		const int32 Tell = Step * 1000 + Pictures + (bEarly ? 100000 : 0) + (bTries ? 200000 : 0);
+		const int32 Tell = Step * 1000 + Pictures + (bEarly ? 100000 : 0) + (bTries ? 200000 : 0) + (Because == FPhoneScreen::Why() ? 400000 : 0);
 		if (Told != Tell)
 		{
 			Told = Tell;
@@ -447,6 +459,7 @@ void FPhoneHeat::Choose(EPace To)
 {
 	using namespace PhoneHeatLocal;
 	if (To == Pace || GivenPace >= 0) return;
+	FPhoneScreen::TryAgain();
 	Pace = To;
 	Step = Wanted();
 	CoolerFor = HeatedCooler = 0.f;
@@ -463,7 +476,17 @@ void FPhoneHeat::Busy(double Seconds)
 	if (bSlept && On()) { bIdle = Idles(); Repace(); } // now, and not with the next look a quarter of a second later
 }
 
+void FPhoneHeat::Wake()
+{
+	using namespace PhoneHeatLocal;
+	if (!On()) return;
+	bIdle = Idles();
+	Repace();
+}
+
 FString FPhoneHeat::Why() { return FString::Printf(TEXT("%d, %s"), PhoneHeatLocal::Pictures, PhoneHeatLocal::Because); }
+
+bool FPhoneHeat::Wants120() { return PhoneHeatLocal::Pace == EPace::Always120; }
 
 int32 FPhoneHeat::MostFrames()
 {

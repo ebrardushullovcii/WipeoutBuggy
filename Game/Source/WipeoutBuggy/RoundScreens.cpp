@@ -1,6 +1,8 @@
 #include "RoundScreens.h"
 #include "PhonePace.h"
+#include "PhoneHeat.h"
 #include "Fingers.h"
+#include "WorldOff.h"
 #include "TowerSquares.h"
 #include "FlyerFacts.h"
 #include "NameSpelling.h"
@@ -157,7 +159,7 @@ void SRoundScreens::Opened()
 	OpenedAt = Now; Purchases.Clear(); Offer.Reset(); Celebrated.Reset(); Forecast = TowerSigns::FBoard(); Selected.Reset(); bExtendSelection = bViewHeld = false; CompareArea = FBox2f(ForceInit); SaleTarget.Reset(); SoldAt = GoalNoticeAt = -100.;
 	bGroup = bAllTiers = bReturnQuick = bPinned = bDraggingCard = bPhoneAll = false;
 	RepeatKey = FKey(); bRepeated = false;
-	Pick = NAME_None; Pad = INDEX_NONE; Chosen = nullptr; bHeld = bCentre = false;
+	Pick = NAME_None; Pad = INDEX_NONE; Chosen = nullptr; bHeld = bCentre = bMouse = false;
 	PanBy = FVector2f::ZeroVector;
 	bFollow = false;
 	ResetBuildView();
@@ -207,7 +209,7 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 		BuildFraming::Wider = Wide / HudScale / FMath::Max(W, 1.f);
 	}
 	if (!Round || !Round->Car()) return;
-	if (!Round->IsPicking()) Loot.Reset();
+	if (!Round->IsPicking()) Loot.Reset(); else FWorldOff::Busy(.3); // chest cards stay lively at 60 fps
 	const FBuggyState& S = Round->Car()->GetState();
 	ShownBoost = FMath::FInterpTo(ShownBoost, S.Boost, Dt, 12.f);
 	const float Xp = Round->Xp;
@@ -1377,6 +1379,7 @@ SignRoom::FArrows SRoundScreens::MakeRoom() const
 	Room.K = Room.bFew ? FCalmScreen::Size : 1.f;
 	if (HasCall() && !IsArrival()) Room.Call = 34.f + FMath::Max(Measure(CallText(), Font(EFont::Sign, 68, 7)).X, Measure(Round->News.TrickWorth, Font(EFont::Black, 40, 5)).X) * CallSize + 20.f;
 	Room.Learned = LearnedWide;
+	if (Fingers::Used()) { const float Px = FMath::Max(Owner->ViewScale(), .01f); Room.SafeLeft = Fingers::Safe().Left / Px; Room.SafeRight = Fingers::Safe().Right / Px; }
 	// The things to throw stand on the loadout. With few signs they come and go, and sit lower while the weapons take less room, see DriveCalm.
 	if (Round->Items() && AItemThrower::bInGame && !FSpeedLab::bHideHudItems && (!Room.bFew || Signs.Shown(FCalmScreen::Throws) > .01f)) 
 	{
@@ -3537,6 +3540,8 @@ FVector2f SRoundScreens::PickPoint(FVector2f Pixels) const { return (Pixels / FM
 void SRoundScreens::PickFinger(ETouchType::Type Type, FVector2f Pixels)
 {
 	if (!Owner.IsValid()) return;
+	FWorldOff::Busy(1.5);
+	FPhoneHeat::Busy(1.5);
 	bMouse = true; MousePx = Pixels;
 	if (Type == ETouchType::Began) { PickTouched = Pixels; bPickMoved = false; Spots.Hover(PickPoint(Pixels)); return; }
 	if (FVector2f::Distance(Pixels, PickTouched) > 30.f * Owner->ViewScale()) bPickMoved = true;
@@ -3594,6 +3599,7 @@ void SRoundScreens::Click()
 bool SRoundScreens::Press(const FKey& K)
 {
 	if (!Round) return false;
+	if (K.IsGamepadKey()) bMouse = false;
 	if (Round->IsPicking()) return Loot.Press(K, *Round, Spots);
 	if (K == EKeys::Gamepad_Special_Left && Round->IsBuilding()) bViewHeld = true;
 	if (Round->IsBuilding() && !Round->IsPaused() && !Selling() && Purchases.Available() &&

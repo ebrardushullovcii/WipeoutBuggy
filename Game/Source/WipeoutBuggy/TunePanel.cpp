@@ -118,7 +118,7 @@ FTuneLine& FTunePage::Number(const TCHAR* LineName, const TCHAR* Unit, FName Key
 	const int32 At = Lines.AddDefaulted();
 	FTuneLine& L = Lines[At];
 	L.Name = LineName; L.Key = Key; L.Get = Get; L.Tiny = Step * 0.05;
-	if (Set) { L.Set = [Apply = MoveTemp(Set)](double V) { if (FMath::IsFinite(V)) Apply(V); }; if (Panel && !Key.IsNone()) Panel->LineBounds.Add(Key, { FMath::Min(Least, Most), FMath::Max(Least, Most) }); }
+	if (Set) { L.Set = [Apply = MoveTemp(Set)](double V) { if (FMath::IsFinite(V)) Apply(V); }; if (Panel && !Key.IsNone() && Least != Most) Panel->LineBounds.Add(Key, { FMath::Min(Least, Most), FMath::Max(Least, Most) }); }
 	L.Text = [Get, Digits, U = FString(Unit)] { return AsText(Get(), Digits, U); };
 	L.Change = [this, At, Step, Least, Most](int32 Way)
 	{
@@ -479,7 +479,7 @@ void UTunePanel::Reset(FTuneLine& L) { if (!L.Key.IsNone() && L.Set && L.Default
 
 bool& UTunePanel::KeysOn()
 {
-	static bool bOn = !UPlayLog::ForFriends() || FParse::Param(FCommandLine::Get(), TEXT("F1"));
+	static bool bOn = !UPlayLog::ForOthers() || FParse::Param(FCommandLine::Get(), TEXT("F1"));
 	return bOn;
 }
 

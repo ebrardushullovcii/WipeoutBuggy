@@ -23,7 +23,7 @@ class FWallOfSoundAct : public FTrickAct
 	TArray<FStack> Stacks;
 	FShot Last;
 	/** Counts beats. All towers share it, so that everything hits together. */
-	float Song = 0;
+	double Song = 0.0;
 	/** Seconds between two shots, for the damage of one beat. */
 	float Gap = 3.3f;
 
@@ -73,9 +73,9 @@ public:
 			B.At.Z = Floor(FVector2f(B.At.X, B.At.Y), S ? S->Pos.Z : CarAt().Z);
 			B.Yaw = YawAlong(CarAt() - B.At) + Dice().FRandRange(-14.f, 14.f);
 			// It comes up so that it's done right on a beat. The clip has two of them.
-			const float Speed = FMath::Max(Tuned(Tempo), 0.1f), Rise = Long(B, Rises) * Speed;
+			const double Speed = double(FMath::Max(Tuned(Tempo), 0.1f)), Rise = double(Long(B, Rises)) * Speed;
 			if (Stacks.IsEmpty()) Song = -Rise;
-			B.T = (Song + Rise - 2.f * FMath::CeilToInt((Song + Rise) * 0.5f - 0.01f)) / Speed;
+			B.T = float((Song + Rise - 2.0 * FMath::CeilToDouble((Song + Rise) * 0.5 - 0.01)) / Speed);
 			B.T = FMath::Min(B.T, 0.f) - 0.0001f;
 			Stacks.Add(MoveTemp(B));
 			if (!S) break;
@@ -85,10 +85,10 @@ public:
 
 	virtual void Move(float Dt) override
 	{
-		if (Stacks.IsEmpty()) { Song = 0.f; return; }
-		const float Was = Song;
-		Song += Dt * FMath::Max(Tuned(Tempo), 0.1f);
-		const bool bHit = FMath::FloorToInt(Song) != FMath::FloorToInt(Was);
+		if (Stacks.IsEmpty()) { Song = 0.0; return; }
+		const double Was = Song;
+		Song += double(Dt) * double(FMath::Max(Tuned(Tempo), 0.1f));
+		const bool bHit = FMath::FloorToInt64(Song) != FMath::FloorToInt64(Was);
 		if (bHit)
 		{
 			const FStack* Closest = nullptr;
@@ -142,7 +142,7 @@ public:
 		{
 			if (B.T < 0.f) continue;
 			const int32 i = B.Step == EStep::Rise ? Rises : B.Step == EStep::Beat ? Beats : B.Step == EStep::Duck ? Ducks : B.Step == EStep::Low ? Lows : B.Step == EStep::Up ? Ups : Sinks;
-			const float Time = i == Beats || i == Lows ? FMath::Fmod(Song, Long(B, i)) : B.T;
+			const float Time = i == Beats || i == Lows ? float(FMath::Fmod(Song, double(Long(B, i)))) : B.T;
 			// The bars stand where the beat ends, and get small together with a tower that lets you see the road.
 			if (Plays(B)) FWeaponStage::Equalizer(Fx(), B.At, Reach(B.W), Song, B.Step == EStep::Beat || B.Step == EStep::Up ? 1.f : 0.3f, [this](const FVector2f& At, float Z) { return Floor(At, Z); });
 			Put(B.bHorn ? "SpeakerTower_B" : "SpeakerTower_A", FTransform(OnSlope(B.At, B.Yaw), B.At, FVector(Big(B))), Clip(B, i), Time, &B.Memo);

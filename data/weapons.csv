@@ -31,7 +31,7 @@ SquirtGun,Squirt gun,Weapon,True,Jet,Always,1,Reach,0.4,0,A steady jet at the cl
 FlipFlopLauncher,Flip-flop launcher,Weapon,True,Chain,Always,1,Bounces,1,0,Flip-flops slap the closest surfer and hop on to the next
 Pinball,Pinball,Super,True,Ball,Always,1,Bounces,1,0,"Balls and boards bounce. 2,500 hits win a chest. Two per wave"
 FireTornado,Fire tornado,Super,True,Storm,Always,1,Seconds,1,0,Burning twisters hunt surfers. Drive into one for a flying tackle
-Sharknado,Sharknado,Super,True,Storm,Always,1,Seconds,1,0,Shark tornadoes hunt surfers. Spare sharks guard the tank
+Sharknado,Shark-go-round,Super,True,Storm,Always,1,Seconds,1,0,Shark tornadoes hunt surfers. Spare sharks guard the tank
 MeteorShower,Meteor shower,Super,True,Bomb,Always,0.5,None,0,0,Meteors hit crowds. Low gravity slows surfers and lifts your car
 GhostArmy,Ghost army,Super,True,Ghost,Always,0.8,Damage,0.4,0,A convoy of ghosts scares surfers. A babysitter guards the far side
 Tsunami,Tsunami,Super,True,Ring,Always,0.6,None,0,0.12,Waves carry surfers away. A big one can sweep the map once per wave

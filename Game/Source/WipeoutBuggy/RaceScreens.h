@@ -27,6 +27,8 @@ public:
 	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const override;
 
 	bool IsModal() const;
+	/** True when the Race Settings Picture tab is open on a phone so the live race stays visible behind it. */
+	bool ShowsPicture() const { return Settings.ShowsPicture(); }
 	bool Press(const FKey& Key);
 	/** The settings page gets every key first while it is open. */
 	bool SettingsInput(const FKey& Key, EInputEvent Event) { return Settings.Input(Key, Event); }
@@ -47,6 +49,8 @@ public:
 	static constexpr const TCHAR* BehindHint = TEXT("LookBehind");
 
 	void Paused(bool bAskAgain = false) { PausePage(bAskAgain ? EAsk::Again : EAsk::Nothing); }
+	/** Gamepad drift labels shown on "How to race", matching ABuggyPawn::MapKeys. */
+	static TArray<FString> DriftPadLabels();
 
 private:
 	/** Streaks that run from the middle of the picture to its edges while it goes fast. Under every sign. */

@@ -261,7 +261,7 @@ namespace ProblemZipParts
 
 bool& FProblemZip::On()
 {
-	static bool bOn = UPlayLog::ForFriends();
+	static bool bOn = UPlayLog::ForOthers();
 	return bOn;
 }
 
@@ -315,7 +315,7 @@ bool FProblemZip::Make(const FParts& Parts, const FString& File)
 		Add(TEXT("log.txt"), Clean(NoIds(Text), Parts, false), TEXT("the game's own notes since it started"));
 	}
 	if (!In.Num()) return false;
-	In.Insert({ TEXT("what-is-in-here.txt"), Bytes((FString(TEXT("A problem in Wipeout Buggy\n\nSend this whole zip to whoever gave you the game. It was only saved on this computer, and the game sent it nowhere.\n\n")) + List
+	In.Insert({ TEXT("what-is-in-here.txt"), Bytes((FString(TEXT("A problem in Wipeout Buggy\n\n")) + (UPlayLog::ForStore() ? TEXT("Send this whole zip to the address on the game's store page.") : TEXT("Send this whole zip to whoever gave you the game.")) + FString(TEXT(" It was only saved on this computer, and the game sent it nowhere.\n\n")) + List
 		+ TEXT("\nYour Windows user name, the name of your computer and the folders on it were taken out. Your own words are in here the way you typed them.\n")).Replace(TEXT("\n"), TEXT("\r\n"))) }, 0);
 
 	// First under another name, so nobody ever sends half of it.

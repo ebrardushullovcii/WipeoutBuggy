@@ -770,10 +770,12 @@ void FMergedAct::Enchant(const TArray<FSurfer*>& Them, const FVector& By, float 
 	for (FSurfer* S : Them)
 	{
 		// Whoever is busy with one of its own two towers turns around.
-		const FAttraction* Busy = C->Attraction(S->Lure);
+		const int32 OldLure = S->Lure;
+		const bool bWasThere = S->bLureThere;
+		const FAttraction* Busy = C->Attraction(OldLure);
 		const ATowerActor* With = Busy ? R.Tower(Busy->Tower) : nullptr;
 		if (With && HasPart(*With)) { S->Lure = 0; S->bLureThere = false; }
-		C->Lure(*S, Attraction);
+		if (!C->Lure(*S, Attraction) && With && HasPart(*With)) { S->Lure = OldLure; S->bLureThere = bWasThere; }
 	}
 }
 

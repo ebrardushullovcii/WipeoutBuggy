@@ -12,7 +12,7 @@ from pathlib import Path
 
 GAME = Path(__file__).resolve().parents[1]
 TOP = "Wipeout Buggy"
-TEXTS = ("How to start.txt", "Credits.txt")
+TEXTS = {"friends": ("How to start.txt", "Credits.txt"), "store": ("Credits.txt", "License agreement.txt")}
 FONTS = {"Bowlby One.txt": "OFL-BowlbyOne.txt", "Barlow.txt": "OFL-Barlow.txt"}
 ACL = "Plugins/Animation/ACLPlugin/Source/ThirdParty/acl"
 ACL_FILES = ("LICENSE", "external/rtm/LICENSE", "external/sjson-cpp/LICENSE")
@@ -56,9 +56,9 @@ def windows_text(text):
     return re.sub(r"\r\n|\r|\n", "\r\n", text).encode("utf-8")
 
 
-def friends_text(name, repo=GAME.parent):
+def friends_text(name, repo=GAME.parent, folder="Friends"):
     """A paragraph that starts with [needs <file in the repo>] only goes along once that file exists, so nobody reads about something their copy hasn't got."""
-    text = (GAME / "Friends" / name).read_text(encoding="utf-8")
+    text = (GAME / folder / name).read_text(encoding="utf-8")
     return re.sub(r"^\[needs ([^\]\n]+)\]\s*(.+?\n)(\n|\Z)", lambda m: m[2] + m[3] if (repo / m[1]).is_file() else "", text, flags=re.M | re.S)
 
 
@@ -109,14 +109,15 @@ def search(words):
     return re.compile(b"|".join(each), re.I)
 
 
-def make(build, engine, out, extra_words=(), anyway=False):
+def collect(build, engine, extra_words=(), anyway=False, kind="friends"):
+    """Everything that goes along, as {path: file or bytes}, with what stays here and the stamp of the build. make_store.py uses it too, with kind="store"."""
     windows = build / "Windows"
     if not (windows / "WipeoutBuggy.exe").is_file(): raise Wrong(f"There is no finished game in {windows}.")
     try: stamp = json.loads(text_of(build / "version.json"))
     except (OSError, ValueError): raise Wrong(f"{build / 'version.json'} is missing, so nobody could say later which version a friend has.")
     if stamp.get("config") != "Shipping": raise Wrong(f"This is a {stamp.get('config')} build. Friends get a Shipping build: .\\Build.ps1 -Package -Shipping")
-    if stamp.get("separate_friends") is not True:
-        raise Wrong("This package predates separate saves for friends. Rebuild it before making a zip.")
+    if stamp.get(f"separate_{kind}") is not True:
+        raise Wrong(f"This package predates separate saves for {kind}. Rebuild it first.")
     doubts = []
     if stamp.get("uncommitted_changes"): doubts.append("The build has changes that aren't committed, so nobody could rebuild it.")
     check = build / "check.json"
@@ -133,14 +134,15 @@ def make(build, engine, out, extra_words=(), anyway=False):
     for must in ("WipeoutBuggy/Binaries/Win64/WipeoutBuggy-Win64-Shipping.exe", "Engine/Extras/Redist/en-us/vc_redist.x64.exe"):
         if must not in files: raise Wrong(f"{must} isn't in the build.")
     if not any(f.startswith("WipeoutBuggy/Content/Paks/") for f in files): raise Wrong("The build has no Content/Paks, so it's only half a game.")
-    for text in TEXTS: files[text] = windows_text(friends_text(text))
+    folder = {"friends": "Friends", "store": "Store"}[kind]
+    for text in TEXTS[kind]: files[text] = windows_text(friends_text(text, folder=folder))
     # The engine chooses its config folder before the game opens its profile.
-    files["WipeoutBuggy/Binaries/Win64/WipeoutBuggy.friends"] = b"Separate friends profile\r\n"
-    # for_friends makes F3 put its zip on the desktop.
+    files[f"WipeoutBuggy/Binaries/Win64/WipeoutBuggy.{kind}"] = f"Separate {kind} profile\r\n".encode()
+    # for_friends and for_store make F3 put its zip on the desktop.
     public_stamp = {k: stamp.get(k) for k in ("version", "commit", "config")}
     if "displayVersion" in stamp:
         public_stamp["displayVersion"] = stamp["displayVersion"]
-    files["version.json"] = windows_text(json.dumps({**public_stamp, "for_friends": True}, indent=2) + "\n")
+    files["version.json"] = windows_text(json.dumps({**public_stamp, f"for_{kind}": True}, indent=2) + "\n")
     for name, data in licenses(engine).items(): files["Licenses/" + name] = data
 
     secret, project, found = search(own_words(extra_words)), search([str(GAME.parent)]), []
@@ -150,11 +152,15 @@ def make(build, engine, out, extra_words=(), anyway=False):
         if project.search(data): print(f"Only so you know: {name} says where the project lies on this computer.")
         if hit := secret.search(data): found.append(f"{name}: {hit.group().replace(bytes(1), b'').decode('utf-8', 'replace')}")
     if found: doubts.append("A name from this computer is in these files:\n  " + "\n  ".join(found[:20]))
-    if doubts and not anyway: raise Wrong("\n".join(doubts) + "\nWith --anyway the zip is made all the same.")
+    if doubts and not anyway: raise Wrong("\n".join(doubts) + "\nWith --anyway it is made all the same.")
     for d in doubts: print("Taken anyway:", d)
     longest = max(files, key=len)
     if len(TOP) + 1 + len(longest) > BIGGEST_PATH: print(f"Careful, {len(longest)} letters are a lot for a path in Windows: {longest}")
+    return files, stays, stamp
 
+
+def make(build, engine, out, extra_words=(), anyway=False):
+    files, stays, stamp = collect(build, engine, extra_words, anyway)
     # The time of the build, so the same build gives the same zip. A zip's clock starts in 1980.
     clock = re.match(r"(\d{4})-(\d\d)-(\d\d)_(\d\d)(\d\d)(\d\d)", str(stamp.get("version")))
     if not clock: raise Wrong(f"The version \"{stamp.get('version')}\" has no date in it.")

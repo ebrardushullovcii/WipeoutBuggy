@@ -1,5 +1,7 @@
 #include "RaceSettings.h"
 #include "Fingers.h"
+#include "PhoneHeat.h"
+#include "WorldOff.h"
 #include "SettingsDiagram.h"
 #include "ControlsPage.h"
 #include "LegacyPad.h"
@@ -45,6 +47,8 @@ namespace
 }
 
 FRaceSettings::FRaceSettings() { One = this; }
+
+bool FRaceSettings::ShowsPicture() const { return bOpen && Page == 3 && (FWorldOff::ForcePhone > 0 || (FPhoneHeat::On() && Fingers::Used())); }
 
 FRaceSettings::~FRaceSettings()
 {

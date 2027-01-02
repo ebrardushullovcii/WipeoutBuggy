@@ -1,7 +1,7 @@
 # Wipeout Buggy
 
 
-Megabonk in a buggy, with towers you build around the map. Surfers want to break open your giant water tank to make the ultimate wave. You drive a buggy that keeps getting more ridiculous, while your towers hold the places you can't be.
+A survival game on wheels, with towers you build around the map. Surfers want to break open your giant water tank to make the ultimate wave. You drive a buggy that keeps getting more ridiculous, while your towers hold the places you can't be.
 
 **Status:** the first full round is playable on the coast map: five waves of surfers, four towers with all their upgrades, and the buggy with its own wave. Loot, more car weapons, the menus and the first race are in the works.
 

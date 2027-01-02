@@ -64,6 +64,14 @@ void STouchControls::Tick(const FGeometry& Geo, const double, const float Dt)
 	Soften(Dt);
 	Feel(Dt);
 	StepHints(FMath::Min(Dt, .1f));
+	HintBoxes.Reset();
+	if (FHintPlace Place; PlaceHint(Place))
+	{
+		const FVector2f Gap(8.f, 16.f); // so the tail of a g doesn't touch it either
+		HintBoxes.Add(FBox2f((Place.Sign.At - Gap) * Scale, (Place.Sign.At + Place.Sign.Size + Gap) * Scale));
+		// Over a button the thumb needs no place of its own.
+		if (Place.bStick || Hint == Look) HintBoxes.Add(FBox2f((Place.Thumb - FVector2f(170.f, 140.f)) * Scale, (Place.Thumb + FVector2f(170.f, 200.f)) * Scale));
+	}
 	if (Now == EMode::Drive)
 	{
 		// The words are for the first round and the first race. After that everybody knows the pictures.
@@ -753,33 +761,25 @@ void STouchControls::StepHints(float Dt)
 	Hint = Hints; HintFor = HintDone = 0.f;
 }
 
-void STouchControls::PaintHint(const FPainter& P, float Px) const
+/** What each hint says, in the order of EHint. */
+static const TCHAR* const HintSays[] = { TEXT("Slide your thumb to steer"), TEXT("Pull down to brake"), TEXT("Hold to boost"), TEXT("Slide over to drift"), TEXT("Drag here to look around"), TEXT("Hold and drag to aim"), TEXT("Push up or down to flip") };
+
+bool STouchControls::PlaceHint(FHintPlace& Out) const
 {
-	if (Hint < 0 || Hint >= Hints || HintFor < .3f) return;
-	static const TCHAR* const Says[Hints] = { TEXT("Slide your thumb to steer"), TEXT("Pull down to brake"), TEXT("Hold to boost"), TEXT("Slide over to drift"), TEXT("Drag here to look around"), TEXT("Hold and drag to aim"), TEXT("Push up or down to flip") };
-	const float Beat = HintFor * 2.2f, Swing = FMath::Sin(Beat), Half = FMath::SmoothStep(-.5f, .5f, Swing);
+	static_assert(UE_ARRAY_COUNT(HintSays) == Hints);
+	if (Now != EMode::Drive || Hint < 0 || Hint >= Hints || HintFor < .3f) return false;
 	const bool bLeft = LeftHanded();
-	FVector2f BoostAt = FVector2f::ZeroVector, DriftAt = BoostAt, ItemAt = BoostAt;
-	for (const FButton& B : Buttons()) { if (B.Act == EAct::Boost) BoostAt = B.At; if (B.Act == EAct::Drift) DriftAt = B.At; if (B.bReady && (B.Act == EAct::Item1 || (B.Act == EAct::Item2 && ItemAt.IsZero()))) ItemAt = B.At; }
-	if (Hint == Aim && ItemAt.IsZero()) return; // none of them is ready
+	for (const FButton& B : Buttons()) { if (B.Act == EAct::Boost) Out.Boost = B.At; if (B.Act == EAct::Drift) Out.Drift = B.At; if (B.bReady && (B.Act == EAct::Item1 || (B.Act == EAct::Item2 && Out.Item.IsZero()))) Out.Item = B.At; }
+	if (Hint == Aim && Out.Item.IsZero()) return false; // none of them is ready
 	// On the side of the stick, or on the other one.
-	const bool bStick = Hint == Steer || Hint == Brake || Hint == Flip;
+	Out.bStick = Hint == Steer || Hint == Brake || Hint == Flip;
 	FVector2f Home = Stays() ? StickHome() : FVector2f(bLeft ? W - 470.f : 470.f, H - 330.f);
-	bool bHeld = false; // with a thumb on the stick it is shown right there, in its own ring
-	for (const TPair<int32, FFinger>& F : Down) if (F.Value.What == FFinger::Stick) { Home = F.Value.From; bHeld = true; }
+	// With a thumb on the stick it is shown right there, in its own ring
+	for (const TPair<int32, FFinger>& F : Down) if (F.Value.What == FFinger::Stick) { Home = F.Value.From; Out.bHeld = true; }
 	const FVector2f Free(bLeft ? W * .36f : W * .64f, H * .55f);
-	const FVector2f At = Hint == Steer ? Home + FVector2f(110.f * Swing, 0.f) : Hint == Brake ? Home + FVector2f(0.f, 120.f * Half) : Hint == Flip ? Home + FVector2f(0.f, 110.f * Swing)
-		: Hint == Boost ? BoostAt : Hint == Drift ? FMath::Lerp(BoostAt, DriftAt, Half) : Hint == Look ? Free + FVector2f(110.f * Swing, 0.f) : ItemAt + FVector2f(bLeft ? 150.f : -150.f, -110.f) * Half;
-	const FPainter Q = P.Faded(FMath::Clamp((HintFor - .3f) * 4.f, 0.f, 1.f));
-	if (bStick && !bHeld && !Stays()) Q.Circle(Home, 138.f, Ink.CopyWithNewOpacity(.3f), 5.f, Cream.CopyWithNewOpacity(.45f));
-	// A thumb from below: a round tip with its nail.
-	const float Lean = bLeft == bStick ? -24.f : 24.f, Press = Hint == Boost ? 1.f - .06f * FMath::Max(FMath::Sin(Beat * 1.6f), 0.f) : 1.f;
-	const FPainter T = Q.Group(At - FVector2f(52, 46), { 104, 240 }, Press, Lean, { .5f, .2f });
-	T.Outlined({ 0, 0 }, { 104, 240 }, Hex(0xF2B48C), 52, 6);
-	T.Outlined({ 24, 14 }, { 56, 62 }, Hex(0xFCE3D3), 26, 3, Hex(0xC98762));
-	Q.Layer = T.Layer;
-	const float Wide = Measure(Says[Hint], Font(EFont::Sign, 36)).X + 60.f;
-	const float X = bStick ? Home.X : Hint == Look ? Free.X : (BoostAt.X + DriftAt.X) * .5f, Y = bStick ? Home.Y - 260.f : Hint == Look ? Free.Y - 190.f : FMath::Max(BoostAt.Y - 660.f, 160.f);
+	Out.Thumb = Out.bStick ? Home : Hint == Look ? Free : Hint == Aim ? Out.Item : Out.Boost;
+	const float Wide = Measure(HintSays[Hint], Font(EFont::Sign, 36)).X + 60.f;
+	const float X = Out.bStick ? Home.X : Hint == Look ? Free.X : (Out.Boost.X + Out.Drift.X) * .5f, Y = Out.bStick ? Home.Y - 260.f : Hint == Look ? Free.Y - 190.f : FMath::Max(Out.Boost.Y - 660.f, 160.f);
 	float From = Fingers::Safe().Left / Scale + 8.f, To = W - Fingers::Safe().Right / Scale - 8.f;
 	// Never over the button for looking back, which hangs at that edge.
 	for (const FButton& B : Buttons())
@@ -787,8 +787,28 @@ void STouchControls::PaintHint(const FPainter& P, float Px) const
 		if (B.Act != EAct::Behind || Y > B.At.Y + B.R + 16.f || Y + 80.f < B.At.Y - B.R - 16.f) continue;
 		if (B.At.X > W * .5f) To = FMath::Min(To, B.At.X - B.R - 16.f); else From = FMath::Max(From, B.At.X + B.R + 16.f);
 	}
-	const FVector2f A(FMath::Clamp(X - Wide * .5f, From, FMath::Max(To - Wide, From)), Y);
-	Q.Plate(EPlate::Mustard, A, { Wide, 80 });
-	Q.Text(Says[Hint], A + FVector2f(Wide * .5f, 16), EFont::Sign, 36, Ink, EAlign::Center);
+	Out.Sign = { FVector2f(FMath::Clamp(X - Wide * .5f, From, FMath::Max(To - Wide, From)), Y), FVector2f(Wide, 80.f) };
+	return true;
+}
+
+void STouchControls::PaintHint(const FPainter& P, float Px) const
+{
+	FHintPlace Place;
+	if (!PlaceHint(Place)) return;
+	const float Beat = HintFor * 2.2f, Swing = FMath::Sin(Beat), Half = FMath::SmoothStep(-.5f, .5f, Swing);
+	const bool bLeft = LeftHanded(), bStick = Place.bStick;
+	const FVector2f Home = Place.Thumb;
+	const FVector2f At = Hint == Steer || Hint == Look ? Home + FVector2f(110.f * Swing, 0.f) : Hint == Brake ? Home + FVector2f(0.f, 120.f * Half) : Hint == Flip ? Home + FVector2f(0.f, 110.f * Swing)
+		: Hint == Boost ? Home : Hint == Drift ? FMath::Lerp(Home, Place.Drift, Half) : Home + FVector2f(bLeft ? 150.f : -150.f, -110.f) * Half;
+	const FPainter Q = P.Faded(FMath::Clamp((HintFor - .3f) * 4.f, 0.f, 1.f));
+	if (bStick && !Place.bHeld && !Stays()) Q.Circle(Home, 138.f, Ink.CopyWithNewOpacity(.3f), 5.f, Cream.CopyWithNewOpacity(.45f));
+	// A thumb from below: a round tip with its nail.
+	const float Lean = bLeft == bStick ? -24.f : 24.f, Press = Hint == Boost ? 1.f - .06f * FMath::Max(FMath::Sin(Beat * 1.6f), 0.f) : 1.f;
+	const FPainter T = Q.Group(At - FVector2f(52, 46), { 104, 240 }, Press, Lean, { .5f, .2f });
+	T.Outlined({ 0, 0 }, { 104, 240 }, Hex(0xF2B48C), 52, 6);
+	T.Outlined({ 24, 14 }, { 56, 62 }, Hex(0xFCE3D3), 26, 3, Hex(0xC98762));
+	Q.Layer = T.Layer;
+	Q.Plate(EPlate::Mustard, Place.Sign.At, Place.Sign.Size);
+	Q.Text(HintSays[Hint], Place.Sign.At + FVector2f(Place.Sign.Size.X * .5f, 16), EFont::Sign, 36, Ink, EAlign::Center);
 	P.Layer = FMath::Max(P.Layer, Q.Layer);
 }
