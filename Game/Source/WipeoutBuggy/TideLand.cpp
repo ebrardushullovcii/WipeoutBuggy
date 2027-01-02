@@ -507,7 +507,8 @@ void ATideLand::BuildGround()
 	How.PerLODOverrides.AddDefaulted_GetRef().bUseFullPrecisionUVs = true; // half the bits are too few for metres along a road
 	if (!Made->BuildFromMeshDescriptions({ &Mesh }, How) || !Made->GetRenderData()) return;
 	for (FStaticMaterial& Worn : Made->GetStaticMaterials()) if (!Worn.UVChannelData.bInitialized) Worn.UVChannelData = FMeshUVChannelInfo(1.f);
-	if (UBodySetup* Body = Made->GetBodySetup()) { Body->CollisionTraceFlag = CTF_UseComplexAsSimple; Body->CreatePhysicsMeshes(); }
+	// The editor build would hand every island the first one's collision from its cache, and the real car would drive over hills nobody can see.
+	if (UBodySetup* Body = Made->GetBodySetup()) { Body->CollisionTraceFlag = CTF_UseComplexAsSimple; Body->InvalidatePhysicsData(); Body->CreatePhysicsMeshes(); }
 
 	Ground = NewObject<UStaticMeshComponent>(this);
 	Ground->SetupAttachment(RootComponent);

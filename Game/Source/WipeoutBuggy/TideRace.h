@@ -101,11 +101,27 @@ namespace Tide
 		/** Somebody else moves the car and says where it is, with Match::Tow. */
 		bool bTowed = false;
 		Point Was;
+		/** Where the driver stood before, and goes again afterwards. */
+		Point Home;
 		/** Who has gone through which gate in this wave, for gates that stay up. */
 		std::vector<std::pair<unsigned,int>> Shocked;
 		bool Lit() const { return Now != Stage::Off; }
 		bool Driving() const { return Now == Stage::Ready || Now == Stage::Racing; }
 		bool Waits() const { return (Now == Stage::Offered || Now == Stage::Over) && Left > 0; }
+	};
+	/** A reason to drive while a wave is on: a ring on the road near some towers. Who drives through it makes them hurry, and one after the other without missing any makes it better. */
+	struct Cheer
+	{
+		static constexpr float First = 9, Stays = 14, Soon = 6, Later = 14, Reach = 190, Wide = 62;
+		static constexpr int Best = 4;
+		static float Lasts(int Row) { return 1.5f + .75f*float(Row < Best ? Row : Best); }
+		Point Pos;
+		/** How long it stays, and how long until there is another one. */
+		float Left = 0, Wait = First;
+		/** How many in a row, until one is missed. */
+		int Row = 0;
+		unsigned Dice = 1;
+		bool Lit() const { return Left > 0; }
 	};
 	/** A good driver for a car on a course: what Match::Steer needs to hear right now. For robots, and for the car while it waits for its player. */
 	struct Pilot

@@ -11,6 +11,7 @@ class ADirectionalLight;
 class ASkyLight;
 class ATideCrew;
 class ATideLand;
+class ATideRace;
 class UInstancedStaticMeshComponent;
 struct FTideBoard;
 
@@ -96,6 +97,8 @@ private:
 	UPROPERTY() TObjectPtr<ACameraActor> Eye;
 	UPROPERTY() TObjectPtr<AActor> Land;
 	UPROPERTY() TObjectPtr<AActor> Crew;
+	/** The races between the waves, see TideRaceWorld.h. */
+	UPROPERTY() TObjectPtr<ATideRace> Race;
 	/** The level's round never begins, so it has no sounds of its own. */
 	UPROPERTY() TObjectPtr<class USoundBoard> Ears;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Discs;

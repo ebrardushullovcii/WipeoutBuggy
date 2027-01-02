@@ -192,6 +192,33 @@ struct FTideBoard
 	bool WheelKey(SMenuScreens& M, FKey Key);
 	void Hold(FKey Key, bool bDown) { if (bDown) Pressed.Add(Key); else Pressed.Remove(Key); }
 	void WheelHud(SMenuScreens& M, Sign::FPainter& P);
+	// TideRaceShow.cpp: the races between the waves.
+	/** What the player holds down at the wheel. The real car of a race listens to it, see TideRaceWorld.h. */
+	struct FHeld { float Gas = 0, Turn = 0; bool bBoost = false, bDrift = false; } Held;
+	/** How the real car of this driver drives. Nothing where there is no such car, as in the browser, and then the board's own car races. */
+	static inline Tide::Wheels (*RealCar)(int Star) = nullptr;
+	/** F1 and tests: a robot is at the wheel in races. */
+	static inline bool bRobot = false;
+	Tide::Pilot Robot;
+	/** The player wants back to the last gate. */
+	bool bPutBack = false;
+	/** The three courses lie on the table, since so many seconds, and the one that is pointed at. */
+	bool bCourses = false;
+	float CoursesFor = 0;
+	int Looking = 0;
+	/** The course whose gates stand on the island before anybody has started. */
+	const Tide::Course* Shown() const;
+	bool StartRace(int Which);
+	void RaceStep(SMenuScreens& M, float Dt);
+	void RaceDoor(SMenuScreens& M, Sign::FPainter& P);
+	void RaceCards(SMenuScreens& M, Sign::FPainter& P);
+	void RaceHud(SMenuScreens& M, Sign::FPainter& P);
+	/** Best times on each course, in hundredths of a second, and the best medals. */
+	int Fastest[Tide::Maps][Tide::CoursesEach] = {}, Shiny[Tide::Maps][Tide::CoursesEach] = {};
+	/** What the last frame of a race looked like, to hear what has changed. */
+	int RaceHeard = -1, Gone = 0;
+	float RaceOver = 0;
+	bool bRecord = false;
 	/** The way in and out, as a button. */
 	void WheelButton(SMenuScreens& M, Sign::FPainter& P, FVector2f At, FVector2f Size);
 	static FString Called(int What) { return UTF8_TO_TCHAR((What < Tide::Kinds ? Tide::Kits[What].Name : Tide::Cast[What - Tide::Kinds].Name)); }

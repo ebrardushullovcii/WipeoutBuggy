@@ -23,10 +23,18 @@ bool FTideBoard::WheelKey(SMenuScreens& M, FKey Key)
 {
 	const FGameSettings& Set = FGameSettings::Get();
 	// A chosen tower may use the same button on a gamepad, to merge.
-	if (Set.Uses(EAct::Build,Key) && (bWheel || !Key.IsGamepadKey() || Selected < 0)) { AtWheel(M,!bWheel); return true; }
-	if (!bWheel) return false;
+	if (!Game.Race.Driving() && Set.Uses(EAct::Build,Key) && (bWheel || !Key.IsGamepadKey() || Selected < 0)) { AtWheel(M,!bWheel); return true; }
+	const bool bRaces = Game.Race.Driving();
+	if (!bWheel && !bRaces) return false;
 	for (const EAct A : { EAct::Go, EAct::Brake, EAct::Left, EAct::Right, EAct::Boost, EAct::Drift }) if (Set.Uses(A,Key)) return true; // held, see Drive
 	if (Key == EKeys::LeftMouseButton) return false;
+	if (bRaces)
+	{
+		if (Key == EKeys::Escape || Set.Uses(EAct::Menu,Key)) Game.Quit();
+		else if (Set.Uses(EAct::Reset,Key)) bPutBack = true;
+		else if (Set.Uses(EAct::Wave,Key)) { if (!RealCar) AtWheel(M,false); Launch(M); }
+		return true;
+	}
 	if (Key == EKeys::Escape || Set.Uses(EAct::Menu,Key)) AtWheel(M,false);
 	else if (Set.Uses(EAct::Wave,Key)) { if (Game.State == Tide::Phase::Ready) Launch(M); }
 	else if (Set.Uses(EAct::Item1,Key) || Set.Uses(EAct::Item2,Key)) { if (const int H = Game.Hired(); H >= 0) Unleash(M,H,Set.Uses(EAct::Item1,Key) ? 0 : 1); }
@@ -34,7 +42,7 @@ bool FTideBoard::WheelKey(SMenuScreens& M, FKey Key)
 	return true;
 }
 
-void FTideBoard::Drive(SMenuScreens& M, float)
+void FTideBoard::Drive(SMenuScreens& M, float Dt)
 {
 	const FGameSettings& Set = FGameSettings::Get();
 	const auto Down = [this,&Set](EAct A) { for (int D = 0; D < FGameSettings::Devices; ++D) if (const FKey K = Set.KeyOf(A,D); K.IsValid() && Pressed.Contains(K)) return 1.f; return 0.f; };
@@ -44,7 +52,15 @@ void FTideBoard::Drive(SMenuScreens& M, float)
 	const float Lean = Axis(Set.RightSteer() ? EKeys::Gamepad_RightX : EKeys::Gamepad_LeftX);
 	if (FMath::Abs(Lean) > FGameSettings::Live.Dead) Turn = Lean;
 	if (FGameSettings::Live.bAutoGas && FMath::Abs(Gas) < .1f) Gas = 1;
-	Game.Steer(Gas,Turn,Down(EAct::Boost) > 0);
+	Held = { Gas,Turn,Down(EAct::Boost) > 0,Down(EAct::Drift) > 0 };
+	const Tide::Derby& R = Game.Race;
+	if (const int H = Game.Hired(); bRobot && H >= 0 && R.Now == Tide::Derby::Stage::Racing)
+	{
+		const Tide::Structure& T = Game.Towers[H];
+		Robot.Look(R.Track,R.Next,T.Pos,T.Heading,T.Pace,RealCar ? RealCar(T.Star) : Tide::OwnWheels(),Dt);
+		Held = { Robot.Gas,Robot.Turn,Robot.bBoost,false };
+	}
+	if (!R.bTowed) Game.Steer(Held.Gas,Held.Turn,Held.bBoost);
 }
 
 void FTideBoard::WheelButton(SMenuScreens& M, Sign::FPainter& P, FVector2f At, FVector2f Size)

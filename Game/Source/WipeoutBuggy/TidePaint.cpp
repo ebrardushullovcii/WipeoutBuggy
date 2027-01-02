@@ -371,6 +371,14 @@ void FTideBoard::Flying(const FPainter& P, bool bLow, bool bHigh) const
 void FTideBoard::Things(const FPainter& P) const
 {
 	const float T = Game.Time;
+	if (const Tide::Course* C = Game.Race.Driving() ? &Game.Race.Track : Shown())
+		for (int I = 0; I < int(C->Gates.size()); ++I)
+		{
+			const FVector2f A = V(C->Gates[I].Post(0)), B = V(C->Gates[I].Post(1));
+			const FLinearColor Paint = !Game.Race.Driving() || I > Game.Race.Next ? Cream : I == Game.Race.Next ? Mustard : Green;
+			P.Line({ A, B },Ink,13); P.Line({ A, B },Paint,7); P.Circle(A,11,Paint,4,Ink); P.Circle(B,11,Paint,4,Ink);
+		}
+	if (Game.Hoop.Lit()) P.Circle(V(Game.Hoop.Pos),40+4*FMath::Sin(T*5),Teal.CopyWithNewOpacity(.35f),6,Teal);
 	for (const Tide::Parcel& X : Game.Parcels) if (X.Landed()) { P.Circle(V(X.Pos),34+3*FMath::Sin(T*5),Mustard,5,Ink); P.Star(V(X.Pos),20,Cream); }
 	for (const Tide::Thing& X : Game.Things)
 	{
@@ -739,7 +747,9 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	}
 	SheetWide = M.W;
 	Over3D = Eye && !bWheel && Tool < 0 && !bStick && !P.bPad && !Game.Finished() && M.MouseAt.Y > 112 && M.MouseAt.Y < Rim-10 ? Towering(M.MouseAt) : -1;
-	if (Eye) { Eye->Over(*this,P); ++P.Layer; }
+	const bool bRaces = Game.Race.Driving() || (RaceOver > 0 && Game.State == Tide::Phase::Ready);
+	if (Eye && bRaces && !bThrough) {} // the real car is down there, and everything written over the island would be in its way
+	else if (Eye) { Eye->Over(*this,P); ++P.Layer; }
 	else
 	{
 		P.Fill({0,0},{M.W,M.H},Navy);
@@ -748,6 +758,8 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		P.Layer = Scene.Layer;
 	}
 	if (const EAsk Now = Asks(); Now != EAsk::Nothing) { if (Now == EAsk::Prize) Prizes(M,P); else Talents(M,P); return; }
+	if (bRaces) { RaceHud(M,P); return; }
+	if (bCourses) { RaceCards(M,P); return; }
 	const bool Over = Game.Finished() && Ended >= 0;
 	const bool bLow = Below();
 	bCovered = false;
@@ -783,6 +795,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	if (!bWheel || Ready || bPaused) Bar("Send",bLow ? End-352 : 1030,bLow ? 352 : 419,EPlate::Mustard,Go,[this,&M] { Launch(M); });
 	if (bLow && !Over && !bWheel) Tray(M,P);
 	if (bWheel && !Over) WheelHud(M,P);
+	if (!Over) RaceDoor(M,P);
 	// In the real level this line only comes when there is something to say, just above the towers.
 	bool bBoss = false;
 	for (const auto& U : Game.Pack) bBoss |= U.Boss() && U.Health > 0;

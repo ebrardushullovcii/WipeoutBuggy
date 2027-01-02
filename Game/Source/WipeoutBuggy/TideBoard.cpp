@@ -77,6 +77,11 @@ FTideBoard::FTideBoard()
 	for (int I = 0; I < Tide::Maps; ++I) { double Won = 0; if (Data->TryGetNumberField(ScoreKey(I,0,TEXT("medals")),Won)) Medals[I] = uint32(FMath::Max(Won,0.)); }
 	for (int I = 0; I < Tide::Maps; ++I) { double Did = 0; if (Data->TryGetNumberField(ScoreKey(I,0,TEXT("jobs")),Did)) JobsDone[I] = uint32(FMath::Clamp(Did,0.,double((1 << Tide::JobsEach)-1))); }
 	if (double Had = 0; Data->TryGetNumberField(TEXT("Shop"),Had)) Shop = (unsigned long long)(FMath::Max(Had,0.)) & Tide::Everything;
+	for (int I = 0; I < Tide::Maps; ++I) for (int K = 0; K < Tide::CoursesEach; ++K)
+	{
+		if (int32 Was = 0; Data->TryGetNumberField(ScoreKey(I,K,TEXT("race")),Was)) Fastest[I][K] = FMath::Max(Was,0);
+		if (int32 Was = 0; Data->TryGetNumberField(ScoreKey(I,K,TEXT("raced")),Was)) Shiny[I][K] = FMath::Clamp(Was,0,3);
+	}
 	Data->TryGetNumberField(TEXT("Gifted"),Gifted);
 	Data->TryGetNumberField(TEXT("Learned"),Learned);
 	for (int I = 0; I < Tide::Helpers; ++I) if (int32 Had = 0; Data->TryGetNumberField(FString::Printf(TEXT("Bag%d"),I),Had)) Bag[I] = FMath::Clamp(Had,0,Tide::MostInBag);
@@ -145,6 +150,7 @@ void FTideBoard::Write()
 	Data->SetBoolField(TEXT("Drove"),bDrove);
 	if (bGnorman) Data->SetBoolField(TEXT("Gnorman"),true);
 	if (DaysWon) { Data->SetNumberField(TEXT("DayLast"),LastDay); Data->SetNumberField(TEXT("DayRow"),Streak); Data->SetNumberField(TEXT("DayLongest"),Longest); Data->SetNumberField(TEXT("DayWins"),DaysWon); }
+	for (int I = 0; I < Tide::Maps; ++I) for (int K = 0; K < Tide::CoursesEach; ++K) if (Fastest[I][K]) { Data->SetNumberField(ScoreKey(I,K,TEXT("race")),Fastest[I][K]); Data->SetNumberField(ScoreKey(I,K,TEXT("raced")),Shiny[I][K]); }
 	for (int I = 0; I < Tide::Maps; ++I) if (Medals[I]) Data->SetNumberField(ScoreKey(I,0,TEXT("medals")),double(Medals[I]));
 	for (int I = 0; I < Tide::Maps; ++I)
 		for (int D = 0; D < Tide::Levels; ++D)
@@ -189,11 +195,26 @@ FString FTideBoard::Also(const TCHAR* Key) const
 /** What other files want to find again in a game that waits. One line each, and its twin in ResumeMore. */
 void FTideBoard::KeepMore()
 {
+	// The race of this break: the tries that are left, the course, the medal, and what it has won for the next wave.
+	if (const Tide::Derby& R = Game.Race; R.Lit() || R.Much) Also(TEXT("race"),FString::Printf(TEXT("%d,%d,%d,%d,%d"),R.Left,R.Which,int(R.Best),int(R.Power),R.Much));
 	if (Game.Helped || Game.Bags) Also(TEXT("bag"),FString::Printf(TEXT("%d,%d"),Game.Helped,Game.Bags));
 }
 
 void FTideBoard::ResumeMore()
 {
+	TArray<FString> Gates;
+	Also(TEXT("race")).ParseIntoArray(Gates,TEXT(","));
+	if (Gates.Num() == 5)
+	{
+		Game.Kindle(true); // the same prizes as before, they come from the game's own luck
+		Tide::Derby& R = Game.Race;
+		R.Which = FMath::Clamp(FCString::Atoi(*Gates[1]),-1,Tide::CoursesEach-1);
+		R.Left = R.Lit() ? FMath::Clamp(FCString::Atoi(*Gates[0]),0,Tide::Derby::Tries) : 0;
+		R.Best = Tide::Medal(FMath::Clamp(FCString::Atoi(*Gates[2]),0,3));
+		R.Power = Tide::Spoils(FMath::Clamp(FCString::Atoi(*Gates[3]),0,int(Tide::Spoils::Count)));
+		R.Much = FMath::Clamp(FCString::Atoi(*Gates[4]),0,3);
+		if (const auto& All = Tide::CoursesOn(Game.Map); R.Which >= 0 && R.Which < int(All.size())) R.Track = All[R.Which];
+	}
 	TArray<FString> Sand;
 	Also(TEXT("bag")).ParseIntoArray(Sand,TEXT(","));
 	if (Sand.Num() == 2) { Game.Helped = FMath::Clamp(FCString::Atoi(*Sand[0]),0,Tide::MostHelp); Game.Bags = FMath::Clamp(FCString::Atoi(*Sand[1]),0,Tide::Sandbags); }
@@ -450,6 +471,11 @@ void FTideBoard::Listen(SMenuScreens& M, float Seconds)
 			bUnpacked = true;
 			Tell(E.Type == int(Tide::Treat::Coins) ? FString::Printf(TEXT("In the crate: %d XP"),int(E.Size)) : E.Type == int(Tide::Treat::Hurry) ? FString::Printf(TEXT("In the crate: every tower is twice as fast for %d seconds"),int(E.Size)) : FString::Printf(TEXT("In the crate: +%d for the Backwash"),int(E.Size)));
 		}
+		else if (E.What == Tide::Cue::Cheered)
+		{
+			Say({ TEXT("xp_large"), 3, .7f }); if (E.Type >= 3) Say({ TEXT("surfer_voice_cheer"), 6, .5f });
+			Tell(E.Type > 1 ? FString::Printf(TEXT("%d rings in a row! Towers here hurry for %.0f seconds"),E.Type,FMath::CeilToFloat(E.Size)) : FString(TEXT("The towers here hurry now. Get the next ring too!")));
+		}
 		else if (E.What == Tide::Cue::Doze) Say(E.Type == Tide::Lullaby ? FClip{ TEXT("lullaby_sleeps"), 3, .5f } : FClip{ TEXT("tower_knocked"), 4, .4f });
 		else if (E.What == Tide::Cue::Save) Say({ TEXT("lifeguard_rescue"), 1, .5f });
 		else if (E.What == Tide::Cue::Leak && E.Type >= 0 && E.Type < Tide::Riders && (Leaks[E.Type] += int(E.Size)) >= 0) Say({ TEXT("tank_hit"), 6, .7f });
@@ -485,6 +511,7 @@ void FTideBoard::Begin(int Which, int Difficulty, int Rule, unsigned Luck, int C
 		for (const FVector2f& O : Plants) bFree &= FVector2f::Distance(O,C) > 95;
 		if (bFree) Plants.Add(C);
 	}
+	bCourses = bPutBack = false; RaceHeard = -1; RaceOver = 0;
 	bSetup = bMerge = bPaused = bRules = bWheel = false; Pressed.Reset();
 	Speed = 1; Tool = Selected = -1; Page = 0;
 	Toast = Delay = 0;
@@ -544,10 +571,12 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	const int Number = Game.Wave;
 	const bool bSpent = Game.Spent;
 	// At the wheel time runs as it is.
-	const int Pace = bWheel ? 1 : Speed;
-	if (bWheel) Drive(M,Dt);
+	const bool bRaces = Game.Race.Driving();
+	const int Pace = bWheel || bRaces ? 1 : Speed;
+	if (bWheel || bRaces) Drive(M,Dt);
 	const double Pacing = Slowed();
 	Game.Advance(double(Dt)*Pace*Pacing);
+	RaceStep(M,Dt);
 	Bosses(M,Dt);
 	if (Game.Spent && !bSpent) { Ringed = 3.2f; Play(M,TEXT("lifeguard_rescue"),1,.9f); }
 	Listen(M,float(Dt*Pace*Pacing));
@@ -565,13 +594,13 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	else if (Was == Tide::Phase::Running && Game.Wave != Number) Tell(FString::Printf(TEXT("Wave %d joins in!"),Game.Wave));
 	else if (Was == Tide::Phase::Running && Game.State == Tide::Phase::Ready)
 	{
-		Delay = 2.8f;
+		Delay = Game.Race.Waits() ? 5.f : 2.8f; // time to see that there is a race
 		Tell(FString::Printf(TEXT("Wave %d clear!    +%d XP"),Game.Wave,Game.Saved));
 		Play(M,TEXT("wave_clear"),1,.5f);
 		Tally = 4; Meet();
 		Keep();
 	}
-	else if (bAuto && Game.State == Tide::Phase::Ready && Game.Wave > 0 && (Delay -= Dt) <= 0) Launch(M);
+	else if (bAuto && !bCourses && !Game.Race.Driving() && RaceOver <= 0 && Game.State == Tide::Phase::Ready && Game.Wave > 0 && (Delay -= Dt) <= 0) Launch(M);
 }
 
 void FTideBoard::PointAt(SMenuScreens& M)
@@ -718,6 +747,7 @@ void FTideBoard::Buy(SMenuScreens& M, int Path)
 
 void FTideBoard::Merge()
 {
+	if (bCourses) { bCourses = false; return; }
 	if (bMerge) { bMerge = false; return; }
 	if (!Game.Valid(Selected)) return;
 	for (int I = 0; I < int(Game.Towers.size()); ++I) if (Game.RecipeFor(Selected,I) >= 0)
@@ -786,6 +816,12 @@ bool FTideBoard::Press(SMenuScreens& M, FKey Key)
 		return false; // the menu goes through the cards
 	}
 	if (!bSetup && WheelKey(M,Key)) return true;
+	if (bCourses && !bSetup && Key != EKeys::Escape && Key != EKeys::RightMouseButton && Key != EKeys::Gamepad_FaceButton_Right && Key != EKeys::SpaceBar && Key != EKeys::Gamepad_Special_Right)
+	{
+		const FKey Three[] = { EKeys::One, EKeys::Two, EKeys::Three };
+		for (int I = 0; I < 3; ++I) if (Key == Three[I]) { StartRace(I); return true; }
+		return false; // the menu goes through the courses
+	}
 	// The right button sends the driver, unless there is something to put away first.
 	if (Key == EKeys::RightMouseButton && Eye && !bSetup && !bRules && !Game.Finished() && Tool < 0 && !bMerge && Game.Hired() >= 0) { Send(M,Eye->Under(M.MouseAt)); return true; }
 	if (Key == EKeys::Gamepad_FaceButton_Left && !bSetup && !Game.Finished() && Tool < 0 && (Selected < 0 || (Game.Valid(Selected) && Game.Towers[Selected].Star >= 0))) { Send(M,Cursor); return true; }

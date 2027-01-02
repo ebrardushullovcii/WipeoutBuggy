@@ -317,6 +317,10 @@ void ATideCrew::SetTowers()
 }
 
 /** A driver of the game in their buggy. It turns to whoever they hit and jumps when they do. */
+AFxField* ATideCrew::Glitter() const { return Round ? Round->Effects.Get() : nullptr; }
+FName ATideCrew::CarOf(int32 Star) { return TideHeroCars[FMath::Clamp(Star, 0, Tide::Heroes - 1)]; }
+FName ATideCrew::DriverOf(int32 Star) { return TideHeroNames[FMath::Clamp(Star, 0, Tide::Heroes - 1)]; }
+
 void ATideCrew::SetHero(const Tide::Structure& S, FTowerShown& Shown, float Dt)
 {
 	FVector Where = At(S.Pos);
@@ -329,6 +333,8 @@ void ATideCrew::SetHero(const Tide::Structure& S, FTowerShown& Shown, float Dt)
 	}
 	AActor* Car = Shown.Car.Get();
 	if (!Car) return;
+	if (Car->IsHidden() != bHeroAway) Car->SetActorHiddenInGame(bHeroAway);
+	if (bHeroAway) { if (ABuggyPawn* Still = static_cast<ABuggyPawn*>(Car)) FShownCar::Roll(*Still, 0.f, 0.f, 0.f, 0.f, 0.f, Dt); Shown.Name = NAME_None; Shown.Pace = 0.f; return; }
 	if (S.Kick > Shown.Kick + .001f) Shown.Jump = 1.f;
 	Shown.Kick = S.Kick;
 	Shown.Jump = FMath::Max(Shown.Jump - Dt * 3.2f, 0.f);
@@ -854,6 +860,10 @@ void ATideCrew::ShowCues(float Dt)
 		case Tide::Cue::Board:
 			AFxStrips::Play(this, FStrip("Spark_Burst", At(E.To) + TideUp * 300., 1.6f, "Red"));
 			if (E.Type == Tide::Hunter) Rumble = FMath::Max(Rumble, .5f);
+			break;
+		case Tide::Cue::Cheered:
+			Beacons.Add({ At(E.To), 0.f, 1.f, 500.f, FLinearColor(.05f, .8f, .8f) });
+			Fx.Confetti(At(E.To) + TideUp * 500., 20 + 10 * E.Type);
 			break;
 		case Tide::Cue::Leak: Rumble = FMath::Max(Rumble, .35f); break;
 		case Tide::Cue::Parcel: Laters.Add({ .95f, [this, Where = At(E.To)] { Round->Effects->Burst(Where + TideUp * 60., 26, 1.4f, FLinearColor(.95f, .8f, .5f), FLinearColor::White); Rumble = FMath::Max(Rumble, .3f); } }); break;

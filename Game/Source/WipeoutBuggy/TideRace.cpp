@@ -129,6 +129,7 @@ namespace Tide
 		}
 		const float Good = Lap(C.Line,Car ? *Car : OwnWheels());
 		for (int I = 0; I < 3; ++I) Race.Par[I] = Good*Derby::Pars[I]*Tune.Parole;
+		if (Race.Now == Derby::Stage::Offered) Race.Home = Towers[size_t(H)].bDrives ? Towers[size_t(H)].Goto : Towers[size_t(H)].Pos;
 		--Race.Left;
 		Race.Now = Derby::Stage::Ready; Race.Clock = -Derby::Counts; Race.Next = 1;
 		Race.Splits.assign(1,0.f); Race.Took = 0; Race.Last = Medal::None; Race.Brought = 0;
@@ -145,11 +146,17 @@ namespace Tide
 		Structure& T = Towers[size_t(H)];
 		T.Pos = T.Goto = At; T.Heading = T.Course = Heading; T.Pace = Pace; T.bDrives = false;
 	}
+	void Match::GoHome()
+	{
+		// The best spot on the island was worth some thought, so a race doesn't cost it.
+		Park();
+		if (const int H = Hired(); H >= 0 && !Go(Race.Home)) Towers[size_t(H)].Pos = Towers[size_t(H)].Goto = Race.Home;
+	}
 	void Match::Quit()
 	{
 		if (!Race.Driving()) return;
 		Race.Now = Derby::Stage::Over; Race.Took = 0; Race.Last = Medal::None; Race.bTowed = false;
-		if (const int H = Hired(); H >= 0) { Towers[size_t(H)].Pace = 0; Park(); }
+		GoHome();
 	}
 	void Match::Clock(float Dt)
 	{
@@ -190,12 +197,13 @@ namespace Tide
 			EffectAt(Cue::Merge,Race.Was,Race.Was,Kinds,.8f);
 		}
 		if (Race.Best == Medal::Gold) Race.Left = 0;
-		Park();
+		GoHome();
 	}
 	void Match::Spend()
 	{
 		// The wave has begun, so nobody races any more, and what was won for it starts to work.
 		Race.Now = Derby::Stage::Off; Race.Left = 0; Race.bTowed = false; Race.Shocked.clear();
+		Hoop = Cheer(); Hoop.Dice = Luck*2246822519u + unsigned(Wave)*3266489917u + 1;
 		if (Race.Power == Spoils::Wheels) if (const int H = Hired(); H >= 0) Towers[size_t(H)].Fuel = 1;
 	}
 	void Match::Toll()
@@ -226,5 +234,40 @@ namespace Tide
 				EffectAt(Cue::Ram,U.Pos,U.Pos,U.Type,.2f,.5f);
 			}
 		}
+	}
+	void Match::Root(float Dt)
+	{
+		const int H = Hired();
+		if (H < 0 || Tune.Rings <= 0) { Hoop.Left = 0; return; }
+		const Point Car = Towers[size_t(H)].Pos;
+		if (Hoop.Lit())
+		{
+			if (Distance(Car,Hoop.Pos) <= Cheer::Wide)
+			{
+				++Hoop.Row; Hoop.Left = 0; Hoop.Wait = Cheer::Soon/Tune.Rings;
+				Towers[size_t(H)].Fuel = std::min(1.f,Towers[size_t(H)].Fuel + .4f);
+				const float For = Cheer::Lasts(Hoop.Row);
+				for (auto& T : Towers) if (T.Star < 0 && Distance(T.Pos,Hoop.Pos) <= Cheer::Reach) T.Hurry = std::max(T.Hurry,For);
+				EffectAt(Cue::Cheered,Hoop.Pos,Hoop.Pos,Hoop.Row,.7f,For);
+			}
+			else if ((Hoop.Left -= Dt) <= 0) { Hoop.Left = 0; Hoop.Row = 0; Hoop.Wait = Cheer::Later/Tune.Rings; }
+			return;
+		}
+		if ((Hoop.Wait -= Dt) > 0) return;
+		// On the road, not where the car stands already, and the more towers hear it, the better.
+		const auto Roll = [this] { return (Hoop.Dice = Hoop.Dice*1664525u + 1013904223u) >> 8; };
+		int Most = 0;
+		for (int Try = 0; Try < 12; ++Try)
+		{
+			const Trail& R = Roads[Roll()%Roads.size()];
+			const float Room = R.Length-Shoreline-340;
+			if (Room <= 0) continue;
+			const Point P = R.At(Shoreline+160+Room*float(Roll()%1000)*.001f);
+			if (Distance(P,Car) < 230 || Distance(P,Hoop.Pos) < 200) continue;
+			int N = 0;
+			for (const auto& T : Towers) N += T.Star < 0 && Distance(T.Pos,P) <= Cheer::Reach;
+			if (N > Most && !Route(Car,P).empty()) { Most = N; Hoop.Pos = P; }
+		}
+		if (Most > 0) Hoop.Left = Cheer::Stays; else Hoop.Wait = 2;
 	}
 }

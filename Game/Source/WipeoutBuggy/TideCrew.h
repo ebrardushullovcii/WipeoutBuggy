@@ -67,6 +67,12 @@ public:
 	/** Towers between this camera and the driver's car turn see-through, and solid again. Without a camera all of them are solid. */
 	void Veil(const FVector* From, float Dt);
 	bool Car(FVector& At, float& Yaw, float& Speed) const;
+	/** The real car of a race is out there, so the one from the board stays out of the picture. And which car and driver somebody is. See TideRaceWorld.h. */
+	static inline bool bHeroAway = false;
+	/** Discs, beams and sparks, for whoever else draws on the island. */
+	class AFxField* Glitter() const;
+	static FName CarOf(int32 Star);
+	static FName DriverOf(int32 Star);
 	static inline bool bWipeouts = true, bTowerShots = true;
 
 private:

@@ -237,12 +237,12 @@ namespace Tide
 	/** A crate that falls from the sky. The driver opens it by driving there. */
 	enum class Treat { Coins, Hurry, Sea, Count };
 	struct Parcel { Point Pos; Treat What; float Age = 0, Left = 45; bool Landed() const { return Age >= .95f; } };
-	enum class Cue { Shot, Pop, Leak, Horn, Build, Merge, Pay, Blast, Doze, Save, Ram, Parcel, Opened, Warn, Broke, Land, Freed, Board, Hook, Splash };
+	enum class Cue { Shot, Pop, Leak, Horn, Build, Merge, Pay, Blast, Doze, Save, Ram, Parcel, Opened, Warn, Broke, Land, Freed, Board, Hook, Splash, Cheered };
 	/** A hero's car: pixels a second at full speed, and how far from its middle it hits people. */
 	constexpr float DriveFast = 420, WheelFast = 330, WheelBoost = 540, DriveWide = 50, DriveHurts = 90;
 	struct Effect { Cue What; Point From, To; int Type; float Life, Total; float Size = 0; };
 	/** Through is how much of a hit gets through a swim ring, Slips the share of the road after which it's gone. */
-	struct Rules { float Boldness = 1, Speed = 1, Damage = 1, Income = 1, Health = 1, Through = .25f, Slips = .3f, Squares = 1, Ram = 1, Parcels = 1; bool Invincible = false; unsigned Gifts = 0; /* what the workshop has done, see TideCareer.h */ unsigned long long Shop = 0; /* the island's own event: 0 never, 1 as it is meant, 2 in every wave */ int Events = 1; /* a race after every so many waves, or 0 for none, and how much longer the medals take */ int Races = Derby::Every; float Parole = 1; };
+	struct Rules { float Boldness = 1, Speed = 1, Damage = 1, Income = 1, Health = 1, Through = .25f, Slips = .3f, Squares = 1, Ram = 1, Parcels = 1; bool Invincible = false; unsigned Gifts = 0; /* what the workshop has done, see TideCareer.h */ unsigned long long Shop = 0; /* the island's own event: 0 never, 1 as it is meant, 2 in every wave */ int Events = 1; /* a race after every so many waves, or 0 for none, and how much longer the medals take */ int Races = Derby::Every; float Parole = 1; /* how often a ring for the driver comes, and 0 is never */ float Rings = 1; };
 	/** What happened in this game so far, for the jobs and the last page. */
 	struct Ledger { int Leaked = 0, Most = 0, Seas = 0, Tallest = 0, Rammed = 0, Toppled = 0, Crates = 0, Merged = 0, Richest = 0, Bosses = 0; unsigned Used = 0; float Clock = 0; };
 	/** Gnorman the garden gnome sits there and does nothing at all, until a boss walks past. Then he throws them back into the sea. He hides on one island, and belongs to whoever finds him. */
@@ -372,6 +372,7 @@ namespace Tide
 		void Park();
 		// TideRace.cpp: the races between the waves.
 		Derby Race;
+		Cheer Hoop;
 		/** Whether this game has races at all. */
 		bool Races() const;
 		/** Lights the courses, if it's time for a race. The match does it after each wave, F1 whenever it likes. */
@@ -382,6 +383,7 @@ namespace Tide
 		void Tow(Point At, float Heading, float Pace);
 		/** Gives up this try. */
 		void Quit();
+		void GoHome();
 		/** Lets a crate fall somewhere the driver can get to, but not right beside the car. False when there is no such place. */
 		bool Drop();
 		/** Whether the car may be there: on land, and in nothing. */
@@ -480,6 +482,8 @@ namespace Tide
 		void Finish(float Took);
 		void Spend();
 		void Toll();
+		/** Rings on the road for whoever drives while the wave is on. */
+		void Root(float Dt);
 		// TideTalents.cpp
 		bool bAnyTalent = false;
 		void TalentStep(Structure& T, float Dt);

@@ -30,6 +30,7 @@
 #endif
 #if __has_include("TideCrew.h")
 #include "TideCrew.h"
+#include "TideRaceWorld.h"
 #define TIDE_CREW 1
 #else
 #define TIDE_CREW 0
@@ -254,6 +255,10 @@ void ATideWorld::BeginPlay()
 #if TIDE_LAND
 	Land = GetWorld()->SpawnActor<ATideLand>();
 #endif
+#if TIDE_CREW
+	Race = GetWorld()->SpawnActor<ATideRace>();
+	AddTickPrerequisiteActor(Race);
+#endif
 }
 
 void ATideWorld::EndPlay(const EEndPlayReason::Type Reason)
@@ -402,6 +407,9 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 #endif
 	Eye->SetActorLocation(Seen + Off);
 	Follow(!bPicking && FTideBoard::Live && FTideBoard::Live->bWheel, Dt);
+#if TIDE_CREW
+	if (Race) { Race->Crew = Cast<ATideCrew>(Crew); Race->See(*Eye, Dt); }
+#endif
 	if (C->GetViewTarget() != Eye) C->SetViewTarget(Eye);
 }
 

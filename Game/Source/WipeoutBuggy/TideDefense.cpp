@@ -326,6 +326,7 @@ namespace Tide
 			if (U.Rides > 0) if (const int H = Hired(); H >= 0) U.Pos = Towers[size_t(H)].Pos;
 		}
 		if (Race.Power == Spoils::Gates || Race.Power == Spoils::Hurry) Toll();
+		Root(Dt);
 		Happen(Dt);
 
 		Were.clear();
