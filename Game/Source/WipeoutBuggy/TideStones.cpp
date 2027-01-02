@@ -103,63 +103,136 @@ namespace TideStonesLocal
 		}
 	};
 
-	/** A bottle of sunscreen, 3 m high and leaning a little. Around is how many corners it has on the way round. */
-	void Lotion(FPicture& On, int32 Round)
+	FLinearColor Ink(uint32 C) { return FLinearColor(FLinearColor(FColor((C >> 16) & 255, (C >> 8) & 255, C & 255)).ToFColor(false)); } // as deep as the rocks
+
+	/** Makes smooth things: turned on a lathe, sheets and boxes. Round is how many corners a turned one has on the way round. */
+	struct FShaper
 	{
-		const auto Ink = [](uint32 C) { return FLinearColor(FLinearColor(FColor((C >> 16) & 255, (C >> 8) & 255, C & 255)).ToFColor(false)); }; // as deep as the rocks
-		const FQuat Lean = FQuat(FVector(1, 0, 0), FMath::DegreesToRadians(30.)) * FQuat(FVector(0, 1, 0), FMath::DegreesToRadians(-12.));
-		const auto Tri = [&](const FVector (&P)[3], const FVector (&N)[3], const FLinearColor& C, bool bLeans)
+		FPicture& On; int32 Round;
+		struct FRing { double Z, Wide, Deep; };
+
+		void Tri(const FTransform& T, const FVector (&P)[3], const FVector (&N)[3], const FLinearColor& C)
 		{
-			uint32 V[3]; for (int32 I = 0; I < 3; ++I) V[I] = On.Corner(bLeans ? Lean.RotateVector(P[I]) : P[I], bLeans ? Lean.RotateVector(N[I]) : N[I], C);
+			uint32 V[3]; for (int32 I = 0; I < 3; ++I) V[I] = On.Corner(T.TransformPosition(P[I]), T.TransformVectorNoScale(N[I]), C);
 			const bool bTurned = (((P[1] - P[0]) ^ (P[2] - P[0])) | (N[0] + N[1] + N[2])) > 0;
 			On.Mesh.Triangles[0].Append({ V[0], V[bTurned ? 2 : 1], V[bTurned ? 1 : 2] });
-		};
-		struct FRing { double Z, Wide, Deep; };
-		const auto Edge = [](double A, double Wide, double Deep, double Square) { const double X = FMath::Cos(A), Y = FMath::Sin(A), R = FMath::Pow(FMath::Pow(FMath::Abs(X), Square) + FMath::Pow(FMath::Abs(Y), Square), -1. / Square); return FVector(X * R * Wide, Y * R * Deep, 0); };
-		// A shell around the middle, closed at the top
-		const auto Turned = [&](TConstArrayView<FRing> R, double Square, const FLinearColor& C, const FVector& Foot, bool bLeans)
+		}
+		void Quad(const FTransform& T, const FVector& A, const FVector& B, const FVector& C, const FVector& D, const FVector& N, const FLinearColor& Dye) { Tri(T, { A, B, C }, { N, N, N }, Dye); Tri(T, { A, C, D }, { N, N, N }, Dye); }
+		/** A shell around the Z axis from the first ring to the last, which has a lid. Square 2 is round, more has flatter sides. */
+		void Turned(const FTransform& T, TConstArrayView<FRing> R, double Square, const FLinearColor& C, bool bInside = false)
 		{
-			const auto At = [&](int32 I, int32 K) { return Foot + Edge(2. * PI * K / Round, R[I].Wide, R[I].Deep, Square) + FVector(0, 0, R[I].Z); };
-			const auto Out = [&](int32 I, int32 K) { const FVector Side = At(I, K + 1) - At(I, K - 1), Up = At(FMath::Min(I + 1, R.Num() - 1), K) - At(FMath::Max(I - 1, 0), K); return (Side ^ Up).GetSafeNormal(); };
+			const auto At = [&](int32 I, int32 K)
+			{
+				const double A = 2. * PI * K / Round, X = FMath::Cos(A), Y = FMath::Sin(A), Far = FMath::Pow(FMath::Pow(FMath::Abs(X), Square) + FMath::Pow(FMath::Abs(Y), Square), -1. / Square);
+				return FVector(X * Far * R[I].Wide, Y * Far * R[I].Deep, R[I].Z);
+			};
+			const auto Out = [&](int32 I, int32 K) { const FVector Side = At(I, K + 1) - At(I, K - 1), Up = At(FMath::Min(I + 1, R.Num() - 1), K) - At(FMath::Max(I - 1, 0), K); return (Side ^ Up).GetSafeNormal() * (bInside ? -1. : 1.); };
 			for (int32 K = 0; K < Round; ++K)
 			{
 				for (int32 I = 0; I + 1 < R.Num(); ++I)
 				{
-					Tri({ At(I, K), At(I, K + 1), At(I + 1, K + 1) }, { Out(I, K), Out(I, K + 1), Out(I + 1, K + 1) }, C, bLeans);
-					Tri({ At(I, K), At(I + 1, K + 1), At(I + 1, K) }, { Out(I, K), Out(I + 1, K + 1), Out(I + 1, K) }, C, bLeans);
+					Tri(T, { At(I, K), At(I, K + 1), At(I + 1, K + 1) }, { Out(I, K), Out(I, K + 1), Out(I + 1, K + 1) }, C);
+					Tri(T, { At(I, K), At(I + 1, K + 1), At(I + 1, K) }, { Out(I, K), Out(I + 1, K + 1), Out(I + 1, K) }, C);
 				}
-				const int32 Top = R.Num() - 1; const FVector Up = FVector::UpVector; Tri({ Foot + FVector(0, 0, R[Top].Z), At(Top, K), At(Top, K + 1) }, { Up, Up, Up }, C, bLeans);
+				const int32 Top = R.Num() - 1; const FVector Up = FVector::UpVector; Tri(T, { FVector(0, 0, R[Top].Z), At(Top, K), At(Top, K + 1) }, { Up, Up, Up }, C);
 			}
-		};
+		}
+		void Ball(const FTransform& T, double R, const FLinearColor& C)
+		{
+			TArray<FRing> Rings; for (int32 K = 0; K <= 7; ++K) { const double A = -PI * .5 + PI * (K + .15) / 7.3; Rings.Add({ FMath::Sin(A) * R, FMath::Cos(A) * R, FMath::Cos(A) * R }); }
+			Turned(T, Rings, 2., C);
+		}
+		/** A box with slightly cut edges, around its middle. */
+		void Box(const FTransform& T, const FVector& Half, double Soft, const FLinearColor& C)
+		{
+			Turned(T, { { -Half.Z, Half.X - Soft, Half.Y - Soft }, { -Half.Z + Soft, Half.X, Half.Y }, { Half.Z - Soft, Half.X, Half.Y }, { Half.Z, Half.X - Soft, Half.Y - Soft } }, 9., C);
+		}
+	};
+	FTransform Stood(const FVector& At, double Pitch = 0., double Yaw = 0., double Roll = 0.) { return FTransform(FRotator(Pitch, Yaw, Roll), At); }
+
+	/** A bottle of sunscreen, 3 m high and leaning a little, with a dollop next to it. */
+	void Lotion(FShaper S)
+	{
+		const FTransform Lean(FQuat(FVector(1, 0, 0), FMath::DegreesToRadians(30.)) * FQuat(FVector(0, 1, 0), FMath::DegreesToRadians(-12.)));
 		const FLinearColor Orange = Ink(0xffa02c), White = Ink(0xfffaf0), Sunny = Ink(0xffe04a), Teal = Ink(0x40c8c0), Cream = Ink(0xfff2d8);
-		Turned({ { -60, 66, 38 }, { -8, 70, 41 }, { 90, 70, 41 }, { 178, 69, 40 }, { 196, 63, 37 }, { 208, 50, 32 }, { 214, 36, 28 }, { 217, 30, 26 } }, 3.2, Orange, FVector::ZeroVector, true);
-		Turned({ { 214, 37, 31 }, { 258, 33, 28 }, { 266, 30, 25 }, { 270, 24, 20 } }, 2.4, White, FVector::ZeroVector, true);
+		S.Turned(Lean, { { -60, 66, 38 }, { -8, 70, 41 }, { 90, 70, 41 }, { 178, 69, 40 }, { 196, 63, 37 }, { 208, 50, 32 }, { 214, 36, 28 }, { 217, 30, 26 } }, 3.2, Orange);
+		S.Turned(Lean, { { 214, 37, 31 }, { 258, 33, 28 }, { 266, 30, 25 }, { 270, 24, 20 } }, 2.4, White);
 		// The label on both sides: a cream sheet with a sun and two waves
 		for (const double Side : { -1., 1. })
 		{
-			const auto On2 = [&](double X, double Z, double Above) { return FVector(X, Side * (41. * FMath::Pow(1. - FMath::Pow(FMath::Abs(X) / 70., 3.2), 1. / 3.2) + Above), Z); };
+			const auto Spot = [&](double X, double Z, double Above) { return FVector(X, Side * (41. * FMath::Pow(1. - FMath::Pow(FMath::Abs(X) / 70., 3.2), 1. / 3.2) + Above), Z); };
 			const FVector N(0, Side, 0);
 			const auto Sheet = [&](TFunctionRef<double(double)> From, TFunctionRef<double(double)> To, double Above, const FLinearColor& C)
 			{
-				for (int32 K = 0; K < 12; ++K)
-				{
-					const double A = -54. + 9. * K, B = A + 9.; const FVector P[4] = { On2(A, From(A), Above), On2(B, From(B), Above), On2(B, To(B), Above), On2(A, To(A), Above) };
-					Tri({ P[0], P[1], P[2] }, { N, N, N }, C, true); Tri({ P[0], P[2], P[3] }, { N, N, N }, C, true);
-				}
+				for (int32 K = 0; K < 12; ++K) { const double A = -54. + 9. * K, B = A + 9.; S.Quad(Lean, Spot(A, From(A), Above), Spot(B, From(B), Above), Spot(B, To(B), Above), Spot(A, To(A), Above), N, C); }
 			};
 			Sheet([](double) { return 22.; }, [](double) { return 166.; }, 1.2, Cream);
 			Sheet([](double) { return 22.; }, [](double X) { return 50. + 5. * FMath::Sin(X * .14); }, 2.2, Teal);
 			Sheet([](double X) { return 56. + 5. * FMath::Sin(X * .14); }, [](double X) { return 64. + 5. * FMath::Sin(X * .14); }, 2.2, Orange);
 			for (int32 K = 0; K < 24; ++K)
 			{
-				const auto Spot = [&](double A, double R) { return On2(FMath::Cos(A) * R, 114. + FMath::Sin(A) * R, 2.6); };
+				const auto Ray = [&](double A, double R) { return Spot(FMath::Cos(A) * R, 114. + FMath::Sin(A) * R, 2.6); };
 				const double A = 2. * PI * K / 24., B = A + 2. * PI / 24.;
-				Tri({ Spot(0, 0), Spot(A, 24), Spot(B, 24) }, { N, N, N }, Sunny, true);
-				if (K % 2 == 0) Tri({ Spot(A - .02, 29), Spot(B + .02, 29), Spot((A + B) * .5, 44) }, { N, N, N }, Orange, true);
+				S.Tri(Lean, { Ray(0, 0), Ray(A, 24), Ray(B, 24) }, { N, N, N }, Sunny);
+				if (K % 2 == 0) S.Tri(Lean, { Ray(A - .02, 29), Ray(B + .02, 29), Ray((A + B) * .5, 44) }, { N, N, N }, Orange);
 			}
 		}
-		// A dollop that came out
-		Turned({ { -12, 50, 50 }, { 4, 54, 54 }, { 16, 46, 46 }, { 20, 34, 34 }, { 30, 37, 37 }, { 40, 28, 28 }, { 43, 18, 18 }, { 52, 19, 19 }, { 62, 9, 9 }, { 72, 2, 2 } }, 2., White, FVector(104, 52, 0), false);
+		S.Turned(Stood(FVector(104, 52, 0)), { { -12, 50, 50 }, { 4, 54, 54 }, { 16, 46, 46 }, { 20, 34, 34 }, { 30, 37, 37 }, { 40, 28, 28 }, { 43, 18, 18 }, { 52, 19, 19 }, { 62, 9, 9 }, { 72, 2, 2 } }, 2., White);
+	}
+
+	/** The binoculars of a viewpoint, the kind that wants a coin. They look towards +Y and a little down. */
+	void Binoculars(FShaper S)
+	{
+		const FLinearColor Teal = Ink(0x3cb8b0), Dark = Ink(0x2c5a78), Cream = Ink(0xfff2d8), Glass = Ink(0x9ce8ff), Shine = Ink(0xffffff), Gold = Ink(0xffc83c), Red = Ink(0xf0583c);
+		S.Turned(Stood(FVector::ZeroVector), { { -60, 62, 62 }, { 8, 60, 60 }, { 18, 54, 54 }, { 22, 30, 30 }, { 40, 20, 20 }, { 128, 17, 17 }, { 134, 27, 27 }, { 146, 27, 27 } }, 2., Dark);
+		S.Turned(Stood(FVector::ZeroVector), { { 18, 56, 56 }, { 25, 54, 54 }, { 27, 46, 46 } }, 2., Cream);
+		const FTransform Head = Stood(FVector(0, 0, 190), 0, 0, 14.); const auto In = [&](const FTransform& T) { return T * Head; };
+		S.Box(In(Stood(FVector(0, -8, -4))), FVector(40, 42, 34), 7, Teal);
+		for (const double Side : { -1., 1. })
+		{
+			// The lathe's axis lies along +Y
+			const FTransform Tube(FQuat::FindBetweenNormals(FVector::UpVector, FVector::RightVector), FVector(Side * 44., 0, 8));
+			S.Turned(In(Tube), { { -78, 16, 16 }, { -74, 24, 24 }, { -62, 25, 25 }, { -56, 30, 30 }, { -20, 36, 36 }, { 46, 42, 42 }, { 52, 42, 42 } }, 2., Teal);
+			S.Turned(In(Tube), { { 50, 49, 49 }, { 54, 52, 52 }, { 70, 52, 52 }, { 74, 49, 49 } }, 2., Cream);
+			S.Turned(In(Tube), { { 73, 43, 43 }, { 75.5, 42, 42 } }, 2., Glass);
+			S.Turned(In(Tube), { { -84, 20, 20 }, { -76, 22, 22 } }, 2., Dark);
+			S.Turned(In(FTransform(Tube.GetRotation(), FVector(Side * 44. - 14., 0, 24))), { { 75, 9, 9 }, { 77, 9, 9 } }, 2., Shine);
+			S.Turned(In(FTransform(Tube.GetRotation(), FVector(Side * 44., 0, 8))), { { -6, 41, 41 }, { 4, 42, 42 } }, 2., Gold);
+		}
+		// Where the coin goes in
+		S.Box(In(Stood(FVector(0, 36, -12))), FVector(20, 12, 22), 4, Red);
+		S.Box(In(Stood(FVector(0, 49, -6))), FVector(3, 2, 11), .6, Dark);
+		S.Turned(In(FTransform(FQuat::FindBetweenNormals(FVector::UpVector, FVector::RightVector), FVector(0, 0, 62))), { { 30, 24, 24 }, { 33, 26, 26 }, { 37, 26, 26 }, { 40, 24, 24 } }, 2., Gold);
+	}
+
+	/** A bucket full of suds, with a brush in it and a sponge next to it. */
+	void Suds(FShaper S, FRandomStream& Dice)
+	{
+		const FLinearColor Blue = Ink(0x3c9cf0), Pale = Ink(0xbfe8ff), Foam = Ink(0xffffff), Wood = Ink(0xf0b468), Hair = Ink(0xfff0c8), Yellow = Ink(0xffdc3c), Pink = Ink(0xff8cb0);
+		const FTransform Foot = Stood(FVector::ZeroVector, 0, 0, 7.);
+		S.Turned(Foot, { { -40, 66, 66 }, { 0, 70, 70 }, { 8, 71, 71 }, { 130, 92, 92 } }, 2., Blue);
+		S.Turned(Foot, { { 52, 79.5, 79.5 }, { 54, 82, 82 }, { 72, 85, 85 }, { 74, 82.5, 82.5 } }, 2., Foam);
+		S.Turned(Foot, { { 126, 96, 96 }, { 130, 100, 100 }, { 138, 100, 100 }, { 141, 95, 95 } }, 2., Blue);
+		for (int32 K = 0; K < 26; ++K)
+		{
+			const double A = K * 137.5 * PI / 180., R = 84. * FMath::Sqrt((K + .5) / 26.), Big = Dice.FRandRange(17, 31) * (1.25 - R / 190.);
+			S.Ball(Stood(FVector(FMath::Cos(A) * R, FMath::Sin(A) * R, 146. + (84. - R) * .32)) * Foot, Big, K % 5 == 2 ? Pale : Foam);
+		}
+		// Suds that ran over, down to the water
+		for (int32 K = 0; K < 15; ++K) { const double T = K / 14., A = 1.2 + .5 * FMath::Sin(K * 2.1); S.Ball(Stood(FVector(FMath::Cos(A) * (98. - 14. * T + 40. * FMath::Max(0., T - .8) * 5.), FMath::Sin(A) * (98. - 14. * T + 40. * FMath::Max(0., T - .8) * 5.), 138. - 134. * T)) * Foot, Dice.FRandRange(17, 26) + 7. * FMath::Square(T), K % 4 == 1 ? Pale : Foam); }
+		const FTransform Brush = Stood(FVector(-38, -10, 186), 0, 0, -16.) * Stood(FVector::ZeroVector, 24, 0, 0);
+		S.Box(Stood(FVector(0, 0, 40)) * Brush, FVector(13, 9, 74), 5, Wood);
+		S.Box(Stood(FVector(0, 0, 122)) * Brush, FVector(24, 13, 40), 6, Wood);
+		for (int32 K = 0; K < 12; ++K) S.Box(FTransform(FQuat::FindBetweenNormals(FVector::UpVector, FVector::RightVector), FVector(K % 3 * 15. - 15., 22, 94. + K / 3 * 18.)) * Brush, FVector(6.5, 8, 13), 2, Hair);
+		S.Box(Stood(FVector(138, 34, 16), 0, 24, 8), FVector(54, 34, 20), 9, Yellow);
+		S.Box(Stood(FVector(138, 34, 40), 0, 24, 8), FVector(54, 34, 7), 3, Pink);
+	}
+
+	/** Everything that isn't a stone. Which: 0 sunscreen, 1 binoculars, 2 suds. */
+	void Giant(FPicture& On, int32 Which, int32 Round)
+	{
+		FRandomStream Dice(77); const FShaper S{ On, Round };
+		if (Which == 0) Lotion(S); else if (Which == 1) Binoculars(S); else Suds(S, Dice);
 	}
 }
 using namespace TideStonesLocal;
@@ -171,10 +244,11 @@ UStaticMesh* TideGround::CutStone(UObject* Owner, EStone Kind, int32 Which, uint
 	FRandomStream& Dice = B.Dice; const auto Any = [&Dice](double A, double C) { return double(Dice.FRandRange(float(A), float(C))); };
 	const auto Around = [](double Degrees, double Up) { const double A = FMath::DegreesToRadians(Degrees); return FVector(FMath::Cos(A), FMath::Sin(A), Up).GetSafeNormal(); };
 	TArray<FCut> Cuts;
-	if (Kind == EStone::Lotion)
+	if (Kind == EStone::Giant)
 	{
-		Lotion(B.Close, 32); Lotion(B.Away, 16);
-		TArray<FVector>& Hull = B.Hulls.AddDefaulted_GetRef(); for (int32 I = 0; I < 8; ++I) Hull.Add(FVector((I & 1 ? 66 : -66) - (I & 4 ? 50 : 0), (I & 2 ? 40 : -40) - (I & 4 ? 125 : 0), I & 4 ? 215 : -40));
+		Giant(B.Close, Which, 28); Giant(B.Away, Which, 16);
+		FBox Size(ForceInit); for (const FStaticMeshBuildVertex& V : B.Away.Mesh.Corners) Size += FVector(V.Position);
+		TArray<FVector>& Hull = B.Hulls.AddDefaulted_GetRef(); for (int32 I = 0; I < 8; ++I) Hull.Add(FVector(I & 1 ? Size.Max.X : Size.Min.X, I & 2 ? Size.Max.Y : Size.Min.Y, I & 4 ? Size.Max.Z : Size.Min.Z));
 	}
 	// A piece of cliff, three metres wide, that looks towards +X and leans back with the slope behind it
 	else if (bWall)

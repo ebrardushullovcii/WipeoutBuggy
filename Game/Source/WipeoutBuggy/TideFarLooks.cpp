@@ -186,6 +186,7 @@ namespace TideGround
 			// Columns like organ pipes, with a green cap on each
 			T.Stone = EStone::Column; T.StoneTop = 0x7fa860; T.Chunk = 1.15f; Sea(2.3f, 1.3f, 1.2f); Boats(3, 2, 1); Horizon(T, ESky::Winter, 9, 90); T.Flocks = 4; break;
 		case Tide::Far::GoldMile:
+			T.Marks.Add({ { TEXT("Props/GoldCrown") }, { 1535, 530 }, 190, 6.5f, 60, 12, EWhere::Water });
 			T.Stone = EStone::Slab; T.StoneTop = 0xa8c860; Sea(1.1f, 1.3f, 1.6f); Boats(0, 2, 1); Horizon(T, ESky::Evening, 5, 120);
 			T.Drawn = { { EDraw::Checks, { 860, 690 }, 26, 0xf2c860, .55f }, { EDraw::Sun, { 610, 385 }, 20, 0xf6c04a, .6f } };
 			T.Hamlet = { { { TEXT("Map/Town_house_2") }, .5f, -604, 4.5f, 0 }, { { TEXT("Map/Town_house_1") }, .5f, -604, 4.5f, 0 }, { { TEXT("Map/Town_house_0") }, .5f, -604, 4.5f, 0 } };
@@ -197,11 +198,13 @@ namespace TideGround
 			T.Scenes = { Ready("RoadWorks"), Ready("Kitchen"), Ready("LivingRoom"), Ready("Concert") };
 			T.Ship = { { { RED("Sand_ferry"), RED("Sand_ferry_trim") }, 0, 0, 1.8f, 0 } }; break;
 		case Tide::Far::Lookout:
+			T.Marks.Add({ { TEXT("Giant/1") }, { 1535, 340 }, 112, 11.5f, 120, 12, EWhere::Water });
 			T.Stone = EStone::Slab; T.StoneTop = 0xb0bc54; Sea(1.4f, 1.3f, 1.4f); Boats(1, 2, 0); Horizon(T, ESky::Evening, 6, 150, { { { SKI("Mountains_2") }, 2, 700, 1800 } });
 			T.Drawn = { { EDraw::Compass, { 720, 690 }, 20, 0xf6ecc8, .7f } };
 			T.Hamlet = { { { CORN("Farm_1"), CORN("Farm_1_windows") }, .42f, 10, 4.5f, 20 }, { { TEXT("Map/Town_house_2") }, .5f, -604, 4.5f, 0 }, { { CORN("Farm_0"), CORN("Farm_0_windows") }, .42f, 10, 4.5f, -20 } };
 			T.Scenes = { Ready("DeckChairs"), Ready("Bales"), Ready("Feast"), Ready("FlowerBoat"), Ready("Cows") }; break;
 		case Tide::Far::Spring:
+			T.Marks.Add({ { TEXT("Giant/2") }, { 1535, 640 }, 90, 8.5f, 200, 14, EWhere::Water });
 			// Tidy everywhere but on the six heaps, or nobody would know what there is to clear.
 			T.Stone = EStone::Boulder; T.StoneTop = 0x8cc060; Sea(1.3f, 1.5f, 1.9f); Boats(2, 1, 1); Horizon(T, ESky::Summer, 5, 110);
 			T.Drawn = { { EDraw::Checks, { 1130, 640 }, 20, 0xfff2e0, .5f, 20 }, { EDraw::Heart, { 480, 520 }, 15, 0xf08aa0, .6f } };

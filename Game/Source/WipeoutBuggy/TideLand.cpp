@@ -617,13 +617,13 @@ void ATideLand::Solid(UStaticMeshComponent& C)
 
 UStaticMesh* ATideLand::Model(const FString& Name)
 {
-	const bool bFloe = Name.StartsWith(TEXT("Floe/")), bWall = Name.StartsWith(TEXT("Wall/")), bPlinth = Name.StartsWith(TEXT("Plinth/")), bLotion = Name == TEXT("Lotion/0");
-	if (!bLotion && !bFloe && !bWall && !bPlinth && !Name.StartsWith(TEXT("Stone/"))) return Cast<UStaticMesh>(Asset(Name));
+	const bool bFloe = Name.StartsWith(TEXT("Floe/")), bWall = Name.StartsWith(TEXT("Wall/")), bPlinth = Name.StartsWith(TEXT("Plinth/")), bGiant = Name.StartsWith(TEXT("Giant/"));
+	if (!bGiant && !bFloe && !bWall && !bPlinth && !Name.StartsWith(TEXT("Stone/"))) return Cast<UStaticMesh>(Asset(Name));
 	if (const TObjectPtr<UStaticMesh>* Is = Cuts.Find(Name)) return *Is;
 	const auto Cut = [&](UStaticMesh* Made) { Harden(Made); return Cuts.Add(Name, Made); };
 	if (bFloe) return Cut(CutStone(this, EStone::Floe, FCString::Atoi(*Name.RightChop(5)), 0x7fb8dc, 0xe2f2ff, 0xf6fbff));
 	const FTheme& L = Theme(Map);
-	if (bLotion) return Cut(CutStone(this, EStone::Lotion, 0, 0, 0, 0));
+	if (bGiant) return Cut(CutStone(this, EStone::Giant, FCString::Atoi(*Name.RightChop(6)), 0, 0, 0));
 	if (bPlinth) return Cut(CutStone(this, EStone::Plinth, FCString::Atoi(*Name.RightChop(7)), L.RockA, L.RockB, L.StoneTop));
 	return Cut(CutStone(this, L.Stone, FCString::Atoi(*Name.RightChop(bWall ? 5 : 6)), L.RockA, L.RockB, L.StoneTop, bWall));
 }
@@ -998,8 +998,8 @@ void ATideLand::Landmarks()
 	};
 	for (const FMark& K : L.Marks)
 	{
-		const FVector2D P = ToWorld(K.At);
-		Lay(K.Parts, P, K.Yaw, K.Size, (K.On == EWhere::Water ? Level : Height(K.At)) - K.Sink);
+		const FVector2D P = ToWorld(K.At); if (K.On == EWhere::Water && Giants <= 0.f) continue;
+		Lay(K.Parts, P, K.Yaw, K.Size * (K.On == EWhere::Water ? Giants : 1.f), (K.On == EWhere::Water ? Level : Height(K.At)) - K.Sink);
 		Taken.Emplace(P, K.Room);
 		if (K.On != EWhere::Water) for (const TCHAR* Part : K.Parts) Soft.Add(Part);
 	}
@@ -1224,6 +1224,7 @@ static FTunePageMaker TideLandPage(TEXT("Tower Defense: islands"), 74, [](FTuneP
 	P.Number(TEXT("Things lying on the beach"), TEXT("%"), "TideFinds", 10, 0, 300, 0, [] { return ATideLand::Finds * 100.; }, [](double V) { const float New = float(V * .01); if (New != ATideLand::Finds) { ATideLand::Finds = New; ATideLand::Again(); } }).Starts(100);
 	P.Number(TEXT("Small scenes on open lawns, until a tower is built there"), TEXT("%"), "TideScenes", 25, 0, 200, 0, [] { return ATideLand::Scenes * 100.; }, [](double V) { const float New = float(V * .01); if (New != ATideLand::Scenes) { ATideLand::Scenes = New; ATideLand::Again(); } }).Starts(100);
 	P.Number(TEXT("How strong the big patterns on the ground are"), TEXT("%"), "TidePatterns", 10, 0, 140, 0, [] { return ATideLand::Patterns * 100.; }, [](double V) { const float New = float(V * .01); if (New != ATideLand::Patterns) { ATideLand::Patterns = New; ATideLand::Again(); } }).Starts(100);
+	P.Number(TEXT("How big the giant things in the water next to an island are (0 takes them away)"), TEXT("%"), "TideGiants", 10, 0, 200, 0, [] { return ATideLand::Giants * 100.; }, [](double V) { const float New = float(V * .01); if (New != ATideLand::Giants) { ATideLand::Giants = New; ATideLand::Again(); } }).Starts(100);
 	P.Number(TEXT("How big the pieces are that cliffs are built of (0 takes them away)"), TEXT("%"), "TideWalls", 10, 0, 200, 0, [] { return ATideLand::Walls * 100.; }, [](double V) { const float New = float(V * .01); if (New != ATideLand::Walls) { ATideLand::Walls = New; ATideLand::Again(); } }).Starts(100);
 	P.Number(TEXT("How high the waves around the island are"), TEXT("%"), "TideSeaWaves", 10, 0, 400, 0, [] { return ATideLand::SeaWaves * 100.; }, [](double V) { ATideLand::SeaWaves = float(V * .01); for (TObjectIterator<ATideLand> It; It; ++It) It->Wash(); }).Starts(100);
 	P.Number(TEXT("How clear the sea is"), TEXT("%"), "TideSeaClear", 10, 0, 400, 0, [] { return ATideLand::SeaClear * 100.; }, [](double V) { ATideLand::SeaClear = float(V * .01); for (TObjectIterator<ATideLand> It; It; ++It) It->Wash(); }).Starts(100);
