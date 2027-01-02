@@ -949,6 +949,20 @@ namespace
 		Want(B.FreshPuzzle() == 1 && B.Puzzling == 1, "puzzles: after a solved one the list stands at the first that isn't");
 		B.Puzzling = 30; B.View = FTideBoard::EView::Islands;
 		Want(Tap(B, M, P, "Puzzles") && B.Puzzling == 1, "puzzles: and so it does when the page opens");
+		{
+			const Tide::Puzzle& Z = Tide::Puzzles[17];
+			int Kind = 0; while (!(Z.Kinds >> Kind & 1)) ++Kind;
+			FTideBoard::bAll = true; B.StartPuzzle(M, 17);
+			B.Tool = -1; while (!B.Game.Towers.empty()) { B.Selected = 0; B.Sell(); }
+			Want(B.Game.Coins == Z.Purse && !B.Plans.count(17), "puzzles: selling everything gives everything back");
+			B.Tool = Kind; B.Cursor = Z.Pads[1]; B.Place(M); B.Tool = -1; B.Selected = 0; B.Buy(M, 1); B.Buy(M, 1);
+			const int Left = B.Game.Coins; B.Selected = -1;
+			B.Back(M); Want(B.bSetup && B.Riddle < 0, "puzzles: leaving while planning");
+			FTideBoard Later; Later.StartPuzzle(M, 17);
+			Want(Later.Game.Towers.size() == 1 && Later.Game.Towers[0].B == 2 && Later.Game.Coins == Left && Left < Z.Purse, "puzzles: the plan stands there again, even after a restart");
+			Later.Selected = 0; Later.Sell(); Want(Later.Game.Coins == Z.Purse, "puzzles: and it can be sold in full");
+			FTideBoard::bAll = false;
+		}
 		Want(B.Kept == Usually, "puzzles: the usual game that waits is left alone");
 		const int Had = B.PuzzlesWon();
 		FTideBoard R; Want(R.PuzzlesWon() == Had && Had > 5, "puzzles: the stars come back from the disk");

@@ -206,6 +206,11 @@ struct FTideBoard
 	/** Stars for each, and the crew that was sent last. */
 	TArray<uint8> Solved;
 	Tide::Answer Tried;
+	/** What stood there last in each puzzle, so that leaving one loses nothing. */
+	std::map<int, Tide::Answer> Plans;
+	void KeepPlan();
+	FString PlansLine() const;
+	void RecallPlans(const FString& Line);
 	int Spare = 0, Fails = 0;
 	bool bHint = false;
 	int PuzzlesWon() const;

@@ -405,6 +405,8 @@ namespace Tide
 		/** Buys the cheapest next step anybody has as a goal, never on credit. Says whose, or -1. */
 		int Strive();
 		bool Sell(int Index);
+		/** What selling gives back. */
+		int Worth(int Index) const;
 		int RecipeFor(int First, int Second) const;
 		int Fuse(int First, int Second);
 		/** One bit for each tower kind that has become a legend in this game. */

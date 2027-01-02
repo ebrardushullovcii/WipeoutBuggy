@@ -58,6 +58,7 @@ FTideBoard::FTideBoard()
 	for (int I = 0; I < Tide::Helpers; ++I) if (int32 Had = 0; Data->TryGetNumberField(FString::Printf(TEXT("Bag%d"),I),Had)) Bag[I] = FMath::Clamp(Had,0,Tide::MostInBag);
 	if (FString Line; Data->TryGetStringField(TEXT("Beaten"),Line)) Recall(Line);
 	if (FString Line; Data->TryGetStringField(TEXT("Puzzles"),Line)) for (int I = 0; I < Line.Len() && I < int(Tide::Puzzles.size()); ++I) Solved.Add(uint8(FMath::Clamp(int(Line[I]-TEXT('0')),0,3)));
+	if (FString Line; Data->TryGetStringField(TEXT("PuzzlePlans"),Line)) RecallPlans(Line);
 	if (double Had = 0; Data->TryGetNumberField(TEXT("Glued"),Had)) Glued = uint32(FMath::Clamp(Had,0.,double((1 << Tide::Merges)-1)));
 	if (double Had = 0; Data->TryGetNumberField(TEXT("Crowned"),Had)) Crowned = uint32(FMath::Clamp(Had,0.,double((1 << Tide::Kinds)-1)));
 	double Known = 0;
@@ -119,6 +120,7 @@ void FTideBoard::Write()
 	Data->SetNumberField(TEXT("Learned"),Learned);
 	Data->SetStringField(TEXT("Beaten"),Tolls());
 	if (Solved.Num()) { FString Line; for (const uint8 N : Solved) Line += FString::FromInt(N); Data->SetStringField(TEXT("Puzzles"),Line); }
+	if (!Plans.empty()) Data->SetStringField(TEXT("PuzzlePlans"),PlansLine());
 	Data->SetNumberField(TEXT("Glued"),double(Glued));
 	if (Crowned) Data->SetNumberField(TEXT("Crowned"),double(Crowned));
 	if (Gifted) Data->SetNumberField(TEXT("Gifted"),Gifted);
@@ -145,7 +147,8 @@ void FTideBoard::Write()
 void FTideBoard::Keep()
 {
 	// Only between waves: whoever comes back starts the wave they left.
-	if (bSetup || Riddle >= 0 || Game.State != Tide::Phase::Ready || (!Game.Wave && Bare())) return;
+	if (Riddle >= 0) { KeepPlan(); return; }
+	if (bSetup || Game.State != Tide::Phase::Ready || (!Game.Wave && Bare())) return;
 	Kept = FString::Printf(TEXT("%s%s|%d|%d|%d|%d|%d|%d|%d|%d|%d"),Drawn() ? TEXT("*") : TEXT(""),*FString(UTF8_TO_TCHAR(Tide::Islands[Island].Name)).Replace(TEXT("|"),TEXT("")).Replace(TEXT("#"),TEXT("")),Level,Game.Wave,Game.Life,Game.Coins,Game.Popped,Game.Charge,Game.Endless ? 1 : 0,Game.Play,int(Seed));
 	for (const Tide::Structure& T : Game.Towers)
 		Kept += FString::Printf(TEXT("|%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%lld,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d"),T.Type,T.A,T.B,int(T.Pos.X),int(T.Pos.Y),T.Paid,T.Merge,T.Mate.Type,T.Mate.A,T.Mate.B,int(T.Prefer),T.Kills,(long long)(T.Dealt),T.Star,T.Role,T.Level,T.Learned,int(T.Under),T.Goal[0],T.Goal[1],T.bLegend ? 1 : 0,T.Talent[0],T.Talent[1],T.Talent[2]);

@@ -95,7 +95,47 @@ void FTideBoard::StartPuzzle(SMenuScreens& M, int Which)
 	Riddle = Puzzling = Which;
 	Tide::Lay(Game,Tide::Puzzles[Which]);
 	Greets = -1; Tried.clear(); Fails = 0; bHint = false; Spare = 0;
+	// It stands there again as it was left.
+	if (const auto Had = Plans.find(Which); Had != Plans.end()) { Tried = Had->second; PlanPuzzle(); }
 	M.Sound(TEXT("ui_select"),3);
+}
+
+void FTideBoard::KeepPlan()
+{
+	if (bPretend || Game.Wave || Game.State != Tide::Phase::Ready) return;
+	Tide::Answer Now = Tide::Built(Game,Tide::Puzzles[Riddle]);
+	if (Now.empty()) Plans.erase(Riddle); else Plans[Riddle] = std::move(Now);
+	Write();
+}
+
+FString FTideBoard::PlansLine() const
+{
+	FString Line;
+	for (const auto& [Which, Plan] : Plans) for (const Tide::Post& O : Plan)
+		Line += FString::Printf(TEXT("%d,%d,%d,%d,%d,%d,%d,%d,%d,%d;"),Which,O.Pad,O.Type,O.A,O.B,O.Merge,O.MateType,O.MateA,O.MateB,O.Look);
+	return Line;
+}
+
+/** A plan that doesn't fit its puzzle any more is left out. */
+void FTideBoard::RecallPlans(const FString& Line)
+{
+	Plans.clear();
+	TArray<FString> All; Line.ParseIntoArray(All,TEXT(";"));
+	for (const FString& One : All)
+	{
+		TArray<FString> N; One.ParseIntoArray(N,TEXT(","));
+		if (N.Num() != 10) continue;
+		int V[10]; for (int I = 0; I < 10; ++I) V[I] = FCString::Atoi(*N[I]);
+		if (V[0] >= 0 && V[0] < int(Tide::Puzzles.size())) Plans[V[0]].push_back({ V[1],V[2],V[3],V[4],V[5],V[6],V[7],V[8],V[9] });
+	}
+	std::erase_if(Plans,[](const auto& Kept_)
+	{
+		const Tide::Puzzle& Z = Tide::Puzzles[Kept_.first];
+		const auto Fits = [&Z](int Type, int A, int B) { return Type >= 0 && Type < Tide::Kinds && (Z.Kinds >> Type & 1) && A >= 0 && B >= 0 && A <= Z.Roof && B <= Z.Roof; };
+		for (const Tide::Post& O : Kept_.second)
+			if (O.Pad < 0 || O.Pad >= int(Z.Pads.size()) || !Fits(O.Type,O.A,O.B) || O.Merge < -1 || O.Merge >= Tide::Merges || O.Look < -1 || O.Look > 3 || (O.Merge >= 0 && !Fits(O.MateType,O.MateA,O.MateB))) return true;
+		return Tide::CostOf(Kept_.second) > Z.Purse;
+	});
 }
 
 bool FTideBoard::SendPuzzle(SMenuScreens& M)
@@ -205,17 +245,17 @@ void FTideBoard::ShowPuzzles(SMenuScreens& M, FPainter& P, float X)
 	const float Mid = Box.X+280;
 	P.Plate(EPlate::Rivets,Box,{560,M.H-130-150});
 	MenuKit::Fitted(P,UTF8_TO_TCHAR(Z.Name),{Mid,In.Y},492,EFont::Sign,48,Mustard,EAlign::Center);
-	const FVector2f Card(492,492*352/560.f), CardAt(In.X,In.Y+70);
-	MenuKit::Photo(P,Photo(Z.Map),CardAt,Card);
+	const FVector2f Shot(492,492*352/560.f), ShotAt(In.X,In.Y+70);
+	MenuKit::Photo(P,Photo(Z.Map),ShotAt,Shot);
 	static Tide::Shape Land; static int LandOf = -1;
 	if (LandOf != Z.Map) { Land = Tide::Shape(); Land.Lay(Z.Map); LandOf = Z.Map; }
 	++P.Layer;
 	for (const Tide::Point A : Z.Pads)
 	{
-		const FVector2f C = CardAt+L::OnCard(Land,A)*Card;
+		const FVector2f C = ShotAt+L::OnCard(Land,A)*Shot;
 		P.Circle(C,15,Mustard,4,Ink); P.Fill(C-FVector2f(7,2),{14,4},Ink,1); P.Fill(C-FVector2f(2,7),{4,14},Ink,1);
 	}
-	float Y = CardAt.Y+Card.Y+14;
+	float Y = ShotAt.Y+Shot.Y+14;
 	if (!bOpen) { P.Wrapped(TEXT("Solve one of the earlier ones first."),{In.X,Y+40},492,EFont::Bold,32,Cream,1.15f,EAlign::Center); return; }
 	Y += P.Wrapped(UTF8_TO_TCHAR(Z.Ask),{In.X,Y},492,EFont::Bold,30,Cream,1.12f,EAlign::Center)+14;
 	// How tough they are stands beside them, or below when there are several kinds.
@@ -339,5 +379,5 @@ static FTunePageMaker PuzzlePage(TEXT("Tower Defense: puzzles"), 74, [](FTunePag
 		[] { return FTideBoard::Live && FTideBoard::Live->Riddle >= 0 ? double(FTideBoard::Live->Game.More.Health*100) : 100.; },
 		[](double V) { if (auto* B = FTideBoard::Live; B && B->Riddle >= 0) { B->bPretend = true; B->Game.More.Health = float(V*.01); } }).Starts(100).Live();
 	P.Number(TEXT("How brightly the places to build shine"),TEXT("%"),"TidePlaces",10,0,100,0,[] { return double(FTideBoard::PadGlow); },[](double V) { FTideBoard::PadGlow = float(V); }).Starts(100);
-	P.Action(TEXT("Forget all puzzle stars"),[] { if (auto* B = FTideBoard::Live) { B->Solved.Reset(); B->Write(); } });
+	P.Action(TEXT("Forget all puzzle stars and plans"),[] { if (auto* B = FTideBoard::Live) { B->Solved.Reset(); B->Plans.clear(); B->Write(); } });
 }, [](UWorld*) { return !Tide::Puzzles.empty(); });
