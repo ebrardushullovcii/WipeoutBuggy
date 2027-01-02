@@ -27,6 +27,7 @@
 #include "RaceGameMode.h"
 #include "RaceScreens.h"
 #include "RaceSound.h"
+#include "Trophies.h"
 #include "TunePanel.h"
 #include "Widgets/SWeakWidget.h"
 
@@ -93,6 +94,7 @@ void ARaceController::BeginPlay()
 void ARaceController::PhoneSaves()
 {
 	if (UProfile* Mine = UProfile::Get(this)) Mine->Keep();
+	FTrophies::Get().Keep(false); // the phone may end the game without another word
 	if (const ARaceDirector* Race = GetRace(); Race && !Race->FromMoment() && !Race->Course().Name.IsNone())
 	{
 		if (Race->GetPhase() != ERacePhase::Done) FRaceResume::Get().Keep(Race->Course().Name);

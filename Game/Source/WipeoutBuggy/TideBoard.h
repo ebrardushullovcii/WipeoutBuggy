@@ -139,6 +139,8 @@ struct FTideBoard
 	/** A game that waits to be continued, as text, written whenever something was bought between waves. */
 	FSafeFile Shelved{ TEXT("TideGame"), FSafeFile::IsTest() };
 	FString Kept;
+	bool bKeptMine = false; // what is kept is the game that is on, and not one from before
+	bool bTolled = false; // somebody was beaten since the last save
 	void Keep();
 	/** Everything a game that waits needs besides its first line, each with a name. Add yours to KeepMore and ResumeMore. */
 	void KeepMore();
@@ -154,6 +156,8 @@ struct FTideBoard
 	/** What this game has earned. The best one ever is in Best. */
 	int StarsNow() const { return Game.State != Tide::Phase::Won ? 0 : bHelped ? 1 : Game.Life >= Game.Full ? 3 : Game.Life*2 >= Game.Full ? 2 : 1; }
 	void Forget();
+	void NoteTolls();
+	void Discover(unsigned& Of, int Which);
 	bool Resume();
 	/** What the button says: the island, the wave. Empty without one. */
 	FString Waiting() const;

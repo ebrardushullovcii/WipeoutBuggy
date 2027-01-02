@@ -150,7 +150,7 @@ namespace Tide
 		for (size_t I = 0; I < G.Pack.size(); ++I)
 		{
 			Unit& U = G.Pack[I];
-			if (U.Boss() || U.Away() || U.Held > 0.f) continue;
+			if (U.Boss() || U.Is(Stays) || U.Away() || U.Held > 0.f) continue;
 			if (U.Along < Span.Exit - 55.f || U.Along > Span.Exit + 25.f) continue;
 			if (std::find(G.Act.Done.begin(), G.Act.Done.end(), U.Id) != G.Act.Done.end()) continue;
 			G.Act.Done.push_back(U.Id);

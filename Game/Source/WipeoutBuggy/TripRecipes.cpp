@@ -9,6 +9,7 @@
 #include "FxField.h"
 #include "GameModes.h"
 #include "RoadTrip.h"
+#include "TripSave.h"
 #include "TripBook.h"
 #include "TripCards.h"
 #include "TripExtras.h"
@@ -298,6 +299,7 @@ struct FTripRecipes : FTripExtra
 		Book.SetNote(Note(R.Name), 1.f);
 		Book.SetNote("Scrap.News", Book.Note("Scrap.News") + 1.f);
 		Trip.Meta.Count("Recipes", 1.f);
+		FTripSave::Soon();
 		Trip.Say(TEXT("New recipe: ") + R.Title + TEXT(". ") + R.What, true);
 		Trip.Noise2D("LootEpic");
 		Trip.Fx()->Confetti(Trip.Car()->GetActorLocation() + FVector(0, 0, 260), 50);

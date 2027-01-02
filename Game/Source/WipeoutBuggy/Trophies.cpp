@@ -12,6 +12,7 @@
 #include "RaceDirector.h"
 #include "RaceFeel.h"
 #include "RoundGame.h"
+#include "SaveSteps.h"
 #include "SaveWriter.h"
 #include "TankHats.h"
 #include "TowerActor.h"
@@ -103,9 +104,9 @@ namespace
 		int32 Hats = 0;
 		for (const FHatInfo& H : FTankHats::All()) Hats += H.bReady;
 		N.Put("Hats", FTankHats::Owned(), Hats);
-		// The plain surfer needs no introduction, so nobody notes that one.
+		// The plain surfer needs no introduction, and the small ones only ever jump off somebody, so nobody notes those.
 		int32 Met = 0, Kinds = 0;
-		for (const FDataRow& R : D.Table("enemy_tips").Rows) if (const FName E(*R.Cells[0]); E != "Surfer") { ++Kinds; Met += FNewcomers::Met(E); }
+		for (const FDataRow& R : D.Table("enemy_tips").Rows) if (const FName E(*R.Cells[0]); E != "Surfer" && E != "SmallSurfer") { ++Kinds; Met += FNewcomers::Met(E); }
 		N.Put("EnemiesMet", Met, Kinds);
 	}
 }
@@ -196,7 +197,7 @@ void FTrophies::Read(const FJsonObject& O)
 TSharedRef<FJsonObject> FTrophies::ToJson() const
 {
 	const TSharedRef<FJsonObject> O = MakeShared<FJsonObject>();
-	O->SetNumberField(TEXT("version"), 1);
+	O->SetNumberField(TEXT("version"), FSaveSteps::Now(TEXT("Trophies")));
 	O->SetObjectField(TEXT("earned"), Written(Earned));
 	const TSharedRef<FJsonObject> All_ = MakeShared<FJsonObject>();
 	for (const auto& Device : Counts) All_->SetObjectField(Device.Key, Written(Device.Value));
@@ -336,7 +337,8 @@ void FTrophies::ProfileSaved(const UProfile& Who)
 		{
 			// Records from before there were leaderboards. A race time was never kept with other numbers than the usual ones.
 			const int32 Old = B.bTime ? FMath::RoundToInt32(Who.RaceTime(FRaceFeel::RecordOf(B.Of)) * 1000.f) : Who.BestExtra(B.Of);
-			if (Old > 0) { Scores.Add(B.Name, Old); bDirty = true; }
+			const int32 Is = Scores.FindRef(B.Name); // another computer may have brought a better one already
+			if (Old > 0 && (!Is || B.IsBetter(Old, Is))) { Scores.Add(B.Name, Old); bDirty = true; }
 		}
 	bAsked = true;
 	Look();
@@ -524,7 +526,7 @@ void FTrophyWatch::Watch(ARoundGame& Round, float Dt, bool bCovered)
 			}
 			else if (bReal)
 			{
-				Add("RoundsLost");
+				if (!Round.IsEndless()) Add("RoundsLost"); // endless waves come after a win, and always end like this
 				if (Round.Wave() <= 1) Add("FirstWaveLosses");
 				if (Round.Wave() == Round.WaveCount()) Add("LastWaveLosses");
 			}

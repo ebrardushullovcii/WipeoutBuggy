@@ -232,7 +232,7 @@ void FTripBook::Save() const
 
 void FTripBook::Forget()
 {
-	Totals.Reset(); Bests.Reset(); Done.Reset(); Tricks.Reset(); CarBest.Reset(); CarWins.Reset(); Bought.Reset(); Paid.Reset(); Home.Reset(); Unseen.Reset(); Notes.Reset(); bOldHand = false; Purse = 0.f; New.Reset(); Had.Reset(); NewRecords.Reset(); Added.Reset();
+	Totals.Reset(); Bests.Reset(); Done.Reset(); Tricks.Reset(); CarBest.Reset(); CarWins.Reset(); Bought.Reset(); Paid.Reset(); Home.Reset(); Unseen.Reset(); Notes.Reset(); bOldHand = false; Purse = 0.f; New.Reset(); Had.Reset(); NewRecords.Reset(); Added.Reset(); Running.Reset(); Won = 0.f;
 	PickedCar = PickedDriver = PickedWeapon = PickedBadge = PickedRoute = PickedLevel = NAME_None;
 	Save();
 }
@@ -427,7 +427,13 @@ void FTripBook::Finish(const TMap<FName, float>& Trip, FName Car, FName Driver, 
 	Save();
 }
 
-void FTripBook::LearnedTrick(FName Weapon) { Tricks.Add(Weapon); }
+void FTripBook::LearnedTrick(FName Weapon)
+{
+	// At once: a trip that is left and goes on later doesn't learn it a second time.
+	if (Tricks.Contains(Weapon)) return;
+	Tricks.Add(Weapon);
+	Save();
+}
 
 // ---------------------------------------------------------------- before a trip
 
@@ -588,7 +594,7 @@ TArray<FTripChoice> FTripBook::Routes() const
 		C.Name = R.Name; C.Title = R.Title; C.What = R.Line; C.bPicked = R.Name == Picked; C.bOpen = IsRouteOpen(R.Name);
 		if (!C.bOpen && R.Opens == "All")
 		{
-			C.How = TEXT("Drive through all eight lands"); C.Need = 8.f;
+			C.Need = float(TripTables::Lands().Num()); C.How = FString::Printf(TEXT("Drive through all %d lands"), TripTables::Lands().Num());
 			for (const FName L : TripTables::Lands()) C.Now += Totals.FindRef(FName(*(TEXT("Land@") + L.ToString()))) > 0.f;
 		}
 		else if (!C.bOpen) { C.How = TEXT("Take an exit to ") + LandTitle(R.Opens); C.Need = 1.f; }

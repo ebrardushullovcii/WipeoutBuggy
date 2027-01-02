@@ -52,8 +52,10 @@ void FTripPages::GoOn(ARoadTrip& Trip)
 
 void FTripPages::Again(ARoadTrip& Trip)
 {
-	if (TripVacation::IsStop(TripDares::Running())) { Open(Trip, Vacation); return; } // the map says what comes next
-	if (const FName Lent = FTripBook::Get().Loan.Dare; Lent.IsNone() || Lent == TripDares::Running()) TripDares::SameAgain();
+	const FName Lent = FTripBook::Get().Loan.Dare; // another one may have been picked in the garage
+	const bool bSame = Lent.IsNone() || Lent == TripDares::Running();
+	if (bSame && TripVacation::IsStop(TripDares::Running())) { Open(Trip, Vacation); return; } // the map says what comes next
+	if (bSame) TripDares::SameAgain();
 	Trip.bGivesUp = true; Trip.bStopping = ARoadTrip::StartTrip(Trip.GetWorld());
 }
 
@@ -226,7 +228,7 @@ void FTripPages::Pause(const FPainter& P, ARoadTrip& R, float W, float H)
 	const FString BossIcon = Boss ? FString(SRoundScreens::EnemyIcon(Boss->Info->Name)) : FString(TEXT("enemy-boss"));
 	if (bDare) Row(1, 0, [&](FVector2f Mid) { P.Star(Mid, 36.f, Mustard); }, Dare.Title, Dare.Line);
 	else Row(1, 0, [&](FVector2f Mid) { P.Image(BossIcon, Mid - FVector2f(39, 39), { 78, 78 }); }, Boss ? Boss->Info->DisplayName + TEXT(" is here") : FString::Printf(TEXT("Next boss in %s"), *Watch(Wait)),
-		R.bWonTrip ? FString(TEXT("The trip is won. From here on it only gets harder.")) : FString::Printf(TEXT("%s down so far. Six of them and 20 minutes win the trip."), *Few(R.BossCount - (Boss ? 1 : 0), TEXT("boss"), TEXT("bosses"))));
+		R.bWonTrip ? FString(TEXT("The trip is won. From here on it only gets harder.")) : FString::Printf(TEXT("%s down so far. Six of them and 20 minutes win the trip."), *Few(R.BossCount, TEXT("boss"), TEXT("bosses"))));
 	int32 Next = 1;
 	if (FTripGoal Goal; Book.Closest(Goal))
 	{

@@ -255,7 +255,7 @@ namespace Tide
 			int Left = 0;
 			for (int I = 0; I < int(Towers.size()); ++I) if (I != Index)
 				for (const Arm* W : { static_cast<const Arm*>(&Towers[I]), static_cast<const Arm*>(&Towers[I].Mate) })
-					if (W->Type == Bank) Left = std::max(Left, (Towers[I].bLegend || W->B >= 4) ? 500 : W->B >= 2 ? 150 : 0);
+					if (W->Type == Bank) Left = std::max(Left, (Towers[I].bLegend || W->B >= 4) ? 700 : W->B >= 2 ? 150 : 0);
 			if (Coins + Refund < -Left) return false;
 		}
 		Coins += Refund;

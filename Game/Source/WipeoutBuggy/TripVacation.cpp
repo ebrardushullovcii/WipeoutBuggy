@@ -168,6 +168,7 @@ namespace
 			const TSharedPtr<FJsonObject>* Has = nullptr; if (O->TryGetObjectField(TEXT("car"), Has)) Car = *Has;
 			// A car that has driven is kept with the stop. Without it there's nothing to go on with.
 			if ((Row >= 0) != Car.IsValid() || (Phase == EPhase::Meet && !Named(Meetings(), Met))) Clear();
+			if (Phase == EPhase::Prize && Offer.IsEmpty()) Phase = EPhase::Way; // nothing left to pick, so the road goes on
 		}
 	};
 	FTour& Tour() { return FTour::Get(); }
@@ -614,7 +615,7 @@ bool FTripVacation::Choose(ARoadTrip& Trip, int32 i)
 	{
 		const FMeeting* M = Named(Meetings(), T.Met);
 		if (!M || CostOf(M->Get[i]) > T.Cash) return false;
-		if (GiveAll(M->Get[i])) { T.Offer = Deal(3); T.Phase = EPhase::Prize; T.Met = NAME_None; T.Write(); return true; }
+		if (GiveAll(M->Get[i])) { T.Offer = Deal(3); T.Phase = T.Offer.Num() ? EPhase::Prize : EPhase::Way; T.Met = NAME_None; T.Write(); return true; }
 		const FString News = T.News; OnTheRoad(); T.News = News; T.Write();
 		return true;
 	}

@@ -20,7 +20,7 @@ void ARoadTrip::GiveLevel() { Xp = FMath::Max(Xp, Need()); }
 
 void ARoadTrip::OfferLevel()
 {
-	Xp -= Need(); ++Rank;
+	Xp -= LevelCost = Need(); ++Rank;
 	if (FirstPick < 0.f) FirstPick = News.RoundSeconds;
 	bLevelPick = true;
 	HealCar(MaxHealth * (TripSettings::LevelHeal + Meta.Sum("LevelHeal"))); // a level is also a breather

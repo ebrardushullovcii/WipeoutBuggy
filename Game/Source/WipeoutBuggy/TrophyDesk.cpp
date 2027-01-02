@@ -70,13 +70,20 @@ void UTrophyDesk::Deinitialize()
 
 void UTrophyDesk::Show(FName Trophy) { FTrophies::Get().News.AddUnique(Trophy); }
 
+void UTrophyDesk::TakeDown()
+{
+	UWorld* World = HungIn.Get();
+	if (UGameViewportClient* View = World ? World->GetGameViewport() : nullptr; View && Board) View->RemoveViewportWidgetContent(Board.ToSharedRef());
+	Board.Reset(); HungIn.Reset();
+}
+
 void UTrophyDesk::Hang()
 {
 	// A new level takes everything off the screen that the last one had put there.
 	UWorld* World = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr;
 	UGameViewportClient* View = World ? World->GetGameViewport() : nullptr;
 	if (!View || HungIn.Get() == World) return;
-	if (Board) View->RemoveViewportWidgetContent(Board.ToSharedRef());
+	TakeDown();
 	Board = MakeTrophySign(this);
 	View->AddViewportWidgetContent(Board.ToSharedRef(), 12); // over the round and its menus, and under F1
 	HungIn = World;
@@ -88,7 +95,7 @@ bool UTrophyDesk::Tick(float Dt)
 	Store.Tick(Dt);
 	FTrophies& All = FTrophies::Get();
 	Dt = FMath::Min(Dt, .1f);
-	if (Sign.Age >= 0.f && (Sign.Age += Dt) > SignStays) { Sign = FSign(); Board.Reset(); HungIn.Reset(); }
+	if (Sign.Age >= 0.f && (Sign.Age += Dt) > SignStays) { Sign = FSign(); TakeDown(); }
 	if (Sign.Age < 0.f && (All.News.Num() || All.Found))
 	{
 		FSign Next;

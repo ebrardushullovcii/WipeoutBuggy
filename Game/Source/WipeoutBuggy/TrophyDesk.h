@@ -45,6 +45,7 @@ public:
 private:
 	bool Tick(float Dt);
 	void Hang();
+	void TakeDown();
 	TSharedPtr<SWidget> Board;
 	TWeakObjectPtr<UWorld> HungIn;
 	TArray<FName> Shown;

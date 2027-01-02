@@ -43,6 +43,8 @@ namespace
 FName FTripMeta::Car() { return FTripBook::Get().Car(); }
 FName FTripMeta::Driver() { return FTripBook::Get().Driver(); }
 
+int32 FTripMeta::FirstLevel(FName Gun, int32 Rank) const { return FMath::Min(Rank + FMath::RoundToInt(Shop.FindRef("GunLevel")) + Skills.FindRef(Gun), 4); }
+
 void FTripMeta::Start(ARoadTrip& Trip)
 {
 	*this = FTripMeta();
@@ -64,9 +66,8 @@ void FTripMeta::Start(ARoadTrip& Trip)
 		if (Gun.IsNone() && R.Name("Weapon") != "None") Gun = R.Name("Weapon");
 	});
 	if (!Gun.IsNone() && Gun != Trip.CarInfo.StartingWeapon) Trip.Weapons->Start(Gun);
-	GunRank = FMath::Min(GunRank + FMath::RoundToInt(Shop.FindRef("GunLevel")), 4);
-	if (const TArray<FCarried>& Has = Trip.Weapons->Load.Weapons; Has.Num()) GunRank = FMath::Min(GunRank + Skills.FindRef(Has[0].Name), 4);
-	if (Trip.Weapons->Load.Weapons.Num()) Trip.Weapons->Load.Weapons[0].Level = GunRank; // some cars have a first weapon that needs a hand to be any good
+	GunRankHere = GunRank;
+	if (TArray<FCarried>& Has = Trip.Weapons->Load.Weapons; Has.Num()) Has[0].Level = FirstLevel(Has[0].Name, GunRank); // some cars have a first weapon that needs a hand to be any good
 	if (const FTripPart* P = TripCards::Find(FirstStunt)) Add(Stunted, P->Name, FMath::Min(1 + FMath::RoundToInt(Shop.FindRef("StuntLevel")), StuntLevels));
 	Line(TEXT("trip_drivers.csv"), Trip.DriverName(), [&](const FDataRow& R) { if (const FTripPart* P = TripCards::Find(R.Name("Souvenir"))) Add(Souvenirs, P->Name, 1); });
 	if (const int32 Spares = FMath::Max(FMath::RoundToInt(Shop.FindRef("SecondSpare")), int32(TripSettings::bFirstSpare && Book.IsBeginner()))) Add(Souvenirs, "SecondSpare", Spares);
@@ -424,7 +425,7 @@ void FTripMeta::DealLevel(ARoadTrip& Trip, TConstArrayView<FName> NotThese)
 			Instead(Card(Trip, O), Deck.Num() - 1);
 		}
 	}
-	Trip.Pocket = NAME_None;
+	FromPocket = Trip.Pocket; Trip.Pocket = NAME_None;
 	// When the car is full: souvenirs to choose from and small things, neither with an end, so a level is never for nothing.
 	if (Deck.Num() < 3)
 	{
@@ -530,7 +531,7 @@ void FTripMeta::Deal(ARoadTrip& Trip, ETripPick What)
 void FTripMeta::Apply(ARoadTrip& Trip, const FTripCard& C)
 {
 	Taken.Add(FString::Printf(TEXT("%d %s %d"), int32(Trip.News.RoundSeconds), *C.Name.ToString(), C.Level));
-	if (C.Kind == ETripCard::Lap) { TripLaps::Take(Trip, C); return; }
+	if (C.Kind == ETripCard::Lap) { TripLaps::Paid(); TripLaps::Take(Trip, C); return; }
 	if (C.Kind != ETripCard::Gold) Have(C.Name);
 	if (C.Kind == ETripCard::Gold) { GiveGold(Trip, C.Name, C.Way); return; }
 	if (C.Kind == ETripCard::Weapon || C.Kind == ETripCard::Effect)

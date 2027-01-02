@@ -16,6 +16,7 @@
 #include "MapActors.h"
 #include "RoundScreens.h"
 #include "TankHats.h"
+#include "Trophies.h"
 #include "Tutorial.h"
 #include "WorldOff.h"
 #include "Engine/World.h"
@@ -172,9 +173,11 @@ void SMenuScreens::PhoneSaves()
 	if (Round->IsOver() && Round->HasSetup() && !Round->bQuiet && !Round->FromMoment() && !bPaidOut)
 	{
 		Goals.Watch(*Round, Me(), 0.f);
+		TrophyEyes.Watch(*Round, 0.f, false);
 		PayResult();
 	}
 	Me().Keep();
+	FTrophies::Get().Keep(false); // the phone may end the game without another word
 	if (!Round->IsOver() && !Round->FromMoment()) KeepForLater();
 	FTankHats::RetrySave();
 }

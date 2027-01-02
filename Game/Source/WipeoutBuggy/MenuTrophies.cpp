@@ -165,7 +165,7 @@ void SMenuScreens::PhoneTrophies(FPainter& P)
 	const float Y0 = Head - RowScroll;
 	Fitted(P, Here.bBoards ? FString(TEXT("How fast you are, and how long you last.")) : Here.Hint, { X0 + 4, Y0 - 90 }, ListWide - 8, EFont::ExtraBold, 29);
 	const float Many = P.Text(FString::Printf(TEXT("%d of %d achievements"), Mine.HowMany(), FTrophies::All().Num()), { X0 + 4, Y0 - 48 }, EFont::ExtraBold, 27, Mustard, EAlign::Left, 4);
-	if (!Here.bBoards) P.Text(FCloudSaves::Get().Says(), { X0 + Many + 40.f, Y0 - 46 }, EFont::Bold, 25, Cream);
+	if (!Here.bBoards) Fitted(P, FCloudSaves::Get().Says(), { X0 + Many + 40.f, Y0 - 46 }, FMath::Max(ListWide - Many - 44.f, 40.f), EFont::Bold, 25, Cream);
 	for (int32 i = 0; i < Count; ++i)
 	{
 		const FVector2f At(X0 + i % Across * (CardW + Gap), Y0 + i / Across * StepY), Size(CardW, StepY - Gap);
@@ -350,7 +350,7 @@ void SMenuScreens::WatchCloud()
 	Q.Keep = TEXT("Your achievements.");
 	Q.Yes = TEXT("Start fresh"); Q.No = TEXT("Keep this one");
 	Q.bEscCloses = true;
-	Q.OnYes = [this] { FCloudSaves::Get().Accept(true); Me().StartFresh(); Me().TakeInCloud(); Open(EMenu::Title); };
+	Q.OnYes = [this] { FCloudSaves::Get().Accept(true); Me().StartFresh(); Me().TakeInCloud(); Pick = Me().Loadout(); ShowMap(Pick.Map); Open(EMenu::Title); };
 	Q.OnNo = [] { FCloudSaves::Get().Accept(false); };
 	Ask(MoveTemp(Q));
 }

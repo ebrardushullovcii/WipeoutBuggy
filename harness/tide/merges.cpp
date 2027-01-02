@@ -396,7 +396,8 @@ namespace
 			Want(F == 0 && G.Towers[0].Far >= 1.07f && G.Towers[0].Fast >= 1.07f,
 				"Workshop: Slushie Machine keeps Ice Mate Far/Fast gains (Far=" + std::to_string(G.Towers[0].Far)
 				+ ", Fast=" + std::to_string(G.Towers[0].Fast) + ")");
-			G.State = Phase::Running;
+			G.Send(); // it only starts when there is somebody to hit
+			for (int I = 0; I < 600 && G.Pack.empty(); ++I) G.Advance(1 / 60.f);
 			G.Use(0, 0);
 			const float ExpectedReady = Rungs[Ice][0][5].Cool * .65f;
 			Want(std::fabs(G.Towers[0].Ready - ExpectedReady) < 0.05f,

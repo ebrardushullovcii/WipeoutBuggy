@@ -90,7 +90,7 @@ int32 FTripPages::Many() const
 int32 FTripPages::Columns() const
 {
 	if (Page == Goals) return 2;
-	if (Page == Routes) return 5;
+	if (Page == Routes) return 6; // ten routes and the surprise, in two rows
 	const FTripTilePage* Tiles = TilesOf(Page);
 	const int32 Usual = Tiles ? FMath::Max(Tiles->Columns(), 1) : Page == Weapons ? 7 : 5;
 	// So many on a usual screen, and more of them instead of larger ones where there is room.
@@ -189,12 +189,12 @@ bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 	else if ((Key == EKeys::F || Key == EKeys::Gamepad_FaceButton_Left) && (Page == Goals || TilesOf(Page)))
 	{
 		const int32 Many = Page == Goals ? int32(UE_ARRAY_COUNT(TripGarage::GoalFilters)) : TilesOf(Page)->Filters().Num();
-		if (Many > 1) { Filter = (Filter + 1) % Many; Selected = 0; Trip.Noise2D("Click"); }
+		if (Many > 1) { Filter = (Filter + 1) % Many; Selected = FirstRow = 0; Trip.Noise2D("Click"); }
 	}
 	else if (Key == EKeys::MouseScrollUp || Key == EKeys::MouseScrollDown)
 	{
 		// A row further, and the same place in it.
-		if (Key == EKeys::MouseScrollUp ? Selected >= Wide : Selected + Wide < N) { const int32 By = Key == EKeys::MouseScrollUp ? -1 : 1; Selected += By * Wide; FirstRow = FMath::Max(FirstRow + By, 0); }
+		if (Key == EKeys::MouseScrollUp ? Selected >= Wide : Selected / Wide < (N - 1) / Wide) { const int32 By = Key == EKeys::MouseScrollUp ? -1 : 1; Selected = FMath::Min(Selected + By * Wide, N - 1); FirstRow = FMath::Max(FirstRow + By, 0); }
 	}
 	else if (Key == EKeys::Enter || Key == EKeys::Gamepad_FaceButton_Bottom)
 	{

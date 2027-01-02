@@ -92,7 +92,9 @@ void FTripPages::PaintRoutes(const FPainter& P, ARoadTrip& Trip, float W, float 
 	const TArray<FTripRoute>& Infos = TripRoutes::All();
 	const TArray<FTripLevel>& Levels = TripRoutes::Levels();
 	const int32 Across = Columns(), Any = All.Num();
-	const float Top = TripGarage::Top, Room = TripGarage::Room(W), Space = 13.f, TileW = (Room - Space * (Across - 1)) / Across, LevelHigh = 146.f, LevelTop = H - 40.f - LevelHigh, High = (LevelTop - 50.f - Top - Space) * .5f;
+	const float Top = TripGarage::Top, Room = TripGarage::Room(W), Space = 13.f, TileW = (Room - Space * (Across - 1)) / Across, LevelHigh = 146.f, LevelTop = H - 40.f - LevelHigh;
+	const int32 Down = FMath::DivideAndRoundUp(Any + 1, Across);
+	const float High = FMath::Min((LevelTop - 50.f - Top - Space * (Down - 1)) / Down, (LevelTop - 50.f - Top - Space) * .5f);
 	ARoadTrip* T = &Trip;
 	static MenuKit::FSpring Lift[24];
 	const auto Tile = [this, T](int32 i, FVector2f At, FVector2f Size) { Spots.Add({ FName(*FString::Printf(TEXT("Tile%d"), i)), At, Size, [this, T, i] { Selected = i; if (i < UE_ARRAY_COUNT(Lift)) Lift[i].Speed = 7.f; Press(*T, EKeys::Enter); }, true }); };

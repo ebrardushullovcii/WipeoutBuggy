@@ -161,7 +161,7 @@ namespace Tide
 		float Again = 0; // Counts down to the second ability, like Ready to the first.
 		/** Hero talent choices at levels 3, 6 and 9 (-1 unchosen, 0 or 1), plus per-talent timer. */
 		int Talent[3] = { -1, -1, -1 };
-		float TalentClock = 0;
+		float TalentClock = 0, TalentCool = 0;
 		bool HasAnyTalent() const { return Talent[0] >= 0 || Talent[1] >= 0 || Talent[2] >= 0; }
 		int Needs() const { return Level >= TopLevel ? 0 : 60 * Level; }
 		double Dealt = 0;

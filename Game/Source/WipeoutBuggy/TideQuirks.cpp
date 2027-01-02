@@ -241,7 +241,8 @@ namespace Tide
 		Odd.Pace += std::clamp(Want-Odd.Pace, -3*Dt, 1.2f*Dt);
 		const float By = std::min(Odd.Owes, std::max(.05f,Odd.Pace)*Dt);
 		Odd.Owes -= By; Odd.Angle += By;
-		if (Odd.Owes < 1e-4f) { Odd.Owes = 0; Odd.Pace = 0; }
+		const bool bStops = Odd.Owes < 1e-4f;
+		if (bStops) { Odd.Owes = 0; Odd.Pace = 0; }
 		if (Odd.Angle > Circle) Odd.Angle -= Circle;
 		bool bCar = false;
 		for (auto& T : Towers)
@@ -254,6 +255,7 @@ namespace Tide
 		}
 		for (Parcel& X : Parcels) if (Distance(X.Pos,Mid) < R) X.Pos = Round(X.Pos,Mid,By);
 		if (Gnome.Is == Angler::Sitting && Distance(Gnome.Pos,Mid) < R) Gnome.Pos = Round(Gnome.Pos,Mid,By);
+		if (bStops) Support(); // everybody has other neighbours now
 		// A way across it is only good until the towers have moved.
 		Odd.Again -= Dt;
 		if (const int H = Hired(); H >= 0 && Towers[size_t(H)].bDrives && (Odd.Again <= 0 || Odd.Owes <= 0))
@@ -278,7 +280,8 @@ namespace Tide
 			Odd.Broken = I+1;
 			for (size_t T = Towers.size(); T-- > 0;)
 			{
-				if (Towers[T].Star >= 0 || Distance(Towers[T].Pos,C.Where[size_t(I)].At) > C.Where[size_t(I)].Radius) continue;
+				if (Distance(Towers[T].Pos,C.Where[size_t(I)].At) > C.Where[size_t(I)].Radius) continue;
+				if (Structure& Car = Towers[T]; Car.Star >= 0) { Car.Pos = Car.Goto = Door(); Car.bDrives = false; Car.Turns.clear(); continue; } // a car can't swim
 				Coins += Towers[T].Paid;
 				const unsigned Id = Towers[T].Id;
 				Things.erase(std::remove_if(Things.begin(), Things.end(), [Id](const Thing& X) { return X.Owner == Id; }), Things.end());

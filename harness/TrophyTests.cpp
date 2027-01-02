@@ -17,7 +17,9 @@
 #include "Stores.h"
 #include "TankHats.h"
 #include "Trophies.h"
+#include "TideBoard.h"
 #include "TripBook.h"
+#include "TripVacation.h"
 #include "TrophyDesk.h"
 #include "steam/steam_api.h"
 #include <cstdio>
@@ -502,18 +504,57 @@ namespace
 		FModeTrophies::MergeTide(*Old, *New); Same(*Old, "Shop", 1, "the other one"); Same(*Old, "ShopRound", 1, "the other one");
 	}
 
+	/** Whose rounds are whose: in the file, and for telling a paid round from a waiting one. */
+	void WhoseRounds()
+	{
+		const FOn On{ "whose-cloud" };
+		Start("w1", On, [](UProfile& P, std::vector<double>&) { P.FinishRound(Round("Coast", "Medium", true)); P.FinishRound(Round("Coast", "Medium", true)); });
+		Start("w2", On, [](UProfile& P, std::vector<double>&)
+		{
+			Expect(P.Rounds() == 2 && P.Payouts() == 0, "rounds of the other computer aren't payouts of this one");
+			P.FinishRound(Round("Coast", "Easy", true));
+			Expect(P.Payouts() == 1, "and its own round is one");
+		});
+		Start("w2", On, [](UProfile& P, std::vector<double>&) { Expect(P.Rounds() == 3 && P.Payouts() == 1, "also after the next start, got " + std::to_string(P.Payouts())); });
+	}
+
+	/** What the modes write down the moment it happens, because the trip or the island may end without a better result. */
+	void ModesKeep()
+	{
+		Start("keep", {}, [](UProfile&, std::vector<double>&) { FTripBook::Get().LearnedTrick("Bubbles"); });
+		Expect(Read(Root + "/keep/RoadTripBook.json").find("Bubbles") != std::string::npos, "a weapon's trick is written down when it is learned");
+
+		Write(Root + "/keep/RoadTripVacation.json", R"({"version":1,"name":"LongWeekend","seed":1,"row":-1,"phase":2})");
+		Start("keep", {}, [](UProfile&, std::vector<double>&) { Expect(TripVacation::IsOn() && TripVacation::Phase() == TripVacation::EPhase::Way && TripVacation::Choices() > 0, "a vacation with nothing left to pick goes on"); });
+
+		Tide::Effect Pop; Pop.What = Tide::Cue::Pop; Pop.Type = Tide::Kid;
+		Start("keep", {}, [&](UProfile&, std::vector<double>&)
+		{
+			FTideBoard B; B.Begin(0, 0); B.Game.Wave = 1;
+			B.Discover(B.Glued, 3); B.Note(Pop); B.Keep();
+			B.bPretend = true; B.Discover(B.Glued, 4); B.Note(Pop); B.Keep();
+		});
+		Start("keep", {}, [](UProfile&, std::vector<double>&)
+		{
+			FTideBoard B;
+			Expect(B.Glued == 1u << 3, "a merge is in the book without a better game, and one from free play isn't");
+			Expect(B.Toll[Tide::Kid] == 1, "the same for surfers that were beaten, got " + std::to_string(B.Toll[Tide::Kid]));
+		});
+	}
+
 	void BookOfTwo()
 	{
-		const auto A = Json(R"({"Money":100,"Totals":{"Wins":3,"Kills":1000},"Bests":{"Minutes":12},"Done":["First","Mine"],"Paid":{"Skill.X":50},"Home":{"Coast":2},"Notes":{"Ladder.Buggy":3,"Packed":1},"CarWins":{"Buggy":3},"Hand":2})");
-		const auto B = Json(R"({"Money":30,"Totals":{"Wins":2,"Kills":500,"Trips":4},"Bests":{"Minutes":20},"Done":["First","Theirs"],"Paid":{"Skill.X":80},"Notes":{"Ladder.Buggy":2,"Ladder.Van":1,"Packed":0},"Hand":1})");
+		const auto A = Json(R"({"Money":100,"Totals":{"Wins":3,"Kills":1000},"Bests":{"Minutes":12},"Done":{"First":1,"Mine":1},"Paid":{"Skill.X":50},"Home":{"Coast":2},"Notes":{"Ladder.Buggy":3,"Packed":1},"CarWins":{"Buggy":3},"Hand":2})");
+		const auto B = Json(R"({"Money":30,"Totals":{"Wins":2,"Kills":500,"Trips":4},"Bests":{"Minutes":20},"Done":{"First":1,"Theirs":1},"Tricks":{"Cannon":1},"Paid":{"Skill.X":80},"Notes":{"Ladder.Buggy":2,"Ladder.Van":1,"Packed":0,"Recipe.X":1,"Day@20000":2,"Plate.Wear.Buggy":2},"Hand":1})");
 		FModeTrophies::StampBook(*B, TEXT("b"));
 		const auto Check = [](const FJsonObject& O, const char* Of)
 		{
 			for (const auto& [Name, Want] : std::initializer_list<std::pair<const char*, double>>{ { "Totals/Wins", 5 }, { "Totals/Kills", 1500 }, { "Totals/Trips", 4 }, { "Bests/Minutes", 20 }, { "Notes/Ladder.Buggy", 3 }, { "Notes/Ladder.Van", 1 }, { "CarWins/Buggy", 3 }, { "Paid/Skill.X", 80 }, { "Hand", 1 } }) Same(O, Name, Want, Of);
 			// 150 and 110 were earned, and 80 of it is spent.
 			Same(O, "Money", 180, Of);
-			const TArray<TSharedPtr<FJsonValue>>* Done = nullptr;
-			Expect(O.TryGetArrayField(TEXT("Done"), Done) && Done->Num() == 3, std::string(Of) + ": three goals are done");
+			const TSharedPtr<FJsonObject>* Done = nullptr;
+			Expect(O.TryGetObjectField(TEXT("Done"), Done) && (*Done)->Values.Num() == 3, std::string(Of) + ": three goals are done");
+			Same(O, "Tricks/Cannon", 1, Of); Same(O, "Notes/Recipe.X", 1, Of); Same(O, "Notes/Day@20000", 2, Of);
 		};
 		Expect(FModeTrophies::MergeBook(*A, *B, TEXT("a")), "something is new");
 		Check(*A, "first"); Same(*A, "Notes/Packed", 1, "first"); Same(*A, "Home/Coast", 2, "first");
@@ -684,7 +725,7 @@ int TestTrophies(const std::string& InRepo, const std::string& Only)
 	const std::vector<FCase> Cases = {
 		{ "the_list", TheList }, { "counts_from_before", CountsFromBefore }, { "handed_over_later", HandedOverLater }, { "f1_doesnt_count", F1DoesntCount }, { "no_cloud_no_trace", NoCloudNoTrace },
 		{ "two_computers", TwoComputers }, { "any_order", [] { for (int i = 1; i <= 6; ++i) AnyOrder(i); } }, { "old_and_broken", OldAndBroken }, { "old_save_meets_cloud", OldSaveMeetsCloud }, { "no_network", NoNetwork }, { "at_the_same_time", AtTheSameTime }, { "starting_fresh", StartingFresh }, { "copied_folder", CopiedFolder },
-		{ "small_files_too", SmallFilesToo }, { "another_mode", AnotherMode }, { "tide_of_two", TideOfTwo }, { "book_of_two", BookOfTwo }, { "race_club_of_two", RaceClubOfTwo }, { "modes_count", ModesCount }, { "modes_cloud", ModesCloud }, { "save_versions", SaveVersions }, { "on_steam", OnSteam } };
+		{ "small_files_too", SmallFilesToo }, { "another_mode", AnotherMode }, { "tide_of_two", TideOfTwo }, { "whose_rounds", WhoseRounds }, { "modes_keep", ModesKeep }, { "book_of_two", BookOfTwo }, { "race_club_of_two", RaceClubOfTwo }, { "modes_count", ModesCount }, { "modes_cloud", ModesCloud }, { "save_versions", SaveVersions }, { "on_steam", OnSteam } };
 	int Failed = 0, Ran = 0;
 	for (const FCase& C : Cases)
 	{

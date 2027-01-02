@@ -1,5 +1,6 @@
 // Heroes: one driver without a car. Learns after every wave and has two tricks.
 #include "TideCareer.h"
+#include "TideMaker.h"
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -82,9 +83,12 @@ namespace Tide
 			return !bWet || (In >= -110 && M.From(P) <= Edge(M.Map,In,24)); // over the bridges and out on the piers is fine
 		}
 
+		/** Everything that changes where a car can go, other than the roads and the towers: the land somebody draws, and a floe that broke. */
+		int LandOf(const Match& M) { return M.Map + 100 * M.Odd.Broken + 10000 * (M.Map == Homemade ? Grounds : 0); }
+
 		bool SameRoads(const Match& M, int& KnownMap, std::vector<float>& Known)
 		{
-			if (KnownMap != M.Map) return false;
+			if (KnownMap != LandOf(M)) return false;
 			size_t Pos = 0;
 			for (const Trail& R : M.Roads)
 				for (const Point& N : R.Nodes)
@@ -97,7 +101,7 @@ namespace Tide
 
 		void SaveRoads(const Match& M, int& KnownMap, std::vector<float>& Known)
 		{
-			KnownMap = M.Map;
+			KnownMap = LandOf(M);
 			Known.clear();
 			for (const Trail& R : M.Roads)
 				for (const Point& N : R.Nodes) { Known.push_back(N.X); Known.push_back(N.Y); }
