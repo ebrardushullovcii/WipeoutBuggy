@@ -83,7 +83,7 @@ int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::st
 		Menu->OpenToday(); Each("today");
 	};
 	if (Only == "phone") { Pages([&](const std::string& N) { Save("phone-" + N, 1.f, { 2556, 1179 }); }); Menu->Open(EMenu::Title); Menu->Spots.Focus("Races"); }
-	if (Only == "phone") { Save("phone-title", 1.f, { 2556, 1179 }); Menu->Spots.Act(); Save("phone-leaving", 1.f, { 2556, 1179 }); printf("%d of %d buttons out of reach\n", Lost, Walked); return Lost > 0; } // the filter "phone" plays with a finger from the start
+	if (Only == "phone") { Save("phone-title", 1.f, { 2556, 1179 }); Save("phone-title-169", 1.f, { 1920, 1080 }); Save("phone-title-43", 1.f, { 1440, 1080 }); Menu->Spots.Act(); Save("phone-leaving", 1.f, { 2556, 1179 }); printf("%d of %d buttons out of reach\n", Lost, Walked); return Lost > 0; } // the filter "phone" plays with a finger from the start
 	Pages(Sizes);
 	for (const FPassportGift& Who : PassportGifts::All()) if (Who.Kind == EGift::Title) { PassportGifts::Try[int32(EGift::Title)] = Who.Name; Menu->Open(EMenu::Title); Save("guest-" + std::string(TCHAR_TO_UTF8(*Who.Name.ToString())), 1.f); }
 	PassportGifts::Try[int32(EGift::Title)] = NAME_None;

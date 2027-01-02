@@ -259,6 +259,8 @@ bool FTideBoard::Resume()
 	const bool bExtra = Extra.Num() == 9;
 	Day = bExtra ? FCString::Atoi(*Extra[0]) : -1;
 	Ticket = TicketOf(Also(TEXT("show")));
+	// It goes on as it began, whatever the switch says now: Begin packs the souvenirs and the workshop.
+	const TGuardValue<bool> Shoes(Barefoot::bOn,Also(TEXT("bare")).Len() > 0);
 	Begin(Which,FMath::Clamp(N(1),0,Tide::Levels-1),FMath::Clamp(N(8),0,Tide::Twisted-1),unsigned(N(9)),bExtra ? FCString::Atoi(*Extra[1]) : 0);
 	Game.Odd.bTrust = true; // whoever stood there may stand there again, until ResumeMore
 	bHelped = bExtra && FCString::Atoi(*Extra[3]) != 0;

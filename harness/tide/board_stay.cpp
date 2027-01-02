@@ -17,6 +17,7 @@
 #include "MenuKit.h"
 #include "MenuScreens.h"
 #include "TideBoard.h"
+#include "Barefoot.h"
 #include "TideCareer.h"
 #include "TideMakerShow.h"
 #include "TunePanel.h"
@@ -341,6 +342,25 @@ namespace
 			Want(Reloaded.Resume() && Reloaded.Game.Won(Tide::Prize(Offer0)),
 				"board_prizes: taken prize survives Keep() and Resume()");
 		}
+	}
+
+	// A barefoot game stays barefoot after a break, and one with souvenirs keeps them, whatever the switch says by then.
+	void TestBoardBarefoot()
+	{
+		for (const bool bBare : { true, false })
+		{
+			Storage.clear();
+			SMenuScreens M; FTideBoard B; FTideBoard::Pockets = FTideBoard::Benchful = 1;
+			Barefoot::bOn = bBare; B.Begin(0, 1, 0, 99); B.Game.Coins = 5000;
+			const auto Spots = FindSpots(B.Game, 1); B.Tool = Tide::Cannon; B.Cursor = Spots[0]; B.Place(M); B.Game.Skip(2); B.Keep();
+			const auto Gifts = B.Game.Tune.Gifts; const auto Shop = B.Game.Tune.Shop; const std::string How = bBare ? "barefoot: " : "with souvenirs: ";
+			Want((Gifts == 0) == bBare && (Shop == 0) == bBare, How + "begins that way");
+			FTideBoard Back;
+			Barefoot::bOn = !bBare;
+			Want(Back.Resume() && Back.bBare == bBare && Back.Game.Tune.Gifts == Gifts && Back.Game.Tune.Shop == Shop, How + "goes on that way with the switch the other way round");
+			Want(Barefoot::bOn == !bBare, How + "and the switch stays where it was");
+		}
+		Barefoot::bOn = false; FTideBoard::Pockets = FTideBoard::Benchful = 0;
 	}
 
 	// After the last wave: a bargain, its curse, and the same game again after a break.
@@ -803,6 +823,7 @@ int main()
 	TestBoardCareerSaveLoad();
 	TestBoardPrizes();
 	TestBoardBargains();
+	TestBoardBarefoot();
 	TestBoardUndo();
 	TestBoardMergeGoals();
 	TestBoardLeaveAndResumeMidWave();

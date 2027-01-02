@@ -253,8 +253,7 @@ void SMenuScreens::GiftShelf(FPainter& P, FVector2f At, FVector2f Size)
 		Add(Id, Here, Card, [this, G, bHas]
 		{
 			// Horns can be listened to before somebody has them.
-			if (GiftTab == int32(EGift::Horn)) PassportGifts::Honk(World(), bHas ? nullptr : G);
-			if (!bHas) { if (GiftTab != int32(EGift::Horn)) Sound(TEXT("ui_denied"), 2); return; }
+			if (!bHas) { if (GiftTab == int32(EGift::Horn)) PassportGifts::Honk(World(), G); else Sound(TEXT("ui_denied"), 2); return; }
 			PassportGifts::Wear(EGift(GiftTab), G ? G->Name : NAME_None);
 			if (GiftTab == int32(EGift::Horn)) PassportGifts::Honk(World()); else Sound(TEXT("ui_click"), 3);
 		}, true);

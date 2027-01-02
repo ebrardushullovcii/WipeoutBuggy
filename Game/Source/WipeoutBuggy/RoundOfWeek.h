@@ -14,7 +14,9 @@ namespace RoundOfWeek
 	/** Weeks since 1970, from Monday to Sunday. The same as Survival's. */
 	int32 Week();
 	FMenuPick Pick(int32 Which = -1);
-	/** Whether this round is this week's. Also after it has waited in a file. */
+	/** The week this round belongs to: this one, or last week's when it was still going at midnight. -1 for any other round. */
+	int32 WeekOf(const ARoundGame& Round);
+	/** Whether it's one of those. Also after it has waited in a file. */
 	bool Is(const ARoundGame& Round);
 	bool Done();
 	/** Most waves held this week, and how many of these rounds were won so far. */

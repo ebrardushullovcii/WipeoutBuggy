@@ -126,7 +126,7 @@ FString PassportGifts::Honk(const UObject* World, const FPassportGift* Other)
 	if (!Other) { FTrophies::Get().Add("Honks", 1.); FTrophies::Get().Look(); }
 	const FPassportGift* G = Other ? Other : Worn(EGift::Horn);
 	const int32 Which = FMath::RandRange(1, G ? FMath::Max(G->Versions, 1) : 3);
-	const FString Base = G ? G->Piece.ToString() : FString(TEXT("title_honk"));
+	const FString Base = G ? G->Piece.ToString().ToLower() : FString(TEXT("title_honk")); // a model's clip can have the same name with capitals
 	const FString File = G && G->Versions < 2 ? Base : FString::Printf(TEXT("%s_%02d"), *Base, Which);
 	const float Volume = FGameSettings::Live.Effects * HornLoud * (G ? G->Loud : 1.f);
 #if defined(WB_HARNESS)
@@ -141,7 +141,7 @@ static FTunePageMaker GiftTune(TEXT("Passport gifts"), 51, [](FTunePage& P, UTun
 	using namespace PassportGifts;
 	UTunePanel* Me = &Panel;
 	P.Group = ETuneGroup::Rounds;
-	P.Action(TEXT("Gifts you have"), [] {}, [] { return FString::Printf(TEXT("%d of %d, and %d to pick"), HowMany(), All().Num(), Waiting()); });
+	P.Action(TEXT("Gifts you have"), [] {}, [] { return FString::Printf(TEXT("%d of %d, and %d to pick"), HowMany(), All().Num(), Waiting()); }).Looks();
 	P.Action(TEXT("Another gift to pick (on the passport's page)"), [Me] { ++Pretend; Me->Say(TEXT("It waits on the title, under Passport")); }).Careful();
 	const auto Line = [&P](const TCHAR* Label, FName Key, EGift Kind)
 	{
@@ -154,8 +154,8 @@ static FTunePageMaker GiftTune(TEXT("Passport gifts"), 51, [](FTunePage& P, UTun
 	Line(TEXT("Try a horn"), NAME_None, EGift::Horn);
 	Line(TEXT("Try a show after a win"), NAME_None, EGift::Show);
 	Line(TEXT("Try somebody beside the car on the title"), NAME_None, EGift::Title);
-	P.Action(TEXT("Honk"), [Me] { AGiftShow::Honk(Me->GetWorld()); });
-	P.Action(TEXT("Start the show"), [Me] { if (AGiftShow* S = AGiftShow::Get(Me->GetWorld())) S->Celebrate(); else Me->Say(TEXT("Drive somewhere first")); });
+	P.Action(TEXT("Honk"), [Me] { AGiftShow::Honk(Me->GetWorld()); }).Looks();
+	P.Action(TEXT("Start the show"), [Me] { if (AGiftShow* S = AGiftShow::Get(Me->GetWorld())) S->Celebrate(); else Me->Say(TEXT("Drive somewhere first")); }).Looks();
 	P.Number(TEXT("Size of the figure on the roof"), TEXT("x"), "GiftRoofSize", .1, .3, 3, 1, [] { return AGiftShow::RoofSize; }, [](double V) { AGiftShow::RoofSize = float(V); }).Starts(1).EveryCar().Looks();
 	P.Number(TEXT("How far above the roof"), TEXT("cm"), "GiftRoofUp", 2, -40, 150, 0, [] { return AGiftShow::RoofUp; }, [](double V) { AGiftShow::RoofUp = float(V); }).Starts(0).EveryCar().Looks();
 	P.Number(TEXT("How long a show lasts"), TEXT("s"), "GiftShowSeconds", 1, 2, 30, 0, [] { return AGiftShow::ShowSeconds; }, [](double V) { AGiftShow::ShowSeconds = float(V); }).Starts(9).EveryCar().Looks();
