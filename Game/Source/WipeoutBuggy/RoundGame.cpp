@@ -1225,8 +1225,9 @@ void ARoundGame::SurferBeaten(FSurfer& S, const FDamageFrom& From)
 		// The gulls fetch a star at the victim's position themselves. Keep that handoff
 		// and the rider's automatic pickup intact. Only a stranded loose star may move.
 		const bool bBird = From.IsCar() && (From.Weapon == "SeagullSwarm" || From.Weapon == "CrabBombers");
-		const FVector Star = bBird && !bFollow && FVector::DistSquared(Down, S.Pos) > 1.
-			? FXpDrop::BirdLanding(Surfers->Grid, Down, (CarInfo.PickupRadius + Weapons->Power().PickupRadius) * 100.f) : Down;
+		const float StarReach = (CarInfo.PickupRadius + Weapons->Power().PickupRadius) * 100.f;
+		const FVector Star = bBird && !bFollow && FVector::DistSquared(Down, S.Pos) > 1. ? FXpDrop::BirdLanding(Surfers->Grid, Down, StarReach)
+			: !bBird && !bFollow ? Chests->StarLanding(Down, StarReach) : Down;
 		Drops.Add({ Star, S.Info->DropXp * StarXp() * FMath::Max(Chance, 1.f), 0.f, bFollow ? 0.f : -1.f, Star });
 	}
 	// A mark guarantees a drop, whoever landed the last hit. A leader or boss never pays twice.

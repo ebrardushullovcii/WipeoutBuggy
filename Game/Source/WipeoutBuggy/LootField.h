@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "CarGround.h"
 #include "GameFramework/Actor.h"
 #include "Loadout.h"
 #include "PropArt.h"
@@ -22,6 +23,11 @@ struct FChest
 	bool bGold = false;
 	float Stay = 45;
 	float Clack = 0;
+	/** Where its owner was beaten. It jumps from there to where a car can fetch it, in so many seconds. Zero falls from the sky. */
+	FVector From = FVector::ZeroVector;
+	float Hops = 0.f;
+	/** How long it is in the air. */
+	float InAir() const;
 	FPropMemo Memo;
 };
 
@@ -156,9 +162,15 @@ public:
 	/** F1: a chest that somebody lost lands where a car can fetch it, and at least this many metres from the border. */
 	static inline bool bLand = true;
 	static inline float FromBorder = 25.f;
-	/** Where a chest lost here lands: right here if a car gets there, or else at the nearest such place. */
+	/** Where a brand new car gets to and back. */
+	const FCarGround& Ground() const { LookAtWater(); return CarGround; }
+	/** A place for something that a car should fetch: right here when it is easy to get to and nothing else lies there, or else the nearest such place. */
+	bool IsEasy(const FVector2f& At) const;
+	/** Where a chest lost here lands: right here if a new car easily gets there, or else at the nearest such place. Never on top of another one. */
 	FVector Landing(const FVector& Where) const;
 	static constexpr float LandReach = 12000.f;
+	/** The same for a star. It may also lie at the edge, as long as a car comes close enough to pick it up. */
+	FVector StarLanding(const FVector& Where, float PickupReach) const;
 	float SecondsLeft(const FChest& C) const;
 	int32 Spots() const { return Places.Num(); }
 	int32 GoldSpots() const { int32 N = 0; for (const bool b : Hard) N += b; return N; }
@@ -212,6 +224,11 @@ private:
 
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	TArray<FTransform> Places;
+	/** Looked at again whenever the water has fallen. */
+	mutable FCarGround CarGround;
+	mutable float SeenWater = -1e9f;
+	void LookAtWater() const;
+	FVector2f BorderLow = FVector2f(-1e7f, -1e7f), BorderHigh = FVector2f(1e7f, 1e7f);
 	TArray<FPlan> Plan;
 	TArray<FChest> Boxes;
 	/** The clock at the last step. If it is earlier now, the clock started again and the chests' times go back with it. */
