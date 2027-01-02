@@ -7,6 +7,7 @@
 #include "TideBoard.h"
 #include "TideFarIslands.h"
 #include "TideLand.h"
+#include "TideMaker.h"
 #include "TideShape.h"
 #include "TunePanel.h"
 
@@ -16,7 +17,7 @@ using Tide::Quirk;
 namespace TideQuirkShowLocal
 {
 	// For F1
-	float Beamed = 1.f, Heap = 1.f, Cable = 1.f, Hang = 1.f, Shine = 1.f, Lines = 1.f, Clouds = 1.f, Jumps = 1.f;
+	float Beamed = 1.f, Heap = 1.f, Cable = 1.f, Hang = 1.f, Shine = 1.f, Lines = 1.f, Clouds = 1.f, Jumps = 1.f, Stalks = 1.f;
 	bool bSeen = true, bRule = true, bNext = true;
 	/** How high a floe stands out of the water, in cm. */
 	constexpr float FloeHigh = 330.f;
@@ -86,7 +87,7 @@ namespace TideQuirkShowLocal
 		}
 	}
 	/** Roads, land and everything else change with the island, the hills in F1 and this file's own values. */
-	int32 Version(int32 Map) { return Edition * 1000 + Map * 10 + 1 + int32(ATideLand::Hills * 7.f) % 10; }
+	int32 Version(int32 Map) { return Edition * 1000 + Map * 10 + 1 + int32(ATideLand::Hills * 7.f) % 10 + (Map == Tide::Homemade ? Tide::Grounds * 100000 : 0); }
 
 	/** Just over the highest ground under it. */
 	float Top(const ATideLand& Land, const Tide::Pool& P)
@@ -105,6 +106,37 @@ namespace TideQuirkShowLocal
 		const float Way = FMath::Frac((A.X * .37f + B.Y * .61f)) * 2.f - 1.f; const int32 N = FMath::Max(6, int32(L / 7.f));
 		for (int32 I = 0; I <= N; ++I) { const float T = float(I) / N, Off = Hang * L * (.13f * Way * FMath::Sin(T * PI) + .07f * FMath::Sin(T * 2 * PI)); Line.Add(A + D * T + Side * Off); }
 		return Line;
+	}
+	/** One corn plant: a stem, leaves that bow outwards, a golden tassel and a fat cob or two. */
+	template <class T> void CornPlant(T& M, const FVector& Foot, float High, FRandomStream& R)
+	{
+		const auto Way = [](float A) { return FVector(FMath::Cos(A), FMath::Sin(A), 0); };
+		const auto Mix = [&R](const FLinearColor& A, const FLinearColor& B) { return FMath::Lerp(A, B, R.FRand()); };
+		const FVector Top = Foot + FVector(R.FRandRange(-45, 45), R.FRandRange(-45, 45), High); const float Turn = R.FRandRange(0, 2 * PI);
+		const FLinearColor Stem(.09f, .26f, .03f), Husk(.3f, .52f, .06f);
+		for (int32 I = 0; I < 2; ++I) { const FVector S = Way(Turn + I * PI / 2) * 9.f, N = Way(Turn + (I + 1) * PI / 2); Quad(M, Foot - S, Foot + S, Top + S * .6f, Top - S * .6f, N, Stem); }
+		for (int32 I = 0; I < 7; ++I)
+		{
+			const float A = Turn + I * 2.4f, Long = High * R.FRandRange(.26f, .36f); const FVector D = Way(A), S = Way(A + PI / 2);
+			const FVector At = FMath::Lerp(Foot, Top, .2f + .11f * I); const FLinearColor Color = Mix(FLinearColor(.05f, .27f, .025f), FLinearColor(.2f, .46f, .04f));
+			const float Out[4] = { 0, .42f, .8f, 1.f }, Up[4] = { 0, .34f, .24f, -.12f }, Wide[4] = { 13, 27, 19, 3 };
+			for (int32 K = 0; K < 3; ++K)
+			{
+				const FVector P = At + D * (Out[K] * Long) + FVector(0, 0, Up[K] * Long), Q = At + D * (Out[K + 1] * Long) + FVector(0, 0, Up[K + 1] * Long);
+				Quad(M, P - S * Wide[K], P + S * Wide[K], Q + S * Wide[K + 1], Q - S * Wide[K + 1], (FVector(0, 0, 1) - D * (Up[K + 1] - Up[K])).GetSafeNormal(), K == 2 ? Color * 1.25f : Color);
+			}
+		}
+		for (int32 I = 0; I < 5; ++I) { const FVector D = Way(Turn + I * 1.257f), S = Way(Turn + I * 1.257f + PI / 2) * 8.f, End = Top + D * 42.f + FVector(0, 0, 78); Quad(M, Top - S, Top + S, End + S * .5f, End - S * .5f, FVector(0, 0, 1), FLinearColor(.95f, .6f, .12f)); }
+		for (int32 I = 0, N = R.FRand() < .45f ? 2 : 1; I < N; ++I)
+		{
+			const FVector D = Way(Turn + 1.f + I * 2.9f), S = Way(Turn + 1.f + I * 2.9f + PI / 2), Axis = (D * .75f + FVector(0, 0, 1)).GetSafeNormal(), Cross = FVector::CrossProduct(Axis, S);
+			const FVector At = FMath::Lerp(Foot, Top, .66f + .12f * I) + D * 12.f; const float Fat[4] = { 17, 30, 26, 5 }, Along[4] = { 0, 38, 92, 132 };
+			for (int32 K = 0; K < 3; ++K) for (int32 E = 0; E < 6; ++E)
+			{
+				const auto Rim = [&](int32 J, int32 V) { const float B = V * PI / 3; return At + Axis * Along[J] + (S * FMath::Cos(B) + Cross * FMath::Sin(B)) * Fat[J]; };
+				const float B = (E + .5f) * PI / 3; Quad(M, Rim(K, E), Rim(K, E + 1), Rim(K + 1, E + 1), Rim(K + 1, E), S * FMath::Cos(B) + Cross * FMath::Sin(B), K == 0 ? Husk : FLinearColor(1.f, .52f, .03f));
+			}
+		}
 	}
 	/** The sockets, or a tower that gives its power on. */
 	Tide::Point SourceOf(const Tide::Match& G, int From) { return From < 0 ? Tide::CustomOf(G.Map).Where[size_t(-1 - From)].At : G.Towers[size_t(From)].Pos; }
@@ -128,7 +160,7 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 	const bool bGame = B && !B->bSetup && B->Game.Map == Map && !B->Game.Finished();
 	if (bGame && Ruled != FTideBoard::Games)
 	{
-		Ruled = FTideBoard::Games; bTurned = false;
+		Ruled = FTideBoard::Games; bTurned = false; Plugged = 99;
 		Broke = B->Game.Odd.Broken; Warned = 0; Cleared = B->Game.Odd.Tidy; for (float& D : Drift) D = 1e3f;
 		if (bRule && B->Game.Wave == 0) { B->Tell(UTF8_TO_TCHAR(C.Line)); B->Toast = 8.f; }
 	}
@@ -168,8 +200,8 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 		});
 		if (!bGame) break;
 		const bool bGoes = B->Game.Odd.Pace > 0;
-		if (bGoes && !bTurned) Noise("TireTank", .6f);
-		if (!bGoes && bTurned) Noise("CastleBoing", .5f);
+		if (bGoes && !bTurned) Noise("tide_turn_go", .7f);
+		if (!bGoes && bTurned) Noise("tide_turn_stop", .7f);
 		bTurned = bGoes;
 		if (bGoes && Fx) for (int32 I = 0; I < 12; ++I) { const float A = I * PI / 6 + Angle; Fx->Disc(Mid + FVector(FMath::Cos(A) * R * .95f, FMath::Sin(A) * R * .95f, 20), 190.f, int32(Clock * 6.f + I) % 2 ? Yellow : Cream, .8f); }
 		// Where whoever is built here will stand later
@@ -227,6 +259,9 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 		if (!bGame) break;
 		const Tide::Match& G = B->Game; std::vector<int> Links; const std::vector<int> From = G.Cables(&Links);
 		const bool bCut = G.Act.On();
+		int32 Now = 0; for (const int From_ : From) Now += From_ != -1000;
+		if (Now == Plugged + 1) Noise("tide_plug", .8f);
+		Plugged = Now;
 		uint32 Hash = uint32(Version(Map)) ^ (bCut ? 77u : 0u);
 		for (size_t I = 0; I < G.Towers.size(); ++I) if (From[I] != -1000) { const Tide::Point P = G.Towers[I].Pos, Q = SourceOf(G, From[I]); for (const float V : { P.X, P.Y, Q.X, Q.Y }) Hash = HashCombine(Hash, GetTypeHash(int32(V))); }
 		Wires = int32(Hash | 1u);
@@ -234,8 +269,8 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 		{
 			for (size_t I = 0; I < G.Towers.size(); ++I) if (From[I] != -1000)
 			{
-				const TArray<Tide::Point> Line = Lay(SourceOf(G, From[I]), G.Towers[I].Pos); const FLinearColor Color = bCut && Links[I] > Tide::SafeLinks ? FLinearColor(.08f, .07f, .08f) : FLinearColor(1.f, .22f, .01f);
-				const float Thick = 85.f * Cable; constexpr int32 Sides = 7; const int32 First = M.At.Num();
+				const TArray<Tide::Point> Line = Lay(SourceOf(G, From[I]), G.Towers[I].Pos); const FLinearColor Color = bCut && Links[I] > Tide::SafeLinks ? FLinearColor(.08f, .07f, .08f) : FLinearColor(.01f, .42f, 1.f);
+				const float Thick = 105.f * Cable; constexpr int32 Sides = 7; const int32 First = M.At.Num();
 				for (int32 K = 0; K < Line.Num(); ++K)
 				{
 					const Tide::Point D = Line[FMath::Min(K + 1, Line.Num() - 1)] - Line[FMath::Max(K - 1, 0)]; const FVector Way = FVector(ATideLand::ToWorld({ D.X, D.Y }) - ATideLand::ToWorld({ 0, 0 }), 0).GetSafeNormal(), Side(-Way.Y, Way.X, 0), Mid = Place(Line[K], .75f);
@@ -283,7 +318,7 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 					for (int32 E = 0; E < 4; ++E) { const float A = Up[K[E]], D = Up[K[(E + 1) % 4]]; if ((A < Z) != (D < Z)) Cut.Add(Q[E] + (Q[(E + 1) % 4] - Q[E]) * ((Z - A) / (D - A))); }
 					for (int32 E = 0; E + 1 < Cut.Num(); E += 2)
 					{
-						const FVector A = Place(Cut[E], .35f), D = Place(Cut[E + 1], .35f), Side = FVector::CrossProduct(D - A, FVector::UpVector).GetSafeNormal() * (22.f + 14.f * T) * Lines;
+						const FVector A = Place(Cut[E], .6f), D = Place(Cut[E + 1], .6f), Side = FVector::CrossProduct(D - A, FVector::UpVector).GetSafeNormal() * (58.f + 22.f * T) * Lines;
 						Quad(M, A - Side, A + Side, D + Side, D - Side, FVector::UpVector, Color);
 					}
 				}
@@ -300,7 +335,7 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 			const Tide::Point P = C.Where[I].At; const float Work = bGame ? B->Game.Odd.Work[I] : 0.f; const bool bGone = bGame && B->Game.Odd.Tidy >> I & 1;
 			if (bGone)
 			{
-				if (!(Cleared >> I & 1)) { Cleared |= 1u << I; if (Fx) { Fx->Confetti(Place(P, 3.f), 30); Fx->Ring(Place(P, .4f), 1100.f, Yellow, .8f); } Noise("KickerGold", .8f); B->Tell(TEXT("All clear! This spot is yours now")); }
+				if (!(Cleared >> I & 1)) { Cleared |= 1u << I; if (Fx) { Fx->Confetti(Place(P, 3.f), 30); Fx->Ring(Place(P, .4f), 1100.f, Yellow, .8f); } Noise("tide_tidy", .9f); B->Tell(TEXT("All clear! This spot is yours now")); }
 				continue;
 			}
 			const bool bWorks = bGame && B->Game.State == Tide::Phase::Running && B->Game.Hired() >= 0 && Tide::Distance(B->Game.Towers[size_t(B->Game.Hired())].Pos, P) < Tide::TidyNear;
@@ -325,9 +360,9 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 	case Quirk::Floes:
 	{
 		const int32 Gone = bGame ? B->Game.Odd.Broken : 0;
-		if (bGame && Gone > Broke) { for (int32 I = Broke; I < Gone && I < 8; ++I) Drift[I] = 0.f; Broke = Gone; B->Selected = -1; Noise("WhaleFall"); Noise("KingWaveBreaks", .7f); }
+		if (bGame && Gone > Broke) { for (int32 I = Broke; I < Gone && I < 8; ++I) Drift[I] = 0.f; Broke = Gone; B->Selected = -1; Noise("tide_floe_off"); }
 		const int32 Next = bGame ? B->Game.Breaks(B->Game.Wave + (B->Game.State == Tide::Phase::Ready ? 1 : 0)) : -1;
-		if (Next >= 0 && Warned != Next + 1) { Warned = Next + 1; B->Tell(TEXT("Crack! The red floe drifts away after this wave. You get back all you paid")); B->Toast = 6.f; Noise("TowerAlarm", .6f); }
+		if (Next >= 0 && Warned != Next + 1) { Warned = Next + 1; B->Tell(TEXT("Crack! The red floe drifts away after this wave. You get back all you paid")); B->Toast = 6.f; Noise("tide_floe_crack", .9f); }
 		for (int32 I = 0; I < int32(C.Where.size()) && I < 8; ++I)
 		{
 			const Tide::Pool& F = C.Where[I]; if (bGame && I < Gone) Drift[I] += B->bPaused ? 0.f : Dt;
@@ -362,9 +397,18 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 		const Tide::Match& G = B->Game; const float X = FMath::Cos(G.Odd.Ray), Y = FMath::Sin(G.Odd.Ray), Wide = Tide::BeamWide * (G.Act.On() ? 2.2f : 1.f); const Tide::Point M = C.Where[0].At;
 		const FVector Lamp = Place(M, 21.f);
 		float Far = 60.f; while (Far < 700.f && Tide::Inland(Map, { M.X + X * Far, M.Y + Y * Far }) > 10.f) Far += 20.f;
-		for (float A = 70.f; A < Far; A += Wide * .7f) Fx->Disc(Place({ M.X + X * A, M.Y + Y * A }, .45f), Wide * Cm, FLinearColor(1.f, .86f, .5f), .34f * Beamed);
-		Fx->LightBeam(Lamp, Place({ M.X + X * Far * .8f, M.Y + Y * Far * .8f }, 1.f), Wide * Cm * 1.5f, FLinearColor(1.f, .88f, .55f), 1.6f, .2f * Beamed);
-		Fx->Puff(Lamp, 420.f, FLinearColor(1.f, .92f, .6f), .12f, .9f, 2.5f);
+		// One bright strip, laid over the hills piece by piece, with a brighter middle
+		const FVector Side = FVector(ATideLand::ToWorld({ -Y, X }) - ATideLand::ToWorld({ 0, 0 }), 0).GetSafeNormal();
+		const auto On = [&](float A) { return Place({ M.X + X * A, M.Y + Y * A }, .7f); };
+		for (float A = 46.f; A < Far; A += 24.f)
+		{
+			Fx->Band(On(A), On(FMath::Min(A + 24.f, Far)), Side, Wide * 2 * Cm, FLinearColor(1.f, .7f, .14f), 1.5f * Beamed);
+			Fx->Band(On(A) + FVector(0, 0, 12), On(FMath::Min(A + 24.f, Far)) + FVector(0, 0, 12), Side, Wide * .9f * Cm, FLinearColor(1.f, .86f, .36f), 1.2f * Beamed);
+		}
+		// A fan of rays from the lamp to the far end. A cylinder would show its round lid to the camera.
+		const FVector End = Place({ M.X + X * Far * .85f, M.Y + Y * Far * .85f }, 1.f);
+		for (int32 I = -3; I <= 3; ++I) Fx->Band(Lamp, End + Side * (I / 3.5 * Wide * Cm), Side, Wide * .3f * Cm, FLinearColor(1.f, .8f, .3f), (.9f - .12f * FMath::Abs(I)) * Beamed);
+		Fx->Puff(Lamp, 110.f, FLinearColor(1.f, .92f, .6f), .1f, .6f, 2.5f);
 		break;
 	}
 	case Quirk::Sale:
@@ -374,7 +418,7 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 		if (Warned != Now && !G.Choosing())
 		{
 			Warned = Now;
-			B->Tell(FString::Printf(TEXT("Half price: %s!  Next time: %s"), UTF8_TO_TCHAR(Tide::Kits[G.Bargain(Now)].Name), UTF8_TO_TCHAR(Tide::Kits[G.Bargain(Now + 1)].Name))); B->Toast = 6.f; Noise("NorbertBell", .6f);
+			B->Tell(FString::Printf(TEXT("Half price: %s!  Next time: %s"), UTF8_TO_TCHAR(Tide::Kits[G.Bargain(Now)].Name), UTF8_TO_TCHAR(Tide::Kits[G.Bargain(Now + 1)].Name))); B->Toast = 6.f; Noise("tide_half_price", .7f);
 		}
 		// Whoever is cheap today stands in gold: their upgrades cost half as well.
 		if (Fx) for (const auto& T : G.Towers) if (T.Star < 0 && G.Halved(T.Type)) { Fx->Disc(Place(T.Pos, .4f), 760.f, Gold, .5f + .2f * FMath::Sin(Clock * 4.f)); if (Dice.FRand() < Dt * 3.f) Fx->Puff(Place({ T.Pos.X + Any(-30, 30), T.Pos.Y + Any(-30, 30) }, 2.f), Any(50, 100), Yellow, .7f, .9f, 1.5f, FVector(0, 0, 300)); }
@@ -382,6 +426,23 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 	}
 	case Quirk::Maze:
 	{
+		// Tall corn, until something presses it flat
+		const bool bFlat = bGame && B->Game.Act.On(); Pressed = FMath::FInterpConstantTo(Pressed, bFlat ? 1.f : 0.f, Dt, .9f);
+		for (int32 I = 0; I + 1 < int32(C.Where.size()); I += 2)
+		{
+			const Tide::Point A = C.Where[I].At, D = C.Where[I + 1].At - A, Mid = A + D * .5f; const float Long = FMath::Max(Tide::Distance(A, C.Where[I + 1].At), 1.f), Half = C.Where[I].Radius - 4.f; const Tide::Point Side{ -D.Y / Long, D.X / Long };
+			const FVector Base = Place(Mid);
+			Model(FName("Corn", I), Version(Map), FTransform(FQuat::Identity, Base, FVector(1, 1, FMath::Lerp(1.f, .13f, Pressed))), [&](FShell& M)
+			{
+				FRandomStream R(I * 31 + 7); const int32 Rows = 4, Many = FMath::Max(2, int32((Long + Half * 2) / 10.f));
+				for (int32 K = 0; K <= Many; ++K) for (int32 N = 0; N < Rows; ++N)
+				{
+					const float Along = -Half + (Long + Half * 2) * K / Many + R.FRandRange(-2.5f, 2.5f), Off = (N / float(Rows - 1) * 2 - 1) * Half + R.FRandRange(-2.5f, 2.5f);
+					const Tide::Point P = A + D * (Along / Long) + Side * Off; if (Tide::ToPool(Map, P) < 1.02f) continue;
+					CornPlant(M, Place(P) - Base - FVector(0, 0, 20), R.FRandRange(560, 720) * Stalks, R);
+				}
+			});
+		}
 		// The part of the road that a tower sees from there lights up, the rest stays dark behind the corn.
 		if (!bGame || !Fx || !bSeen) break;
 		const Tide::Match& G = B->Game; const bool bPicked = B->Tool < 0 && G.Valid(B->Selected);
@@ -406,12 +467,12 @@ void ATideIslandShow::QuirkEvent(const FTideBoard& B, float Dt)
 	switch (E.What)
 	{
 	case Happens::FreeRide:
-		if (bFirst) { Noise("DiscoStart", .8f); Fx->Confetti(Place(C.Where[0].At, 9.f), 40); }
+		if (bFirst) { Noise("tide_far#1", .9f); Fx->Confetti(Place(C.Where[0].At, 9.f), 40); }
 		if (bBeat) { Beat = .5f; Noise("SpeakerBeat", .35f); const float T = Any(0, 2 * PI); Fx->Confetti(Place({ C.Where[0].At.X + 150.f * FMath::Cos(T), C.Where[0].At.Y + 150.f * FMath::Sin(T) }, 7.f), 8); }
 		break;
 	case Happens::Whale:
 	{
-		if (bFirst) Noise("WhaleFall");
+		if (bFirst) Noise("tide_far#2", .9f);
 		// From one splash to the next, high over the road and back into the sea
 		const float Hop = 290.f, On = A.Gone, T = FMath::Frac(On / Hop), High = (-4.f + 26.f * FMath::Sin(T * PI)) * Jumps;
 		size_t I = 1; float Left = On; for (; I + 1 < E.Path.size() && Left > Tide::Distance(E.Path[I - 1], E.Path[I]); ++I) Left -= Tide::Distance(E.Path[I - 1], E.Path[I]);
@@ -425,11 +486,11 @@ void ATideIslandShow::QuirkEvent(const FTideBoard& B, float Dt)
 		break;
 	}
 	case Happens::HappyHour:
-		if (bFirst) { Noise("KickerGold"); Fx->Confetti(Place({ 740, 480 }, 14.f), 50); }
+		if (bFirst) { Noise("tide_far#3", .9f); Fx->Confetti(Place({ 740, 480 }, 14.f), 50); }
 		if (bBeat) { Beat = .22f; const float On = Any(40, G.Road.Length - 120); const Tide::Point P = G.Road.At(On); Fx->Burst(Place(P, 1.f), 8, 1.3f, Gold, Cream, .8f); }
 		break;
 	case Happens::PowerCut:
-		if (bFirst) { Noise("LightningBig"); for (const Tide::Pool& S : C.Where) { Fx->Burst(Place(S.At, 2.f), 40, 2.4f, Yellow, Cream, 1.5f); Fx->Ring(Place(S.At, .6f), 1500.f, Yellow, .7f); } }
+		if (bFirst) { Noise("tide_far#4", .9f); for (const Tide::Pool& S : C.Where) { Fx->Burst(Place(S.At, 2.f), 40, 2.4f, Yellow, Cream, 1.5f); Fx->Ring(Place(S.At, .6f), 1500.f, Yellow, .7f); } }
 		if (bBeat)
 		{
 			Beat = .12f; std::vector<int> Links; const std::vector<int> From = G.Cables(&Links);
@@ -437,7 +498,7 @@ void ATideIslandShow::QuirkEvent(const FTideBoard& B, float Dt)
 		}
 		break;
 	case Happens::FleaMarket:
-		if (bFirst) Noise("CastleUp", .7f);
+		if (bFirst) Noise("tide_far#6", .9f);
 		for (int32 I = 0; I < 3; ++I)
 		{
 			const float On = G.Road.Length * Tide::Stalls[I], Up = FMath::Min3(A.Age * 2.f - I * .3f, (E.Lasts - A.Age) * 2.f, 1.f); if (Up <= 0) continue;
@@ -452,20 +513,20 @@ void ATideIslandShow::QuirkEvent(const FTideBoard& B, float Dt)
 		break;
 	case Happens::BlackIce:
 	{
-		if (bFirst) Noise("FanGust");
+		if (bFirst) Noise("tide_far#7", .9f);
 		const float Cold = FMath::Min3(A.Age * 1.2f, (E.Lasts - A.Age) * 1.2f, 1.f);
 		for (float On = 30; On < G.Road.Length - 60; On += 30.f) Fx->Disc(Place(G.Road.At(On), .25f), 640.f, FLinearColor(.25f, .7f, 1.f), .4f * Cold);
 		for (float N = Dt * 22.f; N > Dice.FRand(); N -= 1.f) { const Tide::Point P = G.Road.At(Any(20, G.Road.Length - 80)); Fx->Puff(Place({ P.X + Any(-40, 40), P.Y + Any(-40, 40) }, .5f), Any(40, 80), FLinearColor(.9f, .97f, 1.f), .5f, .9f, 1.4f, FVector(0, 0, 120)); }
 		break;
 	}
-	case Happens::FullBeam: if (bFirst) { Noise("VanHorn", .7f); Fx->Burst(Place(C.Where[0].At, 20.f), 40, 2.4f, Yellow, Cream, 1.5f); } break;
+	case Happens::FullBeam: if (bFirst) { Noise("tide_far#8", .9f); Fx->Burst(Place(C.Where[0].At, 20.f), 40, 2.4f, Yellow, Cream, 1.5f); } break;
 	case Happens::Closing:
-		if (bFirst) { Noise("KickerGold"); Noise("NorbertBell"); }
+		if (bFirst) Noise("tide_far#9", .9f);
 		if (bBeat) { Beat = .3f; Fx->Confetti(Place({ Any(200, 1280), Any(230, 880) }, 9.f), 10); }
 		break;
 	case Happens::Saucer:
 	{
-		if (bFirst) Noise("LightningCloud", .7f);
+		if (bFirst) Noise("tide_far#10", .9f);
 		// It flies from hedge to hedge and shines on each.
 		const int32 Many = int32(C.Where.size()) / 2; const float At = A.Age * 1.3f; const int32 I = int32(At) % Many, K = (I + 1) % Many; const float T = FMath::SmoothStep(.55f, 1.f, FMath::Frac(At));
 		const auto Mid = [&](int32 N) { return (C.Where[N * 2].At + C.Where[N * 2 + 1].At) * .5f; }; const Tide::Point P = Mid(I) + (Mid(K) - Mid(I)) * T;
@@ -477,7 +538,7 @@ void ATideIslandShow::QuirkEvent(const FTideBoard& B, float Dt)
 	}
 	case Happens::LowCloud:
 	{
-		if (bFirst) Noise("FanGust");
+		if (bFirst) Noise("tide_far#5", .9f);
 		const float Thick = FMath::Min3(A.Age * .5f, (E.Lasts - A.Age) * .5f, 1.f) * Clouds;
 		// They hang on the hills and leave the valley free.
 		for (float N = Dt * 60.f * Thick; N > Dice.FRand(); N -= 1.f)
@@ -505,6 +566,7 @@ static FTunePageMaker TideQuirkPage(TEXT("Tower Defense: islands with a rule"), 
 	P.Number(TEXT("Spring Cleaning: how big the junk is"), TEXT("%"), "TideHeapSize", 10, 40, 250, 0, [] { return Heap * 100.; }, [](double V) { Heap = float(V * .01); }).Starts(100);
 	P.Action(TEXT("Spring Cleaning: clear the next heap"), [] { if (auto* B = FTideBoard::Live; B && !B->bSetup) if (const Tide::Custom& C = Tide::CustomOf(B->Game.Map); C.What == Quirk::Junk) for (size_t I = 0; I < C.Where.size(); ++I) if (!(B->Game.Odd.Tidy >> I & 1)) { B->Game.Odd.Tidy |= 1u << I; break; } });
 	P.Number(TEXT("Lighthouse Point: how bright the beam is"), TEXT("%"), "TideBeamBright", 10, 0, 300, 0, [] { return Beamed * 100.; }, [](double V) { Beamed = float(V * .01); }).Starts(100);
+	P.Number(TEXT("Lost in the Corn: how high the corn stands"), TEXT("%"), "TideCornHigh", 10, 30, 200, 0, [] { return Stalks * 100.; }, [](double V) { Stalks = float(V * .01); ++Edition; }).Starts(100);
 	P.Switch(TEXT("Lost in the Corn: lights up the road a tower sees"), "TideCornSeen", [] { return bSeen; }, [](bool V) { bSeen = V; }).Starts(1);
 	P.Number(TEXT("Lookout: lines of height while you build, 0 is none"), TEXT("%"), "TideHeightLines", 10, 0, 300, 0, [] { return Lines * 100.; }, [](double V) { Lines = float(V * .01); ++Edition; }).Starts(100);
 	P.Number(TEXT("Lookout: how thick the low clouds are"), TEXT("%"), "TideLowClouds", 10, 0, 300, 0, [] { return Clouds * 100.; }, [](double V) { Clouds = float(V * .01); }).Starts(100);
