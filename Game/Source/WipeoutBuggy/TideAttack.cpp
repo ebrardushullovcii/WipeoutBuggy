@@ -450,7 +450,14 @@ namespace Tide
 			{
 				Shoot(First.Pos,.28f);
 				Hold(First,.35f);
-				Hurt(&T,First,Shock,P*(B >= 5 ? 12.f : 7.f)*(B >= 5 && First.Boss() ? 1.5f : 1.f));
+				const float Hit = P*(B >= 5 ? 12.f : 7.f)*(A >= 1 ? 1.2f : 1.f)*(B >= 5 && First.Boss() ? 1.5f : 1.f);
+				Hurt(&T,First,Shock,Hit);
+				if (A >= 2)
+				{
+					Unit* Jump = nullptr; float Best = 135;
+					for (Unit* U : Group(First.Pos,135)) if (U != &First && Distance(First.Pos,U->Pos) < Best) { Best = Distance(First.Pos,U->Pos); Jump = U; }
+					if (Jump) { EffectAt(Cue::Shot,First.Pos,Jump->Pos,Zap,.18f); Hurt(&T,*Jump,Shock,Hit*.3f); Hold(*Jump,.35f); }
+				}
 			}
 			else
 			{
