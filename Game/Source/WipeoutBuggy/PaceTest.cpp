@@ -81,10 +81,10 @@ namespace PaceTestLocal
 		{
 			FString Path = Thing->GetPathName();
 			if (!Path.RemoveFromStart(TEXT("/Game/Art/"))) return;
-			FString Folder, Rest;
-			if (Path.Split(TEXT("/"), &Folder, &Rest)) { FString Deeper; if (Rest.Split(TEXT("/"), &Deeper, nullptr)) Folder += TEXT("/") + Deeper; }
+			FString Shelf, Tail;
+			if (Path.Split(TEXT("/"), &Shelf, &Tail)) { FString Deeper; if (Tail.Split(TEXT("/"), &Deeper, nullptr)) Shelf += TEXT("/") + Deeper; }
 			const FVector2D Mb(Pictures / 1048576., Models / 1048576.);
-			Here.FindOrAdd(Folder) += Mb; All += Mb;
+			Here.FindOrAdd(Shelf) += Mb; All += Mb;
 		};
 		for (TObjectIterator<UTexture2D> It; It; ++It) Put(*It, It->CalcTextureMemorySizeEnum(TMC_ResidentMips), 0);
 		for (TObjectIterator<UStaticMesh> It; It; ++It) { FResourceSizeEx Size(EResourceSizeMode::Exclusive); It->GetResourceSizeEx(Size); Put(*It, 0, double(Size.GetTotalMemoryBytes())); }

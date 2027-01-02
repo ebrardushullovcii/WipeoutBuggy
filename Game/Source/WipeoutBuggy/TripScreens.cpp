@@ -90,7 +90,7 @@ int32 FTripPages::Many() const
 int32 FTripPages::Columns() const
 {
 	if (Page == Goals) return 2;
-	if (Page == Routes) return 5;
+	if (Page == Routes) return FMath::Max((TripRoutes::All().Num() + 2) / 2, 5); // two rows with "Surprise me", and the levels below them
 	const FTripTilePage* Tiles = TilesOf(Page);
 	const int32 Usual = Tiles ? FMath::Max(Tiles->Columns(), 1) : Page == Weapons ? 7 : 5;
 	// So many on a usual screen, and more of them instead of larger ones where there is room.
