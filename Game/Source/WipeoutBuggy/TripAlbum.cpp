@@ -18,7 +18,7 @@
 namespace
 {
 	FName Of(const TCHAR* Front, FName Name) { return FName(*(Front + Name.ToString())); }
-	FString Times(float N) { return FString::Printf(TEXT("%s times so far"), *Sign::Number(FMath::RoundToInt(N))); }
+	FString Times(float N) { const int32 Count = FMath::RoundToInt(N); return Count == 1 ? FString(TEXT("Once so far")) : FString::Printf(TEXT("%s times so far"), *Sign::Number(Count)); }
 
 	/** The weapons and effects a trip can offer, without those that need towers. */
 	void EachOf(const TCHAR* Table, bool bSupers, TFunctionRef<void(FName, const FDataRow&)> Do)
@@ -180,7 +180,7 @@ namespace
 		{
 			int32 N = 0, At = 0;
 			for (const FMine& M : Mine()) { ++N; At += FTripBook::Get().StaysHome(M.Name); }
-			if (TripPacking::Weapons <= 0 && TripPacking::Effects <= 0) return FString::Printf(TEXT("%d of %d cards come along, and 8 of a kind always do"), N - At, N);
+			if (TripPacking::Weapons <= 0 && TripPacking::Effects <= 0) return FString::Printf(TEXT("%d of %d cards come along. A few of every kind always do"), N - At, N);
 			return FString::Printf(TEXT("Every trip packs %d weapons and %d effects that go together. %d pinned, %d at home"), TripPacking::Weapons, TripPacking::Effects, TripPacking::Pinned(ETripCard::Weapon) + TripPacking::Pinned(ETripCard::Effect), At);
 		}
 	};
@@ -201,12 +201,8 @@ FTripTile TripAlbum::TileOf(FName Kind, FName Name)
 	if (Kind == "Look") { T.Icon = TEXT("air-freshener"); T.What = TEXT("Something for the car to wear. It is on the page of secrets"); T.Color = Sign::Hex(0xD4A024); return T; }
 	if (Kind == "Trim") { if (const TripTrims::FTrim* X = TripTrims::Find(Name)) { T.Icon = X->Icon; T.What = X->What; } T.Color = Sign::Hex(0x1A7F8C); T.bDisc = true; return T; }
 	if (Kind == "Trophy") { if (TripDares::Trophy(Name, T.Title, T.What)) T.Icon = TripDares::Icon(Name); else if (TripLaps::Trophy(Name, T.Title, T.What)) T.Icon = TripLaps::IconOf(Name); T.Color = Sign::Hex(0xB8860B); return T; }
-	if (Kind == "Ware") { TripTables::Read(TEXT("trip_shop.csv"), [&](const FDataRow& R) { if (FName(*R.Cells[0]) == Name) T.What = R.Text("What"); }); T.Icon = TEXT("shop-") + FLootScreen::Icon(Name); T.Color = Sign::Hex(0x2E8B57); return T; }
-	if (Kind == "Target") { T.Icon = SRoundScreens::EnemyIcon(Name); T.What = FString::Printf(TEXT("You know this one. Everything hits %d%% harder"), FMath::RoundToInt(FTripBook::TargetMore * 100.f)); return T; }
-	if (Kind == "Local") { T.Icon = TEXT("trip-") + Name.ToString().ToLower(); T.What = FString::Printf(TEXT("You know your way around. %d%% more XP and money here"), FMath::RoundToInt(FTripBook::LocalMore * 100.f)); return T; }
-	if (Kind == "Skill" || Kind == "Skill3") { T.Icon = FLootScreen::Icon(Name); T.What = Kind == "Skill" ? TEXT("Comes at level 2 whenever it is new on a trip") : TEXT("Comes at level 3 whenever it is new on a trip"); return T; }
 	if (Kind == "Badge") { T.What = TEXT("Wear it and start every trip with one card of this set"); T.Color = Sign::Hex(0xB23A48); return T; }
-	if (Kind == "Ware") { TripTables::Read(TEXT("trip_shop.csv"), [&](const FDataRow& R) { if (FName(*R.Cells[0]) == Name) { T.What = R.Text("What"); T.Icon = R.Text("Icon"); } }); return T; }
+	if (Kind == "Ware") { TripTables::Read(TEXT("trip_shop.csv"), [&](const FDataRow& R) { if (FName(*R.Cells[0]) == Name) { T.What = R.Text("What"); T.Icon = R.Text("Icon"); } }); T.Color = Sign::Hex(0x2E8B57); return T; }
 	if (Kind == "Target") { T.Icon = SRoundScreens::EnemyIcon(Name); T.What = FString::Printf(TEXT("You know how they move by now. Weapons hit them %d%% harder"), FMath::RoundToInt(FTripBook::TargetMore * 100.f)); return T; }
 	if (Kind == "Local") { T.Icon = TEXT("trip-") + Name.ToString().ToLower(); T.What = FString::Printf(TEXT("People wave at you here. %d%% more XP and money in this land"), FMath::RoundToInt(FTripBook::LocalMore * 100.f)); return T; }
 	T.Icon = FLootScreen::Icon(Name);

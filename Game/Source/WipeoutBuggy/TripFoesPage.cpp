@@ -12,11 +12,8 @@ namespace
 	bool OnTrip(UWorld* World) { return ARoadTrip::In(World) != nullptr; }
 	bool ShowTrip(UWorld* World) { return FGameModes::InMenu("RoadTrip") || OnTrip(World); }
 
-	/** Every enemy, event and boss can be called here, and how hard they are. */
-	FTunePageMaker FoesPage(TEXT("Survival enemies"), 47, [](FTunePage& P, UTunePanel& Panel)
+	void FillFoeSpawns(FTunePage& P, UTunePanel* Me)
 	{
-		P.Group = ETuneGroup::Modes;
-		UTunePanel* Me = &Panel;
 		const auto Trip = [Me] { return ARoadTrip::In(Me->World()); };
 		// Left and right go through the list, and Enter sends it.
 		const auto Send = [&](const TCHAR* Line, int32 Slot, TFunction<TArray<FString>()> Names, TFunction<void(ARoadTrip&, int32)> Act)
@@ -67,6 +64,10 @@ namespace
 			ARoadTrip* T = Trip();
 			return T && T->Enemies().Late(*T) > 0.f ? FString::Printf(TEXT("Minute %d"), 1 + int32(T->Enemies().Late(*T))) : FString(TEXT("Enter"));
 		}).Live().When(OnTrip);
+	}
+
+	void FillFoeCrowd(FTunePage& P)
+	{
 		P.Number(TEXT("How fast endless gets harder"), TEXT("x"), "TripOvertime", .1, 0, 5, 1,
 			[] { return Overtime; }, [](double V) { Overtime = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("How hard their special moves hit"), TEXT("x"), "TripDanger", .1, 0, 5, 1,
@@ -117,6 +118,11 @@ namespace
 			[] { return TripSettings::ChestTags; }, [](double V) { TripSettings::ChestTags = FMath::RoundToInt32(V); }).Starts(1);
 		P.Number(TEXT("How clearly a hit on the car shows"), TEXT("x"), "TripHitShows", .1, 0, 2, 1,
 			[] { return TripSettings::HitShows; }, [](double V) { TripSettings::HitShows = float(V); }).Starts(1);
+	}
+
+	void FillFoeBosses(FTunePage& P, UTunePanel* Me)
+	{
+		const auto Trip = [Me] { return ARoadTrip::In(Me->World()); };
 		P.Number(TEXT("A boss rests between moves"), TEXT("x"), "TripBossRest", .1, .2, 4, 1,
 			[] { return BossRest; }, [](double V) { BossRest = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("A boss is open this long after a big move (0: never)"), TEXT("s"), "TripBossOpen", 0.5, 0, 15, 1,
@@ -141,5 +147,14 @@ namespace
 		P.Switch(TEXT("The crowd dresses for the land"), "TripLandClothes", [] { return bLandClothes; }, [Trip](bool b) { bLandClothes = b; if (ARoadTrip* T = Trip()) T->Dress(); }).Starts(1).EveryCar();
 		P.Switch(TEXT("Enemies do their own tricks"), "TripJobs", [] { return bJobs; }, [](bool b) { bJobs = b; }).Starts(1).EveryCar();
 		P.Switch(TEXT("Elites come"), "TripElites", [] { return bElites; }, [](bool b) { bElites = b; }).Starts(1).EveryCar();
+	}
+
+	/** Every enemy, event and boss can be called here, and how hard they are. */
+	FTunePageMaker FoesPage(TEXT("Survival enemies"), 47, [](FTunePage& P, UTunePanel& Panel)
+	{
+		P.Group = ETuneGroup::Modes;
+		FillFoeSpawns(P, &Panel);
+		FillFoeCrowd(P);
+		FillFoeBosses(P, &Panel);
 	}, ShowTrip);
 }

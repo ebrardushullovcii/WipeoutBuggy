@@ -3,12 +3,12 @@ Highway,Open road,Drive,10,0,Minutes,2,0.1,None,None,30,stop-highway,2F7DB8,Driv
 Rush,Rush hour,Drive,9,0,Kills,480,300,None,Crowd .3,35,stop-rush,C8361F,Beat {N} surfers in a bigger crowd
 Bumpers,Bumper day,Drive,8,0,Rammed,55,12,None,Ram .4,35,stop-bumpers,B23A2A,Drive into {N} surfers. Your bumper hits harder here
 BossRoad,Somebody big,Drive,9,1,Bosses,1,0,Bosses 50,None,60,stop-boss-road,8A2BA8,Beat a boss
-Celebrities,Red carpet,Drive,6,1,Minutes,2,0,Elites 20,None,55,stop-celebrities,B8860B,Somebody important every 20 seconds for {T}
-OddJobs,Odd jobs,Drive,6,0,Jobs,1,0,None,None,50,stop-odd-jobs,2E9B6B,Finish a job at the roadside
+Celebrities,Celebrity lane,Drive,6,1,Minutes,2,0,Elites 20,None,55,stop-celebrities,B8860B,Somebody important every 20 seconds for {T}
+OddJobs,Side hustle,Drive,6,0,Jobs,1,0,None,None,50,stop-odd-jobs,2E9B6B,Finish a job at the roadside
 StarGazing,Star gazing,Drive,7,0,Stars,140,45,None,PickupRadius 2,35,stop-star-gazing,4A6FA5,Pick up {N} stars
-Treasure,Lost property,Drive,7,1,Chests,2,0,None,None,40,stop-treasure,8A5A2B,Open {N} chests
+Treasure,Trunk sale,Drive,7,1,Chests,2,0,None,None,40,stop-treasure,8A5A2B,Open {N} chests
 Breakdown,Breakdown,Drive,5,2,Minutes,1.8,0,Glass .5,None,80,stop-breakdown,5C6B7A,Get through {T} with half a car. Pays well
-OnFumes,Running on fumes,Drive,5,2,Kills,350,170,Fuel 40 .05,None,80,stop-on-fumes,D9672B,Beat {N} surfers. Each one is a sip of fuel. Pays well
+OnFumes,Dry tank,Drive,5,2,Kills,350,170,Fuel 40 .05,None,80,stop-on-fumes,D9672B,Beat {N} surfers. Each one is a sip of fuel. Pays well
 Motel,Motel,Inn,6,2,None,0,0,None,None,0,stop-motel,3C8F3F,Sleep and repair the car or pack something better
 GiftShop,Gift shop,Shop,6,2,None,0,0,None,None,0,stop-gift-shop,12938C,Spend the vacation money
 Stranger,Hitchhiker,Meet,7,1,None,0,0,None,None,0,stop-stranger,6A4C93,Somebody at the roadside. It could be anything
