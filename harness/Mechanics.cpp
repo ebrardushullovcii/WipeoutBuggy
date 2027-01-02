@@ -3643,8 +3643,10 @@ namespace
 		ARoundController* PC = Cast<ARoundController>(W->GetFirstPlayerController());
 		Expect(PC != nullptr, "Round controller available");
 		if (!PC) return;
-		if (!PC->Menus) { PC->Menus = MakeShared<SMenuScreens>(); PC->Menus->Construct(SMenuScreens::FArguments(), PC); }
-		if (!PC->Panel) { PC->Panel = MakeShared<SRoundScreens>(); PC->Panel->Construct(SRoundScreens::FArguments(), PC); }
+		if (!PC->Menus) PC->Menus = MakeShared<SMenuScreens>();
+		if (!PC->Menus->Owner.IsValid()) PC->Menus->Construct(SMenuScreens::FArguments(), PC);
+		if (!PC->Panel) PC->Panel = MakeShared<SRoundScreens>();
+		if (!PC->Panel->Owner.IsValid()) PC->Panel->Construct(SRoundScreens::FArguments(), PC);
 		PC->Menus->Round = Round;
 		PC->Panel->Round = Round;
 
