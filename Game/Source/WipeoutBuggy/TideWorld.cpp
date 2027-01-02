@@ -496,6 +496,10 @@ void ATideWorld::Follow(bool bWheel, float Dt)
 		const float Open = GetWorld()->SweepSingleByChannel(Hit, Lens, At, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(90.f), Skips) ? FMath::Max(Hit.Time, .22f) : 1.f;
 		Boom = Was <= 0.f ? Open : FMath::FInterpTo(Boom, Open, Dt, Open < Boom ? 22.f : 2.5f);
 		At = FMath::Lerp(Lens, At, double(Boom));
+		// Rocks at the edge of the island would fill the lower half of the picture: it rises until it looks over them.
+		const bool bOver = GetWorld()->SweepSingleByChannel(Hit, Behind + FVector(0, 0, 260.), At - FVector(0, 0, 330.), FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(70.f), Skips);
+		Rise = Was <= 0.f ? 0.f : FMath::FInterpTo(Rise, bOver ? 1.f : 0.f, Dt, bOver ? 5.f : 1.2f);
+		At.Z += 620. * Rise;
 	}
 	const float Share = FMath::InterpEaseInOut(0.f, 1.f, Down, 2.f);
 	const FQuat From = FRotator(-Pitch, 0, 0).Quaternion();

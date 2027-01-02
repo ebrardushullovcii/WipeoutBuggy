@@ -121,7 +121,7 @@ private:
 	float Down = 0, Swing = 0, Wider = 0;
 	FVector Behind = FVector::ZeroVector;
 	/** How much of the way to its place the camera behind the car has, 1 where no rock is in between. */
-	float Boom = 1.f;
+	float Boom = 1.f, Rise = 0.f;
 	float Closer = 1;
 	FVector Aside = FVector::ZeroVector;
 	FVector4f Framed = FVector4f(0, 0, 0, 0);
