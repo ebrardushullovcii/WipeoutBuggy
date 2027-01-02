@@ -64,7 +64,7 @@ namespace Tide
 	void Match::Meet(Unit& U)
 	{
 		U.Id = ++Ids;
-		U.Armour = (Visitors[U.Type].Armour + (More.Rank(Curse::Hats) ? 2.f + 3.f*float(More.Rank(Curse::Hats)) : 0.f)) * (1 + float(Deep())*.05f);
+		U.Armour = (Visitors[U.Type].Armour + (More.Rank(Curse::Hats) ? 3.f + 5.f*float(More.Rank(Curse::Hats)) : 0.f)) * (1 + float(Deep())*.05f);
 		U.Trick = 2.5f + Roll()*1.5f;
 		U.Own = U.Boss() || U.Type == Chain ? 1.f : .9f + Roll()*.2f;
 		if (Rule().Boxes && !U.Boss() && !U.Is(Stays) && U.Id%5 == 0) U.Boxed = 1;
@@ -105,6 +105,8 @@ namespace Tide
 		if (U.Stray.X*U.Stray.X + U.Stray.Y*U.Stray.Y > 400) return 0;
 		float Pace = Visitors[U.Type].Pace * U.Own * Tune.Speed * Grades[Level].Pace * PaceAt(U.Along, U.Way) * U.Spur;
 		Pace *= Rule().Pace * (Owns(Gift::Sandcastle) ? .985f : 1.f);
+		// Once he's the last one on the road, a giant has no patience left. Nobody wants to watch him stroll.
+		if (U.Titan && Pack.size() == 1 && Sent >= Total() && Follows() < 0) Pace *= 1.8f;
 		return Rushed > 0 ? Pace*1.6f : Pace;
 	}
 	float Match::Stride(const Unit& U) const
@@ -154,7 +156,7 @@ namespace Tide
 		const Stunt& S = Stunts[What];
 		U.Plan = What; U.Wind = U.WindFull = S.Seconds; U.Mark = Mark; U.MarkAlong = MarkAlong; U.MarkWide = S.Wide;
 		// Usual fire alone isn't enough. An ability, the Backwash, a merged tower's trick or the car is.
-		U.Grit = U.GritFull = What == Doors || What == Dive || What == Pour ? 1e9f : std::min(U.Max * .085f, 2200.f);
+		U.Grit = U.GritFull = What == Doors || What == Dive || What == Pour ? 1e9f : U.Titan ? U.Max * .022f : std::min(U.Max * .085f, 2200.f);
 		if (What == Dive) { U.Under = S.Seconds; U.Held = 0; }
 		if (What == Doors || What == Strike || What == Midnight) U.Soft = S.Seconds;
 		EffectAt(Cue::Warn,U.Pos,Mark,U.Type,S.Seconds,S.Wide);
@@ -202,14 +204,15 @@ namespace Tide
 			Best->Asleep = 9; Best->bPacked = true;
 			break;
 		}
-		case Midnight: Daze(U,U.MarkWide,3,4); Call(Kid,8,24); Rushed = 2.6f; break;
-		case Strike: Rushed = 2.6f; break;
+		case Midnight: Daze(U,U.MarkWide,3,4); Call(Kid,8,24); Rushed = 2.6f; if (U.Titan) Mend(&U,0); break;
+		case Strike: Rushed = 2.6f; if (U.Titan) Mend(&U,0); break;
 		case Hop: U.Along = std::max(U.Along,U.MarkAlong); Daze(U.Mark,U.Type,U.MarkWide,3,3); break;
 		case Inhale:
 		{
 			int N = 0;
 			for (Unit* F : Near(U.Pos,U.MarkWide)) if (N < 3 && !F->Boss() && !F->Is(Large) && !F->Is(Stays)) { ++N; F->Health = 0; F->Lost = 1; F->Purse = 0; }
 			U.Ring = std::min(24 + Deep()/2, std::max(0,U.Ring) + 6 + N*6);
+			if (U.Titan) Mend(&U,.012f*float(N));
 			break;
 		}
 		case Plunge:
@@ -252,7 +255,7 @@ namespace Tide
 		{
 			if (State != Phase::Running || Wave < Gnome.Again) return;
 			const Unit* Best = nullptr;
-			for (const Unit& U : Pack) if (U.Boss() && U.Ashore && U.Under <= 0 && U.Health > 0 && Distance(U.Pos,Gnome.Pos) < Angler::Reach && (!Best || Distance(U.Pos,Gnome.Pos) < Distance(Best->Pos,Gnome.Pos))) Best = &U;
+			for (const Unit& U : Pack) if (U.Boss() && !U.Titan && U.Ashore && U.Under <= 0 && U.Health > 0 && Distance(U.Pos,Gnome.Pos) < Angler::Reach && (!Best || Distance(U.Pos,Gnome.Pos) < Distance(Best->Pos,Gnome.Pos))) Best = &U;
 			if (!Best) return;
 			Gnome.Fish = Best->Id; Gnome.Time = 0; Gnome.Again = Wave + Angler::Rest;
 			EffectAt(Cue::Hook,Gnome.Pos,Best->Pos,Best->Type,1);
@@ -372,7 +375,14 @@ namespace Tide
 	{
 		const auto Horn = [&] { EffectAt(Cue::Horn,U.Pos,U.Pos,U.Type,.5f); };
 		const auto Call = [&](int Type, int Count, float Gap = 55) { for (int I = 0; I < Count; ++I) Coming.push_back({ Type, U.Along - 30 - float(I)*Gap, U.Way }); };
-		if (U.Boss() && U.Stage < 3 && U.Health < U.Max*(.75f - .25f*float(U.Stage)))
+		if (U.Titan) Loom(U,Dt);
+		if (U.Titan && U.Stage < GiantRings && U.Health < U.Max*(.75f - .25f*float(U.Stage)))
+		{
+			++U.Stage; U.Held = U.Slow = 0; U.Weak = 0;
+			Horn();
+			Burst(U);
+		}
+		else if (U.Boss() && !U.Titan && U.Stage < 3 && U.Health < U.Max*(.75f - .25f*float(U.Stage)))
 		{
 			// A quarter down: free again, and help arrives.
 			++U.Stage; U.Held = U.Slow = 0; U.Weak = 0;
@@ -413,11 +423,11 @@ namespace Tide
 		case Lullaby: Daze(U,185,2.6f,2); Horn(); break;
 		case Builder: U.Trick = 7; Coming.push_back({ Castle, U.Along+45, U.Way }); break;
 		case Castle: U.Health = 0; U.Lost = 1; Call(Kid,3,28); break;
-		case Egg: U.Health = 0; U.Lost = 1; Call(Kid,2,28); break;
+		case Egg: U.Health = 0; U.Lost = 1; Call(Kid,2,28); if (Fair.Boss == Brenda) Mend(nullptr,.012f); break;
 		case Melon:
 			if (U.Throws < 1 || U.Throws >= 5) break;
 			++U.Throws; U.Trick = 4;
-			if (!Tune.Invincible) Life = std::max(0,Life-1);
+			if (Bags > 0) --Bags; else if (!Tune.Invincible) Life = std::max(0,Life-1);
 			++Book.Leaked;
 			EffectAt(Cue::Shot,U.Pos,Roads[U.Way].Nodes.back(),Ramp,.6f);
 			EffectAt(Cue::Leak,Roads[U.Way].Nodes.back(),Roads[U.Way].Nodes.back(),U.Type,.6f,1);
@@ -508,16 +518,16 @@ namespace Tide
 				return false;
 			}
 		}
-		if (const int R = More.Rank(Curse::Stowaways); R && !U.Boss() && !U.Is(Stays) && U.Type != Kid && U.Id%unsigned(5-R) == 0) for (int I = 0; I < 2; ++I) Coming.push_back({ Kid, U.Along - 20 - float(I)*34, U.Way });
+		if (const int R = More.Rank(Curse::Stowaways); R && !U.Boss() && !U.Is(Stays) && U.Type != Kid && U.Id%unsigned(5-R) == 0) for (int I = 0; I < 2; ++I) Coming.push_back({ Kid, U.Along + 30 + float(I)*40, U.Way });
 		if (U.Type == Carrier) for (int I = 0; I < 4; ++I) Coming.push_back({ Kid, U.Along - float(I)*34, U.Way });
 		int Drop = Visitors[U.Type].Bounty;
-		if (Feast > 0 && !U.Is(Stays)) Drop += 2;
+		if (Feast > 0 && !U.Is(Stays)) Drop += 1;
 		bool bStolen = false;
 		if (U.Type != Comber && !U.Boss())
 			for (Unit& F : Pack) if (F.Type == Comber && !F.Away() && &F != &U && Distance(F.Pos,U.Pos) < 135) { F.Purse += Drop; bStolen = true; break; }
 		if (U.Type == Comber) Drop += U.Purse*5/4; else if (!bStolen) Drop += U.Purse;
-		if (!bStolen) Coins += int(std::lround(Pay() * float(Drop)));
-		++Popped; if (U.Boss()) { ++Book.Bosses; if (Won(Prize::Wanted)) Coins += int(300*Pay()); }
+		if (!bStolen) Coins += int(std::lround(Pay() * float(Drop) * Worth(U.Way,U.Along)));
+		++Popped; if (U.Boss()) { Bow(U); ++Book.Bosses; if (Won(Prize::Wanted)) Coins += int(300*Pay()); }
 		Charge = std::min(SeaAt(),Charge+1);
 		return true;
 	}
@@ -525,7 +535,7 @@ namespace Tide
 	// The helicopter carries the first ones home again.
 	bool Match::Rescue(Unit& U)
 	{
-		if (U.Boss()) return false;
+		if (U.Boss() || (Endless && WaveAge > 240)) return false;
 		for (auto& T : Towers)
 			for (const Arm* W : { static_cast<const Arm*>(&T), static_cast<const Arm*>(&T.Mate) })
 				if (W->Type == Guard && W->B >= 6 && T.Caught < 8)

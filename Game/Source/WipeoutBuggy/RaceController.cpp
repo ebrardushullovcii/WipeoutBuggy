@@ -8,6 +8,7 @@
 #include "Framework/Application/SlateApplication.h"
 #include "PhoneHeat.h"
 #include "Fingers.h"
+#include "WorldOff.h"
 #include "TouchControls.h"
 #include "GameSettings.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
@@ -27,6 +28,7 @@
 #include "RaceGameMode.h"
 #include "RaceScreens.h"
 #include "RaceSound.h"
+#include "Trophies.h"
 #include "TunePanel.h"
 #include "Widgets/SWeakWidget.h"
 
@@ -94,7 +96,8 @@ void ARaceController::BeginPlay()
 void ARaceController::PhoneSaves()
 {
 	if (UProfile* Mine = UProfile::Get(this)) Mine->Keep();
-	if (const ARaceDirector* Race = GetRace(); Race && !Race->Course().Name.IsNone())
+	FTrophies::Get().Keep(false); // the phone may end the game without another word
+	if (const ARaceDirector* Race = GetRace(); Race && !Race->FromMoment() && !Race->Course().Name.IsNone())
 	{
 		if (!FRaceNet::Now() && Race->GetPhase() != ERacePhase::Done) FRaceResume::Get().Keep(Race->Course().Name);
 		else FRaceResume::Get().Clear();
@@ -137,9 +140,10 @@ void ARaceController::ReleaseControls()
 	PageFinger = INDEX_NONE;
 	if (Touch) Touch->LetGo();
 	Looked = FVector2f::ZeroVector;
-	if (Panel) Panel->SettingsInput(EKeys::LeftMouseButton, IE_Released);
+	if (Panel) { Panel->SettingsInput(EKeys::LeftMouseButton, IE_Released); Panel->LetGo(); }
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
 	FlushPressedKeys();
+	FWorldOff::Update(GetWorld());
 }
 
 void ARaceController::PauseForWindow(const TCHAR* Why)
@@ -163,6 +167,7 @@ void ARaceController::EndPlay(const EEndPlayReason::Type Reason)
 	if (Pads.IsValid()) IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().Remove(Pads);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport(); V && Holder) V->RemoveViewportWidgetContent(Holder.ToSharedRef());
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport(); V && TouchHolder) V->RemoveViewportWidgetContent(TouchHolder.ToSharedRef());
+	FWorldOff::Reset();
 	TouchHolder.Reset(); Touch.Reset(); Holder.Reset(); Panel.Reset();
 	Super::EndPlay(Reason);
 }
@@ -191,6 +196,7 @@ void ARaceController::Stop(bool bOn, bool bAskAgain)
 	// Keys that were down when the game paused must not stay stuck afterwards.
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
 	FlushPressedKeys();
+	FWorldOff::Update(GetWorld());
 }
 
 int32 ARaceController::AgainLeft() const
@@ -223,6 +229,13 @@ void ARaceController::Again()
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
 	FlushPressedKeys();
 	if (ARaceDirector* Race = GetRace()) { if (Race->GetSound()) Race->GetSound()->Hold(false); Race->Restart(); }
+	FWorldOff::Update(GetWorld());
+}
+
+void ARaceController::ForgetResume()
+{
+	if (const ARaceDirector* Race = GetRace(); Race && Race->FromMoment()) return;
+	FRaceResume::Get().Clear();
 }
 
 void ARaceController::LeaveTogether(bool bToLobby)
@@ -251,7 +264,7 @@ void ARaceController::AgainTogether()
 void ARaceController::GoClub(const FRaceStart& Race)
 {
 	PadRumble::Stop(this);
-	FRaceResume::Get().Clear();
+	ForgetResume();
 	SetPause(false);
 	FRaceClub::Next = Race;
 	UGameplayStatics::OpenLevel(this, FName(*Race.Setup.Level()));
@@ -261,7 +274,7 @@ void ARaceController::Leave(bool bGarage)
 {
 	FRaceNet::Get().Leave();
 	PadRumble::Stop(this);
-	FRaceResume::Get().Clear();
+	ForgetResume();
 	SMenuScreens::FirstPage = bGarage ? EMenu::Garage : EMenu::Races;
 	SetPause(false);
 	UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/Coast"));
@@ -294,11 +307,12 @@ bool ARaceController::InputTouch(const FTouchId TouchId, const ETouchType::Type 
 	const int32 Index = TouchId.GetIndex();
 	const FVector2f Pixels(At);
 	bPadNow = false;
-	if (Fingers::Three(*this, Index, Type)) { Touch->LetGo(); PageFinger = INDEX_NONE; return true; }
+	if (Fingers::Three(*this, Index, Type)) { Touch->LetGo(); Panel->LetGo(); PageFinger = INDEX_NONE; return true; }
 	if (const UTunePanel* Tune = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr; Tune && Tune->IsOpen())
 	{
 		if (bStopped || Panel->IsModal() || Touch->IsArranging()) return true;
 	}
+	if (Touch->IsArranging()) { PageFinger = INDEX_NONE; Touch->ArrangeFinger(Index, Type, Pixels); return true; }
 	if (Touch->Finger(Index, Type, Pixels)) return true;
 	if (Type == ETouchType::Began && PageFinger == INDEX_NONE && Panel->IsModal()) PageFinger = Index;
 	if (PageFinger != Index) return true;
@@ -360,7 +374,9 @@ void ARaceController::PlayerTick(float Dt)
 	if (GetRace()) FShaderPrep::StepRace(GetWorld()); // before anybody else in this picture asks
 	if (const ARaceDirector* Race = GetRace())
 	{
-		if (bWatchesWindow && !FRaceNet::Now() && !Race->Course().Name.IsNone()) // a race with friends goes on without you, so there is nothing to come back to
+		// Practice from a report never touches what Continue leads to. Once it's started over as a real race, it counts.
+		// A race with friends goes on without you, so there is nothing to come back to.
+		if (bWatchesWindow && !FRaceNet::Now() && !Race->FromMoment() && !Race->Course().Name.IsNone())
 		{
 			if (Race->GetPhase() != ERacePhase::Done && !bRecordedRaceResume)
 			{

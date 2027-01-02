@@ -246,9 +246,9 @@ struct FTripLadders : FTripExtra
 		FLoadout& Load = Trip.Arms()->Load;
 		if (const FName Gun = GunOf(Car); !Gun.IsNone() && Meta.FirstGun().IsNone() && Load.Weapons.Num() && !TripCards::NeedsTowers(Gun))
 		{
-			const int32 Level = FMath::Max(Load.Weapons[0].Level, 1); const auto Out = Load.ThrownOut;
+			const int32 Level = Meta.FirstLevel(Gun, FMath::Min(Meta.GunRankHere, 2)); const auto Out = Load.ThrownOut;
 			Trip.Arms()->Start(Gun); Load.ThrownOut = Out;
-			if (Load.Weapons.Num()) Load.Weapons[0].Level = FMath::Min(Level, 2);
+			if (Load.Weapons.Num()) Load.Weapons[0].Level = Level;
 		}
 		for (const FTripStep& S : TripLadders::All())
 		{
@@ -319,6 +319,10 @@ struct FTripLadders : FTripExtra
 	virtual void End(ARoadTrip& Trip) override
 	{
 		Count(Trip); Bank();
+		Settle();
+	}
+	static void Settle()
+	{
 		float S, C, D, R; CountUp(S, C, D, R);
 		FTripBook& Book = FTripBook::Get();
 		Book.SetNote("LadderSteps", S); Book.SetNote("LadderFullCars", C); Book.SetNote("LadderFullDrivers", D); Book.SetNote("LadderRules", R);
@@ -371,6 +375,7 @@ struct FTripLadders : FTripExtra
 };
 
 void TripLadders::Tell(ARoadTrip& Trip, const FString& Line) { FTripLadders::Tell(Trip, Line); }
+void TripLadders::Settle() { FTripLadders::Settle(); }
 FTripExtra& TheTripLadders() { static FTripLadders Only; return Only; }
 
 // ---------------------------------------------------------------- F1

@@ -85,7 +85,7 @@ Names can't be changed after the release, so the list has to be right before.
 
 - **Gifts.** `data/passport_gifts.csv` has 20 figures for the roof, 12 horns, 8 shows after a win and 8 guests for the title. Three are offered for every full page, of different kinds, and always the same three until one is taken. The other two come back later. Horns can be listened to before you have them.
 - **The horn** is T, right on the D-pad, or the button HONK on a phone. In Tower Defense it's N, and on the title H. On the road the roof figure makes its own noise too.
-- **Footprints** need a win with nothing bought on Medium or harder in Wipeout and Survival, on Hard or harder in Tower Defense, and above Beach Day in Races. The switch isn't needed: whoever wins with nothing bought leaves one anyway.
+- **Footprints** need a win with nothing bought on Medium or harder in Wipeout and Survival, on Hard or harder in Tower Defense, and above Beach Day in Races. The switch isn't needed: whoever wins with nothing bought leaves one anyway. Only Survival needs it, because steps and trophies make everybody stronger there by themselves.
 - **The Round of the week** runs from Monday to Sunday. The map, the car, the driver and six towers come from the number of the week, so they're the same for everybody, and all of it is lent out. It's played on Medium with no garage upgrades. The first win of a week counts for the passport, and trying again is free.
 - **Today** shows the Round of the week, Survival's trips of the day and the week, Tower Defense's game of the day and the race of the day. All of them change at midnight on the player's own clock.
 - **Tower Defense adds up days.** It used to start over after a missed day.

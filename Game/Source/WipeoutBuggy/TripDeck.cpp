@@ -79,7 +79,7 @@ void FTripDeck::Paint(const FPainter& P, ARoadTrip& Trip, FSpots& Spots, float W
 	{
 		bBurst = true;
 		if (bChest || Best || Meta.About() == ETripPick::Rule) Look.Confetti({ W * .5f, bChest ? H - 220.f : 90.f }, bChest ? 34 : 22);
-		if (Best == 2) Trip.Noise2D("LootEpic"); else if (Best == 1) Trip.Noise2D("LootRare");
+		if (Best == 2) Trip.Noise2D("trip_card_gold"); else if (Best == 1) Trip.Noise2D("trip_card_rare");
 	}
 	PaintGone(S, Trip, W, H, 0.f);
 

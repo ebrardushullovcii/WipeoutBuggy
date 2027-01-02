@@ -491,8 +491,9 @@ namespace
 			A.Build(Cannon, Spot); B.Build(Cannon, Spot);
 			A.Only(Van, 1); B.Only(Van, 1);
 			A.Advance(25.0); B.Advance(25.0);
-			Want(A.Towers[0].Dealt > 0.f && B.Towers[0].Dealt > A.Towers[0].Dealt * 1.2f,
-				"prize Bosses: +25% damage against bosses");
+			// Only what the van lost counts: the tower also hits the small ones he brings, and those take no more than before.
+			const auto Lost = [](const Match& G) { for (const Unit& U : G.Pack) if (U.Type == Van) return U.Max - U.Health; return 0.f; };
+			Want(Lost(A) > 0.f && Lost(B) > Lost(A) * 1.2f, "prize Bosses: +25% damage against bosses");
 		}
 
 		// Domino: killing a surfer damages/topples adjacent surfers.

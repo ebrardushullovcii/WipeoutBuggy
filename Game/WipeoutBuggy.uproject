@@ -2,7 +2,7 @@
 	"FileVersion": 3,
 	"EngineAssociation": "5.9",
 	"Category": "",
-	"Description": "Megabonk in a buggy, with towers you build around the map.",
+	"Description": "Drive a ridiculous buggy through crowds of surfers and build towers to save your water tank.",
 	"Modules": [
 		{
 			"Name": "WipeoutBuggy",

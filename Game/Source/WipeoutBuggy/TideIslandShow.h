@@ -26,6 +26,9 @@ public:
 	/** Somebody jumps over the hole there: how high, in cm above the ground on both sides, or 0. */
 	static double Leap(const ATideLand& Land, Tide::Point At);
 
+	/** Something of the island's own rule lies there, a turntable or a floe: how high its top is in cm, or far below everything. */
+	static float Raised(const ATideLand& Land, Tide::Point At);
+
 	// For F1
 	static inline float Big = 1.f;
 	/** How high water stands on a road in cm, and how much of it is foam. */
@@ -40,6 +43,12 @@ private:
 	/** Marks where it will happen, before it does. */
 	void Warn(const FTideBoard& B, float Dt);
 	void Play(const FTideBoard& B, float Dt);
+	/** What the island's own rule looks like: the turntable, the gold, the cables. It lies there before the game as well. In TideQuirkShow.cpp. */
+	void Quirks(FTideBoard* B, float Dt);
+	void QuirkEvent(const FTideBoard& B, float Dt);
+	struct FShell { TArray<FVector> At, Up; TArray<FLinearColor> Dye; TArray<int32> Faces; };
+	/** A model of plain colours that is made once for each version and then only moved. */
+	void Model(FName Key, int32 Version, const FTransform& Where, TFunctionRef<void(FShell&)> Make);
 	void River(int32 Map, float To, float Dt);
 	void Road(const Tide::Trail& Way, float From, float To, const FLinearColor& Color, float Alpha);
 	/** The giant rubber ring, red and white, 14.6 m tall at size 1, with its axle along X. */
@@ -68,6 +77,17 @@ private:
 	int32 Number = 0, Told = -1, Alarmed = -1;
 	/** How many the spinning sign has sent round again. */
 	int32 Laps = 0;
-	bool bWas = false, bHeard = false;
+	/** The cables, and the game that has been told its rule. */
+	int32 Wires = 0;
+	uint32 Ruled = 0;
+	/** How long ago each floe broke off in seconds, and the junk that was there. */
+	float Drift[8] = {};
+	/** How far the corn has been pressed down. */
+	float Pressed = 0.f;
+	int32 Broke = 0, Warned = 0;
+	uint32 Cleared = 0;
+	bool bWas = false, bHeard = false, bTurned = false;
+	/** How many towers had a cable, to hear when one more gets one. */
+	int32 Plugged = 0;
 	uint32 Game = 0;
 };

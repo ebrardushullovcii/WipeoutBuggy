@@ -4,6 +4,8 @@
 #include "FxField.h"
 #include "MapTables.h"
 #include "TripGround.h"
+#include "ModeMusic.h"
+#include "TripDrive.h"
 #include "TripSettings.h"
 
 void ARoadTrip::Visit(int32 Zone)
@@ -59,6 +61,19 @@ void ARoadTrip::Landed(const FBuggyLanding& Touch, float Earned)
 		Blast(18.f, 50.f + 30.f * Flips);
 		Effects->Splash(Buggy->GetActorLocation(), 1.4f, EFxLook::Snow);
 	}
+	// In the park every clean landing sets off a ring of fireworks.
+	if (TripSettings::bPowers && Land->AllZones()[ZoneIndex].Name == "Park")
+	{
+		Blast(13.f, 45.f + 30.f * Flips);
+		const FLinearColor Sparks[] = { FLinearColor(1.f, .28f, .5f), FLinearColor(1.f, .72f, .2f), FLinearColor(.25f, .8f, 1.f), FLinearColor(.55f, 1.f, .45f), FLinearColor(.75f, .45f, 1.f) };
+		const FVector P = Buggy->GetActorLocation();
+		for (int32 i = 0; i < 5; ++i)
+		{
+			const float A = i * UE_TWO_PI / 5.f + News.RoundSeconds;
+			Effects->Burst(P + FVector(FMath::Cos(A) * 800., FMath::Sin(A) * 800., 520.), 26, 2.f, Sparks[i], Sparks[(i + 2) % 5], 1.6f, 420.f);
+		}
+		Noise("LootDrop", P);
+	}
 }
 
 namespace
@@ -90,7 +105,8 @@ void ARoadTrip::ChangeLand(float Dt)
 	SongHere = ZoneIndex == Mix.Main ? SongHere + Dt : 0.f;
 	ZoneIndex = Mix.Main;
 	if (SongVisits.IsEmpty()) { SongVisits.Init(0, Land->AllZones().Num()); SongVisits[SongZone = ZoneIndex] = 1; }
-	else if (SongZone != ZoneIndex && SongHere > 4.f && !BossId) ++SongVisits[SongZone = ZoneIndex]; // never in the middle of a boss's song
+	else if (!BossId && (SongTime += Dt) > 72.f * FModeMusic::TripRounds && SongZone == ZoneIndex) { SongTime = 0.f; ++SongVisits[SongZone]; } // the same song for a quarter of an hour is no fun
+	else if (SongZone != ZoneIndex && SongHere > 4.f && !BossId) { SongTime = 0.f; ++SongVisits[SongZone = ZoneIndex]; } // never in the middle of a boss's song
 	const int32 Stamp = 1 << ZoneIndex;
 	if (!(SeenZones & Stamp))
 	{
@@ -129,6 +145,7 @@ void ARoadTrip::ChangeLand(float Dt)
 		// In the air the deck's lean pulls, but not all through a long flight. On the ground the car slides down a little.
 		Forces.Pull.Y = -981.f * FMath::Sin(FMath::DegreesToRadians(Tilt)) * LeanPulls / 100.f * FMath::Clamp(3.f - State.AirTime, 0.f, 1.f);
 		Forces.Carry = FVector(Belt.X, Belt.Y - Tilt / 6.f * LeanSlides * 100.f, 0.);
+		TripDrive::Add(*Land, XY, Mix, Pool, *Buggy, Dt, Forces);
 		// A runway is for taking off.
 		if (State.GroundedWheels) Buggy->AddBoost(Dt * .3f * Land->Runway(XY, Mix));
 		if (Zone.Pattern == ELandPattern::Fields && State.GroundedWheels && Land->InField(XY)) Through = .86f;
@@ -158,7 +175,22 @@ void ARoadTrip::ChangeLand(float Dt)
 			Effects->Splash(FVector(Back.X, Back.Y, FloorAt(Back)), .48f, EFxLook::Heat);
 			TraitTime = .25f;
 		}
+		// In the city every car you kick out of the way sets off all your weapons.
+		else if (Zone.Name == "City" && Toys.Kicked && TraitTime <= 0.f)
+		{
+			Weapons->FireNow(); TraitTime = .2f;
+		}
+		// Yawning is catching. In bed everybody around the car stops for a moment now and then.
+		else if (Zone.Name == "Nap" && TripSettings::Yawn > 0.f && TraitTime <= 0.f)
+		{
+			const FVector2f Here = Ahead(0.f);
+			int32 Tired = 0;
+			for (FSurfer* S : Surfers->Gather(Here, 1900.f)) if (!S->bDead && !S->Info->bBoss) { S->StopUntil = FMath::Max(S->StopUntil, Surfers->Clock() + 1.7); S->StopClip = ESurferClip::Idle; ++Tired; }
+			TraitTime = Tired ? TripSettings::Yawn : 1.f;
+			if (Tired) Effects->Ring(FVector(Here.X, Here.Y, FloorAt(Here) + 50.f), 1900.f, FLinearColor(.75f, .68f, 1.f), .7f);
+		}
 	}
+	Toys.Kicked = 0;
 	bWasBoosting = State.bBoosting;
 	Buggy->SetPlace(Forces);
 	Buggy->SetThrough(Through);

@@ -96,6 +96,7 @@ Salt Rush averaged 168.66 → 169.81 seconds and 21 → 23 wins out of 32. Pipe 
 `harness/build/play tripkeys .` presses the keys in Road Trip through the game's own controller: on the road, in the pause and at the cards. It shows whether held keys drive on after a page and whether Esc, looking behind and the cards work.
 
 `build/play tidetape <repo> tape.txt [island] [level] [seed] [speed] [first wave] [last wave]` lets a bot play Tower Defense and writes down every sound, loop and part of the music. `python3 harness/sound_mix.py tape.txt out.wav` mixes them from the files in art/sound, and says how loud the whole is, how often each sound comes and how far it stands above the rest.
+**What it sounds like, without speakers.** `harness/build/play tripsound .` asks for every sound of Road Trip once and says which ones nobody hears, whether a boss or one of his moves comes without a warning, and whether the crowd buries a hit on the car. `harness/build/play triptape . tape.txt [route] [seconds] [from] [bot] [seed]` lets a bot drive and writes down every sound, loop and layer of music, as far away as it is for the camera. `HARNESS_TAPE=tape.txt` does the same for a round of the main game. `python3 harness/sound_mix.py tape.txt out.wav` mixes the tape from the files in art/sound and says how loud it is, how often each sound comes and how far it stands above the rest. On 2 January a round came to -19 LUFS and a trip to between -20 and -18, before the game's own volume.
 
 `python3 harness/trip_screens.py <folder>` makes pictures of every screen of Road Trip: driving, cards, pause, garage, challenges and end. The game's own code paints them and [SlateTape.cpp](../harness/engine/SlateTape.cpp) writes down every plate, picture and word, so they look like the game without Unreal. The pictures called `round-...` show the same moments of a normal round, to hold the two against each other. The world behind the signs is a still picture. It needs `pip install fonttools` and Playwright.
 
@@ -202,6 +203,8 @@ rounds: 40
 
 **Down the Drain.** Earlier headless counts missed the current because the F1 menu had no window and never called the flood update. The race now runs it once per frame. The push starts after jump one and ends before jump three. The raised shortcut gets no push. The road under the spray uses dirt grip. The test `flood_without_window` checks the player and the rivals, the speed limit, the off switch and leaving the race.
 
+**Counting races here.** `python3 harness/race_fairness.py run --maps MAPS --out harness/runs/race-tracks.jsonl` plays races on the long tracks, carries on where it stopped, and can leave out items (`--variants no_items no_Banana no_boxes`). `summarize` turns the file into tables. The latest result: [findings/race-fairness.md](findings/race-fairness.md).
+
 **Counting races on GitHub.** `.github/workflows/count-races.yml` plays 40 races for each track and car in `harness/race-count.json`, without Blender and without anybody's computer. Make a branch called `count/...`, change that file, push: every push that changes it on such a branch starts a count, and on no other branch. So merging `next` into your work never starts one.
 
 - **`versions`** are what gets compared: a `name`, the `track`, its `file` in the draft release `race-films` (a packed folder with `layout.json` and the `.glb` files), and a `code`, a commit that gets merged into the branch first. Without `code` it's the branch as it is. `cars`, `races`, `first` (the first seed), `player` and `switches` can stand in one version or at the top for all.
@@ -296,6 +299,15 @@ It only measures. The tables say what did how much damage with which towers side
 - `race_finish` and its six companion cases check the race director, scoreboard and both routes' records. `interrupted_record` checks a shutdown between the profile payout and the time file, including a faster time set by an older edition. These tests supply the order at the line. The trip above tests actual driving.
 
 **Spoiler warning.** The cases beginning with `finds_` and `race_find` check the locations and saved rewards by placing a car along the route. The `after_win_` group covers the ending, including interrupted and repeated play. Their source and failure messages can reveal details.
+
+## Two thumbs on a phone
+
+`thumbs: normal` in a scenario lets two thumbs drive instead of keys, through the game's own `STouchControls`. They react late, slide, slip off and let go now and then. `good` and `clumsy` do that less and more. `python3 harness/thumb_bench.py` plays the same seeds with keys and with thumbs and compares them.
+
+- **How clumsy a thumb is, was guessed.** Nobody has measured a real player yet, so a difference between keys and thumbs shows a direction and no exact number.
+- **Don't count on Easy.** Both win nearly every round there: 99 and 100 of 100.
+- **Boost and drift together** are one thumb sliding from one button to the other, as in the game.
+- **`flips_attempted` also counts the thumb trembling in the air.** `flips_landed` is the one to compare.
 
 ## Random player
 
@@ -402,6 +414,10 @@ When you add a stand-in that isn't in the list, add its rows and let the real Un
 **After a big merge, check all files at once.** On 24 December `next` took in the speed and look work, and 258 of 308 files stopped compiling, most of them over a handful of missing names. `clang++ -fsyntax-only -ferror-limit=40` with the build's own options and its `game.pch` goes through every file in under two minutes on four cores, where a real build stops at the first few. Fix the names that show up most often first, because they hide the others.
 
 **Then play a round before trusting it.** A file that compiles can still stop the first round: the new shadow code asked every object for its package, and the stand-in gave it nothing. `gdb -batch -ex run -ex bt --args build/play job ...` with the line `harness.py` prints names the place.
+
+## Looking for memory mistakes
+
+`make -C harness -j4 SAN=address,undefined` builds a second harness in `build-san-address-undefined/` that stops nothing and writes down every read outside of memory, every use of something already gone and every number that overflows, with file and line. `SAN=thread` does the same for threads. On Ubuntu it needs `libclang-rt-18-dev`. Start it with `ASAN_OPTIONS=detect_leaks=0:halt_on_error=0`, because the small engine never cleans up its objects. Null pointers in `SignKit.cpp` in tests that draw signs are false alarms: the small engine has no renderer. What was found so far: [findings/sanitizers.md](findings/sanitizers.md).
 
 ## One slow step in a late fight
 

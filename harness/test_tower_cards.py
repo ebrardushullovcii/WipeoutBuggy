@@ -29,6 +29,7 @@ class TowerCards(unittest.TestCase):
             'LightningTower_Storm_6': [9],
             'Decoy_Superstar_5': ['LureXpChance%'],
             'Whirlpool_Plughole_3': ['FlushBelow%'],
+            'Whirlpool_Plughole_5': ['FlushBelow%'],
             'Whirlpool_Plughole_6': ['RoyalBack', float(rules['RoyalFlushRest']['Value']) / 60],
             'RampTower_StuntShow_2': ['TrickSeconds'],
             'RampTower_Kickboxer_6': [60],

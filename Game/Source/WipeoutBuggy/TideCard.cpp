@@ -60,14 +60,14 @@ namespace
 
 bool FTideBoard::Open(int Type) const
 {
-	if (bAll || bPlayful || Game.Play || Day >= 0 || Type >= Tide::Kinds) return true;
+	if (bAll || bPlayful || Game.Play || Shared() || Type >= Tide::Kinds) return true;
 	for (int I = 0; I < Tide::Kinds; ++I) if (Tide::Arrives[I] == Type) return I < Crew;
 	return true;
 }
 
 void FTideBoard::Meet()
 {
-	if (bAll || bPlayful || Game.Play || Day >= 0 || Crew >= Tide::Kinds) return;
+	if (bAll || bPlayful || Game.Play || Shared() || Crew >= Tide::Kinds) return;
 	Fresh = Tide::Arrives[Crew++]; FreshFor = 14;
 	Write();
 }
@@ -156,6 +156,7 @@ void FTideBoard::Tray(SMenuScreens& M, FPainter& P)
 			Can || Game.Crowded() ? FString::Printf(TEXT("%d XP"),Price(Type)) : FString::Printf(TEXT("%d more"),Price(Type)-Game.Coins-Game.Credit());
 		P.Fill(At+FVector2f(X,bSlim ? 91 : 45),{Room,bSlim ? 23.f : 29.f},Can ? Mustard : Ink,7);
 		Fitted(P,Cost,At+FVector2f(X+Room*.5f,bSlim ? 90 : 46),Room-10,EFont::Black,bSlim ? 19 : 21,Can ? Ink : Cream);
+		if (!bHero && bAllowed && Game.Halved(Type)) { P.Fill(At+FVector2f(Wide*.5f-32,3),{64,27},Red,8); P.Text(TEXT("-50%"),At+FVector2f(Wide*.5f,3),EFont::Black,20,Cream,EAlign::Center); } // Bargain Bay
 		if (!bHero)
 		{
 			for (int Side = 0; Side < 2; ++Side) if (!Side || Tide::Guides[Type].Sign[1] != Tide::Guides[Type].Sign[0]) Mark(P,Tide::Guides[Type].Sign[Side],At+(bSlim ? FVector2f(Wide-17,18+Side*27) : FVector2f(X+13+Side*30,95)),12.f);
@@ -267,7 +268,7 @@ void FTideBoard::Traffic(const FPainter& P) const
 {
 	if (!Eye || Game.Ground(Aimed()) != Tide::Site::Clear) return;
 	const Tide::Point To = Aimed();
-	const float Reach = Tool < Tide::Kinds ? Tide::Kits[Tool].Reach : Tide::Cast[Tool-Tide::Kinds].Reach;
+	const float Reach = (Tool < Tide::Kinds ? Tide::Kits[Tool].Reach : Tide::Cast[Tool-Tide::Kinds].Reach)*Game.View(Aimed());
 	float In = 0, Bend = 1;
 	for (const Tide::Trail& R : Game.Roads) for (float S = 0; S < R.Length; S += 20) In += Tide::Distance(To,R.At(S)) <= Reach ? 20 : 0;
 	Bend = Reach*3.2f; // about what a bend gives
@@ -587,7 +588,7 @@ void FTideBoard::Wave(SMenuScreens& M, FPainter& P, FVector2f At, FVector2f Size
 	if (Big)
 	{
 		// What is worth preparing for, a few waves before it's there.
-		const auto& Then = Tide::WaveAt(Big,Game.Map);
+		const auto& Then = Game.Ordered(Big);
 		const int Who = Then.Boss >= 0 ? Then.Boss : Then.Lead, In = Big-Game.Wave;
 		const FVector2f A = At+FVector2f(Size.X-Room,8);
 		P.Fill(A-FVector2f(6,-4),{3,Size.Y-24},Cream.CopyWithNewOpacity(.35f),1);

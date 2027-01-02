@@ -2,6 +2,7 @@
 #pragma clang diagnostic ignored "-Wunreachable-code-loop-increment"
 #endif
 #include "SpeedTest.h"
+#include "PaceTest.h"
 #include "SpeedCount.h"
 #include "Arsenal.h"
 #include "Birds.h"
@@ -1023,6 +1024,8 @@ void ASpeedTest::Tick(float Dt)
 		}
 	}
 
+	// A slow computer would spend minutes drawing the way there.
+	if (Clock < Warmup && FParse::Param(FCommandLine::Get(), TEXT("PaceBlind"))) FPaceTest::Hide(GetWorld(), true);
 	if (Clock >= Warmup)
 	{
 		if (FrameMs.IsEmpty() && Round)
@@ -1040,6 +1043,10 @@ void ASpeedTest::Tick(float Dt)
 			FCsvProfiler::Get()->BeginCapture(-1, FPaths::ProjectSavedDir() / TEXT("Profiling/CSV"), FString::Printf(TEXT("%s-%s.csv"), *Session.Tag, *Scene->Name.ToString()));
 		}
 #endif
+		// -PacePictures=300 counts that many pictures of the scene the same way as the other modes' tests, see PaceTest.h, and then it's over.
+		static int32 Pace = [] { int32 N = 0; FParse::Value(FCommandLine::Get(), TEXT("PacePictures="), N); return N; }();
+		if (Pace > 0) { FPaceTest::Start(GetWorld(), Scene->Name.ToString(), Pace); Pace = -1; }
+		if (Pace < 0) { if (!FPaceTest::IsRunning()) { Pace = 0; FPlatformMisc::RequestExit(false); } return; }
 		if (FSpeedPieces::Wanted()) FSpeedPieces::Sample(GetWorld());
 		if (FSpeedMaterials::Wanted()) FSpeedMaterials::Sample(GetWorld(), Session.Tag, Scene->Name.ToString());
 		if (FSpeedCount::Wanted()) FSpeedCount::Sample(GetWorld(), Scene->Name);

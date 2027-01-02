@@ -1,5 +1,6 @@
 // Each island's own event: when it comes, whom it hits, what it changes.
 #include "TideDefense.h"
+#include "TideFarIslands.h"
 #include "TideMoreIslands.h"
 #include "TideShape.h"
 #include <algorithm>
@@ -30,6 +31,7 @@ namespace Tide
 		{ Happens::Shortcut, "The short cut", "Word gets around: you can jump right over the big hole!", "They all land at the same place.", 2, 3, 6, 16 },
 		{ Happens::Winds, "The wind turns", "The wind turns with every wave. Whoever has it behind them runs!", "Surfers into the wind crawl, so that road can wait.", 2, 1, 0, 1.e6f },
 		ExtraEvent(0),
+		FAR_ISLANDS(FarEvent)
 		{ Happens::Encore, "Encore", "The king wants an encore. Everybody sings along!", "They walk in time with the music: fast, then not at all.", 4, 4, 10, 20,
 			{}, 0, 0, 0, false, 0, 0, 0 },
 		{} // the island a player draws
@@ -104,7 +106,7 @@ namespace Tide
 		if (E.What == Happens::Shortcut)
 		{
 			const Gap G = ShortCut(Road);
-			for (Unit& U : Pack) if (!U.Boss() && !U.Away() && U.Held <= 0 && U.Along >= G.From && U.Along < G.From + 40 && Act.Age < E.Lasts - 1.5f && New(U.Id)) Act.Leaps.push_back({ U.Id, 0 });
+			for (Unit& U : Pack) if (!U.Boss() && !U.Is(Stays) && !U.Away() && U.Held <= 0 && U.Along >= G.From && U.Along < G.From + 40 && Act.Age < E.Lasts - 1.5f && New(U.Id)) Act.Leaps.push_back({ U.Id, 0 });
 			const Point A = Road.At(G.From), B = Road.At(G.To);
 			for (auto& L : Act.Leaps)
 			{
@@ -117,7 +119,7 @@ namespace Tide
 			}
 			Act.Leaps.erase(std::remove_if(Act.Leaps.begin(), Act.Leaps.end(), [](const Happening::Leap& L) { return L.Share >= 1; }), Act.Leaps.end());
 		}
-		if (HandleExtraEvent(*this, E, Dt, Start)) return;
+		if (HandleExtraEvent(*this, E, Dt, Start) || OddEvent(E)) return;
 		if (E.Fast <= 0 || (E.Harm <= 0 && E.Back <= 0)) return;
 		// Something comes along.
 		Act.Gone = Act.Age * E.Fast;
@@ -163,7 +165,7 @@ namespace Tide
 			if (U.Away() || U.Aloft() || !Hit(U.Pos, E.Wide) || !New(U.Id)) continue;
 			const bool bBig = U.Boss();
 			Hurt(nullptr, U, 0, U.Max * E.Harm * (bBig ? .2f : U.Is(Large) ? .6f : 1.f));
-			U.Along = std::max(0.f, U.Along - E.Back * (bBig ? .15f : U.Is(Large) ? .5f : 1.f) * U.Mood());
+			if (!U.Is(Stays)) U.Along = std::max(0.f, U.Along - E.Back * (bBig ? .15f : U.Is(Large) ? .5f : 1.f) * U.Mood());
 			if (E.What != Happens::Ring && E.What != Happens::Plane) U.Wet = 5;
 			U.Shown = std::max(U.Shown, 3.f);
 			EffectAt(Cue::Ram, U.Pos, U.Pos, U.Type, .4f);

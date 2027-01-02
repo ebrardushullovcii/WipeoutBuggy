@@ -8,6 +8,7 @@
 #include "TideCareer.h"
 #include "TripAlbum.h"
 #include "TripBook.h"
+#include "TripLadders.h"
 #include "TripRoute.h"
 #include "TripSettings.h"
 #include "TripTables.h"
@@ -146,7 +147,7 @@ namespace ModeTrophiesLocal
 		FSafeFile::EFound Found;
 		const TSharedRef<FJsonObject> Mine = File.Load(Found);
 		if (!FModeTrophies::MergeBook(*Mine, Theirs, FCloudSaves::Get().Device())) return;
-		if (File.Save(Mine)) Book.Read(FSafeFile::MakeText(Mine));
+		if (File.Save(Mine)) { Book.Read(FSafeFile::MakeText(Mine)); TripLadders::Settle(); }
 	}
 	/** The board writes its file anew every time. So how often the workshop was taken back stands in a small file beside it. */
 	void StampTide(FJsonObject& Mine, bool bAsItIs = false)
@@ -309,21 +310,14 @@ bool FModeTrophies::MergeBook(FJsonObject& Mine, const FJsonObject& Theirs, cons
 	if (TheirPaid && RoundThere >= Round) { const TSharedRef<FJsonObject> Into = Open(Mine, TEXT("Paid")); for (const FString& N : Keys(*TheirPaid)) Did(Most(*Into, *TheirPaid, N)); }
 	for (const TCHAR* Part : { TEXT("Bests"), TEXT("CarBest") })
 		if (const FObj From = At(Theirs, Part)) { const TSharedRef<FJsonObject> Into = Open(Mine, Part); for (const FString& N : Keys(*From)) Did(Most(*Into, *From, N)); }
-	// How far every car and driver has come. What is packed stays as it is on each computer.
-	if (const FObj From = At(Theirs, TEXT("Notes"))) { const TSharedRef<FJsonObject> Into = Open(Mine, TEXT("Notes")); for (const FString& N : Keys(*From)) if (N.StartsWith(TEXT("Ladder.")) || bEmpty) Did(Most(*Into, *From, N)); }
+	// Everything that was reached and found. What is packed, worn or only counts for the next letter stays as it is on each computer.
+	static const TCHAR* const Reached[] = { TEXT("Ladder."), TEXT("Recipe."), TEXT("Detour."), TEXT("Stamp."), TEXT("Day@"), TEXT("Week@"), TEXT("Mix@"), TEXT("LapBest."), TEXT("LapRoute."), TEXT("Secret.Done."), TEXT("Secret.Seen."), TEXT("Plate.Given."), TEXT("Letter.Done.") };
+	const auto IsReached = [](const FString& N) { for (const TCHAR* Front : Reached) if (N.StartsWith(Front)) return true; return false; };
+	if (const FObj From = At(Theirs, TEXT("Notes"))) { const TSharedRef<FJsonObject> Into = Open(Mine, TEXT("Notes")); for (const FString& N : Keys(*From)) if (bEmpty || IsReached(N)) Did(Most(*Into, *From, N)); }
 	for (const TCHAR* Part : { TEXT("Done"), TEXT("Tricks") })
 	{
-		const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
-		if (!Theirs.TryGetArrayField(Part, List)) continue;
-		const TArray<TSharedPtr<FJsonValue>> From = *List;
-		TArray<TSharedPtr<FJsonValue>> All;
-		if (Mine.TryGetArrayField(Part, List)) All = *List;
-		TSet<FString> Has;
-		FString S;
-		for (const TSharedPtr<FJsonValue>& V : All) if (V && V->TryGetString(S)) Has.Add(S);
-		const int32 Before = All.Num();
-		for (const TSharedPtr<FJsonValue>& V : From) if (V && V->TryGetString(S) && !S.IsEmpty() && S.Len() < NAME_SIZE && !Has.Contains(S)) { Has.Add(S); All.Add(MakeShared<FJsonValueString>(S)); }
-		if (All.Num() != Before) { Mine.SetArrayField(Part, All); Did(true); }
+		// The book writes both as { "Name": 1 }.
+		if (const FObj From = At(Theirs, Part)) { const TSharedRef<FJsonObject> Into = Open(Mine, Part); for (const FString& N : Keys(*From)) Did(Most(*Into, *From, N)); }
 	}
 	// 1: this book is from before most cards had to be found, and keeps them all.
 	if (const double Hand = Num(Theirs, TEXT("Hand")); Hand > 0. && (bEmpty || (Hand == 1. && Num(Mine, TEXT("Hand")) != 1.))) { Mine.SetNumberField(TEXT("Hand"), Hand); Did(true); }

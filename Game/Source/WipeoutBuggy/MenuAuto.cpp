@@ -21,6 +21,7 @@
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "RoundScreens.h"
+#include "TouchControls.h"
 #include "TowerActor.h"
 
 void AMenuTest::FillAuto()
@@ -113,14 +114,14 @@ void AMenuTest::FillPicture()
 		const int32 Count = Key == "pace" ? 4 : FPhonePicture::Steps(Key), Row = Line++;
 		for (int32 Step = 0; Step < Count; ++Step)
 		{
-			Stops.Add({ FString::Printf(TEXT("%s_%d_there"), *Key.ToString(), Step), .15f, [this, Row] { Menu->RowScroll = FMath::Max(206.f + Row * 126.f - 200.f, 0.f); }, nullptr, false });
+			Stops.Add({ FString::Printf(TEXT("%s_%d_there"), *Key.ToString(), Step), .15f, [this, Row] { Menu->Thumb.Scroll = FMath::Max(206.f + Row * 126.f - 200.f, 0.f); }, nullptr, false });
 			Stops.Add({ FString::Printf(TEXT("%s_%d"), *Key.ToString(), Step), .35f, [Tap, Seg, Key, Step] { Tap(Seg(Key, Step)); },
 				[Key, Step] { UE_LOG(LogTemp, Display, TEXT("MENU: %s is %d, the picture has %d, %s"), *Key.ToString(), FGameSettings::Get().Num(Key), FPhonePicture::Get(Key), *FPhoneHeat::Why()); return FGameSettings::Get().Num(Key) == Step && (Key == "pace" || FPhonePicture::Get(Key) == Step); }, Key == "pace" && Step == 3 });
 		}
 	}
 	for (int32 Which = 0; Which < 3; ++Which)
 	{
-		Stops.Add({ FString::Printf(TEXT("preset_%d_there"), Which), .15f, [this] { Menu->RowScroll = 0.f; }, nullptr, false });
+		Stops.Add({ FString::Printf(TEXT("preset_%d_there"), Which), .15f, [this] { Menu->Thumb.Scroll = 0.f; }, nullptr, false });
 		Stops.Add({ FString::Printf(TEXT("preset_%d"), Which), 1.f, [Tap, Seg, Which] { Tap(Seg("heat", Which)); }, [Which]
 		{
 			bool bAll = FGameSettings::Get().Num("heat") == Which;
@@ -128,8 +129,8 @@ void AMenuTest::FillPicture()
 			return bAll;
 		} });
 	}
-	Stops.Add({ TEXT("down"), .4f, [this] { Menu->RowScroll = 9999.f; }, nullptr });
-	Stops.Add({ TEXT("undo"), .6f, [Tap] { Tap("Undo"); }, [this] { for (const TPair<FName, int32>& One : Menu->SettingsWere) if (FGameSettings::Get().Num(One.Key) != One.Value) return false; return true; } });
+	Stops.Add({ TEXT("down"), .4f, [this] { Menu->Thumb.Scroll = 9999.f; }, nullptr });
+	Stops.Add({ TEXT("undo"), .6f, [Tap] { Tap("Undo"); }, [this] { for (const TPair<FName, int32>& One : Menu->Thumb.Were) if (FGameSettings::Get().Num(One.Key) != One.Value) return false; return true; } });
 	Stops.Add({ TEXT("leave"), .8f, [Tap] { Tap("Leave"); }, [this] { return Menu->Current() == EMenu::Pause; }, false });
 }
 
@@ -253,6 +254,7 @@ void AMenuTest::FillPhoneEdges()
 	for (int32 i = 0; i < 48; ++i)
 		Stops.Add({ FString::Printf(TEXT("hit_%02d"), i), .8f, [this, i]
 			{
+				if (i % 12 == 0) STouchControls::TellAgain(); // a new player's hints stand there too
 				const float Turn = i * 15.f; // all around, twice, for another tower each time
 				if (ABuggyPawn* Car = Round->Car()) Car->PlaceAt(Car->GetActorLocation(), FVector::ForwardVector.RotateAngleAxis(Turn, FVector::UpVector), 0.f);
 				Round->News.TowerHit = Round->Crowd()->Clock(); Round->News.TowerHitIndex = i / 24;
@@ -262,5 +264,7 @@ void AMenuTest::FillPhoneEdges()
 				if (SRoundScreens::WordsOnSigns) UE_LOG(LogTemp, Display, TEXT("MENU: %d words lie on something at %d degrees"), SRoundScreens::WordsOnSigns, i * 15);
 				return SRoundScreens::WordsOnSigns == 0;
 			}, i % 3 == 0 });
+	// The longest thing anybody is ever told. It has to stay as big as every other call.
+	Stops.Add({ TEXT("long_call"), 1.f, [this] { Round->News.Trick = Round->Crowd()->Clock(); Round->News.TrickText = TEXT("The Big Cheese gives you 3 points"); Round->News.TrickWorth = TEXT("You swept 12 surfers off their waves"); }, nullptr, true });
 	Stops.Add({ TEXT("saw_some"), .1f, nullptr, [Seen] { UE_LOG(LogTemp, Display, TEXT("MENU: saw %d times words, and %d times only an arrow"), Seen->X, Seen->Y); return Seen->X >= 10; }, false });
 }

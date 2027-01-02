@@ -2414,7 +2414,7 @@ namespace
 		Expect(!Full->bUnsaved && CountMatching(Dir, "Profile.broken-") == 3, "the retry sets the original aside before writing");
 		WriteRaw(Dir + "/Profile.json", R"({"version":12,"points":37,"garage":{"FutureCar":false},"unknown":[13]})");
 		auto* Future = NewProfile(Repo, Dir);
-		Expect(Future->Points() == 37 && Future->Notice.IsEmpty(), "missing or unknown fields never send a good save to backup");
+		Expect(Future->Points() == 37 && Future->Notice.Contains(TEXT("newer version")), "missing or unknown fields never send a good save to backup");
 		WriteRaw(Dir + "/Profile.json", R"({"version":1,"points":"unreadable"})");
 		FSafeFile::bPretendFull = true;
 		auto* Gone = NewProfile(Repo, Dir);
@@ -3967,9 +3967,9 @@ namespace
 			{
 				const FName Track = SMenuScreens::RaceTo(Next);
 				Expect(!Track.IsNone() && P->CanUse("Map", Next) && FRaceClub::IsCourseOpen(*P, Track), "the win opens " + ToUtf8(*Next.ToString()));
-				Expect(P->FinishRace(Track, false, 3).Points == 22, "finishing second pays");
-				Expect(P->FinishRace(Track, true, 11).Points == 320, "the first win pays once more and caps style hits");
-				Expect(P->FinishRace(Track, true, 0).Points == 30, "the first-win bonus never repeats");
+				Expect(P->FinishRace(Track, false, 3).Points == 32, "finishing second pays");
+				Expect(P->FinishRace(Track, true, 11).Points == 360, "the first win pays once more and caps style hits");
+				Expect(P->FinishRace(Track, true, 0).Points == 70, "the first-win bonus never repeats");
 			}
 			P = NewProfile(Repo, Dir);
 			Expect(P->HasWon(R.Map) && P->Stars() == i + 1, "stars persist");
@@ -4015,7 +4015,7 @@ namespace
 		FSafeFile::bPretendFull = false;
 		P->TryAgain(6.f); FSaveWriter::Get().Wait(); P->TryAgain(.01f);
 		auto* Loaded = NewProfile(Repo, Dir);
-		Expect(!P->HasUnwrittenProgress() && Loaded->Points() == 292 && Loaded->HasWonRace("SaltRush") && Loaded->Owns("Map", "Redwater") && ARaceDirector::BestOn("SaltRush") == 98.f, "both files reach disk without a second payout");
+		Expect(!P->HasUnwrittenProgress() && Loaded->Points() == 332 && Loaded->HasWonRace("SaltRush") && Loaded->Owns("Map", "Redwater") && ARaceDirector::BestOn("SaltRush") == 98.f, "both files reach disk without a second payout");
 	}
 
 	static void TestRaceFinish(const std::string& Repo, const char* Name)
@@ -4038,22 +4038,39 @@ namespace
 		D->Phase = ERacePhase::Race; D->Clock = 105.f; Me.Time = 105.f; Me.bFinished = true;
 		D->Racers[0].Time = 100.f; D->Racers[0].bFinished = true; D->Score = 12; D->StyleHits = 3;
 		D->EndRace();
-		Expect(P->Points() == 22 && !P->Owns("Map", To) && ARaceDirector::BestOn(Record) == 105.f, "a loss still earns finish points and a best time");
-		Expect(D->GetGaragePoints() == 22, "race loss shows what was paid");
+		Expect(P->Points() == 32 && !P->Owns("Map", To) && ARaceDirector::BestOn(Record) == 105.f, "a loss still earns finish points and a best time");
+		Expect(D->GetGaragePoints() == 32, "race loss shows what was paid");
 		PC->Again();
 		Expect(!Me.bFinished && !D->Score && !D->StyleHits && !D->GaragePoints, "restart clears the scoreboard");
 		D->Phase = ERacePhase::Race; D->Clock = 98.f; Me.Time = 98.f; Me.bFinished = true;
 		FSafeFile::bPretendFull = true;
 		D->EndRace();
-		Expect(P->Points() == 302 && P->HasWonRace(Race) && P->bUnsaved && P->RaceTime(Record) == 98.f, "win credited while disk is full");
+		Expect(P->Points() == 352 && P->HasWonRace(Race) && P->bUnsaved && P->RaceTime(Record) == 98.f, "win credited while disk is full");
 		D->EndRace();
-		Expect(D->GetGaragePoints() == 280 && P->Points() == 302, "finish is shown and paid once");
+		Expect(D->GetGaragePoints() == 320 && P->Points() == 352, "finish is shown and paid once");
 		FSafeFile::bPretendFull = false;
 		for (int i = 0; i < 200; ++i) W->Step(.05f);
 		FSaveWriter::Get().Wait();
 		auto* Next = NewProfile(Repo, Dir);
 		Expect(Next->RaceTime(Other) == 64.f, "the other route keeps its own time");
-		Expect(Next->Points() == 302 && Next->HasWonRace(Race) && !Next->Owns("Map", To) && ARaceDirector::BestOn(Record) == 98.f, "the race retries without going back to the menus");
+		Expect(Next->Points() == 352 && Next->HasWonRace(Race) && !Next->Owns("Map", To) && ARaceDirector::BestOn(Record) == 98.f, "the race retries without going back to the menus");
+
+		// Practice from a report never touches the race that waits under Continue.
+		const FName Waits = Race == FName("SaltRush") ? FName("PipeDream") : FName("SaltRush");
+		FRaceResume::Get().Reset();
+		FRaceResume::Get().Keep(Waits);
+		PC->bWatchesWindow = true; PC->bRecordedRaceResume = false;
+		D->bFromMoment = true; D->Phase = ERacePhase::Race;
+		W->Step(.05f);
+		Expect(FRaceResume::Get().Pending() == Waits, "practice doesn't take the place of a waiting race");
+		D->Phase = ERacePhase::Done;
+		W->Step(.05f);
+		PC->PhoneSaves(); PC->ForgetResume();
+		Expect(FRaceResume::Get().Pending() == Waits, "the end of practice doesn't forget a waiting race");
+		D->bFromMoment = false; D->Phase = ERacePhase::Count; D->Clock = -5.f;
+		W->Step(.05f);
+		Expect(FRaceResume::Get().Pending() == Race, "a real race waits under Continue from its start");
+		FRaceResume::Get().Clear();
 	}
 
 

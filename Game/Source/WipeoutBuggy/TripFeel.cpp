@@ -35,21 +35,21 @@ void ARoadTrip::FeelRams(int32 Many, float Dt)
 		Feel.CallLeft = CallTime;
 		TakeStars(Feel.Paid, 0);
 		Buggy->AddBoost(.15f);
-		if (Sounds) Sounds->Play("Trick", nullptr, .9f, 1.f + .07f * Feel.Step);
+		if (Sounds) Sounds->Play(Feel.Step > 3 ? "TripStreakBig" : "TripStreak", nullptr, 1.f, 1.f + .05f * Feel.Step);
 		Effects->Confetti(Buggy->GetActorLocation() + FVector(0., 0., 220.), 8 + 5 * Feel.Step);
 	}
 }
 
-/** Stars that come right after each other climb a scale, an octave at most, and start over after a pause. */
+/** Stars that come right after each other climb a scale and come down again, an octave at most, and start over after a pause. */
 void ARoadTrip::HearStar()
 {
 	if (!TripSettings::bStarScale) { Super::HearStar(); return; }
 	const double Now = Surfers->Clock();
-	Feel.Note = Now - Feel.StarAt < .45 && Now >= Feel.StarAt ? FMath::Min(Feel.Note + 1, 15) : 0;
+	Feel.Note = Now - Feel.StarAt < .45 && Now >= Feel.StarAt ? (Feel.Note + 1) % 30 : 0;
 	Feel.StarAt = Now;
 	static constexpr int32 Scale[] = { 0, 2, 4, 7, 9 };
 	// It climbs every third star, so a small handful is a step or two and only a real haul gets to the top.
-	const int32 At = Feel.Note / 3;
+	const int32 At = (Feel.Note <= 15 ? Feel.Note : 30 - Feel.Note) / 3;
 	if (Sounds) Sounds->Play("XpPickup", nullptr, 1.f, FMath::Pow(2.f, (Scale[At % 5] + 12 * (At / 5)) / 12.f));
 }
 

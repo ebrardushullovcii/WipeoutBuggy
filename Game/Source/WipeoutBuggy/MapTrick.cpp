@@ -155,8 +155,11 @@ void FMapTrick::Place(UStaticMeshComponent* Solid, const FTransform& At, bool bT
 	{
 		if (const APawn* Car = UGameplayStatics::GetPlayerPawn(Solid->GetWorld(), 0))
 		{
-			const double MaxD = bWas ? 5500.0 : 4500.0;
-			if (FVector::DistSquared(Car->GetActorLocation(), At.GetLocation()) > MaxD * MaxD) bThere = false;
+			const FBoxSphereBounds WorldBounds = Solid->GetStaticMesh()
+				? Solid->GetStaticMesh()->GetBounds().TransformBy(At)
+				: FBoxSphereBounds(At.GetLocation(), FVector::ZeroVector, Solid->Bounds.SphereRadius);
+			const double MaxD = (bWas ? 5500.0 : 4500.0) + WorldBounds.SphereRadius;
+			if (FVector::DistSquared(Car->GetActorLocation(), WorldBounds.Origin) > MaxD * MaxD) bThere = false;
 		}
 	}
 	if (!bThere && !bWas) return;

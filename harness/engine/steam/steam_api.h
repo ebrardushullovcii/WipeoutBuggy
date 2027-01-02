@@ -10,6 +10,7 @@
 #include <vector>
 
 typedef uint64_t SteamAPICall_t, SteamLeaderboard_t, SteamLeaderboardEntries_t;
+const SteamAPICall_t k_uAPICallInvalid = 0;
 typedef int32_t int32;
 class CSteamID { public: uint64_t Id = 0; uint64_t ConvertToUint64() const { return Id; } bool operator==(const CSteamID& O) const { return Id == O.Id; } };
 struct LeaderboardFindResult_t { SteamLeaderboard_t m_hSteamLeaderboard; uint8_t m_bLeaderboardFound; };

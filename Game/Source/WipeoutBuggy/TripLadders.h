@@ -37,6 +37,8 @@ namespace TripLadders
 	const TArray<FName>& Drivers();
 	bool IsCar(FName Who);
 	int32 Most(FName Who);
+	/** Every step there is now has been counted, here or on another computer. The next trip only counts what comes on top. */
+	void Settle();
 	/** Miles in the book, and how many this step takes in all. */
 	float Miles(FName Who);
 	float Needs(FName Who, int32 Step);

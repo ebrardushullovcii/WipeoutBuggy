@@ -6,6 +6,7 @@
 #include "Dom/JsonValue.h"
 #include "Engine/Texture2D.h"
 #include "GameData.h"
+#include "InTheWay.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
 #include "MenuScreens.h"
@@ -86,6 +87,8 @@ namespace
 					const FString Small = Map == "Coast" ? FString(TEXT("base")) : Map.ToString().ToLower();
 					Say(LoadObject<UTexture2D>(nullptr, *FString::Printf(TEXT("/Game/Art/Screens/minimap-%s.minimap-%s"), *Small, *Small), nullptr, LOAD_NoWarn | LOAD_Quiet) != nullptr, TEXT("it has a small map"));
 				}
+				if (int32 Total = 0, Findable = 0; UInTheWay::CountFindable(W, Total, Findable))
+					Say(Findable == Total, FString::Printf(TEXT("the camera finds %d of %d big pieces without a wall"), Findable, Total));
 				if (Player->Menu()) Player->Menu()->Open(EMenu::None);
 				Go(EStop::MapWaits, 1.f);
 				break;

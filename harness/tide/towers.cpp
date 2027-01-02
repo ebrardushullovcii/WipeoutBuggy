@@ -229,7 +229,7 @@ namespace
 				for (int S = 0; S < 200 && G.Towers.back().bDrives; ++S)
 				{
 					G.Advance(.05);
-					Dry &= Inland(M,G.Towers.back().Pos) > -40;
+					Dry &= Inland(M,G.Towers.back().Pos) > -40 || G.From(G.Towers.back().Pos) < 48; // or on a bridge
 					for (const auto& T : G.Towers) if (T.Star < 0) Apart &= Distance(T.Pos,G.Towers.back().Pos) > DriveWide;
 				}
 				Came += Distance(Aim,G.Towers.back().Pos) < 8;
@@ -255,7 +255,7 @@ namespace
 				const Point Is = G.Towers.back().Pos;
 				Far += Distance(Was,Is);
 				Still = Distance(Was,Is) < .3f ? Still+.05f : 0; Longest = std::max(Longest,Still);
-				Dry &= Inland(M,Is) > 0 || G.From(Is) < 32; // or on a pier
+				Dry &= Inland(M,Is) > 0 || G.From(Is) < (CustomOf(M).What == Quirk::Rocks ? 52 : 32); // or on a pier
 				for (const auto& T : G.Towers) if (T.Star < 0) Apart &= Distance(T.Pos,Is) > DriveWide;
 			}
 			Want(Dry && Apart, std::string(Islands[M].Name) + ": at the wheel nobody ends in the sea or in a tower");
@@ -435,7 +435,7 @@ namespace
 		// The special squares: each can be built on, takes a tower from close by, and does what its sign says.
 		for (int I = 0; I < Maps; ++I)
 		{
-			Match G; G.Begin(I,0);
+			Match G; G.Begin(I,0); G.Odd.Tidy = 255; G.Odd.bTrust = CustomOf(I).What == Quirk::Cord; // without junk, and with power everywhere
 			for (int Q = 0; Q < int(Islands[I].Squares.size()); ++Q)
 			{
 				const Square& Is = Islands[I].Squares[size_t(Q)];
@@ -451,7 +451,7 @@ namespace
 		// What stands on the islands leaves the roads, the squares and the good places free, and the driver gets to every place a tower can have.
 		for (int I = 0; I < Maps; ++I)
 		{
-			Match G; G.Begin(I,1);
+			Match G; G.Begin(I,1); G.Odd.bTrust = CustomOf(I).What == Quirk::Cord;
 			const std::string Who = Islands[I].Name;
 			for (const Pool& S : Islands[I].Stands)
 			{
@@ -470,11 +470,12 @@ namespace
 				All = std::max(All,Worth);
 				if (Is != Site::Clear) continue;
 				Open = std::max(Open,Worth); ++Places;
+				if (CustomOf(I).What == Quirk::Rocks || G.Afloat(P)) continue; // there the driver stays on the bridges, and off the floes
 				const auto Way = G.Route(G.Door(),P);
 				Far += Way.empty() || Distance(Way.back(),P) > 45;
 			}
 			Want(Open >= All*.95f, Who + " keeps its best place for the first tower");
-			Want(Places > 150, Who + " has room for towers");
+			Want(Places > (CustomOf(I).What == Quirk::Rocks ? 15 : 150), Who + " has room for towers"); // one on each rock
 			Want(!Far, Who + ": the driver gets to all places but " + std::to_string(Far));
 		}
 		// Legends: step 6 + two step 5 opposite-side of same kind, one per kind per game.

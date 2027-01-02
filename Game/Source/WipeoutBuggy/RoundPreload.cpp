@@ -100,6 +100,7 @@ namespace
 			TEXT("/Game/Art/Materials/M_Disc.M_Disc"),
 			TEXT("/Game/Art/Materials/M_Drop.M_Drop"),
 			TEXT("/Game/Art/Materials/MPC_Water.MPC_Water"),
+			TEXT("/Game/Art/Materials/MPC_TreeFade.MPC_TreeFade"),
 			TEXT("/Game/Art/Props/MPC_Holes.MPC_Holes"),
 			TEXT("/Game/Art/Props/Fin_GreatWave.Fin_GreatWave"),
 			TEXT("/Game/Art/Water/Sea.Sea"),
@@ -265,6 +266,14 @@ namespace RoundPreload
 			for (const FAssetData& A : Found) Names.Add(A.AssetName.ToString());
 		}
 		return Names;
+	}
+
+	bool IsIn(const TCHAR* Folder, const FString& Name)
+	{
+		static TMap<FString, TSet<FString>> Sets;
+		const TSet<FString>* Set = Sets.Find(Folder);
+		if (!Set) Set = &Sets.Add(Folder, TSet<FString>(NamesIn(Folder)));
+		return Set->IsEmpty() ? FPackageName::DoesPackageExist(FString::Printf(TEXT("/Game/Art/%s/%s"), Folder, *Name)) : Set->Contains(Name);
 	}
 
 	void Warmup(ARoundGame& Round)

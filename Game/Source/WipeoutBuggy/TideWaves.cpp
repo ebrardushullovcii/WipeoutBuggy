@@ -1,5 +1,6 @@
 // Who comes, wave by wave: the forty everybody meets, ten more for Storm, each island's own six, and the Surfer king's court.
 #include "TideDefense.h"
+#include "TideFarIslands.h"
 #include "TideMoreIslands.h"
 #include <algorithm>
 #include <cmath>
@@ -201,16 +202,16 @@ namespace Tide
 		{ Captain, Giant, Gouda },
 		{ Van, Captain, Baggage }
 	};
-	static_assert(sizeof(Bosses) / sizeof(Bosses[0]) + ExtraMaps == Throne, "Bosses plus ExtraMaps must cover every regular island before Throne");
+	static_assert(sizeof(Bosses) / sizeof(Bosses[0]) + ExtraMaps + FarMaps == Throne, "Bosses plus ExtraMaps and FarMaps must cover every regular island before Throne");
 	/** For islands that players draw: the wave everybody meets, with Local for its boss. Past the written ones the last twenty come again, each round with more. */
 	Set PlainWave(int Number)
 	{
 		static const std::vector<Set> All = Tables();
 		Number = std::max(1, Number);
 		if (Number <= int(All.size())) return All[size_t(Number-1)];
-		const int Past = Number - int(All.size()) - 1, Lap = std::min(Past / 20 + 1, 40);
+		const int Past = Number - int(All.size()) - 1, Times = std::min(Past / 20 + 1, 40);
 		Set S = All[All.size() - 20 + size_t(Past % 20)];
-		for (Group& G : S.Groups) if (G.Type != Local && G.Type < Van) { G.Count = std::min(80, int(float(G.Count) * (1 + .25f * float(Lap)))); G.Gap = std::max(.28f, G.Gap / (1 + .25f * float(Lap))); }
+		for (Group& G : S.Groups) if (G.Type != Local && G.Type < Van) { G.Count = std::min(80, int(float(G.Count) * (1 + .25f * float(Times)))); G.Gap = std::max(.28f, G.Gap / (1 + .25f * float(Times))); }
 		return S;
 	}
 	void CloseWave(Set& S) { Close(S); }
@@ -244,6 +245,12 @@ namespace Tide
 				ExtraBosses(Slot, Three);
 				BuildIsland(Three, ExtraOwnWaves(Slot));
 			}
+			for (int Slot = 0; Slot < FarMaps; ++Slot)
+			{
+				int Three[3] = {};
+				FarBosses(Slot, Three);
+				BuildIsland(Three, FarWaves(Slot));
+			}
 			auto Last = Court();
 			for (Set& S : Last) Close(S);
 			Every.push_back(std::move(Last));
@@ -261,13 +268,13 @@ namespace Tide
 		auto Found = Made.find(Key);
 		if (Found == Made.end())
 		{
-			const int Past = Number - Full - 1, Lap = Past / 20 + 1;
+			const int Past = Number - Full - 1, Times = Past / 20 + 1;
 			Set S = Table[size_t(Full - 20 + Past % 20)];
 			for (Group& G : S.Groups)
 			{
 				const bool bBoss = G.Type >= Van;
-				G.Count = bBoss ? G.Count + Lap : std::min(80, int(G.Count * (1 + .25f * Lap)));
-				G.Gap = bBoss ? G.Gap : std::max(.28f, G.Gap / (1 + .25f * Lap));
+				G.Count = bBoss ? G.Count + Times : std::min(80, int(G.Count * (1 + .25f * Times)));
+				G.Gap = bBoss ? G.Gap : std::max(.28f, G.Gap / (1 + .25f * Times));
 			}
 			Close(S);
 			Found = Made.emplace(Key, std::move(S)).first;

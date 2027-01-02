@@ -403,6 +403,17 @@ bool FSpecialEnemies::MoveBuilder(FSurfer& S, FJob& J, float Dt, const FVector2f
 	return false;
 }
 
+void FSpecialEnemies::BreakCastle(const FVector& At, float Yaw, float Way, bool bThrough)
+{
+	// The pieces fly the way the car was going. The hotel has a movement for each of its four sides, and the rubble grows out of the ground meanwhile.
+	const int32 Side = FMath::RoundToInt(FMath::FindDeltaAngleDegrees(Yaw, Way) / 90.f) & 3;
+	const FName Falls = Side == 0 ? "Hotel_Break_Front" : Side == 1 ? "Hotel_Break_Right" : Side == 2 ? "Hotel_Break_Back" : "Hotel_Break_Left";
+	ShowOnce(Local(TEXT("CastleOpen")), Falls, At, Yaw, 2.f);
+	ShowOnce(Local(TEXT("CastleRubble")), Falls, At, Yaw, 9.f);
+	Round->Fx()->Burst(At + FVector(0, 0, 120), bThrough ? 34 : 14, bThrough ? 1.8f : 0.8f, FLinearColor(.8f, .58f, .3f), FLinearColor(.65f, .45f, .22f), 0.05f);
+	Round->Noise("BuilderBreaks", At, bThrough ? 1.f : 0.5f);
+}
+
 void FSpecialEnemies::RunCastles()
 {
 	const double Now = Crowd->Clock();
@@ -418,13 +429,7 @@ void FSpecialEnemies::RunCastles()
 		{
 			Castles.RemoveAt(i);
 			const float Yaw = bThrough ? (float)Car->GetState().Velocity.Rotation().Yaw : C.Yaw;
-			// The pieces fly the way the car was going. The hotel has a movement for each of its four sides, and the rubble grows out of the ground meanwhile.
-			const int32 Side = FMath::RoundToInt(FMath::FindDeltaAngleDegrees(C.Yaw, Yaw) / 90.f) & 3;
-			const FName Falls = Side == 0 ? "Hotel_Break_Front" : Side == 1 ? "Hotel_Break_Right" : Side == 2 ? "Hotel_Break_Back" : "Hotel_Break_Left";
-			ShowOnce(Local(TEXT("CastleOpen")), Falls, C.At, C.Yaw, 2.f);
-			ShowOnce(Local(TEXT("CastleRubble")), Falls, C.At, C.Yaw, 9.f);
-			Round->Fx()->Burst(C.At + FVector(0, 0, 120), bThrough ? 34 : 14, bThrough ? 1.8f : 0.8f, FLinearColor(.8f, .58f, .3f), FLinearColor(.65f, .45f, .22f), 0.05f);
-			Round->Noise("BuilderBreaks", C.At, bThrough ? 1.f : 0.5f);
+			BreakCastle(C.At, C.Yaw, Yaw, bThrough);
 			FSurfer* S = bThrough ? ById(C.Builder) : nullptr;
 			if (FJob* J = S && !S->bDead ? Find(*S) : nullptr)
 			{

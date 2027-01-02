@@ -28,8 +28,8 @@ int FTideBoard::AllStars() const
 
 unsigned FTideBoard::Taken() const
 {
-	// The game of the day is the same for everybody.
-	return Day >= 0 || bBare || Pockets == 2 ? 0u : Pockets == 1 ? (1u << Tide::Souvenirs) - 1 : Gifts;
+	// The game of the day is the same for everybody, and so is an island somebody drew.
+	return Shared() || bBare || Pockets == 2 ? 0u : Pockets == 1 ? (1u << Tide::Souvenirs) - 1 : Gifts;
 }
 
 /** Counts from a Monday, so that the first two days of a week are easy and Sunday is hard. */
@@ -57,6 +57,8 @@ void FTideBoard::WinDay()
 FString FTideBoard::WonLine() const
 {
 	if (!bSaved) return TEXT("Could not save it");
+	if (Drawn()) return TEXT("Now everybody knows that it can be done.");
+	if (Event.On()) return EventNews;
 	if (Day >= 0) return Ahead ? FString(TEXT("Only a try, so it doesn't count.")) : DaysWon > 1 ? FString::Printf(TEXT("That makes %s in all!"),*Days(DaysWon)) : FString(TEXT("Today's game is won. Another one waits tomorrow."));
 	FString Line;
 	if (Newest >= 0) Line = FString::Printf(TEXT("New souvenir: %s!"),UTF8_TO_TCHAR(Tide::Shelf[Newest].Name));
@@ -77,7 +79,7 @@ void FTideBoard::Bosses(SMenuScreens& M, float Dt)
 		const int Which = U.Type-Tide::Van;
 		FTideSound::Enters(M,Which);
 		// The camera only leans in for the first of a kind. Later ones are old friends.
-		bStares = !(Greeted >> Which & 1); Greeted |= 1u << Which;
+		bStares = !(Greeted >> Which & 1) || U.Titan; Greeted |= 1u << Which;
 		Guest = U.Type; Spotlit = U.Pos; Entering = Enters; Falling = 0;
 	}
 	Newcomer = Latest;
@@ -111,19 +113,20 @@ void FTideBoard::Billboard(const FPainter& P, float Mid, float Floor) const
 	if (Entering > 0)
 	{
 		const Tide::Visitor& V = Tide::Visitors[Guest];
+		const bool bGiant = Event.Giant() && Guest == Event.Boss;
 		const float In = FMath::Min(1.f,(Enters-Entering)*5), Out = FMath::Min(1.f,Entering*2.5f), Pop = 1 + .12f*FMath::Sin(In*PI);
 		// At the wheel it hangs small under the top, because the car is where it stands otherwise.
 		const FPainter F = (bWheel ? P.Group({Mid-400,212},{800,150},.6f,0,{.5f,0}) : bAside ? P.Group({Mid-400,Floor-166},{800,150},.6f,0,{.5f,1}) : P).Faded(Out);
 		const FVector2f Size(800*Pop,150*Pop), At = bWheel ? FVector2f(400-Size.X*.5f,-50*(1-In)) : bAside ? FVector2f(400-Size.X*.5f,70*(1-In)-(Pop-1)*82) : FVector2f(Mid-Size.X*.5f, Floor-166+70*(1-In)-(Pop-1)*82);
 		F.Plate(EPlate::Red,At,Size);
 		F.Standing(FString(TEXT("enemy-")) + UTF8_TO_TCHAR(V.Art),At+FVector2f(20,4),{144,138});
-		F.Text(UTF8_TO_TCHAR(V.Name),At+FVector2f(190,15),EFont::Sign,50,Cream);
-		F.Wrapped(UTF8_TO_TCHAR(V.Tip),At+FVector2f(192,78),585,EFont::ExtraBold,24,Cream);
+		Snug(F,bGiant ? FString::Printf(TEXT("%s, tier %d"),UTF8_TO_TCHAR(Tide::Colossi[Guest-Tide::Van].Name),Game.Fair.Tier()) : FString(UTF8_TO_TCHAR(V.Name)),At+FVector2f(190,15),590,EFont::Sign,50,Cream,EAlign::Left);
+		F.Wrapped(UTF8_TO_TCHAR(bGiant ? Tide::Colossi[Guest-Tide::Van].Answer : V.Tip),At+FVector2f(192,78),585,EFont::ExtraBold,24,Cream);
 	}
 	else if (Falling > 0)
 	{
 		const float In = FMath::Clamp((2.4f-Falling)*4,0.f,1.f);
-		P.Faded(FMath::Min(1.f,Falling*3)).Text(FString::Printf(TEXT("%s is out!"),UTF8_TO_TCHAR(Tide::Visitors[Fallen].Name)),{Mid,Floor-160+50*(1-In)},EFont::Black,92*(In < 1 ? FMath::Max(In*1.15f,.1f) : 1.f),Mustard,EAlign::Center,10);
+		P.Faded(FMath::Min(1.f,Falling*3)).Text(Event.Giant() && Fallen == Event.Boss ? FString::Printf(TEXT("Tier %d beaten!"),Game.Fair.Beaten) : FString::Printf(TEXT("%s is out!"),UTF8_TO_TCHAR(Tide::Visitors[Fallen].Name)),{Mid,Floor-160+50*(1-In)},EFont::Black,92*(In < 1 ? FMath::Max(In*1.15f,.1f) : 1.f),Mustard,EAlign::Center,10);
 	}
 	else
 	{
@@ -146,6 +149,7 @@ void FTideBoard::Billboard(const FPainter& P, float Mid, float Floor) const
 			F.Text(UTF8_TO_TCHAR(S.Answer),{Mid,At.Y+52*Size},EFont::ExtraBold,24*Size,Cream,EAlign::Center);
 			return;
 		}
+		if (ShoutShow(P,Mid,Floor,Size)) return;
 		if (Game.Gnome.Time > Tide::Angler::LetsGo)
 		{
 			P.Faded(FMath::Min(1.f,(Tide::Angler::Over-Game.Gnome.Time)*3)).Text(TEXT("Too small."),{Mid,Floor-190*Size},EFont::Black,80*Size,Mustard,EAlign::Center,9);
@@ -177,6 +181,7 @@ void FTideBoard::TakePrize(SMenuScreens& M, int Which)
 		return;
 	}
 	if (!Game.Choosing() || Which < 0 || Which > 2) return;
+	if (Game.Bargaining()) { TakeBargain(M,Which); return; }
 	const Tide::Reward& R = Tide::Rewards[Game.Three[Which]];
 	if (!Game.Take(Which)) return;
 	Dealt = 0;
@@ -202,7 +207,7 @@ void FTideBoard::Talents(SMenuScreens& M, FPainter& P)
 	const int Tier = Game.TalentWaiting();
 	TArray<FOffer> Offers;
 	for (int I = 0; I < Tide::TalentChoices; ++I) { const Tide::TalentInfo& A = Tide::TalentOf(T.Star,Tier,I); Offers.Add({ UTF8_TO_TCHAR(A.Art), UTF8_TO_TCHAR(A.Name), UTF8_TO_TCHAR(A.Line), FString() }); }
-	Hand(M,P,FString::Printf(TEXT("%s is level %d!"),UTF8_TO_TCHAR(Tide::Cast[T.Star].Name),Tide::TalentTierLevel(Tier)),TEXT("Pick a talent. The other one is gone for this game."),Offers,Dealt,[this,&M](int I) { TakePrize(M,I); });
+	Hand(M,P,FString::Printf(TEXT("%s is level %d!"),UTF8_TO_TCHAR(Tide::Cast[T.Star].Name),Tide::TalentTierLevel(Tier)),bTouring ? TEXT("Pick a talent. The other one is gone for this journey.") : TEXT("Pick a talent. The other one is gone for this game."),Offers,Dealt,[this,&M](int I) { TakePrize(M,I); });
 	// Whoever is learning stands beside the cards.
 	const float In = FMath::Clamp(Dealt*3,0.f,1.f), Tall = 430;
 	P.Standing(UTF8_TO_TCHAR(Tide::Cast[T.Star].Art),{M.W*.5f-910-260*(1-In),500+6*FMath::Sin(Dealt*2.2f)},{Tall,Tall});

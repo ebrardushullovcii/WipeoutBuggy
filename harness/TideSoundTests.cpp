@@ -7,6 +7,7 @@
 #include "GameFramework/WorldSettings.h"
 #include "MenuScreens.h"
 #include "MapMusic.h"
+#include "ModeMusic.h"
 #include "SoundBoard.h"
 #include "TideBoard.h"
 #include "TideSound.h"
@@ -87,6 +88,24 @@ int TestTideSound(const std::string& Repo)
 		Expect(S != nullptr, std::string("no sound called ") + TCHAR_TO_UTF8(*Name));
 		if (S && Versions) Expect(S->Files.Num() == Versions, std::string(TCHAR_TO_UTF8(*Name)) + " has " + std::to_string(S->Files.Num()) + " versions, not " + std::to_string(Versions));
 	});
+	// Every wave has a song that is there and that nobody else has a say in, the next wave has another one, and the king brings his own.
+	std::set<std::string> Songs;
+	const auto SongName = [](int Piece) { return std::string(TCHAR_TO_UTF8(*FMapMusic::Layer(Piece, 0).ToString())); };
+	for (const FName& Place : FModeMusic::Lands())
+		for (int Wave = 1, Before = -1; Wave < 9; ++Wave)
+		{
+			const int Piece = FModeMusic::TidePiece(Place, Wave, false), Road = FModeMusic::TripPiece(Place, Wave, false), Next = FModeMusic::TripPiece(Place, Wave + 1, false);
+			Expect(Piece != Before, "two waves in a row have the same song"); Expect(Road != Next, "a land plays the same song twice in a row"); Before = Piece;
+			for (const int P : { Piece, Road }) for (int L = 0; L < FMapMusic::Layers; ++L) { const FName N = FMapMusic::Layer(P, L); Expect(N.ToString().Find(TEXT("_new_")) == INDEX_NONE, "a mode plays a song from Flow Music"); Songs.insert(TCHAR_TO_UTF8(*N.ToString())); }
+		}
+	Expect(SongName(FModeMusic::TidePiece("Coast", 10, true)) == "music_tide_king_1_groove" && SongName(FModeMusic::TripPiece("Dam", 3, true)) == "music_trip_last_1_groove", "the last boss has no song of his own");
+	{
+		std::ifstream In(Repo + "/art/sound/sounds.csv"); std::stringstream Table; Table << In.rdbuf(); const std::string Rows = Table.str();
+		for (const auto& N : Songs) Expect(Rows.find("\n" + N + ",") != std::string::npos, "not in the table: " + N);
+		for (const char* N : { "music_tide_build", "music_tide_win", "music_tide_lose", "music_trip_garage", "music_trip_win", "music_trip_lose" }) Expect(Rows.find(std::string("\n") + N + ",") != std::string::npos, std::string("not in the table: ") + N);
+	}
+	for (const auto& [Played, Then] : { std::pair{ 0.f, 0.f }, { 3.f, 0.f }, { 5.f, 12.f }, { 30.f, 36.f }, { 66.f, 0.f }, { 73.f, 0.f }, { 80.5f, 12.f } }) Expect(FModeMusic::GoesOnAt(Played) == Then, "a song goes on in the wrong place after " + std::to_string(Played) + " s");
+	for (int P = FModeMusic::First; P < FModeMusic::First + FModeMusic::Pieces; ++P) { int Goes = P, Steps = 0; while (FModeMusic::IsPiece(Goes) && Steps++ < 3) Goes = FMapMusic::Instead("Coast", Goes); Expect(!FModeMusic::IsPiece(Goes), "a song has nothing behind it"); }
 	Expect(FTideSound::Moments().Num() > 40, "the F1 page has too few moments");
 	std::set<std::string> Legends;
 	for (const auto& One : FTideSound::Moments()) if (FString(One.Label).StartsWith(TEXT("Legend"))) Legends.insert(TCHAR_TO_UTF8(One.Name));
@@ -172,12 +191,11 @@ int TapeTide(const std::string& Repo, const std::string& Out, const std::vector<
 		for (; Written < Q.Notes.size(); ++Written) { const auto& N = Q.Notes[Written]; std::snprintf(Line, sizeof Line, "N %.3f %s %.4f %.4f\n", N.At, N.File.c_str(), N.Volume, N.Pitch); F << Line; }
 		if (Q.Now < NextLook) return;
 		NextLook += .1; std::snprintf(Line, sizeof Line, "B %.2f", Q.Now); F << Line;
-		for (int I = 0; I < FTideBoard::Parts; ++I) { std::snprintf(Line, sizeof Line, " part%d=%.3f", I, B.Mixed[I] * FTideBoard::Tunes * FTideSound::Song()); F << Line; }
+		F << " beach_loop=.35";
+		for (int I = 0; I < FTideBoard::Parts; ++I) if (B.Mixed[I] > 0) { std::snprintf(Line, sizeof Line, " %s=%.3f", TCHAR_TO_UTF8(*(I ? FMapMusic::Layer(B.Song(), I - 1) : FModeMusic::Tune(FModeMusic::ETune::TideBuild)).ToString()), B.Mixed[I] * FTideBoard::Tunes * FTideSound::Song()); F << Line; }
 		for (const auto& S : Q.Ears->All) if (S.Value.bLoop && S.Value.Level > 0) { std::snprintf(Line, sizeof Line, " %s=%.3f", TCHAR_TO_UTF8(*S.Key.ToString()), S.Value.Level); F << Line; }
 		F << "\n";
 	};
-	const int Piece = FMapMusic::PieceFor(NAME_None, 1, false);
-	F << "M"; for (int I = 0; I < FTideBoard::Parts; ++I) F << " " << TCHAR_TO_UTF8(*(I ? FMapMusic::Layer(Piece, I - 1) : FName("music_build")).ToString()); F << "\n";
 	B.Speed = Speed;
 	while (!B.Game.Finished() && B.Game.Wave < Last)
 	{

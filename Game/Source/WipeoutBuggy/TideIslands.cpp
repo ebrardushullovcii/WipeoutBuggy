@@ -1,5 +1,6 @@
 // Islands: roads, water, looks and waves.
 #include "TideDefense.h"
+#include "TideFarIslands.h"
 #include "TideMoreIslands.h"
 #include <algorithm>
 #include <cmath>
@@ -103,7 +104,8 @@ namespace Tide
 			{ { { 1124, 638 }, 3 }, { { 1188, 534 }, 3 }, { { 732, 326 }, 3 }, { { 316, 502 }, 6 }, { { 748, 758 }, 1 }, { { 548, 614 }, 0 }, { { 460, 766 }, 5 }, { { 940, 374 }, 4 } },
 			{ { {1300,660}, 20 }, { {180,180}, 20 }, { {875,360}, 28 }, { {1203,420}, 12 }, { {1089,354}, 12 } } },
 		ExtraIsland(0),
-		{ "The King's Stage", "His island, his stage, his rules. Three roads and one tank.", Tier::Expert, Throne, Royal,
+		FAR_ISLANDS(FarIsland)
+		{ "The King's Stage", "His island, his stage, his rules. Three roads and one tank.", Tier::Expert, ThroneAfter, Royal,
 			{ { {42,620}, {200,680}, {370,775}, {560,825}, {740,755}, {745,650}, {880,575}, {1080,560}, {1195,430}, {1100,300}, {920,290}, {740,375}, {560,455}, {390,410}, {350,285}, {500,225} },
 			  { {1440,620}, {1280,680}, {1110,775}, {920,825}, {740,755}, {745,650}, {880,575}, {1080,560}, {1195,430}, {1100,300}, {920,290}, {740,375}, {560,455}, {390,410}, {350,285}, {500,225} },
 			  { {740,1060}, {740,900}, {740,755}, {745,650}, {880,575}, {1080,560}, {1195,430}, {1100,300}, {920,290}, {740,375}, {560,455}, {390,410}, {350,285}, {500,225} } },
@@ -235,6 +237,6 @@ namespace Tide
 	float Match::PaceAt(float Along, int Which) const
 	{
 		const Island& I = Islands[Map];
-		return Gust(Along,Which) * I.Pace * (Along > Roads[Which].Length * I.Fast.From ? I.Fast.Pace : 1.f) * (More.Rank(Curse::Downhill) && Along > Roads[Which].Length * .7f ? 1 + .35f*float(More.Rank(Curse::Downhill)) : 1.f);
+		return Gust(Along,Which) * I.Pace * (Along > Roads[Which].Length * I.Fast.From ? I.Fast.Pace : 1.f) * (More.Rank(Curse::Downhill) && Along > Roads[Which].Length * .6f ? 1 + .5f*float(More.Rank(Curse::Downhill)) : 1.f);
 	}
 }

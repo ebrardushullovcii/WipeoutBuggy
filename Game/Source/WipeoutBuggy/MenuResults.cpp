@@ -67,6 +67,7 @@ void SMenuScreens::SaveUnfinished()
 	{
 		// Closing between the final hit and Watch must keep the drivers too.
 		Goals.Watch(*Round, Me(), 0.f);
+		TrophyEyes.Watch(*Round, 0.f, false);
 		PayResult();
 	}
 	else Me().Keep(); // challenges count, however the round ends

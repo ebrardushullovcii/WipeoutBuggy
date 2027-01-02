@@ -1,7 +1,7 @@
 Name,DisplayName,Kind,Icon,Piece,Idle,Busy,Tall,Loud,Versions,Says,What
 Duck,The golden duck,Roof,golden-duck,Find_Duck,Idle,Quack,58,0,0,,It has seen your driving. It has opinions.
 Gnome,A gnome on holiday,Roof,tower-gnorman,Find_Gnorman,Idle,None,78,0,0,,He asked for a window seat.
-Flamingo,The flamingo,Roof,inflatable-flamingo,Flamingo,Flamingo_Idle,Flamingo_Peck,105,0,0,,Stands on one leg. At full speed.
+Flamingo,The flamingo,Roof,inflatable-flamingo,Flamingo,Flamingo_Idle,flamingo_peck,105,0,0,,Stands on one leg. At full speed.
 Crab,A crab with a tool,Roof,crab-crew,Crab,Crab_Hold,Crab_Cheer,52,0,0,,It cheers when you honk. It also pinches.
 CrabKing,His Majesty the crab,Roof,paper-crown,CrabKing,King_Hold,King_Cheer,66,0,0,,Please wave at the king.
 Octopus,The reading octopus,Roof,giant-octopus,Octopus,Octopus_Read,Octopus_Swat,82,0,0,,Do not honk. It lost its page again.
@@ -35,7 +35,7 @@ ShowConfetti,Confetti,Show,pinata,Confetti,None,None,0,0,0,,More than anybody ne
 ShowFireworks,Fireworks,Show,firework-crate,Fireworks,None,None,0,0,0,,Every colour we could find.
 ShowFountains,Fountains,Show,geyser,Fountains,None,None,0,0,0,,The water is on your side for once.
 ShowConga,A conga line,Show,conga-shock,Bandleader,Bandleader_Conga,None,175,0,0,,They were waiting for somebody to win.
-ShowFlamingos,Flamingo ballet,Show,inflatable-flamingo,Flamingo,Flamingo_Idle,Flamingo_Peck,190,0,0,,They practised all winter.
+ShowFlamingos,Flamingo ballet,Show,inflatable-flamingo,Flamingo,Flamingo_Idle,flamingo_peck,190,0,0,,They practised all winter.
 ShowCrabs,Cheering crabs,Show,crab-crew,Crab,Crab_Cheer,None,90,0,0,,Your biggest fans. Ankle height.
 ShowDisco,Disco,Show,dance-floor,DiscoBall,Disco_Party,Guard,260,0,0,,A ball comes down and the lifeguards flex.
 ShowSaucers,Visitors,Show,ufo,UFO,UFO_Hover,None,230,0,0,,They came a long way to see you win.

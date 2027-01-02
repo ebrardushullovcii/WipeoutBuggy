@@ -4,7 +4,9 @@
 #include "FxField.h"
 #include "LootField.h"
 #include "TripGround.h"
+#include "TripLaps.h"
 #include "TripSettings.h"
+#include "TripVacation.h"
 #include "TripTables.h"
 #include "TripTest.h"
 
@@ -40,7 +42,7 @@ FSurfer& ARoadTrip::Send(FName Enemy, const FVector2f& Where, float Tough)
 	S.MoodTime = 0.f;
 	S.Left = FVector::Dist2D(S.Pos, Buggy->GetActorLocation()) * .01f;
 	// Whoever is dangerous is also big.
-	static const TMap<FName, float> Sizes = { { "SurferNoodles", 1.1f }, { "SurferKitchen", 1.4f }, { "RubberSurfer", 1.15f }, { "CarHunter", 1.3f }, { "MelonDad", 1.5f }, { "TireRoller", 1.35f }, { "TowerBreaker", 1.55f }, { "KiteSurfer", 1.35f }, { "WorriedMum", 1.35f }, { "Beachcomber", 1.3f }, { "Hitchhiker", 1.2f }, { "Sneak", 1.2f } };
+	static const TMap<FName, float> Sizes = { { "SurferNoodles", 1.1f }, { "SurferKitchen", 1.4f }, { "RubberSurfer", 1.15f }, { "CarHunter", 1.3f }, { "MelonDad", 1.5f }, { "TireRoller", 1.35f }, { "TowerBreaker", 1.55f }, { "KiteSurfer", 1.35f }, { "WorriedMum", 1.35f }, { "Beachcomber", 1.3f }, { "Hitchhiker", 1.2f }, { "Sneak", 1.2f }, { "Builder", 1.35f }, { "BalloonSeller", 1.3f }, { "Lullaby", 1.45f }, { "Twins", 1.25f } };
 	if (const float* Big = Sizes.Find(Enemy)) S.Size *= 1.f + (*Big - 1.f) * TripSettings::DangerSize;
 	Foes.Sent(*this, S);
 	return S;
@@ -68,7 +70,7 @@ float ARoadTrip::Heat() const
 {
 	const float Goal = FMath::Max(TripSettings::GoalSeconds, 60.f), X = News.RoundSeconds / Goal * 20.f;
 	if (X <= 5.f) return .8f * X;
-	return X <= 20.f ? 4.f + .57f * (X - 5.f) : 12.55f + .6f * (News.RoundSeconds - Goal) / 60.f;
+	return X <= 20.f ? 4.f + .57f * (X - 5.f) : 12.55f + TripLaps::LateHeat * (News.RoundSeconds - Goal) / 60.f;
 }
 
 float ARoadTrip::BossTime(int32 Turn) const
@@ -129,6 +131,8 @@ int32 FTripFoes::Most(FName Who, int32 Minute)
 	if (Who == "CarHunter") return FMath::Min(3 + 3 * Minute, 27);
 	if (Who == "MelonDad" || Who == "WorriedMum") return 2 + Minute / 4;
 	if (Who == "TireRoller" || Who == "TowerBreaker" || Who == "KiteSurfer") return 3 + Minute / 3;
+	if (Who == "Builder" || Who == "BalloonSeller" || Who == "Lullaby") return 1 + Minute / 6;
+	if (Who == "Twins") return 2 + 2 * (Minute / 4);
 	if (Who == "Hitchhiker" || Who == "CrowdCarrier") return 4;
 	return Who == "Sneak" ? 16 : 100000;
 }
@@ -168,12 +172,12 @@ void FTripFoes::SetTheme(ARoadTrip& Trip, int32 Index)
 	Queue.Reset();
 	const float Begins = FMath::FloorToFloat(Trip.News.RoundSeconds / 60.f) * 60.f;
 	for (const auto& E : Minutes[Index].Events) if (Begins + E.Value >= Trip.News.RoundSeconds) Queue.Emplace(Begins + E.Value, E.Key);
-	if (Trip.News.RoundSeconds > 1.f) { Trip.Say(Minutes[Index].Title); if (!Trip.BossId) Trip.Noise2D("WaveStart"); }
+	if (Trip.News.RoundSeconds > 1.f) { Trip.Say(Minutes[Index].Title); if (!Trip.BossId) Trip.Noise2D("trip_minute"); }
 }
 
 TConstArrayView<FName> FTripFoes::Events()
 {
-	static const FName All[] = { "Row", "Wall", "Packs", "Stampede", "Link", "Ring", "Rollers", "Bulls", "Dads", "Kites", "Hitchers", "Boxes", "Comber", "Flood", "Elite", "Thief", "BigWaves", "OpenGates", "Rockfall", "Broadside", "Popcorn", "Landing", "Avalanche", "Meteors" };
+	static const FName All[] = { "Row", "Wall", "Packs", "Stampede", "Link", "Ring", "Rollers", "Bulls", "Dads", "Kites", "Hitchers", "Boxes", "Castles", "Balloons", "Lullaby", "Twins", "Comber", "Flood", "Elite", "Thief", "BigWaves", "OpenGates", "Rockfall", "Broadside", "Popcorn", "Landing", "Avalanche", "Meteors" };
 	return All;
 }
 
@@ -194,6 +198,10 @@ bool FTripFoes::Event(ARoadTrip& Trip, FName What)
 	else if (What == "Dads") Dozen("MelonDad", FMath::Min(2 + Now / 3, 5), 44.f, 22.f);
 	else if (What == "Kites") Dozen("KiteSurfer", FMath::Min(2 + Now / 3, 6), 46.f, 26.f);
 	else if (What == "Hitchers") Dozen("Hitchhiker", 5, 38.f, 12.f);
+	else if (What == "Castles") Dozen("Builder", FMath::Min(1 + Now / 4, 3), 50.f, 11.f);
+	else if (What == "Balloons") Dozen("BalloonSeller", FMath::Min(1 + Now / 6, 3), 36.f, 16.f);
+	else if (What == "Lullaby") Dozen("Lullaby", FMath::Min(1 + Now / 7, 2), 34.f, 14.f);
+	else if (What == "Twins") Dozen("Twins", FMath::Min(1 + Now / 4, 4), 40.f, 18.f);
 	else if (What == "Comber") Dozen("Beachcomber", 1 + Now / 6, 26.f, 14.f);
 	else if (What == "Boxes") Dozen("Sneak", FMath::Min(7 + Now, 16), 40.f, 26.f);
 	else if (What == "Flood")
@@ -338,6 +346,7 @@ void ARoadTrip::SendPrize()
 		HuntId = Runner.Id;
 		RushLeft = 16.f;
 		Say(TEXT("Catch the chest thief!"));
+		Noise2D("TripThief");
 	}
 	else Chests->DropGold(FVector(P.X, P.Y, FloorAt(P)));
 }
@@ -356,7 +365,7 @@ void ARoadTrip::Hunt(float Dt)
 		BossFalls(Moment.Name, bWonTrip || BossCount > TripSettings::BossGoal ? FString(Fixed) : FString::Printf(TEXT("%s. That was boss %d of %d"), Fixed, BossCount, TripSettings::BossGoal));
 	}
 	const int32 Cards = FMath::CountBits64(uint64(SeenZones));
-	if (!bWonTrip && Moment.HoldLeft <= 0.f && Time >= TripSettings::GoalSeconds && BossCount >= TripSettings::BossGoal &&
+	if (!bWonTrip && !TripVacation::HoldsTheKing() && Moment.HoldLeft <= 0.f && Time >= TripSettings::GoalSeconds && BossCount >= TripSettings::BossGoal &&
 		Cards >= FMath::Min(TripSettings::CardsGoal, Land->AllZones().Num()))
 	{
 		bWonTrip = bAtFinish = true;

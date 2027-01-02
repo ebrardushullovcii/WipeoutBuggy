@@ -18,6 +18,7 @@ namespace HeightOccluderLocal
 
 	static TWeakObjectPtr<const UWorld> ActiveWorld;
 	static uint64 LastFrame = MAX_uint64;
+	static double LastCrowdNow = 0.0;
 	static uint32 Epoch = 1;
 	static int32 Cursor = 0;
 	static bool bHasCam = false;
@@ -53,6 +54,7 @@ void FHeightOccluder::Reset()
 	using namespace HeightOccluderLocal;
 	ActiveWorld.Reset();
 	LastFrame = MAX_uint64;
+	LastCrowdNow = 0.0;
 	++Epoch;
 	if (Epoch == 0) Epoch = 1;
 	Cursor = 0;
@@ -127,18 +129,22 @@ void FHeightOccluder::BeginCrowdFrame(const UWorld* World, const ACrowd& Crowd, 
 	ActiveWorld = World;
 	LastFrame = GFrameCounter;
 
+	const double CrowdNow = Crowd.Clock();
+	const bool bClockRewound = (CrowdNow + 0.01 < LastCrowdNow);
+	LastCrowdNow = CrowdNow;
+
 	const bool bCamMoved = !bHasCam
 		|| FVector::DistSquared(Eye, AnchorEye) > 600.0 * 600.0
 		|| FVector::DotProduct(Forward, AnchorFwd) < 0.978; // > 6 m or > 12 deg invalidates hidden cache immediately
 
-	if (bWorldChanged || bCameraCut || bCamMoved)
+	if (bWorldChanged || bCameraCut || bCamMoved || bClockRewound)
 	{
 		++Epoch;
 		if (Epoch == 0) Epoch = 1;
 		AnchorEye = Eye;
 		AnchorFwd = Forward;
 		bHasCam = true;
-		if (bWorldChanged) Cursor = 0;
+		if (bWorldChanged || bClockRewound) Cursor = 0;
 	}
 
 	const int32 Count = Crowd.Surfers.Num();
@@ -155,7 +161,6 @@ void FHeightOccluder::BeginCrowdFrame(const UWorld* World, const ACrowd& Crowd, 
 		return;
 	}
 
-	const double CrowdNow = Crowd.Clock();
 	const double HoldSec = double(FMath::Clamp(FPhoneUnseen::OccludeHoldSec, 0.1f, 1.0f));
 	const float MarginCm = FMath::Clamp(FPhoneUnseen::OccludeMarginCm, 40.f, 300.f);
 	const int32 Budget = FMath::Clamp(FPhoneUnseen::OccludeBudget, 4, 128);
@@ -171,7 +176,13 @@ void FHeightOccluder::BeginCrowdFrame(const UWorld* World, const ACrowd& Crowd, 
 
 		const FSurfer& S = Crowd.Surfers[Idx];
 		// Skip dead, bosses, flyers, airborne, or special-job surfers (always keep them visible when in frustum).
-		if (S.bDead || !S.Info || S.Info->bBoss || S.Info->bFlies || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Held) continue;
+		if (S.bDead || !S.Info || S.Info->bBoss || S.Info->bFlies) continue;
+		if (S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Held)
+		{
+			FSlot& ClearSlot = Slots[uint32(S.Id) & TableMask];
+			if (ClearSlot.Id == S.Id && ClearSlot.Epoch == Epoch) ClearSlot.bHidden = 0;
+			continue;
+		}
 		if (bHasSpecial && Crowd.Special.HasJob(S.Id)) continue;
 
 		// Only spend occlusion budget on surfers that are currently inside the camera frustum and >= 28 m away.
@@ -199,7 +210,7 @@ void FHeightOccluder::BeginCrowdFrame(const UWorld* World, const ACrowd& Crowd, 
 	for (int32 i = 0; i < Count; ++i)
 	{
 		const FSurfer& S = Crowd.Surfers[i];
-		if (S.bDead) continue;
+		if (S.bDead || S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Held) continue;
 		const FSlot& Slot = Slots[uint32(S.Id) & TableMask];
 		if (Slot.Id == S.Id && Slot.Epoch == Epoch && Slot.bHidden && CrowdNow < Slot.ValidUntil) ++HiddenCount;
 	}

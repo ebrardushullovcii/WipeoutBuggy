@@ -11,6 +11,7 @@ class ADirectionalLight;
 class ASkyLight;
 class ATideCrew;
 class ATideLand;
+class ATideRace;
 class UInstancedStaticMeshComponent;
 struct FTideBoard;
 
@@ -58,6 +59,8 @@ public:
 
 	/** Height of the ground there, in cm. */
 	double Height(Tide::Point At) const;
+	/** Takes the plants, stones and small things off the way of a race, and puts them back when it's empty. */
+	void Sweep(const std::vector<Tide::Point>& Way);
 
 	// For F1
 	static inline float Pitch = 40.f, Fov = 36.f, Near = 1.f;
@@ -101,12 +104,20 @@ private:
 
 	UPROPERTY() TObjectPtr<ACameraActor> Eye;
 	UPROPERTY() TObjectPtr<AActor> Land;
+	TArray<FVector2D> Swept;
+	/** Stones of the cliffs that stuck out into the way. */
+	struct FAside { TWeakObjectPtr<class UInstancedStaticMeshComponent> In; int32 Index; FTransform Was; };
+	TArray<FAside> Cleared;
 	UPROPERTY() TObjectPtr<AActor> Crew;
+	/** The races between the waves, see TideRaceWorld.h. */
+	UPROPERTY() TObjectPtr<ATideRace> Race;
 	/** The level's round never begins, so it has no sounds of its own. */
 	UPROPERTY() TObjectPtr<class USoundBoard> Ears;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Discs;
 	TSharedPtr<struct FTideSight> Sight;
-	int32 Shown = -1;
+	int32 Shown = -1, ShownGround = -1, ShownWalk = -1, Awaited = -1;
+	/** So long has a drawn island been waiting for a quiet moment. */
+	float Settles = 0;
 	/** The towers the low plants have made room for. */
 	TMap<unsigned, FVector2D> Stood;
 	uint32 ShownGame = 0;
@@ -119,11 +130,11 @@ private:
 	float Down = 0, Swing = 0, Wider = 0;
 	FVector Behind = FVector::ZeroVector;
 	/** How much of the way to its place the camera behind the car has, 1 where no rock is in between. */
-	float Boom = 1.f;
+	float Boom = 1.f, Rise = 0.f;
 	float Closer = 1;
 	FVector Aside = FVector::ZeroVector;
 	FVector4f Framed = FVector4f(0, 0, 0, 0);
-	float FramedTall = 0;
+	float FramedTall = 0, FramedSide = 0;
 	bool bPicked = false;
 	FVector Stand = FVector::ZeroVector, Steady = FVector::ZeroVector;
 };

@@ -35,7 +35,7 @@ public:
 			if (Sheet)
 			{
 				// Apple's own sign-in. It comes once, and whoever closes it is asked again in the settings of the phone only.
-				[[IOSAppDelegate GetDelegate].IOSController presentViewController:Sheet animated:YES completion:nil];
+				dispatch_async(dispatch_get_main_queue(), ^{ [[IOSAppDelegate GetDelegate].IOSController presentViewController:Sheet animated:YES completion:nil]; });
 				return;
 			}
 			const bool bIn = [GKLocalPlayer localPlayer].isAuthenticated;
@@ -46,8 +46,9 @@ public:
 		Watcher = [[[NSNotificationCenter defaultCenter] addObserverForName:NSUbiquitousKeyValueStoreDidChangeExternallyNotification object:Cloud queue:[NSOperationQueue mainQueue] usingBlock:^(NSNotification* Note)
 		{
 			const NSInteger Why = [[[Note userInfo] objectForKey:NSUbiquitousKeyValueStoreChangeReasonKey] integerValue];
-			const bool bFull = Why == NSUbiquitousKeyValueStoreQuotaViolationChange;
-			AsyncTask(ENamedThreads::GameThread, [L, bFull] { if (L->Store) { if (bFull) UE_LOG(LogTemp, Warning, TEXT("iCloud has no more room for this game")); else ++L->Store->Came; } });
+			const bool bFull = Why == NSUbiquitousKeyValueStoreQuotaViolationChange, bOther = Why == NSUbiquitousKeyValueStoreAccountChange;
+			// Somebody else's iCloud: their saves and this one don't belong together, so nothing goes either way until the game starts again.
+			AsyncTask(ENamedThreads::GameThread, [L, bFull, bOther] { if (L->Store) { if (bOther) L->Store->bCloud = false; else if (bFull) UE_LOG(LogTemp, Warning, TEXT("iCloud has no more room for this game")); else ++L->Store->Came; } });
 		}] retain];
 		bCloud = [Cloud synchronize]; // false when the game has no right to it, and then it's as if there were none
 	}
@@ -66,6 +67,8 @@ public:
 	virtual bool Has(const FTrophy& T) const override { return Done.Contains(T.Name); }
 	virtual void Give(const FTrophy& T) override { Report(T.Name, 100.); Done.Add(T.Name); }
 	virtual void Progress(const FTrophy& T, double Now, double Need) override { if (Need > 0.) Report(T.Name, FMath::Clamp(Now / Need * 100., 0., 99.)); }
+	/** Without the internet at the start nobody knew what was done already. So it asks again later. */
+	virtual void Tick(float Dt) override { if (!bKnown && !Id.IsEmpty() && (AskIn -= Dt) <= 0.f) SignedIn(FString(Id)); }
 	virtual void Flush() override
 	{
 		if (!Waiting || ![Waiting count]) return;
@@ -118,6 +121,12 @@ public:
 					R.bMe = Own && [E.player.gamePlayerID isEqualToString:Own.player.gamePlayerID];
 					Rows.Add(MoveTemp(R));
 				}
+				if (Own && int32(Own.rank) > 10)
+				{
+					FStoreRow R;
+					R.Rank = int32(Own.rank); R.Score = int32(FMath::Min<int64>(int64(Own.score) * Times, MAX_int32)); R.Who = Said(Own.player.displayName); R.bMe = true;
+					Rows.Add(MoveTemp(R));
+				}
 				Tell(Say, Error2 == nil, MoveTemp(Rows));
 			}];
 		}];
@@ -151,12 +160,12 @@ public:
 private:
 	void SignedIn(const FString& Who)
 	{
-		Id = Who; bKnown = false; Done.Reset();
+		Id = Who; bKnown = false; Done.Reset(); AskIn = 30.f;
 		if (Id.IsEmpty()) return;
 		const TSharedRef<FLife> L = Life;
 		[GKAchievement loadAchievementsWithCompletionHandler:^(NSArray<GKAchievement*>* Loaded, NSError* Error)
 		{
-			if (Error) return; // offline. The next sign-in or start asks again, and nothing is lost until then
+			if (Error) return; // offline. Tick asks again, and nothing is lost until then
 			TArray<FName> Names;
 			for (GKAchievement* A in Loaded) if (A.completed) Names.Add(FName(*Said(A.identifier)));
 			AsyncTask(ENamedThreads::GameThread, [L, Names, Who] { if (L->Store && L->Store->Id == Who) { L->Store->Done.Append(Names); L->Store->bKnown = true; } });
@@ -175,6 +184,7 @@ private:
 	FString Id;
 	TSet<FName> Done;
 	bool bKnown = false, bCloud = false;
+	float AskIn = 30.f;
 	int32 Came = 0;
 	NSMutableArray* Waiting = nil;
 	NSUbiquitousKeyValueStore* Cloud = nil;

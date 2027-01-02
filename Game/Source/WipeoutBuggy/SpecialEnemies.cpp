@@ -131,13 +131,13 @@ void FSpecialEnemies::Setup(ACrowd& InCrowd, ARoundGame& InRound, FEnemyDress& I
 		for (const TCHAR* Thing : ThingNames) for (const TCHAR* On : MapNames)
 		{
 			const FString Name = Enemy.ToString() + TEXT("_") + Thing + On;
-			if (RoundPreload::How == RoundPreload::EHow::Round && FRoundArt::IsNeverHere(Name, Round->MapName(), [](const FString& N) { return FPackageName::DoesPackageExist(TEXT("/Game/Art/Crowd/") + N + TEXT("_0")); })) continue;
+			if (RoundPreload::How == RoundPreload::EHow::Round && FRoundArt::IsNeverHere(Name, Round->MapName(), [](const FString& N) { return RoundPreload::IsIn(TEXT("Crowd"), N + TEXT("_0")); })) continue;
 			FPiece P;
 			for (int32 L = 0; L < 4; ++L)
 			{
 				const FString Path = FString::Printf(TEXT("/Game/Art/Crowd/%s_%d"), *Name, L);
 				// Most enemies have only a few of these, so ask before loading.
-				if (!FPackageName::DoesPackageExist(Path)) continue;
+				if (!RoundPreload::IsIn(TEXT("Crowd"), FString::Printf(TEXT("%s_%d"), *Name, L))) { if (L == 0) break; continue; } // the others only follow the closest one
 				UStaticMesh* M = Cast<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("%s.%s_%d"), *Path, *Name, L)).TryLoad());
 				if (!M) continue;
 				UInstancedStaticMeshComponent* C = FInstancePool::Make(Crowd, M, 9, L < 3);
@@ -156,7 +156,7 @@ void FSpecialEnemies::Clear()
 {
 	if (!Crowd) return;
 	Table(true);
-	Jobs.Reset(); Melons.Reset(); Castles.Reset(); Naps.Reset(); Shows.Reset(); Alone.Reset();
+	Jobs.Reset(); Melons.Reset(); Castles.Reset(); TripCastles.Reset(); Naps.Reset(); Shows.Reset(); Alone.Reset();
 	CarInAir = CarDrifts = 0.f;
 	NextSweep = 0;
 	SeatsOf = NAME_None; // the car may be another one now
@@ -826,7 +826,9 @@ void FSpecialEnemies::DrawProps()
 		// Where it is going to be, so whoever drives there can leave.
 		if (M.bAtCar) Fx->Disc(FVector(M.To.X, M.To.Y, AttackMarks::Surface(M.To.Z)), Num("MelonRadius") * 100.f, Pink, 0.35f);
 	}
-	for (const FCastle& C : Castles)
+	TArray<FCastle> All = Castles;
+	for (const FTripCastle& T : TripCastles) { FCastle& C = All.AddDefaulted_GetRef(); C.At = T.At; C.Yaw = T.Yaw; C.Built = T.Built; C.Opened = T.Opened; C.Left = T.Built >= 1.f; }
+	for (const FCastle& C : All)
 	{
 		const FName Stage = Local(C.Built < 0.4f ? TEXT("CastleHeap") : C.Left <= 0 ? TEXT("CastleHalf") : TEXT("CastleOpen"));
 		if (Props.Has(Stage))

@@ -9,6 +9,7 @@
 #include "GameSettings.h"
 #include "LootField.h"
 #include "MapMusic.h"
+#include "ModeMusic.h"
 #include "InputKeyEventArgs.h"
 #include "RoadTrip.h"
 #include "TripGround.h"
@@ -109,7 +110,7 @@ int TestTripKeys(const std::string& Repo)
 		UWorld* V = FStage::Open(TEXT("-TripSeed=25"), 25); ARoadTrip* R = ARoadTrip::In(V); const auto Go = [&](float S) { for (; S > 0.f; S -= 1.f / 60.f) { R->HealCar(R->CarMax()); V->Step(1.f / 60.f); } };
 		Go(1.f); TripSettings::Prizes = -9; R->Loot()->Incoming = 1; Go(1.f); const float At = R->News.RoundSeconds; const bool bCards = R->Meta.Cards(*R).Num() > 0; if (bCards) R->Choose(0); Go(1.f); TripSettings::Prizes = 1;
 		const FName First = R->SoundPlace(); int32 Other = 0; while (R->Land->AllZones()[Other].Name == First) ++Other; R->Visit(Other); Go(2.f); Say(R->SoundPlace() == First, "a short look at another land doesn't change the music"); for (int i = 0; i < 12; ++i) { Go(.5f); while (R->IsPicking()) R->Choose(0); }
-		Say(R->SoundPlace() == R->Land->AllZones()[Other].Name && R->SongTurn() == 1 && FMapMusic::PieceFor(R->SoundPlace(), 1, false) != FMapMusic::PieceFor(First, 1, false), "but staying there does, and it is that land's own");
+		Say(R->SoundPlace() == R->Land->AllZones()[Other].Name && R->SongTurn() == 1 && R->Song() == FModeMusic::TripPiece(R->SoundPlace(), 1, false) && R->Song() != FModeMusic::TripPiece(First, 1, false), "but staying there does, and it is that land's own");
 		Say(bCards || At > 1.5f, "a chest with nothing in it offers a level's cards instead"); Say(R->News.RoundSeconds > At + .5f, "and the trip drives on");
 		for (int i = 0; i < 40 && R->IsPicking(); ++i) { Go(1.f); R->Choose(0); }
 		R->Chain = 0; Go(.1f); const float Earned = R->News.XpEarned; R->News.Rammed += 26; R->FeelRams(26, .01f); R->Chain = 26; R->FeelRams(1, .01f); Say(R->Feel.Step == 2 && R->Feel.Call == TEXT("Beach cleaner") && R->News.XpEarned > Earned + 10.f, "a long streak of hits is called out and pays");

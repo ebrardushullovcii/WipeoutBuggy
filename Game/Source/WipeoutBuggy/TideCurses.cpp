@@ -11,20 +11,20 @@ namespace Tide
 		{ "Raincoats", "shower-cap", { "Water and cold do 40% less.", "Water and cold do 60% less.", "Water and cold do 75% less." }, "Lightning, blows, spines and heat" },
 		{ "Rubber boots", "moon-boot", { "Lightning does 40% less.", "Lightning does 60% less.", "Lightning does 75% less." }, "Anything but lightning" },
 		{ "Helmets", "cowboy-hat", { "Blows and spines do 40% less.", "Blows and spines do 60% less.", "Blows and spines do 75% less." }, "Water, cold, lightning and heat" },
-		{ "Strong coffee", "late", { "Slowing, holding and pushing works 28% less.", "Slowing, holding and pushing works 56% less.", "Slowing, holding and pushing works 84% less." }, "Hit hard instead of holding" },
+		{ "Strong coffee", "cup-holder", { "Slowing, holding and pushing works 28% less.", "Slowing, holding and pushing works 56% less.", "Slowing, holding and pushing works 84% less." }, "Hit hard instead of holding" },
 		{ "Beach rent", "roof-tower", { "Each tower past the sixth costs 12 XP a wave.", "Each tower past the sixth costs 24 XP a wave.", "Each tower past the sixth costs 36 XP a wave." }, "Few towers, but big ones" },
 		{ "Good glue", "life-ring-8", { "Swim rings hold for 43% of the road.", "Swim rings hold for 56% of the road.", "Swim rings hold for 69% of the road." }, "Build close to the tank, or ram them" },
-		{ "Prima donna", "disco-ball", { "Your best tower sleeps for the first 8 seconds of a wave.", "Your best tower sleeps for the first 16 seconds of a wave.", "Your best tower sleeps for the first 24 seconds of a wave." }, "Max Volume wakes it, a second star helps" },
+		{ "Prima donna", "disco-ball", { "Your best tower sleeps for the first 12 seconds of a wave.", "Your best tower sleeps for the first 24 seconds of a wave.", "Your best tower sleeps for the first 36 seconds of a wave." }, "Max Volume wakes it, a second star helps" },
 		{ "Kite fever", "enemy-flyer", { "Every fourth plain surfer brings a kite.", "Every third plain surfer brings a kite.", "Every second plain surfer brings a kite." }, "Towers that reach up, and a fan" },
 		{ "Cardboard season", "enemy-sneak", { "Every fourth surfer hides in a box.", "Every third surfer hides in a box.", "Every second surfer hides in a box." }, "A lighthouse, and urchins" },
 		{ "Tin hats", "tinfoil-hat", { "Everybody wears a little armour.", "Everybody wears proper armour.", "Everybody wears a lot of armour." }, "Big hits, spines and heat" },
 		{ "Lazy day", "sun-hat", { "Abilities take half as long again, the Backwash needs 8 more.", "Abilities take twice as long, the Backwash needs 16 more.", "Abilities take far longer, the Backwash needs 24 more." }, "Towers that work without a button" },
 		{ "Stowaways", "car-lost-luggage", { "One in four carries two nippers in the luggage.", "One in three carries two nippers in the luggage.", "One in two carries two nippers in the luggage." }, "Hit whole crowds, near the end too" },
-		{ "Downhill", "banana-board", { "On the last stretch everybody is 35% faster.", "On the last stretch everybody is 70% faster.", "On the last stretch everybody is twice as fast." }, "Stop them in the middle of the road" }
+		{ "Downhill", "banana-board", { "On the last stretch everybody is half as fast again.", "On the last stretch everybody is twice as fast.", "On the last stretch everybody is far more than twice as fast." }, "Stop them in the middle of the road" }
 	};
 	const char* Roman(int Rank) { static const char* const Signs[] = { "", "I", "II", "III" }; return Signs[std::clamp(Rank,0,3)]; }
 
-	const Slope Slopes[Levels] = {};
+	const Slope Slopes[Levels] = { { -.04f, .0011f }, { -.06f, .0015f }, { -.03f, .0012f }, { -.02f, .0012f } };
 	const int WavePoints[Levels] = { 100, 120, 150, 180 };
 
 	void Match::Hex(Curse C, int Rank)
@@ -67,7 +67,7 @@ namespace Tide
 		const auto Bad = [this](int I)
 		{
 			return (Taken >> I & 1) != 0 || ((Prize(I) == Prize::Tips || Prize(I) == Prize::Piggy || Prize(I) == Prize::Wanted) && Pay() <= 0)
-				|| ((Prize(I) == Prize::Lives || Prize(I) == Prize::Breath) && Rule().Lives);
+				|| ((Prize(I) == Prize::Lives || Prize(I) == Prize::Breath) && Rule().Lives == 1);
 		};
 		std::vector<int> Good, Ill;
 		for (int I = 0; I < Prizes; ++I) if (!Bad(I)) Good.push_back(I);
@@ -120,7 +120,7 @@ namespace Tide
 		Structure* Star = nullptr;
 		for (auto& T : Towers) if (T.Star < 0 && T.Kills > 0 && (!Star || T.Kills > Star->Kills)) Star = &T;
 		if (!Star || Star->Steady) return;
-		Star->Asleep = std::max(Star->Asleep,8.f*float(R));
+		Star->Asleep = std::max(Star->Asleep,12.f*float(R));
 		EffectAt(Cue::Doze,Star->Pos,Star->Pos,Lullaby,.6f);
 	}
 	/** Called last when towers work out what they give each other. */

@@ -31,6 +31,8 @@ public:
 	void Celebrate();
 	void Celebrate(const FVector& Where, float Yaw, float Big);
 	bool IsCelebrating() const { return Age >= 0.f; }
+	/** How long the show has been on. Below zero when there is none. */
+	float SecondsIn() const { return Age; }
 	virtual void Tick(float Dt) override;
 
 	/** From the F1 menu. */
@@ -53,5 +55,7 @@ private:
 	float Age = -1.f, Facing = 0.f, Large = 1.f, Next = 0.f, Clock = 0.f;
 	/** How far below Spot the ground is. */
 	float Low = -55.f;
-	bool bWon = false, bSet = false;
+	/** Seconds until there is nothing left to draw. */
+	float Rest = 0.f;
+	bool bWon = false, bSet = false, bLooked = false;
 };

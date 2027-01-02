@@ -1,4 +1,5 @@
 #include "Crowd.h"
+#include "KeptJson.h"
 #include "HeightOccluder.h"
 #include "PhoneCpu.h"
 #include "PhoneHeat.h"
@@ -87,7 +88,8 @@ namespace
 		{ TEXT("RubberSurfer"), 0.667f, 1.25f, 0.f, 2.4f }, { TEXT("SurferLeader"), 0.667f, 1.25f, 0.f, 2.1f },
 		{ TEXT("WorriedMum"), 0.6f, 1.5f, 0.f, 2.8f }, { TEXT("MelonDad"), 0.667f, 1.6f, 0.f, 3.3f }, { TEXT("Lullaby"), 0.667f, 1.5f, 0.f, 3.3f, 2.9f }, { TEXT("Builder"), 0.6f, 1.25f, 0.f, 2.8f, 4.f }, { TEXT("Twins"), 0.667f, 1.25f, 0.f, 3.2f, 4.f }, { TEXT("BalloonSeller"), 0.533f, 1.6f, 0.f, 3.4f }, { TEXT("TireRoller"), 0.133f, 1.8f, 0.f, 3.9f, 6.46f }, { TEXT("Beachcomber"), 0.533f, 1.6f, 0.f, 3.6f, 3.f }, { TEXT("Sneak"), 0.567f, 1.4f, 0.f, 3.f, 3.f }, { TEXT("Hitchhiker"), 0.4f, 1.4f, 0.f, 3.4f, 4.f },
 		{ TEXT("SurfVan"), 1.233f, 8.f, 0.f, 5.2f, 11.f, 1.f }, { TEXT("BoardGiant"), 1.533f, 8.f, 0.f, 6.f },
-		{ TEXT("KiteCaptain"), 1.433f, 8.f, 0.f, 8.5f, 0.f, 1.933f }, { TEXT("SharkRider"), 1.033f, 8.f, 0.f, 7.6f, 0.f, 1.333f, 160.f }, { TEXT("SurferKing"), 0.867f, 8.f, 0.f, 9.f, 0.f, 3.067f, 420.f } };
+		{ TEXT("KiteCaptain"), 1.433f, 8.f, 0.f, 8.5f, 0.f, 1.933f }, { TEXT("SharkRider"), 1.033f, 8.f, 0.f, 7.6f, 0.f, 1.333f, 160.f }, { TEXT("SurferKing"), 0.867f, 8.f, 0.f, 9.f, 0.f, 3.067f, 420.f },
+		{ TEXT("RiggedRita"), 0.767f, 8.f, 0.f, 7.f, 4.7f }, { TEXT("RedLightFred"), .767f, 8.f, 0.f, 6.7f, 4.4f }, { TEXT("Lefty"), .767f, 8.f, 0.f, 6.2f, 4.2f } };
 	constexpr float KiteHeight = 330.f;    // cm between the ground and a flyer's board
 	constexpr float CaptainHeight = 430.f; // the same for the kite captain, whose manta hangs lower than a board
 	float FlyHeight(const FSurfer& S) { return S.Info->bBoss ? CaptainHeight : KiteHeight; }
@@ -246,12 +248,11 @@ int32 ACrowd::KindOf(FName Enemy) const
 
 void ACrowd::LoadClips()
 {
-	FString Text;
-	TSharedPtr<FJsonObject> Root;
+	const TSharedPtr<FJsonObject> Root = FKeptJson::Read(TEXT("crowd.json"));
 	const TSharedPtr<FJsonObject>* All = nullptr;
 	Kinds.Reset();
 	Kinds.AddDefaulted_GetRef().Name = "Surfer"; // always the first
-	if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/crowd.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root || !Root->TryGetObjectField(TEXT("kinds"), All)) return;
+	if (!Root || !Root->TryGetObjectField(TEXT("kinds"), All)) return;
 	for (const auto& Pair : (*All)->Values)
 	{
 		const FString Called(Pair.Key);
@@ -273,7 +274,7 @@ void ACrowd::LoadClips()
 		if (From->TryGetArrayField(TEXT("hat"), Hats)) for (int32 i = 0; i + 7 < Hats->Num(); i += 8)
 		{
 			const auto N = [&](int32 k) { return (*Hats)[i + k]->AsNumber(); };
-			K.Hats.Add(FTransform(FQuat(N(3), N(4), N(5), N(6)), FVector(N(0), N(1), N(2)), FVector(N(7))));
+			K.Hats.Add(FTransform(FQuat(N(3), N(4), N(5), N(6)).GetNormalized(), FVector(N(0), N(1), N(2)), FVector(N(7)))); // rounded in the file, and Unreal insists on exactly 1
 		}
 		const TSharedPtr<FJsonObject>* Own = nullptr;
 		if (From->TryGetObjectField(TEXT("towers"), Own))
@@ -291,7 +292,7 @@ void ACrowd::LoadClips()
 			for (int32 i = 0; i + 7 < At.Num(); i += 8)
 			{
 				const auto N = [&](int32 k) { return At[i + k]->AsNumber(); };
-				W.At.Add(FTransform(FQuat(N(3), N(4), N(5), N(6)), FVector(N(0), N(1), N(2)), FVector(N(7))));
+				W.At.Add(FTransform(FQuat(N(3), N(4), N(5), N(6)).GetNormalized(), FVector(N(0), N(1), N(2)), FVector(N(7))));
 			}
 		}
 	}
@@ -387,7 +388,7 @@ void ACrowd::EnsureArtReady()
 	const auto LoadCrowdMesh = [](const FString& AssetName) -> UStaticMesh*
 	{
 		const FString Pkg = TEXT("/Game/Art/Crowd/") + AssetName;
-		if (!FPackageName::DoesPackageExist(Pkg)) return nullptr;
+		if (!RoundPreload::IsIn(TEXT("Crowd"), AssetName)) return nullptr;
 		return Cast<UStaticMesh>(FSoftObjectPath(Pkg + TEXT(".") + AssetName).TryLoad());
 	};
 	FRoundArt::FetchCrowd(Map->Name);
@@ -589,6 +590,8 @@ void ACrowd::MeasureAgain()
 void ACrowd::Clear()
 {
 	ForgetStep();
+	FHeightOccluder::Reset();
+	FPhonePoseCache::Reset();
 	Surfers.Reset(); Bosses.Reset(); bHasDyingBoss = false; IdIndex.Reset(); Cells.Reset(); WideCells.Reset(); RoadSurfers.Reset(); bRoadDirty = true; TowerSnaps.Reset(); TowerCells.Reset(); RoadTowers.Reset(); BuiltForTowers = -1; bTowersDirty = true; TakenSlots.Reset(); Births.Reset(); Plans.Reset();
 	Attractions.Reset(); NextAttraction = 1;
 	Guesses.Reset(); GuessedFor = 0;
@@ -609,6 +612,8 @@ void ACrowd::Clear()
 void ACrowd::RestoreSurfers(TArray<FSurfer>&& Kept)
 {
 	ForgetStep();
+	FHeightOccluder::Reset();
+	FPhonePoseCache::Reset();
 	Surfers = MoveTemp(Kept);
 	AliveCount = 0;
 	IdIndex.Reset();
@@ -2736,6 +2741,7 @@ void ACrowd::Draw(float Dt)
 			}
 		}
 		if (bPhoneOcc && !S.bDead && !S.Info->bBoss && !S.Info->bFlies && !bHasSpecialJob && !bHasMapTrickSerial
+			&& S.Mood != ESurferMood::Fly && S.Mood != ESurferMood::Held
 			&& FHeightOccluder::IsSurferHidden(GetWorld(), S.Id, Now))
 		{
 			S.ClipBlend = 1.f;
@@ -2749,7 +2755,9 @@ void ACrowd::Draw(float Dt)
 			S.ClipBlend = FMath::Min(S.ClipBlend + Dt * 7.f, 1.f);
 		}
 		const double RawDistSq = FVector::DistSquared(Eye, S.Pos);
-		const int32 RateStride = (bPhoneRate && !S.bDead && !S.Info->bBoss && !bHasSpecialJob && !bHasMapTrickSerial)
+		const bool bAllowPoseCache = bPhoneRate && !S.bDead && !S.Info->bBoss && !bHasSpecialJob && !bHasMapTrickSerial
+			&& !Newer.Chains.HasMembers() && !(Newer.Dress.HasBoings() && S.Kind != 0);
+		const int32 RateStride = bAllowPoseCache
 			? FPhonePoseCache::SurferStride(RawDistSq, S.Size, PoseTanV) : 1;
 		const FPhonePoseCache::FEntry* CachedPose = FPhonePoseCache::TryReuse(S.Id, PoseWorldHash, PoseFrameNow, RateStride);
 		FTransform Tf, Was;
@@ -2761,6 +2769,7 @@ void ACrowd::Draw(float Dt)
 		{
 			++RateReusedCount;
 			const FVector Drawn(S.Size * FPhoneLook::Surfers);
+			At.Z += double(CachedPose->LiftZ);
 			Tf = FTransform(CachedPose->FinalRot, At, Drawn);
 			Was = FTransform(CachedPose->FinalRot, bStill ? At : At - (S.Pos - S.Was), Drawn);
 			const bool bFront = !bHaveCam || FSpeedLab::IsInFrontOfCamera(Eye, EyeFwd, S.Pos, 350.f, 0.22f);
@@ -2793,6 +2802,7 @@ void ACrowd::Draw(float Dt)
 		}
 		else
 		{
+			const double BaseAtZ = At.Z;
 			FQuat Turn(FRotator(0, S.Yaw, 0));
 			if (S.Tilt != 0.f) Turn = Turn * FQuat(S.Clip == ESurferClip::Baled ? FVector::ForwardVector : FVector::RightVector, FMath::DegreesToRadians(S.Tilt));
 			// These clips turn around the middle of the body, the others stand on the ground.
@@ -2805,6 +2815,7 @@ void ACrowd::Draw(float Dt)
 				else if (S.Mood == ESurferMood::GetUp && !K.Clips[(int32)ESurferClip::Slide].bReal) Turn = Turn * FQuat(FVector::RightVector, -1.35f * FMath::Clamp(1.f - S.MoodTime / 0.4f, 0.f, 1.f));
 			}
 			else if (S.Mood == ESurferMood::Fly) Turn = Turn * FQuat(FVector::UpVector, FMath::DegreesToRadians(S.Spin * 0.35f));
+			const float PoseLiftZ = float(At.Z - BaseAtZ);
 			Special.Stand(S, Turn, At);
 			const FVector Drawn(S.Size * (S.Info->bBoss ? FPhoneLook::Bosses : FPhoneLook::Surfers));
 			Tf = FTransform(Turn * Art, At, Drawn);
@@ -2848,7 +2859,7 @@ void ACrowd::Draw(float Dt)
 			Keep = FSeeCar::Keep(CarView, S, At, K.Wide, bStill ? 0.f : Dt);
 			if (RateStride > 1)
 			{
-				FPhonePoseCache::Store(S.Id, PoseWorldHash, PoseFrameNow, Tf.GetRotation(), A, B, Blend, FaceVal, Keep, L);
+				FPhonePoseCache::Store(S.Id, PoseWorldHash, PoseFrameNow, Tf.GetRotation(), A, B, Blend, FaceVal, Keep, L, PoseLiftZ);
 			}
 		}
 		if (S.bDead) RestWipeout(S, Tf, Was);

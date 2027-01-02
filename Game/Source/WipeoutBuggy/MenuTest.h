@@ -39,6 +39,7 @@ class UProfile;
  * -MenuTest=carrier   buggy starter, one carrier amid 250 surfers, its build view and its dropped prize.
  * -MenuTest=gate     the sign at the open gate that offers the race: only after a win and between waves, a locked race says why, and its key saves the round and leads to driver and car. On the map it is started on
  * -MenuTest=trophies the achievements page with all its tabs and the leaderboards, the sign on the title and in a round, a lost round, and news from the cloud. With an empty -ProfileDir=
+ * -MenuTest=flashes the question about flashing lights on the first start: both answers, only once, and again when F1 asks for it
  * -MenuTest=finishtip the tip after a lost round to finish one weapon first: only when it's true, once, and again when F1 asks for it
  * -MenuTest=mergeonce merged towers in normal rounds: the offer, the key, the price, no second pair, Save and Continue, and rounds with and without luck
  * -MenuTest=clothes  the basic enemies in the clothes of the map it is started on and in the coast's, from close by and as a full wave, and what both draw
@@ -54,6 +55,7 @@ class UProfile;
  * -MenuTest=tide     tower defense on its first island: build, upgrade, merge, pause and leave. tidefilm is a film of the mode: -MenuVideo, -FFmpeg, and -TideNotes for the sounds to mix in
  * -MenuTest=tidewin  a whole game of tower defense with the mouse and keys, won at three times the speed, its stars and the next island. -TideLevel=0 to 2
  * -MenuTest=tidepad  the same place with a gamepad: a tower, an upgrade, a wave and the way out. Start it on the Tide level
+ * -MenuTest=tidemaker islands that players make: see MenuTideMaker.cpp
  * -MenuTest=tideisles every island of tower defense in the middle of a wave, one picture each. -TideFrom=3 -TideTo=6 takes only some
  * -MenuTest=tidetrip from the title into the level of tower defense, a tower with the mouse on the real island, and back to the title's level
  * -MenuTest=tidelose the same lost with one tower, and a fresh start after it
@@ -91,7 +93,15 @@ private:
 	bool FillTideLegends();
 	/** In MenuTideShow.cpp. */
 	void FillTideShow();
+	/** In MenuTidePace.cpp. */
+	void FillTidePace();
 	void FillTideTrip();
+	/** In MenuTideMaker.cpp. */
+	void FillTideMaker();
+	/** In MenuTideModes.cpp: the bargains after the last wave, the puzzles and the journey. */
+	bool FillTideModes();
+	/** In MenuTideWeek.cpp. */
+	void FillTideWeek();
 	void FillTideMenus(); void WaitForPictures(int32 Count = MAX_int32);
 	void InTheLevel();
 	FVector2f Aimed(float X, float Y) const;
@@ -139,6 +149,8 @@ private:
 	void FillTrophies();
 	/** In MenuPassportTest.cpp. */
 	void FillPassport();
+	/** In MenuFlashes.cpp. */
+	void FillFlashes();
 	/** In MenuFinishTip.cpp. */
 	void FillFinishTip();
 	/** In MenuMergeOnce.cpp. */

@@ -210,9 +210,9 @@ static void TestWholeGarage(const std::string& Repo)
 		Pair();
 		const FName Race = SMenuScreens::RaceTo(NextOf(R.Map));
 		if (Race.IsNone()) continue;
-		Expect(P->FinishRace(Race, false, 3).Points == 22 && P->FinishRace(Race, true, 3).Points == 292, "race income");
+		Expect(P->FinishRace(Race, false, 3).Points == 32 && P->FinishRace(Race, true, 3).Points == 332, "race income");
 	}
-	Expect(P->Stars() == 16 && P->Points() == 12118 + 7 * 250, "eight Medium wins, eight losses, fourteen races and the tutorial");
+	Expect(P->Stars() == 16 && P->Points() == 12118 + 7 * (250 + 50), "eight Medium wins, eight losses, fourteen races and the tutorial");
 	// The last car has no price. Its parts are separate from the starting car.
 	for (int i = 1; i <= 4; ++i) P->Unlock("Car", FName(*FString::Printf(TEXT("CartWheel_%02d"), i)));
 	int32 Spend = 0, Levels = 0;
@@ -260,7 +260,7 @@ static void TestWholeGarage(const std::string& Repo)
 		Expect(!P->Cheapest(Name).Level && !P->CanAfford(Name), "fully upgraded after restart");
 	}
 	Expect(Cars.Num() == 16 && Levels == 640 && Spend == 203640, "full collection");
-	Expect(P->Rounds() == 400 && P->Points() == 308, "balance after 200 pairs of rounds, got " + std::to_string(P->Rounds()) + " and " + std::to_string(P->Points()));
+	Expect(P->Rounds() == 400 && P->Points() == 658, "balance after 200 pairs of rounds, got " + std::to_string(P->Rounds()) + " and " + std::to_string(P->Points()));
 	for (const auto& Row : Cars) for (const FName Part : UProfile::Parts())
 		Expect(P->Level(Row.Name("Name"), Part) == 10, "every purchased level survived");
 }
@@ -717,7 +717,7 @@ static void TestInterruptedRecord(const std::string& Repo)
 	P->RememberTime("SaltRush", 71.f);
 	P->RememberTime(Record, 160.f);
 	const auto Paid = P->FinishRace("SaltRush", true, 3, Record, 150.75f);
-	Expect(Paid.Points == 292 && P->RaceTime(Record) == 150.75f, "finish paid and timed");
+	Expect(Paid.Points == 332 && P->RaceTime(Record) == 150.75f, "finish paid and timed");
 	WriteRaw(Dir + "/SaltRushLong.txt", "160.0");
 	WriteRaw(Dir + "/SaltRushLong.copy.txt", "160.0");
 	P = NewProfile(Repo, Dir);
@@ -729,5 +729,5 @@ static void TestInterruptedRecord(const std::string& Repo)
 	P = NewProfile(Repo, Dir);
 	Expect(!P->HasUnwrittenProgress() && P->RaceTime(Record) == 145.f, "older version's improvement wins");
 	P->Keep();
-	Expect(P->Points() == 292 && !P->FinishRace("SaltRush", true, 0).bFirstWin && P->Points() == 322, "no repeated race bonus");
+	Expect(P->Points() == 332 && !P->FinishRace("SaltRush", true, 0).bFirstWin && P->Points() == 402, "no repeated race bonus");
 }

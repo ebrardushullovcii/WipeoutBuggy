@@ -10,6 +10,7 @@
 #include "GameModes.h"
 #include "LootField.h"
 #include "RoadTrip.h"
+#include "TripSave.h"
 #include "TripBook.h"
 #include "TripCards.h"
 #include "TripExtras.h"
@@ -215,6 +216,7 @@ struct FTripLaps : FTripExtra
 		{
 			FTripBook::Get().SetNote(RKey, 1.f);
 			Trip.Meta.Count("LapRoutes", 1.f);
+			FTripSave::Soon();
 		}
 		if (HasLapFeature(TEXT("LapSpare")))
 		{
@@ -771,7 +773,8 @@ struct FTripLaps : FTripExtra
 			Card.From = HasPrize(Chosen->Name) ? 1 : 0;
 			Deck.Add(MoveTemp(Card));
 		}
-		PrizesOwed = FMath::Max(PrizesOwed - 1, 0);
+		// Owed until one is taken, so whoever leaves in front of the cards gets them again.
+		if (Deck.IsEmpty()) PrizesOwed = FMath::Max(PrizesOwed - 1, 0);
 	}
 
 	void ApplyLapPrize(ARoadTrip& Trip, const FTripCard& Card)
@@ -840,6 +843,7 @@ float TripLaps::SecondsLeft(const ARoadTrip& Trip)
 }
 
 void TripLaps::Deal(ARoadTrip& Trip, TArray<FTripCard>& Deck) { OnlyLaps().DealLapPrizes(Trip, Deck); }
+void TripLaps::Paid() { int32& N = OnlyLaps().PrizesOwed; N = FMath::Max(N - 1, 0); }
 void TripLaps::Take(ARoadTrip& Trip, const FTripCard& Card) { OnlyLaps().ApplyLapPrize(Trip, Card); }
 
 FString TripLaps::Heading()
@@ -884,7 +888,8 @@ namespace
 		const auto OnTrip = [](UWorld* World) { return ARoadTrip::In(World) != nullptr; };
 
 		P.Switch(TEXT("Endless laps after the win"), "TripLapsOn", [] { return TripLaps::bEnabled; }, [](bool b) { TripLaps::bEnabled = b; }).Starts(1).EveryCar();
-		P.Number(TEXT("Minutes per lap"), TEXT("min"), "TripLapMinutes", .5, .5, 15, 1, [] { return TripLaps::LapMinutes; }, [](double V) { TripLaps::LapMinutes = float(V); }).Starts(5).EveryCar();
+		P.Number(TEXT("Minutes per lap"), TEXT("min"), "TripLapMinutes", .5, .5, 15, 1, [] { return TripLaps::LapMinutes; }, [](double V) { TripLaps::LapMinutes = float(V); }).Starts(4).EveryCar();
+		P.Number(TEXT("How fast the crowd gets tougher after the win"), TEXT("a minute"), "TripLateHeat", .05, 0, 2, 2, [] { return TripLaps::LateHeat; }, [](double V) { TripLaps::LateHeat = float(V); }).Starts(.4).EveryCar();
 		P.Number(TEXT("How hard laps escalate"), TEXT("x"), "TripLapBite", .1, 0, 4, 1, [] { return TripLaps::LapBite; }, [](double V) { TripLaps::LapBite = float(V); }).Starts(1).EveryCar();
 		P.Switch(TEXT("Show lap counter and records board"), "TripLapBoard", [] { return TripLaps::bShowBoard; }, [](bool b) { TripLaps::bShowBoard = b; }).Starts(1).EveryCar();
 

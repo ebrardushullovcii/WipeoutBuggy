@@ -37,6 +37,8 @@ upload)
 <key>uploadSymbols</key><false/>
 </dict></plist>
 P
+  # As long as the line testFlightInternalTestingOnly stands above, Apple never lets this upload into the shop. Without it the songs are checked first.
+  grep -q "testFlightInternalTestingOnly</key><true/>" $plist || python3 $game/Tools/check_songs.py $archive
   # Signs with the Apple account in Xcode: an App Manager key may not make App Store signatures.
   xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist $plist -exportPath $out/export -allowProvisioningUpdates ;;
 *) print "compile, pack [maps], repack [maps] or upload"; exit 2 ;;

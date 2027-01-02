@@ -90,7 +90,7 @@ static FTunePageMaker BarefootTune(TEXT("Barefoot"), 52, [](FTunePage& P, UTuneP
 	P.Group = ETuneGroup::Rounds;
 	// The same switch as on the pages before a game, so it changes nobody's rules behind their back.
 	P.Switch(TEXT("Barefoot from the next game on"), "Barefoot", [] { return Barefoot::bOn; }, [](bool b) { Barefoot::bOn = b; }).Starts(0).EveryCar().Looks();
-	P.Action(TEXT("Footprints"), [] {}, [] { return FString::Printf(TEXT("%d: Wipeout %d, Survival %d, Tower Defense %d, Races %d"), Barefoot::Count(), Barefoot::Count("Wipeout"), Barefoot::Count("Survival"), Barefoot::Count("TowerDefense"), Barefoot::Count("Races")); });
+	P.Action(TEXT("Footprints"), [] {}, [] { return FString::Printf(TEXT("%d: Wipeout %d, Survival %d, Tower Defense %d, Races %d"), Barefoot::Count(), Barefoot::Count("Wipeout"), Barefoot::Count("Survival"), Barefoot::Count("TowerDefense"), Barefoot::Count("Races")); }).Looks();
 	P.Action(TEXT("Leave footprints everywhere"), [Me]
 	{
 		for (const FDataRow& R : FGameData::Get().Table("maps").Rows) Barefoot::Win("Wipeout", FName(*R.Cells[0]));

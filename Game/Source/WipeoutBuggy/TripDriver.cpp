@@ -18,6 +18,8 @@ void FTripDriver::Drive(ARoadTrip& Trip, float Dt)
 	// Wedged in a crowd or against something: back out, turning.
 	Slow = Pace < 2.5f && S.GroundedWheels ? Slow + Dt : 0.f;
 	if (Slow > .8f) { Back = .8f; Slow = 0.f; ++Backed; }
+	// A red light. Everybody brakes, even a test driver.
+	for (const FTripDanger& D : Trip.Enemies().Dangers) if (D.bStill && !D.bDone && D.Lands - Trip.Crowd()->Clock() < 1.1) { Slow = 0.f; In.Throttle = Pace > 1.5f ? -1.f : 0.f; Car.LatchAutoInput(); return; }
 	if ((Back -= Dt) > 0.f) { In.Throttle = -1.f; In.Steer = -Side; Car.LatchAutoInput(); return; }
 	if ((Think -= Dt) <= 0.f)
 	{

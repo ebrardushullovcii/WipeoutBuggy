@@ -106,7 +106,7 @@ void AItemThrower::Grandpa(FThrown& B, float Dt)
 	const float Jump = Seconds("Grandpa_Wake"), After = ShoutAfter >= 0.f ? ShoutAfter : InData(0, "WorksAfter");
 	// The breath keeps its length, so it fits the sound. Lying there and jumping up share the rest.
 	const float In = FMath::Min(Breath, After * .6f), Up = FMath::Max(After - In, .001f), Fast = (Lies + Jump) / Up;
-	const auto Now = [&B, Dt](float When) { return B.Clock >= When && B.Clock - Dt <= When; };
+	const auto Now = [&B, Dt](float When) { return B.Clock > When && B.Clock - Dt <= When; };
 	B.Clock += Dt;
 	if (B.Act == EAct2::Sleep)
 	{
@@ -267,8 +267,9 @@ void AItemThrower::GoatRuns(FThrown& B, float Dt)
 	if (Far < B.Near - 40.f) { B.Near = Far; B.NoGain = 0.f; } else if ((B.NoGain += Dt) > 1.f) { B.Shunned = B.Prey; B.Prey = INDEX_NONE; B.Act = EAct2::Mad; B.Clock = Wakes; }
 	RunAt(To, 0.f);
 	const float Rate = GoatSpeed / Gallop;
+	const float RunSpan = Seconds("Goat_Run") / 3.f;
 	// Three clouds for every jump, and they stay long enough to be a trail.
-	if (FMath::Fmod(B.Life * Rate, Seconds("Goat_Run") / 3.f) < Dt * Rate) Round->Fx()->Puff(B.At + FVector(0, 0, 30), (bGoatMark ? 85.f : 40.f) * GoatBig(), bGoatMark ? FLinearColor(1.f, .94f, .78f) : Sand, bGoatMark ? .8f : .35f, .6f, .05f, FVector(0, 0, 60));
+	if (RunSpan > 0.f && FMath::Fmod(B.Life * Rate, RunSpan) < Dt * Rate) Round->Fx()->Puff(B.At + FVector(0, 0, 30), (bGoatMark ? 85.f : 40.f) * GoatBig(), bGoatMark ? FLinearColor(1.f, .94f, .78f) : Sand, bGoatMark ? .8f : .35f, .6f, .05f, FVector(0, 0, 60));
 	Show(B, "Goat_Run", B.Life * Rate);
 }
 

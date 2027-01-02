@@ -1,0 +1,23 @@
+Name,DisplayName,Kind,Ready,Pattern,Trigger,FlyerDamage,LongerLastingStat,LongerLastingShare,MoreAtOnceDamage,What
+CouchSurfing,Couch surfing,Weapon,True,Trail,Always,0.3,Damage,0.3,0,A couch on a rope swings out behind you. Steer it through the crowd
+HoldTheLine,Hold the line,Weapon,True,Trail,Always,0.3,Seconds,1,0,A phone box stays behind and its cord mows down whoever is in between
+LoanShark,Loan shark,Weapon,True,Pick,Always,1,Reach,0.2,0,"The toughest one signs. Everything that hits them is collected again, with interest"
+MovingDay,Moving day,Weapon,True,Bomb,Always,0.3,Damage,0.25,0,Furniture falls on the strongest surfer around
+AngryGoose,Angry goose,Weapon,True,Storm,Always,0.5,Damage,0.35,0,"A goose guards your car. Every peck makes her angrier, until she honks"
+LostProperty,Lost property,Weapon,True,Bomb,Always,0.6,Damage,0.3,0,"Throws whatever it finds. Everything does something else, and luck helps"
+PassTheCorn,Pass the corn,Weapon,True,Chain,Always,0.6,Bounces,0.5,0,"A hot corn cob goes from hand to hand. The longer it takes, the bigger the pop"
+BathTime,Bathtub express,Weapon,True,Line,Always,0.3,Reach,0.4,0,A bathtub in front of the car picks people up and shoots off with them
+BusLine,Bus line,Weapon,True,Line,Always,0.3,Reach,0.3,0,"The number 9 takes the short way, straight through the biggest crowd"
+CraterMice,Crater mice,Weapon,True,Trail,Always,0.3,Seconds,1,0,Mice dig holes in the crowd. Whoever steps on one goes up in the air
+MovingHouse,Moving house,Super,True,Storm,Always,0.5,Damage,0.35,0.12,The whole household flies around the car on ropes. Now and then everything lets go
+ConferenceCall,Conference call,Super,True,Storm,Always,0.4,Seconds,0.5,0.12,"Five phone boxes pull their cords together around the crowd, and then all of them hang up"
+PyramidScheme,Pyramid scheme,Super,True,Chain,Always,1,Bounces,0.3,0,"One talks two into it, two talk four into it, and then it falls apart. The top pays for everybody"
+WildGooseChase,Wild goose chase,Super,True,Line,Always,0.8,Seconds,0.5,0.1,"A flock of geese in a V flies through the crowd, turns around and does it again"
+GarageSale,Garage sale,Super,True,Storm,Always,0.8,Seconds,0.5,0.1,"A whirlwind full of old junk looks for the biggest crowd, and then lets go of everything"
+Blockbuster,Blockbuster,Super,True,Bomb,Always,0.7,Seconds,0.5,0,A corn cob as tall as a house lands in the crowd and pops for seconds
+BathtubRegatta,Bathtub regatta,Super,True,Line,Always,0.4,Reach,0.4,0,A wave with a whole row of bathtubs on top washes the road clean
+NightBus,Night bus,Super,True,Line,Always,0.3,Reach,0.3,0,You can see right through it. It stops wherever most people are waiting
+SwissCheese,Swiss cheese,Super,True,Storm,Always,0.3,Seconds,0.6,0,The road turns into cheese. Whoever falls into a hole comes flying out of another one
+GrandFinale,Grand finale,Super,True,Bomb,Always,0.4,Seconds,0.4,0.12,"A piano lands and plays, everybody comes to dance, and then the disco ball falls"
+CouchPotato,Couch potato,Super,True,Pick,Always,0.9,Reach,0.2,0,A sofa on each side of the car throws hot corn without a break
+PawnShop,Pawn shop,Super,True,Chain,Always,0.3,Seconds,0.5,0,"A hungry old chest hops through the crowd and swallows it. It gives nothing back, except all at once"

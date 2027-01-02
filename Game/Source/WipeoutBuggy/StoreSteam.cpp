@@ -31,7 +31,7 @@ namespace
 class FSteamStore final : public FFolderStore
 {
 public:
-	virtual ~FSteamStore() override { SteamAPI_Shutdown(); }
+	virtual ~FSteamStore() override { if (bUnstored && SteamUserStats()) SteamUserStats()->StoreStats(); SteamAPI_Shutdown(); }
 	void Begin()
 	{
 		AskForStats(SteamUserStats());
@@ -74,8 +74,10 @@ public:
 		Find(Board, bLowIsBest, [this, Score, Done](SteamLeaderboard_t Handle)
 		{
 			if (!Handle) { bBusy = false; Done(false); return; }
+			const SteamAPICall_t Call = SteamUserStats()->UploadLeaderboardScore(Handle, k_ELeaderboardUploadScoreMethodKeepBest, Score, nullptr, 0);
+			if (Call == k_uAPICallInvalid) { bBusy = false; Done(false); return; } // nothing would ever answer
 			Posted = Done;
-			PostCall.Set(SteamUserStats()->UploadLeaderboardScore(Handle, k_ELeaderboardUploadScoreMethodKeepBest, Score, nullptr, 0), this, &FSteamStore::OnPosted);
+			PostCall.Set(Call, this, &FSteamStore::OnPosted);
 		});
 		return true;
 	}
@@ -86,8 +88,10 @@ public:
 		Find(Board, bLowIsBest, [this, bFriends, Done](SteamLeaderboard_t Handle)
 		{
 			if (!Handle) { bBusy = false; Done(false, {}); return; }
+			const SteamAPICall_t Call = SteamUserStats()->DownloadLeaderboardEntries(Handle, bFriends ? k_ELeaderboardDataRequestFriends : k_ELeaderboardDataRequestGlobal, 1, 10);
+			if (Call == k_uAPICallInvalid) { bBusy = false; Done(false, {}); return; }
 			Asked = Done;
-			RowsCall.Set(SteamUserStats()->DownloadLeaderboardEntries(Handle, bFriends ? k_ELeaderboardDataRequestFriends : k_ELeaderboardDataRequestGlobal, 1, 10), this, &FSteamStore::OnRows);
+			RowsCall.Set(Call, this, &FSteamStore::OnRows);
 		});
 		return true;
 	}

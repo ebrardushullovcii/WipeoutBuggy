@@ -8,6 +8,8 @@ namespace Tide
 {
 	/** What makes a game harder for a prize. Each asks for another crew, not only for a bigger one. TideCurses.cpp says what they do. */
 	enum class Curse { Union, Fog, Raincoats, Boots, Helmets, Coffee, Rent, Rings, Diva, Kites, Boxes, Hats, Strike, Stowaways, Downhill };
+	/** After the last wave nobody brings children along once this many are on the island, so that it never gets slow. */
+	constexpr size_t MostPack = 260;
 	constexpr int Curses = 15, CurseTop = 3;
 
 	struct Extras
@@ -18,6 +20,12 @@ namespace Tide
 		int Shift = 0;
 		/** Times everybody's health, times that of bosses on top, and times all XP. */
 		float Health = 1, Bosses = 1, Pay = 1;
+		/** Times what the driver learns from a wave. */
+		float Wits = 1;
+		/** How many steps a tower can go at most. */
+		int Roof = 99;
+		/** Nothing is built, changed or set off any more: it runs by itself. */
+		bool bFixed = false;
 		/** Towers stand only here. Empty is anywhere. */
 		std::vector<Point> Pads;
 		/** Things this game goes without. */

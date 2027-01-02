@@ -12,6 +12,8 @@ struct FTripRoute
 	/** The first and the last stretch's land, and what the exits in between may lead to. */
 	FName Start = "Coast", End = "Coast";
 	TArray<FName> Lands;
+	/** An own route knows the land of every stretch, and both exits lead there. Empty for all others. See TripOwnRoute.h. */
+	TArray<FName> Order;
 	/** A house rule that counts from the first second, see data/trip_cards.csv. */
 	FName Rule;
 	float Crowd = 1.f, Tough = 1.f, Money = 1.f;
@@ -53,7 +55,7 @@ struct FTripExit
  */
 struct FTripJourney
 {
-	// ---- F1, page "Road Trip route"
+	// ---- F1, page "Survival route"
 	static inline bool bExits = true;
 	/** Seconds from a beaten boss to the exits, and metres from the car to them and to each side. */
 	static inline float OpensAfter = 4.f, Ahead = 120.f, Aside = 27.f;

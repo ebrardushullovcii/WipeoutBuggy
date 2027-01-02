@@ -14,6 +14,18 @@ public:
 	static bool Ready();
 	/** Take one picture per chosen pair and angle, never render a second world view every frame. */
 	void Prepare(class UWorld* World, FName Car, FName Driver, bool bSide);
+	/** A picture of the same car with something more on it, such as Road Trip's decorations, and from another side. */
+	struct FDress
+	{
+		/** Says what is different. A new one takes a new picture. */
+		FName Key;
+		TFunction<void(class ABuggyPawn&, class FPropArt&)> Wear;
+		FRotator View = FRotator(-10, 149, 0);
+		/** The middle of the picture, seen from the car, in cm, and how much farther away the camera is than for the car alone. */
+		FVector Middle = FVector(0, 0, 38);
+		float Farther = 1.f;
+	};
+	void Prepare(class UWorld* World, FName Car, FName Driver, const FDress& Dress);
 	bool DrawPair(const Sign::FPainter& P, FVector2f Feet, FVector2f Room, bool bSide = false, bool bShadow = false) const;
 	FVector2f PairSize(FVector2f Room, bool bSide) const;
 	/** Once per picture. When bCalm it stands still. */

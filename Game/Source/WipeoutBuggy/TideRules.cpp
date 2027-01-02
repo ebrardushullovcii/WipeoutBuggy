@@ -73,7 +73,10 @@ namespace Tide
 	bool Match::Deal(bool bGift)
 	{
 		if (More.bNoPrizes && !bGift) return false;
-		if (Choosing() || Rule().Pure || Finished() || (!bGift && Prized() >= Wave/PrizeEvery)) return false;
+		if (Endless && Wave >= Last() && !bGift) return DealBargain();
+		// A drawn island may begin later, and only the waves that were played count.
+		const int Played = Map == Homemade ? std::max(0, Wave - (OwnFirst-1)) : Wave;
+		if (Choosing() || Rule().Pure || Finished() || (!bGift && Prized() >= Played/PrizeEvery)) return false;
 		const auto Bad = [this](int I)
 		{
 			return (Taken >> I & 1) != 0
@@ -98,7 +101,7 @@ namespace Tide
 	{
 		if (!Choosing() || Which < 0 || Which > 2) return false;
 		const Prize P = Prize(Three[Which]);
-		if (Bargaining()) { Hex(Curse(More.Offered[Which])); ++More.Bargains; for (int& I : More.Offered) I = -1; }
+		if (Bargaining()) { Hex(Curse(More.Offered[Which])); ++More.Bargains; More.bNoBag = true; for (int& I : More.Offered) I = -1; }
 		if (int(P) >= Prizes) { Coins += int(BagOfXp * std::max(.2f,Pay())); for (int& I : Three) I = -1; return true; }
 		Taken |= 1u << int(P);
 		for (int& I : Three) I = -1;

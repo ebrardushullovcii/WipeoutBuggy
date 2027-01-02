@@ -150,7 +150,7 @@ struct FTripCurios2 : FTripExtra
 		for (FSurfer* S : N.Crowd.Gather(N.C, Wide)) if (!S->bDead && !S->Info->bBoss) { Stun(N, *S, 3.f, ESurferClip::Cheer); ++Bows; }
 		N.Fx.Ring(N.At, Wide, Royal, .7f);
 		N.Fx.Confetti(N.At + FVector(0, 0, 220), 26);
-		N.Trip.Noise("RaceCrowdCheer", N.At, .8f);
+		N.Trip.Noise("TripCheer", N.At, .8f);
 		if (Bows >= 8) N.Meta.Money.Burst(N.Trip, N.At, FMath::Min(1 + Bows / 20, 4), 6.f);
 		Done(N, TEXT("All hail the driver!"), Royal);
 	}
@@ -403,7 +403,7 @@ struct FTripCurios2 : FTripExtra
 		const FVector2f P = N.C + N.Way * 300.f;
 		Bang(N, P, 6.f + 10.f * Lungs, 22.f + 40.f * Lungs, .2f + .35f * Lungs, Brass, 600.f + 500.f * Lungs);
 		for (int32 i = 1; i <= 3; ++i) N.Fx.Ring(Floor(N.Trip, P, 40.f + 40.f * i), (200.f + 330.f * Lungs) * i, Brass, .2f + .1f * i);
-		N.Trip.Noise("LunchHorn", N.At, .6f + .4f * Lungs, 1.1f - .5f * Lungs);
+		N.Trip.Noise("GlareHorn", N.At, .6f + .4f * Lungs, 1.1f - .5f * Lungs);
 		Done(N, Lungs > .9f ? TEXT("TOOOOT!") : nullptr, Brass);
 	}
 
@@ -592,7 +592,7 @@ struct FTripCurios2 : FTripExtra
 			S.Age += N.Dt;
 			const float Wide = 330.f * FMath::Min(S.Age / .5f, 1.f) * FMath::Min((9.f - S.Age) / .5f, 1.f);
 			N.Fx.Disc(Floor(N.Trip, S.At, 15.f), Wide * 1.15f, Tin, .5f); N.Fx.Disc(Floor(N.Trip, S.At, 18.f), Wide, Asphalt, 1.f);
-			if (S.Age > 1.2f && Met(N, S.At, 300.f)) { N.Trip.Noise("VanRamHit", N.At, .8f); Costs(N, .035f, TEXT("Mind the hole!")); X.Spots.RemoveAt(i); continue; }
+			if (S.Age > 1.2f && Met(N, S.At, 300.f)) { N.Trip.Noise("TireRammed", N.At, .8f); Costs(N, .035f, TEXT("Mind the hole!")); X.Spots.RemoveAt(i); continue; }
 			if (S.Age > .4f) for (FSurfer* V : N.Crowd.Gather(S.At, Wide))
 			{
 				if (S.Uses >= 12) break;

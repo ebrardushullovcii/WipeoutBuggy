@@ -68,7 +68,7 @@ bool ATripController::InputKey(const FInputKeyEventArgs& Args)
 	{
 		// On a page the player's own buttons mean what they mean in a round: on the cards, at the end and in the menus.
 		const FGameSettings& Set = FGameSettings::Get();
-		const FKey Page = bPage ? Set.PageKey(K, Trip->Loot()->IsPicking() ? EButtonGroup::Chests : Trip->IsOver() && !Trip->Pages.IsOpen() ? EButtonGroup::Results : EButtonGroup::Menus) : K;
+		const FKey Page = bPage ? Set.PageKey(K, Trip->Loot()->IsPicking() ? EButtonGroup::Chests : (Trip->IsOver() || Trip->bAtFinish) && !Trip->Pages.IsOpen() ? EButtonGroup::Results : EButtonGroup::Menus) : K;
 		if (!Page.IsValid() || Trip->Press(Page)) return true;
 		if (!bPage && Set.Uses(EAct::Camera, K)) { if (const ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) FDriveCamera::Next(*Car); return true; }
 	}
