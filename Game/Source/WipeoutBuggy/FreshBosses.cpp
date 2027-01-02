@@ -120,8 +120,8 @@ void FFreshBosses::Setup(ACrowd& InCrowd, ARoundGame& InRound)
 void FFreshBosses::Clear()
 {
 	Minds.Reset(); Puddles.Reset(); Eggs.Reset(); Litter.Reset(); Hushed.Reset(); Socks.Reset(); Feathers.Reset(); Trail.Reset();
-	if (Crowd && WaitersCall) Crowd->StopAttracting(WaitersCall);
-	WaitersDue = 0; WaitersTo = INDEX_NONE; WaitersCall = 0;
+	if (Crowd) for (const FWaiterCall& W : WaiterCalls) Crowd->StopAttracting(W.Call);
+	WaitersDue.Reset(); WaiterCalls.Reset();
 	Feels = FBossForces();
 	if (ABuggyPawn* C = bFelt ? Car() : nullptr) C->SetBoss(Feels);
 	bFelt = false;
@@ -500,7 +500,7 @@ void FFreshBosses::Celebrate()
 		M.Rolls = 0.f;
 		M.bDown = false;
 	}
-	WaitersDue = 0;
+	WaitersDue.Reset();
 	Socks.Reset();
 }
 
@@ -517,7 +517,9 @@ void FFreshBosses::After(float Dt)
 		{
 			M.Does = "Beaten"; M.Count = 0; M.MarkShare = 0.f; M.Rolls = 0.f; M.From = S->Pos; M.To = FVector(Forward(*S).X, Forward(*S).Y, 0);
 			if (M.Who == EFreshBoss::Baggage && !Here(EFreshBoss::Baggage)) Hushed.RemoveAll([](const FQuiet& Q) { return Q.bCase; });
-			if (WaitersTo == S->Id) { Crowd->StopAttracting(WaitersCall); WaitersCall = 0; WaitersDue = 0; }
+			WaitersDue.RemoveAll([Id = S->Id](const FWaiterOrder& O) { return O.BossId == Id; });
+			for (int32 i = WaiterCalls.Num() - 1; i >= 0; --i)
+				if (WaiterCalls[i].BossId == S->Id) { Crowd->StopAttracting(WaiterCalls[i].Call); WaiterCalls.RemoveAtSwap(i); }
 		}
 		const float F = S->MoodTime * 30.f;
 		// Frames count from 1, and the beaten one shows on exactly that frame.

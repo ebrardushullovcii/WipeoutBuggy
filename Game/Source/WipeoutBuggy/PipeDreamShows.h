@@ -87,8 +87,9 @@ private:
 	bool bTub = false, bFirs = false, bToll = false;
 	/** The race's clock, and where it was one frame ago. */
 	float Clock = 0.f, Was = 0.f;
+	int32 RunWas = -1;
 	/** For everything that goes round and round. Never stops while the world runs. */
-	float Loop = 0.f;
+	float Loop = 0.f, LoopWas = 0.f;
 	/** On the race's clock, or Never. */
 	float TubAt = Never, SneakAt = Never, FreezeAt = Never, PanicAt = Never, WokeAt = Never, TornAt = Never;
 	/** Whether the player has been through the paper, and how far each racer was from it a frame ago, in metres along the road. */

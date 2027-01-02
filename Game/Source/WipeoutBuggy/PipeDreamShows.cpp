@@ -119,9 +119,13 @@ void APipeDreamShows::Tick(float Dt)
 	if (!Race || !Track) return;
 	Was = Clock;
 	Clock = Race->GetClock();
-	Loop += Dt;
+	const float Step = FMath::Min(Dt, 0.05f);
+	LoopWas = Loop;
+	Loop += Step;
 	// A new race, or one that starts somewhere else: the clock jumps.
-	if (FMath::Abs(Clock - Was - Dt) > 0.5f) { Was = Clock; Reset(); }
+	const int32 RunNow = Race->GetRuns();
+	if ((RunWas >= 0 && RunNow != RunWas) || FMath::Abs(Clock - Was - Step) > 0.5f) { Was = Clock; Reset(); }
+	RunWas = RunNow;
 	Watch();
 	WatchPaper();
 	Art.Begin();
@@ -403,7 +407,7 @@ void APipeDreamShows::ShowToll()
 	Art.Put("TollPaper", At, Torn < 0.f ? "Toll_Paper" : Torn < Bursts ? "Toll_Paper_Burst" : "Toll_Paper_Torn", Torn < 0.f ? Loop : Torn < Bursts ? Torn : Torn - Bursts, &PaperMemo);
 
 	const FVector Head = Guard + FVector(0, 0, 450);
-	if (!bAwake && FMath::FloorToInt(Loop / 6.f) != FMath::FloorToInt((Loop - GetWorld()->GetDeltaSeconds()) / 6.f)) Say("guard_snore", Head, 0.7f);
+	if (!bAwake && FMath::FloorToInt(Loop / 6.f) != FMath::FloorToInt(LoopWas / 6.f)) Say("guard_snore", Head, 0.7f);
 	if (Passes(WokeAt, 0.f)) Say("bubble_pop", Head);
 	if (Passes(WokeAt, 0.53f)) Say("boots_step", Head);
 	if (Passes(WokeAt, 0.97f)) Say("lifeguard_whistle", Head);

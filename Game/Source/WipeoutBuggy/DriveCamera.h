@@ -115,7 +115,7 @@ private:
 	void Choose(ACrowd* Crowd, const FVector2f& CarAt, float Dt);
 	/** How far to turn so that the group is in the picture, and no farther. */
 	float TurnFor(const FVector2f& CarAt, float Heading, const FUsual& Usual) const;
-	void LookAround(float Real, float CarTurned);
+	void LookAround(float Real, float CarTurned, float MinUp, float MaxUp);
 
 	float Yaw = 0.f, YawRate = 0.f, Up = 0.f, UpRate = 0.f, Share = 0.f, ShareRate = 0.f;
 	FVector Lead = FVector::ZeroVector;
