@@ -32,6 +32,7 @@
 #include "Misc/DelayedAutoRegister.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "TideIslandShow.h"
 #include "TideLand.h"
 #include "UnrealClient.h"
 
@@ -132,6 +133,8 @@ namespace TideLandTestLocal
 			Cam->GetCameraComponent()->bConstrainAspectRatio = false;
 			Waited = 0;
 		}
+		// The menu pauses the game, and what shows an island's rule has to change with the island all the same.
+		for (TActorIterator<ATideIslandShow> It(World); It; ++It) It->SetTickableWhenPaused(true);
 		if (Player->GetViewTarget() != Cam.Get()) Player->SetViewTarget(Cam.Get());
 		if (UGameViewportClient* View = World->GetGameViewport())
 		{
