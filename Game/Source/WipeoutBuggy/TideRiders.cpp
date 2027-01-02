@@ -44,7 +44,7 @@ namespace Tide
 
 	const Stunt Stunts[Moves] = {
 		{ "", "", 0, 0 },
-		{ "Doors open", "Now everything hurts him more", .8f, 0 },
+		{ "Doors open", "Now everything hurts it more", .8f, 0 },
 		{ "Charge", "Hit it hard, or its ram hits your towers", 1.9f, 125 },
 		{ "Swoop", "A fan brings him down", 1.8f, 90 },
 		{ "Dive", "She comes up at the next tower", 2.5f, 120 },
