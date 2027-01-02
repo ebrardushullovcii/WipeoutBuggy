@@ -964,7 +964,18 @@ void ATideCrew::ShowCues(float Dt)
 			Beacons.Add({ At(E.To), 0.f, 1.f, 500.f, FLinearColor(.05f, .8f, .8f) });
 			Fx.Confetti(At(E.To) + TideUp * 500., 20 + 10 * E.Type);
 			break;
-		case Tide::Cue::Leak: Rumble = FMath::Max(Rumble, .35f); break;
+		case Tide::Cue::Leak:
+			Rumble = FMath::Max(Rumble, .35f);
+			// The more lives it takes, the more water leaves the tank.
+			if (bDanger)
+			{
+				const float Much = FMath::Clamp(E.Size / 10.f, .1f, 1.f);
+				FVector Closest = At(E.To); double Far = 1.e30;
+				for (const ATankActor* Its : Tanks()) if (const double D = FVector::DistSquared2D(Its->GetActorLocation(), At(E.To)); D < Far) { Far = D; Closest = Its->GetActorLocation(); }
+				Round->Effects->Splash(Closest + TideUp * (2200. * TankSize), 1.3f + 2.4f * Much);
+				Round->Effects->Ring(Closest + TideUp * 50., 1500.f + 1800.f * Much, FLinearColor(1.f, .08f, .03f), .5f);
+			}
+			break;
 		case Tide::Cue::Parcel: Laters.Add({ .95f, [this, Where = At(E.To)] { Round->Effects->Burst(Where + TideUp * 60., 26, 1.4f, FLinearColor(.95f, .8f, .5f), FLinearColor::White); Rumble = FMath::Max(Rumble, .3f); } }); break;
 		case Tide::Cue::Opened:
 			if (E.Type < 0 && Match->Race.bTowed) break; // a race gate bursts by itself, and a pillar of light would hide the real car behind it
@@ -1647,6 +1658,7 @@ void ATideCrew::Draw(float Dt)
 	NeedKeepsakes();
 	Plays.Begin();
 	DrawStages(Dt);
+	DrawDanger(Dt);
 	TMap<const ATowerActor*, const FTowerShown*> Known;
 	for (const TPair<unsigned, FTowerShown>& Shown : Towers) Known.Add(Shown.Value.Actor.Get(), &Shown.Value);
 	for (ATowerActor* T : Round->Towers)
@@ -1705,6 +1717,7 @@ void ATideCrew::Tuning(FTunePage& P)
 	P.Switch(TEXT("A small thing for each path on the towers' stages"), "TideKeepsakes", [] { return bKeepsakes; }, [](bool b) { bKeepsakes = b; }).Starts(1);
 	P.Number(TEXT("How blue slowed surfers turn"), TEXT("x"), "TideColdLook", .1, 0, 1, 1, [] { return double(FCrowdClothes::ColdOnBoard); }, [](double V) { FCrowdClothes::ColdOnBoard = float(V); }).Starts(.2);
 	P.Switch(TEXT("A driver's talent shows when it works"), "TideTalentWork", [] { return bTalentWork; }, [](bool b) { bTalentWork = b; }).Starts(1);
+	P.Switch(TEXT("Road and tank warn when a crowd gets close"), "TideDanger", [] { return bDanger; }, [](bool b) { bDanger = b; }).Starts(1);
 	P.Switch(TEXT("Lamps and a crown for drivers of level 6 and 12"), "TideRanks", [] { return bRanks; }, [](bool b) { bRanks = b; }).Starts(1);
 	P.Number(TEXT("With many towers: how much smaller they and their flags get"), TEXT("%"), "TideRoom", 10, 0, 200, 0, [] { return double(FTideMarks::Thins * 100.f); }, [](double V) { FTideMarks::Thins = float(V) / 100.f; }).Starts(100);
 	P.Number(TEXT("Towers, times their real size"), TEXT("x"), "TideTowerSize", .05, .5, 2.5, 2, [] { return double(TowerSize); }, [](double V) { TowerSize = float(V); }).Starts(1.38);

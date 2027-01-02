@@ -257,6 +257,16 @@ void FTideMarks::Bang(const FVector& Over, float Size, float Left, float Clock)
 	Pool(EShape::Sphere, BangRed, 1.f).Add(FTransform(FQuat::Identity, At + FVector(0, 0, 530.f * Big), FVector(2.05f, 2.05f, 1.2f) * Big));
 }
 
+void FTideMarks::Curb(const FVector& Middle, float Yaw, float Long, float Lit, float Size)
+{
+	const FQuat Lies = FRotator(0, Yaw, 0).Quaternion();
+	const FLinearColor Red(.9f, .01f, .004f);
+	// On sand a bright red looks pink, so the curb stays deep red with a dark foot, and only the light that runs past shines.
+	Pool(EShape::Cube, TideInk).Add(FTransform(Lies, Middle + FVector(0, 0, 8.f * Size), FVector(Long / 100.f, 1.15f * Size, .5f * Size)));
+	Pool(EShape::Cube, Red, .3f * Lit).Add(FTransform(Lies, Middle + FVector(0, 0, 35.f * Size), FVector(Long / 100.f, .75f * Size, .9f * Size)));
+	Pool(EShape::Sphere, Lit > .55f ? TideCream : Red, .1f + .8f * Lit * Lit).Add(FTransform(Lies, Middle + FVector(0, 0, 95.f * Size), FVector((1.1f + 1.3f * Lit) * Size)));
+}
+
 void FTideMarks::Ball(const FVector& At, const FVector& Back, float Size, const FLinearColor& Color)
 {
 	for (int32 i = 0; i < 4; ++i) Pool(EShape::Sphere, Color, .7f).Add(FTransform(FQuat::Identity, At + Back * (i * 75.f * Size), FVector(Size * (1.f - i * .22f))));

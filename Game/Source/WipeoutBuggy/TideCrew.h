@@ -79,6 +79,8 @@ public:
 	static inline bool bWipeouts = true, bTowerShots = true;
 	/** What level 6 and the top level look like on a driver's car. */
 	static inline bool bRanks = true;
+	/** The last stretch of a road and its tank show that a crowd gets close. See TideDanger.cpp. */
+	static inline bool bDanger = true;
 	/** A talent's thing flies, slams or grows when the talent works. */
 	static inline bool bTalentWork = true;
 	/** How many talents have just landed in the last picture, for the tests. */
@@ -239,6 +241,9 @@ private:
 	void Hang(const Tide::Unit& U, FSurfer& S) const;
 	void DrawStages(float Dt);
 	void NeedKeepsakes();
+	void DrawDanger(float Dt);
+	TArray<float, TInlineAllocator<4>> Dangers;
+	float DangerRun = 0.f, Spills[2] = { 0.f, 0.f };
 	bool bKeepsakesAsked = false;
 	void DrawKeepsakes(const Tide::Structure& S, const FVector& Foot, float Pop);
 	FTideMarks Marks;

@@ -9,6 +9,7 @@
 #include "TideTalents.h"
 #include "Engine/World.h"
 #include "InputCoreTypes.h"
+#include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
@@ -293,6 +294,31 @@ namespace MenuTideShowLocal
 			Add(TEXT("ranks_a"), .4f, nullptr, Yes);
 			Add(TEXT("ranks_b"), .25f, [Board] { if (FTideBoard* D = Board()) for (Tide::Structure& T : D->Game.Towers) if (T.Star >= 0 && T.Level < 12) T.Level = T.Level == 5 ? 6 : 12; }, Yes);
 		}
+		if (Picked(TEXT("tank")))
+		{
+			// The tank with fewer and fewer lives, then a few, many, and many with nearly no lives on the last stretch.
+			const auto Empty = [Board](float Share, int Many)
+			{
+				return TFunction<void()>([Board, Share, Many]
+				{
+					FTideBoard* D = Board();
+					if (!D) return;
+					Tide::Match& G = D->Game;
+					G.Towers.clear(); G.Pack.clear(); G.Things.clear(); G.Effects.clear(); G.Parcels.clear(); G.Skip(9);
+					G.Life = FMath::Max(1, FMath::RoundToInt(G.Full * Share));
+					if (G.Tanks() > 1) G.Odd.Tilt = G.Life * .4f;
+					D->Met = ~0u; D->Card = -1; D->Greeted = ~0u; D->Newcomer = ~0u; D->Entering = 0;
+					FApp::SetFixedDeltaTime(Many ? 1. / 15. : .3); // the water takes two seconds to get there
+					if (!Many) return;
+					G.Only(Tide::Surfer, Many); G.Send();
+					for (int I = 0; I < 1500 && int(G.Pack.size()) < Many; ++I) { G.Advance(.1); for (Tide::Unit& U : G.Pack) U.Along = FMath::Min(U.Along, G.Roads[U.Way].Length * .4f); }
+					for (int K = 0; K < int(G.Pack.size()); ++K) { Tide::Unit& U = G.Pack[K]; U.Along = U.Far = G.Roads[U.Way].Length * (.9f - .25f * K / FMath::Max(Many, 8)); U.Ashore = true; U.Max = U.Health = 1.e7f; }
+					G.Advance(.05);
+				});
+			};
+			for (const int Left : { 100, 70, 45, 20, 5 }) Add(FString::Printf(TEXT("tank_%d"), Left), 12.f, Empty(Left * .01f, 0), Yes);
+			Add(TEXT("tank_few"), 9.f, Empty(1.f, 4), Yes); Add(TEXT("tank_many"), 9.f, Empty(1.f, 30), Yes); Add(TEXT("tank_last"), 9.f, Empty(.15f, 20), Yes);
+		}
 		if (Picked(TEXT("after")))
 		{
 			// One surfer for each kind of tower, and a driver, all hit at the same moment. From the sea on: the first tower of the shelf first.
@@ -352,7 +378,7 @@ namespace MenuTideShowLocal
 		FFileHelper::LoadFileToStringArray(Lines, *File);
 		TArray<TArray<FString>> Blocks;
 		for (const FString& Line : Lines) { if (Line.StartsWith(TEXT("wave"))) Blocks.AddDefaulted(); if (Blocks.Num() && !Line.IsEmpty()) Blocks.Last().Add(Line); }
-		const auto Put = [Board](const TArray<FString>& Block, float Share, bool bFight = false) { return TFunction<void()>([Board, Block, Share, bFight]
+		const auto Put = [Board](const TArray<FString>& Block, float Share, bool bFight = false, bool bLate = false) { return TFunction<void()>([Board, Block, Share, bFight, bLate]
 		{
 			FTideBoard* D = Board();
 			if (!D) return;
@@ -393,11 +419,13 @@ namespace MenuTideShowLocal
 			}
 			// Where the wave is at its thickest, found out on a copy.
 			G.Send();
+			if (bLate) G.Tune.Damage = .3f; // towers far too weak, so that many get through
 			Tide::Match Copy = G; float Most = 0, When = 0;
 			for (float S = 0; S < 120 && Copy.State == Tide::Phase::Running; S += .5f) { Copy.Advance(.5); 
 				// Or at its busiest: as many as possible near a tower.
 				float Here = float(Copy.Pack.size());
 				if (bFight) { Here = 0; for (const Tide::Unit& U : Copy.Pack) for (const Tide::Structure& T : Copy.Towers) if (Tide::Distance(U.Pos, T.Pos) < 150.f) { ++Here; break; } }
+				if (bLate) { Here = 0; for (const Tide::Unit& U : Copy.Pack) Here += U.Along > Copy.Roads[U.Way].Length * .8f; }
 				if (Here > Most) { Most = Here; When = S; } }
 			for (float S = 0; S < When * Share; S += .1f) G.Advance(.1);
 		}); };
@@ -409,6 +437,7 @@ namespace MenuTideShowLocal
 			Add(FString::Printf(TEXT("wave%s_thick"), *W[1]), 1.5f, Put(Block, 1.f), Yes);
 			Add(FString::Printf(TEXT("wave%s_fight"), *W[1]), 1.5f, Put(Block, 1.f, true), Yes);
 			Add(FString::Printf(TEXT("wave%s_fight2"), *W[1]), 1.f, nullptr, Yes);
+			if (FParse::Param(FCommandLine::Get(), TEXT("TideLate"))) { Add(FString::Printf(TEXT("wave%s_late"), *W[1]), 4.f, Put(Block, 1.f, false, true), Yes); for (int I = 0; I < 3; ++I) Add(FString::Printf(TEXT("wave%s_later%d"), *W[1], I), 6.f, nullptr, Yes); }
 			// With -TideRank: the next few times a talent of the driver works.
 			int Rank = 0;
 			FParse::Value(FCommandLine::Get(), TEXT("TideRank="), Rank);
