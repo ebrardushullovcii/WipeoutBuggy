@@ -132,7 +132,8 @@ namespace Tide
 		if (const int Q = Square(P); Q >= 0) T.Under = 1u << Islands[Map].Squares[size_t(Q)].Kind;
 		// The driver stays the last in the list, and makes room for whoever is built where the car stands.
 		const int H = Hired(), At = H < 0 ? int(Towers.size()) : H;
-		if (Has(Tune.Shop,Type,Gain::Head) || Won(Prize::Starter)) T.A = T.B = 1;
+		const int StartSteps = (Has(Tune.Shop,Type,Gain::Head) ? 1 : 0) + (Won(Prize::Starter) ? 1 : 0);
+		if (StartSteps > 0) T.A = T.B = StartSteps;
 		Towers.insert(Towers.begin()+At,T);
 		Book.Most = std::max(Book.Most,Built()); Book.Used |= 1u << Type;
 		if (H >= 0)
