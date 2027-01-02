@@ -5,7 +5,7 @@ A sight gets about 1,800 triangles, a house 700, a tree 260, and a sign as much 
 import bpy, csv, json, os, re, sys, unicodedata
 import numpy as np
 repo, out = map(os.path.abspath, sys.argv[1:3]); FILES = {'Map': 'map-coast/map-coast', 'Plants': 'map-coast/map-coast', 'Moon': 'map-moon/moon-look', 'Redwater': 'map-redwater/redwater-look', 'Dam': 'map-dam/map-dam', 'Ship': 'map-ship/map-ship', 'Corn': 'map-corn/corn-look', 'Airport': 'map-airport/map-airport', 'Ski': 'map-ski/ski-look'}
-MOST = {'Prop': 1500, 'Giant': 2600, 'Sight': 1800, 'Big': 700, 'Small': 260, 'Field': 36, 'Tuft': 70}
+MOST = {'Prop': 1500, 'Giant': 2600, 'Sight': 1800, 'Big': 700, 'Small': 260, 'Field': 36, 'Tuft': 70, 'Bed': 90, 'Row': 200}
 slug = lambda n: re.sub(r'[^A-Za-z0-9]+', '_', unicodedata.normalize('NFKD', n).encode('ascii', 'ignore').decode()).strip('_')
 rows = [r for r in csv.DictReader(open(os.path.join(repo, 'data', 'trip_scenery.csv'), encoding='utf-8'))]
 # The parts of data/trip_places.csv come after them, in the order TripScenery.cpp numbers them: the same model in the same size counts once.
@@ -16,9 +16,9 @@ def key(r, kind):
         if '/' in path: folder = os.path.dirname(path) + '/'
         else: path = folder + path
         pieces.append(path)
-    return kind, r['Zone'], tuple(pieces), float(r['Scale'] or 0), float(r['Solid'] or 0)
+    return kind, r['Zone'], tuple(pieces), float(r['Scale'] or 0), float(r['Solid'] or 0), float(r['Sink'] or 0), float(r.get('PostX') or 0), float(r.get('PostY') or 0)
 known = {key(r, r['Kind']) for r in rows if not float(r['PerTile'] or 0)}
-for r in csv.DictReader(open(os.path.join(repo, 'data', 'trip_places.csv'), encoding='utf-8')):
+for r in [r for f in ('trip_places.csv', 'trip_sights.csv') for r in csv.DictReader(open(os.path.join(repo, 'data', f), encoding='utf-8'))]:
     kind = 'Big' if float(r['Big'] or 0) else 'Small'
     if key(r, kind) not in known: known.add(key(r, kind)); rows.append({**r, 'Kind': kind})
 todo = {}
@@ -28,7 +28,8 @@ for k, r in enumerate(rows):
         path, _, high = part.partition('^')
         if '/' in path: folder = os.path.dirname(path)
         name = os.path.basename(path); home = folder.split('/')[1] if folder.startswith('Maps/') else folder.split('/')[0]
-        todo.setdefault(FILES[home], []).append((k, i, name, float(high or 0)))
+        # A land of its own is a folder with a GLB for every model.
+        todo.setdefault(FILES[home] if folder.split('/')[0] != 'Trip' else 'road-trip/new-lands/glb/' + folder.split('/')[1], []).append((k, i, name, float(high or 0)))
 # The gates of data/trip_exits.csv and what the events of data/trip_shows.csv roll over the land. They go by the model's name and stay where they are in their file.
 PROPS = {'map-ski/events/events': ['Avalanche_Front_A', 'Avalanche_Front_B', 'Avalanche_Lump', 'Avalanche_Catch'], 'map-moon/pieces/moon-pieces': ['Moon_popcorn'], 'map-ship/pieces/ice-cube/ice-cube': ['Ice_Cube_1', 'Ice_Inside'],
          'map-airport/map-airport': ['Flight_9_float'], 'map-ski/map-ski': ['Snowman_head_float', 'Snowman_head'], 'map-redwater/redwater-look': ['Rubber_duck']}
@@ -39,9 +40,16 @@ for file, names in PROPS.items():
 srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.clip(c, 0, 1) ** (1 / 2.4) - .055)
 got = {}
 for file, wanted in todo.items():
-    path = os.path.join(repo, 'art', file + '.blend')
+    path = os.path.join(repo, 'art', file); own = os.path.isdir(path) and 'new-lands' in file; path += '' if own else '.blend'
     if not os.path.exists(path): print('no file', file); continue
-    bpy.ops.wm.open_mainfile(filepath=path, load_ui=False); by = {}
+    if own:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        for name in sorted({w[2] for w in wanted}):
+            if not os.path.exists(os.path.join(path, name + '.glb')): continue
+            bpy.ops.import_scene.gltf(filepath=os.path.join(path, name + '.glb')); new = [o for o in bpy.context.selected_objects if o.type == 'MESH']
+            bpy.context.view_layer.objects.active = new[0]; bpy.ops.object.join(); bpy.ops.object.transform_apply(); bpy.context.object.data.name = name
+    else: bpy.ops.wm.open_mainfile(filepath=path, load_ui=False)
+    by = {}
     for m in bpy.data.meshes: by.setdefault(slug(m.name), m)
     scene = bpy.data.scenes.new('Bake'); bpy.context.window.scene = scene
     for k, i, name, high in wanted:

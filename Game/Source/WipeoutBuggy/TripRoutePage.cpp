@@ -189,7 +189,7 @@ void FTripPages::PaintRoutes(const FPainter& P, ARoadTrip& Trip, float W, float 
 	P.Text(TEXT("How hard?"), { 40.f, LevelTop - 43.f }, EFont::Sign, 30, Mustard, EAlign::Left, 5);
 	{
 		const int32 Which = Any + 1 + Levels.Num();
-		const FVector2f At(34.f + Room - 300.f, LevelTop - 53.f), Size(300.f, 48.f);
+		const FVector2f At(34.f + Room - 300.f, LevelTop - 47.f), Size(300.f, 40.f);
 		const FName Goes = Selected < Any ? All[Selected].Name : Book.Route();
 		Barefoot::Face(P, At, Size, Selected == Which, "Survival", Goes);
 		if (Selected == Which || Barefoot::JustPressed()) Barefoot::Note(P, { At.X - 120.f, At.Y }, 420.f, true, "Survival", Goes);
