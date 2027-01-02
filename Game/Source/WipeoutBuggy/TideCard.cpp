@@ -204,7 +204,13 @@ void FTideBoard::Tray(SMenuScreens& M, FPainter& P)
 	Rim = 1070-Lines*(High+7);
 	// In the hand it keeps its card until it is over the island, where the ground is what counts.
 	const bool bAim = Tool >= 0 && Cursor.X > 60 && Cursor.Y < 975 && Shown < 0;
-	if (Shown >= 0) { const FVector2f At = Cell(Shown); Explain(P,Kinds[Shown],{FMath::Clamp(At.X+Wide*.5f,280.f,M.W-280.f),Rim-12},false); bCovered = true; }
+	if (Shown >= 0)
+	{
+		float Mid = FMath::Clamp(Cell(Shown).X+Wide*.5f,280.f,M.W-280.f);
+		// Next to the chosen tower's card, never half behind it, so that the two can be compared.
+		if (Selected >= 0 && CardEnd.Y > Rim-334 && Mid+260 > CardEnd.X-575 && Mid-260 < CardEnd.X) Mid = CardEnd.X+272 < M.W ? CardEnd.X+272 : CardEnd.X-575-272;
+		Explain(P,Kinds[Shown],{Mid,Rim-12},false); bCovered = true;
+	}
 	else if (bAim) Traffic(P);
 }
 
