@@ -203,6 +203,7 @@ Blue lines differ from the default.
 | Survival recipes | The 36 pairs of things that do something together: on or off, how hard and how often, try any of them without its two things, what has cooked in this trip, know or forget all of them |
 | Survival weapons | Only on a trip: give the car any of its ten own weapons at any level, the last trick included, or any of its twelve merges. How hard all of them hit, how wide, and how big they look |
 | Survival weapon numbers, Survival merges | Only on a trip: every number of their tricks, and of the merges' own effects |
+| Survival own routes | What a bad rule and many lands pay, which of the five kept routes is looked at, mix a new one, copy its code, start a trip on it, and put all five back |
 | Survival dares | Start any of the 40 dares, win the running one, turn all weapons into other ones, and pack or unpack each piece of extra luggage for the next trip |
 | Survival days | Play as if it were some days later, start the trip of any day, of the week or any surprise trip by its number, and forget the medals of this week |
 | Survival detours | Start any of the ten steps on any route, and set how many are done there |

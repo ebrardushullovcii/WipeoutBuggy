@@ -1,6 +1,7 @@
 // Road Trip's screens and those of a normal round as web pages, to look at them side by side without Unreal: play tripscreens <repo> <out folder>, or harness/trip_screens.py for pictures.
 // The game paints, exactly as it does on the PC, and engine/SlateTape.cpp writes down what it paints.
 #include "Settle.h"
+#include "TripOwnRoute.h"
 #include "Stage.h"
 #include "TripBot.h"
 #include "Arsenal.h"
@@ -160,6 +161,13 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out, const std::
 	TripSettings::bChallenges = true; const char* Names[] = { "routes", "cars", "drivers", "weapons", "badges", "dares", "daily", "vacation", "shop", "ranks", "home", "goals", "album", "secrets", "scrapbook", "records" }; T->Pages.bOpen = bGarage = true;
 	TripLadders::SetRank("Buggy", 7); TripLadders::SetRank("NanaNitro", 7); TripLadders::SetRank("BigTuna", 3); TripLadders::SetRank("Lawnmower", 10);
 	for (int i = 0; i < FTripPages::Count; ++i) { if (!FTripPages::Exists(FTripPages::EPage(i))) continue; T->Pages.TurnTo(FTripPages::EPage(i)); T->Pages.Selected = i == 1 ? 8 : i == FTripPages::Ranks ? 0 : 3; Save(*Screen, Names[i]); if (i == FTripPages::Dares) for (int f = 1; f < 4; ++f) { T->Pages.Filter = f; T->Pages.Selected = f == 3 ? 0 : 2; Save(*Screen, f == 1 ? "dares-luggage" : f == 2 ? "dares-trophies" : "dares-detours"); } if (i == FTripPages::Scrapbook) { T->Pages.Filter = 1; T->Pages.Selected = 1; Save(*Screen, "scrapbook-plates"); T->Pages.Filter = 2; Save(*Screen, "scrapbook-recipes"); } if (i == FTripPages::Daily) { T->Pages.Selected = 0; Save(*Screen, "daily-today"); T->Pages.Filter = 1; T->Pages.Selected = 6; Save(*Screen, "daily-surprise"); } if (i == FTripPages::Ranks) { T->Pages.Filter = 1; T->Pages.Selected = 1; Save(*Screen, "ranks-drivers"); } if (i == FTripPages::Album) { T->Pages.Filter = 10; T->Pages.Selected = 0; Save(*Screen, "album-laps"); } }
+	// An own route: on the page of routes, and on the desk with each of the three things to choose.
+	{
+		FTripOwnMap Map; const int32 Way[] = { 3, 0, 5, 8, 1, 2 }; for (int32 i = 0; i < 6; ++i) Map.Lands[i] = Way[i]; Map.Good = 1; Map.Bad = 2;
+		FTripBook::Get().OpenAll(); TripOwnRoute::Set(0, Map); T->Pages.TurnTo(FTripPages::Routes); T->Pages.Selected = TripRoutes::All().Num(); Save(*Screen, "own-tile");
+		const auto Desk = [&](const char* Name, int32 Slot, const TCHAR* Spot, const FVector2D& Sheet = FVector2D(1920, 1080)) { T->Pages.Desk.Open(T->Pages.Spots); T->Pages.Desk.Slot = Slot; Save(*Screen, Name, "drive", Sheet); T->Pages.Spots.Focus(Spot); Save(*Screen, Name, "drive", Sheet); };
+		Desk("own-map", 2, TEXT("Pick4")); Desk("own-good", 6, TEXT("Pick2")); Desk("own-bad", 7, TEXT("Pick6")); Desk("own-square", 2, TEXT("Pick4"), FVector2D(1440, 1080)); Desk("own-square-good", 6, TEXT("Pick2"), FVector2D(1440, 1080)); Desk("own-wide", 5, TEXT("Stop5"), FVector2D(2560, 1080)); T->Pages.Desk.Close();
+	}
 	// A trip that was left waits in front of the garage.
 	{ const float Was = T->News.RoundSeconds; T->News.RoundSeconds = FMath::Max(Was, 754.f); FTripSave::Keep(*T); T->News.RoundSeconds = Was; T->Pages.bWaiting = true; T->Pages.Spots.Focus("GoOn"); Save(*Screen, "waiting"); T->Pages.bWaiting = false; }
 	// A laptop's 16:10 and an old 4:3 screen: nothing may stick out on the sides. And an ultrawide one.
