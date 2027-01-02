@@ -66,8 +66,23 @@ private:
 	UMaterialInterface* Plain(const FLinearColor& Color, float Glow = 0.f);
 	FLinearColor Mix(const FDyed& D) const;
 	struct FShape { FInstancePool Pool; };
-	FInstancePool& Pool(const TCHAR* Shape, const FLinearColor& Color, float Glow = 0.f);
-	TMap<FString, TUniquePtr<FShape>> Shapes;
+	enum class EShape : uint8 { Cylinder, Sphere, Cube, Cone };
+	struct FShapeKey
+	{
+		EShape Kind = EShape::Cylinder;
+		uint32 R = 0, G = 0, B = 0, A = 0, Glow = 0;
+		bool operator==(const FShapeKey& O) const { return Kind == O.Kind && R == O.R && G == O.G && B == O.B && A == O.A && Glow == O.Glow; }
+		friend uint32 GetTypeHash(const FShapeKey& K)
+		{
+			uint32 H = HashCombine(GetTypeHash(K.Kind), K.R);
+			H = HashCombine(H, K.G);
+			H = HashCombine(H, K.B);
+			H = HashCombine(H, K.A);
+			return HashCombine(H, K.Glow);
+		}
+	};
+	FInstancePool& Pool(EShape Kind, const FLinearColor& Color, float Glow = 0.f);
+	TMap<FShapeKey, TUniquePtr<FShape>> Shapes;
 	TSet<TWeakObjectPtr<UMeshComponent>> Seen;
 	TMap<TPair<TWeakObjectPtr<UMaterialInterface>, FString>, TStrongObjectPtr<UMaterialInstanceDynamic>> Paints;
 	TArray<FDyed> All;
