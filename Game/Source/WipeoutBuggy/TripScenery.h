@@ -76,6 +76,8 @@ public:
 	const TArray<FLandPlace>& Places() const { return Sets; }
 	/** The place on a tile, if it has one: which, where its middle is and how it's turned. */
 	bool PlaceOn(FIntPoint K, float More, int32& Set, FVector2D& Middle, float& Yaw) const;
+	/** The same without looking whether a giant stands there. */
+	bool PickPlace(FIntPoint K, float More, int32& Set, FVector2D& Middle, float& Yaw) const;
 	/** So many tiles of a hundred have a place on them. */
 	static inline float PlaceShare = 55.f;
 	/** Everything on one tile but the sights. More is the player's wish for more or less of it. */

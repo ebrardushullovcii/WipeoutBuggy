@@ -135,6 +135,8 @@ class FEndlessLand
 public:
 	/** At least one zone is needed. */
 	FEndlessLand(int32 InSeed, TArray<FLandZone> InZones, int32 InMain = 0);
+	/** No two lands have the same number. Their addresses do repeat, so whoever keeps something about a land compares this. */
+	uint32 Id() const { return Number; }
 	int32 MainLand() const { return Main; }
 	/** Where a car starts: on level ground, in the middle of the road if this land has any, looking along it. */
 	FTransform Start() const;
