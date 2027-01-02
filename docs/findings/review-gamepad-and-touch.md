@@ -1,12 +1,13 @@
 # Gamepad-only and touch-only review across all four modes
 
 **Commit reviewed:** `f417623b9` (`origin/claude/project-thread-4cjhg6`)
-**What has been read:**
-- **Part 1 (Main game, shared menus, HUD, tower building, chests, Endless Swap, Dam Finale, F1 menu) — READ:** `SignKit.h/.cpp`, `Fingers.cpp`, `MenuScreens.h/.cpp`, `MenuPhone.cpp`, `MenuPrep.cpp`, `MenuResults.cpp`, `MenuContinue.cpp`, `MenuBook.cpp`, `MenuDrivers.cpp`, `MenuSettings.cpp`, `MenuTrophies.cpp`, `MenuWay.cpp`, `ControlsPage.h`, `FingerSettings.cpp`, `GameSettings.cpp`, `ButtonBindings.inl`, `RoundController.cpp`, `RoundScreens.cpp` (input/touch/gamepad), `RoundPhone.cpp`, `BuildPhone.cpp`, `LootScreen.cpp`, `TouchControls.cpp`, `EndlessScreen.cpp`, `DamFinale.cpp`, `FinaleEnd.cpp`, `FinaleScreen.cpp`, `TunePanel.cpp`, `TuneFinger.cpp`, `TuneView.cpp`.
+**What was read (all four modes covered; no mode or screen skipped):**
+- **Part 1 (Main game, shared menus, HUD, tower building, chests, Endless Swap, Dam Finale, F1 menu) — READ:** `SignKit.h/.cpp`, `Fingers.cpp`, `MenuScreens.h/.cpp`, `MenuPhone.cpp`, `MenuPrep.cpp`, `MenuResults.cpp`, `MenuContinue.cpp`, `MenuBook.cpp`, `MenuDrivers.cpp`, `MenuSettings.cpp`, `MenuTrophies.cpp`, `MenuWay.cpp`, `MenuWayModes.cpp`, `ControlsPage.h`, `FingerSettings.cpp`, `GameSettings.cpp`, `ButtonBindings.inl`, `RoundController.cpp`, `RoundScreens.cpp` (input/touch/gamepad), `RoundPhone.cpp`, `BuildPhone.cpp`, `LootScreen.cpp`, `TouchControls.cpp`, `EndlessScreen.cpp`, `DamFinale.cpp`, `FinaleEnd.cpp`, `FinaleScreen.cpp`, `TunePanel.cpp`, `TuneFinger.cpp`, `TuneView.cpp`.
 - **Part 2 (Races & Race Club) — READ:** `MenuRaceClub.cpp`, `MenuRaceClubPhone.cpp`, `MenuRaces.cpp`, `RaceClubScreens.cpp`, `RaceController.cpp`, `RaceScreens.cpp`, `RaceSettings.cpp`, `RaceFlight.cpp`.
 - **Part 3 (Tower Defense) — READ:** `MenuTide.cpp`, `TideBoard.cpp`, `TidePaint.cpp`, `TideCard.cpp`, `TideWheel.cpp`, `TideClub.cpp`, `TideIslesPage.cpp`, `TidePages.cpp`, `TideShelf.cpp`, `TideBook.cpp`, `TideCurseShow.cpp`, `TideWeekShow.cpp`, `TideRaceShow.cpp`, `TideRaceWorld.cpp`, `TideMakerShow.cpp`, `TideMaker.cpp`, `MenuTideMaker.cpp`, `TideQuirkShow.cpp`, `TideLegendShow.cpp`, `TideMergeShow.cpp`, `TideTalentShow.cpp`, `TideRankShow.cpp`, `TideAside.cpp`, `TideKeepsake.cpp`, `TideBag.cpp`, `TideCourses.cpp`.
-- **Part 4 (Road Trip / Survival) — PENDING**
-- **Excluded (already in earlier reviews on `origin/vm/review-*`, `origin/vm/check-*`, `origin/trip-jobs/4-10-windows-by-reading`):** TD `bCourses` Back/Escape (`review-tide-menus` #4), TD `bBag` hotkey leak (#5), TD Workshop `"Build for N shells"` dead plate (#6), TD prize hover tooltip overlapping minimap (#15), TD hardcoded `"Click"`/`"mouse"` text (`review-all-texts` #2), TD long `ISLE` code clipping (`review-tide-islands` #21), Trip 11th route card overflow (`review-trip-garage-and-saves` #10), Trip mouse wheel scroll to partial last row (#11), Trip Escape/X/Won key translation (#18), `PhoneTrophies` cloud text width (`review-886` #19).
+- **Part 4 (Road Trip / Survival) — READ:** `RoadTrip.h`, `TripController.cpp`, `TripScreens.h/.cpp`, `TripStop.cpp`, `TripGarageLook.cpp`, `TripTiles.cpp`, `TripRoutePage.cpp`, `TripDeck.cpp`, `TripReveal.cpp`, `TripHud.cpp`, `TripChoices.cpp`, `TripExtras.cpp`, `TripShop.cpp`, `TripAlbum.cpp`, `TripDares.cpp`, `TripDetours.cpp`, `TripDaily.cpp`, `TripVacation.cpp`, `TripDeals.cpp`, `TripScrapbook.cpp`, `TripSecrets.cpp`, `TripLadders.cpp`, `TripDriverRanks.cpp`, `TripLaps.cpp`, `TripSettings.h`, `CalmScreen.cpp`, `FingerPlay.cpp`, `FingersPage.cpp`.
+- **Not read:** 3D visual/mesh/material/audio/AI gameplay code unrelated to menus or player input.
+- **Excluded (already reported in earlier reviews on `origin/vm/review-*`, `origin/vm/check-*`, `origin/trip-jobs/4-10-windows-by-reading`):** TD `bCourses` Back/Escape (`review-tide-menus` #4), TD `bBag` hotkey leak (#5), TD Workshop `"Build for N shells"` dead plate (#6), TD prize hover tooltip overlapping minimap (#15), TD hardcoded `"Click"`/`"mouse"` text (`review-all-texts` #2), TD long `ISLE` code clipping (`review-tide-islands` #21), Trip 11th route card overflow (`review-trip-garage-and-saves` #10), Trip mouse wheel scroll to partial last row (#11), Trip Escape on waiting screen / `X` filter `FirstRow` / `Won` screen key group (#18), `PhoneTrophies` cloud text width (`review-886` #19).
 
 ---
 
@@ -14,7 +15,7 @@
 
 | Page / Screen | Mode | Gamepad only | Touch only | Why |
 | --- | --- | --- | --- | --- |
-| Title (`EMenu::Title`) | Shared / Main | OK | OK | D-pad/stick + A/B/Y (Honk) reach all mode signs, Continue/Maps, Garage, Book, Tutorial, Settings, Quit, Credits, Achievements; `PhoneTitle` puts big tap tiles + F1/Achievements/Credits inside `Fingers::Safe()`. |
+| Title (`EMenu::Title`) | Shared / Main | OK | OK | D-pad/stick + A/B/Y (Honk) reach all mode signs, Continue/Maps, Garage, Book, Tutorial, Settings, Quit, Credits, Achievements; `PhoneTitle` puts big tap tiles + F1/Achievements/Credits inside `Fingers::Safe()`. (Note: tapping the Road Trip sign leads into an untouchable mode — Finding #1.) |
 | Confirm / Ask modal (`Question`) | Shared | OK | OK | Focuses `No`, D-pad steps to `Yes`/`Retry`, B cancels (`bEscCloses` or `No`); touch taps big buttons on `PhoneSheet`. |
 | Credits (`Credits`) | Shared | OK | OK | Focuses `CloseCredits`; A or B closes; touch taps `Back`. |
 | Map select (`EMenu::Map`) | Main | OK | OK | D-pad/stick walks maps and difficulty rows; Start/Menu goes straight to difficulty; `PhoneMap` has big map tiles, difficulty rows, Compare, Towers, Garage, Back. |
@@ -25,36 +26,77 @@
 | Meet new driver (`EMenu::Meet`) | Main | OK | OK | Focuses `Take`; B activates `Later`; touch taps `Take` or `Later`. |
 | All upgrades / Book (`EMenu::Book`) | Shared / Main | OK | OK | D-pad/stick walks tiles and car parts, LB/RB turns tabs, B exits; `PhoneFrame` splits list/detail and supports finger drag scroll + `MoreDown` + `Back`. |
 | Achievements & Leaderboards (`EMenu::Trophies`) | Shared | OK | OK | LB/RB turns tabs & pages, D-pad walks leaderboards and `Friends/World`; `PhoneTrophies` uses side tabs + finger drag scroll + `MoreDown`. |
-| Settings (`EMenu::Settings` & `SRaceScreens::Settings`) | Shared / Races | **Not OK** | OK | **Gamepad:** cannot clear optional gamepad bindings (`Gate`, `SwapKit`) back to `Auto` because `Heard()` only accepts `EKeys::Delete` (Finding #11). **Touch:** `FFingerSettings` handles sliders, drags, lists, presets, and `Move the buttons` layout editor. |
+| Settings (`EMenu::Settings` & `SRaceScreens::Settings`) | Shared / Races | **Not OK** | OK | **Gamepad:** cannot clear optional gamepad bindings (`Gate`, `SwapKit`) back to `Auto` because `Heard()` only accepts `EKeys::Delete` (Finding #12). **Touch:** `FFingerSettings` handles sliders, drags, lists, presets, and `Move the buttons` layout editor. |
 | Pause (`EMenu::Pause`) | Main | OK | OK | D-pad/stick walks all planks, B/Start resumes; touch uses 2-column `Grid` + `F1 menu` button. |
 | Round results (`EMenu::Result`) | Main | OK | OK | Focuses `First`; X/Y/B shortcuts + D-pad/stick work; `PhoneResult` has large right-column action buttons. |
 | Driving HUD & controls | Main | OK | OK | Full gamepad driving, camera, trick, items, build, wave, reset; `STouchControls` provides safe-area thumbstick, boost/drift slide-across, items (drag to aim/cancel), trick, build, wave, swap, pause, look-behind, auto-unstuck (`BuggyPawn.cpp:964-987`). |
 | Tower building (`SRoundScreens`) | Main | OK | OK | Left stick/D-pad steps towers/pads/cards, right stick pans, LT/RT zooms, LB/RB cycles cards/upgrades, View+X/Y/RB undo/alert/merge, RS sell, LS wallet; touch has tap/drag/pinch-zoom, `BuildPhone` tower sheet & `PhoneAll` bulk auto-upgrade. |
 | Chest / Loot picker (`FLootScreen`) | Main | OK | OK | D-pad/stick + A picks cards/merges/full-chest prizes, X rerolls / toggles Always, Y enters Banish, B cancels Banish; `PickFinger` handles taps cleanly inside `Fingers::Safe()` (`PickAt`). |
-| Endless Swap (`SEndlessScreen`) | Main | OK | **Not OK** | **Gamepad:** D-pad/stick + A/B/LB/RB/X work across Weapons & Towers tabs. **Touch:** tapping a replacement weapon/effect swaps it immediately on touch-down with no way to preview its description or reactions first, and crowded empty tower squares shrink to 10×10 design px (Finding #9). |
-| Dam Finale (`ADamFinale` / `SFinaleScreen`) | Main | OK | **Not OK** | **Gamepad:** stick steers/flips the surfboard ride, A/B skips, D-pad/stick + A picks the 3 postcard buttons. **Touch:** ride cannot be steered or flipped (tapping simulates `Escape`/skip instead), and the Win postcard buttons read `GetMousePosition()` + ignore safe area, leaving touch-only players unable to select buttons or stuck on the postcard (Finding #1). |
+| Endless Swap (`SEndlessScreen`) | Main | OK | **Not OK** | **Gamepad:** D-pad/stick + A/B/LB/RB/X work across Weapons & Towers tabs. **Touch:** tapping a replacement weapon/effect swaps it immediately on touch-down with no way to preview its description or reactions first, and crowded empty tower squares shrink to 10×10 design px (Finding #10). |
+| Dam Finale (`ADamFinale` / `SFinaleScreen`) | Main | OK | **Not OK** | **Gamepad:** stick steers/flips the surfboard ride, A/B skips, D-pad/stick + A picks the 3 postcard buttons. **Touch:** ride cannot be steered or flipped (tapping simulates `Escape`/skip instead), and the Win postcard buttons read `GetMousePosition()` + ignore safe area, leaving touch-only players unable to select buttons or stuck on the postcard (Finding #2). |
 | F1 test menu (`UTunePanel`) | Shared (dev) | OK (once open) | OK | Opened via Pause→`F1 menu` or 3-finger hold on touch; `TuneFinger.cpp` provides touch tiles, sliders, flick-scroll, reset, close; gamepad navigates with D-pad/LB/RB/A/B once open (no gamepad open shortcut by design). |
 | Race Club — Welcome / Cups / Time Trials / Duels / Daily / Card / Cup Podium (`FMenuRaceClub`) | Races | OK | OK | LB/RB switches tabs, D-pad/stick steps all cards/tracks/buttons, Start/Menu triggers `Go`, B returns to Welcome or Title; `MenuRaceClubPhone` lays out large touch tiles on `PhoneSheet(820, 1480)` with tap-to-select + `Go` and touch-friendly scroll/podium. |
-| Race Club — Free Race (`PaintFree`) | Races | OK | **Not OK** (minor) | **Gamepad:** Up/Down steps rows & `Go`, Left/Right changes track/laps/pack/rivals, Start starts race. **Touch:** `bBack` is captured at paint time from the previous frame's `MouseAt.X`, so a fast tap on the left `<` arrow steps forward (+1) instead of backward (-1) (Finding #13). |
+| Race Club — Free Race (`PaintFree`) | Races | OK | **Not OK** (minor) | **Gamepad:** Up/Down steps rows & `Go`, Left/Right changes track/laps/pack/rivals, Start starts race. **Touch:** `bBack` is captured at paint time from the previous frame's `MouseAt.X`, so a fast tap on the left `<` arrow steps forward (+1) instead of backward (-1) (Finding #15). |
 | Race driving, flyover, pause, confirm, results & cup standings (`ARaceController` / `SRaceScreens` / `RaceClubScreens`) | Races | OK | OK | Gamepad drives, uses race item/alternate/boost/drift/reset/restart/pause, skips flyover, navigates pause/confirm/results; touch uses `STouchControls` (`EMode::Race`), tap-to-skip flyover (`RaceFlight.cpp`), and full touch support on pause/results/settings (`SRaceScreens::Finger`). |
-| Tower Defense — Islands setup (`ShowIslands`) | Tower Defense | OK | OK (small on phone) | D-pad/stick reaches island cards, `ShelfBack`/`ShelfNext`, difficulties, Rules, Events, Workshop, Book, Souvenirs, Maker, Free Play, Start/Continue; touch taps all controls, though TD uses `PhoneSheet(1080, 1920)` (`MenuPhone.cpp:55`) instead of a phone-scaled sheet (Finding #12). |
+| Tower Defense — Islands setup (`ShowIslands`) | Tower Defense | OK | OK (small on phone) | D-pad/stick reaches island cards, `ShelfBack`/`ShelfNext`, difficulties, Rules, Events, Workshop, Book, Souvenirs, Maker, Free Play, Start/Continue; touch taps all controls, though TD uses `PhoneSheet(1080, 1920)` (`MenuPhone.cpp:55`) instead of a phone-scaled sheet (Finding #14). |
 | Tower Defense — Rules / Twists (`Rules`) | Tower Defense | OK | OK | D-pad/stick + A/B reaches all twist cards and `StartTide`/`Back`; touch taps work. |
 | Tower Defense — Events / Today (`ShowEvents`) | Tower Defense | OK | OK | D-pad/stick + A walks the 3 postcards (`EventDay`, `EventBoss`, `EventTrial`) and Start / Extra Large buttons; touch taps postcards to preview then Start. |
-| Tower Defense — Workshop (`ShowShop`) | Tower Defense | OK | **Not OK** | **Gamepad:** D-pad/stick highlights a bench card (updating the right-hand tier preview) and A buys; `ShopReset` reachable. **Touch:** tapping any bench card buys the next tier immediately on first tap without letting a touch player preview its 3 tiers first (Finding #10). |
+| Tower Defense — Workshop (`ShowShop`) | Tower Defense | OK | **Not OK** | **Gamepad:** D-pad/stick highlights a bench card (updating the right-hand tier preview) and A buys; `ShopReset` reachable. **Touch:** tapping any bench card buys the next tier immediately on first tap without letting a touch player preview its 3 tiers first (Finding #13). |
 | Tower Defense — Souvenirs (`ShowShelf`) & Almanac (`ShowBook`) | Tower Defense | OK | OK | D-pad/stick + A/B walks souvenirs, book tabs (`Surfers`, `Bosses`, `Towers`, `Merged`, `Heroes`), cards, and `BookBack`/`BookNext`; touch taps all tabs, cards, and paging buttons. |
-| Tower Defense — In-game board, tray & tower card (`FTideBoard`, `TidePaint`, `TideCard`, `TideClub`) | Tower Defense | **Not OK** | **Not OK** | **Gamepad:** `MenuScreens.cpp:338` blocks `Spots.Step` during gameplay, so there is no way to trigger **Ascend to Legend**, switch **Hero/Driver** before wave 1, place **Gnorman**, start a **Mini-Race**, use **Free Play** sandbox controls, toggle **Jobs**, zoom, or pick a specific ability (`Unleash`) — AND `Gamepad_DPad_Up` for **Beach Bag** is swallowed before `Defense->Press` (Findings #2, #6, #7). **Touch:** cannot drag-place/preview range rings before building (tap places immediately), future upgrade steps (`Step1..6`, 38×33 px) immediately set auto-buy goals on first tap instead of previewing, and Won Prizes / Active Curses / Special Square bonuses are hover-only (Findings #8, #12). |
-| Tower Defense — Prizes, Hero Talents, Bargains/Curses, Beach Bag, Mini-Race Courses overlays | Tower Defense | **Not OK** | OK | **Gamepad:** `MenuScreens.cpp:338` intercepts every D-pad/stick step during `!bSetup && !Game.Finished()`, so focus is **permanently stuck** on the initial card (`Prize1`, `Helper0`, `Course0`): gamepad players can never pick left/right Prizes or Bargains, can **never pick the left Hero Talent** (`Prize0`), can never choose `Helper1..5` in Beach Bag, and cannot pick `Course1..2` (Finding #2). **Touch:** tapping any card works. |
-| Tower Defense — Driving "At the wheel" & Island Mini-Races (`TideWheel`, `TideRaceShow`, `TideRaceWorld`) | Tower Defense | **Not OK** | **Not OK** | **Gamepad:** cannot open Mini-Races at all (no binding / no focus on `Race`); during a real-car Mini-Race, `SMenuScreens::AtWheel()` (`TideWheel.cpp:9`) omits `Game.Race.Driving()`, so `Menus->Hold()` is never called (Boost and Drift never work!) and D-pad Up ("Last gate" reset) is swallowed by `MenuScreens.cpp:259` (Finding #3). **Touch:** `STouchControls` is forced `Off` while `Menus->IsOpen()` and `FTideBoard::Drive()` has zero touch input, making both "At the wheel" and Mini-Races 100% unplayable on touch (Finding #4). |
-| Tower Defense — Island Maker (`ShowShelf`, `ShowBench`, `ShowShare`, `ShowFriend`) | Tower Defense | **Not OK** | **Not OK** | **Gamepad:** drawing/bending/water/squares/rubber work via `bPen` (`X` / A on Canvas + stick + LB/RB), **except** `NamePlate` (`MakerName` / `MakerBy`) has zero gamepad text input (cannot type a custom island name or `"Made by"` name; Finding #7). **Touch:** `SMenuScreens::Finger` never calls `Press(LeftMouseButton)`, `Moved()` during drags, or `LetGo()`, so **all 5 canvas drawing tools do nothing on touch**; tapping `NamePlate` opens no virtual keyboard and leaves `Typing` stuck open (Finding #5). |
+| Tower Defense — In-game board, tray & tower card (`FTideBoard`, `TidePaint`, `TideCard`, `TideClub`) | Tower Defense | **Not OK** | **Not OK** | **Gamepad:** `MenuScreens.cpp:338` blocks `Spots.Step` during gameplay, so there is no way to trigger **Ascend to Legend**, switch **Hero/Driver** before wave 1, place **Gnorman**, start a **Mini-Race**, use **Free Play** sandbox controls, toggle **Jobs**, zoom, or pick a specific ability (`Unleash`) — AND `Gamepad_DPad_Up` for **Beach Bag** is swallowed before `Defense->Press` (Findings #3, #7, #8). **Touch:** cannot drag-place/preview range rings before building (tap places immediately), future upgrade steps (`Step1..6`, 38×33 px) immediately set auto-buy goals on first tap instead of previewing, and Won Prizes / Active Curses / Special Square bonuses are hover-only (Findings #9, #14). |
+| Tower Defense — Prizes, Hero Talents, Bargains/Curses, Beach Bag, Mini-Race Courses overlays | Tower Defense | **Not OK** | OK | **Gamepad:** `MenuScreens.cpp:338` intercepts every D-pad/stick step during `!bSetup && !Game.Finished()`, so focus is **permanently stuck** on the initial card (`Prize1`, `Helper0`, `Course0`): gamepad players can never pick left/right Prizes or Bargains, can **never pick the left Hero Talent** (`Prize0`), can never choose `Helper1..5` in Beach Bag, and cannot pick `Course1..2` (Finding #3). **Touch:** tapping any card works. |
+| Tower Defense — Driving "At the wheel" & Island Mini-Races (`TideWheel`, `TideRaceShow`, `TideRaceWorld`) | Tower Defense | **Not OK** | **Not OK** | **Gamepad:** cannot open Mini-Races at all (no binding / no focus on `Race`); during a real-car Mini-Race, `SMenuScreens::AtWheel()` (`TideWheel.cpp:9`) omits `Game.Race.Driving()`, so `Menus->Hold()` is never called (Boost and Drift never work!) and D-pad Up ("Last gate" reset) is swallowed by `MenuScreens.cpp:259` (Finding #4). **Touch:** `STouchControls` is forced `Off` while `Menus->IsOpen()` and `FTideBoard::Drive()` has zero touch input, making both "At the wheel" and Mini-Races 100% unplayable on touch (Finding #5). |
+| Tower Defense — Island Maker (`ShowShelf`, `ShowBench`, `ShowShare`, `ShowFriend`) | Tower Defense | **Not OK** | **Not OK** | **Gamepad:** drawing/bending/water/squares/rubber work via `bPen` (`X` / A on Canvas + stick + LB/RB), **except** `NamePlate` (`MakerName` / `MakerBy`) has zero gamepad text input (cannot type a custom island name or `"Made by"` name; Finding #8). **Touch:** `SMenuScreens::Finger` never calls `Press(LeftMouseButton)`, `Moved()` during drags, or `LetGo()`, so **all 5 canvas drawing tools do nothing on touch**; tapping `NamePlate` opens no virtual keyboard and leaves `Typing` stuck open (Finding #6). |
 | Tower Defense — End screen (`ShowEnd`, `FTideMaker::Ending`) | Tower Defense | OK | OK | `Game.Finished()` releases `MenuScreens.cpp:338` and focuses `Retry`/`Onward`/`Again`/`ShareWin`; D-pad/stick + A/B and touch taps all work. (During pre-page `Ended < 0` camera pan, `M.Add("Island", ...)` lets touch tap to skip; gamepad can wait ~3.3 s.) |
-
-*(Part 4 — Road Trip / Survival rows will be appended next.)*
+| Road Trip — Waiting / Continue saved trip (`PaintWaiting`) | Road Trip | OK | **Not OK** | **Gamepad:** focuses `GoOn`, Left/Right steps to `New`, A acts, B returns to Title. **Touch:** `ATripController` has zero `InputTouch` support and `STripHud` is `HitTestInvisible`, soft-locking touch-only players on this screen (Finding #1). |
+| Road Trip — Garage: Drive tabs (`Route`, `Car`, `Driver`, `Weapon`, `Badge`, `Dares`, `Today`, `Vacation`) | Road Trip | OK | **Not OK** | **Gamepad:** LB/RB turns across all 16 tabs, D-pad/stick walks every tile/stop and scrolls rows, A picks/buys/starts, X cycles filters (Dares/Luggage/Trophies/Detours, Today/Surprises, Vacation Map/Trips), Y/Start drives off, B leaves. (11th route overflow and `X` filter `FirstRow` already in `review-trip-garage-and-saves` #10, #18.) **Touch:** completely unresponsive — zero touch input, no touch scroll, no safe-area margins, and tile clicks immediately buy/start on first tap (Finding #1). |
+| Road Trip — Garage: Grow tabs (`Shop`, `Ranks`, `Leave at home`) | Road Trip | OK | **Not OK** | **Gamepad:** LB/RB, D-pad/stick, X (filter Cars/Drivers/Borrowed/Back seat on `Ranks`; Weapons/Stunts/Souvenirs on `Home`), A (`Take` / double-A confirm on `Give it all back`), Y/Start, B all work. **Touch:** completely unresponsive; no touch input or scroll (Finding #1). |
+| Road Trip — Garage: Collect tabs (`Challenges`, `Album`, `Secrets`, `Scrapbook`, `Records`, `Locked` screen) | Road Trip | OK | **Not OK** | **Gamepad:** LB/RB, D-pad/stick (auto-scrolls `Challenges`, `Album`, `Scrapbook`), X (cycles filters), Y/Start, B all work. **Touch:** completely unresponsive; no touch input or scroll (Finding #1). |
+| Road Trip — Driving HUD & controls (`ATripController`, `STripHud`, Roadside Deals, Exits, Sights, Jobs) | Road Trip | OK | **Not OK** | **Gamepad:** full driving, boost, drift, car trick, driver special (`EAct::Item1`), camera, watch surfers, look behind, reset (`ABuggyPawn`), calm-screen peek (`Gamepad_DPad_Left`), pause (`B`/`Start`). **Touch:** ZERO touch controls (`ATripController` never creates `STouchControls` and does not override `InputTouch`); driving, tricks, specials, and pausing are 100% impossible (Finding #1). |
+| Road Trip — Level-up / Chest / Merge / Boss Rule / Lap Prize cards (`FTripDeck`) | Road Trip | OK (minor) | **Not OK** | **Gamepad:** D-pad/stick Left/Right picks card, A takes, X rerolls, Y banishes, LB holds card — **except** `"Hold it"` (`LB`) is hardcoded outside `ButtonBindings`, so rebinding `Reroll`/`Banish` onto `LB` makes `"Hold it"` unreachable (Finding #11). **Touch:** zero touch tap handler; soft-locks touch players whenever a level-up or chest opens (Finding #1). |
+| Road Trip — Pause, Confirm modal, Unlock Reveal, Win (`Won`) & Wrecked (`Wrecked`) | Road Trip | OK | **Not OK** | **Gamepad:** focuses `First` (or `No` on confirm), D-pad/stick steps all buttons, A/B/X/Y shortcuts work, Start resumes from Pause. (`Won` screen key group already in `review-trip-garage-and-saves` #18.) **Touch:** zero touch tap handler — cannot tap any button or dismiss Reveal/Pause/End screens (Finding #1). |
+| Road Trip — Settings (`FRaceSettings` opened from Road Trip Pause) | Road Trip | **Not OK** | **Not OK** | **Gamepad:** hides `EAct::Item1` (driver Special) on the Buttons page (`RaceSettings.cpp:70`, Finding #11) and cannot clear optional gamepad bindings (`EKeys::Delete` only, Finding #12). **Touch:** `ATripController` never forwards touch to `Settings.Finger`, `TripHud` only calls desktop `Settings.Paint`, and `Phone.Host.Thumbs` is `nullptr` (Finding #1). |
 
 ---
 
 ## Detailed findings (worst first)
 
-### 1. [Critical — Touch] Dam Finale: surfboard ride is unsteerable on touch, and Win postcard buttons can soft-lock touch-only players
+### 1. [Critical — Touch] Road Trip / Survival has ZERO touch support across every screen and driving — and is exposed on `PhoneTitle`, soft-locking touch-only players
+
+- **Where:**
+  - `Game/Source/WipeoutBuggy/MenuPhone.cpp:128` & `Game/Source/WipeoutBuggy/MenuWayModes.cpp:40-43` (places the `"RoadTrip"` door on `PhoneTitle` where touch players can tap straight into it)
+  - `Game/Source/WipeoutBuggy/RoadTrip.h:38-59` & `Game/Source/WipeoutBuggy/TripController.cpp:1-137` (`ATripController` does not override `InputTouch`, never spawns/ticks `STouchControls`, and never forwards touch events to `FTripPages` or `FRaceSettings`)
+  - `Game/Source/WipeoutBuggy/TripHud.cpp:42-55, 93, 614` (`STripHud` and its `SBox` holder are `EVisibility::HitTestInvisible`, have zero Slate touch/pointer overrides, and use raw `W × H` with no `Fingers::Safe()` safe-area margins)
+  - `Game/Source/WipeoutBuggy/TripGarageLook.cpp:245`, `TripTiles.cpp:26`, `TripRoutePage.cpp:98` (tile clicks immediately call `Press(*T, EKeys::Enter)` without a preview tap; long shelves only scroll via wheel or D-pad/stick)
+  - `Game/Source/WipeoutBuggy/RaceSettings.cpp:79, 444-451` (`Phone.Host.Thumbs` casts `Owner` only to `ARaceController` -> `nullptr` on `ATripController`, and `TripHud.cpp:94` never calls `Settings.PaintPhone` or `Settings.Finger`)
+- **How to trigger:**
+  1. Launch the game on touch-only (`Fingers::Used()`).
+  2. On the Phone Title screen (`MenuPhone.cpp:128`), tap the **Road Trip / Survival** postcard.
+  3. Try to tap **Drive off**, **Back**, any garage tab/tile, or (if a trip starts) try to drive, steer, trigger the car trick / driver special, pause, or pick a level-up card.
+- **What goes wrong:**
+  1. **Immediate soft-lock on entry:** `ATripController` inherits `APlayerController::InputTouch` unchanged (which does nothing for `STripHud` / `FTripPages`). `ATripController::PlayerTick()` (`TripController.cpp:120-126`) only reads `GetMousePosition`, and `ATripController::InputKey()` (`TripController.cpp:56-77`) only responds to `LeftMouseButton`, keyboard, and gamepad. On touch-only iOS/Android, tapping `"RoadTrip"` on the Title screen drops the player into the Road Trip Garage / Waiting screen where **nothing responds to touch — not even the `Back` button to return to the Title screen**.
+  2. **Zero touch driving controls:** Even if a trip were started, `ATripController` never creates or reads `STouchControls` — there is no steering thumbstick, no throttle/brake/boost/drift buttons, no car trick button, no driver special (`EAct::Item1`) button, and no pause button.
+  3. **Level-up cards, Pause, Settings, Reveal, and End screens are untouchable:** `FTripDeck`, `FTripPages::Stop`, and `FRaceSettings` inside Road Trip have no touch handler wired from `ATripController`, and none of the Road Trip UI respects `Fingers::Safe()` notch/home-bar insets.
+  4. **Touch-hostile garage interactions:** Even once taps are forwarded, garage tile spots (`TripGarageLook.cpp:245`, `TripTiles.cpp:26`) run `Press(*T, EKeys::Enter)` on the first click — immediately buying Shop upgrades or locked cars, starting Dares/Daily trips, leaving cards at home, or ending a Vacation without letting a touch player inspect the right-hand `PaintSide` plate first — and multi-row shelves (`Shop`, `Album`, `Leave at home`, `Challenges`, `Scrapbook`, `Dares`, `Ranks`) have no touch drag-scroll.
+- **How bad:** **Critical** — an entire mode advertised right on `PhoneTitle` soft-locks touch-only players on entry and is 100% unplayable without a keyboard/mouse or gamepad.
+- **Small fix (sketch):**
+  - Short-term safeguard if touch support for Road Trip isn't ready yet: hide `"RoadTrip"` from `MenuWayModes.cpp:40` when `Fingers::Has()` (or show a `"Needs gamepad or keyboard"` note instead of launching into a soft-lock):
+    ```diff
+    --- a/Game/Source/WipeoutBuggy/MenuWayModes.cpp
+    +++ b/Game/Source/WipeoutBuggy/MenuWayModes.cpp
+    @@ -37,7 +37,7 @@ namespace MenuWayModes
+     		return FTripBook::Get().Total("Trips") > 0.f && FTripBook::Get().IsOpen("Feature", "Daily") && !TripDaily::BestMedal(Day) && TripDaily::Make(Day, D) ? D.Title : FString();
+     	}
+     
+    -	static FMenuWay::FMake Trip({ "RoadTrip", 10, TEXT("way-trip"), [] { return There("RoadTrip"); }, [] { return Driven(); }, [] { return TripWaits(); },
+    +	static FMenuWay::FMake Trip({ "RoadTrip", 10, TEXT("way-trip"), [] { return There("RoadTrip") && !Fingers::Has(); }, [] { return Driven(); }, [] { return TripWaits(); },
+     		[](SMenuScreens& M) { return FGameModes::Start(M.World(), "RoadTrip"); },
+    ```
+  - Full fix: override `ATripController::InputTouch` (mirroring `ARoundController` / `ARaceController`), spawn `STouchControls` for driving (with Trick, Special `Item1`, and Pause buttons), add `FTripPages::Finger` with vertical shelf drag-scroll + tap-to-preview / tap-`Take`-to-confirm inside `Fingers::Safe()`, and wire `Settings.Finger` + `Settings.PaintPhone`.
+
+---
+
+### 2. [Critical — Touch] Dam Finale: surfboard ride is unsteerable on touch, and Win postcard buttons can soft-lock touch-only players
 
 - **Where:**
   - `Game/Source/WipeoutBuggy/RoundController.cpp:245-247` and `538`
@@ -76,7 +118,7 @@
 
 ---
 
-### 2. [Critical — Gamepad] Tower Defense: `MenuScreens.cpp:338` permanently traps gamepad focus on EVERY in-game popup (Prizes, Hero Talents, Bargains/Curses, Beach Bag, Mini-Race Courses)
+### 3. [Critical — Gamepad] Tower Defense: `MenuScreens.cpp:338` permanently traps gamepad focus on EVERY in-game popup (Prizes, Hero Talents, Bargains/Curses, Beach Bag, Mini-Race Courses)
 
 - **Where:**
   - `Game/Source/WipeoutBuggy/MenuScreens.cpp:259-262, 334-338`
@@ -115,7 +157,7 @@
 
 ---
 
-### 3. [Critical — Gamepad] Tower Defense Island Mini-Races: unreachable by gamepad, and `AtWheel()` omits `Game.Race.Driving()`, breaking Boost, Drift, and Last-Gate Reset in real-car races
+### 4. [Critical — Gamepad] Tower Defense Island Mini-Races: unreachable by gamepad, and `AtWheel()` omits `Game.Race.Driving()`, breaking Boost, Drift, and Last-Gate Reset in real-car races
 
 - **Where:**
   - `Game/Source/WipeoutBuggy/TideWheel.cpp:9, 27-37, 45-55`
@@ -148,7 +190,7 @@
 
 ---
 
-### 4. [Critical — Touch] Tower Defense "At the wheel" (hero driving) and Island Mini-Races are 100% unplayable on touch-only
+### 5. [Critical — Touch] Tower Defense "At the wheel" (hero driving) and Island Mini-Races are 100% unplayable on touch-only
 
 - **Where:**
   - `Game/Source/WipeoutBuggy/RoundController.cpp:516, 538`
@@ -168,7 +210,7 @@
 
 ---
 
-### 5. [Critical — Touch] Tower Defense Island Maker: all five canvas drawing tools do nothing on touch, and `NamePlate` opens no keyboard and stays stuck in `Typing` mode
+### 6. [Critical — Touch] Tower Defense Island Maker: all five canvas drawing tools do nothing on touch, and `NamePlate` opens no keyboard and stays stuck in `Typing` mode
 
 - **Where:**
   - `Game/Source/WipeoutBuggy/MenuPhone.cpp:69-109`
@@ -187,7 +229,7 @@
 
 ---
 
-### 6. [High — Gamepad] Tower Defense: `Gamepad_DPad_Up` for Beach Bag is unreachable dead code — gamepad players can never open the Beach Bag
+### 7. [High — Gamepad] Tower Defense: `Gamepad_DPad_Up` for Beach Bag is unreachable dead code — gamepad players can never open the Beach Bag
 
 - **Where:**
   - `Game/Source/WipeoutBuggy/TideBoard.cpp:868`
@@ -206,7 +248,7 @@
 
 ---
 
-### 7. [High — Gamepad] Tower Defense: multiple in-game actions and Island Maker text entry have no gamepad access at all
+### 8. [High — Gamepad] Tower Defense: multiple in-game actions and Island Maker text entry have no gamepad access at all
 
 - **Where:**
   - `Game/Source/WipeoutBuggy/TideCard.cpp:507` (**Ascend to Legend**)
@@ -232,7 +274,7 @@
 
 ---
 
-### 8. [High — Touch] Tower Defense in-game board & upgrade card: no range preview / drag placement on touch, hover-only Prize/Curse/Square info, and first tap on upgrade steps sets auto-buy goal instead of previewing
+### 9. [High — Touch] Tower Defense in-game board & upgrade card: no range preview / drag placement on touch, hover-only Prize/Curse/Square info, and first tap on upgrade steps sets auto-buy goal instead of previewing
 
 - **Where:**
   - `Game/Source/WipeoutBuggy/TideBoard.cpp:366-374, 709-716` (tap builds immediately; drag-from-tray ignored by `SMenuScreens::Finger`)
@@ -254,7 +296,7 @@
 
 ---
 
-### 9. [High — Touch] Endless Swap (`SEndlessScreen`): tapping a replacement weapon/effect swaps it immediately without letting touch players read its description or reactions, and empty tower squares shrink to 10×10 px
+### 10. [High — Touch] Endless Swap (`SEndlessScreen`): tapping a replacement weapon/effect swaps it immediately without letting touch players read its description or reactions, and empty tower squares shrink to 10×10 px
 
 - **Where:**
   - `Game/Source/WipeoutBuggy/EndlessScreen.cpp:33-34, 161-178, 439-458`
@@ -291,7 +333,73 @@
 
 ---
 
-### 10. [Medium — Touch] Tower Defense Workshop (`ShowShop`): tapping a bench card immediately buys the upgrade without letting touch players inspect its 3 tiers first
+### 11. [Medium — Gamepad] Road Trip: Settings → Buttons hides `EAct::Item1` (driver Special), and `"Hold it"` (`LB`) on level-up cards is hardcoded outside `ButtonBindings`
+
+- **Where:**
+  - `Game/Source/WipeoutBuggy/RaceSettings.cpp:70` (`FRaceSettings::Shows(EAct A)`)
+  - `Game/Source/WipeoutBuggy/TripChoices.cpp:87, 101` (`EAct::Item1` driver special; hardcoded `EKeys::Gamepad_LeftShoulder` for `Pocket` / `"Hold it"`)
+  - `Game/Source/WipeoutBuggy/TripHud.cpp:504`, `TripStop.cpp:183` (HUD & Pause controls card display `EAct::Item1` as the driver's Special)
+  - `Game/Source/WipeoutBuggy/TripController.cpp:71` (`PageKey` translates `K` through `EButtonGroup::Chests`)
+  - `Game/Source/WipeoutBuggy/TripDeck.cpp:278, 286` (draws hardcoded `LB` badge for `"Hold it"`)
+- **How to trigger:**
+  1. Start a Road Trip with a gamepad, pause (`Start`/`Menu`), and open **Settings → Buttons** to rebind the driver's Special (`Item1`) — the row is missing.
+  2. In **Settings → Buttons** (Chests group), rebind `Reroll` or `Banish` onto `LB`, then open a Road Trip level-up screen and press `LB` to `"Hold it"` (`TripDeck.cpp:286`).
+- **What goes wrong:**
+  1. `FRaceSettings::Shows(EAct A)` (`RaceSettings.cpp:70`) checks `A != EAct::Item1` when `!bRace`, hiding `EAct::Item1` in Road Trip even though Road Trip actively uses `EAct::Item1` for the driver's Special (`TripChoices.cpp:87`, `TripHud.cpp:504`, `TripStop.cpp:183`).
+  2. `"Hold it"` (`TripChoices.cpp:101`) is hardcoded to `EKeys::Gamepad_LeftShoulder` instead of an `EAct` in `EButtonGroup::Chests`. Because `TripController.cpp:71` passes every button through `Set.PageKey(K, EButtonGroup::Chests)` before calling `Trip->Press(Page)`, rebinding any Chest action (e.g. `Reroll`, `Banish`, `Accept`, `Back`) to `LB` translates `LB` away before line 101 — making `"Hold it"` completely unreachable on gamepad (since D-pad only cycles `SelectedCard` and cannot step down to the `"Hold"` button spot).
+- **How bad:** **Medium** — gamepad players cannot rebind their driver Special from Road Trip's Settings page, and rebinding a Chest action to `LB` permanently breaks `"Hold it"` on gamepad.
+- **Small fix:**
+  ```diff
+  --- a/Game/Source/WipeoutBuggy/RaceSettings.cpp
+  +++ b/Game/Source/WipeoutBuggy/RaceSettings.cpp
+  @@ -67,7 +67,7 @@ void FRaceSettings::Say(const TCHAR* Name, int32 Versions) const
+   
+   bool FRaceSettings::Shows(FName Key) const { return bRace ? InRace(Key) : Key != "count" && Key != "nonstop" && Key != "goalwallet"; }
+   
+  -bool FRaceSettings::Shows(EAct A) const { return bRace ? FGameSettings::InRace(A) : A != EAct::Build && A != EAct::Wave && A != EAct::Item1 && A != EAct::Item2 && A != EAct::Count; }
+  +bool FRaceSettings::Shows(EAct A) const { return bRace ? FGameSettings::InRace(A) : A != EAct::Build && A != EAct::Wave && A != EAct::Item2 && A != EAct::Count; }
+   
+   void FRaceSettings::Open(APlayerController* InOwner, int32 To)
+  ```
+  (And either add a rebindable `EAct` for `"Hold it"` in `EButtonGroup::Chests` or let D-pad Down step onto `"Roll"`/`"Throw"`/`"Hold"` spots on `FTripDeck`.)
+
+---
+
+### 12. [Medium — Gamepad] Settings → Controls (Main, Races, and Road Trip): gamepad-only player cannot clear an optional gamepad binding (or reset `Gate` / `SwapKit` to `Auto`)
+
+- **Where:**
+  - `Game/Source/WipeoutBuggy/MenuSettings.cpp:176-177`
+  - `Game/Source/WipeoutBuggy/RaceSettings.cpp:314-315`
+  - `Game/Source/WipeoutBuggy/ControlsPage.h:67, 96`
+- **How to trigger:**
+  1. Using only a gamepad, open **Settings → Controls** (from Main Menu/Pause, inside a Race, or inside Road Trip).
+  2. Bind a gamepad button to an optional action (such as `Gate` or `SwapKit`, or any action where `FGameSettings::Optional(A, FGameSettings::Pad)` is true).
+  3. Select that cell again to clear it back to `Auto` / unbound.
+- **What goes wrong:**
+  - `ControlsPage::Prompt()` (`ControlsPage.h:96`) and `ControlsPage::Note()` (`ControlsPage.h:67`) tell the player to press `Delete` to clear / return to `Auto`.
+  - Both `SMenuScreens::Heard()` (`MenuSettings.cpp:176`) and `FRaceSettings::Heard()` (`RaceSettings.cpp:314`) check only `Raw == EKeys::Delete`:
+    ```cpp
+    const bool bClear = S.Optional(ListenFor, ListenDevice) && Raw == EKeys::Delete;
+    ```
+  - There is **no gamepad button** accepted for `bClear`. The only way for a gamepad-only player to clear a single optional gamepad binding is to wipe all controls with **Reset all buttons**.
+- **How bad:** **Medium** — gamepad-only players cannot unbind optional bindings or return `Gate`/`SwapKit` to `Auto` without resetting every binding.
+- **Small fix:**
+  ```diff
+  --- a/Game/Source/WipeoutBuggy/MenuSettings.cpp
+  +++ b/Game/Source/WipeoutBuggy/MenuSettings.cpp
+  @@ -173,7 +173,7 @@ void SMenuScreens::Heard(const FKey& Raw)
+   		Sound(TEXT("ui_back"), 2);
+   		return;
+   	}
+  -	const bool bClear = S.Optional(ListenFor, ListenDevice) && Raw == EKeys::Delete;
+  +	const bool bClear = S.Optional(ListenFor, ListenDevice) && (Raw == EKeys::Delete || (ListenDevice == FGameSettings::Pad && Raw == EKeys::Gamepad_Special_Left));
+   	const FKey K = bClear ? FKey() : ControlsPage::Capture(ListenFor, Raw);
+  ```
+  (Apply the same change at `RaceSettings.cpp:314` and update `ControlsPage::Prompt`/`Note` for `Device == FGameSettings::Pad`.)
+
+---
+
+### 13. [Medium — Touch] Tower Defense Workshop (`ShowShop`): tapping a bench card immediately buys the upgrade without letting touch players inspect its 3 tiers first
 
 - **Where:**
   - `Game/Source/WipeoutBuggy/TidePages.cpp:69, 94-102`
@@ -317,41 +425,7 @@
 
 ---
 
-### 11. [Medium — Gamepad] Settings → Controls (both Main and Races): gamepad-only player cannot clear an optional gamepad binding (or reset `Gate` / `SwapKit` to `Auto`)
-
-- **Where:**
-  - `Game/Source/WipeoutBuggy/MenuSettings.cpp:176-177`
-  - `Game/Source/WipeoutBuggy/RaceSettings.cpp:314-315`
-  - `Game/Source/WipeoutBuggy/ControlsPage.h:67, 96`
-- **How to trigger:**
-  1. Using only a gamepad, open **Settings → Controls** (from Main Menu/Pause or from inside a Race).
-  2. Bind a gamepad button to an optional action (such as `Gate` or `SwapKit`, or any action where `FGameSettings::Optional(A, FGameSettings::Pad)` is true).
-  3. Select that cell again to clear it back to `Auto` / unbound.
-- **What goes wrong:**
-  - `ControlsPage::Prompt()` (`ControlsPage.h:96`) and `ControlsPage::Note()` (`ControlsPage.h:67`) tell the player to press `Delete` to clear / return to `Auto`.
-  - Both `SMenuScreens::Heard()` (`MenuSettings.cpp:176`) and `SRaceScreens::Heard()` (`RaceSettings.cpp:314`) check only `Raw == EKeys::Delete`:
-    ```cpp
-    const bool bClear = S.Optional(ListenFor, ListenDevice) && Raw == EKeys::Delete;
-    ```
-  - There is **no gamepad button** accepted for `bClear`. The only way for a gamepad-only player to clear a single optional gamepad binding is to wipe all controls with **Reset all buttons**.
-- **How bad:** **Medium** — gamepad-only players cannot unbind optional bindings or return `Gate`/`SwapKit` to `Auto` without resetting every binding.
-- **Small fix:**
-  ```diff
-  --- a/Game/Source/WipeoutBuggy/MenuSettings.cpp
-  +++ b/Game/Source/WipeoutBuggy/MenuSettings.cpp
-  @@ -173,7 +173,7 @@ void SMenuScreens::Heard(const FKey& Raw)
-   		Sound(TEXT("ui_back"), 2);
-   		return;
-   	}
-  -	const bool bClear = S.Optional(ListenFor, ListenDevice) && Raw == EKeys::Delete;
-  +	const bool bClear = S.Optional(ListenFor, ListenDevice) && (Raw == EKeys::Delete || (ListenDevice == FGameSettings::Pad && Raw == EKeys::Gamepad_Special_Left));
-   	const FKey K = bClear ? FKey() : ControlsPage::Capture(ListenFor, Raw);
-  ```
-  (Apply the same change at `RaceSettings.cpp:314` and update `ControlsPage::Prompt`/`Note` for `Device == FGameSettings::Pad`.)
-
----
-
-### 12. [Medium — Touch] Tower Defense uses the full `1920×1080` desktop sheet on phones, making small controls (`Step1..6`, `Clear`, `ShelfBack/Next`, Maker `Gone`/`StartBack`) well below touch target size
+### 14. [Medium — Touch] Tower Defense uses the full `1920×1080` desktop sheet on phones, making small controls (`Step1..6`, `Clear`, `ShelfBack/Next`, Maker `Gone`/`StartBack`) well below touch target size
 
 - **Where:**
   - `Game/Source/WipeoutBuggy/MenuPhone.cpp:44-56` (`EMenu::Defense` falls into `default: PhoneSheet(1080, 1920)`)
@@ -369,7 +443,7 @@
 
 ---
 
-### 13. [Low — Touch] Race Club → Free Race (`PaintFree`): `bBack` is captured at paint time from the previous frame's `MouseAt.X`, causing fast touch taps on the left `<` arrow to step forward (+1)
+### 15. [Low — Touch] Race Club → Free Race (`PaintFree`): `bBack` is captured at paint time from the previous frame's `MouseAt.X`, causing fast touch taps on the left `<` arrow to step forward (+1)
 
 - **Where:**
   - `Game/Source/WipeoutBuggy/MenuRaceClubPhone.cpp:342-343`
