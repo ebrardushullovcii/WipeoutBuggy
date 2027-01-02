@@ -294,7 +294,7 @@ void FTripSave::Put(ARoadTrip& R, const FJsonObject& O)
 
 	FLoadout& Load = R.Weapons->Load;
 	const TArray<FCarried> Guns = Carried(O, TEXT("weapons"), [&Load](FName W) { return Load.Weapon(W) ? FLoadout::MostWeaponLevel(W) : 0; });
-	if (Guns.Num()) Load.Weapons = Guns;
+	if (O.HasField(TEXT("weapons"))) Load.Weapons = Guns;
 	Load.Effects = Carried(O, TEXT("effects"), [&Load](FName E) { return Load.Effect(E) ? FMath::RoundToInt(FGameData::Get().Rule("EffectMaxLevel")) : 0; });
 	for (TArray<FCarried>* List : { &Load.Weapons, &Load.Effects }) for (FCarried& C : *List) C.Since = Load.Clock - 60.;
 	Load.Merged.Append(Words(O, TEXT("merged"))); Load.ThrownOut.Append(Words(O, TEXT("thrownOut")));

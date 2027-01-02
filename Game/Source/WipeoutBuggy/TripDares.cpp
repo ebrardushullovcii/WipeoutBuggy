@@ -24,6 +24,7 @@
 #include "BuggyPawn.h"
 #include "Crowd.h"
 #include "Dom/JsonObject.h"
+#include "Dom/JsonValue.h"
 #include "FxField.h"
 #include "GameModes.h"
 #include "RoadTrip.h"
@@ -126,6 +127,7 @@ struct FTripDares : FTripExtra
 
 	// ---- this trip
 	FName Mine;
+	TArray<FName> Packed;
 	TArray<FTripRule> Rules, Extra;
 	/** Trophies that were on the shelf when the trip began. */
 	TMap<FName, float> Won;
@@ -140,16 +142,20 @@ struct FTripDares : FTripExtra
 
 	const FTripRule* Rule(FName What) const { return Rules.FindByPredicate([What](const FTripRule& R) { return R.What == What; }); }
 
-	void Take(const FDare* D)
+	void Take(const FDare* D, const TArray<FName>* KeptBags = nullptr)
 	{
-		const FName Was = Mine;
 		*this = FTripDares();
 		const FTripBook& Book = FTripBook::Get();
 		if (!D || !D->bFair) for (const FDare& One : Dares()) if (IsMet(One)) Won.FindOrAdd(One.Prize) += One.Value;
 		if (D) { Mine = D->Name; Rules = D->Rules; Extra = D->Stats; }
 		if (D && !D->bWhole) return;
+		if (KeptBags)
+		{
+			for (const FBag& B : Bags()) if (KeptBags->Contains(B.Name)) { Packed.Add(B.Name); Rules.Append(B.Rules); Extra.Append(B.Stats); Pay += B.Pay; }
+			return;
+		}
 		if (!Book.IsOpen("Feature", "Luggage")) return;
-		for (const FBag& B : Bags()) if (IsPacked(B)) { Rules.Append(B.Rules); Extra.Append(B.Stats); Pay += B.Pay; }
+		for (const FBag& B : Bags()) if (IsPacked(B)) { Packed.Add(B.Name); Rules.Append(B.Rules); Extra.Append(B.Stats); Pay += B.Pay; }
 	}
 
 	virtual void Start(ARoadTrip& Trip) override
@@ -329,6 +335,9 @@ struct FTripDares : FTripExtra
 	virtual void Keep(FJsonObject& Out) const override
 	{
 		Out.SetStringField(TEXT("dare"), Mine.ToString());
+		TArray<TSharedPtr<FJsonValue>> BagOut;
+		for (const FName BagName : Packed) BagOut.Add(MakeShared<FJsonValueString>(BagName.ToString()));
+		Out.SetArrayField(TEXT("dareBags"), BagOut);
 		Out.SetNumberField(TEXT("dareFuel"), Fuel); Out.SetNumberField(TEXT("dareLevels"), LevelsLeft); Out.SetBoolField(TEXT("dareCalled"), bCalled); Out.SetNumberField(TEXT("dareBoss"), NextBoss); Out.SetNumberField(TEXT("dareSwap"), NextSwap); Out.SetNumberField(TEXT("dareGrown"), GrownAt); Out.SetBoolField(TEXT("dareMet"), bMet);
 		Out.SetNumberField(TEXT("dareMedal"), Medal); Out.SetNumberField(TEXT("dareElite"), NextElite); Out.SetBoolField(TEXT("darePaid"), bPaid); Out.SetNumberField(TEXT("dareFrom"), From);
 	}
@@ -337,7 +346,11 @@ struct FTripDares : FTripExtra
 	{
 		FString Which; From_.TryGetStringField(TEXT("dare"), Which);
 		const FDare* D = Find(FName(*Which));
-		Take(D);
+		TArray<FName> SavedBags;
+		const TArray<TSharedPtr<FJsonValue>>* BagIn = nullptr;
+		const bool bHadBags = From_.TryGetArrayField(TEXT("dareBags"), BagIn);
+		if (bHadBags) { FString BagStr; for (const auto& Val : *BagIn) if (Val.IsValid() && Val->TryGetString(BagStr) && !BagStr.IsEmpty()) SavedBags.Add(FName(*BagStr)); }
+		Take(D, bHadBags ? &SavedBags : nullptr);
 		FTripBook::Get().Loan = LoanOf(D);
 		const auto Num = [&From_](const TCHAR* Of) { double V = 0.; From_.TryGetNumberField(Of, V); return float(V); };
 		if (const FTripRule* R = Rule("Fuel")) FuelMost = R->Num(0, 30.f);
