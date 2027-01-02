@@ -7,7 +7,7 @@
 
 namespace Tide
 {
-	const Event Events[Maps] = {
+	static Event EveryEvent[Places] = {
 		{ Happens::BigWave, "The big one", "A big wave is on its way. It washes over the whole lower road!", "Hold them on the lower road until it comes.", 3, 4, 20, 9,
 			{ {740,1060}, {740,765} }, 90, 0, 0, true, .35f, 260, 4 },
 		{ Happens::Ring, "The rubber ring", "Somebody has let go of the big rubber ring. It rolls all the way down!", "The closer together they are, the more it knocks over.", 3, 4, 16, 14,
@@ -31,8 +31,11 @@ namespace Tide
 		{ Happens::Winds, "The wind turns", "The wind turns with every wave. Whoever has it behind them runs!", "Surfers into the wind crawl, so that road can wait.", 2, 1, 0, 1.e6f },
 		ExtraEvent(0),
 		{ Happens::Encore, "Encore", "The king wants an encore. Everybody sings along!", "They walk in time with the music: fast, then not at all.", 4, 4, 10, 20,
-			{}, 0, 0, 0, false, 0, 0, 0 }
+			{}, 0, 0, 0, false, 0, 0, 0 },
+		{} // the island a player draws
 	};
+	const Event (&Events)[Places] = EveryEvent;
+	Event& DrawnEvent() { return EveryEvent[Homemade]; }
 
 	Gap ShortCut(const Trail& Road)
 	{

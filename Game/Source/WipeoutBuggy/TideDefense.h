@@ -82,9 +82,14 @@ namespace Tide
 		int Purse[Levels] = { 0, 0, 0, 0 }; // All the XP there is, when it isn't zero.
 		unsigned Banned = 0;             // One bit for each kind of tower.
 		bool Nonstop = false, Boxes = false, Dip = false, Parade = false, Pure = false;
+		/** For islands a player drew: the XP at the start when it isn't the level's own, the highest step a tower gets to, and nobody merges. */
+		int Coins = -1, Roof = Steps;
+		bool Apart = false;
 	};
 	constexpr int Twisted = 13;
-	extern const Twist Twists[Twisted];
+	/** The one after the last is what a player has set for an island of their own. */
+	extern const Twist (&Twists)[Twisted+1];
+	Twist& DrawnRule();
 	// Small things from earlier trips. Each comes with enough stars and then helps in every game.
 	enum class Gift { Clover, Duck, Socks, HotDog, Trophy, Stopwatch, Fish, Tire, Hourglass, Sandcastle, FlipFlop, Ring };
 	struct Souvenir { const char *Name, *Art, *Line; int Stars; };
@@ -121,7 +126,7 @@ namespace Tide
 	struct Structure : Arm
 	{
 		Point Pos;
-		int Paid = 0, Merge = -1;
+		int Paid = 0, Merge = -1, Roof = Steps;
 		bool bLegend = false;
 		Arm Mate;
 		Aim Prefer = Aim::First;

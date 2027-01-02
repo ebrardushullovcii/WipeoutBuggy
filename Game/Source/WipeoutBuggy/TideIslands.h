@@ -29,6 +29,7 @@ namespace Tide
 		float BucketStep = 0;
 		uint16_t Bucket[Buckets + 1] = {};
 		void Layout(int Map, int Road = 0);
+		void Lay(const std::vector<Point>& Corners);
 		Point At(float Along) const;
 		/** Sideways from the middle of the road, one unit long. */
 		Point Side(float Along) const;
@@ -68,9 +69,15 @@ namespace Tide
 		std::vector<Pool> Stands = {};
 	};
 	constexpr int Maps = 14;
-	extern const Island Islands[Maps];
+	/** The island a player has drawn comes right after the last one, and TideMaker.cpp fills its place in each table. Nothing that loops over Maps knows about it. */
+	constexpr int Homemade = Maps, Places = Maps + 1;
+	extern const Island (&Islands)[Places];
+	/** How many waves that one has in all, and the wave it starts with. */
+	extern int OwnWaves, OwnFirst;
+	Island& Drawn();
 	/** How far a place is inside the island's shore, negative in the sea. */
 	float Inland(int Map, Point P);
+	float InlandOf(const std::vector<Strip>& Land, Point P);
 
 	/** In a wave: whichever boss the island has for it. */
 	constexpr int Local = -2;
@@ -95,9 +102,13 @@ namespace Tide
 	/** The Surfer king's own island always comes last and has its own thirty waves, on every level. */
 	constexpr int Throne = Maps - 1;
 	constexpr bool IsThrone(int Map) { return Map == Throne; }
-	constexpr int WavesOn(int Map, int Level) { return IsThrone(Map) ? 30 : Grades[Level].Waves; }
+	inline int WavesOn(int Map, int Level) { return Map == Homemade ? OwnWaves : IsThrone(Map) ? 30 : Grades[Level].Waves; }
 	/** Wave 1 is the first. Past the written ones a formula makes them, the same ones every time. Bosses are the island's own. */
 	const Set& WaveAt(int Number, int Map);
+	/** Number is the wave's, as everywhere. The first two are for TideMaker.cpp, which has the third. */
+	Set PlainWave(int Number);
+	void CloseWave(Set& S);
+	const Set& DrawnWave(int Number);
 	/** How much more health riders have in this wave than in the first. */
 	float Growth(int Number, bool bBoss);
 }

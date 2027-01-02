@@ -11,7 +11,7 @@ namespace Tide
 		for (int K : Kept) Bits &= ~(1u << K);
 		return Bits;
 	}
-	const Twist Twists[Twisted] = {
+	static Twist EveryTwist[Twisted+1] = {
 		{ .Name = "Just play", .Line = "The usual rules." },
 		{ .Name = "Pay cut", .Line = "Everything earns a fifth less XP.", .Pay = .8f },
 		{ .Name = "Piggy bank", .Line = "You get all your XP at the start. There won't be more.", .Purse = { 3400, 6000, 10700, 16000 }, .Banned = 1u << Bank },
@@ -24,8 +24,11 @@ namespace Tide
 		{ .Name = "Wind and water", .Line = "Only water cannon, freezer, fan, whirlpool and ramp.", .Banned = Without({ Cannon, Ice, Fan, Whirlpool, Ramp }) },
 		{ .Name = "Locals only", .Line = "Only the locals, and a fan against the kites.", .Banned = Without({ Fan, Volume, Urchin, Crab, Shirt, Signpost, Bank }) },
 		{ .Name = "Lucky dip", .Line = "Six towers, different ones every time.", .Dip = true },
-		{ .Name = "No mercy", .Line = "One life. No selling, Backwash, prizes, crates or Clamantha.", .Lives = 1, .Banned = 1u << Bank, .Pure = true }
+		{ .Name = "No mercy", .Line = "One life. No selling, Backwash, prizes, crates or Clamantha.", .Lives = 1, .Banned = 1u << Bank, .Pure = true },
+		{ .Name = "House rules", .Line = "Whoever drew this island made them." }
 	};
+	const Twist (&Twists)[Twisted+1] = EveryTwist;
+	Twist& DrawnRule() { return EveryTwist[Twisted]; }
 
 	const Souvenir Shelf[Souvenirs] = {
 		{ "Lucky clover", "lucky", "Start with 30 XP more.", 2 },
@@ -74,7 +77,7 @@ namespace Tide
 		{
 			return (Taken >> I & 1) != 0
 				|| ((Prize(I) == Prize::Tips || Prize(I) == Prize::Piggy || Prize(I) == Prize::Wanted) && Pay() <= 0)
-				|| ((Prize(I) == Prize::Lives || Prize(I) == Prize::Breath) && Rule().Lives);
+				|| ((Prize(I) == Prize::Lives || Prize(I) == Prize::Breath) && Rule().Lives == 1);
 		};
 		int Open = 0;
 		for (int I = 0; I < Prizes; ++I) Open += !Bad(I);
@@ -146,6 +149,7 @@ namespace Tide
 		Dice = Luck * 2654435761u; Dice ^= Dice >> 16; Dice *= 2246822519u; Dice ^= Dice >> 13;
 		Banned = R.Banned;
 		if (R.Lives) Life = Full = R.Lives;
+		if (R.Coins >= 0) Coins = R.Coins;
 		if (R.Purse[Level]) Coins = R.Purse[Level] * WavesOn(Map,Level) / Grades[Level].Waves;
 		if (Owns(Gift::Clover)) Coins += 30;
 		if (Owns(Gift::Duck) && !R.Lives) Life = Full += 2;
