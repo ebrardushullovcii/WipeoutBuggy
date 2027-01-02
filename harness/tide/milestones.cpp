@@ -1,8 +1,7 @@
 // Checks and proofs for Tide job 29: 40 career milestones and 12 rule-changing keepsake souvenirs.
 // Build:
 //   S=Game/Source/WipeoutBuggy
-//   g++ -std=c++20 -O3 -march=native -pthread -Wshadow -I$S harness/tide/milestones.cpp \
-//     $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape,Legends,Talents,MoreIslands,FarIslands,Curses,Titan,Milestones}.cpp -o /tmp/milestones
+//   g++ -std=c++20 -O3 -march=native -pthread -Wshadow -I$S harness/tide/milestones.cpp $(bash harness/tide/rules.sh) -o /tmp/milestones
 // Usage:
 //   /tmp/milestones             full test suite + robot proof of all 40 milestones (used by check.sh)
 //   /tmp/milestones checksum    200-game deterministic checksum with Tune.Extras == 0
@@ -501,6 +500,20 @@ namespace
 
 			const bool bPauseBuild = (!bRingDone) || (Cfg.bRamBossSoloWave10 && G.Wave == 9);
 			const bool bSaving = Cfg.SaveXp > 0 && G.Book.Richest < Cfg.SaveXp && G.Wave >= 18 && G.Built() >= 3;
+
+			// Pivot build: sell early low-tier towers on waves 15 and 22 to fund late-game upgrades/merges.
+			if (!Cfg.bNoSell && (G.Wave == 15 || G.Wave == 22) && G.Built() >= 5)
+			{
+				int SoldNow = 0;
+				for (int I = int(G.Towers.size()) - 1; I >= 0 && SoldNow < 2; --I)
+				{
+					const auto& T = G.Towers[size_t(I)];
+					if (T.Star < 0 && T.Merge < 0 && !T.bLegend && T.Type != Bank && T.A + T.B <= 3)
+					{
+						if (G.Sell(I)) ++SoldNow;
+					}
+				}
+			}
 
 			if (!bPauseBuild && !bSaving)
 			{

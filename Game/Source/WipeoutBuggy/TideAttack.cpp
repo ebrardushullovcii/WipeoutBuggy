@@ -138,7 +138,8 @@ namespace Tide
 	void Match::Hurt(Structure* T, Unit& U, int What, float Power, bool Quiet)
 	{
 		if (U.Health <= 0 || U.Down > 0 || U.Rides > 0) return;
-		if (!bRamHit) U.bNonRamHit = true;
+		const bool bFromCar = bRamHit || (T && T->Star >= 0);
+		if (!bFromCar) U.bNonRamHit = true;
 		const Visitor& V = Visitors[U.Type];
 		if (V.Weak & What) Power *= 1.6f;
 		if (V.Tough & What) Power *= .35f;
@@ -181,7 +182,7 @@ namespace Tide
 		if (U.Health > 0) return;
 		if ((What & Shock) && U.Wet > 0) ++Book.WetShocks;
 		if (U.Hot > 0) ++Book.BurnKills;
-		if (U.Boss() && bRamHit && !U.bNonRamHit) ++Book.CarBosses;
+		if (U.Boss() && bFromCar && !U.bNonRamHit) ++Book.CarBosses;
 		if (T)
 		{
 			++T->Kills;

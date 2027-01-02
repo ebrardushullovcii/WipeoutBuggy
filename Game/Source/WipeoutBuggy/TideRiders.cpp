@@ -271,7 +271,7 @@ namespace Tide
 			if (Was >= Angler::Lands || Gnome.Time < Angler::Lands) continue;
 			// Too small. The whole way once more, soaking wet and with a third less health.
 			U.bHooked = false;
-			U.Health *= 1 - Angler::Share;
+			U.Health *= 1 - Angler::Share; U.bNonRamHit = true;
 			U.Along = U.Far = 1; U.Stray = {}; U.Stuck = U.Held = U.Slow = 0; U.Wet = 12; U.Ashore = false; U.Trick = 5;
 			U.Pos = Roads[size_t(U.Way)].At(U.Along);
 			++Book.GnomeHooks;
