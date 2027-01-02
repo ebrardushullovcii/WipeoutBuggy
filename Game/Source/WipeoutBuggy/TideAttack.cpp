@@ -556,7 +556,7 @@ namespace Tide
 			for (Unit* M : Aimed)
 			{
 				bool bFar = true;
-				for (int PI = 0; PI < PoolN; ++PI) if (Distance(Pools[PI],M->Pos) < 95) bFar = false;
+				for (int Was = 0; Was < PoolN; ++Was) if (Distance(Pools[Was],M->Pos) < 95) bFar = false;
 				if (!bFar) continue;
 				const Point C = M->Pos; const int Way = M->Way; const float At = M->Along;
 				Pools[PoolN++] = C;
