@@ -190,7 +190,7 @@ namespace
 		Tune.Ram = Opt.RamScale;
 		Match Game;
 		Game.Tune = Tune;
-		Game.Begin(Map, Level);
+		Game.Begin(Map, Level, 0, Seed);
 		Bot P{ Game, std::mt19937(Seed), Seed, Opt, {}, {} };
 		Outcome Out;
 		while (!Game.Finished())
