@@ -237,6 +237,7 @@ private:
 	friend struct FTripFolk;
 	friend struct FTripSave;
 	friend struct FTripSecondHalf;
+	friend struct FTripLaps;
 	TMap<int32, FTripMind> Minds;
 	TMap<int32, FTripLine> Lines;
 	TArray<FTripBoss> Alive;

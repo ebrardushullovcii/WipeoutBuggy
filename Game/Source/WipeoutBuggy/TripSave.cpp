@@ -7,6 +7,7 @@
 #include "RoadTrip.h"
 #include "SafeFile.h"
 #include "TripBook.h"
+#include "TripDares.h"
 #include "TripExtras.h"
 #include "TripGround.h"
 
@@ -246,6 +247,12 @@ FTripSave::FWaits FTripSave::Waits()
 
 void FTripSave::Before(ARoadTrip& R, const FJsonObject& O, int32& Zone)
 {
+	// Before the trip asks what counts: a dare or a trip of the day goes on as what it is.
+	{
+		const TSharedPtr<FJsonObject>* Each = nullptr; const TSharedPtr<FJsonObject>* Own = nullptr; FString Dare;
+		if (O.TryGetObjectField(TEXT("extras"), Each) && (*Each)->TryGetObjectField(TEXT("Dares"), Own)) (*Own)->TryGetStringField(TEXT("dare"), Dare);
+		TripDares::Want(Dare.IsEmpty() ? NAME_None : FName(*Dare));
+	}
 	R.RoundSeed = Whole(O, TEXT("seed"), R.RoundSeed);
 	R.Moves = Whole(O, TEXT("moves"));
 	// Not the same people in the same places again.

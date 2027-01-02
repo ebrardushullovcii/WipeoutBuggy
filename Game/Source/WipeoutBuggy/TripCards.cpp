@@ -56,6 +56,7 @@ const TCHAR* TripCards::KindName(ETripCard Kind)
 	case ETripCard::Merge: return TEXT("Merge");
 	case ETripCard::Keep: return TEXT("Keep both");
 	case ETripCard::Gold: return TEXT("Gold");
+	case ETripCard::Lap: return TEXT("Lap");
 	}
 	return TEXT("");
 }
