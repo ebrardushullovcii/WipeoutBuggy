@@ -6239,10 +6239,12 @@ namespace
 			// Advance the 60 Hz race clock the exact same way ARaceDirector::StepRace does from -3.7 s.
 			D->Clock = -3.7f;
 			for (int32 i = 0; i < (WarmupSeconds + 4) * 60; ++i) D->Clock += 1.f / 60.f;
-			// Prime LastClock at the start of the final 300 m window, then step 5 seconds (3+ bars) at target FPS.
+			// Prime LastClock before entering the final 300 m, then cross into it and step 5 seconds (3+ bars) at target FPS.
 			const float Dt = 1.f / float(Fps);
 			float BeatLeft = 0.f;
+			D->Racers[0].Spot.S = 2000.f;
 			Sound->FollowRace(Dt);
+			D->Racers[0].Spot.S = 2300.f;
 			for (int32 f = 0; f < Fps * 5; ++f)
 			{
 				BeatLeft += Dt;
