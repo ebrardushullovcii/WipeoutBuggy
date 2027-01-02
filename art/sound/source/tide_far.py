@@ -24,7 +24,7 @@ def ah(r, f0, f1, d, a="o", b="a", size=1.0, breath=.2):
 
 
 def _far(r, i):
-    """What happens on the ten newer islands, in the order of Tide::Happens from FreeRide on."""
+    """What happens on the eleven newer islands, in the order of Tide::Happens from FreeRide on."""
     x = np.zeros(secs(2.2))
     if i == 0:                                                     # free rides: a barrel organ gets up to speed
         at = .05
@@ -56,13 +56,16 @@ def _far(r, i):
         for k in range(7): add(x, bell(1050 * (1, 1.03)[k % 2], .3), .03 + .085 * k, .5)
         for k in range(12): add(x, _thunk(r, .1, r.uniform(1.4, 2)), .6 + .075 * k + r.uniform(0, .03), .5)
         add(x, lp(people(r, .8, 5, lambda q: q.uniform(0, .2), .9, 1.35), 3200), .75, .45); add(x, coins(r, 8, .4, 1500, 3200), 1.3, .5)
+    elif i == 10:                                                  # lemonade: ice cubes in a glass as big as a house, and a long pull on a straw
+        for k in range(5): f = (900, 1120, 780, 1010, 860)[k]; add(x, modes([f, f * 1.6, f * 2.4], [.12, .08, .05], [1, .5, .3], .25, .0007), .03 + .09 * k, .55); add(x, _pop(r, 1.2 + .1 * k), .06 + .09 * k, .4)
+        add(x, gurgle(r, .8, 240, 620, 16), .6, .9); add(x, ah(r, 300, 430, .5, "a", "a", 1, .25), 1.5, .7); add(x, bell(1180, .5), 1.5, .3)
     else:                                                          # a saucer: a wobbling saw from another world, and the corn lies down
         d = 1.5; t = tline(d); f = 430 + 130 * np.sin(TAU * 5.2 * t) + 120 * t; add(x, (np.sin(TAU * np.cumsum(f) / SR) + .3 * np.sin(TAU * np.cumsum(f * 2.01) / SR)) * env([(0, 0), (.3, 1), (1.1, .8), (d, 0)], d), .02, .5)
         add(x, water(r, .9, 500, 2400), 1.0, .8)
     return x
 
 
-@fx("tide_far", T, "Something happens on one of the ten newer islands. One for each, in the order of Tide::Happens from FreeRide on.", 10, -18, 1, 1500, 0, prio="high", real=((.9, 2.2), (120, 2800), (0, 1.9), (.03, 2.0), "a beach town with a full calendar"), note="Free rides, the whale, happy hour, power cut, low clouds, flea market, black ice, full beam, closing sale, crop circles")
+@fx("tide_far", T, "Something happens on one of the eleven newer islands. One for each, in the order of Tide::Happens from FreeRide on.", 11, -18, 1, 1500, 0, prio="high", real=((.9, 2.2), (120, 2800), (0, 1.9), (.03, 2.0), "a beach town with a full calendar"), note="Free rides, the whale, happy hour, power cut, low clouds, flea market, black ice, full beam, closing sale, crop circles, lemonade")
 def _(r, i): return _far(r, i)
 
 

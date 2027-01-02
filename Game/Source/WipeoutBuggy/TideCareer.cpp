@@ -37,7 +37,7 @@ namespace Tide
 		case Task::Small: return "Win without a tower past step 4" + On;
 		case Task::Quick: return "Win within " + std::to_string(J.Much) + " minutes on the island's clock" + On;
 		case Task::Hands: return "Win without running anybody over with the car" + On;
-		case Task::Ram: return "Win and beat " + std::to_string(J.Much) + " surfers with the car" + On;
+		case Task::Ram: return "Win and beat " + std::to_string(J.Much) + " surfers by ramming" + On;
 		case Task::Crates: return "Win and open " + std::to_string(J.Much) + " crates" + On;
 		case Task::Merge: return "Win and merge " + Many(J.Much,"two towers","times") + On;
 		case Task::Topple: return "Finish off " + Many(J.Much,"a boss","bosses") + " with the car" + On;

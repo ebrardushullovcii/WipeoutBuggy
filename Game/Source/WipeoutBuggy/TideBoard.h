@@ -141,6 +141,8 @@ struct FTideBoard
 	/** A game that waits to be continued, as text, written whenever something was bought between waves. */
 	FSafeFile Shelved{ TEXT("TideGame"), FSafeFile::IsTest() };
 	FString Kept;
+	/** The game that waited when somebody picked another island on the page with all of them. */
+	FString PickedOver = TEXT("-");
 	void Keep();
 	/** Everything a game that waits needs besides its first line, each with a name. Add yours to KeepMore and ResumeMore. */
 	void KeepMore();

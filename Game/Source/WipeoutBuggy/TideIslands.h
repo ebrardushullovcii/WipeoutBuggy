@@ -69,7 +69,7 @@ namespace Tide
 		/** Something big stands there, and nobody builds or drives on it. */
 		std::vector<Pool> Stands = {};
 	};
-	constexpr int Maps = 24;
+	constexpr int Maps = 25;
 	/** The island a player has drawn comes right after the last one, and TideMaker.cpp fills its place in each table. Nothing that loops over Maps knows about it. */
 	constexpr int Homemade = Maps, Places = Maps + 1;
 	extern const Island (&Islands)[Places];
