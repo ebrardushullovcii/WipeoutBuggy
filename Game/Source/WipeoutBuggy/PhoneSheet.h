@@ -29,11 +29,14 @@ inline void PhoneCall(const Sign::FPainter& P, FVector2f Mid, float Room, const 
 	using namespace Sign;
 	if (Title.IsEmpty() || Age < 0.f || Age >= Stay) return;
 	constexpr float Px = 38.f, Small = 31.f;
-	const float A = Measure(Title, Font(EFont::Sign, Px)).X, B = Worth.IsEmpty() ? 0.f : Measure(Worth, Font(EFont::Black, Small)).X + 18.f;
-	const float K = FMath::Min(1.f, Room / FMath::Max(A + B, 1.f)) * (bCalm ? 1.f : 1.f + .35f * FMath::Square(FMath::Max(1.f - Age / .18f, 0.f)));
-	const FPainter Q = P.Group(Mid - FVector2f((A + B) * .5f, 0.f), { A + B, 52.f }, K, 0.f, { .5f, 0.f }).Faded(FMath::Clamp(FMath::Min(Age * 12.f, (Stay - Age) * 5.f), 0.f, 1.f));
-	Q.Text(Title, { 0, 0 }, EFont::Sign, Px, Color, EAlign::Left, 5);
-	if (B > 0.f) Q.Text(Worth, { A + 18.f, 5 }, EFont::Black, Small, Cream, EAlign::Left, 5);
+	const float A = Measure(Title, Font(EFont::Sign, Px)).X, B = Worth.IsEmpty() ? 0.f : Measure(Worth, Font(EFont::Black, Small)).X;
+	// What doesn't fit beside each other goes below each other. In one line the long ones got too small to read.
+	const bool bTwo = B > 0.f && A + 18.f + B > Room;
+	const float Wide = bTwo ? FMath::Max(A, B) : B > 0.f ? A + 18.f + B : A;
+	const float K = FMath::Min(1.f, Room / FMath::Max(Wide, 1.f)) * (bCalm ? 1.f : 1.f + .35f * FMath::Square(FMath::Max(1.f - Age / .18f, 0.f)));
+	const FPainter Q = P.Group(Mid - FVector2f(Wide * .5f, 0.f), { Wide, bTwo ? 94.f : 52.f }, K, 0.f, { .5f, 0.f }).Faded(FMath::Clamp(FMath::Min(Age * 12.f, (Stay - Age) * 5.f), 0.f, 1.f));
+	Q.Text(Title, { bTwo ? (Wide - A) * .5f : 0.f, 0 }, EFont::Sign, Px, Color, EAlign::Left, 5);
+	if (B > 0.f) Q.Text(Worth, bTwo ? FVector2f((Wide - B) * .5f, 47.f) : FVector2f(A + 18.f, 5.f), EFont::Black, Small, Cream, EAlign::Left, 5);
 	P.Layer = Q.Layer;
 }
 

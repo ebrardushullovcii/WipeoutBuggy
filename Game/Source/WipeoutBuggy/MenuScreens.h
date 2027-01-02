@@ -4,6 +4,7 @@
 #include "Challenges.h"
 #include "Fingers.h"
 #include "PhoneHeat.h"
+#include "WorldOff.h"
 #include "Components/AudioComponent.h"
 #include "GameSettings.h"
 #include "FingerSettings.h"
@@ -69,6 +70,8 @@ public:
 	bool ShowsPicture() const { return Page == EMenu::Settings && Thumb.ShowsPicture(); }
 	/** True while the loading/settle cover or arrival transition is still up. */
 	bool IsSettling() const { return Settle.IsUp() || bArriving; }
+	/** True when the most recent completed round was a win. */
+	bool WonLast() const { return Last.bWon; }
 	EMenu Current() const { return Page; }
 
 	bool Press(const FKey& Key, bool bRepeat = false);
@@ -121,6 +124,10 @@ public:
 	bool CanWait() const;
 	/** Everything that can be merged, leveled, built or bought. Which of its pages, or -1 for the usual one. */
 	void OpenBook(int32 Part = -1);
+	/** The question about flashing lights was answered on this computer. */
+	static constexpr const TCHAR* FlashHint = TEXT("Flashes");
+	/** F1 and its own test: it comes even where a robot plays. */
+	static inline bool bFlashesAnyway = false;
 
 private:
 	friend class AMenuTest;
@@ -160,6 +167,10 @@ private:
 	void PhoneGarage(Sign::FPainter& P);
 	/** The end of a round: what happened on the left, and on the right big buttons for what comes next. */
 	void PhoneResult(Sign::FPainter& P);
+	/** Tells FWorldOff whether the current menu or chest overlay covers the 3D world. */
+	void CoverWorld();
+	/** True while something on the open menu page is animating or a finger is touching it. */
+	bool Moves() const;
 	/** A list goes on past the edge: a button with an arrow that says so, and moves it. Way: 0 right, 1 down, 2 left, 3 up. Strip: from where and how wide it has a dark strip for itself, so it never lies on something to tap. */
 	void PhoneMore(Sign::FPainter& P, FName Id, FVector2f At, FVector2f Size, int32 Way, float& Scroll, float By, FVector2f Strip = FVector2f::ZeroVector);
 	FDelegateHandle Deactivates, Leaves;
@@ -211,6 +222,8 @@ private:
 	void Play();
 	void DriveOff();
 	void OfferTutorial();
+	/** Once on every computer, before anything else on the title: the game flashes, and there is a calmer way to play it. */
+	void WarnOfFlashes();
 	const TCHAR* TitleVehicle() const;
 	void DriverBadge(Sign::FPainter& P);
 	bool IsNew() const;

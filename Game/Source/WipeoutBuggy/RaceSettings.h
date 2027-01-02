@@ -40,6 +40,7 @@ public:
 	void PaintPhone(const Sign::FPainter& Screen, FVector2f Full, float ViewScale, FPhoneSheet& Sheet, float Dt);
 	void Finger(ETouchType::Type Type, FVector2f At, float Unit) { Phone.Finger(Type, At, Unit); }
 	void LetGo() { Phone.LetGo(); }
+	/** The race shows beside the page, with every change at once. */
 	bool ShowsPicture() const { return bOpen && Phone.ShowsPicture(); }
 	/** Where something on it is. For tests. */
 	FVector2f MiddleOf(FName Id) const { return Spots.MiddleOf(Id); }

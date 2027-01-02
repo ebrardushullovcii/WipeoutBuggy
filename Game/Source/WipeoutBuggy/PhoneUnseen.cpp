@@ -8,6 +8,7 @@
 #include "Phone.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "Surprises.h"
 #include "TuneMenu.h"
 #include "UObject/UObjectGlobals.h"
 #include "ViewCull.h"
@@ -159,7 +160,8 @@ bool FPhoneUnseen::IsWorldCovered(const UWorld* World)
 			{
 				if (const ARoundGame* Round = Ctrl->GetRound())
 				{
-					if (Round->IsPicking() || (Round->IsPaused() && !Round->IsBuilding()))
+					// Keep the world updating behind the runaway chest, which animates live while its cards are open.
+					if ((Round->IsPicking() && ASurprises::Header(*Round) == nullptr) || (Round->IsPaused() && !Round->IsBuilding()))
 					{
 						bCovered = true;
 					}

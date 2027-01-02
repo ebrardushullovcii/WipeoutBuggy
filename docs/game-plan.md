@@ -151,7 +151,7 @@ Every weapon changes once more at its last level, but only with the right effect
 | Super weapon | Weapon 1 | Weapon 2 | Effect needed |
 |---|---|---|---|
 | Fire tornado | Fire trail | Tornado drift | Longer lasting |
-| Sharknado | Shark pack | Tornado drift | More at once |
+| Shark-go-round | Shark pack | Tornado drift | More at once |
 | Meteor shower | Meteor landing | Coconut mortar | Air time |
 | Ghost army | Ghost cars | Roof tower | Longer lasting |
 | Tsunami | Personal wave | Whale drop | Bigger area |

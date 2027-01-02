@@ -203,7 +203,7 @@ int32 AEndless::Refund(const ATowerActor& T) const
 bool AEndless::Sell(ATowerActor& T)
 {
 	// A merged tower is its two halves. Selling one of them brings the other one back.
-	if (!CanSwap() || !Round->Towers.Contains(&T) || MergedTowers::IsMerged(T)) return false;
+	if (!CanSwap() || !Round->Towers.Contains(&T) || T.bTowed || MergedTowers::IsMerged(T)) return false;
 	if (ATowerActor* Whole = MergedTowers::Whole(*Round, T)) MergedTowers::Split(*Round, *Whole);
 	const FVector At = T.GetActorLocation();
 	Round->Xp += Refund(T);
@@ -273,7 +273,7 @@ bool AEndless::SellInBuild(ATowerActor& T, int32 Quoted)
 
 bool AEndless::Move(ATowerActor& T, int32 Site)
 {
-	if (!CanSwap() || !Round->Towers.Contains(&T) || !Round->Map().Sites.IsValidIndex(Site) || Round->TowerAt(Site) || MergedTowers::IsMerged(T)) return false;
+	if (!CanSwap() || !Round->Towers.Contains(&T) || T.bTowed || !Round->Map().Sites.IsValidIndex(Site) || Round->TowerAt(Site) || MergedTowers::IsMerged(T)) return false;
 	const FTowerSite& S = Round->Map().Sites[Site];
 	const FName Kind = T.Info->Name;
 	if (Round->IsCrowded(Site, Kind, &T) || !TowerFit::Fits(*Round, S, Kind) || !ADamFinale::IsDry(*Round, Site)) return false;

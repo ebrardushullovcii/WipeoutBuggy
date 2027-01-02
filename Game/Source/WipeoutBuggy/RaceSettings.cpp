@@ -1,5 +1,7 @@
 #include "RaceSettings.h"
 #include "Fingers.h"
+#include "PhoneHeat.h"
+#include "WorldOff.h"
 #include "SettingsDiagram.h"
 #include "ControlsPage.h"
 #include "LegacyPad.h"

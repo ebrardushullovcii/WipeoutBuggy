@@ -2,7 +2,7 @@
 #include "Containers/Ticker.h"
 #include "Engine/GameInstance.h"
 #include "Fingers.h"
-#include "GameFramework/InputDeviceSubsystem.h"
+#include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "HAL/IConsoleManager.h"
 #include "MenuScreens.h"
 #include "Misc/Paths.h"

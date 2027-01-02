@@ -2,7 +2,9 @@
 #include "FingerSettings.h"
 #include "Fingers.h"
 #include "PhoneHeat.h"
+#include "PhoneScreen.h"
 #include "TouchControls.h"
+#include "WorldOff.h"
 
 using namespace Sign;
 
@@ -52,7 +54,7 @@ bool FFingerSettings::Uncover(bool bLoud)
 	return true;
 }
 
-bool FFingerSettings::ShowsPicture() const { return Tab == PicturePage && Fingers::Used() && FPhoneHeat::On() && Host.Beside && Host.Beside(); }
+bool FFingerSettings::ShowsPicture() const { return Tab == PicturePage && (FWorldOff::ForcePhone > 0 || (FPhoneHeat::On() && Fingers::Used())) && Host.Beside && Host.Beside(); }
 
 TArray<const FSettingRow*> FFingerSettings::Shown() const
 {
@@ -334,7 +336,8 @@ void FFingerSettings::Picture(FPainter& P)
 		P.Text(R.Label, A + FVector2f(20, 8), EFont::ExtraBold, 33 * K, Cream);
 		const int32 V = S.Num(R.Key);
 		FString What = R.What;
-		if (R.Key == "pace")
+		if (R.Key == "pace" && V == 3 && FPhoneScreen::Failed()) What = FString::Printf(TEXT("No 120: %s. So you get 60, and it tries again by itself."), FPhoneScreen::Why());
+		else if (R.Key == "pace")
 			What = (V == 3 ? (FPhoneHeat::bBetween120 ? TEXT("Extra smooth. Needs a bit more battery than 60. ") : TEXT("Smoothest in races. In big waves it can drop, and your phone gets warm faster. ")) : V == 1 ? TEXT("Always smooth, even when warm. ") : V == 2 ? TEXT("Saves the most battery. ") : TEXT("Less when the phone gets warm. ")) + FString(TEXT("Now: ")) + FPhoneHeat::Why() + TEXT(".");
 		// What the chosen step costs, measured on the Mac on 1 January 2027: of about 3.8 W for the whole phone, Full sharpness takes up to 1 W more than Medium, High 0.3 W, and the farthest two things 0.1 W.
 		if (FGameSettings::IsPhonePicture(R.Key) && R.Key != "pic_crowd")
