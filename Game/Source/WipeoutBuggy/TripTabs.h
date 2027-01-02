@@ -33,7 +33,7 @@ namespace TripTabs
 	const TArray<int32>& Came();
 	/** What it is good for, in one line. */
 	FString Line(int32 Page);
-	/** What came with this trip, in a sentence or two: "New in the garage: The shop. Your gas money buys things that stay on every car." */
+	/** What came with this trip, in a sentence or two: "New in the garage: the shop and drivers. Your gas money buys things that stay on every car." */
 	FString News();
 	FString Title(int32 Page);
 	FString Icon(int32 Page);

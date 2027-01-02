@@ -107,7 +107,10 @@ FString TripTabs::Line(int32 Page) { for (const FTab& T : Tabs()) if (T.Page == 
 FString TripTabs::News()
 {
 	if (Came().IsEmpty()) return FString();
-	return TEXT("New in the garage: ") + Title(Came()[0]) + TEXT(". ") + Line(Came()[0]) + (Came().Num() > 1 ? TEXT(". And ") + Title(Came()[1]) + TEXT(".") : TEXT("."));
+	const auto Small = [](int32 Page) { const FString T = Title(Page); return T.Left(1).ToLower() + T.RightChop(1); };
+	FString Out = TEXT("New in the garage: ") + Small(Came()[0]);
+	for (int32 i = 1; i < Came().Num(); ++i) Out += (i + 1 < Came().Num() ? TEXT(", ") : TEXT(" and ")) + Small(Came()[i]);
+	return Out + TEXT(". ") + Line(Came()[0]) + TEXT(".");
 }
 FString TripTabs::Title(int32 Page) { for (const FTab& T : Tabs()) if (T.Page == Page) return T.Name; return TripGarage::Pages[Page].Title; }
 FString TripTabs::Icon(int32 Page)

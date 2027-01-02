@@ -204,7 +204,7 @@ void FTripPages::PaintTabs(const FPainter& P, ARoadTrip& Trip, float W)
 		const float Left = 86.f, Long = Size.X - Left - 16.f;
 		MenuKit::Fitted(Q, TripGarage::Pages[k].Title, { Left, 11 }, Long, EFont::Sign, 27, bHere ? Ink : Cream);
 		MenuKit::Fitted(Q, S.Line, { Left, 45 }, Long, EFont::ExtraBold, 24, bHere ? Ink : Mustard);
-		if (bCame) MenuKit::Tag(Q, { Size.X + 6.f, -14.f }, TEXT("New"), EPlate::Mustard, FString(), true, 22, EAlign::Right);
+		if (bCame) MenuKit::Tag(Q, { Size.X + 8.f, -25.f }, TEXT("New"), EPlate::Mustard, FString(), true, 22, EAlign::Right);
 		else MenuKit::News(Q, { Size.X - 8.f, 10.f }, S.New, Now, FGameSettings::Live.bCalm);
 		P.Layer = Q.Layer;
 		Spots.Add({ Id, At, Size, [this, k] { TurnTo(EPage(k)); }, true });
