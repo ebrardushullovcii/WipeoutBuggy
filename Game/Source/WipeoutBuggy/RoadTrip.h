@@ -91,7 +91,7 @@ public:
 	/** With a boss in reach, weapons whose trick does nothing to him go for him the way they did before it. */
 	void PlainForBoss();
 	virtual void WeaponHit(FSurfer& S, FName Weapon, float Damage) override;
-	virtual void WentDown(const FSurfer& S, const FDamageFrom& From) override { Meta.Sets.Beaten(*this, S); Meta.WentDown(S, From); }
+	virtual void WentDown(const FSurfer& S, const FDamageFrom& From) override { Meta.Sets.Beaten(*this, S); Meta.WentDown(*this, S, From); }
 	/** Repairs in a trip. A dare can make them smaller. */
 	void HealCar(float By) { ARoundGame::HealCar(By * FMath::Max(1.f + Meta.Sum("Repairs"), 0.f)); }
 	static bool StartTrip(UWorld* World);

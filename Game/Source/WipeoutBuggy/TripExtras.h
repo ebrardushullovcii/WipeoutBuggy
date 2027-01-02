@@ -24,6 +24,8 @@ struct FTripTile
 	int32 Level = 0, Most = 0;
 	/** Not open: dark with a lock. Hidden: not even its name shows, and What says where to look. */
 	bool bOpen = true, bHidden = false, bPicked = false, bNew = false, bCar = false;
+	/** Open, but not to be had right now: it costs too much. */
+	bool bFaint = false;
 };
 
 /** A page of the garage that is made of tiles. Whoever has one only says what is on it, and TripTiles.cpp draws it and reads the keys. */

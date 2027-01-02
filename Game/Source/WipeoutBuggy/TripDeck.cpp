@@ -195,7 +195,7 @@ void FTripDeck::Card(const FPainter& P, const ARoadTrip& Trip, const FTripCard& 
 		Block(P, Text, { 34, 288 }, { CardW - 68.f, Tall - 288.f - 128.f }, EFont::Bold, 31, Words, EAlign::Center);
 		// The dark chip: what this makes of what's there already.
 		FString Chip;
-		if (C.Kind == ETripCard::Stunt) Chip = C.From ? FString::Printf(TEXT("Level %d to %d"), C.From, C.Level) : C.Level > 1 ? FString::Printf(TEXT("Starts at level %d"), C.Level) : FString::Printf(TEXT("Stunt %d of %d"), FMath::Min(Trip.Meta.Stunted.Num() + 1, FTripMeta::StuntPlaces), FTripMeta::StuntPlaces);
+		if (C.Kind == ETripCard::Stunt) Chip = C.From ? FString::Printf(TEXT("Level %d to %d"), C.From, C.Level) : C.Level > 1 ? FString::Printf(TEXT("Starts at level %d"), C.Level) : FString::Printf(TEXT("Stunt %d of %d"), FMath::Min(Trip.Meta.Stunted.Num() + 1, Trip.Meta.StuntPlaces()), Trip.Meta.StuntPlaces());
 		else if (C.Kind == ETripCard::Souvenir) Chip = C.From ? FString::Printf(TEXT("You have %d"), C.From) : FString(TEXT("Works by itself"));
 		else if (C.Kind == ETripCard::Gold) Chip = FString::Printf(TEXT("Gold %d"), C.Level);
 		else if (C.Kind == ETripCard::Rule) Chip = TEXT("For the rest of the trip");

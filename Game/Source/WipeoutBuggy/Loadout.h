@@ -176,6 +176,8 @@ public:
 	void Describe(FOffer& O) const;
 	/** Everything a chest could offer now, without a level or a rarity yet. */
 	TArray<FOffer> Possible(int32 MostWeapons = MAX_int32) const;
+	/** Places on top of the usual six. Only a trip has any, from the shop between trips. */
+	int32 MoreWeapons = 0, MoreEffects = 0;
 	/** Takes an offer. A weapon that has everything for its trick now is in News. */
 	void Take(const FOffer& O);
 	/** For the F1 menu and tests. Level 0 takes it away, and one more than the last level of a weapon is its mini evolution, with or without the effect. */

@@ -196,7 +196,7 @@ void FTripPages::Pause(const FPainter& P, ARoadTrip& R, float W, float H)
 	};
 	P.Text(TEXT("Your stunts"), At + FVector2f(46, Top), EFont::Sign, 34, Mustard);
 	P.Text(TEXT("This trip"), At + FVector2f(66 + Wide, Top), EFont::Sign, 34, Mustard);
-	for (int32 i = 0; i < FTripMeta::StuntPlaces; ++i)
+	for (int32 i = 0; i < Meta.StuntPlaces(); ++i)
 	{
 		if (!Meta.Stunted.IsValidIndex(i))
 		{
@@ -389,7 +389,7 @@ void FTripPages::Wrecked(const FPainter& P, ARoadTrip& R, float W, float H)
 	const bool bGoal = !Can && Book.Closest(Goal);
 	if (Can)
 	{
-		const FString Icon = Can->Kind == "Car" ? TEXT("car-") + FLootScreen::Icon(FName(*Can->Key.ToString().RightChop(4))) : TEXT("shop-") + FLootScreen::Icon(Can->Kind == "Tuning" ? FName("Tuning") : Can->Key);
+		const FString& Icon = Can->Icon;
 		if (HasPicture(Icon)) S.Standing(Icon, { 62, L + 14 }, { 96, 88 }); else S.Piece(TEXT("garage-bolt"), { 72, L + 20 }, { 76, 76 });
 	}
 	else S.Star({ 110, L + 58 }, 38, Mustard);

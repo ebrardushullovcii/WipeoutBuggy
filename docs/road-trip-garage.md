@@ -21,18 +21,27 @@ The pages are in `FTripPages::EPage` (`TripScreens.h`), with one line each in `P
 | Name, DisplayName, What | The name in the code, the title, and what to do, in one short line |
 | Count | Which number counts, see below |
 | Scope, Amount | `Trip` is the best of a single trip, `Total` is all trips together |
-| OpensKind, Opens | `Card` (weapon, effect, stunt, souvenir or rule), `Car`, `Driver`, `Badge`, `Feature` (a line of `data/trip_features.csv`), `Dare`, `Look`, or `Money` with the amount |
+| OpensKind, Opens | `Card` (weapon, effect, stunt, souvenir or rule), `Car`, `Driver`, `Badge`, `Feature` (a line of `data/trip_features.csv`), `Dare`, `Look`, `Ware` (a line of `data/trip_shop.csv`), `Skill` and `Skill3` (this weapon comes at level 2 and at level 3), `Target` (weapons hit this surfer or boss 15% harder), `Local` (15% more XP and money in this land), or `Money` with the amount |
 | After | Only in the list once this one is met. `None` for always |
 | Secret | Hides its words until it's met |
 | WasOpen | `True` when everybody had this before there was a challenge for it. Whoever played then keeps it |
 
 Something without a challenge is open from the beginning. With several challenges for the same thing, any of them opens it.
 
+**At the start** there are 9 weapons, 9 effects, 4 stunts, 8 souvenirs and 3 rules: whatever no challenge opens. Any new card needs a challenge, or `tripkeys` says so. The nine weapons have two pairs that merge (Pinball and Nuclear ducks) and every trick can be learned with the nine effects. A car's own weapon, its stunt and the driver's souvenir always come along, even when they are locked as cards.
+
 **What is counted:** Kills, Rammed, BoostRammed, Shaves, Doughnuts, Flips, BestFlips, BestHops, AirSeconds, BestAir, DriftSeconds, BestDrift, TopSpeedSeconds, Metres, Minutes, Level, Zones, Bosses, Chests, Stars, Thieves, Jobs, Sights, Souvenirs, Evolutions, Merges, Gold, Money, LowSeconds, BestUnhurt, Trips, Wins.
 
 - **Each of them for one place, car, driver, route or level alone:** `Kills@Moon`, `Flips@Motorcycle`, `Chests@LuckyLou`, `Minutes@SnowChains`, `Bosses@Hard`. It counts as soon as a challenge asks for it.
 - **By name:** `Beat@KiteSurfer` (anybody in `data/enemies.csv`, also bosses), `With@SharkPack` (surfers beaten with that weapon), `Had@FuzzyDice` (cards the car had), `Trick@BeachBall` (a weapon learned its trick), `Super@Kraken`, `Set@Fire`, `Sight@` with a name from `data/trip_scenery.csv`, `Land@Moon`, `Route@SnowChains@Hard`, `Car@Dragster@Hard`.
 - **Your own:** `Trip.Meta.Count("Name", 1)` adds, and `Trip.Meta.Best("Name", Value)` keeps the highest.
+
+## The shop
+
+`data/trip_shop.csv` has everything except the cars, and `TripShop.cpp` reads it and draws the page. Its groups: Body, Weapons, Driving, Cards, On the road, This car (for the picked car alone), Cars, and No end. About half of it is locked until a challenge opens it. Everything can be given back for what it cost.
+
+- **Small numbers** use the stats from `data/trip_cards.csv`, and also BossDamage, SpecialRate, GoldShare, LevelHeal, BossHeal and BossMoney.
+- **Things that change a trip:** WeaponPlace, EffectPlace and StuntPlace (one more place), FirstCards (one more card for the first picks), FirstRule (a rule before the trip begins), Delivery (chests at minutes 3, 8 and 13), StartSouvenirs, GunLevel and StuntLevel (what the car brings starts higher), SecondSpare, HeadStart, Rolls and Throws.
 
 ## A piece of your own
 
