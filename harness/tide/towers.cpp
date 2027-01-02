@@ -333,6 +333,22 @@ namespace
 			Want(G.Build(Cannon,Best(G,Kits[Cannon].Reach,Dice)) >= 0 && G.Blind() == Sneak, "Special delivery warns when no tower sees into boxes");
 			Want(G.Build(Light,Best(G,Kits[Light].Reach,Dice)) >= 0 && G.Blind() < 0, "Special delivery warning clears once a Lighthouse is built");
 		}
+		{
+			// No breaks must keep chaining even when a wave clears quickly, and must not wipe tower sleep/ramp mid-fight on overlap.
+			Match G; G.Begin(0,1,3,1); G.Coins = 9000; unsigned Dice = 9;
+			Want(G.Build(Cannon,Best(G,Kits[Cannon].Reach,Dice)) >= 0, "No breaks test tower built");
+			G.Send(); G.Sent = G.Total();
+			G.Advance(.05);
+			Want(G.State == Phase::Running && G.Wave == 2, "No breaks chains immediately when a wave clears quickly");
+			Match H; H.Begin(0,1,3,1); H.Coins = 9000;
+			Want(H.Build(Cannon,Best(H,Kits[Cannon].Reach,Dice)) >= 0, "No breaks overlap test tower built");
+			H.Send(); H.Sent = H.Total(); H.WaveAge = 6.f;
+			Unit U; U.Type = Heavy; U.Id = 1; U.Way = 0; U.Along = 200; U.Health = U.Max = 1000; U.Trick = 5; U.Own = 1; U.Pos = H.Roads[0].At(200); U.Ashore = true;
+			H.Pack = { U };
+			H.Towers[0].Asleep = 3.f; H.Towers[0].Ramp = 4.f;
+			H.Advance(.05);
+			Want(H.Wave == 2 && H.Towers[0].Asleep > 2.f && H.Towers[0].Ramp > 3.f, "No breaks preserves tower sleep and ramp when waves overlap");
+		}
 		// Every rider alone against a mixed team. Nobody may get stuck or be impossible.
 		for (int R = 0; R < Riders; ++R) if (R != Castle && R != Egg)
 		{
@@ -639,12 +655,14 @@ namespace
 				if (Star < Heroes && G.Hired() < 0) { const int I = G.Hire(Star,Best(G,Cast[Star].Reach,P.Dice)); if (I >= 0) P.Plan.resize(std::max(P.Plan.size(),size_t(G.Towers[I].Id)+1)); }
 				P.Shop(G);
 				G.Send();
-				for (int F = 0; G.State == Phase::Running; ++F)
+				int LastWave = G.Wave, Since = 0;
+				for (int F = 0; G.State == Phase::Running; ++F, ++Since)
 				{
 					G.Advance(1/20.);
+					if (G.Wave != LastWave) { LastWave = G.Wave; Since = 0; }
 					if (F%10 == 0) Drive(G);
 					if (Rule == 3 && F%60 == 0) P.Shop(G);
-					if (F > 20*900) { std::printf("stuck in game %d, wave %d\n",J,G.Wave); std::fflush(stdout); std::_Exit(1); }
+					if (Since > 20*900) { std::printf("stuck in game %d, wave %d\n",J,G.Wave); std::fflush(stdout); std::_Exit(1); }
 				}
 			}
 			Won[J] = G.State == Phase::Won; Wave[J] = G.Wave; Kit[J] = P.Kit;

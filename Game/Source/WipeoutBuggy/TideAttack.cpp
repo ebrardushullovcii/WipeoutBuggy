@@ -880,13 +880,14 @@ namespace Tide
 	// After a wave: pay, patches and gifts. Returns what the towers paid.
 	int Match::Evening()
 	{
+		const bool bQuiet = Pack.empty();
 		int Paid = 0;
 		bool bGift = false;
 		for (auto& T : Towers)
 		{
 			for (Arm* W : Arms(T))
 			{
-				W->Wait = W->Ramp = W->Rush = 0;
+				if (bQuiet) W->Wait = W->Ramp = W->Rush = 0;
 				if (W->Type == Guard && !Rule().Pure) Life = std::min(Full, Life + 1 + (W->B >= 1 ? 1 : 0) + (W->B >= 4 ? 1 : 0));
 				if (W->Type == Bank)
 				{
@@ -895,7 +896,7 @@ namespace Tide
 				}
 			}
 			if (T.Star >= 0) { Teach(T,40+5*Wave); if (T.Role == 2) Paid += int(float(4+T.Level)*Pay()); }
-			T.Special = T.Asleep = T.Hurry = T.Loud = 0; T.Caught = 0;
+			if (bQuiet) { T.Special = T.Asleep = T.Hurry = T.Loud = 0; T.Caught = 0; }
 		}
 		if (bGift)
 		{

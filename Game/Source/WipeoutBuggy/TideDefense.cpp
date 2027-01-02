@@ -313,7 +313,8 @@ namespace Tide
 		if (Life <= 0) { State = Phase::Lost; return; }
 		if (Sent < Total()) return;
 		// Without breaks the next wave comes while the last one is still walking.
-		const bool bOn = Rule().Nonstop && Special.Count == 0 && WaveAge > Calm+5 && (Wave < Last() || Endless);
+		const bool bKeep = Rule().Nonstop && Special.Count == 0 && (Wave < Last() || Endless);
+		const bool bOn = bKeep && WaveAge > Calm+5;
 		if (!Pack.empty() && !bOn) return;
 		Saved = int((62 + Wave*5) * Pay());
 		if (Owns(Gift::HotDog)) Saved += int(5 * Pay());
@@ -323,9 +324,9 @@ namespace Tide
 		Coins += Saved;
 		Special.Count = 0;
 		if (Pack.empty()) Surge = -1;
-		Act.Age = -1;
+		if (Act.On()) { Act.Age = -1; Act.Leaps.clear(); Support(); }
 		State = Wave == Last() && !Endless ? Phase::Won : Phase::Ready;
 		Deal();
-		if (bOn) Send();
+		if (bKeep) Send();
 	}
 }
