@@ -9,7 +9,7 @@ namespace Tide
 		{ "Nana Nitro", "driver-nana-nitro", "Swings her handbag at everyone close by. Towers near her hit harder.", 280, 185, 1.1f, 18, Blow, true,
 			{ "Full throttle", "Every tower works at double speed for 6 seconds", 58 }, { "What's in that bag?", "Knocks down everyone on the island, hardest the strongest", 60 } },
 		{ "DJ Coconut", "driver-dj-coconut", "Throws coconuts to the beat. Towers near him work faster.", 250, 215, .55f, 20, Blow, true,
-			{ "Drop the beat", "Everyone in reach has to dance", 35 }, { "Encore", "Every other tower's ability is ready again", 90 } },
+			{ "Drop the beat", "Everyone in reach has to dance", 25 }, { "Encore", "Every other tower's ability is ready again", 55 } },
 		{ "Captain Crumbs", "driver-captain-crumbs", "His seagull pecks at three at a time. Finds a little XP after every wave.", 300, 230, 1, 5, Wind, true,
 			{ "Snack time", "Everyone beaten in the next 10 seconds pays 2 XP more", 50 }, { "Seagull swarm", "Gulls hit everyone and bring flyers down", 50 } },
 		{ "Professor Puddle", "driver-professor-puddle", "Blows bubbles that soak a whole group.", 240, 215, 1.1f, 13, Water, true,
@@ -348,7 +348,7 @@ namespace Tide
 		{
 		case 0: for (auto& F : Towers) F.Hurry = std::max(F.Hurry,6.f); break;
 		case 1: for (Unit* U : All) { Hurt(&T,*U,Blow,(U == Top ? 110.f : 28.f)*M); Pin(*U,2); } break;
-		case 2: for (Unit* U : In) { Pin(*U,4); Weaken(*U,4,.25f); } break;
+		case 2: for (Unit* U : In) { Pin(*U,4); Weaken(*U,4,.35f); } break;
 		case 3: for (auto& F : Towers) if (F.Star < 0) F.Ready = 0; break;
 		case 4: Feast = 10; break;
 		case 5: for (Unit* U : All) { if (U->Is(Flies)) U->Low = 6; U->Shown = 1.e6f; Hurt(&T,*U,Wind,36*M); } break;

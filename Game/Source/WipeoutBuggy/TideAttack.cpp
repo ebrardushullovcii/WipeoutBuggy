@@ -260,7 +260,7 @@ namespace Tide
 					}
 					if (Giver.Star >= 0 && bNear && I != G)
 					{
-						if (Giver.Role == 1) Give(Fast,Kinds,.14f + .012f*float(Giver.Level));
+						if (Giver.Role == 1) Give(Fast,Kinds,.11f + .01f*float(Giver.Level));
 						if (Giver.Role == 0) Give(Strong,Kinds,.08f + .01f*float(Giver.Level));
 						if (Giver.Role == 7) T.High = true;
 						continue;
