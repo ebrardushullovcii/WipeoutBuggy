@@ -13,7 +13,7 @@ namespace Tide
 {
 	namespace TideQuirksLocal
 	{
-		constexpr float Quarter = 1.5707963f, Full = Quarter * 4;
+		constexpr float Quarter = 1.5707963f, Circle = Quarter * 4;
 		inline Point Round(Point P, Point Mid, float By)
 		{
 			const Point D = P - Mid; const float C = std::cos(By), S = std::sin(By);
@@ -218,7 +218,7 @@ namespace Tide
 			Odd.bLit = First != nullptr;
 			if (!First) return;
 			const Point D = First->Pos - C.Where[0].At;
-			Odd.Ray += std::clamp(float(std::remainder(std::atan2(D.Y,D.X) - Odd.Ray, Full)), -1.6f*Dt, 1.6f*Dt);
+			Odd.Ray += std::clamp(float(std::remainder(std::atan2(D.Y,D.X) - Odd.Ray, Circle)), -1.6f*Dt, 1.6f*Dt);
 			for (auto& T : Towers) if (T.Star < 0 && Lit(T.Pos)) T.Hurry = std::max(T.Hurry, .12f);
 			return;
 		}
@@ -226,12 +226,12 @@ namespace Tide
 		const Point Mid = C.Where[0].At; const float R = C.Where[0].Radius;
 		const bool bRide = Act.On() && Events[Map].What == Happens::FreeRide;
 		// It starts and stops softly, and a ride takes as long as the event.
-		const float Want = bRide ? Full / (Events[Map].Lasts-1) : std::clamp(Odd.Owes*2.4f, .2f, 1.5f);
+		const float Want = bRide ? Circle / (Events[Map].Lasts-1) : std::clamp(Odd.Owes*2.4f, .2f, 1.5f);
 		Odd.Pace += std::clamp(Want-Odd.Pace, -3*Dt, 1.2f*Dt);
 		const float By = std::min(Odd.Owes, std::max(.05f,Odd.Pace)*Dt);
 		Odd.Owes -= By; Odd.Angle += By;
 		if (Odd.Owes < 1e-4f) { Odd.Owes = 0; Odd.Pace = 0; }
-		if (Odd.Angle > Full) Odd.Angle -= Full;
+		if (Odd.Angle > Circle) Odd.Angle -= Circle;
 		bool bCar = false;
 		for (auto& T : Towers)
 		{
@@ -273,6 +273,8 @@ namespace Tide
 				Things.erase(std::remove_if(Things.begin(), Things.end(), [Id](const Thing& X) { return X.Owner == Id; }), Things.end());
 				Towers.erase(Towers.begin()+std::ptrdiff_t(T));
 			}
+			// The gnome can swim, and waits in your hand again.
+			if (Gnome.Is == Angler::Sitting && Distance(Gnome.Pos,C.Where[size_t(I)].At) <= C.Where[size_t(I)].Radius) { Gnome = Angler(); Gnome.Is = Angler::InHand; }
 			Support();
 		}
 	}
@@ -281,7 +283,7 @@ namespace Tide
 		const bool bNew = Odd.Seen != Act.Number;
 		switch (E.What)
 		{
-		case Happens::FreeRide: if (bNew) Odd.Owes += Full; break;
+		case Happens::FreeRide: if (bNew) Odd.Owes += Circle; break;
 		case Happens::PowerCut:
 			if (bNew)
 			{

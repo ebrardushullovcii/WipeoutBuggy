@@ -176,7 +176,7 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 		if (bBuilds && bNext && Fx && B->Game.Ground(Aim) == Tide::Site::Clear)
 		{
 			const auto All = Tide::Stations(Map, Aim);
-			for (size_t I = 1; I < All.size(); ++I) Fx->Disc(Place(All[I], .4f), 560.f - 90.f * I, Cream, .75f - .15f * I);
+			for (size_t I = 1; I < All.size(); ++I) { Fx->Disc(Place(All[I], .4f), 760.f - 110.f * I, Black, .75f); Fx->Disc(Place(All[I], .5f), 620.f - 110.f * I, FLinearColor(.1f, 1.f, .7f), .95f); }
 		}
 		break;
 	}

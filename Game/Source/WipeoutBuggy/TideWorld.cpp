@@ -266,7 +266,7 @@ void ATideWorld::EndPlay(const EEndPlayReason::Type Reason)
 double ATideWorld::Height(Tide::Point At) const
 {
 #if TIDE_LAND
-	if (const ATideLand* L = Cast<ATideLand>(Land)) return L->Stand(FVector2D(At.X, At.Y));
+	if (const ATideLand* L = Cast<ATideLand>(Land)) return FMath::Max(L->Stand(FVector2D(At.X, At.Y)), ATideLand::Level); // rings lie on the water, not on the ground below
 #endif
 	return 0;
 }
