@@ -939,8 +939,8 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		{
 			// One after another, each a little too big first.
 			const float U = FMath::Clamp((Ended-.35f-I*.3f)/.35f,0.f,1.f);
-			P.Star({X+864+I*96,510},35,Ink);
-			if (I < StarsNow() && U > 0) P.Star({X+864+I*96,510},35*(U < .6f ? U/.6f*1.35f : 1.35f-.35f*(U-.6f)/.4f),Mustard,(1-U)*90);
+			P.Star({X+864+I*96,515},35,Ink);
+			if (I < StarsNow() && U > 0) P.Star({X+864+I*96,515},35*(U < .6f ? U/.6f*1.35f : 1.35f-.35f*(U-.6f)/.4f),Mustard,(1-U)*90);
 		}
 		P.Text(WonLine(),{X+960,550},EFont::Bold,29,Cream,EAlign::Center);
 	}
