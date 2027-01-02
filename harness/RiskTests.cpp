@@ -6402,29 +6402,49 @@ namespace
 		Expect(Birds->Sitting->GetInstanceCount() == 0 && !Birds->Sitting->IsVisible(), std::string(Tag) + ": Sitting must start empty and hidden");
 
 		StepWorld(World, 0.35f);
-		const auto CheckNoParked = [&](const UInstancedStaticMeshComponent* C, const char* Group)
+		const auto CheckPoolSlots = [&](const UInstancedStaticMeshComponent* C, const char* Group, int32& OutLive)
 		{
+			OutLive = 0;
 			const int32 N = C->GetInstanceCount();
-			if (N == 0) Expect(!C->IsVisible(), std::string(Tag) + ": empty " + Group + " must be hidden");
-			else Expect(C->IsVisible(), std::string(Tag) + ": populated " + Group + " must be visible");
 			for (int32 i = 0; i < N; ++i)
 			{
 				FTransform T;
 				Expect(C->GetInstanceTransform(i, T, true), std::string(Tag) + ": missing transform in " + Group);
-				Expect(T.GetLocation().Z > -50000.0 && T.GetScale3D().GetAbsMax() > 0.01, std::string(Tag) + ": parked gull found in " + Group);
+				const double Sc = T.GetScale3D().GetAbsMax();
+				if (Sc == 0.0)
+				{
+					Expect(T.GetLocation().Z < -50000.0, std::string(Tag) + ": zero-scale slot must be parked under map in " + Group);
+				}
+				else
+				{
+					Expect(T.GetLocation().Z > -50000.0 && Sc > 0.01, std::string(Tag) + ": non-zero parked/tiny gull found in " + Group);
+					++OutLive;
+				}
 			}
+			if (OutLive > 0) Expect(C->IsVisible(), std::string(Tag) + ": populated " + Group + " must be visible");
 		};
-		const int32 Drawn = Birds->Flying->GetInstanceCount() + Birds->Sitting->GetInstanceCount();
-		Expect(Drawn > 0, std::string(Tag) + ": expected visible gulls after ticking");
-		Expect(Drawn <= Birds->Count, std::string(Tag) + ": total drawn gulls must never exceed Count");
-		CheckNoParked(Birds->Flying, "Flying");
-		CheckNoParked(Birds->Sitting, "Sitting");
+		int32 LiveFly = 0, LiveSit = 0;
+		CheckPoolSlots(Birds->Flying, "Flying", LiveFly);
+		CheckPoolSlots(Birds->Sitting, "Sitting", LiveSit);
+		Expect(LiveFly + LiveSit > 0, std::string(Tag) + ": expected visible gulls after ticking");
+		Expect(LiveFly + LiveSit <= Birds->Count, std::string(Tag) + ": total live gulls must never exceed Count");
+		Expect(Birds->Flying->GetInstanceCount() <= Birds->Count && Birds->Sitting->GetInstanceCount() <= Birds->Count,
+			std::string(Tag) + ": pool capacity must never exceed Count");
 
-		// Scaring every gull leaves Sitting empty and hidden with zero parked instances.
+		// Scaring every gull zeros Sitting slots immediately without resizing, then hides and shrinks to 0 after quiet seconds.
+		const int32 SitCapBeforeScare = Birds->Sitting->GetInstanceCount();
 		Birds->Scare(FVector::ZeroVector, 1e7f);
 		StepWorld(World, 0.2f);
-		Expect(Birds->Sitting->GetInstanceCount() == 0 && !Birds->Sitting->IsVisible(), std::string(Tag) + ": Sitting must be empty and hidden after Scare");
-		CheckNoParked(Birds->Flying, "Flying-after-scare");
+		int32 LiveSitAfterScare = 0, LiveFlyAfterScare = 0;
+		CheckPoolSlots(Birds->Sitting, "Sitting-after-scare", LiveSitAfterScare);
+		CheckPoolSlots(Birds->Flying, "Flying-after-scare", LiveFlyAfterScare);
+		Expect(LiveSitAfterScare == 0, std::string(Tag) + ": Sitting must have 0 live gulls immediately after Scare");
+		Expect(Birds->Sitting->GetInstanceCount() == SitCapBeforeScare, std::string(Tag) + ": Sitting must not resize immediately when emptied");
+
+		// Keep scaring so none re-land during the 6.0 s quiet window, then verify Sitting hides and shrinks to 0.
+		for (int32 k = 0; k < 12; ++k) { Birds->Scare(FVector::ZeroVector, 1e7f); StepWorld(World, 0.5f); }
+		Expect(!Birds->Sitting->IsVisible(), std::string(Tag) + ": Sitting must hide after idle window");
+		Expect(Birds->Sitting->GetInstanceCount() == 0, std::string(Tag) + ": Sitting must shrink to 0 after 5 quiet seconds");
 
 		// Zeroing gull count clears and hides both groups immediately.
 		Birds->SetCount(0);
@@ -6434,6 +6454,103 @@ namespace
 
 	static void TestBirdsPcShadowsAndNoParked() { CheckBirdsMode(false); }
 	static void TestBirdsPhoneNoShadowAndNoParked() { CheckBirdsMode(true); }
+
+	static void TestBirdsFastTurnAndLateDraws()
+	{
+		ARoundGame* Round = nullptr;
+		ABuggyPawn* Car = nullptr;
+		UWorld* World = OpenCleanCoast(Round, Car, 75, "birds_fast_turn");
+		if (!Round || !Car) return;
+
+		// Spread 90 perches in a full ring around the car so turning 360 deg sweeps gulls in and out constantly.
+		const FVector Center = Car->GetActorLocation();
+		AArtInstances* PerchHost = World->SpawnActor<AArtInstances>();
+		UStaticMesh* DrumMesh = NewObject<UStaticMesh>(PerchHost, FName("Drum_ring"));
+		DrumMesh->Box_ = FBox(FVector(-40, -40, 0), FVector(40, 40, 80));
+		UInstancedStaticMeshComponent* PerchIsm = NewObject<UInstancedStaticMeshComponent>(PerchHost);
+		PerchIsm->SetStaticMesh(DrumMesh);
+		PerchIsm->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		PerchIsm->SetupAttachment(PerchHost->GetRootComponent());
+		PerchIsm->RegisterComponent();
+		for (int32 i = 0; i < 90; ++i)
+		{
+			const double Ang = (double(i) / 90.0) * 2.0 * PI;
+			const double Rad = 1800.0 + (i % 5) * 450.0;
+			PerchIsm->AddInstance(FTransform(Center + FVector(FMath::Cos(Ang) * Rad, FMath::Sin(Ang) * Rad, 120.0)), true);
+		}
+		ABirds* Birds = World->SpawnActor<ABirds>();
+		Expect(Birds && Birds->Flying && Birds->Sitting, "birds_fast_turn: Birds missing");
+		if (!Birds || !Birds->Flying || !Birds->Sitting) return;
+
+		// Spin camera at 120 deg/s for 10 seconds and compare visible-count changes vs actual ISMC resizes.
+		auto CountLive = [](const UInstancedStaticMeshComponent* C)
+		{
+			int32 Live = 0;
+			for (int32 i = 0, N = C->GetInstanceCount(); i < N; ++i)
+			{
+				FTransform T;
+				if (C->GetInstanceTransform(i, T, true) && T.GetScale3D().GetAbsMax() > 0.01 && T.GetLocation().Z > -50000.0) ++Live;
+			}
+			return Live;
+		};
+		int32 PrevFlyCap = Birds->Flying->GetInstanceCount();
+		int32 PrevSitCap = Birds->Sitting->GetInstanceCount();
+		int32 PrevFlyLive = -1, PrevSitLive = -1;
+		int32 VisChanges = 0, ResizesTotal = 0, ResizesAfterWarm = 0;
+		const float Dt = 1.f / 60.f;
+		ARoundController* RC = World->GetFirstPlayerController<ARoundController>();
+		for (int32 s = 0; s < 600; ++s)
+		{
+			const float YawDeg = FMath::Fmod(float(s) * Dt * 120.f, 360.f);
+			const FTransform CamTf(FRotator(-8.f, YawDeg, 0.f), Center + FVector(0, 0, 400.0));
+			if (RC) RC->Watch = CamTf;
+			if (UCameraComponent* CamComp = Car->FindComponentByClass<UCameraComponent>()) CamComp->SetWorldTransform(CamTf);
+			World->Step(Dt);
+			const int32 FlyCap = Birds->Flying->GetInstanceCount();
+			const int32 SitCap = Birds->Sitting->GetInstanceCount();
+			const int32 FlyLive = CountLive(Birds->Flying);
+			const int32 SitLive = CountLive(Birds->Sitting);
+			if (PrevFlyLive >= 0 && FlyLive != PrevFlyLive) ++VisChanges;
+			if (PrevSitLive >= 0 && SitLive != PrevSitLive) ++VisChanges;
+			PrevFlyLive = FlyLive; PrevSitLive = SitLive;
+			if (FlyCap != PrevFlyCap) { ++ResizesTotal; if (s >= 180) ++ResizesAfterWarm; PrevFlyCap = FlyCap; }
+			if (SitCap != PrevSitCap) { ++ResizesTotal; if (s >= 180) ++ResizesAfterWarm; PrevSitCap = SitCap; }
+		}
+		std::printf("  [birds_fast_turn] 10s @ 120deg/s: vis_changes=%d (%.2f/s) vs pool_resizes=%d (%.2f/s), steady_7s_resizes=%d (%.2f/s), final_cap=%d+%d\n",
+			VisChanges, VisChanges / 10.0, ResizesTotal, ResizesTotal / 10.0, ResizesAfterWarm, ResizesAfterWarm / 7.0, PrevFlyCap, PrevSitCap);
+		Expect(VisChanges > 20, "birds_fast_turn: expected fast turn to sweep gulls in and out of view");
+		Expect(ResizesTotal <= 10, "birds_fast_turn: total resizes over 10s fast turn must stay <= 1/s");
+		Expect(ResizesAfterWarm <= 2, "birds_fast_turn: steady fast-turn resizes over 7s must stay near zero");
+
+		// Audit every visible ISMC in the world: zero non-zero-scale parked instances anywhere.
+		int32 VisIsmcs = 0, EmptyOrParkedVis = 0, NonZeroParkedInsts = 0;
+		for (TActorIterator<AActor> It(World); It; ++It)
+		{
+			TInlineComponentArray<UInstancedStaticMeshComponent*> All(*It);
+			for (const UInstancedStaticMeshComponent* C : All)
+			{
+				if (!C->IsRegistered() || !C->IsVisible()) continue;
+				++VisIsmcs;
+				const int32 N = C->GetInstanceCount();
+				int32 Live = 0;
+				for (int32 i = 0; i < N; ++i)
+				{
+					FTransform T;
+					if (!C->GetInstanceTransform(i, T, true)) continue;
+					const double Sc = T.GetScale3D().GetAbsMax();
+					if (T.GetLocation().Z < -50000.0 || Sc < 0.001)
+					{
+						if (Sc > 0.0) ++NonZeroParkedInsts;
+					}
+					else ++Live;
+				}
+				if (Live == 0) ++EmptyOrParkedVis;
+			}
+		}
+		std::printf("  [birds_fast_turn] vis_ismcs=%d empty_or_parked_vis=%d nonzero_parked_insts=%d\n",
+			VisIsmcs, EmptyOrParkedVis, NonZeroParkedInsts);
+		Expect(NonZeroParkedInsts == 0, "birds_fast_turn: all parked ISMC slots must use scale 0 (GPUScene hidden)");
+	}
 
 	static void TestEmptyPoolsAndCornStartHidden()
 	{
@@ -6669,6 +6786,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "menu_spot_step", TestMenuSpotStep },
 		{ "birds_pc_shadows_and_no_parked", TestBirdsPcShadowsAndNoParked },
 		{ "birds_phone_no_shadow_and_no_parked", TestBirdsPhoneNoShadowAndNoParked },
+		{ "birds_fast_turn_and_late_draws", TestBirdsFastTurnAndLateDraws },
 		{ "empty_pools_and_corn_start_hidden", TestEmptyPoolsAndCornStartHidden },
 	};
 	(void)bIncludeKnownBugs; // --all is still accepted. Nothing is held back at the moment.

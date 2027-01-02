@@ -55,7 +55,7 @@ void UPuffField::Prewarm()
 	if (!GetStaticMesh()) return;
 	if (GetInstanceCount() == 0)
 	{
-		static const FTransform OutOfSight(FQuat::Identity, FVector(0, 0, -100000), FVector(0.0001));
+		static const FTransform OutOfSight(FQuat::Identity, FVector(0, 0, -100000), FVector::ZeroVector);
 		TArray<FTransform> Seed;
 		Seed.Init(OutOfSight, 64);
 		AddInstances(Seed, false, false, false);
@@ -210,7 +210,7 @@ void UPuffField::TickComponent(float Dt, ELevelTick Kind, FActorComponentTickFun
 	{
 		SetVisibility(true);
 	}
-	static const FTransform OutOfSight(FQuat::Identity, FVector(0, 0, -100000), FVector(0.0001));
+	static const FTransform OutOfSight(FQuat::Identity, FVector(0, 0, -100000), FVector::ZeroVector);
 	if (GetInstanceCount() < Used)
 	{
 		// A good deal at once, because the list gets rebuilt every time it grows.

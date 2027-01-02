@@ -53,9 +53,10 @@ private:
 	/** Whether somebody could sit there now. Places on the water and on ships only count while it stands as it did at the start. */
 	bool Dry(const FPerch& P) const;
 	float Began = 0.f;
+	struct FGroupState { int32 Shown = 0, Peak = 0; float Quiet = 0.f; double LastUsed = -1.e9; };
 	void Fly(FBird& B, const FVector& Want, float Speed, float Agile, float Dt);
 	void Leave(FBird& B, const FVector& From);
-	static void SyncGroup(UInstancedStaticMeshComponent* Comp, const TArray<FTransform>& Transforms, const TArray<float>& CustomData, bool& bAllCulled);
+	static void SyncGroup(UInstancedStaticMeshComponent* Comp, TArray<FTransform>& Transforms, const TArray<float>& CustomData, FGroupState& State, int32 MaxBirds, float Dt);
 
 	TArray<FPerch> Perches;
 	TArray<FFlock> Flocks;
@@ -65,7 +66,7 @@ private:
 	TArray<TWeakObjectPtr<APawn>> CachedPawns;
 	TWeakObjectPtr<APawn> TickPrereqPawn;
 	float PawnRefreshAt = -10.f;
-	bool bFlyAllCulled = false, bSitAllCulled = false;
+	FGroupState FlyState, SitState;
 	UPROPERTY() TObjectPtr<ASea> Sea;
 	float Time = 0.f;
 	float PhoneDt = 0.f;

@@ -60,7 +60,8 @@ UInstancedStaticMeshComponent* FInstancePool::Make(AActor* Owner, UStaticMesh* S
 	C->SetUsingAbsoluteScale(true);
 	// Pre-seed hidden instances before RegisterComponent so UE creates the scene proxy,
 	// allocates buffers up front, and precaches PSOs at startup instead of stalling mid-round.
-	static const FTransform Hidden(FQuat::Identity, FVector(0, 0, -100000), FVector(0.0001));
+	// Scale zero marks them INSTANCE_SCENE_DATA_FLAG_HIDDEN in GPUScene so GPU culling skips them early.
+	static const FTransform Hidden(FQuat::Identity, FVector(0, 0, -100000), FVector::ZeroVector);
 	const int32 SeedCount = FMath::Max(InitialCapacity, 1);
 	if (SeedCount == 1)
 	{
@@ -293,7 +294,7 @@ void FInstancePool::End()
 	}
 
 	const int32 Have = Mesh->GetInstanceCount();
-	static const FTransform Hidden(FQuat::Identity, FVector(0, 0, -100000), FVector(0.0001));
+	static const FTransform Hidden(FQuat::Identity, FVector(0, 0, -100000), FVector::ZeroVector);
 	if (Used > Have)
 	{
 		TArray<FTransform> More;

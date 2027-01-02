@@ -15,6 +15,7 @@
 #include "InstancePool.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
+#include "Misc/App.h"
 #include "MovingWater.h"
 #include "RoundGame.h"
 #include "Sea.h"
@@ -62,7 +63,8 @@ void ABirds::BeginPlay()
 	}
 	if (Flying) Flying->SetVisibility(false);
 	if (Sitting) Sitting->SetVisibility(false);
-	bFlyAllCulled = bSitAllCulled = true;
+	FlyState = FGroupState();
+	SitState = FGroupState();
 	Sea = ASea::Get(GetWorld());
 	Dice.Initialize(FMath::Rand());
 	FindPerches();
@@ -103,44 +105,85 @@ void ABirds::SetCount(int32 Many)
 	}
 	if (Birds.IsEmpty())
 	{
-		UpBuf.Reset(); DownBuf.Reset();
-		FlyDataBuf.Reset(); SitDataBuf.Reset();
-		SyncGroup(Flying, UpBuf, FlyDataBuf, bFlyAllCulled);
-		SyncGroup(Sitting, DownBuf, SitDataBuf, bSitAllCulled);
+		if (Flying) { Flying->ClearInstances(); Flying->SetVisibility(false); }
+		if (Sitting) { Sitting->ClearInstances(); Sitting->SetVisibility(false); }
+		FlyState = FGroupState();
+		SitState = FGroupState();
 	}
 }
 
-void ABirds::SyncGroup(UInstancedStaticMeshComponent* Comp, const TArray<FTransform>& Transforms, const TArray<float>& CustomData, bool& bAllCulled)
+void ABirds::SyncGroup(UInstancedStaticMeshComponent* Comp, TArray<FTransform>& Transforms, const TArray<float>& CustomData, FGroupState& State, int32 MaxBirds, float Dt)
 {
 	if (!Comp) return;
+	// Scale zero marks the slot with INSTANCE_SCENE_DATA_FLAG_HIDDEN in UE's GPUScene so GPU instance culling discards it before vertex shading.
+	static const FTransform ZeroHidden(FQuat::Identity, FVector(0, 0, -100000), FVector::ZeroVector);
 	const int32 Want = Transforms.Num();
-	if (Want == 0)
+	const double EffectiveIdle = FPhoneCpu::Instances() ? 1.0 : FInstancePool::IdleSeconds;
+	if (Want > 0)
 	{
-		if (Comp->GetInstanceCount() > 0) Comp->ClearInstances();
-		if (FViewCull::bHideEmptyPools)
+		State.LastUsed = FApp::GetCurrentTime();
+		if (!Comp->IsVisible()) Comp->SetVisibility(true);
+	}
+	else if (FViewCull::bHideEmptyPools)
+	{
+		if (FApp::GetCurrentTime() - State.LastUsed >= EffectiveIdle && Comp->IsVisible()) Comp->SetVisibility(false);
+	}
+	else if (!Comp->IsVisible())
+	{
+		Comp->SetVisibility(true);
+	}
+
+	int32 Have = Comp->GetInstanceCount();
+	if (Want > Have)
+	{
+		const int32 Target = FMath::Min(MaxBirds, FMath::Max(Want + 4, Have + 4));
+		TArray<FTransform> Extra;
+		Extra.Init(ZeroHidden, Target - Have);
+		Comp->AddInstances(Extra, false, false, false);
+		Have = Comp->GetInstanceCount();
+		State.Peak = 0;
+		State.Quiet = 0.f;
+	}
+	else if (Have > 0)
+	{
+		State.Peak = FMath::Max(State.Peak, Want);
+		State.Quiet += Dt;
+		if (State.Quiet >= 5.0f)
 		{
-			if (Comp->IsVisible()) Comp->SetVisibility(false);
+			const int32 Target = State.Peak == 0 ? 0 : FMath::Min(MaxBirds, State.Peak + 4);
+			if (Target < Have)
+			{
+				if (Target == 0)
+				{
+					Comp->ClearInstances();
+					Have = 0;
+					State.Shown = 0;
+				}
+				else
+				{
+					TArray<int32> Drop;
+					Drop.Reserve(Have - Target);
+					for (int32 k = Target; k < Have; ++k) Drop.Add(k);
+					Comp->RemoveInstances(Drop);
+					Have = Comp->GetInstanceCount();
+					State.Shown = FMath::Min(State.Shown, Have);
+				}
+			}
+			State.Peak = Want;
+			State.Quiet = 0.f;
 		}
-		else if (!Comp->IsVisible())
-		{
-			Comp->SetVisibility(true);
-		}
-		bAllCulled = true;
+	}
+
+	const int32 Touch = FMath::Min(Have, FMath::Max(Want, State.Shown));
+	if (Touch == 0)
+	{
+		State.Shown = 0;
 		return;
 	}
-	if (!Comp->IsVisible()) Comp->SetVisibility(true);
-	bAllCulled = false;
-	if (Comp->GetInstanceCount() == Want)
-	{
-		Comp->SetCustomData(0, Want - 1, CustomData, false);
-		Comp->BatchUpdateInstancesTransforms(0, Transforms, true, FInstancePool::bRebuild, true);
-	}
-	else
-	{
-		Comp->ClearInstances();
-		Comp->AddInstances(Transforms, false, true, false);
-		Comp->SetCustomData(0, Want - 1, CustomData, true);
-	}
+	if (Want > 0) Comp->SetCustomData(0, Want - 1, CustomData, false);
+	while (Transforms.Num() < Touch) Transforms.Add(ZeroHidden);
+	Comp->BatchUpdateInstancesTransforms(0, Transforms, true, FInstancePool::bRebuild, true);
+	State.Shown = Want;
 }
 
 void ABirds::FindPerches()
@@ -456,6 +499,6 @@ void ABirds::Tick(float Dt)
 			FlyDataBuf.Add((float)i);
 		}
 	}
-	SyncGroup(Flying, UpBuf, FlyDataBuf, bFlyAllCulled);
-	SyncGroup(Sitting, DownBuf, SitDataBuf, bSitAllCulled);
+	SyncGroup(Flying, UpBuf, FlyDataBuf, FlyState, NumBirds, Dt);
+	SyncGroup(Sitting, DownBuf, SitDataBuf, SitState, NumBirds, Dt);
 }
