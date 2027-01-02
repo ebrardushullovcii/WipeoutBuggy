@@ -208,7 +208,7 @@ public:
 	int32 Seed = 0;
 
 	// ---- a race with rules of its own, in RaceClubDirector.cpp
-	/** What this race is when it isn't the one that leads to the next map. Before BeginPlay. */
+	/** What this race is. Without one it's the plain race of its course. Before BeginPlay. */
 	void Give(const FRaceSetup& To);
 	const FRaceSetup* GetSetup() const { return bSetup ? &Setup : nullptr; }
 	/** Seconds until whoever is last has to go, below 0 if that doesn't happen here. */

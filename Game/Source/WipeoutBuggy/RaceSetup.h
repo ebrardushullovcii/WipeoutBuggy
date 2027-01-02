@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-/** One set of race rules, a row of data/race_modes.csv. Classic is the race that leads to the next map. */
+/** One set of race rules, a row of data/race_modes.csv. Classic is the plain one. */
 struct FRaceRuleRow
 {
 	FName Name = "Classic";
@@ -52,7 +52,7 @@ struct FRaceSetup
 
 	const FRaceRuleRow& Rules() const { return FRaceRuleRow::Of(Rule); }
 	const FRaceClassRow& Speed() const { return FRaceClassRow::Of(Class); }
-	/** The same race as the one between two maps: only such a race counts for its record and its first win. */
+	/** The plain race with everybody in their own car: only such a race counts for its record and its first win. */
 	bool IsPlain() const { return Rule == "Classic" && Rivals == 7 && Class != "Beach" && FixedCar.IsNone() && !bFullCar; }
 	/** Its level, such as /Game/Maps/SaltRushLong. */
 	FString Level() const;

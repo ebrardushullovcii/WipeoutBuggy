@@ -1,5 +1,6 @@
 // The menus under a finger: how big a page is on a phone, what a finger does, and the title. The map page and the towers are in MenuPrep.cpp. See MenuScreens.h and Fingers.h.
 #include "MenuScreens.h"
+#include "MenuRaceClub.h"
 #include "MenuWay.h"
 #include "Fingers.h"
 #include "Phone.h"
@@ -143,6 +144,9 @@ void SMenuScreens::PhoneTitle(FPainter& P)
 {
 	const bool bWaits = HasContinue();
 	const bool bFirst = !bWaits && (IsNew() || Me().OffersTutorial());
+	// The races beside the big sign, as on a PC.
+	Grid = FGrid{ { 14 + 600 + 20, 292 }, 400, 104, 0 };
+	Plank(P, "Races", 0, 0, 0, TEXT("Races"), [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Races); }, true, EPlate::Mustard, FRaceClubPage::News(Me()));
 	Grid = FGrid{ { 14, 292 }, 600, 104, 0 };
 	if (bWaits) { ContinuePlank(P, 0); Plank(P, "Play", 0, 0, 0, TEXT("Play"), [this] { Play(); }); }
 	else Plank(P, "Play", 0, 0, 0, TEXT("Play"), [this] { Play(); }, true, EPlate::Mustard, Me().OffersTutorial() ? FString(TEXT("Tutorial or maps")) : bFirst ? FString(TEXT("Choose a map")) : UpNext());

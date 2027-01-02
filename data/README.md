@@ -49,7 +49,10 @@ Run `node sim/check-data.mjs` after an edit. It checks all tables against each o
 | `strips`, `strip_paints` | One picture strip of `art/effects`: its grid, speed, size and where it stands; and one set of colors for them. See [docs/strips.md](../docs/strips.md) |
 | `garage_upgrades`, `garage_stats` | One garage level with price and text, and one number it changes |
 | `garage_points` | One way to earn points |
-| `race_tracks`, `race_places` | One race course with its track file, texts, rivals' pace and how much they wait, and one spot on it to start from. A new race needs a row here, its level in `MapsToCook` and `Import-Race.ps1 -Track <Name>`. Its card in the menu then comes by itself: a `Race` row in `unlocks` says which map it starts from and opens with, and without that row it's always open. `Import-Art.ps1 -Only screens` makes the card's picture from `1-start.jpg` in the `renders` folder next to its `Art` file |
+| `race_tracks`, `race_places` | One race course with its track file, texts, rivals' pace and how much they wait, and one spot on it to start from. A new race needs a row here, its level in `MapsToCook` and `Import-Race.ps1 -Track <Name>`. Its card in the menu then comes by itself: its course in the Race club opens with the map in `OpensMap`. `Import-Art.ps1 -Only screens` makes the card's picture from `1-start.jpg` in the `renders` folder next to its `Art` file |
+| `race_cups`, `race_duels` | The Race club: one cup with its races (`Course` or `Course:Rules`, in order), the cup whose trophy opens it, and points for gold, silver, bronze and gold again. One rival to beat alone, with the course, the class and the points |
+| `race_modes`, `race_classes` | One set of race rules: what the boxes hold (`All`, `None` or an item), shares of health, of how much rivals go after you (`Fight`) and of their speed (`Pace`), how much boost comes back every second (`Tank`), and when the last one has to go (`OutFirst`, then every `OutSeconds`). One class of rivals with their speed, fight and the share of a cup's prize |
+| `race_medals`, `race_ranks` | The gold time in seconds on the longer version of a course; silver is 7% and bronze 16% slower. One rank on the card with the stamps it takes and its points |
 | `race_belts` | One belt on a race road: where along it in metres, how far to the right of its middle, how wide, and its speed in metres per second. Below zero it runs against you. One with `Carpet` in its name looks like a woven carpet |
 | `race_types`, `race_rivals` | One kind of rival vehicle, and one of the seven rivals with their character |
 | `race_items`, `race_points`, `race_rules` | One race item, one way to earn style points, and every other race number |
@@ -297,7 +300,7 @@ Surfers who were made angry by a hit attack as usual once they stop following.
 
 The first time a player gets a super weapon or merges a pair of towers, they get its sticker and `NewSticker` points. The points are paid at once and only once for each kind, whatever the difficulty. The page "All upgrades" shows the sticker on every merge you've made.
 
-**Points for a race.** `RaceFinish`, plus `RaceStyleHit` for each hit up to `RaceMostStyleHits`, plus `RaceWin` when you win, plus `RaceFirstWin` the first time you win that race. The difficulty doesn't count. `RaceMostStyleHits` is a limit, not points.
+**Points for a race.** `RaceFinish`, plus `RaceStyleHit` for each hit up to `RaceMostStyleHits`, plus `RaceWin` when you win, plus `RaceFirstWin` the first time you win that race. The difficulty doesn't count. Only a plain race counts as a first win: classic rules, seven rivals, your own car. A round whose win opens a map pays `NewMap` once on top, whatever the difficulty. `RaceMostStyleHits` is a limit, not points.
 
 ### What each level changes on the buggy
 

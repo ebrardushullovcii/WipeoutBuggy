@@ -27,7 +27,7 @@ void ARaceClubGhost::Begin(ARaceDirector* Of)
 
 ARaceClubGhost* ARaceClubGhost::Get(const UWorld* World)
 {
-	if (World) for (TActorIterator<ARaceClubGhost> It(World); It; ++It) return *It;
+	if (World) if (TActorIterator<ARaceClubGhost> It(World); It) return *It;
 	return nullptr;
 }
 

@@ -6,7 +6,7 @@
 class FJsonObject;
 class UProfile;
 
-/** What a race is driven for. Nothing is the race between two maps. */
+/** What a race is driven for. Nothing is a race that the club knows nothing about: a test's or a report's. */
 enum class ERaceFor : uint8 { Nothing, Cup, Trial, Duel, Daily, Free };
 
 /** A cup: a few races in a row with points for every place. A row of data/race_cups.csv. */

@@ -231,7 +231,7 @@ static void TestWholeGarage(const std::string& Repo)
 		const int32 Bank = P->Points();
 		Expect(P->BuyCar(Name) && !P->BuyCar(Name) && P->Points() == Bank - Cost, "car charged once");
 	}
-	Expect(Spend == 36600 && P->Rounds() == 64, "cost of all cars in pairs of rounds, got " + std::to_string(P->Rounds()));
+	Expect(Spend == 36600 && P->Rounds() == 62, "cost of all cars in pairs of rounds, got " + std::to_string(P->Rounds()));
 	for (const auto& Row : Cars)
 	{
 		const FName Name = Row.Name("Name");
@@ -507,7 +507,7 @@ static void CheckMapRewards(ARoundGame& R, UProfile& P, const std::string& Repo,
 	for (const auto& H : FTankHats::All()) if (H.Map == Here && (!H.Foe.IsNone() || H.Goal == "ShipCaptain" || H.Goal == "CleanTank"))
 		Expect(FTankHats::Owns(H.Name), "hat earned by the real defeat handler: " + ToUtf8(*H.Name.ToString()));
 	const auto Pay = P.FinishRound(Result);
-	Expect(Pay.bFirstWin && Pay.Stars == 1 && Pay.Points == 810 + (NextOf(Here).IsNone() ? 0 : 250), "Easy win with the first 200 points");
+	Expect(Pay.bFirstWin && Pay.Stars == 1 && Pay.Points == 810 + (NextOf(Here).IsNone() || !P.Owns("Map", Here) ? 0 : 250), "Easy win with the first 200 points");
 	R.KeepGoing();
 	Expect(FTankHats::NewLines().IsEmpty(), "win announcements do not repeat in endless");
 	for (int i = 1; i <= 5; ++i)
