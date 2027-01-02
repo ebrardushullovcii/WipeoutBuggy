@@ -88,8 +88,6 @@ private:
 		FVector2f Soft = FVector2f::ZeroVector, SoftSpeed = FVector2f::ZeroVector, SoftWas = FVector2f::ZeroVector;
 		/** It has been dragged away from where it went down. */
 		bool bAway = false;
-		/** The system had it at least once. */
-		bool bKnown = false;
 		/** Absorb the next Moved after a 180-degree landscape flip without snapping camera or steering. */
 		bool bRebase = false;
 		EAct Act = EAct::Count;

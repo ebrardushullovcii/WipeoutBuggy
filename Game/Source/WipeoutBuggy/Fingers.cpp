@@ -50,6 +50,18 @@ namespace Fingers
 		ThreeSince = -1.;
 	}
 
+#if PLATFORM_IOS
+	/** Slate has a touch from before its start reaches the game until its end or cancel. */
+	static bool SlateHas(int32 Index)
+	{
+		struct FAsk : FSlateUser { static bool IsThere(const FSlateUser& Who, int32 Touch) { return (Who.*&FAsk::IsTouchPointerActive)(Touch); } };
+		const TSharedPtr<const FSlateUser> User = FSlateApplication::IsInitialized() ? FSlateApplication::Get().GetUser(0) : nullptr;
+		return User && FAsk::IsThere(*User, Index);
+	}
+	/** The last finger that landed was there. If not, Slate counts them for somebody else, and nobody may be dropped for that. */
+	static bool bSlateCounts = false;
+#endif
+
 	bool IsTouchActive(int32 Index)
 	{
 #if PLATFORM_IOS
@@ -58,10 +70,7 @@ namespace Fingers
 		static const bool bScripted = FParse::Value(FCommandLine::Get(), TEXT("FingerPlay="), Script);
 		if (bScripted) return true;
 #endif
-		// Slate knows which touches are still live on iOS, including ones iOS cancelled without sending Ended.
-		struct FAsk : FSlateUser { static bool IsThere(const FSlateUser& Who, int32 Touch) { return (Who.*&FAsk::IsTouchPointerActive)(Touch); } };
-		const TSharedPtr<const FSlateUser> User = FSlateApplication::IsInitialized() ? FSlateApplication::Get().GetUser(0) : nullptr;
-		return !User || FAsk::IsThere(*User, Index);
+		return !bSlateCounts || SlateHas(Index);
 #else
 		(void)Index;
 		return true;
@@ -70,10 +79,12 @@ namespace Fingers
 
 	bool Three(const APlayerController& Who, int32 Index, ETouchType::Type Type)
 	{
-		const double Now = FPlatformTime::Seconds();
-		if (Type == ETouchType::Began) ThreeDown.Add(Index, Now); else if (Type == ETouchType::Ended) ThreeDown.Remove(Index);
+#if PLATFORM_IOS
+		if (Type == ETouchType::Began) bSlateCounts = SlateHas(Index); // every finger on the game comes by here first
+#endif
+		if (Type == ETouchType::Began) ThreeDown.Add(Index, FPlatformTime::Seconds()); else if (Type == ETouchType::Ended) ThreeDown.Remove(Index);
 		TArray<int32, TInlineAllocator<4>> Dead;
-		for (const TPair<int32, double>& P : ThreeDown) if (P.Key != Index && Now - P.Value > .15 && !IsTouchActive(P.Key)) Dead.Add(P.Key);
+		for (const TPair<int32, double>& P : ThreeDown) if (P.Key != Index && !IsTouchActive(P.Key)) Dead.Add(P.Key);
 		for (const int32 D : Dead) ThreeDown.Remove(D);
 		if (ThreeDown.Num() < 3) { ThreeSince = -1.; return false; }
 		if (ThreeSince < 0.)

@@ -117,13 +117,8 @@ void STouchControls::ForgetGone()
 {
 #if PLATFORM_IOS
 	// The phone ends a touch by itself for a screenshot, a swipe from the edge or another app in front, and that end may never get here.
-	const double TimeNow = FPlatformTime::Seconds();
 	TArray<int32> Gone;
-	for (TPair<int32, FFinger>& F : Down)
-	{
-		if (Fingers::IsTouchActive(F.Key)) F.Value.bKnown = true;
-		else if (F.Value.bKnown || TimeNow - F.Value.Began > .15) Gone.Add(F.Key); // also drop touches iOS cancelled before the first tick
-	}
+	for (const TPair<int32, FFinger>& F : Down) if (!Fingers::IsTouchActive(F.Key)) Gone.Add(F.Key);
 	for (const int32 i : Gone) { FFinger F = Down[i]; Down.Remove(i); Release(F); }
 #endif
 }
