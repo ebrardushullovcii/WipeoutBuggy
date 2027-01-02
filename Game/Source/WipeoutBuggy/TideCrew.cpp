@@ -124,9 +124,9 @@ void ATideCrew::MakeRoads()
 		FRoad& R = Map.Roads.AddDefaulted_GetRef();
 		R.Id = Map.Roads.Num();
 		const FVector Start = At(T.At(0));
-		R.StartZ = Start.Z / 100.f + 1.f;
+		R.StartZ = float(Start.Z) / 100.f + 1.f;
 		const int32 N = FMath::Max(FMath::RoundToInt(T.Length * Unit / 100.f), 2);
-		for (int32 i = 0; i <= N; ++i) { const FVector P = At(T.At(T.Length * i / N)); R.Points.Add(FVector2f(P.X, P.Y)); }
+		for (int32 i = 0; i <= N; ++i) { const FVector P = At(T.At(T.Length * i / N)); R.Points.Add(FVector2f(float(P.X), float(P.Y))); }
 		R.ForwardDir.SetNumUninitialized(N + 1);
 		for (int32 i = 0; i <= N; ++i)
 		{
@@ -158,9 +158,9 @@ void ATideCrew::Clear()
 		Round->Waters.Reset(); Round->Tornadoes.Reset(); Round->Jets.Reset(); Round->Snow.Reset(); Round->Drops.Reset();
 		Round = nullptr;
 	}
-	Towers.Reset(); Riders.Reset(); Eggs.Reset(); Castles.Reset(); Tosses.Reset(); Beacons.Reset(); Laters.Reset(); Tracers.Reset(); Rumble = 0.f; Flood = -1.f; bEnded = false;
+	Towers.Reset(); FreeSites.Reset(); Riders.Reset(); PackNear.Reset(); Eggs.Reset(); Castles.Reset(); Tosses.Reset(); Beacons.Reset(); Laters.Reset(); Tracers.Reset(); Memos.Reset(); States.Reset(); Rumble = 0.f; Down = 0.f; Flood = -1.f; bEnded = false;
 	Match = nullptr; Clock = 0; Heard = -1; Turn = 0;
-	if (bTook) { bTook = false; FSpeedSwitches::CrowdNear = WasNear; FSpeedSwitches::MergedNear = WasMerged; FViewCull::FxMaxDistM = WasFar; FTowerArt::bThrottleFar = bWasThrottled; FTowerArt::bCullSmall = bWasCulled; FTowerSkin::bEnabled = bWasSkins; AFxStrips::Reach = WasReach; AFxStrips::Bigger = UPuffField::Bigger = 1.f; FViewCull::MaxGlobalPuffs = WasPuffs; }
+	if (bTook) { bTook = false; FSpeedSwitches::CrowdNear = WasNear; FSpeedSwitches::MergedNear = WasMerged; FViewCull::FxMaxDistM = WasFar; FTowerArt::bThrottleFar = bWasThrottled; FTowerArt::bCullSmall = bWasCulled; FTowerSkin::bEnabled = bWasSkins; AFxStrips::Reach = WasReach; AFxStrips::Bigger = UPuffField::Bigger = 1.f; FViewCull::MaxGlobalPuffs = WasPuffs; FGlare::StageSpot = 1.f; }
 }
 
 void ATideCrew::EndPlay(const EEndPlayReason::Type Reason)
@@ -178,9 +178,13 @@ FSurfer* ATideCrew::SurferOf(FRiderShown& R) const { return Round->Surfers->Find
 ATowerActor* ATideCrew::Raise(FName Name, const FVector& Where, int32 A, int32 B)
 {
 	const FTowerInfo* Info = FGameData::Get().Tower(Name);
-	const int32 Site = Info ? Round->Roads.AddSite(Where, TideFacing, 0.f) : INDEX_NONE;
+	if (!Info) return nullptr;
+	int32 Site = INDEX_NONE;
+	if (!FreeSites.IsEmpty()) { Site = FreeSites.Pop(); Round->Roads.ReuseSite(Site, Where, TideFacing, 0.f); }
+	else Site = Round->Roads.AddSite(Where, TideFacing, 0.f);
 	if (Site == INDEX_NONE) return nullptr;
 	ATowerActor* T = GetWorld()->SpawnActor<ATowerActor>(Where, FRotator(0, TideFacing, 0));
+	if (!T) { FreeSites.Add(Site); return nullptr; }
 	T->Build(Round, Name, &Round->Roads.Sites[Site], Round->Towers.Num());
 	Round->Towers.Add(T);
 	T->Squash = 0.f;
@@ -218,7 +222,21 @@ void ATideCrew::Fell(ATowerActor* T)
 	{
 		Round->Towers.RemoveAt(Index);
 		for (int32 i = Index; i < Round->Towers.Num(); ++i) Round->Towers[i]->Index = i;
+		Round->Tornadoes.RemoveAll([Index](const FTornado& V) { return V.Tower == Index; });
+		Round->Waters.RemoveAll([Index](const FRollingWave& V) { return V.Tower == Index; });
+		for (auto& V : Round->Tornadoes) if (V.Tower > Index) --V.Tower;
+		for (auto& V : Round->Waters) if (V.Tower > Index) --V.Tower;
+		if (Round->LaunchedBy == Index) Round->LaunchedBy = INDEX_NONE;
+		else if (Round->LaunchedBy > Index) --Round->LaunchedBy;
 		Round->Surfers->ForgetTower(Index);
+		if (Round->Weapons) Round->Weapons->ForgetTower(Index);
+	}
+	if (const FTowerSite* Site = T->Site; Site && Round->Roads.Sites.Num())
+	{
+		const ptrdiff_t Offset = Site - Round->Roads.Sites.GetData();
+		if (Offset >= 0 && Offset < Round->Roads.Sites.Num()
+			&& !Round->Towers.ContainsByPredicate([Site](const ATowerActor* O) { return O && O->Site == Site; }))
+			FreeSites.AddUnique(int32(Offset));
 	}
 	T->Destroy();
 }
@@ -252,11 +270,13 @@ void ATideCrew::SetTowers()
 				Fell(T);
 				const FVector Beside(0, 900, 0);
 				ATowerActor* One = Raise(Name, Where - Beside, S.A, S.B);
-				ATowerActor* Two = Raise(FName(TideTowerNames[S.Mate.Type]), Where + Beside, S.Mate.A, S.Mate.B);
+				ATowerActor* Two = One ? Raise(FName(TideTowerNames[S.Mate.Type]), Where + Beside, S.Mate.A, S.Mate.B) : nullptr;
+				T = One && Two ? MergedTowers::Merge(*Round, *One, *Two, true) : nullptr;
+				if (!T) { Fell(One); Fell(Two); Shown.Actor.Reset(); Shown.Halves[0].Reset(); Shown.Halves[1].Reset(); Shown.Merge = -1; continue; }
 				Shown.Merge = S.Merge; Shown.Halves[0] = One; Shown.Halves[1] = Two; Shown.Special = S.Special;
-				Shown.Actor = T = One && Two ? MergedTowers::Merge(*Round, *One, *Two, true) : nullptr;
+				Shown.Actor = T;
 				Shown.Stand = Where;
-				if (T) { T->Cooldown = 1.e6f; T->Tags.AddUnique("TideMerged"); }
+				T->Cooldown = 1.e6f; T->Tags.AddUnique("TideMerged");
 			}
 		}
 		else if (!T)
@@ -338,7 +358,7 @@ void ATideCrew::SetHero(const Tide::Structure& S, FTowerShown& Shown, float Dt)
 	Where.Z = Shown.High;
 	Shown.Slope = bFirst ? Slope : FQuat::Slerp(Shown.Slope, Slope, 1.f - FMath::Exp((Shown.Aloft > 0.f ? -2.5f : -11.f) * Dt));
 	Shown.Name = "Drives";
-	const float Yaw = Slope.Rotator().Yaw, Speed = FMath::Abs(S.Pace) * Unit; // cm/s
+	const float Yaw = float(Slope.Rotator().Yaw), Speed = FMath::Abs(S.Pace) * Unit; // cm/s
 	const float Slides = FMath::FindDeltaAngleDegrees(FMath::RadiansToDegrees(S.Course), FMath::RadiansToDegrees(S.Heading)) * (S.bWheel ? 1.f : 0.f);
 	if (Dt > 0.f)
 	{
@@ -441,7 +461,7 @@ void ATideCrew::Fight(float Dt)
 			{
 				const FVector To = At(Shot->To);
 				float Best = FMath::Square(Unit * 60.f);
-				Crowd.Near(FVector2f(To.X, To.Y), Unit * 60.f, [&](FSurfer& K) { const float D = FVector::DistSquared2D(K.Pos, To); if (D < Best) { Best = D; Target = &K; } });
+				Crowd.Near(FVector2f(float(To.X), float(To.Y)), Unit * 60.f, [&](FSurfer& K) { const float D = float(FVector::DistSquared2D(K.Pos, To)); if (D < Best) { Best = D; Target = &K; } });
 			}
 		}
 		const float Left = Target ? Target->Left : 0.f;
@@ -467,15 +487,9 @@ void ATideCrew::SetRiders(float Dt)
 	ACrowd& Crowd = *Round->Surfers;
 	++Turn;
 	const double Now = Crowd.Now;
-	// How many walk close to each of them, on foot and in the air apart.
-	TMap<unsigned, int32> Near;
-	for (const Tide::Unit& U : Match->Pack)
+	for (int32 PackIdx = 0; PackIdx < int32(Match->Pack.size()); ++PackIdx)
 	{
-		int32& N = Near.Add(U.Id, 0);
-		for (const Tide::Unit& O : Match->Pack) N += O.Way == U.Way && O.Aloft() == U.Aloft() && FMath::Abs(O.Along - U.Along) < 36.f;
-	}
-	for (const Tide::Unit& U : Match->Pack)
-	{
+		const Tide::Unit& U = Match->Pack[PackIdx];
 		const FName Name(TideRiderNames[U.Type]);
 		if (Name.IsNone()) continue;
 		FRiderShown& R = Riders.FindOrAdd(U.Id);
@@ -493,7 +507,8 @@ void ATideCrew::SetRiders(float Dt)
 		if (!Its) continue;
 		FSurfer& S = *Its;
 		// Those who are big already grow less, and so does everybody in a crowd. Otherwise a thick wave is one heap.
-		const float Fit = U.Boss() ? 1.f : (U.Is(Tide::Flies) ? KiteSize : U.Is(Tide::Large) ? .62f : 1.f) * FMath::Lerp(1.f, CrowdSize, FMath::Clamp((Near.FindRef(U.Id) - 1) / 5.f, 0.f, 1.f));
+		const int32 NearCount = PackIdx < PackNear.Num() ? PackNear[PackIdx] : 1;
+		const float Fit = U.Boss() ? 1.f : (U.Is(Tide::Flies) ? KiteSize : U.Is(Tide::Large) ? .62f : 1.f) * FMath::Lerp(1.f, CrowdSize, FMath::Clamp((NearCount - 1) / 5.f, 0.f, 1.f));
 		R.Fit = R.bNew ? Fit : FMath::FInterpTo(R.Fit, Fit, Dt, 2.5f);
 		// The match took some of his health: he flashes and jumps a little, a lot if it was a lot.
 		R.Rested = FMath::Max(R.Rested - Dt, 0.f);
@@ -513,7 +528,7 @@ void ATideCrew::SetRiders(float Dt)
 		// A tower may just have thrown him up. He comes down again wherever the match has him by then.
 		if (S.Mood == ESurferMood::Fly || S.Mood == ESurferMood::Held)
 		{
-			if (R.Hop <= 0.f && S.Mood == ESurferMood::Fly) R.HopSpeed = FMath::Max(S.Vel.Z, 300.f) * 1.4f;
+			if (R.Hop <= 0.f && S.Mood == ESurferMood::Fly) R.HopSpeed = float(FMath::Max(S.Vel.Z, 300.0)) * 1.4f;
 			R.Hop = FMath::Max(R.Hop, 1.f);
 		}
 		S.Mood = ESurferMood::Walk;
@@ -539,7 +554,7 @@ void ATideCrew::SetRiders(float Dt)
 
 		const Tide::Point Ahead = Road.At(FMath::Min(U.Along + 14.f, Road.Length)), Behind = Road.At(FMath::Max(U.Along - 14.f, 0.f));
 		const FVector Way = At(Ahead) - At(Behind);
-		const float Want = FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X));
+		const float Want = float(FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X)));
 		R.Yaw = R.bNew ? Want : R.Yaw + FMath::FindDeltaAngleDegrees(R.Yaw, Want) * FMath::Min(8.f * Dt, 1.f);
 		S.WasYaw = S.Yaw; S.Yaw = R.Yaw;
 		const float High = U.Aloft() ? TideKite : 0.f;
@@ -629,7 +644,7 @@ void ATideCrew::Wipe(FRiderShown& R, unsigned Id)
 	FDamageFrom From;
 	float Best = MAX_flt;
 	for (int32 i = 0; i < Round->Towers.Num(); ++i)
-		if (const float D = FVector::DistSquared2D(Round->Towers[i]->GetActorLocation(), S->Pos); D < Best) { Best = D; From.Tower = i; }
+		if (const float D = float(FVector::DistSquared2D(Round->Towers[i]->GetActorLocation(), S->Pos)); D < Best) { Best = D; From.Tower = i; }
 	const FVector2f Dir = (S->Flat() - Round->SourceOf(From)).GetSafeNormal();
 	const FRandomStream Luck(int32(Id) * 7919);
 	if (!S->Info->bBoss) S->Kick = FVector(Dir.X * Luck.FRandRange(500.f, 1100.f) + Luck.FRandRange(-250.f, 250.f), Dir.Y * Luck.FRandRange(500.f, 1100.f) + Luck.FRandRange(-250.f, 250.f), Luck.FRandRange(800.f, 1250.f));
@@ -1038,6 +1053,21 @@ void ATideCrew::Show(float Dt)
 	FGlare::StageSpot = FMath::Lerp(1.f, .5f, Down);
 	Round->TankHealth = Round->TankMax * FMath::Clamp(float(Life) / FMath::Max(Match->Full, 1), 0.f, 1.f);
 	Round->WaterTank->SetLook(Round->TankLook());
+	// How many walk close to each of them, on foot and in the air apart. The pack does not change across substeps.
+	const int32 PackCount = int32(Match->Pack.size());
+	PackNear.Reset();
+	PackNear.SetNumUninitialized(PackCount);
+	for (int32 i = 0; i < PackCount; ++i)
+	{
+		const Tide::Unit& U = Match->Pack[i];
+		int32 N = 0;
+		for (int32 j = 0; j < PackCount; ++j)
+		{
+			const Tide::Unit& O = Match->Pack[j];
+			N += O.Way == U.Way && O.Aloft() == U.Aloft() && FMath::Abs(O.Along - U.Along) < 36.f;
+		}
+		PackNear[i] = N;
+	}
 	// At three times the speed one picture is a long time for something that flies.
 	const int32 Steps = FMath::Clamp(FMath::CeilToInt(Dt * 60.f - .01f), 1, 12);
 	for (int32 i = 0; i < Steps; ++i)
@@ -1070,8 +1100,7 @@ void ATideCrew::Ghost(int32 Tool, Tide::Point Where, bool bGood)
 		{
 			GhostSite = FTowerSite(); GhostSite.Where = Here; GhostSite.Yaw = TideFacing; GhostSite.bAdded = true;
 			ATowerActor* T = GetWorld()->SpawnActor<ATowerActor>(Here, FRotator(0, TideFacing, 0));
-			T->Build(Round, FName(TideTowerNames[Tool]), &GhostSite, INDEX_NONE);
-			Ghostly = T;
+			if (T) { T->Build(Round, FName(TideTowerNames[Tool]), &GhostSite, INDEX_NONE); Ghostly = T; }
 		}
 		else Ghostly = FShownCar::Make(GetWorld(), TideHeroCars[Tool - Tide::Kinds], TideHeroNames[Tool - Tide::Kinds], FTransform(FRotator(0, 180, 0), Here, FVector(CarSize * TideCarFit(Tool - Tide::Kinds))));
 		bGhostGood = !bGood;
@@ -1183,11 +1212,11 @@ void ATideCrew::DrawStates(float Dt)
 		{
 			const float Left = FMath::Clamp(U.Wind / FMath::Max(U.WindFull, .1f), 0.f, 1.f), Wide = U.MarkWide * Unit;
 			const FVector Mark = At(U.Mark) + TideUp * 24.;
-			const FLinearColor Red(1.f, .05f, .01f);
+			const FLinearColor WarnRed(1.f, .05f, .01f);
 			if (Wide > 0.f)
 			{
-				Fx.WarningDisc(Mark, Wide, Red, .28f + .3f * (1.f - Left));
-				Fx.WarningDisc(Mark + TideUp * 6., Wide * (1.f - Left), Red, .5f);
+				Fx.WarningDisc(Mark, Wide, WarnRed, .28f + .3f * (1.f - Left));
+				Fx.WarningDisc(Mark + TideUp * 6., Wide * (1.f - Left), WarnRed, .5f);
 				if (Tide::Distance(U.Mark, U.Pos) > 40.f) Marks.Bang(Mark + TideUp * 500., 1.1f, Left, Now);
 			}
 			else Fx.WarningDisc(At(U.Pos) + TideUp * 30., 500.f + 900.f * Left, FLinearColor(1.f, .6f, .02f), .5f);
@@ -1216,7 +1245,7 @@ FTransform ATideCrew::GnomePlace() const
 	if (G.Time >= 0.f) for (const Tide::Unit& U : Match->Pack) if (U.Id == G.Fish)
 	{
 		const FVector To = At(U.Pos) - At(G.Pos);
-		const float Want = FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X));
+		const float Want = float(FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X)));
 		Yaw += FMath::FindDeltaAngleDegrees(Yaw, Want) * FMath::SmoothStep(1.25f, 1.8f, G.Time) * (1.f - FMath::SmoothStep(Tide::Angler::Lands, Tide::Angler::Over, G.Time));
 	}
 	return FTransform(FPropArt::Facing(Yaw), At(G.Pos), FVector(G.Is == Tide::Angler::Hiding ? GnomeHides : GnomeSize));
@@ -1317,7 +1346,7 @@ void ATideCrew::DrawThings()
 	{
 		const Tide::Trail& Road = Match->Roads[X.Way];
 		const FVector Where = At(X.Pos), Way = At(Road.At(FMath::Min(X.Along + 10.f, Road.Length))) - At(Road.At(FMath::Max(X.Along - 10.f, 0.f)));
-		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(-Way.Y, -Way.X)); // towards whoever comes
+		const float Yaw = float(FMath::RadiansToDegrees(FMath::Atan2(-Way.Y, -Way.X))); // towards whoever comes
 		const float Wide = X.Size * Unit;
 		switch (X.What)
 		{
@@ -1453,10 +1482,10 @@ void ATideCrew::Tuning(FTunePage& P)
 	P.Number(TEXT("At the wheel: surfers and effects, compared to from above"), TEXT("%"), "TideWheelSize", 5, 20, 150, 0, [] { return double(WheelSize) * 100.; }, [](double V) { WheelSize = float(V * .01); }).Starts(42);
 	P.Number(TEXT("Loudness of the driver's engine"), TEXT("%"), "TideEngine", 10, 0, 300, 0, [] { return double(EngineLoud * 100.f); }, [](double V) { EngineLoud = float(V * .01); }).Starts(100);
 	P.Number(TEXT("Heroes' cars, times their real size"), TEXT("x"), "TideCarSize", .1, 1, 4, 1, [] { return double(CarSize); }, [](double V) { CarSize = float(V); }).Starts(3);
-	P.Number(TEXT("A hero's own color on the ground"), TEXT("%"), "TideHeroGround", 10, 0, 100, 0, [] { return double(HeroGround) * 100.; }, [](double V) { HeroGround = float(V * .01); }).Starts(50);
+	P.Number(TEXT("A hero's own colour on the ground"), TEXT("%"), "TideHeroGround", 10, 0, 100, 0, [] { return double(HeroGround) * 100.; }, [](double V) { HeroGround = float(V * .01); }).Starts(50);
 	P.Number(TEXT("Fine models from afar"), TEXT("%"), "TideFine", 10, 50, 400, 0, [] { return double(Fine); }, [](double V) { Fine = float(V); }).Starts(150);
 	P.Number(TEXT("Splashes, sparks and shots, compared to a round"), TEXT("x"), "TideShowSize", .1, .5, 6, 1, [] { return double(ShowSize); }, [](double V) { ShowSize = float(V); }).Starts(2.6);
-	P.Switch(TEXT("Shots in the color of their tower"), "TideTracers", [] { return bTracers; }, [](bool b) { bTracers = b; }).Starts(1);
+	P.Switch(TEXT("Shots in the colour of their tower"), "TideTracers", [] { return bTracers; }, [](bool b) { bTracers = b; }).Starts(1);
 	P.Number(TEXT("Size of those shots"), TEXT("x"), "TideTracerSize", .1, .2, 3, 1, [] { return double(TracerSize); }, [](double V) { TracerSize = float(V); }).Starts(1);
 	P.Switch(TEXT("Ice, flames, stars, swim rings and armour on surfers"), "TideStatesShow", [] { return bStatesShow; }, [](bool b) { bStatesShow = b; }).Starts(1);
 	P.Switch(TEXT("Surfers flash when they're hit"), "TideHitsShow", [] { return bHitsShow; }, [](bool b) { bHitsShow = b; }).Starts(1);

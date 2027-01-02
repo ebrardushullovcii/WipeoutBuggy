@@ -2,6 +2,7 @@
 #include "TideCareer.h"
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace Tide
 {
@@ -21,6 +22,19 @@ namespace Tide
 		Bend(Seed);
 		if (Has(Tune.Shop,TankBench,Gain::Lives) && !Rule().Lives) Life = Full += 3;
 		if (Has(Tune.Shop,TankBench,Gain::Purse)) Coins += 60;
+	}
+	int Match::Ahead() const
+	{
+		const int Now = Wave + (State == Phase::Ready ? 1 : 0);
+		for (int W = Now+1; W <= Now+4 && (W <= Last() || Endless); ++W)
+		{
+			const Set& S = WaveAt(W,Map);
+			if (S.Boss >= 0) return W;
+			float High = 0, All = 0;
+			for (const auto& K : S.Coming) { const float H = float(K.Count)*Visitors[K.Type].Health; All += H; High += Visitors[K.Type].Is(Flies) ? H : 0; }
+			if (High > All*.6f) return W;
+		}
+		return 0;
 	}
 	const Set& Match::Next() const { return State == Phase::Running && Special.Count ? Special : WaveAt(Wave + (State == Phase::Ready ? 1 : 0), Map); }
 	int Match::Dry() const
@@ -211,7 +225,7 @@ namespace Tide
 	{
 		constexpr float Most = 62, Edge = 34;
 		Queue.clear();
-		for (Unit& U : Pack) if (U.Health > 0) Queue.push_back(&U);
+		for (Unit& U : Pack) if (U.Health > 0 && !U.Is(Stays)) Queue.push_back(&U);
 		std::sort(Queue.begin(), Queue.end(), [](const Unit* A, const Unit* B)
 		{
 			return A->Way != B->Way ? A->Way < B->Way : A->Along != B->Along ? A->Along < B->Along : A < B;
@@ -227,7 +241,7 @@ namespace Tide
 				if (D >= Room) continue;
 				const float Push = std::min(70.f, (Room-D)*5) * Dt;
 				const float X = D < 1 ? .8f : A/D, Y = D < 1 ? (J%2 ? .6f : -.6f) : L/D;
-				if (!Back.Boss()) { Back.Along = std::max(0.f, Back.Along - X*Push); Back.Lane = std::clamp(Back.Lane - Y*Push, -Edge, Edge); }
+				if (!Back.Boss()) { Back.Along = std::max(0.f, Back.Along - X*Push*Back.Mood()); Back.Lane = std::clamp(Back.Lane - Y*Push, -Edge, Edge); }
 				if (!Front.Boss()) { Front.Along += X*Push; Front.Lane = std::clamp(Front.Lane + Y*Push, -Edge, Edge); }
 			}
 	}
@@ -296,7 +310,9 @@ namespace Tide
 			{
 				U.Washed = true;
 				U.Wet = 5.f; U.Shown = 1.e6f;
+				const float WasGrip = Grip; Grip = 4;
 				Hurt(nullptr,U,Water,42.f + 9*Wave);
+				Grip = WasGrip;
 				U.Along = std::max(0.f, U.Along - (U.Boss() ? 45.f : 225.f));
 				EffectAt(Cue::Horn,U.Pos,U.Pos,0,.38f);
 			}
@@ -324,9 +340,11 @@ namespace Tide
 			if (U.Health <= 0) { if (Fall(U)) { EffectAt(Cue::Pop,U.Pos,U.Pos,U.Type,.39f); U.Lost = 2; } }
 			else if (U.Along >= Roads[U.Way].Length && !Rescue(U))
 			{
-				if (!Tune.Invincible) Life = std::max(0,Life-Visitors[U.Type].Leak);
-				Book.Leaked += Visitors[U.Type].Leak;
-				EffectAt(Cue::Leak,U.Pos,U.Pos,U.Type,.6f);
+				// Every hit on a boss counts: he takes only as many lives as he has health left.
+				const int Takes = U.Boss() ? std::max(1,int(std::ceil(float(Visitors[U.Type].Leak) * U.Health / U.Max))) : Visitors[U.Type].Leak;
+				if (!Tune.Invincible) Life = std::max(0,Life-Takes);
+				Book.Leaked += Takes;
+				EffectAt(Cue::Leak,U.Pos,U.Pos,U.Type,.6f,float(Takes));
 				U.Lost = 2;
 			}
 		}
@@ -343,7 +361,8 @@ namespace Tide
 		if (Life <= 0) { State = Phase::Lost; return; }
 		if (Sent < Total()) return;
 		// Without breaks the next wave comes while the last one is still walking.
-		const bool bOn = Rule().Nonstop && Special.Count == 0 && WaveAge > Calm+5 && (Wave < Last() || Endless);
+		const bool bKeep = Rule().Nonstop && Special.Count == 0 && (Wave < Last() || Endless);
+		const bool bOn = bKeep && WaveAge > Calm+5;
 		if (!Pack.empty() && !bOn) return;
 		Saved = int((62 + Wave*5) * Pay());
 		if (Owns(Gift::HotDog)) Saved += int(5 * Pay());
@@ -351,11 +370,12 @@ namespace Tide
 		if (Won(Prize::Breath) && Book.Leaked == LostBefore) Life = std::min(Full, Life+1);
 		Saved += Evening();
 		Coins += Saved;
+		Book.Richest = std::max(Book.Richest, Coins);
 		Special.Count = 0;
 		if (Pack.empty()) Surge = -1;
-		Act.Age = -1;
+		if (Act.On()) { Act.Age = -1; Act.Leaps.clear(); Support(); }
 		State = Wave == Last() && !Endless ? Phase::Won : Phase::Ready;
 		Deal();
-		if (bOn) Send();
+		if (bKeep) Send();
 	}
 }

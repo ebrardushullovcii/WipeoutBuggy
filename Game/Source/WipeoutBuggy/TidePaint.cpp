@@ -344,7 +344,7 @@ void FTideBoard::Flying(const FPainter& P, bool bLow, bool bHigh) const
 		if (FX.What == Tide::Cue::Save) { P.Circle(B-FVector2f(0,95*U),25,Red.CopyWithNewOpacity(1-U*U),4,Cream); P.Text(TEXT("Saved!"),B-FVector2f(0,85+45*U),EFont::Black,29,Cream.CopyWithNewOpacity(1-U),EAlign::Center,4); continue; }
 		if (FX.What == Tide::Cue::Leak)
 		{
-			P.Text(FString::Printf(TEXT("-%d"),Tide::Visitors[FX.Type].Leak),B-FVector2f(0,70+40*U),EFont::Black,44,Red.CopyWithNewOpacity(1-U),EAlign::Center,4);
+			P.Text(FString::Printf(TEXT("-%d"),int(FX.Size)),B-FVector2f(0,70+40*U),EFont::Black,44,Red.CopyWithNewOpacity(1-U),EAlign::Center,4);
 			for (int J = 0; J < 9; ++J) P.Circle(B+FVector2f(FMath::Cos(J*.698f)*90*U,FMath::Sin(J*.698f)*60*U+90*U*U-40*U),11*(1-U),Foam);
 		}
 		const float R = FX.What==Tide::Cue::Merge ? 132 : 51;
@@ -689,7 +689,7 @@ void FTideBoard::Panel(SMenuScreens& M, FPainter& P, float X)
 		More();
 		return;
 	}
-	P.Text(Game.Rule().Most ? FString::Printf(TEXT("Crew  %d / %d"),int(Game.Towers.size()),Game.Rule().Most) : FString(TEXT("Towers")),{Left+210,39},EFont::Sign,45,Mustard,EAlign::Center);
+	P.Text(Game.Rule().Most ? FString::Printf(TEXT("Crew  %d / %d"),Game.Built(),Game.Rule().Most) : FString(TEXT("Towers")),{Left+210,39},EFont::Sign,45,Mustard,EAlign::Center);
 	int Hovered = -1;
 	for (int J=0; J<8; ++J)
 	{
@@ -718,7 +718,7 @@ void FTideBoard::Panel(SMenuScreens& M, FPainter& P, float X)
 FString FTideBoard::Advice() const
 {
 	// Whoever has a fortune left doesn't need to hear about the rider first.
-	if (Game.Coins >= 300 && !Game.Crowded()) return FString::Printf(TEXT("%s XP were left to spend. Another tower or a big upgrade could have held them."),*Number(Game.Coins));
+	if (Game.Coins >= 300 && !Game.Crowded()) return FString::Printf(TEXT("You still had %s XP to spend. Another tower or a big upgrade could have held them."),*Number(Game.Coins));
 	int Most = 0, Who = -1;
 	for (int I = 0; I < Tide::Riders; ++I) if (Leaks[I] > Most) { Most = Leaks[I]; Who = I; }
 	if (Who == Tide::Surfer || Who == Tide::Kid || Who < 0) return TEXT("Soak them with a water cannon just before a lightning tower. Wet ones take double.");
@@ -822,7 +822,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		const float Coming = bLow ? 0.f : FMath::Min(int(Set.Coming.size()),5)*118.f;
 		Fitted(P,Words,{LX+23,LY+6},936-Coming,EFont::Sign,30,Mustard,EAlign::Left);
 		const auto Said = [&P](EAct A) { return FGameSettings::Get().Caption(A,P.bPad); }; // what the player made of the keys
-		const FString Help = First == 1 ? TEXT("Then put it beside the path, where many surfers pass") : First == 2 ? TEXT("Or build one more first, while there is XP left") : Tool >= Tide::Kinds ? FString(UTF8_TO_TCHAR(Tide::Cast[Tool-Tide::Kinds].Line)) : Tool >= 0 ? (bTouch ? TEXT("Beside the path. Tap the card again to put it back") : TEXT("Beside the path. Right click puts it back")) : Game.Dry() >= 0 && Ready ? TEXT("The sea leaves this road dry for the next wave") :
+		const FString Help = First == 1 ? TEXT("Then put it beside the road, where many surfers pass") : First == 2 ? TEXT("Or build one more first, while there is XP left") : Tool >= Tide::Kinds ? FString(UTF8_TO_TCHAR(Tide::Cast[Tool-Tide::Kinds].Line)) : Tool >= 0 ? (bTouch ? TEXT("Beside the road. Tap the card again to put it back") : TEXT("Beside the road. Right click puts it back")) : Game.Dry() >= 0 && Ready ? TEXT("The sea leaves this road dry for the next wave") :
 			bTouch ? TEXT("Tap a tower to upgrade it") : P.bPad ? *FString::Printf(TEXT("%s %s Tower or upgrade   %s Place"),*Said(EAct::Path1),*Said(EAct::Path2),*Said(EAct::Accept)) : *FString::Printf(TEXT("%s to %s Tower   %s %s Upgrade   %s Undo   Space Wave"),*Said(EAct::Slot1),*Said(EAct::Slot10),*Said(EAct::Path1),*Said(EAct::Path2),*Said(EAct::Undo));
 		Fitted(P,Help,{LX+23,LY+43},936-Coming,EFont::ExtraBold,27,Cream,EAlign::Left);
 		for (int I = 0; !bLow && I < int(Set.Coming.size()) && I < 5; ++I)
@@ -914,7 +914,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	}
 	P.Plate(EPlate::Rivets,{X+439,109},{1042,724});
 	P.Text(Won ? (Island == Tide::Throne ? TEXT("The king bows out!") : TEXT("Tank you very much!")) : TEXT("The tank went surfing!"),{X+960,146},EFont::Sign,58,Mustard,EAlign::Center);
-	P.Text(FString::Printf(TEXT("Wave %d     %s wipeouts     %d lives left"),Game.Wave,*Number(Game.Popped),Game.Life),{X+960,238},EFont::ExtraBold,31,Cream,EAlign::Center);
+	P.Text(FString::Printf(TEXT("Wave %d     %s wipeout%s     %d %s left"),Game.Wave,*Number(Game.Popped),Game.Popped == 1 ? TEXT("") : TEXT("s"),Game.Life,Game.Life == 1 ? TEXT("life") : TEXT("lives")),{X+960,238},EFont::ExtraBold,31,Cream,EAlign::Center);
 	// The three who did the most, the best one in the middle.
 	TArray<int> Top;
 	for (int I = 0; I < int(Game.Towers.size()); ++I) if (Game.Towers[I].Kills > 0) Top.Add(I);
@@ -939,8 +939,8 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		{
 			// One after another, each a little too big first.
 			const float U = FMath::Clamp((Ended-.35f-I*.3f)/.35f,0.f,1.f);
-			P.Star({X+864+I*96,510},35,Ink);
-			if (I < StarsNow() && U > 0) P.Star({X+864+I*96,510},35*(U < .6f ? U/.6f*1.35f : 1.35f-.35f*(U-.6f)/.4f),Mustard,(1-U)*90);
+			P.Star({X+864+I*96,515},35,Ink);
+			if (I < StarsNow() && U > 0) P.Star({X+864+I*96,515},35*(U < .6f ? U/.6f*1.35f : 1.35f-.35f*(U-.6f)/.4f),Mustard,(1-U)*90);
 		}
 		P.Text(WonLine(),{X+960,550},EFont::Bold,29,Cream,EAlign::Center);
 	}

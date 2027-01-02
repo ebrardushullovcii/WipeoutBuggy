@@ -99,13 +99,13 @@ void FTideBoard::ShowDay(SMenuScreens& M, FPainter& P, float X)
 	const Tide::Island& Isle = Tide::Islands[D.Map];
 	const Tide::Twist& Rule = Tide::Twists[D.Play];
 	P.Text(TEXT("Game of the day"),{X+960,24},EFont::Sign,72,Mustard,EAlign::Center,6,5);
-	P.Text(TEXT("The same for everybody, without souvenirs. Tomorrow there's another one."),{X+960,122},EFont::ExtraBold,31,Cream,EAlign::Center,4);
+	P.Text(TEXT("The same for everybody, without souvenirs or the workshop. Tomorrow brings another."),{X+960,122},EFont::ExtraBold,31,Cream,EAlign::Center,4);
 	P.Plate(EPlate::Navy,{X+194,196},{748,560});
 	Little(P,D.Map,{X+218,220},2.2f);
 	P.Plate(EPlate::Navy,{X+970,196},{756,560});
 	const float Mid = X+1348;
 	Snug(P,UTF8_TO_TCHAR(Isle.Name),{Mid,226},690,EFont::Sign,52,Mustard);
-	P.Text(FString::Printf(TEXT("%s: %d waves, %d lives"),Grade[D.Level],Tide::Grades[D.Level].Waves,Rule.Lives ? Rule.Lives : Tide::Grades[D.Level].Lives),{Mid,304},EFont::ExtraBold,31,Cream,EAlign::Center);
+	P.Text(FString::Printf(TEXT("%s: %d waves, %d %s"),Grade[D.Level],Tide::WavesOn(D.Map,D.Level),Rule.Lives ? Rule.Lives : Tide::Grades[D.Level].Lives,Rule.Lives == 1 ? TEXT("life") : TEXT("lives")),{Mid,304},EFont::ExtraBold,31,Cream,EAlign::Center);
 	P.Fill({X+1010,364},{676,4},Hex(0x0E1B28,.6f));
 	Snug(P,UTF8_TO_TCHAR(Rule.Name),{Mid,390},690,EFont::Sign,40,Cream);
 	P.Wrapped(UTF8_TO_TCHAR(Rule.Line),{X+1010,452},676,EFont::Bold,31,Cream,1.1f,EAlign::Center);
@@ -166,9 +166,12 @@ double FTideBoard::Slowed() const
 void FTideBoard::Billboard(const FPainter& P, float Mid, float Floor) const
 {
 	// Low, because they come from the top, and never over the towers' cards. A big sign with their name while they come out of the sea, and big words when they fall.
-	// With a low tower's card in the way it is smaller and stands next to the card.
-	const bool bAside = !bWheel && Selected >= 0 && CardEnd.Y > Floor-170 && CardEnd.X > Mid-410 && CardEnd.X-575 < Mid+410;
-	if (bAside) Mid = CardEnd.X-287 < Mid ? FMath::Max(Mid,CardEnd.X+255) : FMath::Min(Mid,CardEnd.X-575-255);
+	// With a low tower's card in the way it is smaller and stands next to the card. While somebody reads about a tower in the tray it is smaller too, and above that.
+	const bool bTray = bCovered && !bWheel;
+	if (bTray) Floor -= 334;
+	const bool bBeside = !bWheel && Selected >= 0 && CardEnd.Y > Floor-170 && CardEnd.X > Mid-410 && CardEnd.X-575 < Mid+410;
+	const bool bAside = bBeside || bTray;
+	if (bBeside) Mid = CardEnd.X-287 < Mid ? FMath::Max(Mid,CardEnd.X+255) : FMath::Min(Mid,CardEnd.X-575-255);
 	if (Entering > 0)
 	{
 		const Tide::Visitor& V = Tide::Visitors[Guest];
@@ -190,8 +193,14 @@ void FTideBoard::Billboard(const FPainter& P, float Mid, float Floor) const
 	{
 		// What a boss is up to and what helps, for as long as it can still be stopped. Then whether it worked.
 		const float Size = bWheel || bAside ? .72f : 1.f;
+		// With two of them at it, the one who can be stopped, and of those the one who is nearly done.
+		const Tide::Unit* Urgent = nullptr;
+		const auto Stops = [](const Tide::Unit& U) { return U.GritFull < 1.e8f; };
 		for (const auto& U : Game.Pack) if (U.Boss() && U.Health > 0 && U.Plan > 0 && U.Wind > 0)
+			if (!Urgent || (Stops(U) != Stops(*Urgent) ? Stops(U) : U.Wind < Urgent->Wind)) Urgent = &U;
+		if (Urgent)
 		{
+			const Tide::Unit& U = *Urgent;
 			const Tide::Stunt& S = Tide::Stunts[U.Plan];
 			const float In = FMath::Min(1.f,(U.WindFull-U.Wind)*7);
 			const FVector2f Box(FVector2f(620,92)*Size), At(Mid-Box.X*.5f,Floor-Box.Y-12+40*(1-In));
@@ -230,26 +239,42 @@ void FTideBoard::TakePrize(SMenuScreens& M, int Which)
 /** Five waves held: one of three things that stay for the rest of the game. */
 void FTideBoard::Prizes(SMenuScreens& M, FPainter& P)
 {
+	TArray<FOffer> Offers;
+	for (int I = 0; I < 3; ++I) { const Tide::Reward& R = Tide::Rewards[Game.Three[I]]; Offers.Add({ UTF8_TO_TCHAR(R.Art), UTF8_TO_TCHAR(R.Name), UTF8_TO_TCHAR(R.Line), FString() }); }
+	Hand(M,P,FString::Printf(TEXT("%d waves held!"),Game.State == Tide::Phase::Running ? Game.Wave-1 : Game.Wave),TEXT("Pick a prize. It stays with you for the rest of this game."),Offers,Dealt,[this,&M](int I) { TakePrize(M,I); });
+}
+
+void FTideBoard::Hand(SMenuScreens& M, FPainter& P, const FString& Head, const FString& Under, const TArray<FOffer>& Offers, float Age, TFunction<void(int)> Take)
+{
 	const float Mid = M.W*.5f;
-	P.Fill({0,0},{M.W,M.H},Hex(0x0A1E33,.62f*FMath::Min(1.f,Dealt*4)));
-	P.Text(FString::Printf(TEXT("%d waves held!"),Game.Wave),{Mid,150},EFont::Black,86,Mustard,EAlign::Center,9);
-	P.Text(TEXT("Pick a prize. It stays with you for the rest of this game."),{Mid,262},EFont::ExtraBold,34,Cream,EAlign::Center,5);
-	for (int I = 0; I < 3; ++I)
+	const int Many = Offers.Num();
+	const FVector2f Size(Many > 3 ? 400.f : 440.f,520);
+	const float Apart = Size.X+30, Left = Mid-(Apart*float(Many)-30)*.5f;
+	P.Fill({0,0},{M.W,M.H},Hex(0x0A1E33,.62f*FMath::Min(1.f,Age*4)));
+	P.Text(Head,{Mid,150},EFont::Black,86,Mustard,EAlign::Center,9);
+	P.Text(Under,{Mid,262},EFont::ExtraBold,34,Cream,EAlign::Center,5);
+	const EAct Slots[] = { EAct::Slot1, EAct::Slot2, EAct::Slot3, EAct::Slot4 };
+	for (int I = 0; I < Many; ++I)
 	{
 		// They come up one after the other, a little too far first.
-		const float U = FMath::Clamp((Dealt-.1f*I)*3.6f,0.f,1.f), Up = 1-FMath::Pow(1-U,3.f)*(1+2.2f*U);
+		const float U = FMath::Clamp((Age-.1f*float(I))*3.6f,0.f,1.f), Up = 1-FMath::Pow(1-U,3.f)*(1+2.2f*U);
 		if (U <= 0) continue;
-		const Tide::Reward& R = Tide::Rewards[Game.Three[I]];
+		const FOffer& Offer = Offers[I];
 		const FName Id(*FString::Printf(TEXT("Prize%d"),I));
-		const FVector2f Size(440,520), At(Mid-690+I*470,350+420*(1-Up));
-		const FKeyName Keys[] = { { FGameSettings::Get().Hint(EAct::Slot1).Key, TEXT("") }, { FGameSettings::Get().Hint(EAct::Slot2).Key, TEXT("") }, { FGameSettings::Get().Hint(EAct::Slot3).Key, TEXT("") } };
-		M.Button(P,Id,EPlate::Navy,At,Size,FString(),30,[this,&M,I] { TakePrize(M,I); },nullptr,true);
+		const FVector2f At(Left+float(I)*Apart,350+420*(1-Up));
+		M.Button(P,Id,EPlate::Navy,At,Size,FString(),30,[Take,I] { Take(I); },nullptr,true);
+		const FPainter F = Offer.bCan ? P : P.Faded(.45f);
 		const FVector2f C = At+FVector2f(Size.X*.5f,150);
-		P.Circle(C,104,Teal,6,Ink);
-		P.Image(UTF8_TO_TCHAR(R.Art),C-FVector2f(88,88+5*FMath::Sin(Dealt*2.4f+I)),{176,176});
-		Snug(P,UTF8_TO_TCHAR(R.Name),At+FVector2f(Size.X*.5f,276),Size.X-50,EFont::Sign,46,Mustard,EAlign::Center);
-		P.Wrapped(UTF8_TO_TCHAR(R.Line),At+FVector2f(36,350),Size.X-72,EFont::Bold,31,Cream,1.1f,EAlign::Center);
-		if (!bTouch && !P.bPad) P.Text(Keys[I].Key,At+FVector2f(34,22),EFont::Black,38,Cream);
+		F.Circle(C,104,Teal,6,Ink);
+		F.Image(Offer.Art,C-FVector2f(88,88+5*FMath::Sin(Age*2.4f+float(I))),{176,176});
+		Snug(F,Offer.Name,At+FVector2f(Size.X*.5f,276),Size.X-50,EFont::Sign,46,Mustard,EAlign::Center);
+		F.Wrapped(Offer.Line,At+FVector2f(36,350),Size.X-72,EFont::Bold,31,Cream,1.1f,EAlign::Center);
+		if (!Offer.Tag.IsEmpty())
+		{
+			P.Plate(EPlate::Red,At+FVector2f(Size.X*.5f-110,Size.Y-40),{220,66});
+			Snug(P,Offer.Tag,At+FVector2f(Size.X*.5f,Size.Y-27),196,EFont::Black,32,Cream,EAlign::Center);
+		}
+		if (!bTouch && !P.bPad && I < 4) P.Text(FGameSettings::Get().Hint(Slots[I]).Key,At+FVector2f(34,22),EFont::Black,38,Cream);
 	}
 }
 

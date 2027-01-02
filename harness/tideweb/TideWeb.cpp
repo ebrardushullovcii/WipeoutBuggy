@@ -19,7 +19,7 @@ EM_JS(void, js_word, (int Id, const char* Text), { Module.word(Id, UTF8ToString(
 EM_JS(void, js_sound, (const char* Name, double Volume), { Module.sound(UTF8ToString(Name), Volume); });
 EM_JS(void, js_band, (int Part, double Volume), { Module.band(Part, Volume); });
 EM_JS(int, js_save, (const char* Name, const char* Text), { return Module.keep(UTF8ToString(Name), UTF8ToString(Text)) ? 1 : 0; });
-EM_JS(char*, js_load, (const char* Name), { return stringToNewUTF8(Module.kept(UTF8ToString(Name)) || ''); });
+EM_JS(char*, js_load, (const char* Name), { const S = Module.kept(UTF8ToString(Name)) || ''; const N = lengthBytesUTF8(S) + 1; const P = _malloc(N); stringToUTF8(S, P, N); return P; });
 
 namespace
 {

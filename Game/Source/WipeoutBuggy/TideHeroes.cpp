@@ -2,26 +2,27 @@
 #include "TideCareer.h"
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace Tide
 {
 	const Hero Cast[Heroes] = {
-		{ "Nana Nitro", "driver-nana-nitro", "Swings her handbag at everyone close by. Towers near her hit harder.", 280, 185, 1.1f, 19, Blow, true,
-			{ "Full throttle", "Every tower works at double speed for 6 seconds", 45 }, { "What's in that bag?", "Knocks down everyone on the island, hardest the strongest", 60 } },
+		{ "Nana Nitro", "driver-nana-nitro", "Swings her handbag at everyone close by. Towers near her hit harder.", 280, 185, 1.1f, 18, Blow, true,
+			{ "Full throttle", "Every tower works at double speed for 6 seconds", 58 }, { "What's in that bag?", "Knocks down everyone on the island, hardest on the strongest", 60 } },
 		{ "DJ Coconut", "driver-dj-coconut", "Throws coconuts to the beat. Towers near him work faster.", 250, 215, .55f, 20, Blow, true,
-			{ "Drop the beat", "Everyone in reach has to dance", 35 }, { "Encore", "Every other tower's ability is ready again", 90 } },
-		{ "Captain Crumbs", "driver-captain-crumbs", "His seagull pecks at three at a time. Finds a little XP after every wave.", 300, 230, 1, 5, Wind, true,
-			{ "Snack time", "Everyone beaten in the next 10 seconds pays 2 XP more", 50 }, { "Seagull swarm", "Gulls hit everyone and bring flyers down", 50 } },
-		{ "Professor Puddle", "driver-professor-puddle", "Blows bubbles that soak a whole group.", 240, 215, 1.1f, 13, Water, true,
-			{ "Bubble trouble", "Puts the strongest ten in bubbles", 40 }, { "Pop quiz", "Waves roll up every path and wash off all armour", 55 } },
-		{ "Pinchy", "driver-pinchy", "Pinches one at a time. Every sixth pinch hurts five times as much.", 280, 210, .5f, 29, Spine, true,
+			{ "Drop the beat", "Everyone in reach has to dance", 25 }, { "Encore", "Every other tower's ability is ready again", 55 } },
+		{ "Captain Crumbs", "driver-captain-crumbs", "His seagull pecks at three at a time. Finds a little XP after every wave.", 300, 250, 1, 8, Wind, true,
+			{ "Snack time", "Everyone beaten in the next 10 seconds pays 2 XP more", 65 }, { "Seagull swarm", "Gulls hit everyone and bring flyers down", 60 } },
+		{ "Professor Puddle", "driver-professor-puddle", "Blows bubbles that soak a whole group.", 240, 205, 1.1f, 12, Water, true,
+			{ "Bubble trouble", "Puts the strongest ten in bubbles", 40 }, { "Pop quiz", "Waves roll up every road and wash off all armour", 45 } },
+		{ "Pinchy", "driver-pinchy", "Pinches one at a time. Every sixth pinch hurts five times as much.", 280, 210, .5f, 25, Spine, true,
 			{ "Big pinch", "One terrible pinch for the strongest", 25 }, { "Snip snap", "Twenty pinches all over the island", 50 } },
-		{ "Brrnard", "driver-brrnard", "His breath slows everyone in front of him.", 240, 205, 1, 26, Cold, true,
-			{ "Cold snap", "Freezes everyone in reach", 35 }, { "Snowed in", "Snowmen on every path", 55 } },
+		{ "Brrnard", "driver-brrnard", "His breath slows everyone in front of him.", 240, 205, 1, 17, Cold, true,
+			{ "Cold snap", "Freezes everyone in reach", 26 }, { "Snowed in", "Snowmen on every road", 42 } },
 		{ "Scaredy Crow", "driver-scaredy-crow", "Startles them so much that they jump back.", 240, 200, 1.1f, 28, Blow, true,
-			{ "Boo!", "Everyone in reach runs back", 35 }, { "Haunted beach", "The whole island turns round and runs", 70 } },
-		{ "Auntie Gravity", "driver-auntie-gravity", "Pulls flyers down, and lets her neighbours hit them.", 270, 200, 1.7f, 11, Shock, true,
-			{ "Heavy feet", "Everyone is slower and takes more damage for 7 seconds", 65 }, { "Zero gravity", "Lifts everyone up and lets go", 85 } },
+			{ "Boo!", "Everyone in reach runs back", 35 }, { "Haunted beach", "The whole island turns round and runs", 63 } },
+		{ "Auntie Gravity", "driver-auntie-gravity", "Pulls flyers down, and lets her neighbours hit them.", 270, 245, 1.4f, 13, Shock, true,
+			{ "Heavy feet", "Grounds flyers, slows everyone and makes hits hurt more", 72 }, { "Zero gravity", "Lifts everyone up and lets go", 85 } },
 		{ "Kevin the intern", "driver-kevin-the-intern", "Pretends to be one of the others, a different one each time.", 240, 200, 1, 9, Blow, true,
 			{ "Uh, this one?", "Whatever the hero he copies would do", 45 }, { "And this?", "The other thing", 60 } }
 	};
@@ -52,6 +53,74 @@ namespace Tide
 			if (From(P) < Near && Ground(P) == Site::Clear && Snap(P).X == P.X) return P;
 		}
 		return End;
+	}
+	namespace
+	{
+		constexpr int RouteCell = 20, RouteW = 96, RouteH = 54;
+		inline Point RouteMid(int I) { return Point{ (I % RouteW + .5f) * RouteCell, (I / RouteW + .5f) * RouteCell }; }
+
+		inline bool RouteDry(const Match& M, Point P)
+		{
+			if (Distance(P,M.Road.Nodes.back()) < 104) return false;
+			bool bWet = Inland(M.Map,P) < 14;
+			for (const Pool& X : Islands[M.Map].Pools) bWet = bWet || Distance(P,X.At) < X.Radius+18;
+			for (const Pool& X : Islands[M.Map].Stands) if (Distance(P,X.At) < X.Radius+18) return false;
+			return !bWet || (Inland(M.Map,P) >= -110 && M.From(P) <= 24); // over the bridges and out on the piers is fine
+		}
+
+		void BuildOpen(const Match& M, std::vector<char>& Open)
+		{
+			// Where land and road corridors are only changes with the roads, so both squares grids are kept until then.
+			thread_local std::vector<float> Known, Here;
+			thread_local std::vector<char> Solid, OnRoad;
+			Here.clear();
+			Here.push_back(float(M.Map));
+			for (const Trail& R : M.Roads) for (const Point& N : R.Nodes) { Here.push_back(N.X); Here.push_back(N.Y); }
+			if (Here != Known)
+			{
+				Solid.assign(RouteW * RouteH, 0);
+				OnRoad.assign(RouteW * RouteH, 0);
+				for (int I = 0; I < RouteW * RouteH; ++I)
+				{
+					const Point P = RouteMid(I);
+					if (RouteDry(M, P)) { Solid[size_t(I)] = 1; OnRoad[size_t(I)] = M.From(P) < 20 ? 1 : 0; }
+				}
+				Known = Here;
+			}
+			Open = Solid;
+			constexpr float Outer = DriveWide + 16, Inner = DriveWide + 6, OuterSq = Outer * Outer;
+			for (const auto& T : M.Towers)
+			{
+				if (T.Star >= 0) continue;
+				const int X0 = std::max(0, int(std::floor((T.Pos.X - Outer) / RouteCell)) - 1);
+				const int X1 = std::min(RouteW - 1, int(std::floor((T.Pos.X + Outer) / RouteCell)) + 1);
+				const int Y0 = std::max(0, int(std::floor((T.Pos.Y - Outer) / RouteCell)) - 1);
+				const int Y1 = std::min(RouteH - 1, int(std::floor((T.Pos.Y + Outer) / RouteCell)) + 1);
+				for (int Y = Y0; Y <= Y1; ++Y) for (int X = X0; X <= X1; ++X)
+				{
+					const int I = Y * RouteW + X;
+					if (!Open[size_t(I)]) continue;
+					const Point P = RouteMid(I);
+					const float Dx = P.X - T.Pos.X, Dy = P.Y - T.Pos.Y, D2 = Dx * Dx + Dy * Dy;
+					if (D2 >= OuterSq) continue;
+					const float D = std::sqrt(D2);
+					if (D < Inner || (D < Outer && !OnRoad[size_t(I)])) Open[size_t(I)] = 0;
+				}
+			}
+		}
+
+		int ClosestOpen(const std::vector<char>& Open, Point At)
+		{
+			int First = -1; float CloseSq = 1e18f;
+			for (int I = 0; I < RouteW * RouteH; ++I)
+			{
+				if (!Open[size_t(I)]) continue;
+				const Point P = RouteMid(I);
+				const float Dx = P.X - At.X, Dy = P.Y - At.Y, D2 = Dx * Dx + Dy * Dy;
+				if (D2 < CloseSq) { CloseSq = D2; First = I; }
+			}
+			return First;
+		}
 	}
 	std::vector<Point> Match::Route(Point From, Point To) const
 	{
@@ -235,11 +304,54 @@ namespace Tide
 		if (H < 0) return false;
 		const Point From = Towers[size_t(H)].Pos;
 		const auto Lucky = [this] { Fortune = Fortune*1664525u + 1013904223u; return float(Fortune >> 8) / 16777216.f; };
+		thread_local std::vector<char> Open, Seen;
+		thread_local std::vector<int> Visited;
+		bool bBuilt = false;
+		int First = -1;
+		const auto Reaches = [&](Point P)
+		{
+			if (!bBuilt)
+			{
+				bBuilt = true;
+				BuildOpen(*this, Open);
+				First = ClosestOpen(Open, From);
+				if (First >= 0)
+				{
+					Seen.assign(RouteW * RouteH, 0);
+					Visited.clear();
+					Seen[size_t(First)] = 1;
+					Visited.push_back(First);
+					for (size_t Q = 0; Q < Visited.size(); ++Q)
+					{
+						const int Cur = Visited[Q], CX = Cur % RouteW, CY = Cur / RouteW;
+						for (int Y = -1; Y <= 1; ++Y) for (int X = -1; X <= 1; ++X)
+						{
+							const int A = CX + X, B = CY + Y, J = B * RouteW + A;
+							if ((!X && !Y) || A < 0 || B < 0 || A >= RouteW || B >= RouteH || !Open[size_t(J)] || Seen[size_t(J)]) continue;
+							if (X && Y && (!Open[size_t(Cur + X)] || !Open[size_t(Cur + Y * RouteW)])) continue;
+							Seen[size_t(J)] = 1;
+							Visited.push_back(J);
+						}
+					}
+				}
+			}
+			if (First < 0) return false;
+			const int X0 = std::max(0, int(std::floor((P.X - 30.f) / RouteCell)) - 1);
+			const int X1 = std::min(RouteW - 1, int(std::floor((P.X + 30.f) / RouteCell)) + 1);
+			const int Y0 = std::max(0, int(std::floor((P.Y - 30.f) / RouteCell)) - 1);
+			const int Y1 = std::min(RouteH - 1, int(std::floor((P.Y + 30.f) / RouteCell)) + 1);
+			for (int Y = Y0; Y <= Y1; ++Y) for (int X = X0; X <= X1; ++X)
+			{
+				const int J = Y * RouteW + X;
+				if (Seen[size_t(J)] && Distance(RouteMid(J), P) <= 30.f) return true;
+			}
+			return false;
+		};
 		for (int I = 0; I < 60; ++I)
 		{
 			const Point P{ 110 + Lucky()*1260, 190 + Lucky()*710 };
 			if (Inland(Map,P) < 40 || !Rolls(P) || Distance(P,From) < 330) continue;
-			if (const auto Way = Route(From,P); Way.empty() || Distance(Way.back(),P) > 30) continue;
+			if (!Reaches(P)) continue;
 			const float L = Lucky();
 			const Treat What = L < (Pay() > 0 ? .5f : 0.f) ? Treat::Coins : L < .78f ? Treat::Hurry : Treat::Sea;
 			Parcels.push_back({ P,What });
@@ -338,7 +450,7 @@ namespace Tide
 			// It turns like a car that slides: quickly, and slower while it still points somewhere else.
 			const float Most = 7.5f*Dt;
 			T.Heading += std::clamp(Off,-Most,Most);
-			const float Want = DriveFast * std::clamp(Left/(Ends ? 90.f : 60.f),Ends ? .18f : .5f,1.f) * std::max(.12f,std::cos(std::min(1.5f,std::abs(Off))));
+			const float Want = DriveFast * (1-.16f*float(T.Riding)) * std::clamp(Left/(Ends ? 90.f : 60.f),Ends ? .18f : .5f,1.f) * std::max(.12f,std::cos(std::min(1.5f,std::abs(Off))));
 			T.Pace += std::clamp(Want-T.Pace,-1500*Dt,780*Dt);
 			if (Ends && Left <= std::max(5.f,T.Pace*Dt)) { T.Pos = T.Goto; T.bDrives = false; T.Pace = 0; }
 			else
@@ -400,7 +512,7 @@ namespace Tide
 		case 4: Hurt(&T,First,Spine,P*(T.Shots%6 == 0 ? 5.f : 1.3f)); break;
 		case 5: EffectAt(Cue::Blast,C,C,Kinds,.3f,95); for (Unit* U : Near(C,95)) { Chill(*U,2.5f,.4f); Hurt(&T,*U,Cold,P); } break;
 		case 6: EffectAt(Cue::Blast,C,C,Kinds,.3f,70); for (Unit* U : Near(C,70)) { Push(*U,55); Hurt(&T,*U,Blow,P); } break;
-		default: for (Unit* U : Near(C,75)) { if (U->Is(Flies)) U->Low = 3.5f; Weaken(*U,2,.12f); Hurt(&T,*U,Shock,P*(U->Is(Flies) ? 1.8f : 1.f)); } break;
+		default: for (Unit* U : Near(C,75)) { if (U->Is(Flies)) U->Low = 3.5f; Weaken(*U,2,.05f); Hurt(&T,*U,Shock,P*(U->Is(Flies) ? 1.8f : 1.f)); } break;
 		}
 		return true;
 	}
@@ -418,14 +530,15 @@ namespace Tide
 				Lay(T,What,R,Pace > 0 ? Roads[R].Length-20-float(I)*150 : Roads[R].Length*(float(I)+.6f)/float(Count),Lasts,Size,Hit,Pace,Uses,6);
 		};
 		EffectAt(Cue::Horn,T.Pos,T.Pos,Kinds,.8f,Slot ? 600.f : Reach);
+		const float WasGrip = Grip; Grip = 3;
 		switch (T.Role*2 + Slot)
 		{
 		case 0: for (auto& F : Towers) F.Hurry = std::max(F.Hurry,6.f); break;
 		case 1: for (Unit* U : All) { Hurt(&T,*U,Blow,(U == Top ? 110.f : 28.f)*M); Pin(*U,2); } break;
-		case 2: for (Unit* U : In) { Pin(*U,4); Weaken(*U,4,.25f); } break;
+		case 2: for (Unit* U : In) { Pin(*U,4); Weaken(*U,4,.35f); } break;
 		case 3: for (auto& F : Towers) if (F.Star < 0) F.Ready = 0; break;
 		case 4: Feast = 10; break;
-		case 5: for (Unit* U : All) { if (U->Is(Flies)) U->Low = 6; U->Shown = 1.e6f; Hurt(&T,*U,Wind,36*M); } break;
+		case 5: for (Unit* U : All) { if (U->Is(Flies)) U->Low = 6; U->Shown = 1.e6f; Hurt(&T,*U,Wind,28*M); } break;
 		case 6:
 		{
 			auto Rich = All;
@@ -433,17 +546,30 @@ namespace Tide
 			for (size_t I = 0; I < std::min<size_t>(10,Rich.size()); ++I) { Rich[I]->Wet = 8; Pin(*Rich[I],5); EffectAt(Cue::Blast,Rich[I]->Pos,Rich[I]->Pos,Kinds,.6f,45); }
 			break;
 		}
-		case 7: for (Unit* U : All) U->Armour = 0; Everywhere(Item::Wave,12,90,24*M,520,1000,3); break;
+		case 7: for (Unit* U : All) U->Armour = 0; Everywhere(Item::Wave,12,90,30*M,520,1000,3); break;
 		case 8: if (Top) { EffectAt(Cue::Blast,Top->Pos,Top->Pos,Kinds,.5f,60); Hurt(&T,*Top,Spine,150*M); } break;
-		case 9: for (int I = 0; I < 20 && !All.empty(); ++I) { Unit& U = *All[size_t(Roll()*float(All.size())) % All.size()]; EffectAt(Cue::Shot,T.Pos,U.Pos,Kinds,.4f); Hurt(&T,U,Spine,45*M); } break;
-		case 10: for (Unit* U : In) { Pin(*U,3.5f); Hurt(&T,*U,Cold,16*M); } break;
-		case 11: Everywhere(Item::Snowman,12,44,18*M,0,5,6); break;
+		case 9:
+		{
+			auto Alive = All;
+			for (int I = 0; I < 20 && !Alive.empty(); ++I)
+			{
+				const size_t Idx = size_t(Roll()*float(Alive.size())) % Alive.size();
+				Unit& U = *Alive[Idx];
+				EffectAt(Cue::Shot,T.Pos,U.Pos,Kinds,.4f);
+				Hurt(&T,U,Spine,45*M);
+				if (U.Away()) { Alive[Idx] = Alive.back(); Alive.pop_back(); }
+			}
+			break;
+		}
+		case 10: for (Unit* U : In) { Pin(*U,3.5f); Hurt(&T,*U,Cold,26*M); } break;
+		case 11: Everywhere(Item::Snowman,12,44,28*M,0,5,6); break;
 		case 12: for (Unit* U : In) { Push(*U,420,true); Hurt(&T,*U,Blow,16*M); } break;
 		case 13: Curtain = 6; break;
-		case 14: for (Unit* U : All) { if (U->Is(Flies)) U->Low = 7; Chill(*U,7,.3f); Weaken(*U,7,.2f); } break;
-		case 15: for (Unit* U : All) { if (!U->Boss() && !U->Is(Stays)) Pin(*U,1.5f); Hurt(&T,*U,Blow,(U->Is(Large) ? 40.f : 22.f)*M); } break;
+		case 14: for (Unit* U : All) { if (U->Is(Flies)) U->Low = 7; Chill(*U,7,.25f); Weaken(*U,7,.14f); } break;
+		case 15: for (Unit* U : All) { if (!U->Boss() && !U->Is(Stays)) Pin(*U,1.5f); Hurt(&T,*U,Blow,(U->Is(Large) ? 34.f : 18.f)*M); } break;
 		default: break;
 		}
+		Grip = WasGrip;
 		(Slot ? T.Again : T.Ready) = Slot ? Cast[T.Role].Second.Cool : Cast[T.Role].First.Cool;
 		return true;
 	}

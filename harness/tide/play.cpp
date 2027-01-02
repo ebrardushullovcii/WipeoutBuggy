@@ -37,15 +37,15 @@ namespace
 		}
 		return Best;
 	}
-	/** How far the riders of one wave came, as a share of their road: the one who came furthest, and all of them on average. */
-	struct Went { int Wave = 0, Towers = 0, Life = 0; float Front = 0, Middle = 0; };
+	/** How far the riders of one wave came, as a share of their road: the one who came furthest, and all of them on average, plus lives leaked in that wave. */
+	struct Went { int Wave = 0, Towers = 0, Life = 0; float Front = 0, Middle = 0; int Leaked = 0; };
 	/** What a player has to do or may not do, to see what one thing is worth. */
 	struct Duty
 	{
 		int Must = -1, Side = -1, Never = -1, Star = -1; // One more of this tower, always along this path. None of that one. This hero.
 		int Pair = -1; bool bFuse = true, bGnome = false; // Both towers of this recipe side by side, merged or left as they are.
 	};
-	/** Four players. 0 builds anywhere and upgrades anything. 1 looks for good places and sticks to a path. 2 also mixes its towers, finishes paths, merges and sets off abilities when it pays. 3 plays like 2, but only ever has four towers beside the first quarter of the road. */
+	/** Five players. 0 builds anywhere and upgrades anything. 1 looks for good places and sticks to a path. 2 also mixes its towers, finishes paths, merges and sets off abilities when it pays. 3 plays like 2, but only ever has four towers beside the first quarter of the road. 4 plays like a good human: reads upcoming waves, places on strong squares past the swim-ring zone, saves for big steps and merges, covers flyers/hidden/sleepers, and drives the car purposefully. */
 	struct Player
 	{
 		Match& Game;
@@ -55,6 +55,816 @@ namespace
 		std::vector<int> Path = {}; // The one each tower is to finish, by Id.
 		int Cap = 0, Same = -1, Row = -1; // For counting: so many towers at most, only this one, and only this path of it.
 		Duty Do = {};
+		int LastCarPri = 99, CarWait = 0;
+
+		struct Forecast
+		{
+			bool FlyNow = false, FlySoon = false, BalloonSoon = false;
+			bool HideNow = false, HideSoon = false;
+			bool ArmourNow = false, ArmourSoon = false;
+			bool SleepSoon = false, BossNow = false, BossSoon = false;
+			bool FastSoon = false, BaggageNow = false;
+			int Blind = -1;
+		};
+		Forecast ReadAhead() const
+		{
+			Forecast F;
+			F.Blind = Game.Blind();
+			const int First = Game.Wave + 1;
+			const int LastW = Game.Endless ? First + 2 : std::min(Game.Last(), First + 2);
+			for (int W = First; W <= LastW; ++W)
+			{
+				const Set& S = WaveAt(W, Game.Map);
+				const bool bNext = (W == First);
+				for (const Group& G : S.Groups)
+				{
+					const Visitor& V = Visitors[G.Type];
+					if (V.Is(Flies)) { F.FlySoon = true; if (bNext) F.FlyNow = true; }
+					if (G.Type == Balloon) F.BalloonSoon = true;
+					if (V.Is(Hides)) { F.HideSoon = true; if (bNext) F.HideNow = true; }
+					if (V.Is(Armoured) || V.Armour > 0 || G.Type == Pans) { F.ArmourSoon = true; if (bNext) F.ArmourNow = true; }
+					if (G.Type == Lullaby || G.Type == King) F.SleepSoon = true;
+					if (V.Is(Chief)) { F.BossSoon = true; if (bNext) F.BossNow = true; }
+					if (G.Type == Baggage && bNext) F.BaggageNow = true;
+					if (G.Type == Kid || G.Type == Roller || G.Type == Leader || G.Type == Chain || G.Type == Melon) F.FastSoon = true;
+				}
+			}
+			if (Game.Rule().Boxes) { F.HideNow = true; F.HideSoon = true; }
+			if (Game.Map == 7 && Game.Wave >= 10) F.SleepSoon = true; // Slippery Slope avalanche
+			return F;
+		}
+		static bool CanPairTypes(int A, int B)
+		{
+			for (int I = 0; I < Merges; ++I)
+				if ((Recipes[I].A == A && Recipes[I].B == B) || (Recipes[I].B == A && Recipes[I].A == B)) return true;
+			return false;
+		}
+		void SetPath4(unsigned Id, int Side)
+		{
+			while (Path.size() <= Id) Path.push_back(Row >= 0 ? Row : 0);
+			Path[Id] = Row >= 0 ? Row : Side;
+		}
+		int PathOf4(const Structure& T)
+		{
+			if (T.Merge >= 0) return 0;
+			if (Row >= 0) return Row;
+			if (Do.Side >= 0 && T.Type == Do.Must) return Do.Side;
+			if (T.Id < Path.size()) return Path[T.Id];
+			const int Default = (T.Type == Light || T.Type == Ice || T.Type == Urchin) ? 1 : 0;
+			SetPath4(T.Id, Default);
+			return Default;
+		}
+		bool HasSight4() const
+		{
+			for (const auto& T : Game.Towers)
+			{
+				if (T.Sight) return true;
+				if (T.Has(Light))
+				{
+					if ((T.Type == Light && T.B >= 2) || (T.Merge >= 0 && T.Mate.Type == Light && T.Mate.B >= 2)) return true;
+				}
+			}
+			return false;
+		}
+		int CountType4(int Type) const
+		{
+			int N = 0;
+			for (const auto& T : Game.Towers) if (T.Star < 0 && T.Has(Type)) ++N;
+			return N;
+		}
+		int CountAir4() const
+		{
+			int N = 0;
+			for (const auto& T : Game.Towers)
+			{
+				if (T.Star >= 0 || T.Type == Bank || T.Type == Volume) continue;
+				if (T.High || Kits[T.Type].Air || (T.Merge >= 0 && Kits[T.Mate.Type].Air)) ++N;
+			}
+			return N;
+		}
+		int UncoveredRoad4() const
+		{
+			const int DryR = Game.Dry();
+			int Worst = -1;
+			float Low = 1e9f;
+			for (int R = 0; R < int(Game.Roads.size()); ++R)
+			{
+				float Cov = 0;
+				const Trail& Tr = Game.Roads[size_t(R)];
+				for (const auto& T : Game.Towers)
+				{
+					if (T.Star >= 0 || T.Type == Bank || T.Type == Volume) continue;
+					const float Re = T.Reach();
+					for (float S = Tr.Length * .25f; S < Tr.Length * .94f; S += 45.f)
+						if (Distance(T.Pos, Tr.At(S)) < Re * .95f) Cov += 1.f + .35f * float(T.Top());
+				}
+				if (DryR >= 0 && R == DryR) Cov *= .7f;
+				if (Cov < Low) { Low = Cov; Worst = R; }
+			}
+			return Low < 2.5f ? Worst : -1;
+		}
+		Point Place4(int Type, int Side, bool bHero = false)
+		{
+			const float BaseReach = bHero ? Cast[Type].Reach : Kits[Type].Reach + (Type == Cannon && Side == 1 ? 40.f : Type == Ice && Side == 1 ? 45.f : Type == Volume ? 40.f : 0.f);
+			const bool bSupport = !bHero && (Type == Volume || Type == Bank);
+			std::vector<Point> Cands;
+			Cands.reserve(450);
+			// Always evaluate every free special square first.
+			for (int Q = 0; Q < int(Islands[Game.Map].Squares.size()); ++Q)
+				if (Game.Free(Q) && Game.Ground(Islands[Game.Map].Squares[size_t(Q)].At) == Site::Clear)
+					Cands.push_back(Islands[Game.Map].Squares[size_t(Q)].At);
+			// Deterministic coarse grid covering the whole island.
+			for (float X = 148.f; X <= 1340.f; X += 52.f)
+				for (float Y = 192.f; Y <= 896.f; Y += 52.f)
+				{
+					const Point P{ X, Y };
+					if (Game.Ground(P) == Site::Clear) Cands.push_back(P);
+				}
+			// Ring around existing towers for merge / aura synergy.
+			for (const auto& T : Game.Towers)
+			{
+				if (T.Star >= 0) continue;
+				const bool bWantNear = bSupport || Type == Light || (T.Merge < 0 && CanPairTypes(T.Type, Type));
+				if (!bWantNear) continue;
+				for (const float Rad : { 108.f, 165.f, 220.f })
+					for (int A = 0; A < 8; ++A)
+					{
+						const float Ang = float(A) * 0.785398f;
+						const Point P{ T.Pos.X + std::cos(Ang) * Rad, T.Pos.Y + std::sin(Ang) * Rad };
+						if (Game.Ground(P) == Site::Clear) Cands.push_back(P);
+					}
+			}
+			if (Cands.empty()) return Spot(Game, Dice, 70, BaseReach);
+
+			// Compute per-road need across the effective damage zone (past 28% swim ring).
+			std::vector<float> Need(Game.Roads.size(), 1.f);
+			const int DryR = Game.Dry();
+			const int PickR = Game.Chosen(Game.Wave + 1);
+			for (size_t I = 0; I < Game.Roads.size(); ++I)
+			{
+				float Cover = 1.f;
+				const Trail& R = Game.Roads[I];
+				for (const auto& T : Game.Towers)
+				{
+					if (T.Star >= 0 || T.Type == Bank || T.Type == Volume) continue;
+					const float Re = T.Reach();
+					for (float S = R.Length * .25f; S < R.Length * .95f; S += 60.f)
+						if (Distance(T.Pos, R.At(S)) < Re) Cover += 1.f + .25f * float(T.Top());
+				}
+				Need[I] = 1.f / (Cover * std::sqrt(Cover));
+				if (DryR >= 0 && int(I) == DryR) Need[I] *= 1.35f;
+				if (PickR >= 0 && int(I) == PickR) Need[I] *= 1.15f;
+			}
+
+			// Compute centroid of existing combat towers for support placement.
+			Point Core{ 740.f, 545.f };
+			int CoreN = 0;
+			if (bSupport)
+			{
+				Point Sum{ 0.f, 0.f };
+				for (const auto& T : Game.Towers) if (T.Star < 0 && T.Type != Bank && T.Type != Volume) { Sum = Sum + T.Pos; ++CoreN; }
+				if (CoreN > 0) Core = Sum * (1.f / float(CoreN));
+			}
+
+			const auto Eval = [&](Point Raw) -> float
+			{
+				const Point P = Game.Snap(Raw);
+				const int Sq = Game.Square(P);
+				const int SqKind = Sq >= 0 ? Islands[Game.Map].Squares[size_t(Sq)].Kind : NoSign;
+
+				if (bSupport)
+				{
+					const float AuraR = (Type == Volume) ? 235.f : 168.f;
+					float Score = 0.f;
+					int Covered = 0;
+					for (const auto& T : Game.Towers)
+					{
+						if (T.Star >= 0 || T.Type == Bank || T.Type == Volume) continue;
+						const float D = Distance(P, T.Pos);
+						if (D <= AuraR) { Score += 12.f + float(T.Paid) * .025f; ++Covered; }
+						else if (D <= AuraR + 60.f) Score += 2.f;
+					}
+					if (CoreN > 0) Score -= Distance(P, Core) * .012f;
+					float RoadNear = 0.f;
+					for (const Trail& R : Game.Roads)
+						for (float S = R.Length * .30f; S < R.Length * .85f; S += 70.f)
+							if (Distance(P, R.At(S)) < AuraR) RoadNear += .35f;
+					Score += std::min(8.f, RoadNear);
+					if (SqKind == ForCrowds || SqKind == ForStrong || SqKind == ForFlyers || SqKind == ForXp) Score -= 18.f;
+					if (SqKind == ForFar && Type == Volume) Score += 10.f;
+					if (Type == Volume && Covered == 0) Score -= 5.f;
+					return Score;
+				}
+
+				const float EffReach = BaseReach * (SqKind == ForFar ? 1.25f : 1.f);
+				float RoadScore = 0.f;
+				int RoadsSeen = 0;
+				const Island& Isl = Islands[Game.Map];
+				for (size_t I = 0; I < Game.Roads.size(); ++I)
+				{
+					const Trail& R = Game.Roads[I];
+					float One = 0.f;
+					for (float S = 0.f; S < R.Length; S += 40.f)
+					{
+						if (Distance(P, R.At(S)) >= EffReach * .94f) continue;
+						const float Share = S / std::max(1.f, R.Length);
+						float Zone = Share < .27f ? .28f : Share < .33f ? 1.15f : Share <= .84f ? 1.75f : Share <= .95f ? 1.25f : .75f;
+						if (Isl.Fast.Pace > 1.05f && Share >= Isl.Fast.From - .15f && Share <= Isl.Fast.From + .12f) Zone *= 1.22f;
+						One += Zone;
+					}
+					if (One > 0.f) { ++RoadsSeen; RoadScore += One * Need[I]; }
+				}
+				// Strongly favor choke points / junctions that cover multiple roads at once (Twin Piers, Low Tide, Four Winds, King's Stage).
+				if (RoadsSeen >= 2) RoadScore *= 1.f + .55f * float(RoadsSeen - 1);
+
+				float Mult = 1.f;
+				if (SqKind >= 0)
+				{
+					const bool bCrowd = !bHero && ((Type == Cannon && Side == 0) || (Type == Zap && Side == 0) || Type == Whirlpool || (Type == Ice && Side == 0) || (Type == Light && Side == 0) || Type == Ramp);
+					const bool bStrong = bHero || (Type == Cannon && Side == 1) || (Type == Zap && Side == 1) || (Type == Ice && Side == 1) || Type == Crab || (Type == Urchin && Side == 1);
+					const bool bAir = bHero || Kits[Type].Air;
+					if (SqKind == ForXp && !bHero && (Type == Zap || Type == Cannon || Type == Whirlpool || Type == Light || Type == Urchin)) Mult *= 1.35f;
+					else if (SqKind == ForCrowds && bCrowd) Mult *= 1.25f;
+					else if (SqKind == ForStrong && bStrong) Mult *= 1.30f;
+					else if (SqKind == ForFlyers && bAir) Mult *= 1.32f;
+					else if (SqKind == ForFar) Mult *= 1.18f;
+					else if (SqKind == ForSlow && !bHero && (Type == Cannon || Type == Zap || Type == Whirlpool || Type == Light)) Mult *= 1.18f;
+				}
+
+				int NearCount = 0;
+				bool bNearPartner = false;
+				for (const auto& T : Game.Towers)
+				{
+					const float D = Distance(P, T.Pos);
+					if (T.Star < 0 && D <= NextDoor) ++NearCount;
+					if (!bHero)
+					{
+						if (T.Has(Volume) && D <= T.Reach() * .96f) Mult *= 1.22f;
+						if (T.Has(Light) && D <= T.Reach() - 92.f) Mult *= 1.10f;
+						if (T.Has(Bank) && D <= T.Reach() * .96f) Mult *= 1.09f;
+						if (T.Star < 0 && T.Merge < 0 && CanPairTypes(T.Type, Type) && D <= 255.f) bNearPartner = true;
+					}
+					else if (T.Star < 0 && D <= Cast[Type].Reach * .95f) Mult *= 1.08f;
+				}
+				if (bNearPartner) Mult *= 1.24f;
+				if (!bHero && Type == Light)
+				{
+					// Lighthouse B2 gives Sight to every tower within Reach - 90 (~200px).
+					int Helped = 0;
+					for (const auto& T : Game.Towers) if (T.Star < 0 && T.Type != Bank && T.Type != Volume && Distance(P, T.Pos) <= 198.f) ++Helped;
+					Mult *= 1.f + .09f * float(std::min(5, Helped));
+				}
+				if (!bHero && Game.Won(Prize::Neighbours) && NearCount > 0) Mult *= 1.f + .04f * float(std::min(4, NearCount));
+				if (!bHero && Game.Won(Prize::Lonely) && NearCount == 0) Mult *= 1.22f;
+
+				return RoadScore * Mult;
+			};
+
+			Point Best = Cands.front();
+			float Top = -1e9f;
+			for (const Point& C : Cands)
+			{
+				// Small +/-3% human placement variation so different seeds test slightly different strong layouts.
+				const float Jitter = 0.97f + 0.06f * float(Dice() % 1000) / 1000.f;
+				const float V = Eval(C) * Jitter;
+				if (V > Top) { Top = V; Best = C; }
+			}
+			// Fine local search around the best candidate.
+			const Point Center = Best;
+			float ExactTop = Eval(Best);
+			for (int DX = -18; DX <= 18; DX += 18)
+				for (int DY = -18; DY <= 18; DY += 18)
+				{
+					const Point P{ Center.X + float(DX), Center.Y + float(DY) };
+					if (Game.Ground(P) != Site::Clear) continue;
+					const float V = Eval(P);
+					if (V > ExactTop) { ExactTop = V; Best = P; }
+				}
+			return Best;
+		}
+		int PickPrize4() const
+		{
+			const bool bEarly = Game.Wave <= 15;
+			const bool bLowLife = Game.Life * 2 < Game.Full;
+			int UnmergedPairs = 0;
+			for (int A = 0; A < int(Game.Towers.size()); ++A)
+				for (int B = A + 1; B < int(Game.Towers.size()); ++B)
+					if (Game.Towers[size_t(A)].Star < 0 && Game.Towers[size_t(B)].Star < 0 &&
+						Game.Towers[size_t(A)].Merge < 0 && Game.Towers[size_t(B)].Merge < 0 &&
+						CanPairTypes(Game.Towers[size_t(A)].Type, Game.Towers[size_t(B)].Type)) ++UnmergedPairs;
+			const auto Score = [&](Prize P) -> int
+			{
+				switch (P)
+				{
+				case Prize::Overtime: return 100;
+				case Prize::Heavy: return 98;
+				case Prize::Neighbours: return 95;
+				case Prize::Ice: return 92;
+				case Prize::Sale: return bEarly ? 105 : 75;
+				case Prize::Tips: return bEarly ? 108 : 70;
+				case Prize::Piggy: return bEarly ? 96 : 62;
+				case Prize::Bosses: return 90;
+				case Prize::Straw: return 88;
+				case Prize::Applause: return 86;
+				case Prize::Domino: return 84;
+				case Prize::Pit: return 80;
+				case Prize::Arms: return 78;
+				case Prize::Crates: return bEarly ? 82 : 66;
+				case Prize::Sea: return 74;
+				case Prize::Echo: return 72;
+				case Prize::Glue: return UnmergedPairs > 0 ? 76 : 30;
+				case Prize::Frost: return 68;
+				case Prize::Bumper: return 64;
+				case Prize::Wanted: return bEarly ? 72 : 52;
+				case Prize::Starter: return bEarly ? 85 : 35;
+				case Prize::Breath: return bLowLife ? 94 : 50;
+				case Prize::Lives: return bLowLife ? 89 : 40;
+				case Prize::Lonely: return 10; // Bot 4 clusters around Volume/Light/Bank.
+				default: return 0;
+				}
+			};
+			int BestAt = 0, BestVal = -1;
+			for (int I = 0; I < 3; ++I)
+			{
+				if (Game.Three[I] < 0) continue;
+				const int V = Score(Prize(Game.Three[I]));
+				if (V > BestVal) { BestVal = V; BestAt = I; }
+			}
+			return BestAt;
+		}
+		void SetAim4(Structure& T) const
+		{
+			if (T.Star >= 0) return;
+			const int Side = T.Merge >= 0 ? T.Lead() : (T.Id < Path.size() ? Path[T.Id] : 0);
+			const bool bStrong = (T.Type == Cannon && Side == 1) || (T.Type == Zap && Side == 1) ||
+				(T.Type == Ice && Side == 1) || T.Type == Crab || (T.Type == Urchin && Side == 1) ||
+				(T.Type == Bank && Side == 1);
+			T.Prefer = bStrong ? Aim::Strong : Aim::First;
+		}
+		float WaveIncome4() const
+		{
+			const int W = Game.Wave + 1;
+			const Set& S = WaveAt(W, Game.Map);
+			float Inc = float(62 + W * 5);
+			for (const Group& G : S.Groups) Inc += float(Visitors[G.Type].Bounty * G.Count);
+			for (const auto& T : Game.Towers)
+				if (T.Type == Bank) Inc += float(Rent(T.A)) + (T.A >= 2 ? std::min(45.f, float(W) * 1.1f) : 0.f);
+			return Inc * std::max(.2f, Game.Pay());
+		}
+		void Shop4()
+		{
+			const int RoadExtra = Game.Roads.size() >= 4 ? 2 : 0;
+			const int MostLimit = Game.Rule().Most ? Game.Rule().Most : (Cap ? Cap : (Game.Level >= 3 ? 9 : Game.Level >= 2 ? 8 : 7) + RoadExtra);
+			for (int Iter = 0; Iter < 60; ++Iter)
+			{
+				// 1. Hire a hero at wave 0: plays whichever hero this seed draws (like bots 0-2), using each hero's strengths.
+				if (!(Cap && Same >= 0) && Game.Hired() < 0)
+				{
+					const int Star = Do.Star >= 0 ? Do.Star : int(Hero % Heroes);
+					if (Game.Hire(Star, Place4(Star, 0, true)) < 0) return;
+					continue;
+				}
+				const Forecast F = ReadAhead();
+				const int Built = Game.Built();
+				const bool bPanic = Game.Life * 3 <= Game.Full || Game.Life <= 4;
+				const int MaxSave = bPanic ? Game.Coins : Game.Coins + int(WaveIncome4() * 2.3f) + 120;
+
+				enum class ActKind { None, Build, Fuse, Upgrade };
+				ActKind Pick = ActKind::None;
+				int Arg1 = -1, Arg2 = 0, Cost = 0;
+				float BestScore = -1e9f;
+
+				const auto OfferAct = [&](ActKind K, int A1, int A2, int Prc, float Sc)
+				{
+					if (Prc > MaxSave && !Game.Afford(Prc)) return;
+					if (Sc > BestScore) { BestScore = Sc; Pick = K; Arg1 = A1; Arg2 = A2; Cost = Prc; }
+				};
+
+				const auto WantBuild = [&](int Type, int Side, float Sc)
+				{
+					if (Type == Do.Never || !Game.Allows(Type) || Game.Crowded() || Built >= MostLimit) return;
+					if (Same >= 0 && Type != Same) return;
+					OfferAct(ActKind::Build, Type, Side, Game.Cost(Type), Sc);
+				};
+
+				// 2. Mandatory wave-driven counters and core roster.
+				const int nCannon = CountType4(Cannon), nZap = CountType4(Zap), nIce = CountType4(Ice);
+				const int nLight = CountType4(Light), nVol = CountType4(Volume), nBank = CountType4(Bank);
+				const int nUrchin = CountType4(Urchin), nWhirl = CountType4(Whirlpool), nRamp = CountType4(Ramp);
+				const int nCrab = CountType4(Crab), nFan = CountType4(Fan);
+				const int nAir = CountAir4();
+				const bool bSight = HasSight4();
+				const int Uncov = UncoveredRoad4();
+				int MaxCoreTier = 0, CoreUpgrades = 0;
+				for (const auto& T : Game.Towers)
+					if (T.Star < 0 && T.Type != Bank && T.Type != Volume)
+					{
+						MaxCoreTier = std::max(MaxCoreTier, T.Top());
+						CoreUpgrades += T.A + T.B + (T.Merge >= 0 ? T.Mate.A + T.Mate.B : 0);
+					}
+
+				// Opening core: Cannon A + Zap A (hits air, wets + double shock, ready to fuse into Eel of Fortune).
+				if (nCannon == 0) WantBuild(Cannon, 0, 5000.f);
+				else if (nZap == 0) WantBuild(Zap, 0, 4800.f);
+
+				// Early economy: Clamantha on Medium/Hard/Storm when enough waves remain (skip on King's Stage Storm blitz; wait for initial upgrades on Storm).
+				const bool bWantBank = (Game.Last() >= 40 || (Game.Last() >= 30 && Game.Level < 3)) &&
+					Game.Wave <= 12 && Game.Pay() > 0.f && !bPanic && (Game.Level < 3 || CoreUpgrades >= 2);
+				if (nBank == 0 && Built >= 2 && bWantBank)
+					WantBuild(Bank, 0, Game.Level >= 3 ? 3300.f : 4200.f);
+
+				// Uncovered multi-road check (Twin Piers, Low Tide, Rush Hour, Four Winds, King's Stage).
+				if (Uncov >= 0 && Built >= 2)
+					WantBuild(nCannon <= nZap ? Cannon : Zap, 0, 4550.f);
+
+				// Flyers counter (Kites, Balloons, Kite Captain).
+				if ((F.Blind >= 0 && Visitors[F.Blind].Is(Flies)) || (F.FlyNow && nAir < 2) || (F.FlySoon && nAir < 2))
+					WantBuild(nZap < nCannon ? Zap : Cannon, 0, F.FlyNow ? 4900.f : 4100.f);
+				// On heavy flyer/balloon waves (Wave 23 King's Stage, Wave 29/35/45), build Fan (Path B Updraft -> nearby towers hit air + knocks flyers down).
+				if (nFan == 0 && F.BalloonSoon && Built >= 4 && Game.Wave >= 14)
+					WantBuild(Fan, 1, F.FlyNow ? 3600.f : 2750.f);
+
+				// Hidden counter: build Lighthouse before Sneak wave (wave 11, or wave 8 on King's Stage) and push to B2.
+				if (((F.Blind >= 0 && Visitors[F.Blind].Is(Hides)) || F.HideNow || F.HideSoon) && !bSight)
+				{
+					if (nLight == 0) WantBuild(Light, 1, F.HideNow ? 4950.f : 4300.f);
+				}
+
+				// Freezer (Ice B: Double Damage + Absolute Zero) for slow & boss/heavy amplification.
+				if (nIce == 0 && Built >= 2 && (Game.Wave >= 4 || F.FastSoon || F.BossSoon))
+					WantBuild(Ice, 1, 3250.f);
+
+				// Max Volume before sleepers (Lullaby wave 24, King's Stage wave 17, Slippery Slope avalanche) or once core has >= 4 towers.
+				if (nVol == 0 && (F.SleepSoon || (Built >= 4 && Game.Wave >= 12)))
+					WantBuild(Volume, 0, F.SleepSoon ? 4700.f : 2950.f);
+
+				// Second Cannon (Path B Boss Melter!) for heavy/boss melting & Slushie Machine merge with Ice B.
+				if (nCannon == 1 && nIce >= 1 && nLight >= 1 && Game.Wave >= 12 && Built < MostLimit)
+					WantBuild(Cannon, 1, F.BossSoon || F.ArmourSoon ? 2600.f : 1950.f);
+
+				// Armour-piercing / crowd-control expansion for Hard & Storm (slight human preference variation per seed).
+				const bool bPreferUrchin = (Hero % 3) != 2;
+				if (nUrchin == 0 && Built >= 4 && (F.ArmourSoon || Game.Wave >= 16))
+					WantBuild(Urchin, 1, (F.ArmourNow ? 2650.f : 1900.f) + (bPreferUrchin ? 150.f : -100.f));
+				if (nCrab == 0 && !bPreferUrchin && Built >= 4 && (F.BossSoon || Game.Wave >= 16))
+					WantBuild(Crab, 0, 2100.f);
+				if (nWhirl == 0 && Built >= 5 && Game.Wave >= 20)
+					WantBuild(Whirlpool, 0, 1750.f);
+				if (nRamp == 0 && nWhirl >= 1 && Game.Wave >= 24)
+					WantBuild(Ramp, 0, 1800.f);
+
+				// 3. High-value merges (save 250 XP for +15% Might + merge trick + freed slot + combined squares).
+				for (int A = 0; A < int(Game.Towers.size()); ++A)
+					for (int B = A + 1; B < int(Game.Towers.size()); ++B)
+					{
+						const int M = Game.RecipeFor(A, B);
+						if (M < 0 || !Fuses(A, B)) continue;
+						float MScore = 3450.f;
+						// Eel of Fortune (Cannon+Zap), Slushie Machine (Cannon+Ice), Flume of Doom (Whirlpool+Ramp) are top-tier.
+						if (M == 2 || M == 0 || M == 10 || M == 12) MScore += 450.f;
+						OfferAct(ActKind::Fuse, A, B, Game.Glue(), MScore);
+					}
+
+				// 4. Evaluate upgrades (save for big T3/T4/T5/T6 power spikes!).
+				for (int J = 0; J < int(Game.Towers.size()); ++J)
+				{
+					const Structure& T = Game.Towers[size_t(J)];
+					if (T.Star >= 0) continue;
+					const int MainSide = PathOf4(T);
+					for (int P = 0; P < 2; ++P)
+					{
+						const Offer O = T.Next(P);
+						if (O.Locked || !O.Price) continue;
+						const Arm& W = T.Merge >= 0 && P == 1 ? T.Mate : static_cast<const Arm&>(T);
+						const int Way = T.Merge >= 0 ? W.Lead() : P;
+						const bool bMain = (T.Merge >= 0) || (P == MainSide);
+						const int NextTier = O.Tier + 1; // 1..6
+
+						// Don't waste XP on Bank late in the game, or over-greed Bank A3/A4 on Storm before core is T3+.
+						if (W.Type == Bank)
+						{
+							if (Way != 0) continue;
+							const int WavesLeft = Game.Endless ? 50 : (Game.Last() - Game.Wave);
+							if (NextTier <= 2 && WavesLeft < 10) continue;
+							if (NextTier == 3 && (WavesLeft < 14 || (Game.Level >= 3 && MaxCoreTier < 2))) continue;
+							if (NextTier == 4 && (WavesLeft < 16 || (Game.Level >= 3 && MaxCoreTier < 3))) continue;
+							if (NextTier >= 5 && WavesLeft < 24) continue;
+						}
+
+						// Side-path discipline: only buy genuinely valuable T1/T2 side steps once main path is underway.
+						if (!bMain)
+						{
+							if (NextTier > SideSteps) continue;
+							const int MainTier = MainSide ? W.B : W.A;
+							if (MainTier < 2) continue;
+							const bool bGoodSide =
+								(W.Type == Cannon && Way == 1 && NextTier <= 2) || // +40 reach & pressure
+								(W.Type == Zap && Way == 1 && NextTier <= 2) ||    // +20% speed & stun
+								(W.Type == Ice && Way == 0 && NextTier <= 2) ||    // icy roads slow aura
+								(W.Type == Light && Way == 0 && NextTier <= 2) ||  // 2nd burn beam
+								(W.Type == Volume && Way == 1 && NextTier <= 2) || // +35% speed on carry
+								(W.Type == Whirlpool && Way == 1 && NextTier <= 2); // longer wet
+							if (!bGoodSide) continue;
+						}
+
+						// Base value per step: big jumps at T3 (Edge unlocks + 2.1x), T4 (2.8x), T5 (3.7x), T6 (5.0x + ability).
+						float Score = 0.f;
+						if (bMain)
+						{
+							static constexpr float TierBase[Steps + 1] = { 0.f, 1750.f, 1950.f, 2800.f, 3000.f, 3100.f, 3300.f };
+							Score = TierBase[NextTier];
+						}
+						else
+						{
+							Score = NextTier == 1 ? 1600.f : 1450.f;
+						}
+
+						// Special high-impact milestones.
+						if (W.Type == Light && Way == 1 && NextTier <= 2 && (F.HideNow || F.HideSoon || !bSight))
+							Score = F.HideNow ? 4920.f : 4250.f;
+						if (W.Type == Light && Way == 1 && NextTier == 3) Score += 350.f; // Caught in the light (+damage)
+						if (W.Type == Light && Way == 1 && NextTier == 5) Score += 420.f; // Foghorn 2x speed ability
+						if (W.Type == Fan && Way == 1 && NextTier <= 2 && (F.FlyNow || F.FlySoon || F.BalloonSoon))
+							Score += 1100.f; // Updraft: nearby towers hit flyers!
+						if (W.Type == Bank && Way == 0)
+						{
+							if (NextTier <= 2) Score = (Game.Level >= 3 ? 3100.f : 3800.f) - float(NextTier) * 150.f;
+							else if (NextTier == 3) Score = Game.Level >= 3 ? 2550.f : 3050.f;
+							else if (NextTier == 4) Score = Game.Level >= 3 ? 2650.f : 2950.f; // Coupons -15% cost!
+							else Score = 1600.f;
+						}
+						if (W.Type == Ice && Way == 1 && NextTier == 4) Score += 550.f; // Double damage to frozen!
+						if (W.Type == Ice && Way == 1 && NextTier == 6) Score += 500.f; // Absolute Zero boss shatter!
+						if (W.Type == Volume && Way == 0) Score += 280.f; // Amplifies entire cluster!
+						if (W.Type == Cannon && Way == 0 && NextTier == 3) Score += 350.f; // Twin barrels
+						if (W.Type == Zap && Way == 0 && NextTier == 3) Score += 420.f;    // Wet and wild
+						if (W.Type == Urchin && Way == 1 && NextTier >= 3) Score += 420.f; // 2.3x Edge + armour pierce
+						if (W.Type == Cannon && Way == 1 && NextTier >= 5) Score += 480.f; // Sharpshooter / Boss Melter
+
+						// Merged towers boost BOTH weapon and merge trick on every upgrade!
+						if (T.Merge >= 0) Score += 480.f;
+
+						// If this tower is 1 step away from merge eligibility (A+B == 2) and has a partner within 280px, push it!
+						if (T.Merge < 0 && T.A + T.B == MergeNeeds - 1)
+						{
+							for (int K = 0; K < int(Game.Towers.size()); ++K)
+								if (K != J && Game.Towers[size_t(K)].Star < 0 && Game.Towers[size_t(K)].Merge < 0 &&
+									Distance(T.Pos, Game.Towers[size_t(K)].Pos) <= 280.f && CanPairTypes(T.Type, Game.Towers[size_t(K)].Type))
+								{ Score += 420.f; break; }
+						}
+
+						// Wave-aware threat bonuses.
+						if ((F.FlyNow || F.FlySoon || F.BalloonSoon) && (Kits[W.Type].Air || T.High)) Score += F.FlyNow ? 420.f : 240.f;
+						if ((F.BossNow || F.BossSoon) && ((W.Type == Cannon && Way == 1) || (W.Type == Ice && Way == 1) || (W.Type == Zap && Way == 1) || (W.Type == Urchin && Way == 1) || W.Type == Crab || W.Type == Volume))
+							Score += F.BossNow ? 450.f : 250.f;
+						if ((F.ArmourNow || F.ArmourSoon) && (W.Type == Urchin || W.Type == Light || W.Type == Zap || (W.Type == Whirlpool && Way == 0)))
+							Score += 280.f;
+						if (F.FastSoon && (W.Type == Ice || (W.Type == Cannon && Way == 0) || W.Type == Whirlpool))
+							Score += 180.f;
+
+						// Mild preference for cheaper steps among equal-priority spikes, without preventing saving for big T4-T6 spikes.
+						Score -= float(O.Price) * 0.42f;
+						// Avoid spending all money on a T6 while core towers are still T1/T2.
+						if (NextTier >= 5 && Game.Wave < 20) Score -= 500.f;
+						if (NextTier == 6 && Game.Wave < 28) Score -= 450.f;
+
+						OfferAct(ActKind::Upgrade, J, P, O.Price, Score);
+					}
+				}
+
+				if (Pick == ActKind::None) return;
+				// Saving discipline: if our #1 goal isn't affordable yet, SAVE for it instead of buying filler!
+				if (!Game.Afford(Cost))
+				{
+					// Exception: in low-life emergency, buy the best affordable upgrade immediately if one exists.
+					if (!bPanic) return;
+					int EBest = -1, EWay = 0; float EScore = -1e9f;
+					for (int J = 0; J < int(Game.Towers.size()); ++J)
+					{
+						const Structure& T = Game.Towers[size_t(J)];
+						if (T.Star >= 0 || T.Type == Bank) continue;
+						for (int P = 0; P < 2; ++P)
+						{
+							const Offer O = T.Next(P);
+							if (O.Locked || !O.Price || !Game.Afford(O.Price)) continue;
+							const float S = float(O.Tier + 1) * 200.f + (T.Merge >= 0 ? 150.f : 0.f) - float(O.Price) * .2f;
+							if (S > EScore) { EScore = S; EBest = J; EWay = P; }
+						}
+					}
+					if (EBest >= 0 && Game.Upgrade(EBest, EWay)) { SetAim4(Game.Towers[size_t(EBest)]); continue; }
+					return;
+				}
+
+				if (Pick == ActKind::Build)
+				{
+					const int Idx = Game.Build(Arg1, Place4(Arg1, Arg2));
+					if (Idx < 0) return;
+					SetPath4(Game.Towers[size_t(Idx)].Id, Arg2);
+					SetAim4(Game.Towers[size_t(Idx)]);
+				}
+				else if (Pick == ActKind::Fuse)
+				{
+					const int Idx = Game.Fuse(Arg1, Arg2);
+					if (Idx < 0) return;
+					SetAim4(Game.Towers[size_t(Idx)]);
+				}
+				else if (Pick == ActKind::Upgrade)
+				{
+					if (!Game.Upgrade(Arg1, Arg2)) return;
+					SetAim4(Game.Towers[size_t(Arg1)]);
+				}
+			}
+		}
+		void Act4()
+		{
+			// 1. Survey active threats on the board.
+			int AshoreN = 0, NoFloatN = 0, UnseenN = 0;
+			float MaxShare = 0.f, BossShare = 0.f;
+			bool bBossAshore = false, bBossWind = false;
+			const Unit* BossWindU = nullptr;
+			const Unit* UrgentLeak = nullptr;
+			const Unit* UnseenU = nullptr;
+			const Unit* FrontGround = nullptr;
+			const Unit* FloatFront = nullptr;
+			float LeakShare = 0.f, GroundShare = 0.f, FloatShare = 0.f;
+
+			for (const Unit& U : Game.Pack)
+			{
+				if (U.Away()) continue;
+				const float Share = U.Along / std::max(1.f, Game.Roads[size_t(U.Way)].Length);
+				++AshoreN;
+				if (!U.Floats || U.Boss()) ++NoFloatN;
+				if (U.Unseen()) ++UnseenN;
+				MaxShare = std::max(MaxShare, Share);
+				if (U.Boss())
+				{
+					bBossAshore = true;
+					BossShare = std::max(BossShare, Share);
+					if (U.Wind > 0 && U.Grit > 0 && U.Plan != Doors && U.Plan != Dive)
+					{
+						bBossWind = true;
+						if (!U.Aloft() && (!BossWindU || U.Wind < BossWindU->Wind)) BossWindU = &U;
+					}
+				}
+				if (!U.Aloft())
+				{
+					if (Share > .75f && Share > LeakShare) { LeakShare = Share; UrgentLeak = &U; }
+					if (U.Unseen() && (!UnseenU || Share > UnseenU->Along / std::max(1.f, Game.Roads[size_t(UnseenU->Way)].Length))) UnseenU = &U;
+					if (U.Type != Hitcher && Share > GroundShare) { GroundShare = Share; FrontGround = &U; }
+					if (U.Floats && !U.Boss() && Share > FloatShare) { FloatShare = Share; FloatFront = &U; }
+				}
+			}
+
+			// 2. Smart Backwash (uses SeaAt() so Prize::Sea works, avoids wasting on swim rings).
+			if (Game.Charge >= Game.SeaAt() && Game.Surge < 0)
+			{
+				const bool bFireSea = MaxShare >= .78f || (bBossAshore && (BossShare >= .35f || bBossWind)) ||
+					(NoFloatN >= 12 && MaxShare >= .44f) || UnseenN >= 3;
+				if (bFireSea) Game.Ring();
+			}
+
+			// 3. Drive the car with clear human priorities.
+			if (const int H = Game.Hired(); H >= 0)
+			{
+				const Structure& Car = Game.Towers[size_t(H)];
+				int Pri = 99;
+				Point Target = Car.Pos;
+				bool bOvershoot = false;
+
+				// Priority 1: Free any packed tower (Excess Baggage suitcase).
+				for (const auto& T : Game.Towers)
+					if (T.bPacked) { Pri = 1; Target = T.Pos; bOvershoot = false; break; }
+
+				// Priority 2: Interrupt a breakable boss stunt (car rams count 5x Grit!).
+				if (Pri > 2 && BossWindU)
+				{
+					Pri = 2; Target = BossWindU->Pos; bOvershoot = true;
+				}
+
+				// Priority 3: Intercept emergency leak (> 75% of road).
+				if (Pri > 3 && UrgentLeak)
+				{
+					Pri = 3;
+					const Trail& R = Game.Roads[size_t(UrgentLeak->Way)];
+					Target = R.At(std::min(R.Length - 20.f, UrgentLeak->Along + 45.f));
+					bOvershoot = true;
+				}
+
+				// Priority 4: Collect landed crates (XP, 8s 2x Hurry, or +10 Backwash).
+				if (Pri > 4)
+				{
+					float BestD = 1e9f;
+					for (const Parcel& X : Game.Parcels)
+						if (X.Landed())
+						{
+							const float D = Distance(Car.Pos, X.Pos);
+							if (D < BestD) { BestD = D; Pri = 4; Target = X.Pos; bOvershoot = false; }
+						}
+				}
+
+				// Priority 5: Reveal unrevealed Sneak or ram furthest ground threat / strip swim rings.
+				if (Pri > 5 && UnseenU)
+				{
+					Pri = 5; Target = UnseenU->Pos; bOvershoot = true;
+				}
+				else if (Pri > 6 && FrontGround && GroundShare >= .34f)
+				{
+					Pri = 6; Target = FrontGround->Pos; bOvershoot = true;
+				}
+				else if (Pri > 7 && FloatFront && AshoreN >= 4)
+				{
+					Pri = 7; Target = FloatFront->Pos; bOvershoot = true;
+				}
+				else if (Pri > 8 && (Car.Role == 0 || Car.Role == 1 || Car.Role == 7 || Game.Won(Prize::Pit)))
+				{
+					// Park beside our core cluster so hero aura / Pit crew buffs towers!
+					Point Sum{ 0.f, 0.f }; int N = 0;
+					for (const auto& T : Game.Towers) if (T.Star < 0 && T.Type != Bank && T.Type != Volume) { Sum = Sum + T.Pos; ++N; }
+					if (N > 0)
+					{
+						const Point Mid = Sum * (1.f / float(N));
+						if (Distance(Car.Pos, Mid) > 155.f) { Pri = 8; Target = Mid; bOvershoot = false; }
+					}
+				}
+
+				++CarWait;
+				if (Pri == 99) LastCarPri = 99;
+				else
+				{
+					const bool bInterrupt = (Pri < LastCarPri) && (Pri <= 4);
+					const bool bUrgentShift = (Pri <= 3) && Distance(Target, Car.Goto) > 150.f && CarWait >= 4;
+					const bool bIdleReady = !Car.bDrives && (Pri <= 5 || CarWait >= 2);
+					if (bIdleReady || bInterrupt || bUrgentShift)
+					{
+						Point Goal = Target;
+						if (bOvershoot)
+						{
+							const float D = std::max(1.f, Distance(Target, Car.Pos));
+							const Point Over = Target + (Target - Car.Pos) * (85.f / D);
+							if (Inland(Game.Map, Over) >= 20.f && Game.Go(Over)) { LastCarPri = Pri; CarWait = 0; Goal = Over; }
+							else if (Game.Go(Target)) { LastCarPri = Pri; CarWait = 0; }
+						}
+						else if (Game.Go(Goal)) { LastCarPri = Pri; CarWait = 0; }
+					}
+				}
+			}
+
+			// 4. Smart ability usage (avoid wasting long cooldowns on swim rings or empty maps).
+			int CoolingAbilities = 0;
+			for (int I = 0; I < int(Game.Towers.size()); ++I)
+			{
+				const Structure& T = Game.Towers[size_t(I)];
+				if (T.Star >= 0) continue;
+				if (Game.Ability(I, 0) && T.Ready > 8.f) ++CoolingAbilities;
+			}
+			for (int I = 0; I < int(Game.Towers.size()); ++I)
+				for (int Slot = 0; Slot < 2; ++Slot)
+				{
+					const Structure& T = Game.Towers[size_t(I)];
+					if (T.Asleep > 0 || !Game.Ability(I, Slot) || (Slot ? T.Again : T.Ready) > 0) continue;
+
+					bool bTrigger = false;
+					if (T.Star >= 0)
+					{
+						if (T.Role == 1 && Slot == 1) // DJ Coconut Encore: reset other abilities!
+							bTrigger = CoolingAbilities >= 2 || (bBossAshore && BossShare >= .40f && CoolingAbilities >= 1);
+						else if (T.Role == 0 && Slot == 0) // Nana Nitro Full throttle (global 2x speed)
+							bTrigger = bBossAshore || MaxShare >= .55f || NoFloatN >= 8;
+						else if (T.Role == 2 && Slot == 0) // Captain Crumbs Snack time (+2 XP/kill)
+							bTrigger = NoFloatN >= 8 || AshoreN >= 12;
+						else
+							bTrigger = bBossAshore || MaxShare >= .62f || NoFloatN >= 8;
+					}
+					else
+					{
+						// Determine if this tower's ability is buff/global/boss-nuke/local-AoE.
+						int Close = 0;
+						const float CheckR = std::max(220.f, std::min(440.f, T.Reach()));
+						for (const Unit& U : Game.Pack)
+							if (!U.Away() && (!U.Floats || U.Boss()) && Distance(U.Pos, T.Pos) <= CheckR) Close += U.Boss() ? 8 : 1;
+						const bool bGlobalBuff = T.Has(Volume) || T.Has(Light) || T.Has(Fan);
+						const bool bBossNuke = (T.Has(Ice) && (T.Type == Ice ? T.B >= 6 : T.Mate.B >= 6)) ||
+							(T.Has(Zap) && (T.Type == Zap ? T.B >= 6 : T.Mate.B >= 6)) ||
+							(T.Has(Urchin) && (T.Type == Urchin ? T.B >= 6 : T.Mate.B >= 6)) ||
+							(T.Has(Bank) && (T.Type == Bank ? T.B >= 6 : T.Mate.B >= 6));
+						if (bBossNuke)
+						{
+							const bool bZapStoredOk = !T.Has(Zap) || T.Stored >= 15.f || MaxShare >= .75f;
+							bTrigger = bZapStoredOk && (bBossAshore || MaxShare >= .65f);
+						}
+						else if (bGlobalBuff)
+						{
+							bTrigger = bBossAshore || MaxShare >= .55f || NoFloatN >= 9;
+						}
+						else
+						{
+							bTrigger = bBossAshore || MaxShare >= .70f || Close >= 7 || NoFloatN >= 14;
+						}
+					}
+					if (bTrigger) Game.Use(I, Slot);
+				}
+		}
+
 		Point Place(float Reach)
 		{
 			if (const int At = int(Game.Towers.size()) - 1; Do.Pair >= 0 && At == 5)
@@ -122,6 +932,7 @@ namespace
 		}
 		void Shop()
 		{
+			if (Skill == 4) { Shop4(); return; }
 			const int Most = Cap ? std::min(Cap,Skill == 3 ? Cap : 4 + Game.Wave / 4) + (Game.Hired() >= 0 ? 1 : 0) : Skill == 3 ? 4 : 4 + Game.Wave / (Skill == 2 ? 4 : 3);
 			for (int I = 0; I < 90; ++I)
 			{
@@ -170,6 +981,7 @@ namespace
 		}
 		void Act()
 		{
+			if (Skill == 4) { Act4(); return; }
 			if (Skill == 0) return;
 			if (Game.Pack.size() >= 8 && Game.Charge == 30) Game.Ring();
 			// The best bot drives at whoever has come farthest, and turns round once it's through.
@@ -193,7 +1005,7 @@ namespace
 	{
 		Match Game;
 		Game.Tune = Tune;
-		Game.Begin(Map, Difficulty);
+		Game.Begin(Map, Difficulty, 0, Seed);
 		Player P{ Game, Skill, std::mt19937(Seed), Seed };
 		P.Cap = Cap; P.Same = Same; P.Row = Row; P.Do = Do;
 		if (Do.bGnome) for (const float Off : { 90.f, -90.f, 120.f, -120.f }) for (float S = Game.Road.Length*.6f; S > 200 && Game.Gnome.Is != Angler::Sitting; S -= 20) Game.Seat(Game.Road.At(S) + Game.Road.Side(S)*Off);
@@ -208,11 +1020,13 @@ namespace
 				int At = Game.Wave/PrizeEvery % 3;
 				if (Only) { Game.Three[0] = std::atoi(Only); At = 0; if (Game.Three[0] < 0 || Game.Won(Prize(Game.Three[0]))) At = -1; }
 				else if (Skill == 2) for (const Prize B : Best) { const int I = Game.Three[0] == int(B) ? 0 : Game.Three[1] == int(B) ? 1 : Game.Three[2] == int(B) ? 2 : -1; if (I >= 0) { At = I; break; } }
+				else if (Skill == 4) At = P.PickPrize4();
 				if (At >= 0) Game.Take(At); else for (int& I : Game.Three) I = -1;
 			}
 			const bool bSent = Game.Send();
 			assert(bSent); (void)bSent;
 			int Frames = 0;
+			const int LeakedBefore = Game.Book.Leaked;
 			std::map<unsigned, float> Far; // By Id: the furthest share of the road anybody got to.
 			while (Game.State == Phase::Running)
 			{
@@ -221,10 +1035,11 @@ namespace
 				if (Ways && Frames % 6 == 0) for (const Unit& U : Game.Pack) if (!U.Is(Stays)) { float& F = Far[U.Id]; F = std::max(F,U.Along / Game.Roads[U.Way].Length); }
 				if (Frames > 30*400) { std::printf("stuck: island %d wave %d of %d, sent %d\n",Map,Game.Wave,Game.Total(),Game.Sent); for (const Unit& U : Game.Pack) std::printf("  %s along %.0f health %.0f of %.0f age %.0f down %.1f under %.1f side %.1f held %.1f stuck %.0f stage %d throws %d\n",Visitors[U.Type].Name,U.Along,U.Health,U.Max,U.Age,U.Down,U.Under,U.Side,U.Held,U.Stuck,U.Stage,U.Throws); std::fflush(stdout); std::abort(); }
 			}
-			if (Ways && !Far.empty())
+			if (Ways && (!Far.empty() || Game.Book.Leaked > LeakedBefore))
 			{
-				Went W{ Game.Wave, int(Game.Towers.size()), Game.Life };
+				Went W{ Game.Wave, int(Game.Towers.size()), Game.Life, 0, 0, Game.Book.Leaked - LeakedBefore };
 				for (const auto& F : Far) { W.Front = std::max(W.Front,F.second); W.Middle += F.second / float(Far.size()); }
+				if (W.Leaked > 0) W.Front = std::max(W.Front, 1.f);
 				Ways->push_back(W);
 			}
 		}
@@ -471,8 +1286,9 @@ int main(int argc, char** argv)
 	const int Bot = argc > 6 ? std::atoi(argv[6]) : -1, From = argc > 7 ? std::atoi(argv[7]) : 0, To = argc > 7 ? From : Levels-1;
 	struct Cell { int Map, Level, Skill; std::vector<Match> Games; };
 	std::vector<Cell> Cells;
+	const std::vector<int> Bots = Bot < 0 ? std::vector<int>{ 0, 1, 2, 4 } : std::vector<int>{ Bot };
 	for (int M = 0; M < Maps; ++M) if (Only < 0 || Only == M)
-		for (int L = From; L <= To; ++L) for (int S = Bot < 0 ? 0 : Bot; S <= (Bot < 0 ? 2 : Bot); ++S) Cells.push_back({ M, L, S, std::vector<Match>(Runs) });
+		for (int L = From; L <= To; ++L) for (int S : Bots) Cells.push_back({ M, L, S, std::vector<Match>(Runs) });
 	WaveAt(1,0);
 	std::atomic<int> Job{0};
 	std::vector<std::thread> Crew;
@@ -496,4 +1312,5 @@ int main(int argc, char** argv)
 		for (int W = 1; W < int(Lost.size()); ++W) if (Lost[W]) std::printf(" %d:%d",W,Lost[W]);
 		std::puts("");
 	}
+	return 0;
 }
