@@ -4,7 +4,7 @@
 #include "CoreMinimal.h"
 #include "SignKit.h"
 
-enum class EAct : uint8 { Go, Brake, Left, Right, Boost, Drift, Trick, Item1, Item2, Build, Wave, Menu, Accept, Back, Path1, Path2, Undo, Goal, Slot1, Slot2, Slot3, Slot4, Slot5, Slot6, Slot7, Slot8, Slot9, Slot10 };
+enum class EAct : uint8 { Go, Brake, Left, Right, Boost, Drift, Trick, Item1, Item2, Build, Wave, Reset, Menu, Accept, Back, Path1, Path2, Undo, Goal, Slot1, Slot2, Slot3, Slot4, Slot5, Slot6, Slot7, Slot8, Slot9, Slot10 };
 struct FLiveSettings { float Dead = .2f; bool bAutoGas = false, bCalm = false; };
 class FGameSettings
 {
@@ -26,6 +26,7 @@ public:
 		case EAct::Item2: return D ? EKeys::Gamepad_FaceButton_Right : EKeys::Q;
 		case EAct::Build: return D ? EKeys::Gamepad_FaceButton_Top : EKeys::B;
 		case EAct::Wave: return D ? FKey() : EKeys::SpaceBar;
+		case EAct::Reset: return D ? EKeys::Gamepad_DPad_Down : EKeys::R;
 		default: return FKey();
 		}
 	}

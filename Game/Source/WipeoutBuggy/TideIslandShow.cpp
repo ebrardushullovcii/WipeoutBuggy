@@ -62,7 +62,7 @@ void ATideIslandShow::Piece(FName Key, const TCHAR* Name, const FVector& At, con
 		P.Mesh->RegisterComponent();
 		// The weapons' models bend on the graphics card and want to know which frame they show and that they aren't see-through.
 		P.Mesh->AddInstance(FTransform::Identity);
-		P.Mesh->SetCustomDataValue(0, 2, 1.f, true);
+		ATideLand::Pose(*P.Mesh, 0, FPaths::GetCleanFilename(Name));
 		Kept.Add(P.Mesh);
 	}
 	P.Seen = Frame;

@@ -1,4 +1,5 @@
 #include "Crowd.h"
+#include "KeptJson.h"
 #include "HeightOccluder.h"
 #include "PhoneCpu.h"
 #include "PhoneHeat.h"
@@ -247,12 +248,11 @@ int32 ACrowd::KindOf(FName Enemy) const
 
 void ACrowd::LoadClips()
 {
-	FString Text;
-	TSharedPtr<FJsonObject> Root;
+	const TSharedPtr<FJsonObject> Root = FKeptJson::Read(TEXT("crowd.json"));
 	const TSharedPtr<FJsonObject>* All = nullptr;
 	Kinds.Reset();
 	Kinds.AddDefaulted_GetRef().Name = "Surfer"; // always the first
-	if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/crowd.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root || !Root->TryGetObjectField(TEXT("kinds"), All)) return;
+	if (!Root || !Root->TryGetObjectField(TEXT("kinds"), All)) return;
 	for (const auto& Pair : (*All)->Values)
 	{
 		const FString Called(Pair.Key);
@@ -388,7 +388,7 @@ void ACrowd::EnsureArtReady()
 	const auto LoadCrowdMesh = [](const FString& AssetName) -> UStaticMesh*
 	{
 		const FString Pkg = TEXT("/Game/Art/Crowd/") + AssetName;
-		if (!FPackageName::DoesPackageExist(Pkg)) return nullptr;
+		if (!RoundPreload::IsIn(TEXT("Crowd"), AssetName)) return nullptr;
 		return Cast<UStaticMesh>(FSoftObjectPath(Pkg + TEXT(".") + AssetName).TryLoad());
 	};
 	FRoundArt::FetchCrowd(Map->Name);
