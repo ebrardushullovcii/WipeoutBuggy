@@ -1,6 +1,6 @@
 // What every island of Tower Defense looks like, in tables. Change a colour, a sun or a landmark here and nothing else has to follow.
 #include "TideLooks.h"
-#include "TideIslands.h"
+#include "TideFarIslands.h"
 
 namespace TideGround
 {
@@ -237,9 +237,14 @@ namespace TideGround
 		return T;
 	}
 
+	FTheme FarTheme(int Slot); // TideFarLooks.cpp
 	const FTheme& Theme(int32 Map)
 	{
-		static const FTheme All[] = { Coast(), RubberRing(), LazyRiver(), CactusCrossing(), FlipFlop(), TwinPiers(), LowTide(), SlipperySlope(), Sandcastle(), RushHour(), ShortCut(), FourWinds(), Roundabout(), KingsStage() };
+		static const FTheme All[] = { Coast(), RubberRing(), LazyRiver(), CactusCrossing(), FlipFlop(), TwinPiers(), LowTide(), SlipperySlope(), Sandcastle(), RushHour(), ShortCut(), FourWinds(), Roundabout(),
+#define TIDE_FAR_LOOK(Slot) FarTheme(Slot)
+			FAR_ISLANDS(TIDE_FAR_LOOK)
+			KingsStage() };
+#undef TIDE_FAR_LOOK
 		static_assert(UE_ARRAY_COUNT(All) == Tide::Maps);
 		return All[FMath::Clamp(Map, 0, Tide::Maps - 1)];
 	}
