@@ -81,8 +81,8 @@ namespace PaceTestLocal
 		{
 			FString Path = Thing->GetPathName();
 			if (!Path.RemoveFromStart(TEXT("/Game/Art/"))) return;
-			FString Folder, Rest;
-			if (Path.Split(TEXT("/"), &Folder, &Rest)) { FString Deeper; if (Rest.Split(TEXT("/"), &Deeper, nullptr)) Folder += TEXT("/") + Deeper; }
+			FString Folder, Below;
+			if (Path.Split(TEXT("/"), &Folder, &Below)) { FString Deeper; if (Below.Split(TEXT("/"), &Deeper, nullptr)) Folder += TEXT("/") + Deeper; }
 			const FVector2D Mb(Pictures / 1048576., Models / 1048576.);
 			Here.FindOrAdd(Folder) += Mb; All += Mb;
 		};

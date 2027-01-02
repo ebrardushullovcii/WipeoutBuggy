@@ -20,14 +20,6 @@ enum class EDelayedRegisterRunPhase : uint8 { StartOfEnginePreInit, FileSystemRe
 struct FDelayedAutoRegisterHelper { template <class F> FDelayedAutoRegisterHelper(EDelayedRegisterRunPhase, F&&) {} };
 struct FPlatformMemoryStats { uint64 UsedPhysical = 0, UsedVirtual = 0, PeakUsedPhysical = 0, PeakUsedVirtual = 0, AvailablePhysical = 0, AvailableVirtual = 0, TotalPhysical = 0, TotalVirtual = 0; };
 struct FPlatformMemory { static FPlatformMemoryStats GetStats() { return FPlatformMemoryStats(); } };
-/** A name that nobody else has. */
-enum class EGuidFormats { Digits, DigitsWithHyphens };
-struct FGuid
-{
-	uint32 A = 0, B = 0, C = 0, D = 0;
-	static FGuid NewGuid() { FGuid G; if (FILE* F = fopen("/dev/urandom", "rb")) { if (fread(&G, sizeof(G), 1, F) != 1) G.A = 1; fclose(F); } return G; }
-	FString ToString(EGuidFormats = EGuidFormats::Digits) const { return FString::Printf(TEXT("%08X%08X%08X%08X"), A, B, C, D); }
-};
 struct FCrc { static uint32 MemCrc32(const void* Data, int32 Len, uint32 Crc = 0) { const uint8* B = (const uint8*)Data; uint32 H = ~Crc; for (int32 i = 0; i < Len; ++i) { H ^= B[i]; for (int k = 0; k < 8; ++k) H = (H >> 1) ^ (0xEDB88320u & (0u - (H & 1u))); } return ~H; } };
 // ---- threads and loading: everything is already there, and nothing waits
 enum class EAsyncExecution { TaskGraph, TaskGraphMainThread, Thread, ThreadPool, LargeThreadPool };

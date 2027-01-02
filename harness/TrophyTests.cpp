@@ -124,7 +124,7 @@ namespace
 
 	void CountsFromBefore()
 	{
-		Start("before", {}, [](UProfile& P, std::vector<double>&) { P.FinishRound(Round("Coast", "Hard", true)); for (int i = 0; i < 3; ++i) P.FinishRound(Round("Coast", "Easy", false)); P.Buy("Buggy", "Engine"); P.FinishRace("SaltRush", NAME_None, true, 3, FRaceFeel::RecordOf("SaltRush"), 95.5f); });
+		Start("before", {}, [](UProfile& P, std::vector<double>&) { P.FinishRound(Round("Coast", "Hard", true)); for (int i = 0; i < 3; ++i) P.FinishRound(Round("Coast", "Easy", false)); P.Buy("Buggy", "Engine"); P.FinishRace("SaltRush", true, 3, FRaceFeel::RecordOf("SaltRush"), 95.5f); });
 		fs::remove(Root + "/before/Trophies.json"); fs::remove(Root + "/before/Trophies.previous.json");
 		for (const auto& E : fs::directory_iterator(Root + "/before")) if (E.path().filename().string().rfind("Trophies", 0) == 0) fs::remove(E.path());
 		Start("before", {}, [](UProfile&, std::vector<double>&)
@@ -219,7 +219,7 @@ namespace
 		Expect(First == OnB, "and everything else: points, rounds and stars");
 		// Both play without the internet.
 		const auto A = Start("a", { "cloud", TEXT("anna"), false }, [&](UProfile& P, std::vector<double>& Out) { const double Was = Gross(P); P.FinishRound(Round("Coast", "Hard", true)); P.FinishRound(Round("Coast", "Easy", false)); P.Buy("Buggy", "Engine"); Out = { Gross(P) - Was, UProfile::CostOf(*P.Raw) }; FTrophies::Get().Add("TowersBuilt", 4); });
-		const auto B = Start("b", { "cloud", TEXT("anna"), false }, [&](UProfile& P, std::vector<double>& Out) { const double Was = Gross(P); P.FinishRound(Round("Coast", "Easy", true, 30)); P.Buy("Buggy", "Engine"); P.Buy("Buggy", "Tires"); P.FinishRace("SaltRush", "Redwater", true, 2, NAME_None, 90.f); Out = { Gross(P) - Was, UProfile::CostOf(*P.Raw) }; FTrophies::Get().Add("TowersBuilt", 3); });
+		const auto B = Start("b", { "cloud", TEXT("anna"), false }, [&](UProfile& P, std::vector<double>& Out) { const double Was = Gross(P); P.FinishRound(Round("Coast", "Easy", true, 30)); P.Buy("Buggy", "Engine"); P.Buy("Buggy", "Tires"); P.FinishRace("SaltRush", true, 2, NAME_None, 90.f); Out = { Gross(P) - Was, UProfile::CostOf(*P.Raw) }; FTrophies::Get().Add("TowersBuilt", 3); });
 		// Online again: each has to be there twice at most.
 		Start("a", Cloud, nullptr); Start("b", Cloud, nullptr);
 		std::vector<double> EndA, EndB;
@@ -309,7 +309,7 @@ namespace
 		for (const char* New : { "\"cloud\"", "\"shares\"", "\"device\"" }) Expect(Before.find(New) == std::string::npos, std::string("the old save doesn't know ") + New);
 		double Old = 0, Other = 0;
 		Old = Start("o1", {}, [](UProfile& P, std::vector<double>& Out) { Out = { Gross(P) }; })[0];
-		Other = Start("o2", On, [](UProfile& P, std::vector<double>& Out) { P.FinishRound(Round("Coast", "Easy", true)); P.FinishRace("SaltRush", NAME_None, true, 3, FRaceFeel::RecordOf("SaltRush"), 95.5f); Out = { Gross(P) }; })[0];
+		Other = Start("o2", On, [](UProfile& P, std::vector<double>& Out) { P.FinishRound(Round("Coast", "Easy", true)); P.FinishRace("SaltRush", true, 3, FRaceFeel::RecordOf("SaltRush"), 95.5f); Out = { Gross(P) }; })[0];
 		const auto Both = [&](UProfile& P, std::vector<double>&)
 		{
 			Expect(!FCloudSaves::Get().Asks(), "there is nothing to ask: both are kept");
