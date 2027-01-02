@@ -390,7 +390,7 @@ void ATideWorld::Follow(bool bWheel, float Dt)
 	ATideCrew* Hands = Cast<ATideCrew>(Crew);
 	if (Hands) Hands->Down = FMath::InterpEaseInOut(0.f, 1.f, Down, 2.f);
 	FVector Car; float Yaw = 0, Speed = 0;
-	if (!Hands || !Hands->Car(Car, Yaw, Speed)) { Down = 0.f; Framed = FVector4f(0, 0, 0, 0); return; }
+	if (!Hands || !Hands->Car(Car, Yaw, Speed)) { Down = 0.f; if (Hands) Hands->Down = 0.f; Framed = FVector4f(0, 0, 0, 0); return; }
 	if (Was <= 0.f) { Swing = Yaw; Wider = 0; Behind = Car; }
 	// It swings round a little later than the car, so that a turn is something to see.
 	Swing += FMath::FindDeltaAngleDegrees(Swing, Yaw) * (1.f - FMath::Exp(-4.2f * Dt));
