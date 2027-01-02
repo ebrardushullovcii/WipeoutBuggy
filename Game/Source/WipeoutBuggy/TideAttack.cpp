@@ -222,11 +222,12 @@ namespace Tide
 		for (auto& T : Towers) { T.Fast = Won(Prize::Overtime) ? 1.1f : 1; T.Cheap = Won(Prize::Sale) ? .9f : 1; T.bTip = false; T.Strong = (Owns(Gift::FlipFlop) ? 1.03f : 1) * (Won(Prize::Heavy) ? 1.12f : 1); T.Far = (Owns(Gift::Tire) ? 1.025f : 1) * (Won(Prize::Arms) ? 1.1f : 1); T.Sight = T.High = T.Steady = false; if (T.On(ForFar)) T.Far *= 1 + Bonus[ForFar]*Tune.Squares; }
 		for (auto& T : Towers) if (T.Star < 0)
 		{
-			// What the workshop did for this kind.
-			if (Has(Tune.Shop,T.Type,Gain::Far)) T.Far *= 1.08f;
-			if (Has(Tune.Shop,T.Type,Gain::Strong)) T.Strong *= 1.08f;
-			if (Has(Tune.Shop,T.Type,Gain::Fast)) T.Fast *= 1.08f;
-			if (Has(Tune.Shop,T.Type,Gain::Cheap)) T.Cheap *= .9f;
+			// What the workshop did for this kind, and for its partner after merging.
+			const auto BoughtGain = [&](Gain G) { return Has(Tune.Shop,T.Type,G) || (T.Merge >= 0 && Has(Tune.Shop,T.Mate.Type,G)); };
+			if (BoughtGain(Gain::Far)) T.Far *= 1.08f;
+			if (BoughtGain(Gain::Strong)) T.Strong *= 1.08f;
+			if (BoughtGain(Gain::Fast)) T.Fast *= 1.08f;
+			if (BoughtGain(Gain::Cheap)) T.Cheap *= .9f;
 		}
 		if (Won(Prize::Lonely) || Won(Prize::Neighbours)) for (auto& T : Towers) if (T.Star < 0)
 		{
@@ -256,7 +257,7 @@ namespace Tide
 					{
 						constexpr float Talk[Steps+1] = { .15f, .22f, .28f, .4f, .52f, .66f, .85f };
 						if ((I != G || Giver.Merge >= 0) && (bNear || B >= 6)) { Give(Strong,Volume,Giver.Loud > 0 ? 1.4f : Talk[A]); T.Steady = true; }
-						if (I != G && B >= 1 && (bNear || B >= 5) && T.Type != Volume && T.Type != Bank) Best.push_back({ -T.Paid, I });
+						if ((I != G || Giver.Merge >= 0) && B >= 1 && (bNear || B >= 5) && ((T.Type != Volume && T.Type != Bank) || T.Merge >= 0)) Best.push_back({ -T.Paid, I });
 					}
 					if (Giver.Star >= 0 && bNear && I != G)
 					{
@@ -265,7 +266,7 @@ namespace Tide
 						if (Giver.Role == 7) T.High = true;
 						continue;
 					}
-					if (I == G || !bNear) { if (I == G && W->Type == Guard && B >= 4) T.Steady = true; if (!(W->Type == Light && B >= 6)) continue; }
+					if ((I == G && Giver.Merge < 0) || !bNear) { if (I == G && W->Type == Guard && B >= 4) T.Steady = true; if (!(W->Type == Light && B >= 6)) continue; }
 					if (W->Type == Fan) { if (B >= 1) Give(Fast,Fan,.1f); if (B >= 2) T.High = true; if (B >= 5) Give(Far,Fan,.2f); }
 					if (W->Type == Zap && B >= 4) Give(Fast,Zap,B >= 5 ? .25f : .2f);
 					if (W->Type == Light) { if (B >= 1) Give(Far,Light,B >= 6 ? .25f : .12f); if (B >= 2) T.Sight = true; }
@@ -722,7 +723,7 @@ namespace Tide
 				break;
 			}
 			case Item::Snowman: Hold(U,1.5f,X.Rank >= 5); Hurt(T,U,Cold,X.Hit); break;
-			case Item::Fridge: Hold(U,.8f,true); Chill(U,3,.4f); Hurt(T,U,Cold,X.Hit); break;
+			case Item::Fridge: Hold(U,Recipes[5].Hold,true); Chill(U,3,.4f); Hurt(T,U,Cold,X.Hit); break;
 			case Item::Tornado: if (U.Is(Flies)) U.Low = 3; U.Shown = 1.e6f; Hurt(T,U,Wind,X.Hit); Push(U,75,X.Rank >= 5); break;
 			case Item::Wave: U.Wet = 4; U.Shown = 1.e6f; Hurt(T,U,Water,X.Hit); Push(U,X.Rank >= 5 ? 55.f : 26.f,X.Rank >= 5); break;
 			case Item::Bus: Hurt(T,U,X.Rank >= 5 ? Blow|Spine : Blow,X.Hit*(X.Rank >= 5 && U.Is(Large) ? 1.6f : 1.f)); Push(U,30); break;
@@ -745,6 +746,7 @@ namespace Tide
 			for (Unit* U : Near(T.Pos,T.Reach())) if (const auto G = Near(U->Pos,R.Radius); G.size() > Most) { Most = G.size(); C = U->Pos; In = G; }
 		}
 		if (R.A == Cannon && R.B == Zap) In.erase(std::remove_if(In.begin(),In.end(),[](Unit* U){ return U->Wet <= 0; }),In.end());
+		if (T.Merge == 5 || T.Merge == 11) In.erase(std::remove_if(In.begin(),In.end(),[](Unit* U){ return U->Aloft(); }),In.end());
 		if (In.empty()) { T.Special = .3f; return; }
 		T.Special = R.Every;
 		EffectAt(Cue::Merge,T.Pos,C,T.Merge,.55f,R.Radius > 0 && R.Radius < Anywhere ? R.Radius : T.Reach());
@@ -770,7 +772,7 @@ namespace Tide
 			case 7: if (U->Is(Flies)) U->Low = 5; Gather(*U); Hold(*U,R.Hold); Hurt(&T,*U,Shock|Wind,Hit*(1+.06f*std::min(12.f,float(In.size())))); break;
 			case 8: Hold(*U,R.Hold,true); Hurt(&T,*U,Blow|Wind,Hit); Push(*U,R.Push,true); break;
 			case 9: if (U->Is(Flies)) U->Low = 4; Gather(*U); if (!U->Purse) U->Purse = 1; Hold(*U,R.Hold); Hurt(&T,*U,Shock,Hit); break;
-			case 10: U->Wet = 6; Hurt(&T,*U,Water|Blow,Hit); if (Which <= 8) Push(*U,R.Push,true); break;
+			case 10: U->Wet = 6; Hold(*U,R.Hold,true); Hurt(&T,*U,Water|Blow,Hit); if (Which <= 8 || U->Is(Large) || U->Boss()) Push(*U,R.Push,true); break;
 			case 11: if (U->Aloft()) break; Hold(*U,R.Hold,true); U->Shown = 1.e6f; Weaken(*U,4,.2f); Hurt(&T,*U,Heat|Blow,Hit); if (++Fines <= 8) Coins += int(std::lround(Pay())); break;
 			case 12: Gather(*U); U->Wet = 6; Chill(*U,4,R.Slow); Hold(*U,R.Hold,true); Hurt(&T,*U,Water,Hit); break;
 			case 13: if (Which%2) Push(*U,R.Push,true); else Hold(*U,1,true); Hurt(&T,*U,Blow,Hit); break;
@@ -872,7 +874,8 @@ namespace Tide
 			default: break;
 			}
 		}
-		T.Ready = Has(Tune.Shop,T.Type,Gain::Ready) ? Cool*.8f : Cool;
+		const bool bQuicker = Has(Tune.Shop,T.Type,Gain::Ready) || (T.Merge >= 0 && Has(Tune.Shop,T.Mate.Type,Gain::Ready));
+		T.Ready = bQuicker ? Cool*.8f : Cool;
 		Clap();
 		return true;
 	}
