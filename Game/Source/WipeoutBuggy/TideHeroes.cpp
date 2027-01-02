@@ -20,8 +20,8 @@ namespace Tide
 			{ "Cold snap", "Freezes everyone in reach", 26 }, { "Snowed in", "Snowmen on every path", 42 } },
 		{ "Scaredy Crow", "driver-scaredy-crow", "Startles them so much that they jump back.", 240, 200, 1.1f, 28, Blow, true,
 			{ "Boo!", "Everyone in reach runs back", 35 }, { "Haunted beach", "The whole island turns round and runs", 63 } },
-		{ "Auntie Gravity", "driver-auntie-gravity", "Pulls flyers down, and lets her neighbours hit them.", 270, 200, 1.7f, 11, Shock, true,
-			{ "Heavy feet", "Everyone is slower and takes more damage for 7 seconds", 65 }, { "Zero gravity", "Lifts everyone up and lets go", 85 } },
+		{ "Auntie Gravity", "driver-auntie-gravity", "Pulls flyers down, and lets her neighbours hit them.", 270, 245, 1.4f, 13, Shock, true,
+			{ "Heavy feet", "Everyone is slower and takes more damage for 7 seconds", 72 }, { "Zero gravity", "Lifts everyone up and lets go", 85 } },
 		{ "Kevin the intern", "driver-kevin-the-intern", "Pretends to be one of the others, a different one each time.", 240, 200, 1, 9, Blow, true,
 			{ "Uh, this one?", "Whatever the hero he copies would do", 45 }, { "And this?", "The other thing", 60 } }
 	};
@@ -326,7 +326,7 @@ namespace Tide
 		case 4: Hurt(&T,First,Spine,P*(T.Shots%6 == 0 ? 5.f : 1.3f)); break;
 		case 5: EffectAt(Cue::Blast,C,C,Kinds,.3f,95); for (Unit* U : Near(C,95)) { Chill(*U,2.5f,.4f); Hurt(&T,*U,Cold,P); } break;
 		case 6: EffectAt(Cue::Blast,C,C,Kinds,.3f,70); for (Unit* U : Near(C,70)) { Push(*U,55); Hurt(&T,*U,Blow,P); } break;
-		default: for (Unit* U : Near(C,75)) { if (U->Is(Flies)) U->Low = 3.5f; Weaken(*U,2,.12f); Hurt(&T,*U,Shock,P*(U->Is(Flies) ? 1.8f : 1.f)); } break;
+		default: for (Unit* U : Near(C,75)) { if (U->Is(Flies)) U->Low = 3.5f; Weaken(*U,2,.05f); Hurt(&T,*U,Shock,P*(U->Is(Flies) ? 1.8f : 1.f)); } break;
 		}
 		return true;
 	}
@@ -378,8 +378,8 @@ namespace Tide
 		case 11: Everywhere(Item::Snowman,12,44,28*M,0,5,6); break;
 		case 12: for (Unit* U : In) { Push(*U,420,true); Hurt(&T,*U,Blow,16*M); } break;
 		case 13: Curtain = 6; break;
-		case 14: for (Unit* U : All) { if (U->Is(Flies)) U->Low = 7; Chill(*U,7,.3f); Weaken(*U,7,.2f); } break;
-		case 15: for (Unit* U : All) { if (!U->Boss() && !U->Is(Stays)) Pin(*U,1.5f); Hurt(&T,*U,Blow,(U->Is(Large) ? 40.f : 22.f)*M); } break;
+		case 14: for (Unit* U : All) { if (U->Is(Flies)) U->Low = 7; Chill(*U,7,.25f); Weaken(*U,7,.14f); } break;
+		case 15: for (Unit* U : All) { if (!U->Boss() && !U->Is(Stays)) Pin(*U,1.5f); Hurt(&T,*U,Blow,(U->Is(Large) ? 34.f : 18.f)*M); } break;
 		default: break;
 		}
 		(Slot ? T.Again : T.Ready) = Slot ? Cast[T.Role].Second.Cool : Cast[T.Role].First.Cool;
