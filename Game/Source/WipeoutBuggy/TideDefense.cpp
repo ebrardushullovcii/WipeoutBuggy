@@ -28,7 +28,7 @@ namespace Tide
 		const int Now = Wave + (State == Phase::Ready ? 1 : 0);
 		for (int W = Now+1; W <= Now+4 && (W <= Last() || Endless); ++W)
 		{
-			const Set& S = WaveAt(W,Map);
+			const Set& S = Bill(W);
 			if (S.Boss >= 0) return W;
 			float High = 0, All = 0;
 			for (const auto& K : S.Coming) { const float H = float(K.Count)*Visitors[K.Type].Health; All += H; High += Visitors[K.Type].Is(Flies) ? H : 0; }
@@ -36,7 +36,7 @@ namespace Tide
 		}
 		return 0;
 	}
-	const Set& Match::Next() const { return State == Phase::Running && Special.Count ? Special : WaveAt(Wave + (State == Phase::Ready ? 1 : 0), Map); }
+	const Set& Match::Next() const { return State == Phase::Running && Special.Count ? Special : Bill(Wave + (State == Phase::Ready ? 1 : 0)); }
 	int Match::Dry() const
 	{
 		return Islands[Map].Rule == Split::Tide ? (Wave + (State == Phase::Ready ? 1 : 0)) % int(Roads.size()) : -1;
@@ -51,6 +51,7 @@ namespace Tide
 	{
 		if (State != Phase::Ready || Roads.empty()) return false;
 		State = Phase::Running;
+		if (Fair.On()) { Fair.bHurry = false; Fair.Splits.push_back(Fair.Clock); }
 		++Wave; LostBefore = Book.Leaked; Sent = Turn = 0; WaveAge = 0; bActed = false; Act.Age = -1; Act.Road = -1;
 		Out.assign(Next().Groups.size(), 0);
 		Falls = Won(Prize::Crates) ? 2 : 1;
@@ -205,13 +206,14 @@ namespace Tide
 		const Trail& R = Roads[U.Way];
 		U.Along = std::clamp(Along,0.f,R.Length-1);
 		U.Pos = R.At(U.Along) + R.Side(U.Along) * U.Lane;
-		U.Health = U.Max = Visitors[Type].Health * Growth(Wave, U.Boss()) * Grades[Level].Health * Islands[Map].Health * Tune.Health * (Visitors[Type].Is(Large) || U.Boss() ? Rule().Large : 1.f);
+		U.Health = U.Max = Visitors[Type].Health * Growth(Wave + (Fair.Trial() ? TrialSkips : 0), U.Boss()) * Grades[Level].Health * Islands[Map].Health * Tune.Health * (Visitors[Type].Is(Large) || U.Boss() ? Rule().Large : 1.f);
 		// The easy level starts gently and still asks for more than the first few towers later on.
 		if (!U.Boss()) U.Health = U.Max *= 1 + Grades[Level].Late * float(std::max(0, Wave-8));
 		// A boss is one long fight, and on a short road there is less time for it.
 		if (U.Boss()) U.Health = U.Max *= std::clamp(R.Length / Islands[Map].Pace / 3200, .42f, 1.f);
 		U.Floats = Along <= 0 && !U.Boss();
 		Meet(U);
+		if (Fair.Giant() && Type == Fair.Boss && !Fair.Id && Along <= 0 && !Special.Count) Rise(U);
 		if (Type == Twins && Along <= 0)
 		{
 			// The other one walks right beside.
@@ -288,7 +290,7 @@ namespace Tide
 		Unpack(Dt);
 		Fish(Dt);
 		if (State != Phase::Running) return;
-		WaveAge += Dt;
+		WaveAge += Dt; if (Fair.On()) Fair.Clock += Dt;
 		if (!bActed && Stirs(Wave) && Events[Map].At <= 0) Stir(); // before the first one is there
 		if (Sent < Total()) Release();
 		const float Was = Surge;
@@ -341,7 +343,7 @@ namespace Tide
 		for (Unit& U : Pack)
 		{
 			if (U.Health <= 0) { if (Fall(U)) { EffectAt(Cue::Pop,U.Pos,U.Pos,U.Type,.39f); U.Lost = 2; } }
-			else if (U.Along >= Roads[U.Way].Length && !Rescue(U))
+			else if (U.Along >= Roads[U.Way].Length && !Gulp(U) && !Rescue(U))
 			{
 				// Every hit on a boss counts: he takes only as many lives as he has health left.
 				const int Takes = U.Boss() ? std::max(1,int(std::ceil(float(Visitors[U.Type].Leak) * U.Health / U.Max))) : Visitors[U.Type].Leak;
@@ -364,8 +366,9 @@ namespace Tide
 		if (Life <= 0) { State = Phase::Lost; return; }
 		if (Sent < Total()) return;
 		// Without breaks the next wave comes while the last one is still walking.
-		const bool bKeep = Rule().Nonstop && Special.Count == 0 && (Wave < Last() || Endless);
-		const bool bOn = bKeep && WaveAge > Calm+5;
+		const float Then = Follows();
+		const bool bKeep = Then >= 0 || (Rule().Nonstop && Special.Count == 0 && (Wave < Last() || Endless));
+		const bool bOn = bKeep && WaveAge > Calm + (Then >= 0 ? Then : 5.f);
 		if (!Pack.empty() && !bOn) return;
 		Saved = int((62 + Wave*5) * Pay());
 		if (Owns(Gift::HotDog)) Saved += int(5 * Pay());

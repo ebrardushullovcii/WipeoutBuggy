@@ -4,6 +4,7 @@
 // The overhead board and the balance player call the same operations in 1920 by 1080 design pixels.
 #include "TideIslands.h"
 #include "TideEvents.h"
+#include "TideWeek.h"
 #include <vector>
 
 namespace Tide
@@ -210,6 +211,8 @@ namespace Tide
 		/** How far somebody has left the road, and seconds on the driver's car. */
 		Point Stray;
 		float Rides = 0, Shakes = 0;
+		/** The boss of the week: which tier he is, or 0 for everybody else. */
+		int Titan = 0;
 		bool Is(int What) const { return Visitors[Type].Is(What); }
 		bool Boss() const { return Is(Chief); }
 		bool Away() const { return !Ashore || Health <= 0 || Down > 0 || Under > 0 || Side > 0 || Rides > 0; }
@@ -291,6 +294,16 @@ namespace Tide
 		/** Starts it right now. */
 		void Stir();
 		const Twist& Rule() const { return Twists[Play]; }
+		// TideWeek.cpp: the boss of the week and the time trials. Right after Begin.
+		Contest Fair;
+		void Enter(const Contest& C);
+		/** Who comes in that wave of this game. */
+		const Set& Bill(int Number) const;
+		/** In a trial: sends the next wave while the last one is still walking, once all of it is there. */
+		bool CanHurry() const;
+		bool Hurry();
+		/** The clock with the fine for every life lost, in seconds. */
+		float TrialTime() const;
 		/** The prizes taken so far, one bit each, and the three to pick from right now, or -1. */
 		unsigned Taken = 0;
 		int Three[3] = { -1, -1, -1 };
@@ -388,7 +401,7 @@ namespace Tide
 		int Ahead() const;
 		int Total() const { return Next().Count; }
 		/** The wave that wins the game. */
-		int Last() const { return WavesOn(Map,Level); }
+		int Last() const { return Fair.Waves ? int(Fair.Waves->size()) : WavesOn(Map,Level); }
 		/** On an island with a tide: the road this wave takes, or the next one between waves. Else -1. */
 		int Dry() const;
 		/** Distance to the nearest road. */
@@ -469,6 +482,15 @@ namespace Tide
 		void TalentSupport();
 		void TalentHurt(Structure* T, Unit& U, int What, float& Power);
 		void TalentEvening(Structure& T);
+		// TideWeek.cpp
+		float Follows() const;
+		void Rise(Unit& U);
+		float Thick(Unit& U, int What, float Power);
+		void Burst(Unit& U);
+		void Loom(Unit& U, float Dt);
+		void Mend(Unit* U, float Share);
+		bool Gulp(Unit& U);
+		void Bow(Unit& U);
 		// TideAttack.cpp
 		void Work(Structure& T, float Dt);
 		bool Fire(Structure& T, Arm& W);
