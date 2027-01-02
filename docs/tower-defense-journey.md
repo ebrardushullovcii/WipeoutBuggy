@@ -14,17 +14,17 @@
 
 | Journey | New rule | Careless | Average | Good |
 |---|---|---|---|---|
-| 1. First trip | Twenty lives, seven islands and one king. | 0% | 51% | 81% |
+| 1. First trip | Twenty lives, seven islands and one king. | 0% | 53% | 81% |
 | 2. Big bosses | Every boss has 30% more health. | 0% | 49% | 80% |
-| 3. Small tank | The tank sets out with four lives less. | 0% | 45% | 80% |
-| 4. High season | Shops charge a quarter more. | 0% | 44% | 79% |
-| 5. Well fed | All surfers have 12% more health. | 0% | 31% | 74% |
-| 6. Cheap tape | Repairs mend a third less. | 0% | 30% | 74% |
-| 7. Strict rules | Curses on islands are one step stronger. | 0% | 25% | 71% |
+| 3. Small tank | The tank sets out with four lives less. | 0% | 44% | 80% |
+| 4. High season | Shops charge a quarter more. | 0% | 41% | 78% |
+| 5. Well fed | All surfers have 12% more health. | 0% | 30% | 73% |
+| 6. Cheap tape | Repairs mend a third less. | 0% | 29% | 72% |
+| 7. Strict rules | Curses on islands are one step stronger. | 0% | 25% | 67% |
 | 8. Long days | Every island has one more wave. | 0% | 11% | 55% |
 | 9. Bad luck | On the way, things go wrong more often. | 0% | 11% | 54% |
-| 10. Empty purse | You land on every island with 15% less XP. | 0% | 4% | 41% |
-| 11. The king's guest | The king brings Brenda and Klaus. | 0% | 4% | 40% |
+| 10. Empty purse | You land on every island with 15% less XP. | 0% | 2% | 39% |
+| 11. The king's guest | The king brings Brenda and Klaus. | 0% | 2% | 38% |
 
 An average journey takes about 35 minutes of fighting at normal speed. `journeys places 300` says how many lives each island takes, so an unfair one shows up at once.
 

@@ -47,6 +47,8 @@ namespace TideGround
 		TArray<FMark> Marks;
 		TArray<FGate> Gates;
 		TArray<FPatch> Fields;
+		/** Whether its citrus trees carry lemons instead of oranges. */
+		bool bLemons = false;
 		/** What stands on the outside of bends. */
 		const TCHAR* Stakes = TEXT("Map/Course_stake");
 		float StakeSize = 1.9f;

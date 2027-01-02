@@ -3,6 +3,7 @@
 #include "TideArt.h"
 #include "GameSettings.h"
 #include "TideCareer.h"
+#include "SafeFile.h"
 #include "MenuKit.h"
 #include "TideMakerShow.h"
 
@@ -215,25 +216,29 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 	if (bNew) return;
 	bool bCan = false;
 	for (int B = 0; B < Tide::Benches; ++B) bCan |= Tide::Bought(Shop,B) < Tide::BenchSteps && ShellsLeft() >= Tide::BenchCost[Tide::Bought(Shop,B)];
-	struct FPlace { const TCHAR* Id; FString Title, Under, Art; EView To; FName First; bool bCalls; };
+	// Three doors after the first game, and two more with each of the first two wins. Whatever somebody has used already stays.
+	const bool bTests = FSafeFile::IsTest() && !bFew; // tests go through every door
+	const int Won_ = bAll || bTests ? 99 : Wins();
+	struct FPlace { const TCHAR* Id; FString Title, Under, Art; EView To; FName First; bool bCalls; bool bOpen = true; };
 	const FString Solved_ = FString::Printf(TEXT("%d of %d solved"),PuzzlesWon(),int(Tide::Puzzles.size()));
 	const FPlace Places[] =
 	{
-		{ TEXT("Today"), TEXT("Events"), EventLine(), FString(), EView::Today, "EventDay", !Beaten(Today()) },
+		{ TEXT("Today"), TEXT("Events"), EventLine(), FString(), EView::Today, "EventDay", !Beaten(Today()), Won_ > 1 || LastDay > 0 || DaysWon > 0 },
 		{ TEXT("Journey"), TEXT("The journey"), TourLine(), TEXT("secret-map"), EView::Journey, bOnTour ? FName(Tour.Over() ? "TourAgain" : "TourGo") : FName("SetOut"), bOnTour && !Tour.Over() },
-		{ TEXT("Puzzles"), TEXT("Puzzles"), Solved_, TEXT("dominoes"), EView::Puzzles, FName(*FString::Printf(TEXT("Puzzle%d"),Puzzling)), false },
+		{ TEXT("Puzzles"), TEXT("Puzzles"), Solved_, TEXT("dominoes"), EView::Puzzles, FName(*FString::Printf(TEXT("Puzzle%d"),Puzzling)), false, !Tide::Puzzles.empty() && (Won_ > 0 || PuzzlesWon() > 0) },
 		{ TEXT("Workshop"), TEXT("Workshop"), FString::Printf(TEXT("%d shell%s to spend"),ShellsLeft(),ShellsLeft() == 1 ? TEXT("") : TEXT("s")), FString(), EView::Workshop, "Bench0", bCan },
-		{ TEXT("Souvenirs"), TEXT("Souvenirs"), FString::Printf(TEXT("%d of %d found"),FMath::CountBits64(uint64(Tide::Earned(AllStars()))),Tide::Souvenirs), UTF8_TO_TCHAR(Tide::Shelf[0].Art), EView::Souvenirs, "Back", false },
+		{ TEXT("Souvenirs"), TEXT("Souvenirs"), FString::Printf(TEXT("%d of %d found"),FMath::CountBits64(uint64(Tide::Earned(AllStars()))),Tide::Souvenirs), UTF8_TO_TCHAR(Tide::Shelf[0].Art), EView::Souvenirs, "Back", false, Won_ > 0 },
 		{ TEXT("Book"), TEXT("The book"), TEXT("Surfers, towers, legends"), TEXT("enemy-surfer"), EView::Book, "Page0", false },
-		{ TEXT("Maker"), TEXT("Your islands"), TEXT("Draw one, or paste one"), FString(), EView::Maker, "Maker", false },
+		{ TEXT("Maker"), TEXT("Your islands"), TEXT("Draw one, or paste one"), FString(), EView::Maker, "Maker", false, Won_ > 1 || Drawn() },
 	};
 	// As many as fit between the title and the islands, and a little closer together when there are many.
 	int Row = 0;
-	const int Rows = int(UE_ARRAY_COUNT(Places))-(Tide::Puzzles.empty() ? 1 : 0);
+	int Rows = 0;
+	for (const FPlace& Of : Places) Rows += Of.bOpen;
 	const float Apart = FMath::Min(103.f,(M.H-436)/float(Rows)), Less = (103-Apart)*.5f;
 	for (const FPlace& Of : Places)
 	{
-		if (Of.To == EView::Puzzles && Tide::Puzzles.empty()) continue;
+		if (!Of.bOpen) continue;
 		const int I = Row++;
 		const FName Id(Of.Id);
 		const FVector2f At(34,126+float(I)*Apart), Size(344,Apart-15);
@@ -245,10 +250,11 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 		if (Of.To == EView::Today) Q.Standing(TideArt::RiderArt(Tide::GiantOn(ThisWeek()).Boss),{6,-22-Less},{92,104}); // this week's giant looks over the plank
 		else if (Of.To == EView::Maker) { Q.Circle({52,45-Less},31,WaterLight,4,Ink); Q.Circle({52,45-Less},22,Hex(0xF2D08A)); Q.Circle({52,45-Less},15,Green); }
 		else if (Of.Art.IsEmpty()) TideClubLocal::Shell(Q,{52,45-Less},24); else Q.Standing(Of.Art,{20,13-Less},{64,62});
-		MenuKit::Fitted(Q,Of.Title,{100,11-Less},222,EFont::Sign,29,Mustard);
-		MenuKit::Fitted(Q,Of.Under,{100,51-Less*1.3f},222,EFont::ExtraBold,23,Cream);
+		MenuKit::Fitted(Q,Of.Title,{100,11-Less*1.5f},222,EFont::Sign,29,Mustard);
+		MenuKit::Fitted(Q,Of.Under,{100,51-Less*2.3f},222,EFont::ExtraBold,23,Cream);
 		if (Of.bCalls) { Q.Circle({Size.X-8,8},15+1.5f*FMath::Sin(float(FMath::Fmod(M.Now,100.))*4),Red,3,Cream); Q.Text(TEXT("!"),{Size.X-8,-9},EFont::Black,26,Cream,EAlign::Center); }
 		P.Layer = Q.Layer;
 		M.Add(Id,At,Size,[this,&M,To = Of.To,Sits = Of.First] { if (To == EView::Maker) { M.PageAt = M.Now; OpenMaker(M); return; } View = To; M.PageAt = M.Now; M.Sound(TEXT("ui_click"),3); M.Spots.Focus(Sits); },true);
 	}
+	if (Rows < int(UE_ARRAY_COUNT(Places))) P.Text(TEXT("More with your next win"),{206,130+float(Rows)*Apart},EFont::ExtraBold,24,Cream,EAlign::Center,4);
 }
