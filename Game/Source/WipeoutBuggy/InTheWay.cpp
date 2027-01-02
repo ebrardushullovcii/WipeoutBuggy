@@ -139,12 +139,15 @@ void UInTheWay::Mark()
 			C->SetCollisionObjectType(ECC_WorldDynamic);
 			C->SetCollisionResponseToAllChannels(ECR_Ignore);
 			C->SetCollisionResponseToChannel(ECC_Camera, ECR_Block);
+			// Map pieces without a wall start with this set, and then no look ever finds them, whatever is switched on below.
+			C->bDisableCollision = false;
 			C->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 		}
 		else
 		{
 			C->ComponentTags.Remove(Fades); C->ComponentTags.Remove(Light);
 			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			C->bDisableCollision = true;
 		}
 	}
 }
