@@ -49,9 +49,9 @@ void FTogether::OpensFor(APlayerController* Who)
 	FRaceNet::Get().Open = [Weak = TWeakObjectPtr<APlayerController>(Who)](const FString& Level)
 	{
 		if (!Weak.IsValid()) return;
-		FRaceNet::Get().Pending.Reset();
 		Weak->SetPause(false);
 		UGameplayStatics::OpenLevel(Weak.Get(), FName(*Level));
+		FRaceNet::Get().Pending.Reset(); // last, because Level may be this very text
 	};
 	// A race that began while this level was still loading.
 	if (FRaceNet& Net = FRaceNet::Get(); Net.GetState() == EState::Loading && !Net.Pending.IsEmpty()) { const FString Level = Net.Pending; Net.Open(Level); }
