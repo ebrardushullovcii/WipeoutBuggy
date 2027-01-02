@@ -177,6 +177,11 @@ def turbine(d=12.0):
     return lp(x, 1800, 1) * u ** 1.6 * np.clip((d - t) / .25, 0, 1) * .3
 
 
+def but_chime(p, text, how, pan, gain):
+    """Nobody shakes anything while the gate is called."""
+    return p.play([e for e in grid(text, .25, bars=48) if not 76 <= e["b"] < 80], lambda e: how(e["id"], e["v"]), pan, .2, None, gain)
+
+
 airport = Land(lambda: Piece("trip_airport", "A B C A B D", dict(D="am7 d7 gmaj7 cmaj7 am7 b7 em7 d7", A="gmaj7 gmaj7 em7 em7 am7 cmaj7 d7 d7", B="am7 d7 gmaj7 cmaj7 am7 b7 em7 d7", C="em7 em7 am7 am7 cmaj7 cmaj7 d7 d7"), dict(
     A=("""d5! - - - b4 - - -         | g5 - - - d5 - - -         | e5! - b4 - g5 - e5 -      | b5 - g5 - d6 - b5 -
           a5! e5 c5 e5 a5 e5 c6 a5   | b5! g5 e5 g5 b5 g5 c6 b5  | d6! a5 f#5 a5 d6 a5 f#5 a5 | d6! a5 c6 d6 f#6 - - -""",),
@@ -187,13 +192,13 @@ airport = Land(lambda: Piece("trip_airport", "A B C A B D", dict(D="am7 d7 gmaj7
     C=("""b4! . e5 . g5 . b5! .      | b5 - g5 - e5 - . .        | c5! . e5 . a5 . c6! .     | . . . . . . . .
           b5 - g5 - e5 - g5 -        | c6 - b5 - g5 - e5 -       | d5! . f#5 . a5 . c6 .     | a5 - f#5 - c5 - d5 -""",),
     D=("""c6~ - - - - - e6 -         | f#6~ - - - - - d6 -       | d6~ - - - - - b5 -        | e6~ - - - - - - -
-          e6~ - - - c6 - a5 -        | b5~ - - - - - d#6 -       | e6~ - - - - - g6 -        | f#6~ - - - - - . .""",)), {"C3": "bd"}, (0, 2)),
+          e6~ - - - c6 - a5 -        | b5~ - - - - - d#6 -       | e6~ - - - - - g6 -        | f#6~ - - - - - . .""",)), {"C3": "b"}, (0, 2)),
     lambda p: [p.bass(rolling, 1.5), p.play(p.bars(lambda l, k, c, o: [dict(b=o + q, v=.9 if q % 2 == 0 else .7) for q in ((0, 2) if l not in "AD" or k < 2 else (0, 1, 2, 3) if k < 4 else (0, .5, 1, 1.5, 2, 2.5, 3, 3.5))]), lambda e: kick(e["id"], e["v"]), 0, .1, None, .7),
                p.play(p.over(lambda l, at, n: [dict(b=at)] if l in "AD" else []), lambda e: turbine(32 * p.s.beat), 0, .4, tunnel(), .8), place(nylon(p.s, p.bars(lambda l, k, c, o: [] if l in "AD" or p.hold(l, k) else [x for q, v in ((0, .8), (1.5, .8), (2.5, .7)) for x in strum(c, o + q, .9, v, gap=.008, pick=(2, 6))])), .4, .35, lot(), 1.2),
-               p.tuned(each(p, ((0, 1.9, .55), (2.5, 1.2, .5)), lambda c, b, d, v: [dict(b=b, n=x, len=d, v=v) for x in top(c, 3)]), epiano, -.35, .45, lot(), .9), p.play(answers(p, ((0, 76), (.75, 71), (1.5, 74), (2.25, 79))), lambda e: gate_chime(e["w"]), .1, .9, gate(), .9), blinker(p, .4)],
-    lambda p: [*grooves(p, "9.....5.9.....5.", "........8.......", "ride", "9.6.8.6.9.6.8.6."), *p.kit(p.bars(lambda l, k, c, o: [] if l != "D" else [dict(b=o + q / n, on="snare", v=.22 + .07 * k + (.14 if q % n == 0 else 0)) for n in [(1, 1, 2, 2, 4, 4, 4, 4)[k]] for q in range(4 * n if k < 7 else 3 * n)])), p.ringing([(0, 1.8, .8)], .5, .42, 1.1), tap(p, "4.6.5.7.4.6.5.75", shaker, -.5, 1.5), p.tuned(p.bars(lambda l, k, c, o: [dict(b=o, n=x, len=3.6, v=.6) for x in top(c, 3)] if l != "A" else []), lambda n, d, v, i: trombone(n, d, v, i, .2), -.45, .6, lot(), .5)],
+               p.tuned(each(p, ((0, 1.9, .55), (2.5, 1.2, .5)), lambda c, b, d, v: [dict(b=b, n=x, len=d, v=v) for x in top(c, 3)]), epiano, -.35, .45, lot(), .9), p.play(answers(p, ((0, 76), (.75, 71), (1.5, 74), (2.25, 79))), lambda e: gate_chime(e["w"]), .1, .9, gate(), 1.5), blinker(p, .4)],
+    lambda p: [*grooves(p, "9.....5.9.....5.", "........8.......", "ride", "9.6.8.6.9.6.8.6."), *p.kit(p.bars(lambda l, k, c, o: [] if l != "D" else [dict(b=o + q / n, on="snare", v=.22 + .07 * k + (.14 if q % n == 0 else 0)) for n in [(1, 1, 2, 2, 4, 4, 4, 4)[k]] for q in range(4 * n if k < 7 else 3 * n)])), p.ringing([(0, 1.8, .8)], .5, .42, 1.1), but_chime(p, "4.6.5.7.4.6.5.75", shaker, -.5, 1.5), p.tuned(p.bars(lambda l, k, c, o: [dict(b=o, n=x, len=3.6, v=.6) for x in top(c, 3)] if l != "A" else []), lambda n, d, v, i: trombone(n, d, v, i, .2), -.45, .6, lot(), .5)],
     lambda p: [p.play(p.lead("A"), lambda e: gate_chime(e["n"], round(e["v"], 2)), .05, .8, gate(), 2.1), p.tuned(p.lead("A", "C"), lambda n, d, v, i: vibes(n, min(1.6, d + .6), v, 4.8), .3, .5, lot(), .8), p.tuned(p.lead("B", "D"), flute, -.1, .5, lot(), 1.5), p.tuned(p.lead("B", "D"), lambda n, d, v, i: scat(n - 12, d, v, i, "u"), .2, .6, lot(), .8), p.tuned(p.lead("C"), lambda n, d, v, i: scat(n - 12 * (n > 76), d, v, i, "u"), 0, .6, lot(), 1.3)],
-    lambda p: [p.tuned(arps(p, (0, 1, 2, 3, 2, 3, 1, 2), 12, .5), lambda n, d, v, i: vibes(n, .6, v, 6), .45, .35, None, .9), p.tuned(stabs(p, ((0, .9), (1.5, .9), (3, .9)), 12), organ, -.5, .4, lot(), .5), p.guitar(p.lead("B", up=-12), .1, .6), *p.rolls(), tap(p, "7...7...7...7.5.", tambourine, .6, .8)],
+    lambda p: [p.tuned(arps(p, (0, 1, 2, 3, 2, 3, 1, 2), 12, .5), lambda n, d, v, i: vibes(n, .6, v, 6), .45, .35, None, .9), p.tuned(stabs(p, ((0, .9), (1.5, .9), (3, .9)), 12), organ, -.5, .4, lot(), .5), p.guitar(p.lead("B", up=-12), .1, .6), *p.rolls(), but_chime(p, "7...7...7...7.5.", tambourine, .6, .8)],
     lambda p: [*p.boss(low_blow(trombone, brass), ((0, 0, .5), (.75, 0, .4), (1.5, 1, .4), (2, 1, 1.7)), ((0, 1), (.75, .6), (2, .95), (3, .6)), True, wide=tunnel()), p.play(p.bars(lambda l, k, c, o: [dict(b=o)] if k % 8 in (1, 5) else []), lambda e: jet(e["id"], 3.0), -.3, .5, tunnel(), .7)])
 
 

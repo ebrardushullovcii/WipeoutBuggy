@@ -126,6 +126,7 @@ def last2(p):
     wall = p.bars(lambda l, k, c, o: [] if p.hold(l, k) else [e for q, d, v in ((0, 1.4, 1), (1.5, .4, .7), (2, .9, .9), (3, .4, .7), (3.5, .4, .8)) for e in strum(c, o + q, d, v, gap=.006, pick=(0, 4))])
     jabs = p.bars(lambda l, k, c, o: [dict(b=o + q, n=root(c) + 12) for q in (3, 3.5)] if k % 4 == 3 or 128 <= o < 160 else [])
     run_ = p.bars(lambda l, k, c, o: [] if o < 160 else [dict(b=o + q, on="snare", v=.85) for q in (1, 3)] + [dict(b=o + q * .5, on="kick", v=.8 if q % 2 == 0 else .5) for q in range(8)] + [dict(b=o + q * .25, on="snare", v=.16 + .045 * k) for q in range(16) if k > 3 and q % 4])
+    run_ += [dict(b=80 + q * .5, on="kick", v=.8 if q % 2 == 0 else .5) for q in range(16)] + [dict(b=80 + q * .25, on="snare", v=.85 if q % 8 == 4 else .2 + .012 * q) for q in range(32) if q % 4 or q % 8 == 4]   # half a minute in, a short taste of the end
     return [*grooves(p, "9.....6...7.....", "........9......4", "hat", "9.5.9.5.9.5.9.5.", None), *p.kit(run_), place(crunch(p.s, wall), .5, .4, p.sp, .34), place(crunch(p.s, [{**e, "v": e["v"] * .95, "late": e.get("late", 0) + .012} for e in wall], 2.6), -.5, .4, p.sp, .26),
             p.play(each(p, ((2,),), lambda c, b: dict(b=b, v=1)), lambda e: clap(e["id"], 1, 10), -.2, .9, tunnel(), .6),
             p.play(jabs, lambda e: mix(brass(e["n"], .2, .9, e["id"]), trombone(e["n"] - 12, .2, 1, e["id"]), .5 * anvil(e["id"], .8)), .1, .5, tunnel(), .8)]
