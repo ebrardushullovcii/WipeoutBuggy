@@ -87,7 +87,7 @@ void FTideBoard::ShowJobs(SMenuScreens& M, const Sign::FPainter& P, FVector2f At
 void FTideBoard::JobHud(SMenuScreens& M, Sign::FPainter& P)
 {
 	using namespace Sign;
-	if (Day < 0 && !Game.Play && !bWheel)
+	if (Day < 0 && !Game.Play && !bWheel && !bPlayful)
 	{
 		const int Done = FMath::CountBits64(uint64(JobsDone[Island]));
 		const FVector2f At(Undone.Num() && Game.State == Tide::Phase::Ready ? 224.f : 20.f, 112);
@@ -129,7 +129,7 @@ void FTideBoard::UseHelper(SMenuScreens& M, int Which)
 	--Bag[Which];
 	bBag = false;
 	Undone.Reset(); // or the last step back would bring what it gave, and not the helper
-	Play(M, TEXT("loot_open"), 2, .8f);
+	FTideSound::Helps(M, Which);
 	Tell(FString::Printf(TEXT("%s!  %s"), UTF8_TO_TCHAR(Tide::Bag[Which].Name), UTF8_TO_TCHAR(Tide::Bag[Which].Line)));
 	Write(); Keep();
 }
@@ -139,7 +139,7 @@ void FTideBoard::BagHud(SMenuScreens& M, Sign::FPainter& P)
 {
 	using namespace Sign;
 	using namespace TideArt;
-	if (Day >= 0 || Game.Play || bWheel || (!InBag() && !Game.Helped)) { bBag = false; return; }
+	if (Day >= 0 || Game.Play || Game.More.bNoBag || bWheel || bPlayful || (!InBag() && !Game.Helped)) { bBag = false; return; }
 	const FVector2f At(Undone.Num() && Game.State == Tide::Phase::Ready ? 408.f : 204.f, 112);
 	const int Left = Tide::MostHelp - Game.Helped;
 	M.Button(P, "Bag", bBag ? EPlate::Mustard : Left > 0 ? EPlate::Navy : EPlate::Off, At, { 150, 58 }, FString::Printf(TEXT("Bag  %d"), InBag()), 24, [this] { bBag = !bBag; bJobs = false; }, nullptr, true);
@@ -165,6 +165,38 @@ void FTideBoard::BagHud(SMenuScreens& M, Sign::FPainter& P)
 		P.Wrapped(Line, A + FVector2f(16, 92), Size.X - 30, EFont::Bold, 22, C, 1.05f);
 		M.Add(Id, A, Size, [this, &M, I] { UseHelper(M, I); }, true);
 	}
+}
+
+void FTideBoard::StartFree()
+{
+	Day = -1;
+	Begin(Island, Level);
+	bPlayful = bPretend = true;
+	Game.Endless = true;
+	Tell(TEXT("Try what you like. Nothing counts here"));
+}
+
+/** In free play, where the jobs are otherwise: the next wave, and ten of any surfer. */
+void FTideBoard::FreeHud(SMenuScreens& M, Sign::FPainter& P)
+{
+	using namespace Sign;
+	using namespace TideArt;
+	if (!bPlayful || bWheel) return;
+	const FVector2f Box(20, 182);
+	if (Game.State == Tide::Phase::Running)
+	{
+		M.Button(P, "FreeStop", EPlate::Navy, Box, { 232, 58 }, TEXT("End the wave"), 24, [this] { Game.Skip(Game.Wave); bPaused = false; }, nullptr, true);
+		return;
+	}
+	P.Plate(EPlate::Navy, Box, { 366, 236 });
+	P.Text(FString::Printf(TEXT("Wave %d"), Game.Wave + 1), Box + FVector2f(183, 16), EFont::Sign, 29, Mustard, EAlign::Center);
+	static const int Hops[] = { -10, -1, 1, 10 };
+	for (int I = 0; I < 4; ++I)
+		M.Button(P, FName(*FString::Printf(TEXT("FreeWave%d"), I)), EPlate::Cream, Box + FVector2f(16 + I * 85, 58), { 78, 56 }, FString::Printf(TEXT("%+d"), Hops[I]), 25, [this, I] { Game.Skip(FMath::Clamp(Game.Wave + 1 + Hops[I], 1, 99)); }, nullptr, true);
+	M.Button(P, "FreeLess", EPlate::Cream, Box + FVector2f(16, 140), { 48, 76 }, TEXT("<"), 30, [this] { Guinea = (Guinea + Tide::Riders - 1) % Tide::Riders; }, nullptr, true);
+	P.Image(RiderArt(Guinea), Box + FVector2f(70, 140), { 76, 76 });
+	M.Button(P, "FreeMore", EPlate::Cream, Box + FVector2f(150, 140), { 48, 76 }, TEXT(">"), 30, [this] { Guinea = (Guinea + 1) % Tide::Riders; }, nullptr, true);
+	M.Button(P, "FreeSend", EPlate::Mustard, Box + FVector2f(206, 140), { 144, 76 }, Tide::Visitors[Guinea].Is(Tide::Chief) ? TEXT("Send one") : TEXT("Send ten"), 24, [this] { Game.Only(Guinea, Tide::Visitors[Guinea].Is(Tide::Chief) ? 1 : 10); bPaused = false; }, nullptr, true);
 }
 
 /** The workshop: a bench for every tower, one for the car and one for the tank, three steps each. */

@@ -18,6 +18,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Components/AudioComponent.h"
+#include "SoundBoard.h"
 #include "UObject/StrongObjectPtr.h"
 
 /** For films made on a computer without sound: -TideNotes writes down what would be heard and when, so that it can be mixed in afterwards. */
@@ -33,12 +34,17 @@ void FTideBoard::Play(SMenuScreens& M, const TCHAR* Name, int32 Versions, float 
 	double& Then = Last.FindOrAdd(Name, -1.);
 	if (M.Now - Then < .09 && M.Now >= Then) return;
 	Then = M.Now;
+	// On the island the sound table decides how many of them there may be. The film notes need the name of every file, so they go the other way.
+	if (FTideSound::Ears && !Notes()) { FTideSound::Ears->Play(Name, nullptr, Volume); return; }
 	const FString File = Versions > 1 ? FString::Printf(TEXT("%s_%02d"), Name, FMath::RandRange(1, Versions)) : FString(Name);
 	if (Notes()) UE_LOG(LogTemp, Display, TEXT("NOTE %.3f %s %.3f"), Sign::FilmTime, *File, Volume);
 	TStrongObjectPtr<USoundWave>& Sound = Heard.FindOrAdd(File);
 	if (!Sound) Sound.Reset(LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *File, *File), nullptr, LOAD_NoWarn | LOAD_Quiet));
 	if (Sound && M.Owner.IsValid()) UGameplayStatics::PlaySound2D(M.Owner.Get(), Sound.Get(), FGameSettings::Live.Effects * Volume);
 }
+
+void FTideSound::Hum(const TCHAR* Name, float Want, float Dt) { if (Ears) Ears->Hum(Name, Want, Dt); }
+float FTideSound::Talk() { return FGameSettings::Live.bTalk ? FGameSettings::Live.Voice : 0.f; }
 
 void Ribbon(const Sign::FPainter& P, const TArray<FVector2f>& Path, float Thick, const FLinearColor& Color)
 {
@@ -108,7 +114,7 @@ void FTideBoard::Band()
 		if (!Band_[I])
 			if (USoundWave* S = Tone(I ? FMapMusic::Layer(Piece_, I - 1) : FName("music_build")))
 				if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(World, S, .0001f, 1.f, 0.f, nullptr, true, false)) { C->bIsUISound = true; Band_[I].Reset(C); }
-		if (Band_[I]) Band_[I]->SetVolumeMultiplier(FMath::Max(Mixed[I] * Tunes * FGameSettings::Live.Music, .0001f));
+		if (Band_[I]) Band_[I]->SetVolumeMultiplier(FMath::Max(Mixed[I] * Tunes * FTideSound::Song() * FGameSettings::Live.Music, .0001f));
 	}
 }
 
@@ -474,6 +480,10 @@ bool AMenuTest::FillTideLegends()
 		{ TEXT("bag"), 2.f, [Board] { if (auto* D = Board()) { D->Selected = -1; for (int& Has : D->Bag) Has = 2; D->bBag = true; } }, [Board] { return Board() && Board()->InBag() == 12 && Board()->bBag; } },
 		{ TEXT("picnic"), 1.5f, [this] { Point("Helper0"); Press(EKeys::Enter); }, [Board] { return Board() && Board()->Bag[0] == 1 && Board()->Game.Helped == 1 && Board()->Game.Coins > 300; } },
 		{ TEXT("sand"), 1.5f, [this, Board] { if (auto* D = Board()) { D->UseHelper(*Menu, 4); D->Keep(); D->Resume(); } }, [Board] { return Board() && Board()->Game.Helped == 2 && Board()->Game.Bags == Tide::Sandbags; } },
+		// Free play: every tower is there, a boss comes, and his wave ends by hand.
+		{ TEXT("free"), 2.f, [Board] { if (auto* D = Board()) { D->StartFree(); D->Crew = 1; D->Guinea = Tide::King; } }, [Board] { return Board() && Board()->bPlayful && Board()->Open(Tide::Bank) && Board()->Game.Coins == 99999; } },
+		{ TEXT("king"), 4.f, [this] { Point("FreeWave3"); Press(EKeys::Enter); Then([this] { Point("FreeSend"); }); Press(EKeys::Enter); }, [Board] { return Board() && Board()->Game.Tries() && Board()->Game.Wave == 11; } },
+		{ TEXT("stopped"), 1.5f, [this, Board] { Point("FreeStop"); Press(EKeys::Enter); if (auto* D = Board()) D->Crew = Tide::Kinds; }, [Board] { return Board() && Board()->Game.State == Tide::Phase::Ready && Board()->Game.Wave == 10; } },
 		{ TEXT("unknown"), 1.f, [Board] { FTideBoard::bAll = false; if (auto* D = Board()) { D->bSetup = true; D->View = FTideBoard::EView::Book; D->Chapter = 3; D->Entry = Tide::Bank; } }, Yes }
 	};
 	// -TideLate: only the drivers and their talents, without the legends.

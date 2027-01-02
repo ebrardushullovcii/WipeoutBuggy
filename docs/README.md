@@ -230,4 +230,6 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [findings/tide-14-unreal-review-by-reading.md](findings/tide-14-unreal-review-by-reading.md) | Bugs found by reading the tower defense code in Unreal |
 | [findings/tide-15-tests-that-stay.md](findings/tide-15-tests-that-stay.md) | The tower defense tests that stay: what `harness/tide/run-tests.sh` covers |
 | [findings/tide-22-legends.md](findings/tide-22-legends.md) | The fifteen legendary towers: what each costs, does and is worth |
+| [findings/tide-07-prizes-and-workshop.md](findings/tide-07-prizes-and-workshop.md) | What every prize and workshop step is worth, and how long the workshop takes to finish |
+| [findings/tide-21-hero-talents.md](findings/tide-21-hero-talents.md) | The drivers' 54 talents and how each pair was balanced |
 | [findings/tide-25-three-more-islands.md](findings/tide-25-three-more-islands.md) | Three more islands for the tower defense: roads, hills and waves |

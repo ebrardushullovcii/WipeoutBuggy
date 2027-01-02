@@ -76,8 +76,8 @@ namespace Tide
 	using enum Gain;
 	const Gain Bench[Benches][BenchSteps] = {
 		/* Cannon */    { Cheap, Strong, Head }, /* Ice */      { Far, Fast, Ready }, /* Fan */   { Cheap, Far, Head }, /* Zap */ { Strong, Cheap, Ready }, /* Decoy */ { Cheap, Strong, Head },
-		/* Whirlpool */ { Far, Strong, Ready },  /* Ramp */     { Cheap, Fast, Head }, /* Light */ { Strong, Far, Ready }, /* Guard */ { Cheap, Far, Head }, /* Volume */ { Cheap, Far, Ready },
-		/* Urchin */    { Strong, Cheap, Head }, /* Crab */     { Cheap, Strong, Ready }, /* Shirt */ { Far, Fast, Head }, /* Signpost */ { Cheap, Strong, Ready }, /* Bank */ { Cheap, Cheap, Head },
+		/* Whirlpool */ { Far, Strong, Ready },  /* Ramp */     { Cheap, Fast, Head }, /* Light */ { Strong, Far, Head }, /* Guard */ { Cheap, Far, Head }, /* Volume */ { Cheap, Far, Head },
+		/* Urchin */    { Strong, Cheap, Head }, /* Crab */     { Cheap, Strong, Head }, /* Shirt */ { Far, Fast, Head }, /* Signpost */ { Cheap, Strong, Ready }, /* Bank */ { Cheap, Cheap, Head },
 		/* the car */   { Ram, Boost, Crates },
 		/* the tank */  { Lives, Purse, Sea }
 	};
@@ -89,7 +89,7 @@ namespace Tide
 		case Far: return "Reaches 8% farther";
 		case Strong: return "Hits 8% harder";
 		case Fast: return "Works 8% faster";
-		case Ready: return "Its abilities are ready a fifth sooner";
+		case Ready: return "Its abilities are ready every wave and a third sooner";
 		case Head: return "Comes with the first step of both paths";
 		case Ram: return "The car hits half as hard again";
 		case Boost: return "The boost fills up half as fast again";
@@ -100,7 +100,7 @@ namespace Tide
 		}
 		return "";
 	}
-	int Match::SeaAt() const { return (Won(Prize::Sea) ? 20 : 30) - (Has(Tune.Shop,TankBench,Sea) ? 4 : 0); }
+	int Match::SeaAt() const { return (Won(Prize::Sea) ? 20 : 30) - (Has(Tune.Shop,TankBench,Sea) ? 4 : 0) + 8*More.Rank(Curse::Strike); }
 	int Match::Cost(int Type) const
 	{
 		int C = Kits[Type].Cost;
