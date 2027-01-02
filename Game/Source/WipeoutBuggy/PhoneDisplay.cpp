@@ -60,6 +60,7 @@ namespace PhoneDisplayLocal
 	static std::atomic<bool> bNoDoubleWait{ false };
 	static std::atomic<bool> bMainLink{ false };
 	static std::atomic<bool> bDirectLayer{ false };
+	static std::atomic<bool> bBackgrounded{ false };
 	static FDelegateHandle PresentHandle;
 
 	/** Readback of the Metal layer's live properties, updated on the main thread. */
@@ -109,7 +110,7 @@ namespace PhoneDisplayLocal
 	static void SyncMainLinkOnMain()
 	{
 		const int32 Wish = Wished.load(std::memory_order_relaxed);
-		const bool bWant = bMainLink.load(std::memory_order_relaxed) && Wish > 60;
+		const bool bWant = bMainLink.load(std::memory_order_relaxed) && !bBackgrounded.load(std::memory_order_relaxed) && Wish > 60;
 		if (!bWant)
 		{
 			if (MainDisplayLink)
@@ -164,21 +165,23 @@ namespace PhoneDisplayLocal
 		if (!Renderer) return;
 		PresentHandle = Renderer->OnBackBufferReadyToPresent().AddLambda([](SWindow&, ISlateViewportProvider&)
 		{
-			if (!bNoDoubleWait.load(std::memory_order_relaxed)) return;
+			if (!bNoDoubleWait.load(std::memory_order_relaxed) || bBackgrounded.load(std::memory_order_relaxed)) return;
 			if (Wished.load(std::memory_order_relaxed) <= 60) return;
 			if (!FIOSPlatformRHIFramePacer::IsEnabled() || !FIOSPlatformRHIFramePacer::FramePacer) return;
 			if (FIOSPlatformRHIFramePacer::FrameInterval != 1) return;
-			static IConsoleVariable* const SyncVar = IConsoleManager::Get().FindConsoleVariable(TEXT("rhi.SyncInterval"));
-			if (!SyncVar || SyncVar->GetInt() != 1) return;
+			static TConsoleVariableData<int32>* const SyncIntervalRT = IConsoleManager::Get().FindTConsoleVariableDataInt(TEXT("rhi.syncinterval"));
+			if (!SyncIntervalRT || SyncIntervalRT->GetValueOnRenderThread() != 1) return;
 			// Enqueued on RHI thread immediately before EndDrawingViewport so FrameReadyEvent is already signaled
 			// and the present command buffer is finalized and committed without waiting an extra display-link tick.
 			FRHICommandListImmediate& RHICmdList = FRHICommandListImmediate::Get();
-			RHICmdList.EnqueueLambda([](FRHICommandListImmediate&)
+			RHICmdList.EnqueueLambda([SyncIntervalRT](FRHICommandListImmediate&)
 			{
 				if (!IsEngineExitRequested()
 					&& bNoDoubleWait.load(std::memory_order_relaxed)
+					&& !bBackgrounded.load(std::memory_order_relaxed)
 					&& Wished.load(std::memory_order_relaxed) > 60
-					&& FIOSPlatformRHIFramePacer::FrameInterval == 1)
+					&& FIOSPlatformRHIFramePacer::FrameInterval == 1
+					&& SyncIntervalRT->GetValueOnRenderThread() == 1)
 				{
 					FIOSPlatformRHIFramePacer::Suspend();
 				}
@@ -246,8 +249,12 @@ namespace PhoneDisplayLocal
 				else Stuck = 0;
 			});
 		});
+		FCoreDelegates::ApplicationWillDeactivateDelegate.AddLambda([] { bBackgrounded = true; ScheduleSyncMainLink(); });
+		FCoreDelegates::ApplicationWillEnterBackgroundDelegate.AddLambda([] { bBackgrounded = true; ScheduleSyncMainLink(); });
+		FCoreDelegates::ApplicationHasReactivatedDelegate.AddLambda([] { bBackgrounded = false; ScheduleSyncMainLink(); });
 		FCoreDelegates::OnEnginePreExit.AddLambda([]
 		{
+			bBackgrounded = true;
 			if (PresentHandle.IsValid() && FSlateApplication::IsInitialized())
 			{
 				if (FSlateRenderer* const Renderer = FSlateApplication::Get().GetRenderer())
