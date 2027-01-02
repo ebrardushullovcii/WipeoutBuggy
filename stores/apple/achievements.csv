@@ -56,9 +56,9 @@ TripKills10M,TripKills10M,10,No,No,Traffic Report,"Beat 10,000,000 surfers on ro
 TripFar,TripFar,5,No,No,Are We Still in the Same Country?,"Drive 1,000 km on road trips","Drive 1,000 km on road trips",icons/TripFar.jpg
 TripBossOne,TripBossOne,5,No,No,Roadblock Removed,Beat a boss on the road,Beat a boss on the road,icons/TripBossOne.jpg
 TripBosses100,TripBosses100,10,No,No,Hundred-Boss Pileup,Beat 100 bosses on the road,Beat 100 bosses on the road,icons/TripBosses100.jpg
-Challenges25,Challenges25,5,No,No,Bucket List,Complete 25 challenges in Road Trip,Complete 25 challenges in Road Trip,icons/Challenges25.jpg
-Challenges100,Challenges100,5,No,No,Bigger Bucket,Complete 100 challenges in Road Trip,Complete 100 challenges in Road Trip,icons/Challenges100.jpg
-ChallengesAll,ChallengesAll,20,No,No,Nothing Left to Tow,Complete every challenge in Road Trip,Complete every challenge in Road Trip,icons/ChallengesAll.jpg
+Challenges25,Challenges25,5,No,No,Bucket List,Complete 25 challenges in Survival,Complete 25 challenges in Survival,icons/Challenges25.jpg
+Challenges100,Challenges100,5,No,No,Bigger Bucket,Complete 100 challenges in Survival,Complete 100 challenges in Survival,icons/Challenges100.jpg
+ChallengesAll,ChallengesAll,20,No,No,Nothing Left to Tow,Complete every challenge in Survival,Complete every challenge in Survival,icons/ChallengesAll.jpg
 DareOne,DareOne,5,No,No,Hold My Popsicle,Win a dare,Win a dare,icons/DareOne.jpg
 DaresAll,DaresAll,15,No,No,Insurance Hung Up,Win every dare,Win every dare,icons/DaresAll.jpg
 AlbumAll,AlbumAll,10,No,No,Wish You Were Here,Fill the whole album,Fill the whole album,icons/AlbumAll.jpg

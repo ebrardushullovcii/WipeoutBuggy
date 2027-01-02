@@ -43,7 +43,7 @@ static FTripMore Toys("toys", [](FTripCheck& Say)
 				if (There.ContainsByPredicate([&](const FLandToy& Q) { return FVector::Dist2D(Q.At, Toy) < 300.; })) { Missed.Add(Which); std::printf("      %s: %s did nothing\n", Str(T->Land->AllZones()[Zone].DisplayName).c_str(), Str(Which.ToString()).c_str()); }
 			}
 			// What counts is not being held by it. Driving blind may end at the next house or block, so back off once like anybody would.
-			for (int i = 0; i < 60 * 3 && (i > 0 || Car.GetState().Velocity.Size2D() < 600.); ++i) { Car.AutoInput = FBuggyInput(); Car.AutoInput.Throttle = i < 70 ? -1.f : 1.f; Car.AutoInput.Steer = i < 70 ? -1.f : 1.f; T->HealCar(T->CarMax()); if (T->IsPicking()) T->Choose(0); Say.World->Step(1.f / 60.f); }
+			for (int Again = 0; Again < 2; ++Again) for (int i = 0; i < 60 * 3 && (i > 0 || Car.GetState().Velocity.Size2D() < 600.); ++i) { Car.AutoInput = FBuggyInput(); Car.AutoInput.Throttle = i < 70 ? -1.f : 1.f; Car.AutoInput.Steer = i < 70 ? -1.f : 1.f; T->HealCar(T->CarMax()); if (T->IsPicking()) T->Choose(0); Say.World->Step(1.f / 60.f); }
 			Slowest = FMath::Min(Slowest, float(Car.GetState().Velocity.Size2D()) * .01f);
 		}
 		char B[300]; std::snprintf(B, sizeof B, "%s: %d kinds of toys, %d went off, at least %.0f m/s behind them, at most %.0f m up", Str(T->Land->AllZones()[Zone].DisplayName).c_str(), Kinds, Off.Num(), Slowest < 1e8f ? Slowest : 0.f, Highest);

@@ -151,7 +151,7 @@ void FTripPages::PaintRoutes(const FPainter& P, ARoadTrip& Trip, float W, float 
 		{
 			Q.Plate(bHere ? EPlate::Mustard : EPlate::Cream, { 0, 0 }, Size);
 			Q.Fill({ 11, 11 }, { TileW - 22.f, Photo + 6.f }, Ink, 7); Q.Fill({ 14, 14 }, { TileW - 28.f, Photo }, Hex(0xE8A21C), 5);
-			Q.Fan({ TileW * .5f, 14.f + Photo * .5f }, Photo * .48f, 10, FGameSettings::Live.bCalm ? 0.f : float(FMath::Fmod(Now * 12., 360.)), Hex(0xF7C549));
+			Q.Fan({ TileW * .5f, 14.f + Photo * .5f }, FMath::Min(Photo, TileW - 28.f) * .49f, 10, FGameSettings::Live.bCalm ? 0.f : float(FMath::Fmod(Now * 12., 360.)), Hex(0xF7C549));
 			Q.Standing(TEXT("qbox"), { TileW * .5f - 52.f, 24.f - 5.f * Up }, { 104, Photo - 22.f });
 		}
 		else
@@ -189,7 +189,7 @@ void FTripPages::PaintRoutes(const FPainter& P, ARoadTrip& Trip, float W, float 
 	P.Text(TEXT("How hard?"), { 40.f, LevelTop - 43.f }, EFont::Sign, 30, Mustard, EAlign::Left, 5);
 	{
 		const int32 Which = Any + 1 + Levels.Num();
-		const FVector2f At(34.f + Room - 300.f, LevelTop - 53.f), Size(300.f, 48.f);
+		const FVector2f At(34.f + Room - 300.f, LevelTop - 47.f), Size(300.f, 40.f);
 		const FName Goes = Selected < Any ? All[Selected].Name : Book.Route();
 		Barefoot::Face(P, At, Size, Selected == Which, "Survival", Goes);
 		if (Selected == Which || Barefoot::JustPressed()) Barefoot::Note(P, { At.X - 120.f, At.Y }, 420.f, true, "Survival", Goes);

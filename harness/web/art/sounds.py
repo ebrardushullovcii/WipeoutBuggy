@@ -10,7 +10,7 @@ GROUPS = {'Super weapons', 'Mini evolutions', 'Enemies', 'Weapons', 'Things to f
 MUSIC = [f'music_trip{b}_{n}' for b in ('', '_b') for n in ('1_groove', '2_drive', '3_tune', '4_wild', '5_boss')] + ['music_trip_garage', 'music_trip_win', 'music_trip_lose']
 jobs = []
 for r in csv.DictReader(open(os.path.join(art, 'sounds.csv'), encoding='utf-8')):
-    if r['Group'] not in GROUPS and r['Name'] not in MUSIC: continue
+    if r['Group'] not in GROUPS and not r['Group'].startswith(('Road Trip', 'Boss: ')) and r['Name'] not in MUSIC: continue
     n = int(r['Versions'] or 1)
     for v in range(1, (min(n, 3) if n < 6 or r['Name'][:3] != 'xp_' else n) + 1):
         f = f"{r['Name']}_{v:02d}" if n > 1 else r['Name']; p = os.path.join(art, r['Folder'], f + '.wav')
