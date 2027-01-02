@@ -1,5 +1,6 @@
 #include "RoundController.h"
 #include "BuildFraming.h"
+#include "DamFinale.h"
 #include "Endless.h"
 #include "MapActors.h"
 #include "MapGate.h"
@@ -399,7 +400,11 @@ void ARoundController::AimItem(float Dt, bool bMayAim)
 	bMouseHeld = bMouse;
 	if (AItemThrower::bFlipped) Nudge.Y = -Nudge.Y;
 	T->Aim(Nudge, Dt);
-	if (const float Want = T->IsAiming() ? AItemThrower::AimTime : 1.f; Want != SeenAim) { SeenAim = Want; UGameplayStatics::SetGlobalTimeDilation(this, FGameSettings::Live.Speed * UTunePanel::TimeScale * Want); }
+	if (const float Want = T->IsAiming() ? AItemThrower::AimTime : 1.f; Want != SeenAim)
+	{
+		SeenAim = Want;
+		if (!ADamFinale::HoldsResults(GetWorld())) UGameplayStatics::SetGlobalTimeDilation(this, FGameSettings::Live.Speed * UTunePanel::TimeScale * Want);
+	}
 }
 
 void ARoundController::LookAround(bool bMayLook)

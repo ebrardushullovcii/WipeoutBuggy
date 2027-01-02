@@ -142,9 +142,10 @@ void ADamFinale::Speed(float Share)
 	const bool bWant = Share < 1.f;
 	if (bWant == bSlow) return;
 	bSlow = bWant;
-	// Not what it is right now: aiming may have slowed it down for a moment.
-	if (bSlow) UsualSpeed = FGameSettings::Live.Speed * UTunePanel::TimeScale;
-	UGameplayStatics::SetGlobalTimeDilation(this, bSlow ? UsualSpeed * Share : UsualSpeed);
+	// Not what it is right now: aiming may have slowed it down for a moment, and settings may have changed during slow-mo.
+	const float Base = FGameSettings::Live.Speed * UTunePanel::TimeScale;
+	if (bSlow) UsualSpeed = Base;
+	UGameplayStatics::SetGlobalTimeDilation(this, bSlow ? Base * Share : Base);
 }
 
 // ---------------------------------------------------------------- which wave it is
@@ -212,6 +213,8 @@ void ADamFinale::Tick(float Dt)
 	const FFinalePlan& Plan = FFinalePlan::Get();
 	if (!Plan.IsReady()) return;
 	if (bShotDone) ForgetShot();
+	// Leaving to Title, Garage, or Results pauses the world: finish cleanly before the pause hold can trap Round->bQuiet.
+	if ((Now != EFinaleAct::None || bLoneCard) && Menu() && Menu()->IsOpen() && Menu()->Current() != EMenu::Pause) Finish(false);
 	// The normal pause menu no longer opens once the fight is over. Hold both the
 	// real-time clock and the input here while a report or another window is in front.
 	if (Now != EFinaleAct::None && (GetWorld()->IsPaused() || Player()->WindowAway() || (Menu() && Menu()->Current() == EMenu::Pause))) return;
