@@ -11,6 +11,7 @@
 #include "TripLaps.h"
 #include "TripSettings.h"
 #include "TripSound.h"
+#include "TripSquads.h"
 
 namespace TripWork
 {
@@ -75,6 +76,7 @@ FTripMind& FTripFoes::Give(const FSurfer& S, ETripJob Job)
 
 bool FTripFoes::Keeps(const FSurfer& S) const
 {
+	if (TripSquads::Keeps(S)) return true;
 	const FTripMind* M = Minds.Find(S.Id);
 	return M && (M->Job == ETripJob::Link || M->Job == ETripJob::Run || M->Job == ETripJob::Steal || M->State != 0);
 }
@@ -675,6 +677,7 @@ void FTripFoes::MoveLines(ARoadTrip& Trip, float Dt)
 
 bool FTripFoes::Move(ARoadTrip& Trip, FSurfer& S, float Dt)
 {
+	if (TripSquads::Move(Trip, S, Dt)) return true;
 	FTripMind* Mind = Minds.Find(S.Id);
 	if (!Mind) return false;
 	FTripMind& M = *Mind;

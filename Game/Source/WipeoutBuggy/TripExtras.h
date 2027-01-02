@@ -132,3 +132,4 @@ FTripExtra& TheTripOwnRoute();  // TripOwnRoute.cpp: what a finished own route c
 FTripExtra& TheTripTrims();     // TripTrims.cpp: things on the car that only look good
 FTripExtra& TheTripFreight();    // TripFreight.cpp: something to deliver, and the signs of who sends it
 FTripExtra& TheTripBossPhotos(); // TripBossPhotos.cpp: three photos of every boss
+FTripExtra& TheTripSquads();  // TripSquads.cpp: twelve mixed enemy squads with driving answers

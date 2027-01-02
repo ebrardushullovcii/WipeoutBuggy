@@ -64,7 +64,8 @@ namespace TripSettings
 	inline float SecondHalfWarn = 1.f, SecondHalfPower = 1.f;
 	/** Endless: how fast it gets worse after the win. 0 leaves it as it was. */
 	inline float Overtime = 1.f;
-	inline bool bThemes = true, bJobs = true, bElites = true;
+	inline bool bThemes = true, bJobs = true, bElites = true, bSquads = true;
+	inline float SquadPower = 1.f;
 	/** How hard stunts hit, how often a card is one, how many cards can be rolled again or thrown out in a trip, and how many prizes a chest has at least. */
 	inline float StuntPower = 1.f, StuntShare = 1.f;
 	/** Sets of cards that belong together, the driver's special on its own key, whether that fires by itself, and how fast it charges. */
