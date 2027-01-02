@@ -38,7 +38,9 @@ def _(r, i):
     x = np.zeros(secs(3.6))
     for k in range(3): add(x, _thunk(r, .8, .8), .05 + .38 * k, 1.0); add(x, coins(r, 4, .15, 1700, 3000), .09 + .38 * k, .35)
     add(x, jingle((76, 75, 76, 71, 74, 72, 69, 64, 67, 71), .10), .35, .55)
-    add(x, motor(r, .8, [(0, 90), (.8, 240)]), .5, .30); add(x, laugh(r, 5, 210), 1.55, 1.0); add(x, _thunk(r, .9, .7), 2.5, 1.1); add(x, coins(r, 12, .5, 1700, 3400), 2.52, .5)
+    add(x, motor(r, .8, [(0, 90), (.8, 240)]), .5, .30); add(x, laugh(r, 2, 210), 1.55, 1.0)
+    for at in (2.02, 2.36): add(x, _thunk(r, .8, .6), at, .9); add(x, modes([232, 517, 890, 1530], [.30, .2, .12, .07], [1, .8, .6, .4], .6, .0006), at, .8); add(x, click(r, 520), at, 1.2)   # the claw shuts, twice
+    add(x, motor(r, .6, [(0, 200), (.6, 95)]), 2.55, .35); add(x, coins(r, 8, .5, 1700, 3400), 2.5, .4)
     return x
 
 
@@ -72,7 +74,7 @@ def _(r, i):
 @fx("trip_claw_hunts", B, "The big claw hangs over you and comes along. The motor whirs, the chain ticks, and every beep is a bit sooner than the last.", 3, -17.5, 1, 600, 0, prio="high", real=((1.2, 1.8), (200, 2600), (0, 1.5), (.06, 1.6), "a claw machine with your car in it"), note="1.5 s, while the circle follows. Then it stops dead: that is when to turn away")
 def _(r, i):
     d = 1.5; f = (1, .93, 1.07)[i]; x = np.zeros(secs(d + .15))
-    add(x, motor(r, d, [(0, 150 * f), (.3, 230 * f), (1.1, 250 * f), (1.5, 300 * f)]), 0, .55)
+    add(x, motor(r, d, [(0, 150 * f), (.3, 230 * f), (1.1, 250 * f), (1.5, 300 * f)] if i != 1 else [(0, 150), (.3, 235), (.62, 215), (.72, 110), (.85, 190), (1.5, 290)]), 0, .55)
     at, gap = .08, .27
     while at < d - .05: add(x, modes([880 * f, 1766 * f], [.07, .03], [1, .3], .11, .0008), at, .55); at += gap; gap = max(.075, gap * .84)
     for k in range(18): add(x, click(r, 700 + 90 * (k % 2)), .03 + k * .08, .35)
@@ -158,7 +160,7 @@ def _(r, i):
     spin = np.interp(t, [0, 1.3, 3.9, d], [5, (27, 17)[i], (29, 21)[i], 8]); ph = TAU * np.cumsum(spin) / SR
     wind = env([(0, .05), (.9, .25), (1.35, 1), (3.5, .85), (d, 0)], d)
     add(x, bp(pink(r, len(t), -.7), 250 * f, 2300) * (.55 + .45 * np.sin(ph)) * wind, 0, 1.6)
-    add(x, bp(np.tanh(2 * np.sin(4 * ph) + np.sin(8 * ph)), 90, 1300, 1) * env([(0, 0), (.1, .7), (1.3, 1), (3.6, .6), (d, 0)], d), 0, .32)
+    add(x, bp(np.tanh(2 * np.sin(4 * ph) + np.sin(8 * ph)), 90, 1300, 1) * env([(0, 0), (.1, .7), (1.2, 1), (1.4, .35), (3.6, .25), (d, 0)], d), 0, .32); add(x, bp(white(r, len(t)), 300, 1900, 1) * (.7 + .3 * np.sin(TAU * .9 * t + 1)) * env(([(0, 0), (1.15, .1), (1.4, 1), (2.4, .6), (3.0, .9), (3.6, .6), (d, 0)], [(0, 0), (1.15, .1), (1.5, .6), (2.1, .35), (2.5, 1), (3.3, .8), (d, 0)])[i], d), 0, (.9, .6)[i])
     at = 1.3
     while at < 3.9: add(x, bp(white(r, secs(.05)), 300, 1700, 1) * np.exp(-tline(.05) / .012), at, r.uniform(.5, .9)); at += r.uniform(.05, .11)   # his kite
     for k in range(3): add(x, click(r, 620 + 90 * k), .04 + .12 * k, .8)                                                                       # the switch is old
