@@ -4910,7 +4910,7 @@ namespace
 		if (!Round || !Car) return;
 		Round->Phase = ERoundPhase::Fighting;
 		FVector CrowdCenter = FVector::ZeroVector;
-		PlaceCarAndCrowd(W, Round, Car, 40.f, 700.f, 0.f, 0, false, false, CrowdCenter);
+		PlaceCarAndCrowd(W, Round, Car, 40.f, 7.f, 0.f, 0, false, false, CrowdCenter);
 
 		AArsenal* Arms = Round->Arms();
 		Arms->Load.Give("SunscreenSlick", 5);
@@ -4919,10 +4919,10 @@ namespace
 		Expect(Arms->MakeShot("SunscreenSlick").bEvolved, "Sunscreen Strike!: SunscreenSlick did not evolve to Strike!");
 		// Drive briefly to pour slick patches along the road, then place 16 tough surfers on the car's wake.
 		const FVector StartAt = Car->GetActorLocation();
-		Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = 0.8f;
-		StepWorld(W, 1.0f);
+		Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = 0.6f;
+		StepWorld(W, 1.2f);
 		Car->bAutoDrive = false;
-		const FVector PatchAt = FMath::Lerp(StartAt, Car->GetActorLocation(), 0.35);
+		const FVector PatchAt = FMath::Lerp(StartAt, Car->GetActorLocation(), 0.4);
 
 		TArray<int32> Ids;
 		for (int32 i = 0; i < 16; ++i)
