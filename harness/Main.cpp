@@ -33,6 +33,7 @@ int TestFoes(const std::string& Repo);
 int TestSurround(const std::string& Repo, const std::vector<std::string>& More);
 int TestBosses(const std::string& Repo, const std::vector<std::string>& More);
 int TestTripKeys(const std::string& Repo);
+int TestModes(const std::string& Repo, const std::string& Maps, const std::string& Only);
 int TestTripMore(const std::string& Repo, const std::string& Only);
 int TestTripFuzz(const std::string& Repo, const std::vector<std::string>& Args);
 int TestLand(const std::string& Repo, int Seeds, double Seconds);
@@ -175,6 +176,7 @@ int main(int N, char** A)
 	if (N >= 4 && std::string(A[1]) == "feel") return TestFeel(A[2], A[3], std::vector<std::string>(A + 4, A + N));
 	if (N == 3 && std::string(A[1]) == "foes") return TestFoes(A[2]);
 	if (N == 3 && std::string(A[1]) == "tripkeys") return TestTripKeys(A[2]);
+	if (N >= 4 && std::string(A[1]) == "modes") return TestModes(A[2], A[3], N > 4 ? A[4] : "");
 	if (N >= 3 && std::string(A[1]) == "tripmore") return TestTripMore(A[2], N > 3 ? A[3] : "");
 	if (N >= 3 && std::string(A[1]) == "tripfuzz") return TestTripFuzz(A[2], std::vector<std::string>(A + 3, A + N));
 	if (N >= 3 && std::string(A[1]) == "land") return TestLand(A[2], N > 3 ? std::atoi(A[3]) : 8, N > 4 ? std::atof(A[4]) : 120);
