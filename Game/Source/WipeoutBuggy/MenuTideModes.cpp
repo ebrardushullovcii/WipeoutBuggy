@@ -37,7 +37,7 @@ bool AMenuTest::FillTideModes()
 		const auto Tour = [Board](TFunction<void(FTideBoard&)> Do) { return TFunction<void()>([Board, Do] { if (auto* D = Board()) Do(*D); }); };
 		const auto At = [Board](FStage Now) { return [Board, Now] { return Board() && Board()->bOnTour && Board()->Tour.Now == Now; }; };
 		Stops = {
-			{ TEXT("doors"), 1.f, [Board] { if (auto* D = Board()) D->bAll = true; }, Yes, false }, // whoever has never played sees only the islands
+			{ TEXT("doors"), 4.f, [Board] { if (auto* D = Board()) D->bAll = true; }, Yes }, // whoever has never played sees only the islands
 			{ TEXT("who"), 9.f, Go("Journey"), [Board] { return Board() && Board()->View == FTideBoard::EView::Journey && !Board()->bOnTour; } },
 			{ TEXT("map"), 9.f, Go("SetOut"), At(FStage::Map) },
 			{ TEXT("halfway"), 9.f, Tour([](FTideBoard& D) { D.Tour = Tide::SetOut(7, 0, 1); for (int I = 0; I < 3; ++I) { int L = 0; while (!(D.Tour.Open() >> L & 1)) ++L; D.Tour.Path.push_back(L); ++D.Tour.Done; } D.Tour.Level = 8; D.Tour.Lives = 14; D.Tour.Talents[0] = D.Tour.Talents[1] = 1; D.Tour.Cash = 130; D.Tour.Taken = 0x8A51; }), At(FStage::Map) },
