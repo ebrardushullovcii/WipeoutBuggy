@@ -878,7 +878,7 @@ void AMenuTest::FillTideFilm()
 			FParse::Value(FCommandLine::Get(), TEXT("TideWave="), Wave);
 			FParse::Value(FCommandLine::Get(), TEXT("TidePictures="), Pictures);
 			// A good crew can finish the wave meanwhile, and then the prizes wait for somebody to choose.
-			Always = [this, Board] { if (auto* D = Board(); D && D->Game.Choosing()) D->TakePrize(*Menu, 0); };
+			Always = [this, Board] { if (auto* D = Board()) { if (D->Game.Choosing()) D->TakePrize(*Menu, 0); if (const int Tier = D->Game.TalentWaiting(); Tier >= 0) D->Game.PickTalent(Tier, 0); } };
 			const auto Hunt = [Board]
 			{
 				FTideBoard* D = Board();
