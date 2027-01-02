@@ -102,6 +102,7 @@ public:
 	static inline float AftermathSeconds = 1.3f, AftermathSize = 1.f;
 	/** Bosses burst each time another quarter of their health is gone. */
 	static inline bool bBossActs = true;
+	static inline bool bBossMoves = true;
 	/** How much the beaten fly off in the way of the tower that got them, 0 to 1 and more. */
 	static inline float WipeStyle = 1.f;
 	/** What a driver has learned rides along on, behind and above the car, this many times as big. */
@@ -172,6 +173,13 @@ private:
 		bool bFurious = false;
 		/** How many quarters of its health a boss had lost in the last picture. */
 		int32 Act = -1;
+		/** The movement a boss is in, for how long, and what follows. What it was winding up in the last picture, how worn it looks, and seconds until that changes. See TideBossShow.cpp. */
+		FName Move, MoveNext;
+		float MoveTime = 0.f, Tears = 0.f;
+		int32 Plan = 0, Worn = 0, DidMoves = 0;
+		bool bStopped = false;
+		/** Where a charge took it, and how far it still is from there back to the road. */
+		FVector Stood = FVector::ZeroVector, Back = FVector::ZeroVector;
 		/** Which kind of tower left something on them, for how long already, and how much of it is there. */
 		int32 Left = -1;
 		float LeftFor = 0.f, LeftShare = 0.f;
@@ -242,6 +250,9 @@ private:
 	void DrawStages(float Dt);
 	void NeedKeepsakes();
 	void DrawDanger(float Dt);
+	bool BossMove(const Tide::Unit& U, FRiderShown& R, FSurfer& S, float Dt);
+	void BossPose(FSurfer& S, FName Clip, float Time);
+	float BossSeconds(const FSurfer& S, FName Clip) const;
 	TArray<float, TInlineAllocator<4>> Dangers;
 	float DangerRun = 0.f, Spills[2] = { 0.f, 0.f };
 	bool bKeepsakesAsked = false;

@@ -876,8 +876,8 @@ FTransform FFreshBosses::RingPlane(const FSurfer& S, const FMind& M, bool bSecon
 	// Its low side is where she looks, or it would go through her eyes. Two rings cross right in front of her.
 	const float Apart = InFirst(M) < M.Ring.Num() ? (bSecond ? 40.f : -40.f) : 0.f;
 	const float Low = FMath::DegreesToRadians(S.Yaw + Num(M.Who, TEXT("RingLowSide"), 0.f) + Apart);
-	Wide = Num(M.Who, TEXT("RingWide"), 12.5f) * 100.f * (M.Does == "Float" ? 1.5f : 1.f);
-	return FTransform(FQuat(FVector(-FMath::Sin(Low), FMath::Cos(Low), 0), FMath::DegreesToRadians(Num(M.Who, TEXT("RingTilt"), 25.f))), S.Pos + FVector(0, 0, 700)); // the middle of the ball
+	Wide = Num(M.Who, TEXT("RingWide"), 12.5f) * 100.f * (M.Does == "Float" ? 1.5f : 1.f) * Bigger;
+	return FTransform(FQuat(FVector(-FMath::Sin(Low), FMath::Cos(Low), 0), FMath::DegreesToRadians(Num(M.Who, TEXT("RingTilt"), 25.f))), S.Pos + FVector(0, 0, 700 * Bigger)); // the middle of the ball
 }
 
 FVector FFreshBosses::RingAt(const FSurfer& S, const FMind& M, int32 Piece) const

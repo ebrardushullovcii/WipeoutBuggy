@@ -124,6 +124,34 @@ namespace MenuTideShowLocal
 		}); };
 		for (int K = Tide::Van; K <= Tide::King; ++K) for (int Did = 0; Did < (K == Tide::Van || K == Tide::Thermidor || K == Tide::Gouda ? 2 : 1); ++Did)
 			if (const FString Which = FString::Printf(TEXT("boss%d_%d"), K - Tide::Van, Did); Picked(Which)) Add(Which, 1.5f, Boss(K, Did == 0 && K == Tide::Klaus ? 2 : Did), Yes);
+		// -TidePick=moves (or moves9 for one): every move half wound up, right before it hits, and what comes after it. Then stopped in the middle, and worn down.
+		const auto Winds = [Board](float Until) { return TFunction<void()>([Board, Until]
+		{
+			FTideBoard* D = Board();
+			if (!D) return;
+			for (int I = 0; I < 900; ++I)
+			{
+				const Tide::Unit* Its = nullptr;
+				for (const Tide::Unit& U : D->Game.Pack) if (U.Boss()) Its = &U;
+				if (!Its || (Until >= 0.f ? Its->Plan && Its->Wind <= Its->WindFull * Until : !Its->Plan)) break;
+				D->Game.Advance(.01);
+			}
+		}); };
+		for (int K = Tide::Van; K <= Tide::King; ++K) for (int Did = 0; Did < (K == Tide::Van || K == Tide::Thermidor || K == Tide::Gouda ? 2 : 1); ++Did)
+		{
+			const FString Each = FString::Printf(TEXT("moves%d"), K - Tide::Van), Which = FString::Printf(TEXT("%s_%d"), *Each, Did);
+			if (!Picked(TEXT("moves")) && !Picked(Each)) continue;
+			Add(Which + TEXT("go"), .2f, Boss(K, K == Tide::Klaus || K == Tide::Brenda ? 2 : Did), Yes, false);
+			Add(Which + TEXT("half"), .2f, Winds(.5f), Yes);
+			Add(Which + TEXT("hit"), .2f, Winds(.1f), Yes);
+			Add(Which + TEXT("land"), .2f, Winds(-1.f), Yes, false);
+			Add(Which + TEXT("after"), 5.f, nullptr, Yes);
+		}
+		if (Picked(TEXT("worn"))) for (int K = Tide::Van; K <= Tide::King; ++K)
+		{
+			Add(TEXT("worngo"), .2f, Boss(K, 0), Yes, false);
+			Add(FString::Printf(TEXT("worn%d"), K - Tide::Van), 6.f, [Board] { if (FTideBoard* D = Board()) for (Tide::Unit& U : D->Game.Pack) if (U.Boss()) { U.Plan = 0; U.Trick = 9.f; U.Stage = 2; U.Health = U.Max * .3f; } }, Yes);
+		}
 		// Gnorman: hidden in his corner, on his bucket, and with each kind of catch on the line.
 		const auto Gnome = [Board](int Kind, float When) { return TFunction<void()>([Board, Kind, When]
 		{
