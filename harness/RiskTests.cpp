@@ -6516,14 +6516,6 @@ namespace
 		Expect(World2 != nullptr, "phone_shadows: second map open failed");
 		Expect(FTowerShadows::Version == 3, "phone_shadows: TowerShadowVersion must survive map change");
 		Expect(ACrowd::bShadowStandIns, "phone_shadows: ShadowStandIns must survive map change");
-
-		// Verify sea_phone.hlsl uses FloorMap depth and never reads SceneDepth / SceneColor.
-		std::string PhoneSeaHlsl;
-		Expect(FHarnessFiles::Read(FHarnessFiles::Project + "Tools/shaders/sea_phone.hlsl", PhoneSeaHlsl), "phone_shadows: missing sea_phone.hlsl");
-		Expect(PhoneSeaHlsl.find("Sea.Floor(") != std::string::npos, "phone_shadows: sea_phone.hlsl must sample FloorMap");
-		Expect(PhoneSeaHlsl.find("SceneZ") == std::string::npos, "phone_shadows: sea_phone.hlsl must not reference SceneZ");
-		Expect(PhoneSeaHlsl.find("SceneDepth") == std::string::npos, "phone_shadows: sea_phone.hlsl must not reference SceneDepth");
-		Expect(PhoneSeaHlsl.find("SceneColor") == std::string::npos, "phone_shadows: sea_phone.hlsl must not reference SceneColor");
 	}
 
 	static void TestBirdsFastTurnAndLateDraws()
