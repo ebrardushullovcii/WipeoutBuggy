@@ -28,6 +28,8 @@ namespace PhoneScreenLocal
 	static ESays Says = ESays::Trying;
 	static constexpr double Enough = 100.;
 	static constexpr float Patience = 2.f;
+	/** Only driving counts as a try. A page under a finger runs fast too, and would hide what the last drive brought. */
+	static bool bDriving = false;
 	static float BadScreen = 0.f, BadPhone = 0.f, GoodFor = 0.f;
 	static double Since = 0., Again = 0., Wait = 30.;
 	static std::atomic<bool> bAgain{ false };
@@ -40,10 +42,26 @@ namespace PhoneScreenLocal
 	static int32 CountedMade = 0;
 	static float Rate = 0.f, MadeRate = 0.f;
 
+	/** Milliseconds of the three, summed up over some looks. */
+	struct FMs
+	{
+		float X = 0.f, Y = 0.f, Z = 0.f;
+		void operator+=(const FMs& B) { X += B.X; Y += B.Y; Z += B.Z; }
+		FMs Over(int32 Of) const { const float By = 1.f / float(FMath::Max(Of, 1)); return { X * By, Y * By, Z * By }; }
+		bool IsZero() const { return X + Y + Z <= 0.f; }
+	};
 	/** The last moment of driving, for F1. */
-	static struct FSeen { FString Why; double Hz = 0.; float Rate = 0.f, Made = 0.f, Game = 0.f, Draw = 0.f, Chip = 0.f; } Seen;
+	static struct FSeen { FString Why; double Hz = 0.; float Rate = 0.f, Made = 0.f; int32 Missed = 0; FMs Ms = FMs(); } Seen;
 	/** What came of 120 the last time it was asked for. */
-	static FString Tried = TEXT("not yet");
+	static struct FTry { FString End = TEXT("not tried yet"); double At = 0., Hz = 0.; float Rate = 0.f; int32 Missed = 0; FMs Ms = FMs(); } LastTry;
+	/** The same for each way of asking, with 2 and with 3 waiting pictures. Below 0 wasn't tried. */
+	static float Brought[2][2] = { { -1.f, -1.f }, { -1.f, -1.f } };
+	/** Times of the three, summed up since this try began. */
+	static FMs TrySum = FMs();
+	static int32 TryLooks = 0;
+	/** Calls of the display link, ever, and refreshes of the last second for which there was no new picture. */
+	static std::atomic<int32> Ticks{ 0 };
+	static int32 CountedTicks = 0, Missed = 0;
 
 	static int32 Made()
 	{
@@ -54,7 +72,7 @@ namespace PhoneScreenLocal
 
 	static void CountAnew()
 	{
-		CountedAt = FPlatformTime::Seconds(); CountedFrames = GFrameCounter; CountedMade = Made();
+		CountedAt = FPlatformTime::Seconds(); CountedFrames = GFrameCounter; CountedMade = Made(); CountedTicks = Ticks;
 	}
 
 	static bool Trusts()
@@ -73,12 +91,24 @@ namespace PhoneScreenLocal
 #endif
 	}
 
+	static FMs Milliseconds()
+	{
+		return { float(FPlatformTime::ToMilliseconds(GGameThreadTime)), float(FPlatformTime::ToMilliseconds(GRenderThreadTime)), float(FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles())) };
+	}
+
+	static void Note(const TCHAR* End)
+	{
+		LastTry.End = End; LastTry.At = FPlatformTime::Seconds(); LastTry.Hz = FPhoneScreen::Hz(); LastTry.Rate = Rate; LastTry.Missed = Missed;
+		LastTry.Ms = TrySum.Over(TryLooks);
+		Brought[FMath::Clamp(int32(FPhoneScreen::Ask), 0, 1)][FPhoneScreen::Waiting() == 2 ? 0 : 1] = Rate;
+	}
+
 	static void Fail(ESays Who)
 	{
 		Says = Who;
 		Again = FPlatformTime::Seconds() + Wait;
-		UE_LOG(LogTemp, Display, TEXT("PhoneScreen: no 120, the %s. It gave %.0f, the game made %.0f. Tries again in %.0f s"), Who == ESays::Screen ? TEXT("screen doesn't give it") : TEXT("phone can't keep up"), FPhoneScreen::Hz(), Rate, Wait);
-		Tried = FString::Printf(TEXT("asked %s, screen %.0f, game %.0f"), *FPhoneScreen::Asked(), FPhoneScreen::Hz(), Rate);
+		Note(Who == ESays::Screen ? TEXT("the screen was slow") : TEXT("the phone was slow"));
+		UE_LOG(LogTemp, Display, TEXT("PhoneScreen: no 120, the %s. It gave %.0f, the game made %.0f and missed %d. Game, drawing, graphics: %.1f, %.1f, %.1f ms. Tries again in %.0f s"), Who == ESays::Screen ? TEXT("screen doesn't give it") : TEXT("phone can't keep up"), FPhoneScreen::Hz(), Rate, Missed, LastTry.Ms.X, LastTry.Ms.Y, LastTry.Ms.Z, Wait);
 		Wait = FMath::Min(Wait * 2., 300.);
 		BadScreen = BadPhone = GoodFor = 0.f;
 		Since = 0.;
@@ -98,10 +128,14 @@ namespace PhoneScreenLocal
 		P.Group = ETuneGroup::Picture;
 		// F1 is opened from a page on which nothing moves, so these are from the last drive.
 		P.Action(TEXT("Driving: pictures a second, and why"), [] {}, [] { return Seen.Why.IsEmpty() ? FPhoneHeat::Why() : Seen.Why; }).OnlyShown();
-		P.Action(TEXT("Driving: the screen gave, measured"), [] {}, [] { return FString::Printf(TEXT("%s of %d"), Seen.Hz > 0. ? *FString::Printf(TEXT("%.1f"), Seen.Hz) : TEXT("?"), FPhoneHeat::MostFrames()); }).OnlyShown();
-		P.Action(TEXT("Driving: the game made"), [] {}, [] { return FString::Printf(TEXT("%.0f: %.0f drawn, %.0f made up"), Seen.Rate, FMath::Max(Seen.Rate - Seen.Made, 0.f), Seen.Made); }).OnlyShown();
-		P.Action(TEXT("Driving: ms for game, drawing, graphics"), [] {}, [] { return FString::Printf(TEXT("%.1f, %.1f, %.1f"), Seen.Game, Seen.Draw, Seen.Chip); }).OnlyShown();
-		P.Action(TEXT("The last try of 120"), [] {}, [] { return Tried; }).OnlyShown();
+		// A slow screen: it gives 60 and nothing is missed. A slow phone: the screen gives 120, and every second refresh is missed.
+		P.Action(TEXT("Driving: screen gave, game made, missed"), [] {}, [] { return FString::Printf(TEXT("%.1f, %.0f, %d"), Seen.Hz, Seen.Rate, Seen.Missed); }).OnlyShown();
+		P.Action(TEXT("Driving: drawn, made up"), [] {}, [] { return FString::Printf(TEXT("%.0f, %.0f"), FMath::Max(Seen.Rate - Seen.Made, 0.f), Seen.Made); }).OnlyShown();
+		P.Action(TEXT("Driving: ms for game, drawing, graphics"), [] {}, [] { return FString::Printf(TEXT("%.1f, %.1f, %.1f"), Seen.Ms.X, Seen.Ms.Y, Seen.Ms.Z); }).OnlyShown();
+		P.Action(TEXT("Last try of 120"), [] {}, [] { return LastTry.At > 0. ? FString::Printf(TEXT("%.0f s ago, %s"), FPlatformTime::Seconds() - LastTry.At, *LastTry.End) : LastTry.End; }).OnlyShown();
+		P.Action(TEXT("Last try: screen gave, game made, missed"), [] {}, [] { return LastTry.At > 0. ? FString::Printf(TEXT("%.1f, %.0f, %d"), LastTry.Hz, LastTry.Rate, LastTry.Missed) : FString(TEXT("?")); }).OnlyShown();
+		P.Action(TEXT("Last try: ms for game, drawing, graphics"), [] {}, [] { return LastTry.At > 0. ? FString::Printf(TEXT("%.1f, %.1f, %.1f"), LastTry.Ms.X, LastTry.Ms.Y, LastTry.Ms.Z) : FString(TEXT("?")); }).OnlyShown();
+		P.Action(TEXT("The display link says"), [] {}, [] { return S::Link(); }).OnlyShown();
 		P.Action(TEXT("Right now: screen, game"), [] {}, [] { return FString::Printf(TEXT("%.1f, %.0f"), S::Hz(), Rate); }).OnlyShown();
 		P.Action(TEXT("The phone"), [] {}, []
 		{
@@ -116,6 +150,12 @@ namespace PhoneScreenLocal
 			return FString::Printf(TEXT("%d, %d, %d"), Sync ? Sync->GetInt() : -1, Step ? Step->GetInt() : -1, Phone::Pace());
 		}).OnlyShown();
 		P.Action(TEXT("Try 120 again now"), [] { S::TryAgain(); });
+		for (int32 i = 0; i < 2; ++i)
+			P.Action(i == 0 ? TEXT("80 to 120 brought, with 2 and 3 waiting") : TEXT("Exactly 120 brought, with 2 and 3 waiting"), [] {}, [i]
+			{
+				const auto Say = [](float Of) { return Of < 0.f ? FString(TEXT("?")) : FString::Printf(TEXT("%.0f"), Of); };
+				return Say(Brought[i][0]) + TEXT(", ") + Say(Brought[i][1]);
+			}).OnlyShown();
 		P.Choice(TEXT("How the screen is asked for 120"), "ScreenAsk", [] { return TArray<FString>{ TEXT("80 to 120"), TEXT("Exactly 120") }; }, [] { return int32(S::Ask); }, [](int32 I) { S::Ask = S::EAsk(FMath::Clamp(I, 0, 1)); S::TryAgain(); });
 		P.Choice(TEXT("Pictures that may wait for the screen"), "ScreenWaiting", [] { return TArray<FString>{ TEXT("2"), TEXT("3") }; }, [] { return S::Waiting() == 2 ? 0 : 1; }, [](int32 I) { S::SetWaiting(I == 0 ? 2 : 3); S::TryAgain(); }).Starts(1.0);
 		P.Switch(TEXT("Make up pictures even when the screen only gives 60"), "ScreenAnyway", [] { return bAnyway; }, [](bool b) { bAnyway = b; S::TryAgain(); });
@@ -126,6 +166,7 @@ void FPhoneScreen::Tick(double Target)
 {
 	using namespace PhoneScreenLocal;
 	if (Target <= 0.) return;
+	++Ticks;
 	FScopeLock Held(&Lock);
 	Heard = FPlatformTime::Seconds();
 	if (Skip > 0) { --Skip; return; }
@@ -165,7 +206,7 @@ int32 FPhoneScreen::Allow(int32 Wanted)
 {
 	using namespace PhoneScreenLocal;
 	if (Wanted <= 60 || Trusts() || Says == ESays::Trying || Says == ESays::Good) return Wanted;
-	if (FPlatformTime::Seconds() < Again) return 60;
+	if (!bDriving || FPlatformTime::Seconds() < Again) return 60;
 	Says = ESays::Trying;
 	return Wanted;
 }
@@ -208,26 +249,29 @@ void FPhoneScreen::Look(float Dt, int32 Pictures, bool bMakesUp, bool bDrives)
 		const double Took = Now - CountedAt;
 		Rate = float(double(GFrameCounter - CountedFrames) / Took);
 		MadeRate = float(double(Made() - CountedMade) / Took);
+		Missed = FMath::Max(FMath::RoundToInt((double(Ticks - CountedTicks) - double(GFrameCounter - CountedFrames)) / Took), 0);
 		bCounted = Took < 1.5; // after a longer one the game was away or loading
 		CountAnew();
 	}
 	if (bDrives)
 	{
 		// The average of each whole second, and shown one second late: opening a page takes the game a moment itself, and that isn't driving.
-		static FVector3f Sum = FVector3f::ZeroVector, Before = FVector3f::ZeroVector;
+		static FMs Sum = FMs(), Before = FMs();
 		static int32 Looks = 0;
-		Sum += FVector3f(float(FPlatformTime::ToMilliseconds(GGameThreadTime)), float(FPlatformTime::ToMilliseconds(GRenderThreadTime)), float(FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles())));
+		Sum += Milliseconds();
 		++Looks;
 		if (bCounted)
 		{
-			if (!Before.IsZero()) { Seen.Game = Before.X; Seen.Draw = Before.Y; Seen.Chip = Before.Z; }
-			Before = Sum / float(Looks);
-			Sum = FVector3f::ZeroVector; Looks = 0;
+			if (!Before.IsZero()) Seen.Ms = Before;
+			Before = Sum.Over(Looks);
+			Sum = FMs(); Looks = 0;
 		}
-		if (bCounted) { Seen.Why = FPhoneHeat::Why(); Seen.Hz = Hz(); Seen.Rate = Rate; Seen.Made = MadeRate; }
+		if (bCounted) { Seen.Why = FPhoneHeat::Why(); Seen.Hz = Hz(); Seen.Rate = Rate; Seen.Made = MadeRate; Seen.Missed = Missed; }
 	}
-	if (Pictures <= 60 || Trusts()) { Since = 0.; BadScreen = BadPhone = GoodFor = 0.f; return; }
-	if (Since <= 0.) { Since = Now; return; }
+	bDriving = bDrives;
+	if (Pictures <= 60 || !bDrives || Trusts()) { Since = 0.; BadScreen = BadPhone = GoodFor = 0.f; return; }
+	if (Since <= 0.) { Since = Now; TrySum = FMs(); TryLooks = 0; return; }
+	TrySum += Milliseconds(); ++TryLooks;
 	const double Gives = Hz();
 	if (Gives <= 0.) return;
 	BadScreen = Gives < Enough ? BadScreen + Dt : 0.f;
@@ -236,7 +280,8 @@ void FPhoneScreen::Look(float Dt, int32 Pictures, bool bMakesUp, bool bDrives)
 	if (Rate < Enough) { GoodFor = 0.f; if ((BadPhone += 1.f) >= Patience) Fail(ESays::Phone); return; }
 	BadPhone = 0.f;
 	Says = ESays::Good;
-	Tried = FString::Printf(TEXT("asked %s, screen %.0f, game %.0f"), *Asked(), Gives, Rate);
+	Note(TEXT("it came"));
+	TrySum = FMs(); TryLooks = 0;
 	if ((GoodFor += 1.f) >= 20.f) Wait = 30.;
 }
 
@@ -250,6 +295,8 @@ FString FPhoneScreen::Counter(float FrameTime)
 
 #if !PLATFORM_IOS || defined(WB_HARNESS)
 FString FPhoneScreen::Asked() { return TEXT("nothing, this isn't an iPhone"); }
+FString FPhoneScreen::Link() { return TEXT("?"); }
+void FPhoneScreen::Wish(int32) {}
 int32 FPhoneScreen::Waiting() { return 0; }
 void FPhoneScreen::SetWaiting(int32) {}
 #endif

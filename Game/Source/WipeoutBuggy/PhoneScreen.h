@@ -42,6 +42,10 @@ struct FPhoneScreen
 	static void Fresh();
 	/** "80 to 120, best 120" */
 	static FString Asked();
+	/** What the link itself says it was told, read back: "80 to 120, best 120". */
+	static FString Link();
+	/** The pace the game wants. The link's own thread makes sure that it arrives. */
+	static void Wish(int32 Fps);
 	/** How many pictures may wait for the screen, 2 or 3. 0 isn't known. */
 	static int32 Waiting();
 	static void SetWaiting(int32 Num);

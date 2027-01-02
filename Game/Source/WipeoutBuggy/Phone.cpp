@@ -6,6 +6,7 @@
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/Parse.h"
 #include "PhoneHeat.h"
+#include "PhoneScreen.h"
 #include "TunePanel.h"
 #include <atomic>
 #if PLATFORM_IOS
@@ -85,7 +86,9 @@ namespace Phone
 		// The pacer only looks at a new speed while this is on.
 		static IConsoleVariable* const Sync = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VSync"));
 		if (Sync && Sync->GetInt() == 0) Sync->Set(1, ECVF_SetByCode);
-		return FPlatformRHIFramePacer::SetFramePace(Real);
+		const int32 Became = FPlatformRHIFramePacer::SetFramePace(Real);
+		FPhoneScreen::Wish(Became);
+		return Became;
 #else
 		return 0;
 #endif

@@ -15,8 +15,10 @@
 #include "IOS/IOSPlatformFramePacer.h"
 #include "IOS/IOSSystemIncludes.h"
 #include "IOS/IOSView.h"
+#include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/DelayedAutoRegister.h"
+#include "Misc/Parse.h"
 #import <QuartzCore/QuartzCore.h>
 #import <objc/runtime.h>
 #include <atomic>
@@ -29,7 +31,12 @@ namespace PhoneDisplayLocal
 	static CADisplayLink* Link = nil;
 	static std::atomic<int32> Wanted{ 0 }, Low{ 0 }, High{ 0 };
 	static int32 AskedAs = -1;
-	static std::atomic<int32> Waiting{ 3 };
+	/** -PhoneAsk120, never in Shipping. */
+	static bool bTries120 = false;
+	static std::atomic<int32> Waiting{ 3 }, Wished{ 0 };
+	/** Read back from the link: least, most, best, and the old number Unreal looks at before it changes anything. */
+	static std::atomic<int32> SaysLow{ 0 }, SaysHigh{ 0 }, SaysBest{ 0 }, SaysOld{ -1 };
+	static std::atomic<bool> bWindows{ false };
 
 	static void Ask(CADisplayLink* Of, int32 Fps)
 	{
@@ -37,6 +44,15 @@ namespace PhoneDisplayLocal
 		const float Least = Fps > 60 && FPhoneScreen::Ask == FPhoneScreen::EAsk::From80 ? 80.f : float(Fps);
 		[Of setPreferredFrameRateRange:CAFrameRateRangeMake(Least, float(Fps), float(Fps))];
 		AskedAs = As; Low = int32(Least); High = Fps;
+		const CAFrameRateRange Has = Of.preferredFrameRateRange;
+		SaysLow = FMath::RoundToInt(Has.minimum); SaysHigh = FMath::RoundToInt(Has.maximum); SaysBest = FMath::RoundToInt(Has.preferred); SaysOld = int32(Of.preferredFramesPerSecond);
+		// From iOS 27 on, Unreal's pacer has one that belongs to the window. It has to be this very one.
+		id Pacer = (id)FIOSPlatformRHIFramePacer::FramePacer;
+		const Ivar Where = Pacer ? class_getInstanceVariable(object_getClass(Pacer), "SceneDisplayLink") : nullptr;
+		const id Window = Where ? object_getIvar(Pacer, Where) : nil;
+		bWindows = Window == (id)Of;
+		UE_LOG(LogTemp, Display, TEXT("PhoneScreen: asked for %d to %d. The link says %d to %d, best %d, old number %d. It's %s, on the %s thread"), int32(Low), int32(High), int32(SaysLow), int32(SaysHigh), int32(SaysBest), int32(SaysOld),
+			!Window ? TEXT("the screen's own") : Window == (id)Of ? TEXT("the pacer's window link") : TEXT("NOT the pacer's window link"), [NSThread isMainThread] ? TEXT("main") : TEXT("pacer's"));
 	}
 
 	static void SetNew(id Self, SEL Cmd, NSInteger Fps)
@@ -44,6 +60,11 @@ namespace PhoneDisplayLocal
 		if (SetOld) SetOld(Self, Cmd, Fps);
 		if (Fps <= 0) return;
 		Link = (CADisplayLink*)Self;
+#if !UE_BUILD_SHIPPING
+		// A Mac's screen never gets asked for more than 60. With this it is, to try the whole way there.
+		bTries120 = [[NSProcessInfo processInfo].arguments containsObject:@"-PhoneAsk120"] || FParse::Param(FCommandLine::Get(), TEXT("PhoneAsk120"));
+		if (bTries120 && Fps == 60) Fps = 120;
+#endif
 		Wanted = int32(Fps);
 		Ask(Link, int32(Fps));
 		FPhoneScreen::Fresh();
@@ -59,6 +80,11 @@ namespace PhoneDisplayLocal
 				FPhoneScreen::Tick(Target);
 				// F1 chose the other way of asking. This is the link's own thread, so it can be told right here.
 				if (Target > 0. && Link && SetOld && AskedAs != int32(FPhoneScreen::Ask)) { Ask(Link, Wanted); FPhoneScreen::Fresh(); }
+				// Unreal only passes a new pace on while the link's old number is above 0. Should it ever get stuck, the link hears it from here.
+				static int32 Stuck = 0;
+				const int32 Wish = Wished;
+				if (Target > 0. && Link && SetOld && Wish > 0 && Wish != High && !bTries120) { if (++Stuck > 10) { Stuck = 0; UE_LOG(LogTemp, Warning, TEXT("PhoneScreen: the pace %d didn't arrive, told the link directly"), Wish); Wanted = Wish; Ask(Link, Wish); FPhoneScreen::Fresh(); } }
+				else Stuck = 0;
 			});
 		});
 	});
@@ -94,6 +120,14 @@ FString FPhoneScreen::Asked()
 	if (High <= 0) return TEXT("Unreal's own way");
 	return Low == High ? FString::Printf(TEXT("exactly %d"), int32(High)) : FString::Printf(TEXT("%d to %d"), int32(Low), int32(High));
 }
+
+FString FPhoneScreen::Link()
+{
+	using namespace PhoneDisplayLocal;
+	return SaysOld < 0 ? FString(TEXT("never asked")) : FString::Printf(TEXT("%d to %d, best %d, %s"), int32(SaysLow), int32(SaysHigh), int32(SaysBest), bWindows ? TEXT("window") : TEXT("screen"));
+}
+
+void FPhoneScreen::Wish(int32 Fps) { PhoneDisplayLocal::Wished = Fps; }
 
 int32 FPhoneScreen::Waiting() { return PhoneDisplayLocal::Waiting; }
 
