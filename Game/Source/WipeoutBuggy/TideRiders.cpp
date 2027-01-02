@@ -146,7 +146,7 @@ namespace Tide
 		const Stunt& S = Stunts[What];
 		U.Plan = What; U.Wind = U.WindFull = S.Seconds; U.Mark = Mark; U.MarkAlong = MarkAlong; U.MarkWide = S.Wide;
 		// Usual fire alone isn't enough. An ability, the Backwash, a merged tower's trick or the car is.
-		U.Grit = U.GritFull = What == Doors || What == Dive ? 1e9f : U.Max * .085f;
+		U.Grit = U.GritFull = What == Doors || What == Dive || What == Pour ? 1e9f : U.Max * .085f;
 		if (What == Dive) { U.Under = S.Seconds; U.Held = 0; }
 		if (What == Doors || What == Strike || What == Midnight) U.Soft = S.Seconds;
 		EffectAt(Cue::Warn,U.Pos,Mark,U.Type,S.Seconds,S.Wide);
