@@ -2,6 +2,8 @@
 
 #include "CoreMinimal.h"
 #include "Challenges.h"
+#include "Fingers.h"
+#include "PhoneHeat.h"
 #include "Components/AudioComponent.h"
 #include "GameSettings.h"
 #include "Profile.h"
@@ -11,6 +13,8 @@
 #include "Stores.h"
 #include "Trophies.h"
 #include "UObject/StrongObjectPtr.h"
+#include "Input/Events.h"
+#include "InputCoreTypes.h"
 #include "Widgets/SLeafWidget.h"
 
 class ARoundController;
@@ -62,13 +66,19 @@ public:
 	bool IsOpen() const { return Page != EMenu::None; }
 	/** Full pictures: the world behind them isn't drawn at all. */
 	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || Page == EMenu::Trophies || IsPrep() || ((Page == EMenu::Settings || Page == EMenu::Book) && From != EMenu::Pause && From != EMenu::None); }
+	/** The phone's picture page during a round: the round stands still beside it, and every change has to show there at once. */
+	bool ShowsPicture() const { return Page == EMenu::Settings && Tabs == 3 && !CoversWorld() && FPhoneHeat::On() && Fingers::Used(); }
+	/** True while the loading/settle cover or arrival transition is still up. */
+	bool IsSettling() const { return Settle.IsUp() || bArriving; }
 	EMenu Current() const { return Page; }
 
 	bool Press(const FKey& Key, bool bRepeat = false);
 	void Step(FVector2f Direction);
 	void MouseMoved(FVector2f ScreenPixels);
 	void Click();
-	void MouseUp() { bDragging = false; }
+	void MouseUp() { bDragging = bFinger = bFingerMoved = false; FingerSlider = NAME_None; }
+	/** A finger, in pixels of the viewport. A tap selects and presses in one go, and what is longer than the page moves along. */
+	void Finger(ETouchType::Type Type, FVector2f Pixels);
 
 	void Open(EMenu To);
 	/** Esc or the Menu button while driving or building, a lost gamepad, or another window in front. */
@@ -101,8 +111,13 @@ public:
 	void TakeRace();
 	/** The key for it. It is one that does nothing else while driving. */
 	static FKey RaceKey(bool bPad);
-	/** The saved round, see MenuContinue.cpp. */
+	/** The saved round or interrupted race, see MenuContinue.cpp. */
+	bool HasContinue() const;
 	void Continue();
+	/** A call, another app, or the phone goes to sleep: pauses immediately and saves before iOS can suspend/kill. */
+	void PhoneLeaves(bool bGone);
+	/** An iOS memory warning while still in the foreground: flushes saves without pausing gameplay or dropping touches. */
+	void PhoneSaves();
 	void SaveAndLeave(FName ToRace = NAME_None);
 	bool CanWait() const;
 	/** Everything that can be merged, leveled, built or bought. Which of its pages, or -1 for the usual one. */
@@ -128,6 +143,46 @@ private:
 		/** Neither button is a no: Esc and B put the question away and decide nothing. */
 		bool bEscCloses = false;
 	};
+
+	// ---- the phone, in MenuPhone.cpp. Each page is painted on a smaller sheet there, so everything on it is bigger.
+	void PhoneSheet(float High, float Least);
+	/** For a page, or for what lies over it. */
+	void PhoneSheetFor(bool bTop);
+	Sign::FPainter PhonePainter(const Sign::FPainter& Whole) const;
+	void PhoneTitle(Sign::FPainter& P);
+	void PhoneMap(Sign::FPainter& P);
+	void PhoneTowers(Sign::FPainter& P);
+	void PhoneSettings(Sign::FPainter& P);
+	/** The same for the picture: presets, the frames per second, and every single thing with all its steps side by side. From the pause it leaves room for the game beside it. */
+	void PhonePicturePage(Sign::FPainter& P);
+	/** Every setting as it was when the page was opened. */
+	TMap<FName, int32> SettingsWere;
+	void PhoneRide(Sign::FPainter& P);
+	FString StarsSay();
+	/** How many there are on the pages. For tests. */
+	static int32 DriverCount();
+	static int32 CarCount();
+	static int32 MapCount();
+	void PhoneCarries(Sign::FPainter& P, FVector2f At, float Wide, FName Star = NAME_None);
+	void PhoneGarage(Sign::FPainter& P);
+	/** The end of a round: what happened on the left, and on the right big buttons for what comes next. */
+	void PhoneResult(Sign::FPainter& P);
+	/** A list goes on past the edge: a button with an arrow that says so, and moves it. Way: 0 right, 1 down, 2 left, 3 up. Strip: from where and how wide it has a dark strip for itself, so it never lies on something to tap. */
+	void PhoneMore(Sign::FPainter& P, FName Id, FVector2f At, FVector2f Size, int32 Way, float& Scroll, float By, FVector2f Strip = FVector2f::ZeroVector);
+	FDelegateHandle Deactivates, Leaves;
+	/** While this is set, planks stand in a grid of two columns, wherever the page wanted them. */
+	struct FGrid { FVector2f At; float Wide, High, Big; int32 Cell = 0; };
+	TOptional<FGrid> Grid;
+	FVector2f Whole = FVector2f(1920, 1080), FingerAt = FVector2f::ZeroVector, FingerWas = FVector2f::ZeroVector;
+	/** Around the page, in units of the whole screen. */
+	FMargin Around = FMargin(0.f);
+	bool bFinger = false, bFingerMoved = false;
+	/** What had the ring before the finger came down. Scrolling gives it back. */
+	FName FingerFocus, FingerSlider;
+	/** How far the cards of the map page are pushed to the left. */
+	float MapScroll = 0.f;
+	/** The same for the settings, upwards. */
+	float RowScroll = 0.f;
 
 	// ---- pieces
 	void Add(FName Id, FVector2f At, FVector2f Size, TFunction<void()> Act, bool bNoDuck = false, float Perch = .5f);
@@ -375,6 +430,7 @@ private:
 	FVector2f MouseAt = FVector2f::ZeroVector;
 	struct FSlider { const FSettingRow* Row; FVector2f At, Size; };
 	TArray<FSlider> Sliders;
+	float SliderBottom = 1e9f;
 	struct FArrow { const FSettingRow* Row; int32 Way; FVector2f At, Size; };
 	TArray<FArrow> Arrows;
 

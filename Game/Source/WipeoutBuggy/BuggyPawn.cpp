@@ -1,4 +1,7 @@
 #include "BuggyPawn.h"
+#include "PhoneHeat.h"
+#include "PhonePace.h"
+#include "PhoneUnseen.h"
 #include "SeeCar.h"
 #include "PutBack.h"
 #include "SpeedSwitches.h"
@@ -6,6 +9,7 @@
 #include "Misc/DelayedAutoRegister.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "GameSettings.h"
+#include "PadRumble.h"
 #include "RaceController.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -32,6 +36,8 @@
 #include "FrameCost.h"
 #include "FxStrips.h"
 #include "InputAction.h"
+#include "Fingers.h"
+#include "TouchControls.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
 #include "MapActors.h"
@@ -65,6 +71,51 @@ namespace
 	template <class T> T* Load(const FString& Path) { return Cast<T>(FSoftObjectPath(Path).TryLoad()); }
 }
 
+namespace PuffLocal
+{
+	/** Solid crumbs show their colour far more than see-through dust did. Where a level's ground is nothing like earth or sand, they get the colour of that ground, and with an alpha of 0 none. Grass keeps its own. */
+	static const FLinearColor* GroundOf(const UWorld* World)
+	{
+		static const TPair<const TCHAR*, FLinearColor> Known[] = {
+			{ TEXT("BlackRun"), FLinearColor(.80f, .90f, 1.f) }, { TEXT("Ski"), FLinearColor(.86f, .92f, 1.f) }, { TEXT("ShortCut"), FLinearColor(.34f, .09f, .05f) },
+			// Carpet, tiles and decks: nothing comes off those, so there are no crumbs at all
+			{ TEXT("AbandonShip"), FLinearColor(0, 0, 0, 0) }, { TEXT("Ship"), FLinearColor(0, 0, 0, 0) }, { TEXT("FinalBoardingCall"), FLinearColor(0, 0, 0, 0) } };
+		static TWeakObjectPtr<const UWorld> Asked;
+		static const FLinearColor* Is = nullptr;
+		if (Asked != World)
+		{
+			Asked = World; Is = nullptr;
+			const FString Name = World ? UWorld::RemovePIEPrefix(World->GetMapName()) : FString();
+			for (const TPair<const TCHAR*, FLinearColor>& One : Known) if (Name.StartsWith(One.Key)) { Is = &One.Value; break; }
+		}
+		return Is;
+	}
+
+	/** A handful of crumbs in place of one soft cloud of dust, see FPhoneLook::bSolidDust. */
+	static void Crumbs(UPuffField& To, const FPuff& Cloud)
+	{
+		const FLinearColor* Ground = GroundOf(To.GetWorld());
+		const bool bGrass = Cloud.Color.G > Cloud.Color.R * 1.2f && Cloud.Color.B < Cloud.Color.G * 0.5f;
+		if (Ground && !bGrass && Ground->A <= 0.f) return;
+		for (int32 i = 0; i < 4; ++i)
+		{
+			FPuff P = Cloud;
+			P.Solid = 1.f;
+			P.Size = Cloud.Size * FMath::FRandRange(0.08f, 0.21f);
+			P.Grow = 1.5f;
+			P.Pos += FMath::VRand() * Cloud.Size * 0.5f;
+			P.Vel += FMath::VRand() * 110.f + FVector(0, 0, FMath::FRandRange(40.f, 200.f));
+			P.Gravity = 420.f;
+			P.Life *= FMath::FRandRange(0.6f, 1.f);
+			P.Color = (Ground && !bGrass ? *Ground : Cloud.Color) * FMath::FRandRange(0.85f, 1.1f);
+			P.Rot = FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0);
+			To.Add(P);
+		}
+	}
+}
+
+void FPhoneDust::Crumbs(UPuffField& To, const FPuff& Cloud) { PuffLocal::Crumbs(To, Cloud); }
+
 ABuggyPawn::ABuggyPawn()
 {
 	PrimaryActorTick.bCanEverTick = true;
@@ -94,6 +145,7 @@ ABuggyPawn::ABuggyPawn()
 	Driver = CreateDefaultSubobject<USkeletalMeshComponent>("Driver");
 	Driver->SetupAttachment(Body);
 	Driver->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Driver->bUseAttachParentBound = true;
 	Driver->SetAnimationMode(EAnimationMode::AnimationSingleNode);
 
 	for (int32 i = 0; i < 4; ++i)
@@ -104,6 +156,7 @@ ABuggyPawn::ABuggyPawn()
 		Calipers[i] = CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("Caliper%d"), i));
 		Calipers[i]->SetupAttachment(Hull);
 		Calipers[i]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Calipers[i]->bUseAttachParentBound = true;
 	}
 	Camera = CreateDefaultSubobject<UCameraComponent>("Camera");
 	Camera->SetupAttachment(Hull);
@@ -335,7 +388,10 @@ void ABuggyPawn::ReadInput(float Dt)
 	AFinds::Steer(this, Now);
 	Used = Now;
 	if (bAutoDrive && bRaceAutoLatch) return;
+	if (bAutoDrive && bPaceAutoHold && FPhonePace::IsBetween()) return;
+	bPaceAutoHold = false;
 	FScopeLock Lock(&Guard);
+	Sim.FlipLate = Fingers::Used() && !bAutoDrive ? STouchControls::FlipLate : 0.f;
 	SharedInput = Now;
 	if (bHold) { SharedInput = FBuggyInput(); SharedInput.Steer = Now.Steer; }
 }
@@ -361,27 +417,40 @@ void ABuggyPawn::Tick(float Dt)
 	// As far as the physics came (MaxPhysicsDeltaTime). After a long picture the clocks for a car on its roof or stuck would run ahead of it, and the jaw would swing wildly.
 	Dt = FMath::Min(Dt, 0.05f);
 	if (FSpeedLab::bNoCarPhysics) return;
+	const bool bPaceBetween = FPhonePace::IsBetween();
+	const bool bPacedRobot = bAutoDrive && bPaceAutoHold;
+	const bool bPaceHold = bPaceBetween && bPacedRobot;
+	const float SimDt = FPhonePace::IsPacing() ? FPhonePace::StepDt() : Dt;
 	ReadInput(Dt);
 	TArray<FBuggyLanding> Landed;
 	{
 		FScopeLock Lock(&Guard);
+		if (!bPaceBetween && bPendingPaceScrape)
+		{
+			bPendingPaceScrape = false;
+			Sim.Scrape(PendingPaceScrapeAway);
+		}
 		State = Sim.State;
 		if (Map) Sim.WaterLevel = AWaterSkin::LevelFor(*Map); // the lake falls, and a surfing car needs water under its wheels
-		for (FBuggyLanding L; Sim.TakeLanding(L);) Landed.Add(L);
+		if (!bPaceHold) for (FBuggyLanding L; Sim.TakeLanding(L);) Landed.Add(L);
 	}
 	for (const FBuggyLanding& L : Landed) HandleLanding(L);
-	if (bHeld)
+	if (bHeld && !bPaceBetween)
 	{
 		const FVector To = (HoldSpot - GetActorLocation()) * FVector(1, 1, 0);
 		FVector V = To.GetClampedToMaxSize(420.f) * 2.2f;
 		V.Z = Hull->GetPhysicsLinearVelocity().Z;
 		Hull->SetPhysicsLinearVelocity(V);
 	}
-	WatchForTrouble(Dt);
-	MoveParts(Dt);
+	if (!bPaceHold) WatchForTrouble(bPacedRobot ? SimDt : Dt);
+	const bool bCovered = FPhoneUnseen::IsWorldCovered(GetWorld());
+	if (!bCovered) MoveParts(Dt);
 	MoveCamera(Dt);
-	MakeEffects(Dt);
-	MakeNoise(Dt);
+	if (!bPaceBetween)
+	{
+		if (!bCovered) MakeEffects(SimDt);
+		MakeNoise(SimDt);
+	}
 }
 
 FVector ABuggyPawn::CameraSpot() const { return Camera->GetComponentLocation(); }
@@ -577,6 +646,7 @@ void ABuggyPawn::ResetState(bool bForRound)
 	bWasWet = false;
 	CornSays = 1.f; MapSays = FMapForces();
 	Wanted = StillHeld = Used = FBuggyInput();
+	bPaceAutoHold = bPendingPaceScrape = false;
 	FScopeLock Lock(&Guard);
 	Sim.ResetAll(bForRound);
 	SharedInput = FBuggyInput();
@@ -732,7 +802,25 @@ void ABuggyPawn::HitBody(UPrimitiveComponent*, AActor* Other, UPrimitiveComponen
 {
 	const FVector Away = ((GetActorLocation() - Hit.ImpactPoint) | Hit.ImpactNormal) >= 0 ? FVector(Hit.ImpactNormal) : -FVector(Hit.ImpactNormal);
 	Touched = NameOf(Hit);
+	// Hard wall or barrier crash: pulse Crash rumble (skip gentle scrapes and rivals, which RaceDirector handles).
+	const float IntoWall = -(State.Velocity | Away);
+	const bool bRival = Other && Other->GetClass()->GetName().Contains(TEXT("Rival"));
+	const float NowSec = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
+	if (!bRival && IntoWall > 650.f && FMath::Abs(Away.Z) < 0.65f && NowSec - WallRumbleAt >= 0.35f)
+	{
+		WallRumbleAt = NowSec;
+		const float Scale = FMath::Clamp((IntoWall - 500.f) / 1000.f, 0.35f, 1.f);
+		if (ARaceController* RC = Cast<ARaceController>(GetController())) PadRumble::Pulse(RC, RC->UsingGamepad(), PadRumble::EKind::Crash, Scale);
+		else if (ARoundController* PC = Cast<ARoundController>(GetController())) PadRumble::Pulse(PC, PC->UsingGamepad(), PadRumble::EKind::Crash, Scale);
+	}
 	if (Bounce(Away, Other)) return;
+	if (bAutoDrive && bPaceAutoHold && FPhonePace::IsBetween())
+	{
+		bPendingPaceScrape = true;
+		PendingPaceScrapeAway = Away;
+		return;
+	}
+	bPendingPaceScrape = false;
 	FScopeLock Lock(&Guard);
 	Sim.Scrape(Away);
 }
@@ -937,8 +1025,8 @@ void ABuggyPawn::Dress()
 	const FCarModel& C = *Shape;
 	const auto Mesh = [&C](const TCHAR* Name) -> UStaticMesh* { return Name ? Load<UStaticMesh>(FString::Printf(TEXT("%s%s.%s"), C.Folder, Name, Name)) : nullptr; };
 	Body->SetStaticMesh(Mesh(TEXT("Body")));
-	// Only the buggy has a board that comes off its roof.
-	Board->SetStaticMesh(C.Name == "Buggy" ? LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("%sSurfboard.Surfboard"), C.Folder), nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr);
+	// Only the buggy has a board that comes off its roof (lives in /Game/Art/Car/ even when OneCar loads the body from /Game/Art/One/car/).
+	Board->SetStaticMesh(C.Name == "Buggy" ? LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Art/Car/Surfboard.Surfboard"), nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr);
 	for (int32 i = 0; i < 4; ++i)
 	{
 		Wheels[i]->SetStaticMesh(Mesh(C.WheelMesh[i]));
@@ -1195,6 +1283,7 @@ void ABuggyPawn::Burst(const FVector& At, EBuggyGround Ground, int32 Count, floa
 		P.Color = (bWet ? GroundColor(Ground) : SnowLook::Dust(GetWorld(), GroundColor(Ground))) * FMath::FRandRange(0.85f, 1.15f);
 		P.Glow = bWet ? 0.25f : 0.05f;
 		P.Rot = FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0);
+		if (P.Solid < 1.f && FPhoneLook::bSolidDust) { PuffLocal::Crumbs(*Puffs, P); continue; }
 		(P.Solid < 1.f ? Dust : Puffs)->Add(P);
 	}
 }
@@ -1236,6 +1325,7 @@ void ABuggyPawn::MakeEffects(float Dt)
 		P.Color = (bWet ? GroundColor(Under) : SnowLook::Dust(GetWorld(), GroundColor(Under))) * FMath::FRandRange(0.85f, 1.2f);
 		P.Glow = bWet ? 0.25f : 0.05f;
 		P.Rot = FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0);
+		if (P.Solid < 1.f && FPhoneLook::bSolidDust) { PuffLocal::Crumbs(*Puffs, P); continue; }
 		(P.Solid < 1.f ? Dust : Puffs)->Add(P);
 	}
 
@@ -1391,24 +1481,31 @@ TArray<UPrimitiveComponent*> ABuggyPawn::SeenThrough() const
 
 void ABuggyPawn::FadeWalls(float Dt, const FVector& Aim, const FVector& Eye, const FVector& Way)
 {
+	if (FPhonePace::SkipBetweenWorld()) return;
+	if (FPhonePace::IsPacing()) Dt = FPhonePace::StepDt();
 	// Everything that hides the middle or a side of the car, and whatever the camera itself is touching.
-	TSet<UStaticMeshComponent*> InTheWay;
+	FadeInTheWay.Reset();
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(BuggyCameraWalls), true, this);
 	const FVector Side = (Way ^ FVector::UpVector) * 90.f * Size;
 	for (const float S : { 0.f, -1.f, 1.f })
 	{
-		FCollisionQueryParams Q(SCENE_QUERY_STAT(BuggyCameraWalls), true, this);
+		Q.ClearIgnoredComponents();
 		FHitResult Hit;
 		for (int32 i = 0; i < 6 && GetWorld()->LineTraceSingleByChannel(Hit, Eye, Aim + Side * S, ECC_Camera, Q); ++i)
 		{
-			if (MayFade(Hit.GetComponent())) InTheWay.Add(Cast<UStaticMeshComponent>(Hit.GetComponent()));
+			if (MayFade(Hit.GetComponent())) FadeInTheWay.Add(Cast<UStaticMeshComponent>(Hit.GetComponent()));
 			Q.AddIgnoredComponent(Hit.GetComponent());
 		}
 	}
-	TArray<FOverlapResult> Touching;
-	GetWorld()->OverlapMultiByChannel(Touching, Eye, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(45.f), FCollisionQueryParams(SCENE_QUERY_STAT(BuggyCameraWalls), true, this));
-	for (const FOverlapResult& O : Touching) if (MayFade(O.GetComponent())) InTheWay.Add(Cast<UStaticMeshComponent>(O.GetComponent()));
+	Q.ClearIgnoredComponents();
+	static TArray<FOverlapResult> Touching;
+	Touching.Reset();
+	GetWorld()->OverlapMultiByChannel(Touching, Eye, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(45.f), Q);
+	for (const FOverlapResult& O : Touching) if (MayFade(O.GetComponent())) FadeInTheWay.Add(Cast<UStaticMeshComponent>(O.GetComponent()));
+	Touching.Reset();
+	if (ThinPaint && Tuning().CamWallSeen < 0.99f) UInTheWay::Signs(GetWorld(), Eye, Aim, 90.f * Size, FadeInTheWay);
 
-	for (UStaticMeshComponent* C : InTheWay)
+	for (UStaticMeshComponent* C : FadeInTheWay)
 	{
 		FThinWall* W = Thin.FindByPredicate([C](const FThinWall& T) { return T.Is == C; });
 		if (!W)
@@ -1477,8 +1574,8 @@ void ABuggyPawn::MoveCamera(float Dt)
 	const float Fast = FMath::Clamp(Speed / T.TopSpeed, 0.f, 1.f);
 	// The bike is small on the picture from where a car is watched, so for it alone everything comes closer by the same share. The player's own distance and height are multiplied, not replaced.
 	const float BikeNear = Model().bBike ? BikeCamera : 1.f;
-	const float Dist = (T.CamDistance * FDriveCamera::TestFar + 0.7f * Fast + 1.5f * CamAir + (State.bBoosting ? 0.5f : 0.f) + 2.4f * KickNow + FMapTrick::BackFor()) * 100.f * FMath::Lerp(1.f, Size, 0.7f) * BikeNear * RaceNow.Near;
-	const float High = T.CamHeight * FDriveCamera::TestHigh * 100.f * FMath::Lerp(1.f, Size, 0.7f) * BikeNear * RaceNow.Low;
+	const float Dist = (T.CamDistance * FDriveCamera::TestFar * FPhoneLook::Camera + 0.7f * Fast + 1.5f * CamAir + (State.bBoosting ? 0.5f : 0.f) + 2.4f * KickNow + FMapTrick::BackFor()) * 100.f * FMath::Lerp(1.f, Size, 0.7f) * BikeNear * RaceNow.Near;
+	const float High = T.CamHeight * FDriveCamera::TestHigh * FPhoneLook::Camera * 100.f * FMath::Lerp(1.f, Size, 0.7f) * BikeNear * RaceNow.Low;
 	const FVector Aim = CamFocus + FVector(0, 0, 70.f);
 	// Where the camera looks when it's turned around the car by so many degrees, and where it sits then. 0 is right behind the car.
 	const auto WayFor = [&](float Turn) { return Turn == 0.f ? CamDir : CamDir.RotateAngleAxis(Turn, FVector::UpVector); };
@@ -1600,7 +1697,7 @@ void ABuggyPawn::MoveCamera(float Dt)
 		Eye += GetWorld()->SweepSingleByChannel(Hit, Eye, Eye + Up, FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(20.f), Q) && !Hit.bStartPenetrating ? Up * Hit.Time : Up;
 	}
 
-	FVector Look = Aim + View.Ahead() * CamPull + ViewDir * (180.f + 160.f * Fast) + FVector(0, 0, (Car.Z - CamFocus.Z) * 0.55f);
+	FVector Look = Aim + View.Ahead() * CamPull + STouchControls::LooksAhead(*this, bCutCamera, Dt) + ViewDir * (180.f + 160.f * Fast) + FVector(0, 0, (Car.Z - CamFocus.Z) * 0.55f);
 	if (const float Risen = View.BossRisen(); Risen > 0.01f)
 	{
 		// It rose over a boss: it doesn't look down as much more, so the road ahead and the horizon stay. The car only sinks a little in the picture.

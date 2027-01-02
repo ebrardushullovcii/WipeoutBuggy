@@ -1,4 +1,5 @@
 #include "Profile.h"
+#include "PhoneApp.h"
 #include "Arsenal.h"
 #include "MapActors.h"
 #include "BuggyPawn.h"
@@ -962,6 +963,7 @@ void UProfile::StartFresh()
 	FSaveWriter::Get().Wait();
 	File->SetAside(TEXT("before-fresh-start"));
 	FRoundSave::Get().ClearWaiting();
+	FRaceResume::Get().Clear();
 	FTankHats::ForgetAll();
 	FNewcomers::ForgetAll();
 	const TSharedRef<FJsonObject> New = MakeShared<FJsonObject>();

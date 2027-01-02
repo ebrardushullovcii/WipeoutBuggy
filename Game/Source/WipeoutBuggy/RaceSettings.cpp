@@ -1,6 +1,8 @@
 #include "RaceSettings.h"
+#include "Fingers.h"
 #include "SettingsDiagram.h"
 #include "ControlsPage.h"
+#include "LegacyPad.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
@@ -20,7 +22,7 @@ namespace
 	/** Rows that change nothing in a race. When the race learns one of them, take it out here and it shows up. */
 	bool InRace(FName Key)
 	{
-		for (const FName Idle : { FName("danger"), FName("speed"), FName("vib"), FName("nonstop"), FName("goalwallet") }) if (Key == Idle) return false;
+		for (const FName Idle : { FName("danger"), FName("speed"), FName("nonstop"), FName("goalwallet") }) if (Key == Idle) return false;
 		return true;
 	}
 	// Races treat "Watch the surfers" as "Behind the car". Show the actual view
@@ -93,7 +95,7 @@ const FSettingRow* FRaceSettings::RowHere() const
 TArray<const FSettingRow*> FRaceSettings::Shown() const
 {
 	TArray<const FSettingRow*> List;
-	if (Page != ButtonPage) for (const FSettingRow& R : FGameSettings::Get().Pages()[Page > ButtonPage ? Page - 1 : Page].Rows) if (InRace(R.Key)) List.Add(&R);
+	if (Page != ButtonPage) for (const FSettingRow& R : FGameSettings::Get().Pages()[Page > ButtonPage ? Page - 1 : Page].Rows) if (InRace(R.Key) && !FGameSettings::IsPhonePicture(R.Key) && !(Fingers::Used() && FGameSettings::HiddenOnPhone(R.Key))) List.Add(&R);
 	return List;
 }
 
@@ -379,10 +381,12 @@ void FRaceSettings::Paint(FPainter& Whole, float InW, float InH, float Dt)
 	const FKeyName KeyReset = FGameSettings::Get().Hint(EAct::ResetPage);
 	if (!bOpen) return;
 	// Match the title menu on 16:10 laptops. Otherwise the preview covers the right-hand arrows.
-	Fit = FMath::Clamp(InW / 1920.f, .01f, 1.f);
+	const bool bTouch = Fingers::Used(); // its sheet already has the right size
+	Fit = bTouch ? 1.f : FMath::Clamp(InW / 1920.f, .01f, 1.f);
 	W = InW / Fit; H = InH / Fit;
 	FPainter P = Whole.Group({ 0, 0 }, { W, H }, Fit, 0.f, { 0, 0 });
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x0E1B28, .62f));
+	if (Page == ButtonPage && Fingers::Used()) { Page = 0; bListening = false; bDragging = false; Spots.Focus(NAME_None); }
 	Spots.Begin();
 	bUnder = bAsking || bListening;
 	Sliders.Reset(); Arrows.Reset();
@@ -393,7 +397,19 @@ void FRaceSettings::Paint(FPainter& Whole, float InW, float InH, float Dt)
 	Button(P, "Reset", EPlate::Cream, { L.X + 28, L.Y + Size.Y - 90 }, { 358, 64 }, Page == ButtonPage ? TEXT("Reset all buttons") : TEXT("Reset this page"), 26, [this] { AskReset(); }, KeyReset, true, true);
 	const bool bUnsaved = FGameSettings::Get().bUnsaved;
 	P.Text(bUnsaved ? TEXT("Can't save. Check space and permissions.") : TEXT("Saved right away"), { L.X + Size.X - 34, L.Y + Size.Y - 78 }, EFont::ExtraBold, 27, bUnsaved ? Mustard : Hex(0xE4D09B), EAlign::Right);
-	Preview(P, Here);
+	if (bTouch)
+	{
+		// Beside the wide rows there is room for the words, and none for the picture.
+		if (Here)
+		{
+			const FVector2f A(1140.f, 132.f);
+			const float Wide = W - A.X - 14.f, Tall = 118.f + P.Faded(0.f).Wrapped(Here->What, { 0, 0 }, Wide - 56.f, EFont::Bold, 32, Cream, 1.16f);
+			P.Plate(EPlate::Navy, A, { Wide, Tall });
+			P.Wrapped(Here->Label, A + FVector2f(28, 22), Wide - 56.f, EFont::Sign, FMath::Min(36.f, 36.f * (Wide - 56.f) / FMath::Max(Measure(Here->Label, Font(EFont::Sign, 36)).X, 1.f)), Mustard);
+			P.Wrapped(Here->What, A + FVector2f(28, 84), Wide - 56.f, EFont::Bold, 32, Cream, 1.16f);
+		}
+	}
+	else Preview(P, Here);
 	if (Page == ButtonPage) ControlsPage::StyleButton(P, Spots, W,
 		[this](FName Id, FVector2f At, FVector2f Box, TFunction<void()> Action) { Add(Id, At, Box, MoveTemp(Action), true); },
 		[this] { FGameSettings& Options = FGameSettings::Get(); Options.Set("sym", (Options.Num("sym") + 1) % Options.Row("sym")->Options.Num(), World()); });
@@ -402,6 +418,7 @@ void FRaceSettings::Paint(FPainter& Whole, float InW, float InH, float Dt)
 	X += P.Key(KeyLeft, { X, 42 }) + 14;
 	for (int32 i = 0; i < PageCount; ++i)
 	{
+		if (i == ButtonPage && Fingers::Used()) continue;
 		const float Wide = Measure(Names[i], Font(EFont::Sign, 29)).X + 52;
 		const FName Id(*FString::Printf(TEXT("Page%d"), i));
 		if (On(Id)) P.FocusRing({ X, 26 }, { Wide, 74 });
@@ -424,6 +441,7 @@ void FRaceSettings::Paint(FPainter& Whole, float InW, float InH, float Dt)
 void FRaceSettings::Rows(FPainter& P, const FSettingRow*& Here)
 {
 	const TArray<const FSettingRow*> List = Shown();
+	if (List.IsEmpty()) return;
 	if (!Here || !List.Contains(Here)) Here = List[0];
 	for (int32 i = 0; i < List.Num(); ++i)
 	{
@@ -483,7 +501,7 @@ void FRaceSettings::Preview(FPainter& P, const FSettingRow* Row) const
 	const FName Key = Row ? Row->Key : NAME_None;
 	const FString Title = bButtons ? FString(FGameSettings::NameOf((EAct)Act)) : Row ? FString(Row->Label) : FString();
 	const FString What = bButtons ? FString(TEXT("Pick a button, then press the new one. Choose + to add a shortcut.")) : Key == "cam" ? FString(TEXT("Choose behind the car or free look. Turn the view with the mouse or camera stick.")) : Row ? FString(Row->What) : FString();
-	const FString Note = bButtons ? ControlsPage::Note((EAct)Act,Device) : Key == "dead" ? TEXT("Let go of the left stick to test it.") : TEXT("");
+	const FString Note = bButtons ? ControlsPage::Note((EAct)Act,Device) : Key == "dead" ? TEXT("Let go of the left stick to test it.") : Key == "vib" && LegacyPad::NeedsCableForRumble() ? TEXT("Rumble works with the cable.") : TEXT("");
 	// There is room for two lines. With more the sign gets longer, so its frame never runs through them.
 	const float More = FMath::Max(LineCount(What, 684, Font(EFont::Bold, 31)) - 2, 0) * 31.f * 1.24f;
 	P.Plate(EPlate::Navy, At, { 744, (Note.IsEmpty() ? 612.f : 742.f) + More });
@@ -546,8 +564,9 @@ void FRaceSettings::Preview(FPainter& P, const FSettingRow* Row) const
 		}
 		else
 		{
+			const float V = Key == "vib" && !FGameSettings::Live.bCalm ? S.Num("vib") * .07f : 0.f;
 			const FString Lit = SettingsDiagram::Driving(Key);
-			Pad(P, Box + FVector2f(92, 20), 500, Lit.IsEmpty() ? nullptr : *Lit);
+			Pad(P, Box + FVector2f(92 + V * FMath::Sin(Now * 70.0), 20 + V * .5f * FMath::Cos(Now * 63.0)), 500, Lit.IsEmpty() ? nullptr : *Lit);
 		}
 	}
 	else

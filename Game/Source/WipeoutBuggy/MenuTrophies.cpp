@@ -10,8 +10,14 @@ using namespace Sign;
 
 namespace
 {
-	constexpr float Wide = 1860.f, Gap = 14.f, Top = 176.f, TitleSize = 27.f;
-	constexpr int32 Across = 3, Down = 5;
+	constexpr float Gap = 14.f, Top = 176.f, TitleSize = 27.f;
+	/** How much fits. A phone's page has fewer units, so that everything is bigger there, and then it's two beside each other. */
+	struct FRoom
+	{
+		float Wide, Bottom; int32 Across, Down;
+		FRoom(float W, float H) : Wide(FMath::Min(W - 60.f, 1860.f)), Bottom(H - 84.f), Across(Wide < 1640.f ? 2 : 3), Down(FMath::Clamp(FMath::FloorToInt32((Bottom - Top + Gap) / 138.f), 2, 5)) {}
+		int32 Parts(int32 Num) const { return FMath::Max(FMath::DivideAndRoundUp(Num, Across * Down), 1); }
+	};
 	const FLinearColor Quiet = Hex(0xFBF0D0, .72f);
 
 	struct FGroupName { const TCHAR* Group; const TCHAR* Title; const TCHAR* Hint; };
@@ -90,7 +96,7 @@ void SMenuScreens::TurnTrophies(int32 Way)
 {
 	const TArray<FTrophyTab> All = Tabs_();
 	Sound(TEXT("ui_click"), 3);
-	const auto Parts = [&](int32 Tab) { return FMath::Max(FMath::DivideAndRoundUp(All[Tab].List.Num(), Across * Down), 1); };
+	const auto Parts = [&](int32 Tab) { return FRoom(W, H).Parts(All[Tab].List.Num()); };
 	// A long list has more than one page, and the same buttons turn those.
 	if (const int32 To = TrophyPart + Way; To >= 0 && To < Parts(TrophyTab)) { ShowTrophies(TrophyTab, To); return; }
 	const int32 Tab = (TrophyTab + Way + All.Num()) % All.Num();
@@ -101,7 +107,9 @@ void SMenuScreens::Trophies(FPainter& P)
 {
 	const FTrophies& Mine = FTrophies::Get();
 	const FKeyName BackKey = FGameSettings::Get().Hint(EAct::Back), LeftKey = FGameSettings::Get().Hint(EAct::Previous), RightKey = FGameSettings::Get().Hint(EAct::Next);
-	const float X0 = (W - Wide) * .5f, Bottom = H - 84.f;
+	const FRoom Fits(W, H);
+	const float Wide = Fits.Wide, Bottom = Fits.Bottom, X0 = (W - Wide) * .5f;
+	const int32 Across = Fits.Across, Down = Fits.Down;
 	Backdrop(P, TEXT("drive-jump"), true, .45f);
 	const TArray<FTrophyTab> All = Tabs_();
 	TrophyTab = FMath::Clamp(TrophyTab, 0, All.Num() - 1);
@@ -111,7 +119,7 @@ void SMenuScreens::Trophies(FPainter& P)
 	else
 	{
 		P.Text(Here.Hint, { X0 + 4, 122 }, EFont::ExtraBold, 29, Cream, EAlign::Left, 4);
-		const int32 Parts = FMath::Max(FMath::DivideAndRoundUp(Here.List.Num(), Across * Down), 1);
+		const int32 Parts = Fits.Parts(Here.List.Num());
 		TrophyPart = FMath::Clamp(TrophyPart, 0, Parts - 1);
 		const float Width = (Wide - (Across - 1) * Gap) / Across, StepY = (Bottom - Top + Gap) / Down, High = StepY - Gap;
 		for (int32 i = 0; i < Across * Down && TrophyPart * Across * Down + i < Here.List.Num(); ++i)
@@ -144,7 +152,7 @@ void SMenuScreens::Trophies(FPainter& P)
 			if (bHas) Q.Piece(TEXT("check"), { Width - 46.f, 10 }, { 34, 34 });
 			P.Layer = FMath::Max(P.Layer, Q.Layer);
 		}
-		if (Parts > 1) P.Text(FString::Printf(TEXT("Page %d of %d"), TrophyPart + 1, Parts), { X0 + Wide, 122 }, EFont::ExtraBold, 29, Mustard, EAlign::Right, 4);
+		if (Parts > 1) Button(P, "TrophyPart", EPlate::Teal, { X0 + Wide - 240, 110 }, { 240, 56 }, FString::Printf(TEXT("Page %d of %d"), TrophyPart + 1, Parts), 23, [this, Parts] { Sound(TEXT("ui_click"), 3); TrophyPart = (TrophyPart + 1) % Parts; }, nullptr, true);
 	}
 
 	// Along the bottom: how many, and what the cloud is doing.
@@ -158,14 +166,15 @@ void SMenuScreens::Trophies(FPainter& P)
 	float X = X0 + 194, Words = 0;
 	if (P.bPad) X += P.Key(LeftKey, { X, 42 }) + 12;
 	for (const FTrophyTab& T : All) Words += Measure(T.Title, Font(EFont::Sign, 27)).X;
-	const float Edge = FMath::Clamp((X0 + Wide - X - All.Num() * 12 - (P.bPad ? 70 : 0) - Words) / (All.Num() * 2), 9.f, 28.f);
+	const float TabRoom = X0 + Wide - X - All.Num() * 12 - (P.bPad ? 70 : 0), Small = FMath::Min(1.f, (TabRoom - All.Num() * 18.f) / FMath::Max(Words, 1.f));
+	const float Edge = FMath::Clamp((TabRoom - Words * Small) / (All.Num() * 2), 9.f, 28.f);
 	for (int32 i = 0; i < All.Num(); ++i)
 	{
 		const FName Id(*FString::Printf(TEXT("TrophyTab%d"), i));
-		const float TabW = Measure(All[i].Title, Font(EFont::Sign, 27)).X + Edge * 2;
+		const float TabW = Measure(All[i].Title, Font(EFont::Sign, 27)).X * Small + Edge * 2;
 		if (On(Id)) P.FocusRing({ X, 26 }, { TabW, 74 });
 		P.Plate(i == TrophyTab ? EPlate::Mustard : EPlate::Navy, { X, 26 }, { TabW, 74 });
-		P.Text(All[i].Title, { X + Edge, 44 }, EFont::Sign, 27, i == TrophyTab ? Ink : Cream);
+		P.Text(All[i].Title, { X + Edge, 44 + (1.f - Small) * 19.f }, EFont::Sign, 27 * Small, i == TrophyTab ? Ink : Cream);
 		if (i != TrophyTab) Add(Id, { X, 26 }, { TabW, 74 }, [this, i] { Sound(TEXT("ui_click"), 3); ShowTrophies(i); }, true);
 		X += TabW + 12;
 	}
@@ -179,7 +188,7 @@ void SMenuScreens::Boards(FPainter& P, float X0, float Bottom)
 	const TArray<FBoard>& All = FTrophies::Boards();
 	P.Text(TEXT("How fast you are, and how long you last."), { X0 + 4, 122 }, EFont::ExtraBold, 29, Cream, EAlign::Left, 4);
 
-	constexpr float SignWide = 760.f;
+	const float Wide = FRoom(W, H).Wide, SignWide = Wide * .41f;
 	const int32 Rows = FMath::Max(FMath::DivideAndRoundUp(All.Num(), 2), 6);
 	const float Width = (Wide - SignWide - 26.f - Gap) * .5f, StepY = FMath::Min((Bottom - Top + Gap) / Rows, 130.f), High = StepY - Gap;
 	for (int32 i = 0; i < All.Num(); ++i)
@@ -239,9 +248,12 @@ void SMenuScreens::Boards(FPainter& P, float X0, float Bottom)
 	const bool bAnswered = BoardAsked == B->Name && BoardState == 2;
 	if (!bAnswered) { P.Text(BoardAsked == B->Name && BoardState == 3 ? TEXT("No answer. The internet may be at the beach.") : TEXT("Asking around..."), { In.X, Y }, EFont::Bold, 28, Quiet); return; }
 	if (BoardRows.IsEmpty()) { P.Text(TEXT("Nobody yet. Now would be a good time."), { In.X, Y }, EFont::Bold, 28, Quiet); return; }
-	const float Row = FMath::Min((Bottom - 20.f - Y) / FMath::Max(BoardRows.Num(), 1), 50.f);
-	for (const FStoreRow& R : BoardRows)
+	// As many as can be read. Whoever is further down takes the last line.
+	const int32 Lines = FMath::Clamp(FMath::FloorToInt32((Bottom - 20.f - Y) / 36.f), 1, BoardRows.Num()), Own = BoardRows.IndexOfByPredicate([](const FStoreRow& R) { return R.bMe; });
+	const float Row = FMath::Min((Bottom - 20.f - Y) / Lines, 50.f);
+	for (int32 i = 0; i < Lines; ++i)
 	{
+		const FStoreRow& R = BoardRows[i == Lines - 1 && Own >= Lines ? Own : i];
 		if (R.bMe) P.Fill({ In.X - 10, Y - 4 }, { Room + 20, Row }, Teal, 8);
 		P.Text(FString::FromInt(R.Rank), { In.X + 46, Y }, EFont::Black, 27, Mustard, EAlign::Right);
 		const float Right = P.Text(B->Say(R.Score), { In.X + Room, Y }, EFont::Black, 27, Cream, EAlign::Right) + 20.f;
