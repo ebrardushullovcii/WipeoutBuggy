@@ -34,6 +34,7 @@ namespace MenuWayLocal
 	{
 		P.Group = ETuneGroup::Rounds;
 		P.Switch(TEXT("The postcards sway on their rope"), "WaySway", [] { return bSway; }, [](bool b) { bSway = b; }).Starts(1).EveryCar();
+		P.Number(TEXT("How fast signs and cards arrive, here and on the pages of both modes"), TEXT("x"), "MenuPace", .1, .1, 3, 1, [] { return MenuKit::Pace; }, [](double V) { MenuKit::Pace = float(V); }).Starts(1).EveryCar();
 		P.Action(TEXT("Let the postcards drop in again"), [] { State().Opened = -1; }, [] { return FString::Printf(TEXT("%d ways to play"), FMenuWay::Doors().Num()); });
 	});
 
@@ -115,7 +116,7 @@ void FMenuWay::Paint(SMenuScreens& M, FPainter& P)
 			const float Here = bCalm ? (bUp ? 1.f : 0.f) : S.Springs.FindOrAdd(D.Name).To(bUp ? 1.f : 0.f, M.Dt, 260.f, 19.f);
 			const FVector2f Size(Wide, High), At(Left + i * (Wide + Gap) + M.ShakeOf(D.Name), RopeY + Sag(Left + i * (Wide + Gap) + Wide * .5f));
 			float Fall = 0.f, Angle = 0.f;
-			if (!bCalm) Drop(FMath::Clamp((Age - .05f - .07f * i) / .75f, 0.f, 1.f), Fall, Angle);
+			if (!bCalm) Drop(FMath::Clamp((Age * MenuKit::Pace - .05f - .07f * i) / .75f, 0.f, 1.f), Fall, Angle);
 			const float Tilt = (i % 2 ? 1.3f : -1.5f) * (1.f - Here) + (bCalm ? 0.f : .55f * FMath::Sin(float(FMath::Fmod(M.Now, 1000.)) * 1.1f + i * 1.9f));
 			const FPainter Q = P.Group(At + FVector2f(0.f, Fall * 1.6f), Size, 1.f + .045f * Here, Angle + Tilt, { .5f, 0.f });
 			if (bUp) Q.FocusRing({ 0, 0 }, Size);

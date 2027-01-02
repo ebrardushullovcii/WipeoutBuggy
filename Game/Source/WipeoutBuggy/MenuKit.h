@@ -41,6 +41,12 @@ namespace MenuKit
 		float To(float Goal, float Dt, float Stiff = 220.f, float Damp = 20.f);
 	};
 
+	/** How fast things arrive on these pages. 1 is usual, and F1 can slow it down to look at it. */
+	extern float Pace;
+
+	/** How far something has arrived, from 0 to 1. Age is how long the page has been open. */
+	inline float Come(float Age, float After, float Long, bool bCalm) { return bCalm ? 1.f : EaseOut(FMath::Clamp((Age * Pace - After) / Long, 0.f, 1.f)); }
+
 	/** As large as it fits, and never larger than Px. Returns the size it took. */
 	float Fitted(const FPainter& P, const FString& S, FVector2f At, float Width, EFont Face, float Px, const FLinearColor& Color = Cream, EAlign Align = EAlign::Left, float Outline = 0.f, float Shadow = 0.f);
 
