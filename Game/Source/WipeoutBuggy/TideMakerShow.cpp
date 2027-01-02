@@ -1,6 +1,8 @@
 // The workbench for islands: drawing on the real one, the pages beside it, and the way to friends. What a drawing means is in TideMaker.cpp.
 #include "TideMakerShow.h"
 #include "TideArt.h"
+#include "GameSettings.h"
+#include "MenuKit.h"
 #include "RoundController.h"
 #include "TowerSigns.h"
 #include "TunePanel.h"
@@ -107,20 +109,24 @@ void FTideMaker::Open(SMenuScreens& M)
 		M.Spots.Focus("Canvas");
 		return;
 	}
-	Enter(EPage::Shelf); M.Spots.Focus(Numbered(TEXT("Mine"), Picked));
+	Enter(EPage::Shelf); M.PageAt = M.Now; M.Spots.Focus(Numbered(TEXT("Mine"), Picked));
 }
 
 void FTideMaker::Enter(EPage To)
 {
 	if (Page == EPage::Bench && To != EPage::Bench) Keep();
 	Page = To; Typing = 0; bPen = bDown = bMouse = false; Stroke.clear(); HeldRoad = HeldCorner = -1; HandNo = 0; Choosing = -1; Hint.Reset(); SaidFor = 0;
-	if (To == EPage::Shelf) { bLooked = false; ShelfPage = Picked / PerShelf; if (Mine.IsValidIndex(Picked)) Stand(Mine[Picked]); }
+	if (To == EPage::Shelf) { bLooked = false; if (Mine.IsValidIndex(Picked)) Stand(Mine[Picked]); }
 }
 
 void FTideMaker::Edit(int Which)
 {
 	if (!Mine.IsValidIndex(Which)) return;
 	Enter(EPage::Bench);
+	// Everybody who may come and everything that may be built has its picture on the pages there.
+	for (const int Type : Tide::Guests) PictureStart(RiderArt(Type));
+	for (int I = 0; I < Tide::Riders; ++I) if (Tide::Visitors[I].Is(Tide::Chief)) PictureStart(RiderArt(I));
+	for (int I = 0; I < Tide::Kinds; ++I) PictureStart(Art(I));
 	Here = Picked = Which; D = Mine[Which]; Past.Reset(); Lane = 0; Tab = ETab::Draw; Tool = ETool::Draw;
 	Settle();
 }
@@ -457,7 +463,7 @@ void FTideMaker::Back(SMenuScreens& M)
 {
 	M.Sound(TEXT("ui_back"), 2);
 	if (Page == EPage::Share) { Enter(CameFrom); if (Page == EPage::Bench) Settle(); M.Spots.Focus("Share"); return; }
-	if (Page == EPage::Bench || Page == EPage::Friend) { Enter(EPage::Shelf); M.Spots.Focus(Numbered(TEXT("Mine"), Picked)); return; }
+	if (Page == EPage::Bench || Page == EPage::Friend) { Enter(EPage::Shelf); M.PageAt = M.Now; M.Spots.Focus(Numbered(TEXT("Mine"), Picked)); return; }
 	Keep();
 	Board.Island = WasIsland; Board.Level = WasLevel; Board.View = FTideBoard::EView::Islands;
 	M.Spots.Focus("Maker");
@@ -519,7 +525,7 @@ bool FTideMaker::Chip(SMenuScreens& M, const FPainter& P, FName Id, FVector2f At
 	const bool bHere = M.On(Id);
 	if (bHere) P.FocusRing(At, Size, 14);
 	P.Plate(bOn ? EPlate::Mustard : EPlate::Cream, At + FVector2f(M.ShakeOf(Id), 0), Size);
-	if (!Text.IsEmpty()) Fitted(P, Text, At + FVector2f(Size.X * .5f, Size.Y * .5f - Px * .68f), Size.X - 14, EFont::ExtraBold, Px, Ink);
+	if (!Text.IsEmpty()) Fitted(P, Text, At + FVector2f(Size.X * .5f, Size.Y * .5f - Px * .68f), Size.X - 26, EFont::ExtraBold, Px, Ink);
 	M.Add(Id, At, Size, [this, &M, Act = MoveTemp(Act)] { M.Sound(TEXT("ui_click"), 3); Act(); }, true);
 	return bHere;
 }
@@ -739,13 +745,13 @@ void FTideMaker::ShowBench(SMenuScreens& M, FPainter& P, float X)
 	if (!Stops() && Since > 1 && SaidFor <= 0) { const float Beat = 4 * FMath::Max(0.f, FMath::Sin(float(M.Now) * 3)); P.FocusRing({ X + 1456 - Beat, 19 - Beat }, { 440 + 2 * Beat, 74 + 2 * Beat }); }
 	M.Button(P, "MakerPlay", Stops() ? EPlate::Off : EPlate::Mustard, { X + 1456, 19 }, { 440, 74 }, TEXT("Try it"), 38, [this, &M] { Play(M); }, P.bPad ? &PlayKey : nullptr, true);
 	const int Count = int(D.Roads.size());
-	if (Count) Fitted(P, D.bProven ? FString(TEXT("You have won it")) : InShort(D), { X + 1328, 41 }, 236, EFont::ExtraBold, 25, D.bProven ? Mustard : Cream);
+	if (Count) Fitted(P, D.bProven ? FString(TEXT("You have won it")) : InShort(D), { X + 1326, 41 }, 212, EFont::ExtraBold, 25, D.bProven ? Mustard : Cream);
 
 	// The page beside it
 	const FVector2f Panel_(X + 1456, 108), In(X + 1474, 184);
 	P.Plate(EPlate::Navy, Panel_, { 440, 952 });
 	static const TCHAR* const Names[] = { TEXT("Draw"), TEXT("Looks"), TEXT("Surfers"), TEXT("Towers"), TEXT("Rules") };
-	static constexpr float Wides[] = { 68, 76, 94, 88, 68 };
+	static constexpr float Wides[] = { 66, 76, 95, 89, 68 };
 	float TabX = In.X - 4;
 	for (int I = 0; I < 5; ++I) { Chip(M, P, Numbered(TEXT("Tab"), I), { TabX, 120 }, { Wides[I], 54 }, Names[I], int(Tab) == I, [this, I] { Tab = ETab(I); HandNo = 0; Choosing = -1; SaidFor = 0; }, 25); TabX += Wides[I] + 4.5f; }
 	switch (Tab)
@@ -1073,11 +1079,34 @@ void FTideMaker::TabRules(SMenuScreens& M, FPainter& P, FVector2f At)
 
 // ---------------------------------------------------------------- the other pages
 
-void FTideMaker::ShowShelf(SMenuScreens& M, FPainter& P, float X)
+/** What the pages in front of the island share: soft shade for the words, the name in the middle, and the way back. */
+void FTideMaker::Head(SMenuScreens& M, FPainter& P, const TCHAR* Words)
 {
-	if (!FTideBoard::Eye) M.Backdrop(P, TEXT("overview"), true, .42f); else P.Fill({ 0, 0 }, { M.W, M.H }, Hex(0x0E1B28, .72f));
-	P.Text(TEXT("Your islands"), { X + 960, 24 }, EFont::Sign, 72, Mustard, EAlign::Center, 6, 5);
-	M.Button(P, "Back", EPlate::Cream, { X + 33, 28 }, { 200, 71 }, TEXT("Back"), 30, [this, &M] { Back(M); }, nullptr, true);
+	MenuKit::ShadeDown(P, { 0, 0 }, { M.W, 150 }, .55f, 0);
+	P.Text(Words, { M.W * .5f, 22 }, EFont::Sign, 52, Mustard, EAlign::Center, 6);
+	const FKeyName Key = FGameSettings::Get().Hint(EAct::Back);
+	M.Button(P, "Back", EPlate::Cream, { 30, 30 }, { 240, 66 }, TEXT("Back"), 26, [this, &M] { Back(M); }, &Key, true, true);
+}
+
+/** The picture on a postcard: the drawing in the middle of its own sea. */
+void FTideMaker::Photo(const FPainter& P, const Tide::Draft& What, FVector2f Size, float High)
+{
+	const float Wide = Size.X - 28, Scale = FMath::Min(High / 226, Wide / 318);
+	P.Fill({ 14, 14 }, { Wide, High }, Hex(Tide::Islands[Tide::DressOf(What.Look)].Paint.Sea), 7);
+	Little(P, What, { 14 + (Wide - 318 * Scale) * .5f, 14 + (High - 226 * Scale) * .5f }, Scale);
+}
+
+void FTideMaker::OnCard(const FPainter& P, FVector2f Size, float High) { Photo(P, Tide::Installed(), Size, High); }
+
+void FTideMaker::ShowShelf(SMenuScreens& M, FPainter& P)
+{
+	const float W = M.W, H = M.H, Age = float(M.Now - M.PageAt);
+	const auto Come = [Age](float After, float Long) { return MenuKit::Come(Age, After, Long, FGameSettings::Live.bCalm); };
+	Board.Scenery(M, P, Tide::Homemade, false, 0);
+	MenuKit::ShadeDown(P, { 0, H - 330 }, { W, 330 }, 0, .6f);
+	Head(M, P, TEXT("Your islands"));
+	if (SaidFor > 0 || bCopied) Fitted(P, SaidFor > 0 ? Said : FString(TEXT("You've copied an island. Paste it here!")), { W * .5f, 92 }, W - 1240, EFont::ExtraBold, 29, Cream);
+
 	const auto Fresh = [this, &M]
 	{
 		if (Mine.Num() >= MostMine) { M.Shake("NewIsland"); Say(TEXT("Thirty islands are an ocean. Sink one first.")); return; }
@@ -1085,60 +1114,104 @@ void FTideMaker::ShowShelf(SMenuScreens& M, FPainter& P, float X)
 		Mine.Add(New); Edit(Mine.Num() - 1); M.Sound(TEXT("ui_click"), 3); M.Spots.Focus("Canvas");
 		Say(TEXT("A new one. Draw over it, or take one of the others on the right."));
 	};
-	M.Button(P, "NewIsland", EPlate::Mustard, { X + 1610, 28 }, { 280, 71 }, TEXT("New island"), 30, Fresh, nullptr, true);
-	if (bCopied) { const float Beat = 4 * FMath::Max(0.f, FMath::Sin(float(M.Now) * 4)); P.FocusRing({ X + 1290 - Beat, 28 - Beat }, { 300 + 2 * Beat, 71 + 2 * Beat }); }
-	M.Button(P, "PasteCode", EPlate::Teal, { X + 1290, 28 }, { 300, 71 }, TEXT("Paste a code"), 29, [this, &M] { Paste(M); }, nullptr, true);
-	Fitted(P, SaidFor > 0 ? Said : bCopied ? FString(TEXT("You've copied an island. Paste it here!")) : FString(TEXT("Copy a friend's code, then press Paste a code. Theirs works the same way.")), { X + 960, 122 }, 1500, EFont::ExtraBold, 30, SaidFor > 0 || bCopied ? Mustard : Cream);
-	const int Pages = FMath::Max(1, (Mine.Num() + PerShelf - 1) / PerShelf);
-	ShelfPage = FMath::Clamp(ShelfPage, 0, Pages - 1);
-	for (int K = 0; K < PerShelf; ++K)
+
+	// ---- two planks at the left: how an island gets here
+	for (int I = 0; I < 2; ++I)
 	{
-		const int I = ShelfPage * PerShelf + K;
-		const FVector2f C(X + 114 + K % 4 * 428.f, 180 + K / 4 * 306.f), Size(408, 290);
-		if (I == Mine.Num() && I < MostMine)
+		const FName Id = I ? FName("PasteCode") : FName("NewIsland");
+		const FVector2f At(34 + M.ShakeOf(Id), 128 + I * 112.f), Size(344, 90);
+		const bool bOn = M.On(Id);
+		const FPainter Q = P.Group(At - FVector2f(0, 400 * (1 - Come(.03f * (1 - I), .4f))), Size, bOn ? 1.04f : 1.f, I ? .7f : -.8f);
+		MenuKit::Ropes(Q, 50, 294, I ? -30.f : -34.f, 6);
+		if (bOn || (I && bCopied && FMath::Fmod(float(M.Now), .8f) < .4f)) Q.FocusRing({ 0, 0 }, Size);
+		Q.Plate(EPlate::Navy, { 0, 0 }, Size);
+		if (!I) { Q.Fill({ 24, 38 }, { 56, 14 }, Mustard, 6); Q.Fill({ 45, 17 }, { 14, 56 }, Mustard, 6); }
+		else
 		{
-			// Room for the next one
-			if (M.On("NewTile")) P.FocusRing(C, Size);
-			P.Plate(EPlate::Navy, C, Size);
-			P.Fill(C + FVector2f(158, 66), { 92, 24 }, Mustard, 10); P.Fill(C + FVector2f(192, 32), { 24, 92 }, Mustard, 10);
-			P.Text(TEXT("Draw a new one"), C + FVector2f(204, 176), EFont::Sign, 32, Cream, EAlign::Center);
-			M.Add("NewTile", C, Size, Fresh, true);
+			// A letter in a bottle would be too small to see, so it is only the letter.
+			const FPainter Note = Q.Group({ 24, 22 }, { 56, 44 }, 1, -6);
+			Note.Outlined({ 0, 0 }, { 56, 44 }, Cream, 6, 4);
+			Note.Line({ FVector2f(4, 6), FVector2f(28, 26), FVector2f(52, 6) }, Ink, 4);
 		}
-		if (!Mine.IsValidIndex(I)) break;
-		const FName Id = Numbered(TEXT("Mine"), I);
-		if (M.On(Id)) P.FocusRing(C, Size);
-		P.Plate(Picked == I ? EPlate::Mustard : EPlate::Navy, C, Size);
-		const FLinearColor Color = Picked == I ? Ink : Cream;
-		Little(P, Mine[I], C + FVector2f(68, 14), .855f);
-		if (Mine[I].bProven) { P.Star(C + FVector2f(366, 42), 24, Ink); P.Star(C + FVector2f(366, 42), 18, Picked == I ? Cream : Mustard); }
-		Fitted(P, Uni(Mine[I].Name), C + FVector2f(204, 212), 380, EFont::Sign, 30, Color);
-		Fitted(P, InShort(Mine[I]), C + FVector2f(204, 252), 380, EFont::ExtraBold, 21, Color);
-		M.Add(Id, C, Size, [this, &M, I] { if (Picked == I) { Edit(I); M.Spots.Focus("Canvas"); } else { Picked = I; Stand(Mine[I]); } M.Sound(TEXT("ui_click"), 3); }, true);
+		Fitted(Q, I ? TEXT("Paste a code") : TEXT("New island"), { 100, 11 }, 222, EFont::Sign, 29, Mustard, EAlign::Left);
+		Fitted(Q, I ? TEXT("From a friend") : FString::Printf(TEXT("%d of %d so far"), Mine.Num(), MostMine), { 100, 51 }, 222, EFont::ExtraBold, 23, Cream, EAlign::Left);
+		P.Layer = Q.Layer;
+		if (I) M.Add(Id, At, Size, [this, &M] { Paste(M); }, true); else M.Add(Id, At, Size, Fresh, true);
 	}
-	for (const int Way : { -1, 1 })
+
+	// ---- one card for each of them, and room for the next one
+	const float Pitch = 252, CardY = H - 244;
+	const int All = Mine.Num() + (Mine.Num() < MostMine ? 1 : 0), Fit = FMath::Clamp(int((W - 656) / Pitch), 2, 8), Last = FMath::Max(All - Fit, 0);
+	if (!M.bPointing) for (int I = 0; I < Mine.Num(); ++I) if (I != Picked && M.On(Numbered(TEXT("Mine"), I))) { Picked = I; Stand(Mine[I]); }
+	if (Followed != Picked) { Followed = Picked; FirstCard = FMath::Clamp(FirstCard, Picked - Fit + 1, Picked); }
+	if (M.On("NewTile") && !M.bPointing) FirstCard = Last;
+	FirstCard = FMath::Clamp(FirstCard, 0, Last);
+	for (int K = 0; K < Fit && FirstCard + K < All; ++K)
 	{
-		const int To = ShelfPage + Way;
-		if (To < 0 || To >= Pages) continue;
-		M.Button(P, Way < 0 ? "ShelfBack" : "ShelfNext", EPlate::Teal, { Way < 0 ? X + 20 : X + 1832, 440 }, { 68, 84 }, Way < 0 ? TEXT("<") : TEXT(">"), 40, [this, To] { ShelfPage = To; }, nullptr, true);
+		const int I = FirstCard + K;
+		const bool bMine = Mine.IsValidIndex(I), bHere = bMine && I == Picked;
+		const FName Id = bMine ? Numbered(TEXT("Mine"), I) : FName("NewTile");
+		const bool bOn = M.On(Id);
+		const FVector2f At(34 + K * Pitch, CardY), Size(236, 212);
+		const FPainter Q = P.Group(At + FVector2f(0, 300 * (1 - Come(.035f * K, .34f)) - (bOn ? 8 : 0)), Size, bOn ? 1.03f : 1.f, bHere ? 0.f : K % 2 ? 1.f : -1.2f);
+		if (bOn) Q.FocusRing({ 0, 0 }, Size);
+		Q.Plate(bHere ? EPlate::Mustard : EPlate::Cream, { 0, 0 }, Size);
+		if (!bMine)
+		{
+			Q.Fill({ 14, 14 }, { 208, 126 }, WaterLight, 7);
+			Q.Fill({ 84, 67 }, { 68, 20 }, Cream, 8); Q.Fill({ 108, 43 }, { 20, 68 }, Cream, 8);
+			Fitted(Q, TEXT("Draw a new one"), { 118, 156 }, 198, EFont::Sign, 24, Ink);
+			M.Add(Id, At, Size, Fresh, false, .8f);
+		}
+		else
+		{
+			Photo(Q, Mine[I], Size, 126);
+			if (Mine[I].bProven) { Q.Star({ 204, 32 }, 21, Ink); Q.Star({ 204, 32 }, 15, Mustard); }
+			Fitted(Q, Uni(Mine[I].Name), { 118, 145 }, 198, EFont::Sign, 24, Ink);
+			Fitted(Q, FString::Printf(TEXT("%s, %d waves"), Grades[FMath::Clamp(Mine[I].Get(Tide::Dial::Hard), 0, 3)], Mine[I].Get(Tide::Dial::Waves)), { 118, 177 }, 198, EFont::ExtraBold, 21, Ink);
+			M.Add(Id, At, Size, [this, &M, I]
+			{
+				M.Sound(TEXT("ui_click"), 3);
+				if (Picked != I) { Picked = I; Stand(Mine[I]); }
+				else if (M.bPointing) { Edit(I); M.Spots.Focus("Canvas"); }
+				else M.Spots.Focus("MakerPlay");
+			}, false, .8f);
+		}
+		P.Layer = Q.Layer;
 	}
-	if (!Mine.IsValidIndex(Picked)) { P.Text(TEXT("No islands yet. The sea is all yours."), { X + 960, 500 }, EFont::Sign, 44, Cream, EAlign::Center); return; }
+	for (const int Way : { -1, 1 }) if (Last > 0)
+	{
+		const bool bMore = Way < 0 ? FirstCard > 0 : FirstCard < Last;
+		M.Button(P, Way < 0 ? "ShelfBack" : "ShelfNext", bMore ? EPlate::Teal : EPlate::Off, { 34 + Fit * Pitch - (Way < 0 ? 148.f : 78.f), CardY - 74 }, { 62, 58 }, Way < 0 ? TEXT("<") : TEXT(">"), 32, [this, &M, Way, Fit] { FirstCard += Way * Fit; M.Hop(); }, nullptr, true);
+	}
+	if (!Mine.IsValidIndex(Picked)) { P.Text(TEXT("No islands yet. The sea is all yours."), { W * .5f, H * .45f }, EFont::Sign, 44, Cream, EAlign::Center, 5); return; }
+
+	// ---- the one that stands there, and what to do with it
+	FPainter R = P.Group({ 660 * (1 - Come(.04f, .36f)), 0 }, { W, H });
 	const Tide::Draft& Now = Mine[Picked];
-	P.Plate(EPlate::Navy, { X + 114, 806 }, { 1692, 246 });
-	Fitted(P, Uni(Now.Name), { X + 150, 824 }, 760, EFont::Sign, 46, Mustard, EAlign::Left);
-	FString Line = InShort(Now);
-	if (!Now.By.empty()) Line = TEXT("By ") + Uni(Now.By) + TEXT(".  ") + Line;
-	Fitted(P, Line, { X + 150, 886 }, 760, EFont::ExtraBold, 27, Cream, EAlign::Left);
 	const TArray<FString> More = Special(Now);
-	P.Wrapped(More.Num() ? FString::Join(More, TEXT(",  ")).Left(150) : FString(TEXT("Nothing special. Just a nice day at the sea.")), { X + 150, 926 }, 770, EFont::Bold, 24, Cream, 1.12f);
-	M.Button(P, "MakerPlay", EPlate::Mustard, { X + 960, 830 }, { 420, 96 }, TEXT("Play"), 42, [this, &M] { Play(M); }, nullptr, true);
-	M.Button(P, "ChangeIt", EPlate::Cream, { X + 1400, 830 }, { 376, 96 }, TEXT("Change it"), 34, [this, &M] { Edit(Picked); M.Sound(TEXT("ui_click"), 3); M.Spots.Focus("Canvas"); }, nullptr, true);
-	M.Button(P, "Share", EPlate::Teal, { X + 960, 942 }, { 260, 86 }, TEXT("Share"), 31, [this, &M] { ShowCode(M); }, nullptr, true);
-	M.Button(P, "CopyIt", EPlate::Navy, { X + 1236, 942 }, { 260, 86 }, TEXT("Make a copy"), 27, [this, &M]
+	const int Room_ = FMath::Max(3, int((H - 312 - 318) / 36)), Lines = FMath::Min(More.Num(), Room_);
+	const FVector2f Box(W - 590, 118), In = Box + FVector2f(34, 22);
+	R.Plate(EPlate::Rivets, Box, { 560, 190 + 36.f * FMath::Max(Lines, 1) });
+	Fitted(R, Uni(Now.Name), In, 492, EFont::Sign, 50, Mustard, EAlign::Left);
+	Fitted(R, InShort(Now), In + FVector2f(0, 70), 492, EFont::ExtraBold, 29, Cream, EAlign::Left);
+	Fitted(R, (Now.By.empty() ? FString(TEXT("Made here")) : TEXT("By ") + Uni(Now.By)) + (Now.bProven ? TEXT(", and it has been won") : TEXT(", nobody has won it yet")), In + FVector2f(0, 106), 492, EFont::Bold, 25, Now.bProven ? Green : Foam, EAlign::Left);
+	for (int I = 0; I < Lines; ++I)
+	{
+		const FVector2f A = In + FVector2f(0, 146 + I * 36.f);
+		R.Star(A + FVector2f(13, 17), 11, Mustard);
+		Fitted(R, I == Room_ - 1 && More.Num() > Room_ ? FString::Printf(TEXT("and %d more surprises"), More.Num() - I) : More[I], A + FVector2f(36, 0), 456, EFont::Bold, 26, Cream, EAlign::Left);
+	}
+	if (!Lines) Fitted(R, TEXT("Nothing special. Just a nice day at the sea."), In + FVector2f(0, 146), 492, EFont::Bold, 26, Cream, EAlign::Left);
+
+	const FKeyName Key = FGameSettings::Get().Hint(EAct::Accept);
+	M.Button(R, "Share", EPlate::Teal, { W - 590, H - 290 }, { 180, 62 }, TEXT("Share"), 27, [this, &M] { ShowCode(M); }, nullptr, true);
+	M.Button(R, "CopyIt", EPlate::Navy, { W - 400, H - 290 }, { 180, 62 }, TEXT("Copy"), 27, [this, &M]
 	{
 		if (Mine.Num() >= MostMine) { M.Shake("CopyIt"); return; }
-		const Tide::Draft Twin = Mine[Picked]; Mine.Add(Twin); Picked = Mine.Num() - 1; ShelfPage = Picked / PerShelf; Here = -1; Keep(); M.Sound(TEXT("ui_click"), 3);
+		const Tide::Draft Twin = Mine[Picked]; Mine.Add(Twin); Picked = Mine.Num() - 1; Here = -1; Keep(); M.Sound(TEXT("ui_click"), 3);
 	}, nullptr, true);
-	M.Button(P, "SinkIt", EPlate::Red, { X + 1512, 942 }, { 264, 86 }, TEXT("Sink it"), 29, [this, &M]
+	M.Button(R, "SinkIt", EPlate::Red, { W - 210, H - 290 }, { 180, 62 }, TEXT("Sink it"), 27, [this, &M]
 	{
 		SMenuScreens::FAsk Q;
 		Q.Title = TEXT("Sink this island?"); Q.Text = FString::Printf(TEXT("%s is gone for good then."), *Uni(Mine[Picked].Name));
@@ -1152,6 +1225,9 @@ void FTideMaker::ShowShelf(SMenuScreens& M, FPainter& P, float X)
 		};
 		M.Ask(MoveTemp(Q));
 	}, nullptr, true);
+	M.Button(R, "ChangeIt", EPlate::Cream, { W - 590, H - 216 }, { 560, 72 }, TEXT("Change it"), 30, [this, &M] { Edit(Picked); M.Sound(TEXT("ui_click"), 3); M.Spots.Focus("Canvas"); }, nullptr, true);
+	M.Button(R, "MakerPlay", EPlate::Mustard, { W - 590, H - 134 }, { 560, 104 }, TEXT("Play"), 42, [this, &M] { Play(M); }, &Key, false);
+	P.Layer = R.Layer;
 }
 
 void FTideMaker::ShowFriend(SMenuScreens& M, FPainter& P, float X)
@@ -1183,12 +1259,12 @@ void FTideMaker::ShowFriend(SMenuScreens& M, FPainter& P, float X)
 
 void FTideMaker::ShowShare(SMenuScreens& M, FPainter& P, float X)
 {
-	if (!FTideBoard::Eye) M.Backdrop(P, TEXT("overview"), true, .42f);
-	P.Fill({ 0, 0 }, { M.W, M.H }, Hex(0x0E1B28, .6f));
+	Board.Scenery(M, P, Tide::Homemade, true, .34f);
+	Head(M, P, TEXT("It's copied!"));
 	const FVector2f At(X + 390, 130), Size(1140, 820);
 	P.Plate(EPlate::Rivets, At, Size);
-	P.Text(TEXT("It's copied!"), { At.X + 570, At.Y + 34 }, EFont::Sign, 58, Mustard, EAlign::Center);
-	P.Text(TEXT("Send it to a friend. They paste it under Your islands."), { At.X + 570, At.Y + 112 }, EFont::ExtraBold, 29, Cream, EAlign::Center);
+	P.Text(TEXT("Send it to a friend."), { At.X + 570, At.Y + 34 }, EFont::Sign, 50, Mustard, EAlign::Center);
+	P.Text(TEXT("They copy it, open Your islands and press Paste a code."), { At.X + 570, At.Y + 108 }, EFont::ExtraBold, 29, Cream, EAlign::Center);
 	Little(P, D, { At.X + 60, At.Y + 180 }, 1.1f);
 	const float Left = At.X + 446;
 	Fitted(P, Uni(D.Name), { Left, At.Y + 180 }, 640, EFont::Sign, 44, Mustard, EAlign::Left);
@@ -1205,16 +1281,33 @@ void FTideMaker::ShowShare(SMenuScreens& M, FPainter& P, float X)
 	M.Button(P, "Done", EPlate::Mustard, { At.X + 580, At.Y + 700 }, { 500, 92 }, TEXT("Done"), 36, [this, &M] { Back(M); }, nullptr, true);
 }
 
-void FTideMaker::Ending(SMenuScreens& M, FPainter& P, float X)
+/** The end page has its usual sign, numbers and picture. Only what to press is different. Mid is the middle of the screen, Y where the big signs stand. */
+void FTideMaker::Ending(SMenuScreens& M, FPainter& P, float Mid, float Y)
 {
 	const bool bWon = Board.Game.State == Tide::Phase::Won, bGuest = Page == EPage::Friend;
-	const auto Away = [this, &M](const TCHAR* Spot_) { Board.bSetup = true; Board.View = FTideBoard::EView::Maker; if (Page == EPage::Bench) Settle(); M.Sound(TEXT("ui_click"), 3); M.Spots.Focus(Spot_); };
-	Little(P, Tide::Installed(), { X + 849, 292 }, .7f);
-	if (bWon) M.Button(P, "Endless", EPlate::Cream, { X + 505, 612 }, { 910, 76 }, TEXT("Keep going, for as long as it holds"), 30, [this, &M] { Board.GoOn(M); }, nullptr, true);
-	else P.Text(bGuest ? TEXT("Tell your friend that this is not fair.") : TEXT("Too hard? Change it. It's your island."), { X + 960, 632 }, EFont::ExtraBold, 29, Mustard, EAlign::Center);
-	M.Button(P, "Again", EPlate::Mustard, { X + 505, 714 }, { 294, 90 }, TEXT("Play again"), 30, [this] { Board.Begin(Tide::Homemade, 0); }, nullptr, true);
-	M.Button(P, "Workbench", EPlate::Teal, { X + 813, 714 }, { 294, 90 }, bGuest ? TEXT("Back to it") : Page == EPage::Shelf ? TEXT("Your islands") : TEXT("Change it"), 28, [Away] { Away(TEXT("MakerPlay")); }, nullptr, true);
-	M.Button(P, "ShareWin", bGuest ? EPlate::Navy : EPlate::Cream, { X + 1121, 714 }, { 294, 90 }, bGuest ? TEXT("Your islands") : TEXT("Share it"), 28, [this, &M, Away, bGuest] { if (bGuest) Enter(EPage::Shelf); Away(TEXT("MakerPlay")); if (!bGuest) ShowCode(M); }, nullptr, true);
+	const FKeyName Key = FGameSettings::Get().Hint(EAct::Accept);
+	const FVector2f BigLeft(Mid - 880, Y), BigRight(Mid + 34, Y), LowLeft(Mid - 880, Y + 126), LowRight(Mid + 34, Y + 126), Left(840, 108), Right(816, 108);
+	const auto Away = [this, &M](const TCHAR* Spot_) { Board.bSetup = true; Board.View = FTideBoard::EView::Maker; M.PageAt = M.Now; if (Page == EPage::Bench) Settle(); M.Sound(TEXT("ui_click"), 3); M.Spots.Focus(Spot_); };
+	const auto Repeat = [this] { Board.Begin(Tide::Homemade, 0); };
+	const auto Tell = [this, &M, Away, bGuest] { if (bGuest) Enter(EPage::Shelf); Away(TEXT("MakerPlay")); if (!bGuest) ShowCode(M); };
+	const TCHAR* const There = bGuest ? TEXT("Back to it") : Page == EPage::Shelf ? TEXT("Your islands") : TEXT("Change it");
+	const TCHAR* const On = bGuest ? TEXT("Your islands") : TEXT("Share it");
+	// Whoever has just won their own island wants to show it. Everybody else wants another go.
+	const bool bShow = bWon && !bGuest;
+	if (bShow) M.Button(P, "ShareWin", EPlate::Mustard, BigRight, Right, On, 46, Tell, &Key, false);
+	else M.Button(P, "Again", EPlate::Mustard, BigRight, Right, bWon ? TEXT("Play again") : TEXT("Try again"), 46, Repeat, &Key, false);
+	if (bWon)
+	{
+		M.Button(P, "Endless", EPlate::Cream, BigLeft, Left, TEXT("Keep going, as long as it holds"), 34, [this, &M] { Board.GoOn(M); }, nullptr, true);
+		M.Button(P, "Workbench", EPlate::Teal, LowLeft, { 540, 84 }, There, 30, [Away] { Away(TEXT("MakerPlay")); }, nullptr, true);
+	}
+	else
+	{
+		M.Button(P, "Workbench", EPlate::Cream, BigLeft, Left, There, 40, [Away] { Away(TEXT("MakerPlay")); }, nullptr, true);
+		P.Text(bGuest ? TEXT("Tell your friend that this is not fair.") : TEXT("Too hard? It's your island. Change it."), LowLeft + FVector2f(420, 22), EFont::ExtraBold, 30, Cream, EAlign::Center, 4);
+	}
+	if (bShow) M.Button(P, "Again", EPlate::Cream, LowRight, { 816, 84 }, TEXT("Play again"), 30, Repeat, nullptr, true);
+	else M.Button(P, "ShareWin", EPlate::Cream, LowRight, { 816, 84 }, On, 30, Tell, nullptr, true);
 }
 
 void FTideMaker::Paint(SMenuScreens& M, FPainter& P, float X)
@@ -1222,7 +1315,7 @@ void FTideMaker::Paint(SMenuScreens& M, FPainter& P, float X)
 	Rows.Reset(); Hint.Reset();
 	switch (Page)
 	{
-	case EPage::Shelf: ShowShelf(M, P, X); break;
+	case EPage::Shelf: ShowShelf(M, P); break;
 	case EPage::Friend: ShowFriend(M, P, X); break;
 	case EPage::Share: ShowShare(M, P, X); break;
 	default: ShowBench(M, P, X); break;
@@ -1245,7 +1338,9 @@ void FTideBoard::MakerPage(SMenuScreens& M, FPainter& P, float X)
 	if (!Maker) Maker = MakeShared<FTideMaker>(*this);
 	Maker->Paint(M, P, X);
 }
-void FTideBoard::MakerDoor(SMenuScreens& M, FPainter& P, FVector2f At, FVector2f Size)
+void FTideBoard::OpenMaker(SMenuScreens& M)
 {
-	M.Button(P, "Maker", EPlate::Teal, At, Size, TEXT("Your islands"), 29, [this, &M] { if (!Maker) Maker = MakeShared<FTideMaker>(*this); M.Sound(TEXT("ui_click"), 3); Maker->Open(M); }, nullptr, true);
+	if (!Maker) Maker = MakeShared<FTideMaker>(*this);
+	M.Sound(TEXT("ui_click"), 3);
+	Maker->Open(M);
 }

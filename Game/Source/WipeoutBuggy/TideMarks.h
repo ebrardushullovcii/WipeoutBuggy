@@ -35,6 +35,8 @@ public:
 	/** Foot is the ground under it, Top the height of its head, Size how many times its real size it is. Pop is above 0 right after an upgrade. */
 	/** The player is at the wheel: no flags then. */
 	bool bFromTheCar = false;
+	/** Somebody of their own stands on legendary towers, so they wear no crown. */
+	bool bLegendHeads = false;
 	void Stage(const Tide::Structure& S, const FVector& Foot, double Top, float Size, float Clock, float Pop);
 	/** Something is about to land: a red exclamation mark as high as a tower, and a ring that closes until it does. Left is 1 at first and 0 when it lands. */
 	void Bang(const FVector& Over, float Size, float Left, float Clock);
@@ -46,6 +48,8 @@ public:
 	void Ring(const FVector& Middle, float Radius, float Yaw);
 	/** A steel plate in front of whoever wears armour. */
 	void Plate(const FVector& Chest, float Yaw, float Size);
+	/** A little sun with pointed rays that turn. */
+	void Sun(const FVector& Middle, float Across, float Clock);
 	void End();
 	/** Paints the shared parts of all towers of a kind, whatever new ones have come since the last picture. */
 	void Dye(const FTowerArt& Art);

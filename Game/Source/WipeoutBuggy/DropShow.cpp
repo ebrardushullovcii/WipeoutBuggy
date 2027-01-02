@@ -137,6 +137,7 @@ void ADropShow::Prepare()
 			Drip->SetStaticMesh(C->GetStaticMesh());
 			for (int32 i = 0; i < C->GetNumMaterials(); ++i) Drip->SetMaterial(i, C->GetMaterial(i));
 			Drip->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Drip->SetGenerateOverlapEvents(false);
 			Drip->SetCanEverAffectNavigation(false);
 			Drip->SetUsingAbsoluteLocation(true); Drip->SetUsingAbsoluteRotation(true); Drip->SetUsingAbsoluteScale(true);
 			Drip->SetupAttachment(GetRootComponent());

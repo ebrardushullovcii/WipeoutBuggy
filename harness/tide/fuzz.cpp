@@ -591,12 +591,11 @@ namespace
 				if (auto F = CheckInvariants(G, "mid-wave step", CheckC); F.Failed)
 					return { true, F.Why, 0, G.Wave, G.State };
 			}
-			// Without breaks and without an end, the next wave is already on its way.
-			if (G.State == Phase::Running && !(GoEndless && G.Wave >= MaxWaves))
+			// Without breaks the last endless wave is left while it still runs.
+			if (G.State == Phase::Running && Chunks > 1300)
 			{
 				char Line[160]; std::snprintf(Line, sizeof(Line), "wave exceeded 1300 chunks without finishing: last wave %d, %d still there, %d life left, the first one got to %.0f", G.Last(), int(G.Pack.size()), G.Life, G.Pack.empty() ? 0.f : G.Pack[0].Far);
-				const std::string Why = Line;
-				return { true, Why, 0, G.Wave, G.State };
+				return { true, std::string(Line), 0, G.Wave, G.State };
 			}
 		}
 

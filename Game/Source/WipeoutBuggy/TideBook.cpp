@@ -21,10 +21,10 @@ namespace TideBookLocal
 	{
 		if (Kind < 0) return;
 		if (Kind < TowerSigns::Count) { TowerSigns::Draw(P, Kind, C, R); return; }
-		P.Circle(C, R, Kind == Tide::ForXp ? Sign::Hex(0x9A6410) : Sign::Hex(0xF05F8D), R * .15f, Sign::Hex(0x0E1B28));
-		if (Kind == Tide::ForXp) { P.Star(C, R * .68f, Sign::Mustard); return; }
-		P.Fill(C - FVector2f(R * .58f, R * .19f), { R * 1.16f, R * .38f }, Sign::Cream, 2);
-		P.Fill(C - FVector2f(R * .19f, R * .58f), { R * .38f, R * 1.16f }, Sign::Cream, 2);
+		P.Circle(C, R, Kind == Tide::ForXp ? Sign::Mustard : Sign::Hex(0xF08FB6), R * .15f, Sign::Hex(0x0E1B28));
+		if (Kind == Tide::ForXp) { P.Star(C, R * .68f, Sign::Ink); return; }
+		P.Fill(C - FVector2f(R * .58f, R * .19f), { R * 1.16f, R * .38f }, Sign::Ink, 2);
+		P.Fill(C - FVector2f(R * .19f, R * .58f), { R * .38f, R * 1.16f }, Sign::Ink, 2);
 	}
 	/** Everyone who walks by themselves. What others leave on the road is no page of its own. */
 	const TArray<int>& Folk()
@@ -39,36 +39,52 @@ void FTideBoard::ShowBook(SMenuScreens& M, Sign::FPainter& P, float X)
 	using namespace Sign;
 	using namespace TideArt;
 	static const TCHAR* const Names[] = { TEXT("Surfers"), TEXT("Towers"), TEXT("Merged"), TEXT("Legends"), TEXT("Drivers") };
-	P.Text(TEXT("The book"), { X + 960, 24 }, EFont::Sign, 72, Mustard, EAlign::Center, 6, 5);
+	// An album: the stickers on a cream page at the left, and what there is to know about the chosen one at the right.
+	Frame(M, P, TEXT("The book"), Island);
+	X = (M.W - 1920) * .5f;
+	P.Plate(EPlate::Cream, { X + 34, 190 }, { 932, 858 });
 	for (int I = 0; I < 5; ++I)
-		M.Button(P, FName(*FString::Printf(TEXT("Chapter%d"), I)), I == Chapter ? EPlate::Teal : EPlate::Navy, { X + 60 + I * 180, 126 }, { 170, 66 }, Names[I], 25, [this, I, &M] { Chapter = I; Entry = 0; M.Sound(TEXT("ui_click"), 3); }, nullptr, true);
+		M.Button(P, FName(*FString::Printf(TEXT("Chapter%d"), I)), I == Chapter ? EPlate::Mustard : EPlate::Navy, { X + 46 + I * 183, 122 }, { 176, 66 }, Names[I], 25, [this, I, &M] { Chapter = I; Entry = 0; M.Sound(TEXT("ui_click"), 3); }, nullptr, true);
 	const TArray<int>& All = TideBookLocal::Folk();
 	const int Many = Chapter == 0 ? All.Num() : Chapter == 1 ? int(Tide::Kinds) + 1 : Chapter == 2 ? int(Tide::Merges) : Chapter == 3 ? int(Tide::Kinds) : int(Tide::Heroes), Row = Chapter == 0 ? 6 : Chapter == 4 ? 3 : 4;
-	const float Cell = 888.f / Row, Tall = FMath::Min(Cell, 830.f / ((Many + Row - 1) / Row));
+	const float Cell = 880.f / Row, Tall = FMath::Min(Cell, 760.f / ((Many + Row - 1) / Row));
 	const auto Knows = [&](int I) { return bAll || (Chapter == 0 ? Toll[All[I]] > 0 || (Met >> All[I] & 1) : Chapter == 1 ? (I == Tide::Kinds ? bGnorman : Open(I)) : Chapter == 4 ? Known(I) : ((Chapter == 2 ? Glued : Crowned) >> I & 1) != 0); };
 	const auto Picture = [&](int I) { return Chapter == 0 ? RiderArt(All[I]) : Chapter == 1 ? (I == Tide::Kinds ? FString(TEXT("tower-gnorman")) : Art(I, 3)) : Chapter == 2 ? Art(0, 0, 0, I) : Chapter == 3 ? Art(I, 6) : FString(UTF8_TO_TCHAR(Tide::Cast[I].Art)); };
 	int Found = 0;
 	for (int I = 0; I < Many; ++I)
 	{
-		const FVector2f At(X + 60 + (I % Row) * Cell, 210 + (I / Row) * Tall), Size(Cell - 10, Tall - 10);
+		const FVector2f At(X + 64 + (I % Row) * Cell, 216 + (I / Row) * Tall), Size(Cell - 10, Tall - 10);
 		const FName Id(*FString::Printf(TEXT("Page%d"), I));
 		const bool bKnown = Knows(I);
 		Found += bKnown;
 		if (M.On(Id)) { Entry = I; P.FocusRing(At, Size); }
-		P.Plate(I == Entry ? EPlate::Mustard : EPlate::Navy, At, Size);
-		P.Standing(Picture(I), At + FVector2f(10, 8), Size - FVector2f(20, 16), bKnown ? FLinearColor::White : FLinearColor(.04f, .07f, .12f));
-		if (!bKnown) P.Text(TEXT("?"), At + Size * .5f - FVector2f(0, 30), EFont::Black, 50, Sign::Hex(0x5B7288), EAlign::Center);
+		// A place in the album: a sticker once it's known, and until then an empty frame with its number.
+		const bool bHere = I == Entry;
+		P.Fill(At, Size, bHere ? Mustard : bKnown ? Sign::Hex(0xC9DCD3) : Sign::Hex(0x0E1B28, .12f), 14);
+		if (bKnown)
+		{
+			const float Big = M.On(Id) ? 1.1f : bHere ? 1.05f : 1.f;
+			const FPainter Q = P.Group(At, Size, Big, float((I * 7) % 5 - 2) * 1.1f);
+			const float Air = (Chapter == 1 && I < Tide::Kinds) || Chapter == 3 ? 1.24f : 1.f; // the towers' pictures have room around them
+			const FVector2f Box = (Size - FVector2f(18, 14)) * Air;
+			Q.Standing(Picture(I), { (Size.X - Box.X) * .5f, Size.Y - 7 - Box.Y }, Box);
+			P.Layer = Q.Layer;
+		}
+		else
+		{
+			P.Standing(Picture(I), At + FVector2f(16, 14), Size - FVector2f(32, 28), FLinearColor(.05f, .09f, .15f, .3f));
+			P.Text(FString::FromInt(I + 1), At + FVector2f(14, 6), EFont::ExtraBold, 25, Sign::Hex(0x0E1B28, .6f));
+		}
 		M.Add(Id, At, Size, [this, I, &M] { Entry = I; M.Sound(TEXT("ui_click"), 3); }, true);
 	}
-	P.Text(FString::Printf(TEXT("%d of %d"), Found, Many), { X + 976, 142 }, EFont::ExtraBold, 29, Cream);
+	P.Text(FString::Printf(TEXT("%d of %d in the album"), Found, Many), { X + 500, 998 }, EFont::ExtraBold, 29, Ink, EAlign::Center);
 	Entry = FMath::Clamp(Entry, 0, Many - 1);
-	const FVector2f At(X + 966, 210), Size(894, 826);
-	P.Plate(EPlate::Navy, At, Size);
+	const FVector2f At(X + 992, 190), Size(894, 858);
+	P.Plate(EPlate::Rivets, At, Size);
 	const float Left = At.X + 34, Mid = At.X + Size.X * .5f;
-	M.Button(P, "Back", EPlate::Cream, { X + 33, 28 }, { 200, 71 }, TEXT("Back"), 30, [this, &M] { Back(M); }, nullptr, true);
 	if (!Knows(Entry))
 	{
-		P.Standing(Picture(Entry), { Mid - 150, At.Y + 120 }, { 300, 300 }, FLinearColor(.04f, .07f, .12f));
+		P.Standing(Picture(Entry), { Mid - 150, At.Y + 120 }, { 300, 300 }, FLinearColor(.02f, .04f, .07f));
 		P.Text(Chapter == 0 ? TEXT("Hasn't come to your islands yet") : Chapter == 1 ? Entry == Tide::Kinds ? TEXT("Somebody hides on one of the islands") : TEXT("You'll meet this one soon") : Chapter == 4 ? TEXT("Comes along when you have won more islands") : TEXT("You haven't built this one yet"), { Mid, At.Y + 470 }, EFont::Sign, 38, Mustard, EAlign::Center);
 		if (Chapter == 2)
 		{

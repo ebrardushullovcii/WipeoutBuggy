@@ -102,6 +102,8 @@ namespace
 			S->SetMaterial(0, M);
 		}
 		S->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		S->SetGenerateOverlapEvents(false);
+		S->SetCanEverAffectNavigation(false);
 		S->SetMobility(EComponentMobility::Movable);
 		S->SetupAttachment(On);
 		S->RegisterComponent();
@@ -536,6 +538,9 @@ private:
 			Put(Root, TEXT("Cube"), Wood, FVector(-345, 250, 230), FVector(24, 24, 440));
 			Put(Root, TEXT("Cube"), Towel, FVector(-345, 270, 420), FVector(330, 14, 380));
 			Paper = NewObject<UTextRenderComponent>(&T);
+			Paper->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Paper->SetGenerateOverlapEvents(false);
+			Paper->SetCanEverAffectNavigation(false);
 			Paper->SetMobility(EComponentMobility::Movable);
 			Paper->SetupAttachment(Root);
 			Paper->SetHorizontalAlignment(EHTA_Center);

@@ -104,6 +104,12 @@ function draw(at, n) {
 		}
 		case 4: { const k = D[i + 1]; g.fillStyle = col(i + 2); g.beginPath(); for (let j = 0; j < k; ++j) g.lineTo(D[i + 6 + j * 2], D[i + 7 + j * 2]); g.fill(); g.globalAlpha = 1; i += 6 + k * 2; break; }
 		case 5: { const k = D[i + 1]; g.lineWidth = D[i + 2]; g.strokeStyle = col(i + 3); g.beginPath(); for (let j = 0; j < k; ++j) g.lineTo(D[i + 7 + j * 2], D[i + 8 + j * 2]); g.stroke(); g.globalAlpha = 1; i += 7 + k * 2; break; }
+		case 7: { // a part of a picture, as large as its box; darker with less of the last but one
+			const a = art(words[D[i + 1]]), x = D[i + 2], y = D[i + 3], w = D[i + 4], h = D[i + 5]; if (a) { g.globalAlpha = Math.min(1, D[i + 11]); g.drawImage(sheets[a[0]], a[1] + D[i + 6] * a[3], a[2] + D[i + 7] * a[4], D[i + 8] * a[3], D[i + 9] * a[4], x, y, w, h);
+				if (D[i + 10] < .99) { g.globalAlpha *= 1 - D[i + 10]; g.fillStyle = '#0e1b28'; g.fillRect(x, y, w, h); } g.globalAlpha = 1; } i += 12; break; }
+		case 8: { // everything so far gets soft: once very small and back
+			const c = draw.tiny ??= document.createElement('canvas'), q = c.getContext('2d'); c.width = Math.max(1, canvas.width / 24 | 0); c.height = Math.max(1, canvas.height / 24 | 0); q.imageSmoothingQuality = 'high'; q.drawImage(canvas, 0, 0, c.width, c.height);
+			g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, canvas.width, canvas.height); g.restore(); i += 1; break; }
 		case 6: plate(words[D[i + 1]], D[i + 2], D[i + 3], D[i + 4], D[i + 5], D[i + 6]); i += 7; break;
 		default: throw Error('unknown brush ' + D[i] + ' at ' + i);
 	}

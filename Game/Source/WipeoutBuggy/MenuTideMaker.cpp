@@ -83,10 +83,13 @@ void AMenuTest::FillTideMaker()
 	const TFunction<void()> Calmly = [Calm] { *Calm = 0; };
 	const TArray<Tide::Point> Hand = { { 40, 420 }, { 260, 330 }, { 480, 300 }, { 700, 380 }, { 740, 560 }, { 620, 720 }, { 420, 760 }, { 330, 860 }, { 620, 890 }, { 940, 830 }, { 1090, 640 }, { 1060, 420 }, { 1230, 330 } };
 	Stops.Append({
-		{ TEXT("islands"), 3.f, [] {}, [Board] { return Board() && Board()->bSetup; } },
+		{ TEXT("islands"), 3.f, [Board] { if (auto* B = Board()) B->Farthest[0][1] = 9; }, // somebody who has played before, so everything is there
+			 [Board] { return Board() && Board()->bSetup; } },
 		{ TEXT("door"), 2.f, Tap("Maker"), On(EPage::Bench) },
 		{ TEXT("ready"), 900.f, Calmly, Ready, false, true },
 	});
+	const auto Playing = [Board] { return Board() && !Board()->bSetup && Board()->Drawn(); };
+	const auto End = [Board](bool bWon) { return TFunction<void()>([Board, bWon] { if (auto* B = Board()) { B->Game.Life = bWon ? B->Game.Full : 0; B->Game.State = bWon ? Tide::Phase::Won : Tide::Phase::Lost; B->Save(); } }); };
 	if (FParse::Param(FCommandLine::Get(), TEXT("TidePages")))
 	{
 		Stops.Append({
@@ -99,15 +102,22 @@ void AMenuTest::FillTideMaker()
 			{ TEXT("rules"), 1.f, Tap("Tab4"), On(EPage::Bench) },
 			{ TEXT("share"), 1.f, Tap("Share"), On(EPage::Share) },
 			{ TEXT("shelf"), 1.f, Keys({ EKeys::Escape, EKeys::Escape }), On(EPage::Shelf) },
+			{ TEXT("more_of_them"), 1.f, [Maker] { if (auto* T = Maker()) for (const int I : { 2, 3, 5, 6 }) { T->Mine.Add(Tide::Pattern(I)); T->Mine.Last().bProven = I == 3; } }, On(EPage::Shelf) },
+			{ TEXT("picked"), 1.f, Tap("Mine2"), On(EPage::Shelf) },
+			{ TEXT("settled"), 900.f, Calmly, Ready, false, true },
+			{ TEXT("shelf_there"), 2.f, [] {}, On(EPage::Shelf) },
 			{ TEXT("friend"), 1.f, [Tap] { Tide::Draft Theirs = Tide::Surprise(4242); Theirs.By = "Somebody"; Theirs.bBoxes = true; Theirs.Knob[3] = 1; TideClip::Copy(UTF8_TO_TCHAR(Tide::WriteCode(Theirs).c_str())); Tap("PasteCode")(); }, On(EPage::Friend) },
 			{ TEXT("settled"), 900.f, Calmly, Ready, false, true },
 			{ TEXT("friend_there"), 2.f, [] {}, On(EPage::Friend) },
+			{ TEXT("friend_game"), 4.f, Tap("MakerPlay"), Playing },
+			{ TEXT("lost"), 120.f, End(false), [this, Board] { return Board() && Board()->Game.Finished() && Menu->Spots.MiddleOf("ShareWin").X > 0; }, true, true },
+			{ TEXT("home"), 1.5f, Tap("ShareWin"), On(EPage::Shelf) },
+			{ TEXT("own_game"), 4.f, Tap("MakerPlay"), Playing },
+			{ TEXT("won"), 120.f, End(true), [this, Board] { return Board() && Board()->Game.Finished() && Menu->Spots.MiddleOf("ShareWin").X > 0 && Board()->Ended > 3; }, true, true },
 		});
 		return;
 	}
 	const TSharedRef<FString> Code = MakeShared<FString>();
-	const auto Playing = [Board] { return Board() && !Board()->bSetup && Board()->Drawn(); };
-	const auto End = [Board](bool bWon) { return TFunction<void()>([Board, bWon] { if (auto* B = Board()) { B->Game.Life = bWon ? B->Game.Full : 0; B->Game.State = bWon ? Tide::Phase::Won : Tide::Phase::Lost; B->Save(); } }); };
 	Stops.Append({
 		// The mouse
 		{ TEXT("line"), 1.f, Drag(Hand, false), Is([](FTideMaker& T) { return T.bDown && T.Past.Num() == 0; }) },

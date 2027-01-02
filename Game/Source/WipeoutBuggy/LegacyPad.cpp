@@ -14,6 +14,8 @@ THIRD_PARTY_INCLUDES_START
 #define DIRECTINPUT_VERSION 0x0800
 #endif
 #include <dinput.h>
+#include <hidsdi.h>
+#include <hidpi.h>
 THIRD_PARTY_INCLUDES_END
 
 namespace LegacyPad
@@ -24,6 +26,10 @@ namespace LegacyPad
 	{
 		IDirectInput8W* Api = nullptr;
 		IDirectInputDevice8W* Device = nullptr;
+		HANDLE Hid = INVALID_HANDLE_VALUE;
+		int32 HidOutLen = 0;
+		double RumbleUntil = 0.0;
+		bool bMotorsOn = false;
 		TWeakPtr<FWindowsApplication> Windows;
 		HWND Window = nullptr;
 		FInputDeviceId Id;
@@ -79,8 +85,69 @@ namespace LegacyPad
 			};
 			Self.bZ = HasAxis(DIJOFS_Z); Self.bRz = HasAxis(DIJOFS_RZ);
 			Self.bRx = HasAxis(DIJOFS_RX); Self.bRy = HasAxis(DIJOFS_RY);
-			Self.Kind = Detect(LOWORD(Item->guidProduct.Data1), HIWORD(Item->guidProduct.Data1));
+			const uint32 Vendor = LOWORD(Item->guidProduct.Data1), Product = HIWORD(Item->guidProduct.Data1);
+			Self.Kind = Detect(Vendor, Product);
+			if (IsDualSense(Vendor, Product))
+			{
+				if (IsBluetoothHidPath(Path.wszPath))
+				{
+					bBluetoothDualSense = true;
+					bUsbDualSenseRumble = false;
+				}
+				else
+				{
+					Self.OpenHid(Path.wszPath);
+				}
+			}
 			return DIENUM_STOP;
+		}
+
+		void OpenHid(const TCHAR* HidPath)
+		{
+			CloseHid();
+			HANDLE H = ::CreateFileW(HidPath, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+			if (H == INVALID_HANDLE_VALUE) return;
+			PHIDP_PREPARSED_DATA Preparsed = nullptr;
+			HIDP_CAPS Caps{};
+			const bool bOk = HidD_GetPreparsedData(H, &Preparsed) && HidP_GetCaps(Preparsed, &Caps) == HIDP_STATUS_SUCCESS
+				&& Caps.OutputReportByteLength >= 48 && Caps.OutputReportByteLength <= 64;
+			if (Preparsed) HidD_FreePreparsedData(Preparsed);
+			if (!bOk) { ::CloseHandle(H); return; }
+			Hid = H;
+			HidOutLen = int32(Caps.OutputReportByteLength);
+			bUsbDualSenseRumble = true;
+			bBluetoothDualSense = false;
+		}
+
+		void WriteMotors(float Left, float Right)
+		{
+			if (Hid == INVALID_HANDLE_VALUE || HidOutLen < 48 || HidOutLen > 64) return;
+			uint8 Report[64];
+			const int32 Len = BuildDualSenseUsbRumble(Report, HidOutLen, Left, Right);
+			if (Len <= 0) return;
+			DWORD Written = 0;
+			if (!::WriteFile(Hid, Report, DWORD(Len), &Written, nullptr))
+			{
+				bMotorsOn = false;
+				CloseHid();
+				return;
+			}
+			bMotorsOn = Left > 0.f || Right > 0.f;
+		}
+
+		void StopMotors()
+		{
+			RumbleUntil = 0.0;
+			if (bMotorsOn) WriteMotors(0.f, 0.f);
+		}
+
+		void CloseHid()
+		{
+			StopMotors();
+			if (Hid != INVALID_HANDLE_VALUE) { ::CloseHandle(Hid); Hid = INVALID_HANDLE_VALUE; }
+			HidOutLen = 0;
+			bUsbDualSenseRumble = false;
+			bBluetoothDualSense = false;
 		}
 
 		// When Windows or Steam exposes a PlayStation or Switch pad as XInput, we must not read
@@ -129,6 +196,7 @@ namespace LegacyPad
 
 		void Close(FSlateApplication* App)
 		{
+			CloseHid();
 			if (!Device) return;
 			if (App && bAnnounced)
 			{
@@ -165,6 +233,7 @@ namespace LegacyPad
 			if (!Platform) return;
 			if (!App.IsActive())
 			{
+				StopMotors();
 				if (bFocused && Device) { Send(App, {}); Device->Unacquire(); }
 				bFocused = false;
 				return;
@@ -218,8 +287,18 @@ namespace LegacyPad
 			R.Rx = Value(Joystick.lRx); R.Ry = Value(Joystick.lRy);
 			R.bHasZ = bZ && Joystick.lZ >= 0; R.bHasRz = bRz && Joystick.lRz >= 0;
 			R.bHasRx = bRx && Joystick.lRx >= 0; R.bHasRy = bRy && Joystick.lRy >= 0;
+			if (bMotorsOn && FPlatformTime::Seconds() >= RumbleUntil) StopMotors();
 			Send(App, Translate(R, Kind));
 		}
+
+		void Rumble(float Left, float Right, float Seconds)
+		{
+			if (Hid == INVALID_HANDLE_VALUE || Seconds <= 0.f || (Left <= 0.f && Right <= 0.f)) { StopMotors(); return; }
+			RumbleUntil = FPlatformTime::Seconds() + double(Seconds);
+			WriteMotors(Left, Right);
+		}
+
+		void StopRumble() { StopMotors(); }
 	};
 
 	static TUniquePtr<FReader> Reader;
@@ -233,7 +312,9 @@ namespace LegacyPad
 		if (Reader) Reader->Read(App);
 	}
 
-	void Shutdown() { Reader.Reset(); }
+	void Rumble(float Left, float Right, float Seconds) { if (Reader) Reader->Rumble(Left, Right, Seconds); }
+	void StopRumble() { if (Reader) Reader->StopRumble(); }
+	void Shutdown() { if (Reader) Reader->StopRumble(); Reader.Reset(); }
 }
 #include "Windows/HideWindowsPlatformTypes.h"
 #endif

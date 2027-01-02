@@ -4,7 +4,7 @@ Players draw an island, choose who comes and by which rules, play it right away,
 
 ## How it goes
 
-**A door on the islands page** ("Your islands") opens the workbench with an island that already works. Everything happens on the real island: a line drawn with the mouse becomes a road, and the ground is built again around it. **Play** is always there.
+**A sign on the islands page** ("Your islands", there once somebody has played a first game) opens the workbench with an island that already works. From the second visit on it opens the page with all of them. Everything happens on the real island: a line drawn with the mouse becomes a road, and the ground is built again around it. **Play** is always there.
 
 - **Somebody walks along the new road** as soon as it is there: a few of everybody who may come, up to the tank at its end.
 - **Draw:** a new road, bend one, a pond, a special square, and a rubber. Up to three roads. A road that runs into another one joins it. The line may begin and end anywhere, it gets its landing place and the tank by itself.

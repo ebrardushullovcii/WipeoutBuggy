@@ -5,7 +5,7 @@ repo, out = sys.argv[1:3]; there = os.path.join(repo, 'art', 'screens', 'unreal'
 kebab = lambda n: re.sub(r'(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])', '-', n).lower()
 def take(name, *files, size=144):
     for f in files:
-        f = next((x for x in (os.path.join(there, 'icons', f + '.png'), os.path.join(repo, 'art', 'screens', 'img', 'icons', f + '.png'), os.path.join(there, f + '.png')) if os.path.exists(x)), None)
+        f = next((x for x in (os.path.join(there, 'icons', f + '.png'), os.path.join(repo, 'art', 'screens', 'img', 'icons', f + '.png'), os.path.join(repo, 'art', 'trip-icons', f + '.png'), os.path.join(there, f + '.png')) if os.path.exists(x)), None)
         if f: im = Image.open(f).convert('RGBA'); im.thumbnail((size, size), Image.LANCZOS); b = io.BytesIO(); im.save(b, 'WEBP', quality=84); icons[name] = 'data:image/webp;base64,' + base64.b64encode(b.getvalue()).decode(); return
     none.append(name)
 rows = lambda t: csv.DictReader(open(os.path.join(repo, 'data', t + '.csv'), encoding='utf-8'))

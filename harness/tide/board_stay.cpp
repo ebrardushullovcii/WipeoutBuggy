@@ -13,6 +13,7 @@
 #include "CoreMinimal.h"
 #include "Dom/JsonObject.h"
 #include "GameModes.h"
+#include "MenuKit.h"
 #include "MenuScreens.h"
 #include "TideBoard.h"
 #include "TideCareer.h"
@@ -37,6 +38,7 @@ namespace Sign
 	FLinearColor Hex(uint32 Rgb, float Alpha) { FLinearColor C = FLinearColor::FromSRGBColor(FColor((Rgb >> 16) & 255, (Rgb >> 8) & 255, Rgb & 255)); C.A = Alpha; return C; }
 	FSlateFontInfo Font(EFont Face, float Px, float OutlinePx) { FSlateFontInfo F; F.Size = Px; F.TypefaceFontName = FName(*FString::FromInt(int32(Face))); F.OutlineSettings.OutlineSize = FMath::RoundToInt(OutlinePx); return F; }
 	FVector2f Measure(const FString& Text, const FSlateFontInfo& F) { return { float(Text.Len()) * F.Size * .55f, F.Size * 1.2f }; }
+	FVector2f PictureStart(const FString&) { return FVector2f::ZeroVector; }
 	FVector2f PictureSize(const FString&) { return { 64.f, 64.f }; }
 	bool HasPicture(const FString&) { return true; }
 	FString Number(int32 N) { return FString::FromInt(N); }
@@ -51,6 +53,8 @@ namespace Sign
 	void FPainter::FocusRing(FVector2f, FVector2f, float, const FLinearColor&) const {}
 	void FPainter::Image(const FString&, FVector2f, FVector2f, const FLinearColor&, float) const { ++Layer; }
 	void FPainter::Piece(const FString&, FVector2f, FVector2f, const FLinearColor&, float) const { ++Layer; }
+	void FPainter::Rope(float, float) const { ++Layer; }
+	void Drop(float, float& Y, float& Angle) { Y = Angle = 0; }
 	void FPainter::Standing(const FString&, FVector2f, FVector2f, const FLinearColor&) const { ++Layer; }
 	float FPainter::Text(const FString& S, FVector2f, EFont, float Px, const FLinearColor&, EAlign, float, float) const { Layer += 2; return float(S.Len()) * Px * .55f; }
 	float FPainter::TextSame(const FString& S, FVector2f, EFont, float Px, const FLinearColor&, EAlign, float, float) const { return float(S.Len()) * Px * .55f; }
@@ -71,6 +75,13 @@ namespace Sign
 	void FSpots::Step(FVector2f) {}
 	bool FSpots::Hover(FVector2f) { return false; }
 	void FSpots::Act() { if (const FSpot* S = Get()) if (const TFunction<void()> Do = S->Act) Do(); }
+}
+
+// What MenuKitPhoto.cpp does with Slate.
+namespace MenuKit
+{
+	void Photo(const Sign::FPainter& P, const FString&, FVector2f, FVector2f, float, FVector2f, const FLinearColor&) { ++P.Layer; }
+	void Blur(const Sign::FPainter& P, FVector2f) { ++P.Layer; }
 }
 
 using namespace Sign;

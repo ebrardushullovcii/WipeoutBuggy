@@ -49,6 +49,10 @@ What's decided about the game, and what's still open. Read this before you chang
 - **Endless after that, whenever the player wants it.** It keeps getting harder, so no car lasts forever.
 - **Between trips you can buy better cars and small upgrades,** like in Vampire Survivors. Cards, weapons and levels from a trip don't carry over.
 - **The agents chose** six bosses with the king last, one more lasting danger for every minute after the win, all prices, and the challenges that open cars, drivers and first weapons for free.
+- **Full modes, not small versions** (1 January): with their own mechanics, maps and content, like the main game.
+- **The agents chose** (1 January) the nine routes with their rules, two exits after every boss, the jobs, easy, medium, hard and wipeout, and that a trip you leave waits for you. On medium an average driver without anything from the shop should win about half of the trips.
+- **Much more to do and earn outside the trips** (2 January). It comes before other work on the mode. What somebody has already opened or bought stays theirs.
+- **The agents chose** (2 January) the small pool at the start, 157 more challenges, and a shop three times as big with things that change a trip and three things without an end.
 
 ### Faster and longer races · 30 December 2026
 
@@ -377,6 +381,12 @@ What came out of it and how it was checked: [balance-proposal.md](balance-propos
 - **New:** opening it shows the mouse cursor, everything in it can be clicked, and the game keeps running.
 
 ## Decided by agents, not confirmed by the owner
+
+### The menus of Tower Defense and Road Trip · 2 January 2027
+
+- **Play on the title still leads straight to the main game's maps.** "More ways to play" leads to "Where to?", a page with a postcard for each way to play. Both modes are offered to everybody from the start.
+- **Both modes use the main game's signs, colors and plan for a page,** so all three feel like one game. See [mode-menus.md](mode-menus.md).
+- **Free play in Tower Defense has its own sign** beside the start button, once somebody has played a first game.
 
 ### Edge arrows · 29 December 2026
 

@@ -1,6 +1,8 @@
 // How the thrown items look: Grandpa and the goat, the springboard on the car, and the rope of floats that shows where a throw lands.
 // The models come from art/road-items, art/angry-goat and art/springboard. Tools/bake_items.py puts them into items.json.
 #include "Items.h"
+#include "PhoneUnseen.h"
+#include "ViewCull.h"
 
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -307,9 +309,13 @@ void AItemThrower::Draw(float Dt)
 	if (IsHeld()) DrawModel(Held, Held ? FName("Goat_Hold") : Does::Sleep, ArtClock, Seat(), HeldMemo);
 	if (IsAiming() && HasFloats()) DrawAim();
 	if (IsAiming() && bPreview && !bBlocked) DrawPreview();
+	const bool bPhoneOff = FPhoneUnseen::OffscreenSkip();
+	const FViewCull* View = bPhoneOff ? &FViewCull::Current(GetWorld()) : nullptr;
+	if (View && !View->bValid) View = nullptr;
 	for (FThrown& B : Flying)
 	{
 		if (!B.bUsed || B.Clip.IsNone()) continue;
+		if (View && !View->InViewOrShadow(B.At, 1100.f, 500.f)) continue;
 		// On the board it moves with the car, in the air it turns to the camera, and on the ground it goes its own way.
 		FTransform Where(FPropArt::Facing(B.Yaw), B.At, FVector(B.Size * (B.Slot ? GoatBig() : 1.f)));
 		if (!B.bDown && B.T < 0.f) Where = Seat();

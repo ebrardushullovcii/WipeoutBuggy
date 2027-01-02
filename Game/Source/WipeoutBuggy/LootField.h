@@ -50,6 +50,8 @@ public:
 	ALootField();
 	void Setup(ARoundGame* InRound);
 	void Clear();
+	/** Advances one queued chest weapon preload while the world is covered by the loot screen. */
+	void StepPreload();
 	/** This many chests over the coming wave, one after the other. */
 	void PlanWave(int32 Count);
 	/** Count across waves. Most waves only budget one, so rounding each wave would give none. */
@@ -176,6 +178,8 @@ public:
 	TArray<FString> Picks;
 
 	// ---- from the F1 menu
+	/** F1: how many cards a chest offers. 0 is the rule LootChoices. */
+	static inline int32 Cards = 0;
 	static inline float StaySeconds = 0.f, ChestScale = 1.f, GoldLuck = 1.2f;
 	/** Below 0 is what the rules say. */
 	static inline int32 RollsPerWave = -1, ThrowsPerRound = -1;
@@ -186,6 +190,7 @@ private:
 	friend struct FTripMeta;
 	friend struct FTripStunts;
 	friend struct FTripMoney;
+	friend struct FTripSave;
 	friend class FRoundSave;
 	int32 Incoming = 0; // catches kept in a checkpoint, opened one at a time
 	struct FPlan { double At; int32 Place; };

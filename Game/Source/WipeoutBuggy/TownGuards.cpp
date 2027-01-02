@@ -1,4 +1,5 @@
 #include "TownGuards.h"
+#include "PhoneCpu.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -45,6 +46,11 @@ void ATownGuards::AddWall(const FVector& Middle, const FVector& Half, const FRot
 {
 	UBoxComponent* Wall = NewObject<UBoxComponent>(this);
 	Wall->SetBoxExtent(Half * 100.);
+	if (FPhoneCpu::Physics())
+	{
+		if (RootComponent) RootComponent->SetMobility(EComponentMobility::Static);
+		Wall->SetMobility(EComponentMobility::Static);
+	}
 	Wall->SetupAttachment(RootComponent);
 	Wall->SetWorldLocationAndRotation(Middle * 100., Turn);
 	Wall->SetCollisionObjectType(ECC_WorldStatic);
@@ -66,6 +72,7 @@ void ATownGuards::AddThings(const FVector& Bridge)
 			UStaticMeshComponent* Thing = NewObject<UStaticMeshComponent>(this);
 			Thing->SetStaticMesh(Like->GetStaticMesh());
 			for (int32 i = 0; i < Like->GetNumMaterials(); ++i) Thing->SetMaterial(i, Like->GetMaterial(i));
+			if (FPhoneCpu::Physics()) Thing->SetMobility(EComponentMobility::Static);
 			Thing->SetupAttachment(RootComponent);
 			Thing->SetWorldTransform(FTransform(FRotator(0, T.Yaw, 0), (Bridge + T.At) * 100., FVector(T.Size)));
 			Thing->SetCollisionEnabled(ECollisionEnabled::NoCollision);

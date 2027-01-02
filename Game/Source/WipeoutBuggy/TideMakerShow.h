@@ -37,7 +37,9 @@ struct FTideMaker
 	void LetGo(SMenuScreens& M);
 	void Back(SMenuScreens& M);
 	/** What the end of a game says and offers on such an island. */
-	void Ending(SMenuScreens& M, Sign::FPainter& P, float X);
+	void Ending(SMenuScreens& M, Sign::FPainter& P, float Mid, float Y);
+	/** Its picture on the postcard there. */
+	void OnCard(const Sign::FPainter& P, FVector2f Size, float High);
 	/** Somebody has won the island that is there. */
 	void Won();
 	void Play(SMenuScreens& M);
@@ -68,10 +70,12 @@ struct FTideMaker
 private:
 	FTideBoard& Board;
 	FSafeFile File{ TEXT("TideMine"), FSafeFile::IsTest() };
-	static constexpr int MostMine = 30, PerShelf = 8;
+	static constexpr int MostMine = 30;
 	/** The island and level that were picked before. */
 	int WasIsland = 0, WasLevel = 0;
-	int Lane = 0, Wet = 1, Sort = Tide::ForCrowds, ShelfPage = 0;
+	int Lane = 0, Wet = 1, Sort = Tide::ForCrowds;
+	/** The first card in the row, and the island the row has followed last. */
+	int FirstCard = 0, Followed = -1;
 	/** A wave made by hand that is open, or 0, and whose place in it gets somebody else. */
 	int HandNo = 0, Choosing = -1;
 	bool bCopied = false, bLooked = false;
@@ -134,7 +138,9 @@ private:
 	void Little(const Sign::FPainter& P, const Tide::Draft& What, FVector2f At, float Scale);
 	void Over(SMenuScreens& M, Sign::FPainter& P, float X);
 	void NamePlate(SMenuScreens& M, const Sign::FPainter& P, FName Id, int What, FVector2f At, FVector2f Size);
-	void ShowShelf(SMenuScreens& M, Sign::FPainter& P, float X);
+	void Head(SMenuScreens& M, Sign::FPainter& P, const TCHAR* Words);
+	void Photo(const Sign::FPainter& P, const Tide::Draft& What, FVector2f Size, float High);
+	void ShowShelf(SMenuScreens& M, Sign::FPainter& P);
 	void ShowBench(SMenuScreens& M, Sign::FPainter& P, float X);
 	void ShowFriend(SMenuScreens& M, Sign::FPainter& P, float X);
 	void ShowShare(SMenuScreens& M, Sign::FPainter& P, float X);

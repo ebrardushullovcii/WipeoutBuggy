@@ -11,6 +11,7 @@
 #include "GameData.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapTrick.h"
+#include "PhoneSleep.h"
 #include "RoundGame.h"
 #include "TankHats.h"
 #include "Tasks/Task.h"
@@ -558,7 +559,7 @@ private:
 		if (Wait > 0.f || !Lanes.bDirty) return;
 		Wait = 1.f; bWaits = true;
 		Lanes.bDirty = false;
-		Work = UE::Tasks::Launch(TEXT("Lanes in the corn"), [Copy = Lanes]() mutable { Copy.bDirty = true; Copy.Update(); return MoveTemp(Copy.Way); });
+		Work = FPhoneSleep::LaunchFrugal(TEXT("Lanes in the corn"), [Copy = Lanes]() mutable { Copy.bDirty = true; Copy.Update(); return MoveTemp(Copy.Way); });
 	}
 
 	void Remember(const FVector2f& A, const FVector2f& B, bool bForever)
