@@ -103,6 +103,9 @@ public:
 	/** Bosses burst each time another quarter of their health is gone. */
 	static inline bool bBossActs = true;
 	static inline bool bBossMoves = true;
+	/** While a boss winds up, everything else gets quieter: curbs, what talents leave behind, and the marks of hits. 0 to 1, how much right now. */
+	static inline bool bHush = true;
+	float Hush = 0.f;
 	/** How much the beaten fly off in the way of the tower that got them, 0 to 1 and more. */
 	static inline float WipeStyle = 1.f;
 	/** What a driver has learned rides along on, behind and above the car, this many times as big. */
@@ -175,7 +178,7 @@ private:
 		int32 Act = -1;
 		/** The movement a boss is in, for how long, and what follows. What it was winding up in the last picture, how worn it looks, and seconds until that changes. See TideBossShow.cpp. */
 		FName Move, MoveNext;
-		float MoveTime = 0.f, Tears = 0.f;
+		float MoveTime = 0.f, Tears = 0.f, Looms = 0.f;
 		int32 Plan = 0, Worn = 0, DidMoves = 0;
 		bool bStopped = false;
 		/** Where a charge took it, and how far it still is from there back to the road. */

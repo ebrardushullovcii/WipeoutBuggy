@@ -464,6 +464,29 @@ namespace MenuTideShowLocal
 		{
 			TArray<FString> W; Block[0].ParseIntoArrayWS(W);
 			if (!Picked(W[1])) continue;
+			// -TideBrace: as thick as it gets while its boss winds up, right before it hits, and after.
+			if (FParse::Param(FCommandLine::Get(), TEXT("TideBrace")))
+			{
+				const auto Winds = [Board](float Until) { return TFunction<void()>([Board, Until]
+				{
+					FTideBoard* D = Board();
+					if (!D) return;
+					D->Game.Tune.Invincible = true;
+					for (Tide::Unit& U : D->Game.Pack) if (U.Boss()) { U.Health = U.Max; if (!U.Plan) U.Trick = FMath::Min(U.Trick, 1.f); }
+					for (int I = 0; I < 3000; ++I)
+					{
+						bool bThere = false;
+						for (Tide::Unit& U : D->Game.Pack) if (U.Boss()) { U.Grit = U.GritFull = 1.e9f; U.Health = U.Max; bThere |= U.Plan && U.Wind <= U.WindFull * Until && U.Along > D->Game.Roads[U.Way].Length * .25f; }
+						if (bThere) break;
+						D->Game.Advance(.02);
+					}
+				}); };
+				Add(FString::Printf(TEXT("wave%s_go"), *W[1]), .5f, Put(Block, .6f), Yes, false);
+				Add(FString::Printf(TEXT("wave%s_brace"), *W[1]), .5f, Winds(.5f), Yes);
+				Add(FString::Printf(TEXT("wave%s_hit"), *W[1]), .5f, Winds(.12f), Yes);
+				Add(FString::Printf(TEXT("wave%s_after"), *W[1]), 6.f, nullptr, Yes);
+				continue;
+			}
 			Add(FString::Printf(TEXT("wave%s_early"), *W[1]), 1.5f, Put(Block, .35f), Yes);
 			Add(FString::Printf(TEXT("wave%s_thick"), *W[1]), 1.5f, Put(Block, 1.f), Yes);
 			Add(FString::Printf(TEXT("wave%s_fight"), *W[1]), 1.5f, Put(Block, 1.f, true), Yes);
@@ -568,7 +591,7 @@ void AMenuTest::FillTideShow()
 		Stops.Add({ MoveTemp(StopName), Seconds, MoveTemp(Do), MoveTemp(Check), bShot, bUntil });
 	};
 	const MenuTideShowLocal::FStopSink Add{ Push };
-	if (Part == 4 || Part == 7) Stops.SetNum(7); // no film, so once through is enough
+	if (Part >= 4) Stops.SetNum(7); // no film, so once through is enough
 	if (Part == 4)
 	{
 		MenuTideShowLocal::FillPart4(Add, Board, Yes, Picked, Calm, Ready, Only);

@@ -142,7 +142,7 @@ void ATideCrew::Flavour(FSurfer& S, const FRiderShown& R, const FVector2f& Dir, 
 	S.Kick = FVector(Dir.X * Luck.FRandRange(700.f, 1400.f) * Far + Luck.FRandRange(-250.f, 250.f), Dir.Y * Luck.FRandRange(700.f, 1400.f) * Far + Luck.FRandRange(-250.f, 250.f), Luck.FRandRange(850.f, 1250.f) * High);
 	S.EndClip = F.End;
 	if (GFrameCounter != Flavoured) { Flavoured = GFrameCounter; Flavours = 0; }
-	if (!bPopsShow || ++Flavours > 5) return; // a whole crowd at once needs no more
+	if (!bPopsShow || ++Flavours > (Hush > .5f ? 1 : 5)) return; // a whole crowd at once needs no more
 	FStrip Burst(F.Strip, S.Pos + FVector(0, 0, FCString::Strcmp(F.Strip, TEXT("Spark_Burst")) == 0 || FCString::Strcmp(F.Strip, TEXT("Shock_Ball")) == 0 ? 220.f : 20.f), F.Size, F.Paint ? FName(F.Paint) : FName(NAME_None));
 	AFxStrips::Play(this, Burst.Lasting(.5f));
 	if (R.By == Tide::Ice)
