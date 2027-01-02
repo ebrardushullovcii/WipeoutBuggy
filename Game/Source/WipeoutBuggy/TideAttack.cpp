@@ -134,7 +134,7 @@ namespace Tide
 		if (U.Soft > 0) Power *= 1.6f;
 		if (U.Slow > 0 && Won(Prize::Ice)) Power *= 1.2f;
 		if (!(What & (Spine | Heat)) && !Quiet && U.Armour > 0) Power = std::max(Power*.2f, Power - U.Armour);
-		if (U.Type == Giant && T && U.Soft <= 0)
+		if (U.Type == Giant && T && U.Soft <= 0 && U.Plan != Smash)
 		{
 			// A shield in front: only towers he has already passed hit him properly.
 			const Point Ahead = Roads[U.Way].At(U.Along+8) - Roads[U.Way].At(U.Along-8), Way = T->Pos - U.Pos;
@@ -187,6 +187,7 @@ namespace Tide
 		if (U.Linked || U.Is(Stays)) return;
 		if (U.Type == Thermidor && U.Soft <= 0 && (U.Tilt += Far) > 130)
 		{
+			if (U.Plan) Break(U);
 			U.Tilt = 0; U.Soft = 3; U.Held = 3;
 			EffectAt(Cue::Horn,U.Pos,U.Pos,U.Type,.5f);
 		}
@@ -765,6 +766,7 @@ namespace Tide
 		const auto Gather = [&](Unit& U) { if (U.Way == Way && !U.Is(Large) && !U.Boss() && !U.Linked) U.Along += (Middle-U.Along)*.75f/(1+U.Tired*.5f); };
 		if (R.A == Ice && R.B == Zap)
 			for (int I = 0; I < 3; ++I) Lay(T,Item::Fridge,In[size_t(I)%In.size()]->Way,In[size_t(I)%In.size()]->Along+70+I*60,3.2f,46,Hit,120,1000,5);
+		const float WasGrip = Grip; Grip = 2.5f;
 		for (Unit* U : In)
 		{
 			++Which;
@@ -787,6 +789,7 @@ namespace Tide
 			default: break;
 			}
 		}
+		Grip = WasGrip;
 		if (T.Merge == 13) for (auto& F : Towers) if (Distance(F.Pos,T.Pos) <= T.Reach()) F.Hurry = std::max(F.Hurry,2.f);
 	}
 
@@ -802,6 +805,7 @@ namespace Tide
 			return bDid;
 		}
 		float Cool = 0;
+		const float WasGrip = Grip; Grip = 3;
 		for (Arm* Now : Arms(T))
 		{
 			const Arm& W = *Now;
@@ -882,6 +886,7 @@ namespace Tide
 			default: break;
 			}
 		}
+		Grip = WasGrip;
 		const bool bQuicker = Has(Tune.Shop,T.Type,Gain::Ready) || (T.Merge >= 0 && Has(Tune.Shop,T.Mate.Type,Gain::Ready));
 		T.Ready = bQuicker ? Cool*.8f : Cool;
 		Clap();
@@ -906,7 +911,7 @@ namespace Tide
 				}
 			}
 			if (T.Star >= 0) { Teach(T,40+5*Wave); if (T.Role == 2) Paid += int(float(4+T.Level)*Pay()); }
-			T.Special = T.Asleep = T.Hurry = T.Loud = 0; T.Caught = 0;
+			T.Special = T.Asleep = T.Hurry = T.Loud = 0; T.bPacked = false; T.Caught = 0;
 		}
 		if (bGift)
 		{

@@ -47,16 +47,16 @@ namespace Tide
 		{ "Doors open", "Now everything hurts him more", .8f, 0 },
 		{ "Charge", "Hit it hard, or its ram hits your towers", 1.9f, 125 },
 		{ "Swoop", "A fan brings him down", 1.8f, 90 },
-		{ "Dive", "She comes up at the next tower", 2.5f, 120 },
+		{ "Dive", "She comes up at the next tower", 2.5f, 155 },
 		{ "Smash", "Hit him hard, and he drops the board", 2.2f, 165 },
-		{ "Snip", "Hit him hard before the claw closes", 1.7f, 130 },
+		{ "Snip", "Hit him hard before the claw closes", 2.2f, 130 },
 		{ "Butter", "Push them while they slip", 1.3f, 70 },
-		{ "Wings", "Hit her hard, or she blows your traps away", 1.9f, 250 },
-		{ "Packing", "Drive there to free the tower", 1.9f, 60 },
+		{ "Wings", "Hit her hard, or she clears traps and slows", 1.9f, 250 },
+		{ "Packing", "Hit him hard, or drive there to free it", 1.9f, 60 },
 		{ "On the hour", "Hit him hard now, and his clock backfires", 3.f, 0 },
 		{ "Midnight", "Hit him hard now, and his clock backfires", 3.f, 210 },
 		{ "Belly flop", "Hit her hard before she jumps", 1.8f, 140 },
-		{ "Big breath", "Hit her hard, or she eats her way to a new ring", 2.8f, 230 },
+		{ "Big breath", "Hit her hard, or she eats her way to a new ring", 2.3f, 230 },
 		{ "Big wave", "Hit him hard while he plunges", 2.4f, 120 }
 	};
 
@@ -146,9 +146,9 @@ namespace Tide
 		const Stunt& S = Stunts[What];
 		U.Plan = What; U.Wind = U.WindFull = S.Seconds; U.Mark = Mark; U.MarkAlong = MarkAlong; U.MarkWide = S.Wide;
 		// Usual fire alone isn't enough. An ability, the Backwash, a merged tower's trick or the car is.
-		U.Grit = U.GritFull = What == Doors || What == Dive ? 1e9f : U.Max * .085f;
+		U.Grit = U.GritFull = What == Doors || What == Dive || What == Pour ? 1e9f : std::min(U.Max * .085f, 2200.f);
 		if (What == Dive) { U.Under = S.Seconds; U.Held = 0; }
-		if (What == Strike || What == Midnight) U.Soft = S.Seconds;
+		if (What == Doors || What == Strike || What == Midnight) U.Soft = S.Seconds;
 		EffectAt(Cue::Warn,U.Pos,Mark,U.Type,S.Seconds,S.Wide);
 	}
 
@@ -159,7 +159,7 @@ namespace Tide
 		U.Plan = NoMove; U.Wind = 0; U.Trick = std::max(U.Trick,5.f);
 		if (!bLoud) return;
 		U.Soft = 2.6f; U.Held = std::max(U.Held,1.8f);
-		if (Was == Strike || Was == Midnight) { U.Soft = 4; U.Held = 3; U.Throws = 0; U.Health = std::max(1.f,U.Health - U.Max*.05f); }
+		if (Was == Strike || Was == Midnight) { U.Soft = 4; U.Held = 3; U.Throws = 0; U.Health = std::max(1.f,U.Health - U.Max*.05f); ++U.Did; }
 		if (Was == Inhale) U.Ring = 0;
 		EffectAt(Cue::Broke,U.Pos,U.Pos,U.Type,1.1f,float(Was));
 	}
@@ -174,10 +174,10 @@ namespace Tide
 		EffectAt(Cue::Land,U.Pos,U.Mark,U.Type,.6f,U.MarkWide);
 		switch (What)
 		{
-		case Doors: U.Soft = 1.8f; Call(Kid,3); break;
+		case Doors: U.Soft = 1.f; Call(Kid,3); break;
 		case Barge: U.Along = std::min(R.Length-60,std::max(U.Along,U.MarkAlong)); Daze(U.Mark,U.Type,U.MarkWide,3,2); break;
 		case Swoop: if (U.Low <= 0) { U.Held = U.Slow = 0; U.Along = std::max(U.Along,U.MarkAlong); } break;
-		case Dive: U.Along = std::max(U.Along,U.MarkAlong); U.Under = 0; U.Soft = 1.2f; Daze(U.Mark,U.Type,U.MarkWide,3.5f,1); break;
+		case Dive: U.Along = std::max(U.Along,U.MarkAlong); U.Under = 0; U.Soft = 2.f; Daze(U.Mark,U.Type,U.MarkWide,3.5f,1); break;
 		case Smash: Daze(U.Mark,U.Type,U.MarkWide,3.2f,3); break;
 		case Snip: Daze(U.Mark,U.Type,U.MarkWide,2.6f,2); break;
 		case Pour: { Thing X; X.What = Item::Butter; X.Way = U.Way; X.Along = U.MarkAlong; X.Pos = U.Mark; X.Life = X.Total = 11; X.Size = U.MarkWide; X.Uses = 100000; X.Id = ++Ids; Things.push_back(X); break; }
@@ -188,7 +188,7 @@ namespace Tide
 		case Packing:
 		{
 			Structure* Best = nullptr;
-			for (auto& T : Towers) if (T.Star < 0 && !T.bPacked && (!Best || Distance(T.Pos,U.Mark) < Distance(Best->Pos,U.Mark))) Best = &T;
+			for (auto& T : Towers) if (T.Star < 0 && !T.bPacked && !T.Steady && (!Best || Distance(T.Pos,U.Mark) < Distance(Best->Pos,U.Mark))) Best = &T;
 			if (!Best || Distance(Best->Pos,U.Mark) > 30) break; // sold in the meantime
 			if (Best->Has(Decoy)) { EffectAt(Cue::Doze,U.Pos,Best->Pos,U.Type,.5f); break; }
 			Best->Asleep = 9; Best->bPacked = true;
@@ -429,7 +429,7 @@ namespace Tide
 			const Structure* Best = nullptr; float Top = Within;
 			for (const auto& T : Towers)
 			{
-				if (T.Star >= 0 || T.bPacked || T.Asleep > 0) continue;
+				if (T.Star >= 0 || T.bPacked || T.Asleep > 0 || T.Steady) continue;
 				if (bFront && Closest(U.Way,T.Pos) < U.Along) continue;
 				if (const float D = Distance(T.Pos,U.Pos); D < Top) { Top = D; Best = &T; }
 			}
@@ -451,7 +451,15 @@ namespace Tide
 			if (Left > 180) Brace(U,Dive,R.At(To),To);
 			break;
 		}
-		case Giant: U.Trick = 8*Pause; if (Tower(260,false)) Brace(U,Smash,R.At(Ahead(70))); else U.Trick = 1.5f; break;
+		case Giant:
+		{
+			U.Trick = 8*Pause;
+			const Point At = R.At(Ahead(70));
+			bool bIn = false;
+			for (const auto& T : Towers) if (T.Star < 0 && !T.bPacked && T.Asleep <= 0 && !T.Steady && Distance(T.Pos,At) < Stunts[Smash].Wide) { bIn = true; break; }
+			if (bIn) Brace(U,Smash,At); else U.Trick = 1.5f;
+			break;
+		}
 		case Thermidor:
 			U.Trick = 6.5f*Pause;
 			if (const Structure* T = U.Did%2 ? nullptr : Tower(210,false)) Brace(U,Snip,T->Pos);
@@ -460,19 +468,19 @@ namespace Tide
 		case Brenda:
 		{
 			U.Trick = 6*Pause;
-			int Lying = 0;
-			for (const Thing& X : Things) Lying += X.Pace == 0 && X.What != Item::Butter && X.What != Item::Swell && Distance(X.Pos,U.Pos) < Stunts[Flap].Wide;
-			if (U.Did%3 == 2 && Lying) Brace(U,Flap,U.Pos);
+			bool bNeed = false;
+			for (const Thing& X : Things) if (X.Pace == 0 && X.What != Item::Butter && X.What != Item::Swell && Distance(X.Pos,U.Pos) < Stunts[Flap].Wide) { bNeed = true; break; }
+			if (!bNeed) for (const Unit* F : Near(U.Pos,Stunts[Flap].Wide)) if (F != &U && !F->Is(Stays) && (F->Slow > 0 || F->Held > 0)) { bNeed = true; break; }
+			if (U.Did >= 2 && bNeed) { U.Did = 0; Brace(U,Flap,U.Pos); }
 			else { ++U.Did; Coming.push_back({ Egg, U.Along-40, U.Way }); }
 			break;
 		}
 		case Baggage: U.Trick = 9*Pause; if (const Structure* T = Tower(280,false)) Brace(U,Packing,T->Pos); else U.Trick = 1.5f; break;
-		case Klaus: U.Trick = 11*Pause; Brace(U,U.Did%3 == 2 ? Midnight : Strike,U.Pos); break;
+		case Klaus: U.Trick = 8.5f*Pause; Brace(U,U.Did%3 == 2 ? Midnight : Strike,U.Pos); break;
 		case Gouda:
 			U.Trick = 8.5f*Pause;
-			if (U.Did%2 == 0 && Left > 260) Brace(U,Hop,R.At(Ahead(130)),Ahead(130));
-			else if (U.Ring < 12) Brace(U,Inhale,U.Pos);
-			else ++U.Did;
+			if (U.Did%2 == 1 && U.Ring < 12) Brace(U,Inhale,U.Pos);
+			else if (Left > 260) Brace(U,Hop,R.At(Ahead(130)),Ahead(130));
 			break;
 		case King: U.Trick = (U.Health < U.Max*.34f ? 6.5f : 8.5f)*Pause; if (Left > 220) Brace(U,Plunge,R.At(Ahead(160)),Ahead(160)); break;
 		default: break;
