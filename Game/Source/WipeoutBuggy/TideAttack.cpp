@@ -35,16 +35,16 @@ namespace Tide
 		}
 	}
 
-	// Per path, found by measuring with harness/tide/towers.cpp. It counts in full from the third step on.
-	static const float Edge[Kinds][2] = {
-		{ .9f, 1 }, { 1, 1 }, { 1.1f, .85f }, { 1, 1.1f }, { 1.3f, 1 }, { 1.6f, 1.85f }, { 1.3f, .9f }, { .85f, 1 },
-		{ 1.15f, 1 }, { 1, 1 }, { 1.2f, 2.3f }, { 1.3f, 1.1f }, { 1.2f, 1.7f }, { 1.4f, 1.35f }, { 1, 1 }
-	};
 	float Match::Might(const Structure& T, const Arm& W) const
 	{
+		// Per path, found by measuring with harness/tide/towers.cpp. It counts in full from the third step on.
+		static constexpr float PathEdge[Kinds][2] = {
+			{ .9f, 1 }, { 1, 1 }, { 1.1f, .85f }, { 1, 1.1f }, { 1.3f, 1 }, { 1.6f, 1.85f }, { 1.3f, .9f }, { .85f, 1 },
+			{ 1.15f, 1 }, { 1, 1 }, { 1.2f, 2.3f }, { 1.3f, 1.1f }, { 1.2f, 1.7f }, { 1.4f, 1.35f }, { 1, 1 }
+		};
 		constexpr float M[Steps+1] = { 1, 1.2f, 1.5f, 2.1f, 2.8f, 3.7f, 5.f };
 		if (T.Star >= 0) return std::pow(1.22f, float(T.Level-1)) * T.Strong * Tune.Damage;
-		return M[W.Top()] * (W.Top() >= 3 ? Edge[W.Type][W.Lead()] : 1.f) * T.Strong * Tune.Damage * (T.Merge >= 0 ? 1.15f : 1.f);
+		return M[W.Top()] * (W.Top() >= 3 ? PathEdge[W.Type][W.Lead()] : 1.f) * T.Strong * Tune.Damage * (T.Merge >= 0 ? 1.15f : 1.f);
 	}
 	Structure* Match::Owner(unsigned Id)
 	{
