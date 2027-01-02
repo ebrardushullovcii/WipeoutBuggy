@@ -84,6 +84,7 @@ private:
 	EState State = EState::Away;
 	float Age = 0.f, Left = 0.f, Yaw = 0.f;
 	FVector Pos = FVector::ZeroVector, Go = FVector::ZeroVector;
+	double GroundZ = 0.;
 	FQuat Turned = FQuat::Identity;
 	/** The wave he was last seen in, the wave the dice fell for, and seconds until he comes. Below zero: not in this wave. */
 	int32 LastWave = 0, Rolled = 0;

@@ -6485,6 +6485,7 @@ namespace
 
 		Map->MapName = "Ski";
 		Starter->OnWorldBeginPlay(*World);
+		StepWorld(World, 0.05f); // AMapTricks::Tick sets FMapTrick::Live on its first tick
 		AMapTricks* Tricks = AMapTricks::Get(World);
 		Expect(Tricks != nullptr && FMapTrick::Get() != nullptr, "ski_head_prune: FSkiTrick active");
 		if (!Tricks || !FMapTrick::Get()) return;

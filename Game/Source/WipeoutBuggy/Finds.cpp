@@ -10,6 +10,7 @@
 #include "KeptNumbers.h"
 #include "LootField.h"
 #include "MapTables.h"
+#include "MergedTowers.h"
 #include "Misc/PackageName.h"
 #include "Profile.h"
 #include "RoadMap.h"
@@ -470,7 +471,7 @@ void AFinds::PayOut()
 	Gift.Reset();
 	for (ATowerActor* T : Round->AllTowers())
 	{
-		if (T->bFree || T->IsKnockedOut() || (!T->CanUpgrade(0) && !T->CanUpgrade(1))) continue;
+		if (T->bFree || T->IsKnockedOut() || MergedTowers::Whole(*Round, *T) || (!T->CanUpgrade(0) && !T->CanUpgrade(1))) continue;
 		Gift.Add(T);
 		T->bFree = true;
 	}
@@ -491,10 +492,10 @@ void AFinds::WatchGift()
 	if (Gift.IsEmpty()) return;
 	// Taking it is the only thing that ends it. A tower with a goal goes on buying steps with its savings, and that doesn't use it up.
 	if (Gift.ContainsByPredicate([](const TWeakObjectPtr<ATowerActor>& T) { return T.IsValid() && !T->bFree; })) { DropGift(); return; }
-	Gift.RemoveAll([](const TWeakObjectPtr<ATowerActor>& T)
+	Gift.RemoveAll([this](const TWeakObjectPtr<ATowerActor>& T)
 	{
-		if (T.IsValid() && T->NextPath() != INDEX_NONE) return false;
-		if (T.IsValid()) T->bFree = false; // finished by itself in the meantime
+		if (T.IsValid() && T->NextPath() != INDEX_NONE && !MergedTowers::Whole(*Round, *T)) return false;
+		if (T.IsValid()) T->bFree = false; // finished by itself or merged in the meantime
 		return true;
 	});
 	if (Gift.IsEmpty()) Pay(EPay::Tower); // nobody left who could take it: a chest instead

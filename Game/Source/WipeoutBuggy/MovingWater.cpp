@@ -98,11 +98,11 @@ void UWaterStarter::OnWorldBeginPlay(UWorld& World)
 	const ADriveMap* Map = nullptr;
 	if (TActorIterator<ADriveMap> It(&World); It) { Map = *It; }
 	if (!Map) return;
+	// A race level doesn't say which map it is, so it counts as the coast. Whether it has a sea is "sea" in Game/Tools/races/<Name>.json, and then the import has put it there.
+	if (TActorIterator<ARaceTrack> Race(&World); Race) return;
 	World.SpawnActor<AMovingWater>();
 	const FWaterRise* Rise = AMovingWater::RiseOf(ADriveMap::NameOf(&World));
 	if (!Rise || ASea::Get(&World)) return;
-	// A race level doesn't say which map it is, so it counts as the coast. Whether it has a sea is "sea" in Game/Tools/races/<Name>.json, and then the import has put it there.
-	if (TActorIterator<ARaceTrack> Race(&World); Race) return;
 	// The desert has no sea of its own. It gets one that waits below the river bed, and it feels for the ground when it begins to play, right after this.
 	UStaticMesh* Mesh = Cast<UStaticMesh>(FSoftObjectPath(TEXT("/Game/Art/Water/Sea.Sea")).TryLoad());
 	if (!Mesh) UE_LOG(LogTemp, Warning, TEXT("Water: /Game/Art/Water/Sea is missing, so nobody will see the flood"));

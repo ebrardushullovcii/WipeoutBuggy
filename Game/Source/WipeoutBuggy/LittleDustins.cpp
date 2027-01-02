@@ -53,7 +53,7 @@ bool FLittleDustins::Come(ARoundGame& Game)
 	}
 	if (!bFound) return false;
 	FOne& O = All.AddDefaulted_GetRef();
-	O.At = At; O.Left = Of(TEXT("LittleStaySeconds")); O.Yaw = Dice.FRandRange(0.f, 360.f);
+	O.At = At; O.GroundZ = At.Z; O.Left = Of(TEXT("LittleStaySeconds")); O.Yaw = Dice.FRandRange(0.f, 360.f);
 	Lately.Add(FVector2f(At.X, At.Y));
 	if (Lately.Num() > 4) Lately.RemoveAt(0);
 	++Came;
@@ -95,7 +95,7 @@ void FLittleDustins::Advance(ARoundGame& Game, float Dt)
 	{
 		const float Was = O.Age;
 		O.Age += Dt;
-		O.At.Z = FMath::Max(O.At.Z, Water); // it floats, like the big one
+		O.At.Z = FMath::Max(O.GroundZ, Water); // it floats, like the big one, and drops back down when the water recedes
 		if (O.Gone >= 0.f) { O.Gone += Dt; continue; }
 		if (Was < FallSeconds && O.Age >= FallSeconds) { Game.Noise("DustinLands", O.At); Game.Fx()->Ring(O.At, 420.f, LittlePink, .5f); }
 		if (O.Age < FallSeconds) continue;
@@ -139,6 +139,7 @@ void FLittleDustins::PutAhead(ARoundGame& Game)
 	const FVector C = Car->GetActorLocation(), F = Car->GetActorForwardVector().GetSafeNormal2D();
 	FOne& O = All.AddDefaulted_GetRef();
 	O.At = SmallTools::Put(Game, FVector2f(C.X + F.X * 2500., C.Y + F.Y * 2500.), C.Z + 200.f);
+	O.GroundZ = O.At.Z;
 	O.Left = Of(TEXT("LittleStaySeconds"));
 	++Came;
 }
@@ -158,7 +159,7 @@ void FLittleDustins::Save(FJsonObject& Into) const
 	for (const FOne& One : All) if (One.Gone < 0.f && One.Left > 0.f)
 	{
 		const TSharedRef<FJsonObject> X = MakeShared<FJsonObject>();
-		X->SetNumberField(TEXT("x"), FMath::RoundToInt(One.At.X)); X->SetNumberField(TEXT("y"), FMath::RoundToInt(One.At.Y)); X->SetNumberField(TEXT("z"), FMath::RoundToInt(One.At.Z)); X->SetNumberField(TEXT("left"), One.Left);
+		X->SetNumberField(TEXT("x"), FMath::RoundToInt(One.At.X)); X->SetNumberField(TEXT("y"), FMath::RoundToInt(One.At.Y)); X->SetNumberField(TEXT("z"), FMath::RoundToInt(One.GroundZ)); X->SetNumberField(TEXT("left"), One.Left);
 		List.Add(MakeShared<FJsonValueObject>(X));
 	}
 	for (const float T : Due) Later.Add(MakeShared<FJsonValueNumber>(T));
@@ -182,6 +183,7 @@ void FLittleDustins::Load(const FJsonObject& From)
 		if (All.Num() >= 4 || !V || !V->TryGetObject(X) || !X || !X->IsValid()) continue;
 		FOne& One = All.AddDefaulted_GetRef();
 		One.At = FVector(Read(**X, TEXT("x"), -1000000., 1000000.), Read(**X, TEXT("y"), -1000000., 1000000.), Read(**X, TEXT("z"), -100000., 100000.));
+		One.GroundZ = One.At.Z;
 		One.Left = float(Read(**X, TEXT("left"), 1., 1000.)); One.Age = FallSeconds;
 	}
 	if (O.TryGetArrayField(TEXT("due"), List)) for (const TSharedPtr<FJsonValue>& V : *List) if (double T = 0.; Due.Num() < 4 && V && V->TryGetNumber(T) && FMath::IsFinite(T)) Due.Add(float(FMath::Clamp(T, 0., 60.)));

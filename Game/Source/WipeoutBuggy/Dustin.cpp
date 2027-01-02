@@ -118,6 +118,7 @@ bool FDustin::Place(ARoundGame& Game, FRandomStream& Dice, TConstArrayView<TPair
 void FDustin::Come(const ARoundGame& Game, const FVector& At)
 {
 	Pos = At;
+	GroundZ = At.Z;
 	Left = Tuned(TEXT("DustinStaySeconds"));
 	LastWave = FMath::Max(Game.Wave(), 1);
 	ComesIn = -1.f;
@@ -301,8 +302,8 @@ void FDustin::Advance(ARoundGame& Game, float Dt)
 		SmallTools::Shout(Game, TEXT("Dustin is here"), TEXT("Fetch him, and he sucks in all XP"));
 		break;
 	case EState::Sits:
-		// He floats when the water comes: that's what the swim ring is for.
-		Pos.Z = FMath::Max(Pos.Z, ADriveMap::WaterAt(Game.GetWorld()));
+		// He floats when the water comes: that's what the swim ring is for, and settles back onto dry ground when it falls.
+		Pos.Z = FMath::Max(GroundZ, ADriveMap::WaterAt(Game.GetWorld()));
 		if (Car) Yaw += FMath::FindDeltaAngleDegrees(Yaw, float((Car->GetActorLocation() - Pos).Rotation().Yaw)) * FMath::Min(Dt * 4.f, 1.f);
 		if (Touches(Game)) { Fetch(Game); break; }
 		if (Game.GetPhase() == ERoundPhase::Fighting) Left -= Dt; // a break costs no time
@@ -454,7 +455,8 @@ void FDustin::KeepVisit(FMapKeep& K)
 	K(TEXT("phase"), Phase, int32(EState::Falls), int32(EState::Flies));
 	if (K.Reads()) State = EState(Phase);
 	K(TEXT("age"), Age, 0.f); K(TEXT("left"), Left); K(TEXT("yaw"), Yaw);
-	K(TEXT("pos"), Pos); K(TEXT("go"), Go); K(TEXT("turned"), Turned); K(TEXT("flewAt"), FlewAt);
+	K(TEXT("pos"), Pos); K(TEXT("groundZ"), GroundZ); K(TEXT("go"), Go); K(TEXT("turned"), Turned); K(TEXT("flewAt"), FlewAt);
+	if (K.Reads() && !K.Has(TEXT("groundZ"))) GroundZ = Pos.Z;
 	K(TEXT("flowAge"), FlowAge, 0.f); K(TEXT("got"), Got, 0.f); K(TEXT("start"), FlowStart, 1, 65536);
 	K(TEXT("bump"), Bump, 0.f, 1.f); K(TEXT("soundRest"), SoundRest);
 	K.List(TEXT("flow"), Flow, [](FMapKeep& One, FFlow& F)
@@ -483,7 +485,7 @@ void FDustin::Save(FJsonObject& Into) const
 	float Owed = 0.f;
 	if (IsSucking()) for (const FFlow& F : Flow) Owed += F.Xp;
 	if (Owed > 0.f) Put(*O, TEXT("owed"), Owed);
-	if (IsWaiting()) { Put(*O, TEXT("x"), Pos.X); Put(*O, TEXT("y"), Pos.Y); Put(*O, TEXT("z"), Pos.Z); Put(*O, TEXT("left"), FMath::Max(Left, 1.f)); }
+	if (IsWaiting()) { Put(*O, TEXT("x"), Pos.X); Put(*O, TEXT("y"), Pos.Y); Put(*O, TEXT("z"), GroundZ); Put(*O, TEXT("left"), FMath::Max(Left, 1.f)); }
 	TArray<TSharedPtr<FJsonValue>> List;
 	for (const FPlace& P : Gone)
 	{
@@ -523,6 +525,7 @@ void FDustin::Load(ARoundGame& Game, const FJsonObject& From)
 	if (const float Owed = float(Read(O, TEXT("owed"), 0., 100000.)); Owed > 0.f) Game.TakeStars(Owed, 0);
 	if (!O.HasField(TEXT("left"))) return;
 	Pos = FVector(Read(O, TEXT("x"), -Far, Far), Read(O, TEXT("y"), -Far, Far), Read(O, TEXT("z"), -Far, Far));
+	GroundZ = Pos.Z;
 	Left = float(Read(O, TEXT("left"), 1., 1000.));
 	Set(EState::Sits);
 	Age = 1.f;

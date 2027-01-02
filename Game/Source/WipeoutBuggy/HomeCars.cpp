@@ -6,6 +6,7 @@
 #include "Crowd.h"
 #include "FxField.h"
 #include "GameData.h"
+#include "MergedTowers.h"
 #include "RoundGame.h"
 #include "TowerActor.h"
 
@@ -99,7 +100,7 @@ void FHomeCars::Advance(ARoundGame& Round, ABuggyPawn& Car, float Dt)
 	const float Speed = Car.GetState().Velocity.Size2D() / 100.f;
 	for (ATowerActor* T : Round.AllTowers())
 	{
-		if (T->IsKnockedOut() || Away(*T, At) > Reach) continue;
+		if (T->IsKnockedOut() || MergedTowers::Whole(Round, *T) || Away(*T, At) > Reach) continue;
 		const FVector Foot = T->GetActorLocation();
 		if (Name == Cat)
 		{

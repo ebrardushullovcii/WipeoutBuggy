@@ -397,9 +397,11 @@ void ADamFinale::RideOn(float Dt)
 	// ---- your keys still work
 	const FGameSettings& Set = FGameSettings::Get();
 	const auto Down = [PC](const FKey& K) { return PC->IsInputKeyDown(K) ? 1.f : 0.f; };
+	const auto Held = [PC](const FKey& K) { return K.IsValid() ? FMath::Max(PC->IsInputKeyDown(K) ? 1.f : 0.f, PC->GetInputAnalogKeyState(K)) : 0.f; };
+	const auto Act = [&](EAct A) { return FMath::Max3(Held(Set.KeyOf(A, false)), Held(Set.KeyOf(A, true)), Held(Set.KeyOf(A, FGameSettings::Mouse))); };
 	const float Stick = PC->GetInputAnalogKeyState(Set.RightSteer() ? EKeys::Gamepad_RightX : EKeys::Gamepad_LeftX), StickUp = PC->GetInputAnalogKeyState(Set.RightSteer() ? EKeys::Gamepad_RightY : EKeys::Gamepad_LeftY);
-	const float Side = FMath::Clamp(Down(Set.KeyOf(EAct::Right, false)) - Down(Set.KeyOf(EAct::Left, false)) + Down(EKeys::Right) - Down(EKeys::Left) + (FMath::Abs(Stick) > .15f ? Stick : 0.f), -1.f, 1.f);
-	const float Spin = FMath::Clamp(Down(Set.KeyOf(EAct::Go, false)) - Down(Set.KeyOf(EAct::Brake, false)) + Down(EKeys::Up) - Down(EKeys::Down) + (FMath::Abs(StickUp) > .3f ? StickUp : 0.f), -1.f, 1.f);
+	const float Side = FMath::Clamp(Act(EAct::Right) - Act(EAct::Left) + Down(EKeys::Right) - Down(EKeys::Left) + (FMath::Abs(Stick) > .15f ? Stick : 0.f), -1.f, 1.f);
+	const float Spin = FMath::Clamp(Act(EAct::Go) - Act(EAct::Brake) + Down(EKeys::Up) - Down(EKeys::Down) + (FMath::Abs(StickUp) > .3f ? StickUp : 0.f), -1.f, 1.f);
 	const float Reach = Plan.Rule("RideReach");
 	SlideSpeed = FMath::FInterpTo(SlideSpeed, bAir ? 0.f : Side * Plan.Rule("RideSlide"), Dt, 5.f);
 	Slide += SlideSpeed * Dt;

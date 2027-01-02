@@ -14,7 +14,7 @@ class FJsonObject;
 class FLittleDustins
 {
 public:
-	struct FOne { FVector At = FVector::ZeroVector; float Left = 0.f, Age = 0.f, Yaw = 0.f, Gone = -1.f; FPropMemo Memo; };
+	struct FOne { FVector At = FVector::ZeroVector; double GroundZ = 0.; float Left = 0.f, Age = 0.f, Yaw = 0.f, Gone = -1.f; FPropMemo Memo; };
 
 	void Reset(FRandomStream& Luck);
 	/** On the round's clock, so a pause stops them. */
