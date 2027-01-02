@@ -50,12 +50,19 @@ struct FTripWare
 {
 	/** For Buy: "SparkPlugs", "Car.Dragster", "Tuning.Buggy". */
 	FName Key;
-	/** Upgrade, Car or Tuning. */
-	FName Kind;
+	/** Upgrade, Car or Tuning, which is for one car alone. Group is its place in the shop. */
+	FName Kind, Group;
 	FString Title, What;
+	/** A picture from the game. */
+	FString Icon;
+	/** What to do before it is for sale at all, and how far that is. */
+	FString How;
+	float Now = 0.f, Need = 0.f;
+	/** Most is 0 when it has no end. */
 	int32 Level = 0, Most = 1, Price = 0;
-	bool bCanBuy = false;
-	bool IsFull() const { return Level >= Most; }
+	bool bCanBuy = false, bOpen = true;
+	bool IsEndless() const { return Most <= 0; }
+	bool IsFull() const { return Most > 0 && Level >= Most; }
 };
 
 /**
@@ -110,6 +117,8 @@ public:
 	/** Small upgrades, the tuning of the picked car, then the cars that aren't there yet. */
 	TArray<FTripWare> Shop() const;
 	bool Buy(FName Key);
+	/** What all upgrades together have cost so far. */
+	int32 Spent() const;
 	/** Gives all upgrades and tuning back for what they cost. Cars stay. Returns the money. */
 	int32 Refund();
 	int32 Level(FName Key) const { return FMath::RoundToInt(Bought.FindRef(Key)); }
@@ -120,6 +129,9 @@ public:
 
 	// ---- for the trip
 	bool IsOpen(FName Kind, FName Name) const;
+	/** What challenges give for good, and nobody has without them: Skill and Skill3 (a weapon comes at level 2 and 3), Target (weapons hit this surfer harder), Local (more XP and money in this land). */
+	TArray<FName> Earned(FName Kind) const;
+	static constexpr float TargetMore = .15f, LocalMore = .15f;
 	/** One of the first few trips, and no more than one boss beaten in any. The car is saved once then. */
 	bool IsBeginner() const { return Totals.FindRef("Trips") < 5.f && Bests.FindRef("Bosses") < 2.f; }
 	/** Reads what this trip has counted. True when a challenge was met just now, and it's in Out. */
@@ -163,6 +175,10 @@ public:
 	bool Read(const FString& Text);
 	void Forget();
 	void OpenAll();
+	/** One challenge alone, as if it had just been met. */
+	void Meet(FName Goal);
+	/** One more of this from the shop, for nothing. */
+	void Gift(FName Key) { Bought.FindOrAdd(Key) += 1.f; Save(); }
 	static void Reload();
 
 private:

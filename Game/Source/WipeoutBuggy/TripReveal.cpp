@@ -65,7 +65,7 @@ void FTripPages::Reveal(const FPainter& P, ARoadTrip& R, float W, float H)
 		const FPainter Q = P.Faded(In);
 		const FVector2f At(Left + i * (Wide + Space), 232.f + (1.f - In) * 90.f);
 		Q.Plate(EPlate::Cream, At, { Wide, High });
-		const FString Word = G.Opens.Contains(TEXT(": ")) ? G.Opens.Left(G.Opens.Find(TEXT(": "))) : FString(TEXT("New"));
+		const FString Word = G.Opens.Contains(TEXT(": ")) ? G.Opens.Left(G.Opens.Find(TEXT(": "))) : G.Kind == "Skill" || G.Kind == "Skill3" ? FString(TEXT("Practice")) : FString(TEXT("New"));
 		Q.Fill(At + FVector2f(Wide * .5f - 84, 20), { 168, 40 }, DarkRed, 12);
 		Q.Text(Word, At + FVector2f(Wide * .5f, 25), EFont::ExtraBold, Fit(Word, EFont::ExtraBold, 24, 150.f), Cream, EAlign::Center);
 		const float Pic = FMath::Min(Wide - 60.f, 210.f);

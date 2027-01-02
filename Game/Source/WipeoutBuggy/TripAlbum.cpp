@@ -165,6 +165,10 @@ FTripTile TripAlbum::TileOf(FName Kind, FName Name)
 		return T;
 	}
 	if (Kind == "Feature") { TripTables::Read(TEXT("trip_features.csv"), [&](const FDataRow& R) { if (FName(*R.Cells[0]) == Name) T.What = R.Text("What"); }); T.Color = Sign::Hex(0x2F7DB8); return T; }
+	if (Kind == "Ware") { TripTables::Read(TEXT("trip_shop.csv"), [&](const FDataRow& R) { if (FName(*R.Cells[0]) == Name) T.What = R.Text("What"); }); T.Icon = TEXT("shop-") + FLootScreen::Icon(Name); T.Color = Sign::Hex(0x2E8B57); return T; }
+	if (Kind == "Target") { T.Icon = SRoundScreens::EnemyIcon(Name); T.What = FString::Printf(TEXT("You know this one. Everything hits %d%% harder"), FMath::RoundToInt(FTripBook::TargetMore * 100.f)); return T; }
+	if (Kind == "Local") { T.Icon = TEXT("trip-") + Name.ToString().ToLower(); T.What = FString::Printf(TEXT("You know your way around. %d%% more XP and money here"), FMath::RoundToInt(FTripBook::LocalMore * 100.f)); return T; }
+	if (Kind == "Skill" || Kind == "Skill3") { T.Icon = FLootScreen::Icon(Name); T.What = Kind == "Skill" ? TEXT("Comes at level 2 whenever it is new on a trip") : TEXT("Comes at level 3 whenever it is new on a trip"); return T; }
 	if (Kind == "Badge") { T.What = TEXT("Wear it and start every trip with one card of this set"); T.Color = Sign::Hex(0xB23A48); return T; }
 	T.Icon = FLootScreen::Icon(Name);
 	if (const FTripPart* P = TripCards::Find(Name)) { T.What = P->What; return T; }

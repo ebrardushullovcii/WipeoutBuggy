@@ -217,7 +217,7 @@ bool FLoadout::Merge(FName Super)
 bool FLoadout::IsFull() const
 {
 	const FGameData& D = FGameData::Get();
-	return Weapons.Num() >= D.Rule("WeaponSlots") && Effects.Num() >= D.Rule("EffectSlots");
+	return Weapons.Num() >= D.Rule("WeaponSlots") + MoreWeapons && Effects.Num() >= D.Rule("EffectSlots") + MoreEffects;
 }
 
 int32 FLoadout::WeaponsBy(int32 Wave)
@@ -244,13 +244,13 @@ TArray<FOffer> FLoadout::Possible(int32 MostWeapons) const
 		const FWeaponInfo& W = Kinds[N];
 		if (W.bSuper || Merged.Contains(N) || ThrownOut.Contains(N) || (!W.bReady && N != First)) continue;
 		const int32 L = WeaponLevel(N);
-		if (L ? L < MostWeapon : Weapons.Num() < FMath::Min(float(MostWeapons), D.Rule("WeaponSlots"))) Add(N, false, L);
+		if (L ? L < MostWeapon : Weapons.Num() < FMath::Min(float(MostWeapons), D.Rule("WeaponSlots") + MoreWeapons)) Add(N, false, L);
 	}
 	for (const FName N : EffectOrder)
 	{
 		if (ThrownOut.Contains(N)) continue;
 		const int32 L = EffectLevel(N);
-		if (L ? L < MostEffect : Effects.Num() < D.Rule("EffectSlots")) Add(N, true, L);
+		if (L ? L < MostEffect : Effects.Num() < D.Rule("EffectSlots") + MoreEffects) Add(N, true, L);
 	}
 	return Out;
 }
@@ -380,7 +380,7 @@ void FLoadout::Give(FName Name, int32 Level)
 	else
 	{
 		// A full car makes room by dropping the oldest one.
-		if (In.Num() >= FGameData::Get().Rule(bEffect ? "EffectSlots" : "WeaponSlots")) In.RemoveAt(0);
+		if (In.Num() >= FGameData::Get().Rule(bEffect ? "EffectSlots" : "WeaponSlots") + (bEffect ? MoreEffects : MoreWeapons)) In.RemoveAt(0);
 		In.Add({ Name, Level });
 	}
 	if (!bEffect) for (FCarried& C : Weapons) if (C.Name == Name) C.bForced = bForce;

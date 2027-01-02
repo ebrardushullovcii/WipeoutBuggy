@@ -100,7 +100,7 @@ void FTripMeta::ForTheSet(ARoadTrip& Trip, TConstArrayView<FName> NotThese)
 	Can.RemoveAll([&](const FOffer& O) { return O.From || !Members.Contains(O.Name) || NotThese.Contains(O.Name); });
 	if (Can.IsEmpty()) return;
 	FOffer O = Can[Dice.RandHelper(Can.Num())];
-	O.To = O.bEffect ? 1 : FMath::Min(1 + FMath::Max(Trip.Rank - 12, 0) / 5, 4);
+	O.To = 1; Lift(Trip, O);
 	Load.Describe(O);
 	// Never in the place of something that teaches a trick.
 	for (int32 i = Deck.Num() - 1; i >= 0; --i) if (!Deck[i].bEvolves && Deck[i].Kind != ETripCard::Stunt) { Deck[i] = Card(Trip, O); return; }

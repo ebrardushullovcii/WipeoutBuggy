@@ -59,7 +59,7 @@ void FTripPages::PaintTiles(const FPainter& P, ARoadTrip& Trip, const FTripTileP
 		P.Text(Title, At + FVector2f(TileW * .5f, High - 36), EFont::ExtraBold, Fit(Title, EFont::ExtraBold, 20, TileW - 20), C.bOpen && !C.bHidden ? Cream : Foam.CopyWithNewOpacity(.6f), EAlign::Center);
 		if (C.Most) Dots(P, At + FVector2f(TileW * .5f - (FMath::Min(C.Most, 10) - 1) * 7.3f, High - 48.f), C.Level, FMath::Min(C.Most, 10), 5.f);
 		if (!C.bOpen && !C.bHidden) P.Image(TEXT("lock"), At + FVector2f(TileW * .5f - 26, High * .5f - 46), { 52, 52 });
-		if (!C.Note.IsEmpty()) P.Text(C.Note, At + FVector2f(14, 10), EFont::ExtraBold, 18, Mustard, EAlign::Left, 3);
+		if (!C.Note.IsEmpty()) P.Text(C.Note, At + FVector2f(14, 10), EFont::ExtraBold, 22, C.bFaint ? Foam.CopyWithNewOpacity(.6f) : Mustard, EAlign::Left, 3);
 		if (C.bPicked) P.Piece(TEXT("check"), At + FVector2f(TileW - 42, 8), { 34, 34 });
 		else if (C.bNew) P.Circle(At + FVector2f(TileW - 20, 20), 10.f, Red, 3.f, Cream);
 	}
