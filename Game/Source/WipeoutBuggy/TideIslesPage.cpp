@@ -216,7 +216,7 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 	if (bNew) return;
 	bool bCan = false;
 	for (int B = 0; B < Tide::Benches; ++B) bCan |= Tide::Bought(Shop,B) < Tide::BenchSteps && ShellsLeft() >= Tide::BenchCost[Tide::Bought(Shop,B)];
-	// Three doors after the first game, and two more with each of the first two wins. Whatever somebody has used already stays.
+	// Two doors after the first game, three more with the first win and two with the second. Whatever somebody has used already stays.
 	const bool bTests = FSafeFile::IsTest() && !bFew; // tests go through every door
 	const int Won_ = bAll || bTests ? 99 : Wins();
 	struct FPlace { const TCHAR* Id; FString Title, Under, Art; EView To; FName First; bool bCalls; bool bOpen = true; };
@@ -224,7 +224,7 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 	const FPlace Places[] =
 	{
 		{ TEXT("Today"), TEXT("Events"), EventLine(), FString(), EView::Today, "EventDay", !Beaten(Today()), Won_ > 1 || LastDay > 0 || DaysWon > 0 },
-		{ TEXT("Journey"), TEXT("The journey"), TourLine(), TEXT("secret-map"), EView::Journey, bOnTour ? FName(Tour.Over() ? "TourAgain" : "TourGo") : FName("SetOut"), bOnTour && !Tour.Over() },
+		{ TEXT("Journey"), TEXT("The journey"), TourLine(), TEXT("secret-map"), EView::Journey, bOnTour ? FName(Tour.Over() ? "TourAgain" : "TourGo") : FName("SetOut"), bOnTour && !Tour.Over(), Won_ > 0 || bOnTour || ToursWon > 0 },
 		{ TEXT("Puzzles"), TEXT("Puzzles"), Solved_, TEXT("dominoes"), EView::Puzzles, FName(*FString::Printf(TEXT("Puzzle%d"),Puzzling)), false, !Tide::Puzzles.empty() && (Won_ > 0 || PuzzlesWon() > 0) },
 		{ TEXT("Workshop"), TEXT("Workshop"), FString::Printf(TEXT("%d shell%s to spend"),ShellsLeft(),ShellsLeft() == 1 ? TEXT("") : TEXT("s")), FString(), EView::Workshop, "Bench0", bCan },
 		{ TEXT("Souvenirs"), TEXT("Souvenirs"), FString::Printf(TEXT("%d of %d found"),FMath::CountBits64(uint64(Tide::Earned(AllStars()))),Tide::Souvenirs), UTF8_TO_TCHAR(Tide::Shelf[0].Art), EView::Souvenirs, "Back", false, Won_ > 0 },
@@ -256,5 +256,5 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 		P.Layer = Q.Layer;
 		M.Add(Id,At,Size,[this,&M,To = Of.To,Sits = Of.First] { if (To == EView::Maker) { M.PageAt = M.Now; OpenMaker(M); return; } View = To; M.PageAt = M.Now; M.Sound(TEXT("ui_click"),3); M.Spots.Focus(Sits); },true);
 	}
-	if (Rows < int(UE_ARRAY_COUNT(Places))) P.Text(TEXT("More with your next win"),{206,130+float(Rows)*Apart},EFont::ExtraBold,24,Cream,EAlign::Center,4);
+	if (Rows < int(UE_ARRAY_COUNT(Places))) P.Text(Won_ > 0 ? TEXT("More with your next win") : TEXT("Win an island, and the journey opens"),{206,130+float(Rows)*Apart},EFont::ExtraBold,24,Cream,EAlign::Center,4);
 }
