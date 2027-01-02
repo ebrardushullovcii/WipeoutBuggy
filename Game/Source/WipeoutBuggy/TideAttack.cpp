@@ -547,7 +547,7 @@ namespace Tide
 				Unit& U = *Aimed[I];
 				const Point C = U.Pos; const float At = U.Along; const int Way = U.Way;
 				Shoot(C);
-				if (A >= 3) { Blast(C,68); for (Unit* F : Group(C,68)) if (F != &U) { Hurt(&T,*F,Blow|Heat,P*.75f); Ignite(T,*F,2.5f,P*.2f); } }
+				if (A >= 3) { Ignite(T,U,2.5f,P*.2f); Blast(C,68); for (Unit* F : Group(C,68)) if (F != &U) { Hurt(&T,*F,Blow|Heat,P*.75f); Ignite(T,*F,2.5f,P*.2f); } }
 				Hurt(&T,U,A >= 3 ? Blow|Heat : Blow,P*(B >= 2 ? 1.6f : 1.f)*(B >= 5 && U.Is(Large) ? 2.f : 1.f));
 				Push(U,(B >= 3 ? 170.f : 40.f) + (A >= 1 ? 22.f : 0.f),B >= 5);
 				if (B >= 3) for (Unit& F : Pack) if (&F != &U && F.Way == Way && F.Along < At+20 && F.Along > At-190 && Can(T,W,F)) Hurt(&T,F,Blow,P*(B >= 5 ? 1.5f : .95f));
