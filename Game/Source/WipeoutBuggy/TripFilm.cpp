@@ -48,6 +48,7 @@ TSharedPtr<FTripFilm> FTripFilm::Begin(ARoadTrip& Trip)
 		FParse::Value(Line, TEXT("Spots="), Film->Spots);
 		FParse::Value(Line, TEXT("Try="), Film->TryOut, false);
 		if ((Film->bSightShots = FParse::Param(Line, TEXT("Sights")))) Film->Spots = 8;
+		FParse::Value(Line, TEXT("SightFrom="), Film->SightFrom); FParse::Value(Line, TEXT("SightBack="), Film->SightBack);
 		if (FParse::Param(Line, TEXT("LandShots"))) Film->bLandShots = Film->bPostcards = true;
 		FTripTips::bOn = false;
 		return Film;
@@ -231,7 +232,7 @@ void FTripFilm::AlongRoads(ARoadTrip& Trip)
 			{
 				FLandThing One;
 				if (FMath::Max(FMath::Abs(X), FMath::Abs(Y)) != R || !Scene.Sight({ X, Y }, One) || One.Model != Own[Spot]) continue;
-				const FVector2D Out = FVector2D(0., 1.).GetRotated(One.Yaw) * (Scene.YardOf(Scene.Models()[One.Model]) + 3200.);
+				const FVector2D Out = FVector2D(0., 1.).GetRotated(One.Yaw + SightFrom) * (Scene.YardOf(Scene.Models()[One.Model]) + 3200. + SightBack * 100.);
 				P = FVector2D(One.At) + Out;
 				Yaw = float(FMath::RadiansToDegrees(FMath::Atan2(-Out.Y, -Out.X)));
 				R = 99; Y = X = 99;
