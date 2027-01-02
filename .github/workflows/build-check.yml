@@ -423,24 +423,28 @@ jobs:
               return scenario.parse("\n".join(lines), name)["jobs"][0]
           tasks = []
           targets = [r for r in merged_raw if r["Name"] in ("BadHairDay", "SnowGlobe", "SlushieMachine")]
+          MODES = ("duel_A", "duel_B", "duel3x_A", "boss_ko", "real", "w23")
           for row in targets:
               mname, t1, t2 = row["Name"], row["Tower1"], row["Tower2"]
               for seed in (1, 2, 3):
-                  for mode in ("real", "w23", "duel3x_A", "boss_ko"):
+                  for mode in MODES:
+                      tier = (2, 6) if mode == "duel_B" else (6, 2)
                       for variant in ("unmerged", "before", "after"):
                           is_m = variant != "unmerged"
                           extra = BEFORE_F1[mname] if variant == "before" else []
                           key = f"3m_{mname}_{mode}_{variant}_s{seed}"
                           if mode == "real":
-                              job = tt.build_real_waves_job(key, [(t1,(6,2),12),(t2,(6,2),14)], (1,2) if is_m else None, 120, "Medium", wave_spec="all")
+                              job = tt.build_real_waves_job(key, [(t1,tier,12),(t2,tier,14)], (1,2) if is_m else None, 120, "Medium", wave_spec="all")
                           elif mode == "w23":
-                              job = tt.build_real_waves_job(key, [(t1,(6,2),12),(t2,(6,2),14)], (1,2) if is_m else None, 120, "Medium", wave_spec="23-23", seconds=60)
+                              job = tt.build_real_waves_job(key, [(t1,tier,12),(t2,tier,14)], (1,2) if is_m else None, 120, "Medium", wave_spec="23-23", seconds=60)
+                          elif mode == "duel_A" or mode == "duel_B":
+                              job = tt.build_mixed_duel_job(key, [(t1,tier,11),(t2,tier,9)], (1,2) if is_m else None, 120, "Medium", diffs)
                           elif mode == "duel3x_A":
-                              job = build_uncapped_duel(key, [(t1,(6,2),11),(t2,(6,2),9)], (1,2) if is_m else None, seed)
+                              job = build_uncapped_duel(key, [(t1,tier,11),(t2,tier,9)], (1,2) if is_m else None, seed)
                           else:
-                              job = tt.build_boss_ko_job(key, [(t1,(6,2),11),(t2,(6,2),9)], (1,2) if is_m else None, 120, "Medium", diffs)
+                              job = tt.build_boss_ko_job(key, [(t1,tier,11),(t2,tier,9)], (1,2) if is_m else None, 120, "Medium", diffs)
                           job = with_f1(job, extra, seed)
-                          base_xp = price_fn(t1, 6, 2) + price_fn(t2, 6, 2)
+                          base_xp = price_fn(t1, *tier) + price_fn(t2, *tier)
                           xp = base_xp + (merge_xp if is_m else 0)
                           tasks.append((key, {"mname": mname, "mode": mode, "variant": variant, "seed": seed, "real_all": mode == "real", "base_xp": base_xp, "_xp": xp}, job, seed, tt.cache_path(cache, fp, key, job, seed), maps_dir))
           by = defaultdict(lambda: defaultdict(list))
@@ -450,10 +454,10 @@ jobs:
                   m = tt.extract_metrics(meta, res, xp)
                   by[(meta["mname"], meta["mode"])][meta["variant"]].append(m)
           print("\n### THREE MERGES PAIRED RESULTS (3 seeds averaged)")
-          print(f"{'Merge':15s} {'Mode':9s} | {'UnmDmg':>9s} {'BefDmg':>9s} {'AftDmg':>9s} | {'Bef/Unm':>7s} {'Aft/Unm':>7s} | {'EndBef':>6s} {'EndAft':>6s} | {'NrmBef':>6s} {'NrmAft':>6s} | {'Waves(U/B/A)'}")
+          print(f"{'Merge':15s} {'Mode':9s} | {'UnmDmg':>9s} {'BefDmg':>9s} {'AftDmg':>9s} | {'Aft/Bef':>7s} | {'EndBef':>6s} {'EndAft':>6s} | {'NrmBef':>6s} {'NrmAft':>6s} | {'Waves(U/B/A)'}")
           for row in targets:
               mname = row["Name"]
-              for mode in ("real", "w23", "duel3x_A", "boss_ko"):
+              for mode in MODES:
                   d = by[(mname, mode)]
                   avg = lambda v, k: sum(x[k] for x in d[v]) / len(d[v])
                   u, b, a = avg("unmerged", "tower_damage"), avg("before", "tower_damage"), avg("after", "tower_damage")
@@ -463,7 +467,7 @@ jobs:
                   nrm_b = (b / (bxp + merge_round_xp)) / (u / bxp) if u > 0 else 0
                   nrm_a = (a / (bxp + merge_round_xp)) / (u / bxp) if u > 0 else 0
                   wu, wb, wa = avg("unmerged", "wave"), avg("before", "wave"), avg("after", "wave")
-                  print(f"{mname:15s} {mode:9s} | {u:9.1f} {b:9.1f} {a:9.1f} | {b/u:7.2f} {a/u:7.2f} | {end_b:6.2f} {end_a:6.2f} | {nrm_b:6.2f} {nrm_a:6.2f} | {wu:.1f}/{wb:.1f}/{wa:.1f}")
+                  print(f"{mname:15s} {mode:9s} | {u:9.1f} {b:9.1f} {a:9.1f} | {a/b:7.2f} | {end_b:6.2f} {end_a:6.2f} | {nrm_b:6.2f} {nrm_a:6.2f} | {wu:.1f}/{wb:.1f}/{wa:.1f}")
           PY
 
       - name: Compare evolved weapons with and without their bonuses

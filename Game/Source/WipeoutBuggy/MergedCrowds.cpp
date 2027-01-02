@@ -185,7 +185,7 @@ protected:
 	virtual void Blow(const TArray<FSurfer*>& Them) override
 	{
 		static const int32 Leaves[] = { 151, 156, 145, 151, 154, 147, 146, 154, 150, 148 };
-		Shattered.Reset();
+		ShatterHits.Reset();
 		TArray<FSurfer*> Rest = Them;
 		PickRiders(Rest, TEXT("rider_"), FMath::Min(FMerged::Show, 10), [this](int32 i, FRide& Ride) { Ride.From = Merge.HitSecond + i * 2.6f / 30.f; Ride.Until = Frame(Leaves[i]); });
 		FMergedAct::Blow(Rest);
@@ -221,7 +221,7 @@ protected:
 	{
 		ShatterAt(S.Pos);
 		FMergedAct::RideEnds(S, Speed);
-		if (!S.bDead) ThrowBack(S, 18.f);
+		if (!S.bDead && FMerged::GlobeShatter > 0.f) ThrowBack(S, 18.f);
 	}
 
 	virtual bool HasActiveShow() const override { return Globes.Num() > 0 || Souvenirs.Num() > 0; }
@@ -274,7 +274,7 @@ protected:
 	{
 		// Whoever is still in there shouldn't knock on glass that is gone.
 		for (const FGlobe& Ball : Globes) if (FSurfer* S = Someone(Ball.Id)) if (S->StopClip == ESurferClip::Trapped) S->StopClip = ESurferClip::Hit;
-		Globes.Reset(); Souvenirs.Reset(); Pops.Reset(); Shattered.Reset();
+		Globes.Reset(); Souvenirs.Reset(); Pops.Reset(); ShatterHits.Reset();
 	}
 
 private:
@@ -285,11 +285,13 @@ private:
 		const float Share = FMerged::GlobeShatter / 100.f;
 		for (FSurfer* O : C->Gather(FVector2f(At.X, At.Y), Rad))
 		{
-			if (!ACrowd::IsFoe(*O) || Shattered.Contains(O->Id)) continue;
-			Shattered.Add(O->Id);
+			if (!ACrowd::IsFoe(*O)) continue;
+			int32& Count = ShatterHits.FindOrAdd(O->Id);
+			if (Count >= 3) continue;
+			++Count;
 			C->Chill(*O, 0.45f, 3.5f, Either().Tower);
 			Harm(*O, Share);
-			if (!O->bDead && !O->Info->bBoss) ThrowBack(*O, 10.f);
+			if (!O->bDead && !O->Info->bBoss) ThrowBack(*O, 12.f);
 		}
 		if (Near(At, 9000.f)) R.Fx()->Ring(At + FVector(0, 0, 20), Rad, FLinearColor(0.75f, 0.93f, 1.f), 0.35f);
 	}
@@ -302,7 +304,7 @@ private:
 	struct FPop { int32 Id; FVector At; double When; };
 	struct FGlobe { int32 Id; FVector Where; double Began; float Size; bool bTight = false; };
 	TArray<FPop> Pops;
-	TSet<int32> Shattered;
+	TMap<int32, int32> ShatterHits;
 	TArray<FGlobe> Globes;
 	TMap<int32, FVector> Souvenirs;
 };

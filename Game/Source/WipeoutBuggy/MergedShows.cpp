@@ -32,20 +32,25 @@ protected:
 		const double Now = C->Clock();
 		// First the slush stops his legs, then he pulls, has a taste, and gets a brain freeze.
 		if (Now < Began + 30.) for (FSurfer& S : C->Surfers) if (!S.bDead && S.StopClip == ESurferClip::SlushCaught && S.Clip == ESurferClip::SlushCaught && S.ClipTime >= Stops) S.StopClip = ESurferClip::SlushStuck;
-		// While the blue slush coats the road, anyone wading or stepping into it gets Brain Freeze (washes off armor, chills, and drains max health).
-		if (Now < SlushUntil && Now >= SlushTick)
+		// While the blue slush coats the road, anyone wading or stepping into it gets Brain Freeze (washes off armor, chills, and drains health).
+		if ((FMerged::SlushDrain > 0.f || FMerged::bSlushWash) && Now < SlushUntil && Now >= SlushTick)
 		{
 			SlushTick = Now + 0.5;
 			const float Drain = FMerged::SlushDrain / 100.f * 0.5f;
+			int32 Pops = 0;
 			for (FSurfer& S : C->Surfers)
 			{
 				if (!ACrowd::IsFoe(S) || C->Special.Hides(S)) continue;
 				if (C->IsOffRoad(S) ? FVector2f::Distance(S.Flat(), Flat()) >= 2200.f : S.Road != SlushRoad) continue;
 				S.WetUntil = FMath::Max(S.WetUntil, Now + 3.0);
-				C->Chill(S, 0.45f, 2.5f, Either().Tower);
-				if (FMerged::bSlushWash) C->Wear(S, 1.35f, 3.5f, true);
+				C->Chill(S, 0.55f, 2.5f, Either().Tower);
+				if (FMerged::bSlushWash) C->Wear(S, 1.5f, 4.0f, true);
 				if (Drain > 0.f && Merge.Damage > 0.f)
-					Harm(S, S.MaxHealth * Drain * (S.Info->bBoss ? 0.25f : 1.f) / Merge.Damage);
+				{
+					const float Tick = FMath::Max(Merge.Damage * 0.28f, S.MaxHealth * Drain * (S.Info->bBoss ? 0.25f : 1.f));
+					Harm(S, Tick / Merge.Damage);
+					if (Pops < (FMerged::bCalm ? 2 : 5) && Near(S.Pos, 8000.f)) { R.Fx()->Splash(S.Pos + FVector(0, 0, 90), 0.55f, EFxLook::Ice); ++Pops; }
+				}
 			}
 		}
 	}
@@ -369,7 +374,7 @@ protected:
 	virtual void Always(float Dt) override
 	{
 		const double Now = C->Clock();
-		const float Stay = FMath::Max(HoldFor(), 0.3f);
+		const float Stay = FMath::Max(HoldFor() + (FMerged::HairArcs > 0 ? 0.6f : 0.f), 0.3f);
 		for (FClump& Ball : Clumps)
 		{
 			const float Age = Now - Ball.Began;
@@ -422,8 +427,8 @@ protected:
 					{
 						FSurfer* O = Nearby[a];
 						if (O->bDead) continue;
-						const float WetMult = Now < O->WetUntil ? 1.35f : 1.f;
-						Harm(*O, (1.f / 3.f) * WetMult);
+						const float WetMult = Now < O->WetUntil ? 1.4f : 1.f;
+						Harm(*O, 0.5f * WetMult);
 						if (!O->bDead && !O->Info->bBoss && C->CanStop(*O)) C->Stop(*O, 0.35f, false, Either().Tower);
 						if (bShowArcs && (!FMerged::bCalm || a < 2))
 							R.Fx()->Bolt(Ball.Where + FVector(0, 0, 150), O->Pos + FVector(0, 0, 120), 11.f, Volt, Ball.Who[0].Id * 31 + Ball.Zaps * 17 + a);

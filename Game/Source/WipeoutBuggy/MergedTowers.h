@@ -65,12 +65,12 @@ struct FMerged
 	/** How big their snow globes and foam hats are, in percent of what fits them. */
 	static inline float Globe = 100.f, Foam = 100.f;
 	/** Bad Hair Day: static arcs leaping out of each clump zap, and how far they reach in metres. */
-	static inline int32 HairArcs = 7;
-	static inline float HairArcReach = 16.f;
+	static inline int32 HairArcs = 8;
+	static inline float HairArcReach = 18.f;
 	/** Snow Globe: frost-shatter damage (percent of hit) and radius (metres) when globes pop or riders land. */
-	static inline float GlobeShatter = 40.f, GlobeShatterRadius = 6.f;
+	static inline float GlobeShatter = 45.f, GlobeShatterRadius = 8.f;
 	/** Slushie Machine: Brain Freeze max-health drain (% per second while wading in the blue slush) and armor wash-off. */
-	static inline float SlushDrain = 6.f;
+	static inline float SlushDrain = 10.f;
 	static inline bool bSlushWash = true;
 };
 
