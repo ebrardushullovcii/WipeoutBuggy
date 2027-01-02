@@ -30,14 +30,14 @@ namespace TripGarage
 	{
 		{ TEXT("Route"), TEXT("Where are we going?"), 0, TEXT("Route"), nullptr, TEXT("secret-map") }, { TEXT("Car"), TEXT("Pick a car"), 0, TEXT("Car"), nullptr, TEXT("buggy") },
 		{ TEXT("Driver"), TEXT("Who drives?"), 0, TEXT("Driver"), nullptr, TEXT("driver-nitro") }, { TEXT("Weapon"), TEXT("What's on the roof?"), 0, TEXT("Weapon"), nullptr, TEXT("roof-rack") },
-		{ TEXT("Badge"), TEXT("One card of a set from the start"), 0, TEXT("Badge"), TEXT("Badges"), TEXT("nitro-sticker") }, { TEXT("Freight"), TEXT("Something to deliver"), 0, TEXT("Freight"), TEXT("Freight"), TEXT("freight-piano") }, { TEXT("Dares"), TEXT("Odd trips"), 0, TEXT("Dare"), TEXT("Dares"), TEXT("dead-end") },
-		{ TEXT("Today"), TEXT("New every day"), 0, TEXT("Day"), TEXT("Daily"), TEXT("fortune-cookie") },
-		{ TEXT("Vacation"), TEXT("Seven stops"), 0, TEXT("Vacation"), TEXT("Vacations"), TEXT("stamp-long-weekend") },
-		{ TEXT("Shop"), TEXT("It stays on every car"), 1, TEXT("Ware"), nullptr, TEXT("shop-toolbox") }, { TEXT("Car stuff"), TEXT("It only looks good"), 1, TEXT("Trim"), TEXT("Trimmings"), TEXT("trim-duck") }, { TEXT("Ranks"), TEXT("Driving makes them better"), 1, TEXT("Rank"), nullptr, TEXT("racing-stripes") },
-		{ TEXT("Packing"), TEXT("Pin cards or leave them at home"), 1, TEXT("Home"), TEXT("Home"), TEXT("lost-sock") },
-		{ TEXT("Challenges"), TEXT("Each opens something"), 2, TEXT("Goal"), nullptr, TEXT("bumper-sticker") }, { TEXT("Album"), TEXT("Everything there is to find"), 2, TEXT("Card"), nullptr, TEXT("dash-cam") },
-		{ TEXT("Secrets"), TEXT("One in every land"), 2, TEXT("Secret"), nullptr, TEXT("crystal-ball") }, { TEXT("Scrapbook"), TEXT("Plates, letters and recipes"), 2, TEXT("Scrap"), nullptr, TEXT("keep-postcard") },
-		{ TEXT("Records"), TEXT("Your best so far"), 2, TEXT("Record"), nullptr, TEXT("paper-crown") }
+		{ TEXT("Badge"), TEXT("One card of a set from the start"), 0, TEXT("Badge"), TEXT("Badges"), TEXT("nitro-sticker") }, { TEXT("Freight"), TEXT("Something to deliver"), 0, TEXT("Freight"), TEXT("Freight"), TEXT("freight-piano") }, { TEXT("Dares"), TEXT("Odd trips"), 1, TEXT("Dare"), TEXT("Dares"), TEXT("dead-end") },
+		{ TEXT("Today"), TEXT("New every day"), 1, TEXT("Day"), TEXT("Daily"), TEXT("fortune-cookie") },
+		{ TEXT("Vacation"), TEXT("Seven stops"), 1, TEXT("Vacation"), TEXT("Vacations"), TEXT("stamp-long-weekend") },
+		{ TEXT("Shop"), TEXT("It stays on every car"), 2, TEXT("Ware"), nullptr, TEXT("shop-toolbox") }, { TEXT("Car stuff"), TEXT("It only looks good"), 2, TEXT("Trim"), TEXT("Trimmings"), TEXT("trim-duck") }, { TEXT("Ranks"), TEXT("Driving makes them better"), 2, TEXT("Rank"), nullptr, TEXT("racing-stripes") },
+		{ TEXT("Packing"), TEXT("Pin cards or leave them at home"), 2, TEXT("Home"), TEXT("Home"), TEXT("lost-sock") },
+		{ TEXT("Challenges"), TEXT("Each opens something"), 3, TEXT("Goal"), nullptr, TEXT("bumper-sticker") }, { TEXT("Album"), TEXT("Everything there is to find"), 3, TEXT("Card"), nullptr, TEXT("dash-cam") },
+		{ TEXT("Secrets"), TEXT("One in every land"), 3, TEXT("Secret"), nullptr, TEXT("crystal-ball") }, { TEXT("Scrapbook"), TEXT("Plates, letters and recipes"), 3, TEXT("Scrap"), nullptr, TEXT("keep-postcard") },
+		{ TEXT("Records"), TEXT("Your best so far"), 3, TEXT("Record"), nullptr, TEXT("paper-crown") }
 	};
 	static_assert(UE_ARRAY_COUNT(Pages) == FTripPages::Count);
 	const TCHAR* const GoalFilters[7] = { TEXT("All"), TEXT("Still open"), TEXT("Done"), TEXT("New cards"), TEXT("In the garage"), TEXT("Stronger"), TEXT("Gas money") };
