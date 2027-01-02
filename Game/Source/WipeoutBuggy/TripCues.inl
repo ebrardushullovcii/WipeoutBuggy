@@ -30,3 +30,7 @@
 			{ "TripHitsCircle", { { TEXT("mortar_land"), 1.f, .8f, 0.f, 1.5f } } }, { "TripHitsBig", { { TEXT("breaker_smash") } } }, { "TripHitsLane", { { TEXT("strike_lane"), 1.f, .9f, 0.f, 1.3f } } }, { "TripHitsCone", { { TEXT("decoy_punch"), 1.f, .9f } } },
 			// what a land does by itself
 			{ "TripSiren", { { TEXT("lifeguard_guard"), 1.f, 1.f, 0.f, 1.2f } } }, { "TripPlane", { { TEXT("fan_launch"), 1.f, .7f } } }, { "TripPopcorn", { { TEXT("movie_tub_fall") }, { TEXT("movie_tub_burst"), 1.f, 1.f, .8f } } }, { "TripPopcornLands", { { TEXT("popcorn_lands"), 1.f, .8f, 0.f, 1.3f } } }, { "TripCombine", { { TEXT("dam_horn"), 1.f, 1.1f, 0.f, .7f } } },
+			// what happens on the road
+			{ "TripCoin", { { TEXT("trip_coin") } } }, { "TripLandClean", { { TEXT("trip_land_clean") } } }, { "TripHop", { { TEXT("rubber_boing"), 1.f, 1.f, 0.f, .8f } } }, { "TripFlipBomb", { { TEXT("duck_boom"), 1.f, 1.1f, 0.f, .8f } } }, { "TripPush", { { TEXT("fan_gust"), 1.f, 1.2f, 0.f, .8f } } },
+			{ "TripGang", { { TEXT("trip_gang") } } }, { "TripTough", { { TEXT("trip_tough") } } }, { "TripCharge", { { TEXT("trip_charge") } } }, { "TripDive", { { TEXT("gull_dive"), 1.f, 1.f, 0.f, 1.3f } } }, { "TripNewLand", { { TEXT("trip_new_land") } } },
+			{ "TripIceRamp", { { TEXT("ramp_launch") }, { TEXT("tsunami_cheer"), 1.f, 1.1f, .3f, .7f } } }, { "TripOver", { { TEXT("ramp_perfect"), 1.f, 1.f, 0.f, .9f } } }, { "TripOutOfBreath", { { TEXT("klaus_breath"), 1.f, .8f, 0.f, 1.3f } } },

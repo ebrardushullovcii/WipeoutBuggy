@@ -1,6 +1,8 @@
 // Road Trip to drive in a browser: the game's own C++ on the small engine, as WebAssembly. page.html draws what these functions hand out.
 // It is for trying out how the mode plays, long before Unreal has the level. Nothing of the game knows about it.
 #include "Stage.h"
+#include "TripSave.h"
+#include "SafeFile.h"
 #include "TripBook.h"
 #include "TripBot.h"
 #include "TripTips.h"
@@ -344,6 +346,9 @@ OUT int trip_pick(const char* Kind, const char* Name) { Awake(); return FTripBoo
 OUT int trip_buy(const char* Key) { Awake(); FTripBook& B = FTripBook::Get(); return Key && *Key ? int(B.Buy(FName(FString(Key)))) : B.Refund(); }
 /** What stays between trips, for the browser to keep. What: 1 forgets everything, 2 opens everything. */
 OUT const char* trip_keep(const char* Was, int What) { Awake(); static std::string Out; FTripBook& B = FTripBook::Get(); if (What == 1) B.Forget(); else if (What == 2) B.OpenAll(); else if (Was && *Was) B.Read(FString(Was)); Out = ToUtf8(*B.Text()); return Out.c_str(); }
+
+/** The trip as the game keeps it when somebody leaves, to go on with it in Unreal. Saved as RoadTripGoing.json in the profile's folder. */
+OUT const char* trip_going() { static std::string Out; Out = Trip ? ToUtf8(*FSafeFile::MakeText(FTripSave::Picture(*Trip))) : std::string(); return Out.c_str(); }
 
 /** Everything that is written on the screen. */
 OUT const char* trip_text()

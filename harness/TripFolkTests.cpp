@@ -125,9 +125,10 @@ static FTripMore Captain("captain", [](FTripCheck& Say)
 		return nullptr;
 	};
 	float Off[2] = { 0.f, 0.f };
-	for (const bool bAgainst : { false, true })
+	// What lies in the way differs from place to place, so it counts over three.
+	for (const int Place : { 21, 22, 23 }) for (const bool bAgainst : { false, true })
 	{
-		FFolkRun R = Start(Say, std::getenv("SEED") ? std::atoi(std::getenv("SEED")) : 21); const FTripBoss* B = Meet(R, "Gust"); if (!B) { Say(false, "the captain starts his fan"); return; }
+		FFolkRun R = Start(Say, std::getenv("SEED") ? std::atoi(std::getenv("SEED")) : Place); const FTripBoss* B = Meet(R, "Gust"); if (!B) { Say(false, "the captain starts his fan"); return; }
 		const int32 Id = B->Id; FVector2f Wind(0.f, 0.f), From(0.f, 0.f), Went(0.f, 0.f);
 		for (int i = 0; i < 260; ++i)
 		{
@@ -137,7 +138,7 @@ static FTripMore Captain("captain", [](FTripCheck& Say)
 			FBuggyInput In; In.Throttle = .7f; if (bAgainst && i > 60) In.Steer = FMath::Clamp(-(F.X * Wind.Y - F.Y * Wind.X) * 3.f, -1.f, 1.f);
 			R.Step(false, In);
 		}
-		Off[bAgainst] = FVector2f::DotProduct(Went - From, Wind) * .01f;
+		Off[bAgainst] += FVector2f::DotProduct(Went - From, Wind) * .01f / 3.f;
 	}
 	Say(Off[0] > 6.f && Off[1] < Off[0] - 4.f, "the wind carries the car " + std::to_string(Off[0]) + " m, and " + std::to_string(Off[1]) + " m when it steers against it");
 	for (const bool bBoost : { false, true })

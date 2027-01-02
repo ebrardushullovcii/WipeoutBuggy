@@ -2,6 +2,7 @@
 #include "FxField.h"
 #include "TunePanel.h"
 #include "WeaponTwinPart.h"
+#include "RoadTrip.h"
 
 /**
  * Frost exhaust. A snowman with a cold sits on the warm exhaust, looks back, and sneezes at everybody who drives up too close.
@@ -56,6 +57,8 @@ public:
 	static inline FTrickNumber GermDamage = FTrickNumber(TEXT("GermDamage"), 0.5f); // as a share of the sneeze's Damage
 	static inline FTrickNumber GermCount = FTrickNumber(TEXT("GermCount"), 6.f); // at once
 	static inline FTrickNumber GermSize = FTrickNumber(TEXT("GermSize"), 1.f);
+	/** How high the cloud stands in Survival. It lies behind the car, where the camera is, so it stays low enough to look over. */
+	static inline FTrickNumber CloudHigh = FTrickNumber(TEXT("CloudHigh"), 0.4f);
 
 	virtual TArray<FName> Pieces() const override { return { "Snowman_Cold", "Snowman_Host", "Passenger", "FrostCloud", "FrostCloud_Plain", "IceBlock", "Germ", "Germ_Hat_1", "Germ_Hat_2", "Germ_Hat_3" }; }
 	virtual void Clear() override { Sneezes.Reset(); Blocks.Reset(); Germs.Reset(); }
@@ -210,7 +213,7 @@ private:
 			FVector Far = K.At + Way * K.W.Reach * 0.7f;
 			if (bLow) Far.Z = FMath::Clamp(Floor(FVector2f(Far.X, Far.Y), K.At.Z), float(K.At.Z) - K.W.Reach * 0.3f, float(K.At.Z) + K.W.Reach * 0.3f);
 			// The art blows towards -Y. Wide enough to close the gap to the next one, and lower for a small snowman.
-			K.Slices.Add(FTransform(Along(K.At - Far), K.At + Skyward(10), FVector(Long * Step / SliceDegrees, Long, Long * FMath::Lerp(0.6f, 1.f, FMath::Min(K.W.Look, 1.f)))));
+			K.Slices.Add(FTransform(Along(K.At - Far), K.At + Skyward(10), FVector(Long * Step / SliceDegrees, Long, Long * (ARoadTrip::In(Fx().GetWorld()) ? CloudHigh.Value : 1.f) * FMath::Lerp(0.6f, 1.f, FMath::Min(K.W.Look, 1.f)))));
 		}
 		const FVector Nose = PartPlace().GetLocation() + Skyward(60);
 		for (int32 i = 0; i < 5; ++i) Fx().Puff(Nose, 40.f, Froth, 0.45f, 0.7f, 0.2f, Toward(K.Back + 14.f * (i - 2)) * 1100. + Skyward(60.f * (i % 2)));
@@ -397,6 +400,7 @@ static TWeaponAct<FFrostAct> FrostExhaust(TEXT("FrostExhaust"), TEXT("Sneezes"))
 
 static FTunePageMaker ItsCatchingLines(TEXT("Mini evolutions"), 46, [](FTunePage& P, UTunePanel&)
 {
+	FTricks::Line(P, TEXT("Frost exhaust: how high the cloud stands in Survival"), TEXT(""), TEXT("FrostExhaust"), FFrostAct::CloudHigh, 0.05, 0.1, 1, 2);
 	FTricks::Line(P, TEXT("Frost exhaust, It's Catching: surfers per germ"), TEXT(""), TEXT("FrostExhaust"), FFrostAct::GermJumps, 1, 0, 10, 0);
 	FTricks::Line(P, TEXT("Frost exhaust, It's Catching: how far a germ jumps"), TEXT("m"), TEXT("FrostExhaust"), FFrostAct::GermReach, 1, 2, 30, 0);
 	FTricks::Line(P, TEXT("Frost exhaust, It's Catching: frozen for"), TEXT("s"), TEXT("FrostExhaust"), FFrostAct::GermFreeze, 0.2, 0.2, 6, 1);

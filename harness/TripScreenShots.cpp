@@ -5,6 +5,7 @@
 #include "TripFreight.h"
 #include "Stage.h"
 #include "TripPacking.h"
+#include "TripSquads.h"
 #include "TripBot.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -207,6 +208,8 @@ int DrawTripScreens(const std::string& Repo, const std::string& Out, const std::
 		const auto Gifts = T->Meta.Souvenirs, Rules = T->Meta.Rules; T->Meta.Souvenirs.Reset(); T->Meta.Rules.Reset(); TheTripPacking().Start(*T); T->Pages.bOpen = false; T->bPauseTrip = true; Save(*Screen, "pause-trunk");
 		T->bPauseTrip = false; T->Pages.bOpen = true; T->Meta.Souvenirs = Gifts; T->Meta.Rules = Rules; TheTripPacking().Leave(); FTripBook::Get().Forget(); FTripBook::Get().Read(Kept);
 	}
+	// The sign of a mixed squad.
+	{ T->Pages.bOpen = false; TripSquads::Send(*T, "AnchorTrap"); Save(*Screen, "squad"); TripSquads::LeaveLand(); T->Pages.bOpen = true; }
 	// A trip that was left waits in front of the garage.
 	{ const float Was = T->News.RoundSeconds; T->News.RoundSeconds = FMath::Max(Was, 754.f); FTripSave::Keep(*T); T->News.RoundSeconds = Was; T->Pages.bWaiting = true; T->Pages.Spots.Focus("GoOn"); Save(*Screen, "waiting"); T->Pages.bWaiting = false; }
 	// A laptop's 16:10 and an old 4:3 screen: nothing may stick out on the sides. And an ultrawide one.

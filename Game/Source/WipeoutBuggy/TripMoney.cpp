@@ -60,7 +60,7 @@ void FTripMoney::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 		C.At = FMath::Lerp(C.From, Car, A * A) + FVector(0, 0, 130.f * FMath::Sin(A * UE_PI));
 		if (A < 1.f) continue;
 		Pay(Trip, Meta, C);
-		Trip.Noise2D("XpPickup");
+		Trip.Noise2D("TripCoin");
 		Coins.RemoveAtSwap(i);
 	}
 }
