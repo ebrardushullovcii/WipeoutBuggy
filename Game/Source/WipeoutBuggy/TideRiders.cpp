@@ -86,6 +86,12 @@ namespace Tide
 			if (U.Type == Leader) Loud.push_back(&U);
 			if (U.Type == Chain) Chains.push_back(&U);
 		}
+		if (Wave <= 3) for (Unit& U : Pack) if (!U.bMet)
+		{
+			bool bFar = !Towers.empty();
+			for (const Structure& T : Towers) bFar &= Distance(T.Pos,U.Pos) > T.Reach() + 10;
+			U.bMet = !bFar || U.Along > Roads[size_t(U.Way)].Length*.6f;
+		}
 		constexpr float LoudSq = 146.f * 146.f + 1e-2f;
 		for (Unit& U : Pack)
 		{
@@ -105,6 +111,7 @@ namespace Tide
 		if (U.Stray.X*U.Stray.X + U.Stray.Y*U.Stray.Y > 400) return 0;
 		float Pace = Visitors[U.Type].Pace * U.Own * Tune.Speed * Grades[Level].Pace * PaceAt(U.Along, U.Way) * U.Spur;
 		Pace *= Rule().Pace * (Owns(Gift::Sandcastle) ? .985f : 1.f);
+		if (Wave <= 3 && !U.bMet && !Towers.empty() && !U.Boss() && More.Waves.empty()) Pace *= Tune.Eager;
 		// Once he's the last one on the road, a giant has no patience left. Nobody wants to watch him stroll.
 		if (U.Titan && Pack.size() == 1 && Sent >= Total() && Follows() < 0) Pace *= 1.8f;
 		return Rushed > 0 ? Pace*1.6f : Pace;

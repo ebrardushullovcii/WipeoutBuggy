@@ -611,7 +611,7 @@ void ATideWorld::Pass(const FTideBoard& B, float Dt, bool bNew)
 	const float Waves = float(FMath::Max(B.Game.Last(), 2));
 	float Want = B.bSetup ? 0.f : (.5f - .5f * FMath::Cos(PI * FMath::Max(B.Game.Wave - 1, 0) / (Waves - 1.f))) * DayPart;
 #if TIDE_LAND
-	Want = FMath::Lerp(ATideLand::Begins(B.bSetup ? B.Island : B.Game.Map), 1.f, Want); // some islands begin in the evening
+	const int Where = B.bSetup ? B.Island : B.Game.Map; Want = FMath::Lerp(ATideLand::Begins(Where), ATideLand::Ends(Where), Want); // some islands begin in the evening
 #endif
 	if (!bNew && FMath::Abs(Want - Hour) < 1.e-4f) return;
 	Hour = bNew ? Want : FMath::FInterpConstantTo(Hour, Want, Dt, FMath::Max(.04f, FMath::Abs(Want - Hour) * 1.2f));
@@ -658,6 +658,7 @@ void ATideWorld::Rings(const FTideBoard& B)
 		{
 			// A special square lies in its colour, fainter once a tower stands on it.
 			const auto& Q = Tide::Islands[G.Map].Squares[I];
+			if (!G.More.Pads.empty() && std::none_of(G.More.Pads.begin(), G.More.Pads.end(), [&Q](Tide::Point A) { return Tide::Distance(A, Q.At) < 1; })) continue; // in a puzzle nobody can build there, and it would look like a place
 			const FLinearColor Color = FTideBoard::Tint(Q.Kind);
 			Want.Add({ Q.At, 46, Color, G.Free(I) ? .75f : .4f });
 		}

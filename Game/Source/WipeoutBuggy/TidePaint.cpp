@@ -657,7 +657,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	const int First = Game.Wave || bWheel || Tool >= 0 || Toast > 0 || Over ? 0 : Bare() ? 1 : Ready && Selected < 0 ? 2 : 0;
 	const float Beat = 5*float(FMath::Sin(M.Now*5));
 	if (First == 2) P.FocusRing({(bLow ? End-352 : X+1030)-Beat,19-Beat},{(bLow ? 352 : 419)+2*Beat,78+2*Beat});
-	if (!bWheel || Ready || bPaused) Bar("Send",bLow ? End-352 : 1030,bLow ? 352 : 419,EPlate::Mustard,Go,[this,&M] { Launch(M); });
+	if (!bWheel || Ready || bPaused) Bar("Send",bLow ? End-352 : 1030,bLow ? 352 : 419,First == 1 ? EPlate::Navy : EPlate::Mustard,Go,[this,&M] { Launch(M); });
 	if (bLow && !Over && !bWheel) Tray(M,P);
 	if (bWheel && !Over) WheelHud(M,P);
 	if (!Over) RaceDoor(M,P);

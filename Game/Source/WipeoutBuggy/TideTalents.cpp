@@ -12,7 +12,7 @@ namespace Tide
 		{
 			{
 				{ "Heavy shopping", "part-armor", "Ramming drops a heavy bag that stuns surfers nearby." },
-				{ "Front porch", "repair", "Parked, Nana guards nearby towers from sleep and bosses." }
+				{ "Front porch", "repair", "Without driving: guards nearby towers from sleep and bosses." }
 			},
 			{
 				{ "Brick inside", "critical-hits", "Every fourth swing cracks armour and sends them flying." },
@@ -27,7 +27,7 @@ namespace Tide
 		{
 			{
 				{ "Sound system", "loud-speakers", "Opening a crate makes nearby surfers dance and weaken." },
-				{ "Request line", "bigger-area", "Parked, nearby towers reach further and spot boxes." }
+				{ "Request line", "bigger-area", "Without driving: nearby towers reach further and spot boxes." }
 			},
 			{
 				{ "Double bass", "chain-reaction", "Coconuts bounce to a second surfer and chill them." },
@@ -41,7 +41,7 @@ namespace Tide
 		// 2: Captain Crumbs
 		{
 			{
-				{ "Gull courier", "chest", "His gull swoops out to grab crates, even a little beyond his reach." },
+				{ "Gull courier", "chest", "Without driving: his gull grabs crates, even a bit beyond his reach." },
 				{ "Breadcrumb trail", "snacks", "Rammed surfers weaken. Every second one pays 1 XP more when beaten." }
 			},
 			{
@@ -57,7 +57,7 @@ namespace Tide
 		{
 			{
 				{ "Splash zone", "wet-socks", "Driving leaves puddles that soak and chill the road." },
-				{ "Lab assistant", "bubble-blower", "Parked, nearby towers soak every surfer they hit." }
+				{ "Lab assistant", "bubble-blower", "Without driving: nearby towers soak every surfer they hit." }
 			},
 			{
 				{ "Double suds", "bigger-area", "Every second bubble bursts twice and holds the crowd." },
@@ -72,7 +72,7 @@ namespace Tide
 		{
 			{
 				{ "Sideways scuttle", "part-tires", "Drives faster; rams pierce armour and charge big pinches." },
-				{ "Ambush claw", "cactus-hug", "Parked, every fourth pinch is big and breaks boss moves." }
+				{ "Ambush claw", "cactus-hug", "Without driving: every fourth pinch is big and breaks boss moves." }
 			},
 			{
 				{ "Clean clip", "hot-potato", "Big pinches finish surfers under a quarter health." },
@@ -87,7 +87,7 @@ namespace Tide
 		{
 			{
 				{ "Snowplough", "frost-exhaust", "Ramming freezes surfers solid and leaves them brittle." },
-				{ "Cool head", "ice-crack", "Parked, nearby towers hit slowed and frozen surfers harder." }
+				{ "Cool head", "ice-crack", "Without driving: nearby towers hit slowed and frozen surfers harder." }
 			},
 			{
 				{ "Deep freeze", "longer-lasting", "Every third breath freezes the front surfer solid." },
@@ -102,7 +102,7 @@ namespace Tide
 		{
 			{
 				{ "Scarecrow sprint", "air-time", "Ramming startles nearby surfers back and pops swim rings." },
-				{ "Lookout post", "show-off", "Parked, spots hidden boxes for nearby towers and shoots far." }
+				{ "Lookout post", "show-off", "Without driving: spots hidden boxes for nearby towers and shoots far." }
 			},
 			{
 				{ "Jump scare", "bounce", "Startled surfers drop armour and weaken; third shot holds." },
@@ -117,7 +117,7 @@ namespace Tide
 		{
 			{
 				{ "Orbit drive", "magnet", "Driving pulls nearby surfers back and grounds flyers." },
-				{ "Heavy aura", "part-armor", "Parked, nearby towers hit flyers harder and chill big ones." }
+				{ "Heavy aura", "part-armor", "Without driving: nearby towers hit flyers harder and chill big ones." }
 			},
 			{
 				{ "Falling apples", "critical-hits", "Grounded flyers and big surfers take a heavy extra slam." },
@@ -132,7 +132,7 @@ namespace Tide
 		{
 			{
 				{ "Coffee run", "snacks", "Drives faster and every crate pays bonus XP or Backwash." },
-				{ "Shadowing", "show-off", "Parked beside a tower, copies sight and air and helps it." }
+				{ "Shadowing", "show-off", "Without driving: helps the nearest tower and copies its sight." }
 			},
 			{
 				{ "Borrowed notes", "lucky", "Every fifth shot adds a trick borrowed from another hero." },
