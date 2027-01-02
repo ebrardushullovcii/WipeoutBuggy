@@ -78,6 +78,7 @@ def gate_barn():
     for i in range(m):                                                       # boards between the roof and the beam
         y = -11.4 + 22.8 * (i + .5) / m; top = float(np.interp(y, *zip(*line))) - .2; b.box((0, y, (9.3 + top) / 2), (1.3, 22.8 / m - .05, top - 9.3), BARN if i % 2 else 'b5342f', None, .04)
     b.box((0, 0, 9.1), (2.2, 24, .7), CREAM, None, .1); b.write('BARN DANCE', 2.2, CREAM, at(.7, 0, 11.4) @ FACE, .12, wide=15.5); b.write('NO BOOTS  NO BOARDS  NO SENSE', .5, INK, at(1.13, 0, 9.1) @ FACE, 0, wide=17)
+    b.write('NO BARN BACK HERE', 1.9, CREAM, at(-.7, 0, 11.3) @ rot('Z', -90), .12, wide=16)                     # for everybody who looks back from the tank
     b.lathe([(1., -.1), (1., .1)], 6, GOLD, at(.7, 0, 13.65) @ rot('Y', 90), False)
     for k in (-1, 1): p = rope(b, (1.5, k * 11, 9), (1.5, 0, 8.6), 1.1, 11); b.tube(p, .05, 3, INK); b.bulbs([q - Z * .22 for q in p[1:-1]], .2)
     return b

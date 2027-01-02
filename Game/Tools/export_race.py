@@ -308,6 +308,7 @@ def do_track():
     with open(os.path.join(out, 'layout.json'), 'w') as f:
         json.dump(dict(meshes=meshes, places=places, shaders=shaders, markers=marks, suns=suns, route=route, ground=report, falls=falls), f)
     print('RACE', len(meshes), 'meshes', len(places), 'placements', report)
+    sys.path.append(HERE); import fork_planks; fork_planks.main(out)
 
 
 def name_paints(path, names):

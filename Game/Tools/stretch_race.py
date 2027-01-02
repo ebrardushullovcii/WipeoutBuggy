@@ -17,6 +17,7 @@ from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from scipy.spatial import cKDTree
+import fork_planks
 
 JUMP, RAMP, GAP = 1.64, 1.35, 1.
 NEAR, FAR = 26., 72.   # metres from the middle of the road: up to the first everything keeps its place beside it, from the second on the land grows evenly
@@ -427,6 +428,7 @@ def main():
     r['longer'] = dict(length=plan.length, stations=src.round(3).tolist(), points=[[float(x), float(y), 0.] for x, y in was],
                        moved={k: plan.move(np.array([[*v[:2], 0.]]))[0].tolist() for k, v in own.get('moved', {}).items()})
     json.dump(L, open(os.path.join(o.target, 'layout.json'), 'w'))
+    fork_planks.main(o.target)   # bending moves the shortcut's floor and the road beside it a little differently
     print('done', {k: round(v, 1) for k, v in dict(length=r['length'], gap=r['jumps'][0]['gap'] if r['jumps'] else 0).items()})
 
 
