@@ -28,13 +28,22 @@ namespace
 		}
 	}
 
+	struct FZoneName { FName Name; FString Title, Icon; };
+	const TArray<FZoneName>& Zones()
+	{
+		static TArray<FZoneName> Out;
+		if (Out.Num()) return Out;
+		TripTables::Read(TEXT("trip_zones.csv"), [](const FDataRow& R) { const FName N(*R.Cells[0]); Out.Add({ N, R.Text("DisplayName"), TEXT("trip-") + N.ToString().ToLower() }); });
+		return Out;
+	}
+
 	struct FSight { FName Name; FString Title, Where; };
 	const TArray<FSight>& Sights()
 	{
 		static TArray<FSight> Out;
 		if (Out.Num()) return Out;
 		TMap<FName, FString> Lands;
-		TripTables::Read(TEXT("trip_zones.csv"), [&Lands](const FDataRow& R) { Lands.Add(FName(*R.Cells[0]), R.Text("DisplayName")); });
+		for (const FZoneName& Z : Zones()) Lands.Add(Z.Name, Z.Title);
 		TripTables::Read(TEXT("trip_scenery.csv"), [&Lands](const FDataRow& R) { if (R.Text("Kind") == TEXT("Sight")) Out.Add({ FName(*R.Cells[0]), R.Text("DisplayName"), Lands.FindRef(R.Name("Zone")) }); });
 		return Out;
 	}
@@ -49,6 +58,7 @@ namespace
 		virtual TArray<FTripTile> Tiles(int32 Filter) const override
 		{
 			TArray<FTripTile> Out;
+			Out.Reserve(256);
 			const FTripBook& Book = FTripBook::Get();
 			// One that was never met is a shadow. Whoever could have it already sees its name, and a locked one says what to do.
 			const auto Add = [&](FName Name, const FString& Title, const FString& What, const FString& Icon, float Has, FName Kind, const TCHAR* Where)
@@ -79,7 +89,7 @@ namespace
 							Add(N, R.Text("DisplayName"), bBoss ? TEXT("Beaten") : TEXT("Sent flying"), SRoundScreens::EnemyIcon(N), Book.Total(Of(TEXT("Beat@"), N)), NAME_None, bBoss ? TEXT("Waits for you at the end of a stretch") : TEXT("Somewhere in the crowd"));
 			if (Want(Places))
 			{
-				TripTables::Read(TEXT("trip_zones.csv"), [&](const FDataRow& R) { const FName N(*R.Cells[0]); Add(N, R.Text("DisplayName"), TEXT("You were here"), TEXT("trip-") + N.ToString().ToLower(), Book.Total(Of(TEXT("Land@"), N)), NAME_None, TEXT("An exit leads there")); });
+				for (const FZoneName& Z : Zones()) Add(Z.Name, Z.Title, TEXT("You were here"), Z.Icon, Book.Total(Of(TEXT("Land@"), Z.Name)), NAME_None, TEXT("An exit leads there"));
 				for (const FSight& S : Sights()) Add(S.Name, S.Title, S.Where, FString(), Book.Total(Of(TEXT("Sight@"), S.Name)), NAME_None, *FString::Printf(TEXT("Hold your ground at every sight in %s"), *S.Where));
 			}
 			if (Want(Garage)) for (const bool bCars : { true, false })
@@ -199,9 +209,21 @@ FTripTilePage& TripAlbum::Home() { static FHomePage Page; return Page; }
 
 void TripAlbum::Count(int32& Found, int32& All)
 {
-	const TArray<FTripTile> Tiles = Album().Tiles(0);
-	All = Tiles.Num(); Found = 0;
-	for (const FTripTile& T : Tiles) Found += T.bOpen && !T.bHidden;
+	const FTripBook& Book = FTripBook::Get();
+	Found = 0; All = 0;
+	const auto Tally = [&](float Has) { ++All; Found += Has > 0.f; };
+	EachOf(TEXT("weapons"), false, [&](FName N, const FDataRow&) { Tally(Book.Total(Of(TEXT("Had@"), N))); });
+	EachOf(TEXT("weapons"), true, [&](FName N, const FDataRow&) { Tally(Book.Total(Of(TEXT("Super@"), N))); });
+	EachOf(TEXT("effects"), false, [&](FName N, const FDataRow&) { Tally(Book.Total(Of(TEXT("Had@"), N))); });
+	for (const FTripPart& P : TripCards::All())
+		if (P.Kind == ETripCard::Stunt || P.Kind == ETripCard::Souvenir || P.Kind == ETripCard::Rule)
+			Tally(Book.Total(Of(TEXT("Had@"), P.Name)));
+	for (const FDataRow& R : FGameData::Get().Table(TEXT("enemies")).Rows) Tally(Book.Total(Of(TEXT("Beat@"), FName(*R.Cells[0]))));
+	for (const FZoneName& Z : Zones()) Tally(Book.Total(Of(TEXT("Land@"), Z.Name)));
+	for (const FSight& S : Sights()) Tally(Book.Total(Of(TEXT("Sight@"), S.Name)));
+	for (const FTripChoice& C : Book.Cars()) { ++All; Found += C.bOpen; }
+	for (const FTripChoice& C : Book.Drivers()) { ++All; Found += C.bOpen; }
+	for (const TripLaps::FLapInfo& L : TripLaps::AllLaps()) Tally(Book.Total(Of(TEXT("LapTrophy@"), L.Name)));
 }
 
 bool FTripBook::LeaveHome(FName Card, bool bHome)
