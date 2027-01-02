@@ -5,7 +5,7 @@ Usage:
     python3 harness/souvenir_count.py run --out docs/findings/trip-4-3-raw.jsonl --list None:0,HotSauce:1,HotSauce:3 --seeds 40 --from 1 --at 4
     python3 harness/souvenir_count.py summary --in docs/findings/trip-4-3-raw.jsonl
 """
-import argparse, csv, json, os, pathlib, subprocess, sys
+import argparse, csv, json, os, pathlib, subprocess, sys, time
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 PLAY = REPO / "harness" / "build" / "play"
@@ -33,20 +33,36 @@ def run_batch(args):
     done, _ = load_existing(out_path)
 
     items = []
-    for spec in args.list.split(","):
-        spec = spec.strip()
-        if not spec:
-            continue
-        name, _, c = spec.partition(":")
-        items.append((name, int(c) if c else 1))
+    if args.list:
+        for spec in args.list.split(","):
+            spec = spec.strip()
+            if not spec:
+                continue
+            name, _, c = spec.partition(":")
+            items.append((name, int(c) if c else 1))
+    elif args.slice:
+        a, _, b = args.slice.partition(":")
+        souvs = all_souvenirs()
+        lo = int(a) if a else 0
+        hi = int(b) if b else len(souvs)
+        copies_list = [int(x) for x in args.copies.split(",") if x.strip()]
+        for s in souvs[lo:hi]:
+            for c in copies_list:
+                items.append((s["Name"], c))
+    else:
+        sys.exit("Pass --list or --slice")
 
+    t_batch = time.monotonic()
     with out_path.open("a", encoding="utf-8") as f:
         for name, copies in items:
             missing = [s for s in range(args.start, args.start + args.seeds) if (name, copies, s) not in done]
             if not missing:
                 print(f"skip {name} x{copies} (already {args.seeds} seeds)", flush=True)
                 continue
-            # Group contiguous missing ranges (usually 1..40)
+            if args.max_minutes > 0 and (time.monotonic() - t_batch) >= args.max_minutes * 60.0:
+                print(f"budget reached ({args.max_minutes:.1f}m), stopping before {name} x{copies}", flush=True)
+                break
+            t0 = time.monotonic()
             env = {
                 **os.environ,
                 "SOUV_NAME": name,
@@ -62,6 +78,7 @@ def run_batch(args):
                 env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True
             )
             added = 0
+            wins = 0
             for line in proc.stdout.splitlines():
                 if line.startswith("{"):
                     r = json.loads(line)
@@ -70,8 +87,10 @@ def run_batch(args):
                         done.add(k)
                         f.write(line + "\n")
                         added += 1
+                        wins += int(bool(r.get("won")))
             f.flush()
-            print(f"done {name} x{copies}: +{added} rows (exit {proc.returncode})", flush=True)
+            dt = time.monotonic() - t0
+            print(f"done {name} x{copies}: +{added} rows ({wins}/{added} wins) in {dt:.1f}s (exit {proc.returncode})", flush=True)
 
 def summarize(args):
     _, rows = load_existing(pathlib.Path(args.inp))
@@ -87,13 +106,12 @@ def summarize(args):
     base_dealt = sum(r["totalDealt"] for r in base) / max(len(base), 1)
 
     print(f"Baseline (None x0, n={len(base)}): win={base_win:.1f}%, mean_dealt={base_dealt:.0f}, mean_heal={base_heal:.0f}, noneDealt={base_none:.0f}, ranksDealt={base_ranks:.0f}")
-    print(f"{'Souvenir':22s} {'x':>2s} {'n':>3s} {'Win%':>6s} {'dWin':>6s} {'Dmg%':>6s} {'Trig/m':>7s} {'HealHP':>7s} {'dHeal':>7s}")
-    print("-" * 76)
+    print(f"{'Souvenir':22s} {'x':>2s} {'n':>3s} {'Win%':>6s} {'dWin':>6s} {'Dmg%':>6s} {'Trig/m':>7s} {'HealHP':>7s} {'dHeal':>7s} {'SelfH':>6s} {'Bad/m':>6s}")
+    print("-" * 91)
     for (name, copies), grp in sorted(by.items(), key=lambda kv: (kv[0][0] != "None", kv[0][0], kv[0][1])):
         n = len(grp)
         win = 100.0 * sum(1 for r in grp if r["won"]) / n
         dwin = win - base_win
-        # Direct + attributable damage share
         dmg_shares = []
         for r in grp:
             tot = max(r["totalDealt"], 1.0)
@@ -107,23 +125,99 @@ def summarize(args):
         trig_m = sum(r["triggers"] / max(r["seconds"] / 60.0, 0.1) for r in grp) / n
         sheal = sum(r["souvHealed"] for r in grp) / n
         dheal = sum(r["healedTotal"] for r in grp) / n - base_heal
-        print(f"{name:22s} {copies:2d} {n:3d} {win:5.1f}% {dwin:+5.1f}% {dmg_pct:5.2f}% {trig_m:7.2f} {sheal:7.0f} {dheal:+7.0f}")
+        selfh = sum(r.get("selfHurt", 0.0) for r in grp) / n
+        bad_m = sum(r.get("curioBad", 0) / max(r["seconds"] / 60.0, 0.1) for r in grp) / n
+        print(f"{name:22s} {copies:2d} {n:3d} {win:5.1f}% {dwin:+5.1f}% {dmg_pct:5.2f}% {trig_m:7.2f} {sheal:7.0f} {dheal:+7.0f} {selfh:6.0f} {bad_m:6.2f}")
+
+def print_markdown(args):
+    _, rows = load_existing(pathlib.Path(args.inp))
+    by = {}
+    for r in rows:
+        by.setdefault((r["souvenir"], int(r["copies"])), []).append(r)
+
+    base = by.get(("None", 0), [])
+    if not base:
+        sys.exit("No baseline (None x0) rows yet.")
+    base_win = 100.0 * sum(1 for r in base if r["won"]) / len(base)
+    base_none = sum(r["noneDealt"] for r in base) / len(base)
+    base_ranks = sum(r["ranksDealt"] for r in base) / len(base)
+    base_heal = sum(r["healedTotal"] for r in base) / len(base)
+    base_dealt = sum(r["totalDealt"] for r in base) / len(base)
+
+    sets_map = {}
+    for row in csv.DictReader((REPO / "data" / "trip_sets.csv").open(encoding="utf-8-sig")):
+        for m in row["Members"].split():
+            sets_map.setdefault(m, []).append(row["Name"])
+    meta = {s["Name"]: s for s in all_souvenirs()}
+
+    print(f"Baseline (`None x0`, n={len(base)}, seeds 1..{len(base)}): **{base_win:.1f}% wins** ({sum(1 for r in base if r['won'])}/{len(base)}), mean damage {base_dealt:.0f}, mean total healed {base_heal:.0f} HP.\n")
+    print("| Souvenir | R | Sets | 1x Win% (Δ) | 1x Dmg% | 1x Trig/m | 1x Heal | 1x Self | 3x Win% (Δ) | 3x Dmg% | 3x Trig/m | 3x Heal | 3x Self |")
+    print("|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+
+    def stats(name, copies):
+        grp = by.get((name, copies), [])
+        if not grp:
+            return None
+        n = len(grp)
+        win = 100.0 * sum(1 for r in grp if r["won"]) / n
+        dwin = win - base_win
+        dmg_shares = []
+        for r in grp:
+            tot = max(r["totalDealt"], 1.0)
+            direct = r["directDealt"]
+            if name in ("HotSauce", "NitroSticker"):
+                direct += max(0.0, r["noneDealt"] - base_none)
+            elif name == "ThermosFlask":
+                direct += max(0.0, r["ranksDealt"] - base_ranks) + max(0.0, r["noneDealt"] - base_none)
+            dmg_shares.append(100.0 * direct / tot)
+        dmg_pct = sum(dmg_shares) / n
+        trig_m = sum(r["triggers"] / max(r["seconds"] / 60.0, 0.1) for r in grp) / n
+        sheal = sum(r["souvHealed"] for r in grp) / n
+        selfh = sum(r.get("selfHurt", 0.0) for r in grp) / n
+        return (n, win, dwin, dmg_pct, trig_m, sheal, selfh)
+
+    for s in all_souvenirs():
+        name = s["Name"]
+        s1 = stats(name, 1)
+        s3 = stats(name, 3)
+        if not s1 and not s3:
+            continue
+        r = s["Rarity"]
+        st = ",".join(sets_map.get(name, [])) or "-"
+        f1 = f"{s1[1]:.1f}% ({s1[2]:+.1f})" if s1 else "-"
+        d1 = f"{s1[3]:.2f}%" if s1 else "-"
+        t1 = f"{s1[4]:.2f}" if s1 else "-"
+        h1 = f"{s1[5]:.0f}" if s1 else "-"
+        sh1 = f"{s1[6]:.0f}" if s1 else "-"
+        f3 = f"{s3[1]:.1f}% ({s3[2]:+.1f})" if s3 else "-"
+        d3 = f"{s3[3]:.2f}%" if s3 else "-"
+        t3 = f"{s3[4]:.2f}" if s3 else "-"
+        h3 = f"{s3[5]:.0f}" if s3 else "-"
+        sh3 = f"{s3[6]:.0f}" if s3 else "-"
+        print(f"| `{name}` | {r} | {st} | {f1} | {d1} | {t1} | {h1} | {sh1} | {f3} | {d3} | {t3} | {h3} | {sh3} |")
 
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run")
     r.add_argument("--out", default="docs/findings/trip-4-3-raw.jsonl")
-    r.add_argument("--list", required=True)
+    r.add_argument("--list", default="")
+    r.add_argument("--slice", default="")
+    r.add_argument("--copies", default="1,3")
     r.add_argument("--seeds", type=int, default=40)
     r.add_argument("--from", dest="start", type=int, default=1)
     r.add_argument("--at", type=int, default=4)
     r.add_argument("--seconds", type=float, default=1340.0)
+    r.add_argument("--max-minutes", type=float, default=0.0)
     s = sub.add_parser("summary")
     s.add_argument("--in", dest="inp", default="docs/findings/trip-4-3-raw.jsonl")
+    m = sub.add_parser("markdown")
+    m.add_argument("--in", dest="inp", default="docs/findings/trip-4-3-raw.jsonl")
     args = ap.parse_args()
     if args.cmd == "run":
         run_batch(args)
+    elif args.cmd == "markdown":
+        print_markdown(args)
     else:
         summarize(args)
 
