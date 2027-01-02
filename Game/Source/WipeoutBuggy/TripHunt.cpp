@@ -394,9 +394,10 @@ void ARoadTrip::Hunt(float Dt)
 	const float Busy = (BossId ? .4f : 1.f) * (Meta.Rule("WildAnimals") ? 1.33f : 1.f) * Journey.CrowdNow() * FMath::Max(1.f + Meta.Sum("Crowd"), .1f)
 		// After a boss there is time to look for the way on. Whoever stays too long gets company.
 		* (Journey.IsOpen() ? FMath::Clamp(.45f + Journey.OpenFor * .02f, .45f, 1.3f) : 1.f);
-	const float Rate = bStress ? 450.f : FMath::Min(TripSettings::MostNew, 8.5f + 7.2f * Minute + .9f * Minute * Minute) * TripSettings::Density * Busy * (Theme ? Theme->Rate : 1.f);
-	AddTime = FMath::Min(60.f, AddTime + Dt * Rate * (bBreath ? .12f : 1.f));
 	const int32 Target = bStress ? Test->Crowd : FMath::Min(TripSettings::Limit, int32((75.f + 34.f * Minute + 23.4f * Minute * Minute) * TripSettings::Density * Busy * (Theme ? Theme->Crowd : 1.f)));
+	float Rate = bStress ? 450.f : FMath::Min(TripSettings::MostNew, 8.5f + 7.2f * Minute + .9f * Minute * Minute) * TripSettings::Density * Busy * (Theme ? Theme->Rate : 1.f);
+	if (!bStress && Target > 0) Rate *= FMath::Lerp(FMath::Max(TripSettings::Refill, 1.f), 1.f, FMath::Clamp(Surfers->Alive() * 2.f / Target, 0.f, 1.f));
+	AddTime = FMath::Min(60.f, AddTime + Dt * Rate * (bBreath ? .12f : 1.f));
 	while (AddTime >= 1.f && Surfers->Alive() < Target)
 	{
 		if (Foes.Sends.IsNone()) Foes.Sends = NextHunter();
