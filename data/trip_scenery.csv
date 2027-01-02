@@ -38,7 +38,7 @@ BigTractor,Corn,the Monster Tractor,Sight,Maps/Corn/Meshes/Tractor,5,0.5,10,16,0
 TestEngine,Airport,the Test Engine,Sight,Maps/Airport/Meshes/Test_engine,2.4,0.8,13,28,0,Any,Boost,0
 DepartureBoard,Airport,the Departure Board,Sight,Maps/Airport/Meshes/Departure_board_float,1.7,0.3,5,24,0,Any,Stars,0
 JudgesTower,Ski,the Judges' Tower,Sight,Maps/Ski/Meshes/Judges_tower+Judges_tower_lamps,1.3,0.5,8,44,0,Any,Boost,0
-SnowGun,Ski,the Snow Gun,Sight,Maps/Ski/Meshes/Snow_gun+Snow_gun_lamp,1.7,0.3,9,36,0,Any,Stars,0
+CableCar,Ski,the Cable Car to Nowhere,Sight,Maps/Ski/Meshes/Gondola_station+Gondola_station_lamps^14.2,1.5,0.3,15,32,0,Any,Stars,0
 GiantDuck,Coast,,Giant,Maps/Redwater/Meshes/Rubber_duck,11,6,42,90,0,Any,,0
 GiantPalm,Coast,,Giant,Plants/Palm_02_LOD0,13,3,9,120,0,Any,,0
 GiantCheese,Moon,,Giant,Maps/Moon/Meshes/Cheese_peak_3,2.6,12,58,200,0,Any,,0

@@ -259,6 +259,15 @@ void FLandScenery::OnTile(FIntPoint K, float More, TArray<FLandThing>& Out) cons
 	const FIntPoint First(FMath::FloorToInt32((Base.X - 8000.) / Wide), FMath::FloorToInt32((Base.Y - 8000.) / Wide)), Last(FMath::FloorToInt32((Base.X + Tile + 8000.) / Wide), FMath::FloorToInt32((Base.Y + Tile + 8000.) / Wide));
 	for (int32 Y = First.Y; Y <= Last.Y; ++Y) for (int32 X = First.X; X <= Last.X; ++X)
 		if (FLandThing G; Giant({ X, Y }, G)) Huge.Add(FVector(G.At.X, G.At.Y, All[G.Model].Solid * 100. + 400.));
+	// A house stays off the road, whatever belongs to it. Gates on two posts are driven through.
+	const auto Blocks = [&](const FVector2D& P, int32 Index) { const FLandModel& M = All[Index]; return M.Solid > 0.f && M.PostX == 0.f && M.PostY == 0.f && FMath::Abs(Land->RoadAt(P)) < M.Solid + 6.; };
+	// What is wide stands on the lowest ground under it, so that no side of it hangs in the air.
+	const auto Foot = [&](const FVector2D& P, int32 Index)
+	{
+		const float Body = All[Index].Solid; float Low = Land->Height(P);
+		if (Body > 1.5f) for (int32 i = 0; i < 8; ++i) Low = FMath::Min(Low, Land->Height(P + FVector2D(FMath::Cos(i * UE_PI / 4.), FMath::Sin(i * UE_PI / 4.)) * Body * 70.));
+		return Low;
+	};
 	const auto Under = [&](const FVector2D& P, double Clear)
 	{
 		for (const FVector& G : Huge) if (FVector2D::DistSquared(P, FVector2D(G.X, G.Y)) < FMath::Square(G.Z + Clear)) return true;
@@ -278,7 +287,7 @@ void FLandScenery::OnTile(FIntPoint K, float More, TArray<FLandThing>& Out) cons
 		// The roads stay free. Flowers may grow at their edge.
 		if (M.Where != FLandModel::EWhere::Road && Mix.Main == M.Zone && FEndlessLand::HasRoad(Land->AllZones()[Mix.Main]) && FMath::Abs(Land->RoadLine(Mix, P.X / 100., P.Y / 100.)) - (FEndlessLand::Kerb(Land->AllZones()[Mix.Main]) > 10. ? 2.2 : 0.) < (M.Kind == FLandModel::EKind::Big ? 16. : M.Kind == FLandModel::EKind::Tuft || M.Kind == FLandModel::EKind::Bed ? 7. : 9.)) return false;
 		FLandThing& T = Out.AddDefaulted_GetRef();
-		T.Model = Index; T.At = FVector(P.X, P.Y, H); T.Yaw = Yaw; T.Scale = M.Scale * Size;
+		T.Model = Index; T.At = FVector(P.X, P.Y, Foot(P, Index)); T.Yaw = Yaw; T.Scale = M.Scale * Size;
 		return true;
 	};
 	// Which zones reach into this tile. A tile on a border holds things of both, each on its own side.
@@ -300,9 +309,9 @@ void FLandScenery::OnTile(FIntPoint K, float More, TArray<FLandThing>& Out) cons
 			const FVector2D P = Mid + One.At.GetRotated(Turn) * 100.;
 			if (P.X < Base.X || P.Y < Base.Y || P.X >= Base.X + Tile || P.Y >= Base.Y + Tile || Under(P, 300.)) continue;
 			const FLandMix Mix = Land->MixAt(P);
-			if (Mix.Patch != FIntPoint(X, Y) || Mix.ToEdge < 16.f) continue;
+			if (Mix.Patch != FIntPoint(X, Y) || Mix.ToEdge < 16.f || Blocks(P, One.Model)) continue;
 			FLandThing& T = Out.AddDefaulted_GetRef();
-			T.Model = One.Model; T.At = FVector(P.X, P.Y, Land->Height(P)); T.Yaw = Turn + One.Yaw; T.Scale = All[One.Model].Scale;
+			T.Model = One.Model; T.At = FVector(P.X, P.Y, Foot(P, One.Model)); T.Yaw = Turn + One.Yaw; T.Scale = All[One.Model].Scale;
 		}
 	}
 
@@ -314,8 +323,9 @@ void FLandScenery::OnTile(FIntPoint K, float More, TArray<FLandThing>& Out) cons
 	if (bPlace) for (const FLandPlace::FPart& Part : Sets[Set].Parts)
 	{
 		const FVector2D P = Middle + Part.At.GetRotated(Turned) * 100.;
+		if (Blocks(P, Part.Model)) continue;
 		FLandThing& T = Out.AddDefaulted_GetRef();
-		T.Model = Part.Model; T.At = FVector(P.X, P.Y, Land->Height(P)); T.Yaw = Turned + Part.Yaw; T.Scale = All[Part.Model].Scale;
+		T.Model = Part.Model; T.At = FVector(P.X, P.Y, Foot(P, Part.Model)); T.Yaw = Turned + Part.Yaw; T.Scale = All[Part.Model].Scale;
 	}
 	const int32 Side = int32(Tile / BigSquare);
 	for (int32 J = 0; J < Side; ++J) for (int32 I = 0; I < Side; ++I)
