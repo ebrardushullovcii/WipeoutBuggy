@@ -12,11 +12,12 @@
   .\Import-Art.ps1 -Only round -Anew   # every model and picture again, not only what is new. For when the import itself has changed
   .\Import-Art.ps1 -Only screens   # only pictures for screens and menus, and sounds. Needs no Blender
   .\Import-Art.ps1 -Only effects   # splashes, sand, fire and lightning: the picture strips. Needs no Blender
-  .\Import-Art.ps1 -Only tide      # the level of Tower Defense: light and sky only. Needs no Blender, but ArtCache\map from an earlier import
+  .\Import-Art.ps1 -Only tide      # the level of Tower Defense: light and sky, and the paints of its merged towers, about two minutes. Needs no Blender, but ArtCache\map from an earlier import
+  .\Import-Art.ps1 -Only modes     # everything Tower Defense and Road Trip need on top of the main game: pictures, both levels and their paints. Needs no Blender, but ArtCache\map from an earlier import
   .\Import-Art.ps1 -Only look      # materials, light and level, without exporting or importing meshes
 #>
 param(
-  [ValidateSet('all', 'map', 'plants', 'car', 'cars', 'driver', 'drivers', 'round', 'screens', 'effects', 'look', 'tide')][string]$Only = 'all',
+  [ValidateSet('all', 'map', 'plants', 'car', 'cars', 'driver', 'drivers', 'round', 'screens', 'effects', 'look', 'tide', 'modes')][string]$Only = 'all',
   [string]$Map = 'Coast',
   [string]$Art = (Join-Path $PSScriptRoot '..\..\art'),
   [string]$Blender = 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe',
@@ -137,10 +138,10 @@ if ($Only -in 'all', 'effects') {
   python -X utf8 (Join-Path $PSScriptRoot 'bake_effects.py') $cache $Art
   if ($LASTEXITCODE) { throw 'Could not copy the strips.' }
 }
-if ($Only -notin 'look', 'screens', 'effects', 'drivers', 'tide' -and -not (Test-Path "$cache\noise.png")) {
+if ($Only -notin 'look', 'screens', 'effects', 'drivers', 'tide', 'modes' -and -not (Test-Path "$cache\noise.png")) {
   Add-Tool $Blender @('-b', '-t', '2', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_noise.py'), '--', "$cache\noise.png") 'noise'
 }
-if ($Only -notin 'screens', 'effects', 'drivers', 'tide') {
+if ($Only -notin 'screens', 'effects', 'drivers', 'tide', 'modes') {
   Add-Tool $Blender @('-b', '-t', '2', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_water.py'), '--', $cache) 'water'
   Add-Tool $Blender @('-b', '-t', '2', '--python-exit-code', '1', '-P', (Join-Path $PSScriptRoot 'make_birds.py'), '--', $cache) 'birds'
 }
@@ -152,7 +153,7 @@ if ($Only -in 'all', 'map', 'plants') {
 $jobs | ForEach-Object { Wait-Tool $_ }
 }
 
-$stages = @{ all = 'materials,plants,car,cars,driver,drivers,meshes,crowd,enemies,round,haze,screens,sounds,effects,map,tide'; tide = 'tide'; round = 'crowd,enemies,round,haze,screens,sounds'; screens = 'screens,sounds'; effects = 'effects'; map = 'materials,plants,meshes,map'; plants = 'materials,plants,map'; car = 'car'; cars = 'cars,driver'; driver = 'driver'; drivers = 'drivers'; look = 'materials,map' }[$Only]
+$stages = @{ all = 'materials,plants,car,cars,driver,drivers,meshes,crowd,enemies,round,haze,screens,trip_pictures,trip_models,sounds,effects,map,tide,tidemerged'; modes = 'screens,trip_pictures,trip_models,sounds,tide,tidemerged'; tide = 'tide,tidemerged'; round = 'crowd,enemies,round,haze,screens,sounds'; screens = 'screens,sounds'; effects = 'effects'; map = 'materials,plants,meshes,map'; plants = 'materials,plants,map'; car = 'car'; cars = 'cars,driver'; driver = 'driver'; drivers = 'drivers'; look = 'materials,map' }[$Only]
 # Generated copies of the driver point at each other, so start those from nothing.
 foreach ($pair in @('driver', 'Driver'), @('drivers', 'Drivers')) {
   $old = Join-Path $Game "Content\Art\$($pair[1])"
@@ -160,4 +161,13 @@ foreach ($pair in @('driver', 'Driver'), @('drivers', 'Drivers')) {
 }
 Write-Host "Building Unreal content ($stages)..."
 Build-Content $Engine $Art $stages 'ImportArt'
+if ($Only -in 'all', 'modes') {
+  # Road Trip's level, with its ground, ice and water. It uses the coast's light and the paints from above.
+  Write-Host "Building Road Trip's level..."
+  $log = Join-Path $Game 'Saved\Logs\BuildBlank.log'
+  if (Test-Path $log) { Remove-Item $log }
+  Wait-Tool (Start-Tool "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" @($Project, "-ExecutePythonScript=$(Join-Path $PSScriptRoot 'build_blank.py')", '-ini:Engine:[/Script/EngineSettings.GameMapsSettings]:EditorStartupMap=/Engine/Maps/Entry', '-unattended', '-nosplash', '-RenderOffscreen', '-nosound', "-abslog=$log") 'build-blank')
+  # An older level may still lie there, so the log has to be clean too.
+  if (-not (Test-Path (Join-Path $Game 'Content\Maps\Blank.umap')) -or (Select-String -LiteralPath $log -Pattern 'LogPython: Error' -Quiet)) { throw "Road Trip's level wasn't built. See $log" }
+}
 Write-Host 'Done.'

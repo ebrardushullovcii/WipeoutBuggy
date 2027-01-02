@@ -37,8 +37,8 @@ struct FTowerView
 	bool bMidTick = true;
 	bool bFarTick = true;
 
-	/** Evaluates distance, frustum visibility and synchronized update cadence for a tower. */
-	ETowerStep Evaluate(const FVector& InCenter, double InRadiusCm, bool bAllowThrottle, bool bForceUpdate, bool& InOutWasCulled, double& OutDistCm) const;
+	/** Evaluates distance, frustum visibility and synchronized (or phone screen-size staggered) update cadence for a tower. */
+	ETowerStep Evaluate(const FVector& InCenter, double InRadiusCm, bool bAllowThrottle, bool bForceUpdate, bool& InOutWasCulled, double& OutDistCm, uint32 InStaggerId = 0) const;
 };
 
 /**
@@ -120,7 +120,8 @@ private:
 	static constexpr double CellSizeCm = 10000.0;
 	static constexpr double CellHysteresisCm = 1000.0;
 
-	static int32 CellCoord(double InCoordCm) { return bUseCells ? FMath::FloorToInt(InCoordCm / CellSizeCm) : 0; }
+	static bool EffectiveUseCells();
+	static int32 CellCoord(double InCoordCm) { return EffectiveUseCells() ? FMath::FloorToInt(InCoordCm / CellSizeCm) : 0; }
 
 	struct FPoolKey
 	{

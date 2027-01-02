@@ -37,6 +37,7 @@ public:
 	static FString Photo(FName Driver);
 
 private:
+	friend class AMenuTest;
 	/** This far in this round, or in total. Unlocks the driver when it's enough. */
 	void Count(UProfile& Me, FName Driver, float To, const FString& Say = FString());
 	void Say(FName Driver, const FString& Text, bool bNew = false);

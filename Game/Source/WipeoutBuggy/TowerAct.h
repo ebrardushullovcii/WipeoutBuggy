@@ -100,6 +100,8 @@ protected:
 	void Show(FName Name, bool bOn) { if (const int32 I = Piece(Name); I != INDEX_NONE) Shown[I] = bOn; }
 	/** Where a part is in the world, as it was drawn last. */
 	FVector Spot(FName Name) const;
+	/** Where a part is in its static rest pose (independent of visual animation throttling). */
+	FVector RestSpot(FName Name, const FVector& LocalOffset = FVector::ZeroVector) const;
 	/** From a point in the world to yaw and pitch in degrees, as this part's parent sees it. */
 	void Look(FName Name, const FVector& At, float& Yaw, float& Pitch) const;
 	static FQuat Gaze(float Yaw, float Pitch) { return FQuat(FVector::UpVector, FMath::DegreesToRadians(Yaw)) * FQuat(FVector::ForwardVector, FMath::DegreesToRadians(Pitch)); }

@@ -70,7 +70,11 @@ void FFirstStart::Look()
 FFirstStart::FMeasured FFirstStart::Measure()
 {
 	FMeasured M;
+#if PLATFORM_IOS
+	const Scalability::FQualityLevels Marks; // measuring needs a shader that Unreal's phone renderer doesn't have, and crashes without it
+#else
 	const Scalability::FQualityLevels Marks = Scalability::BenchmarkQualityLevels();
+#endif
 	const auto Good = [](float V) { return FMath::IsFinite(V) && V > 0.f ? V : 0.f; };
 	M.Gpu = Good(Marks.GPUBenchmarkResults);
 	M.Cpu = Good(Marks.CPUBenchmarkResults);
@@ -91,6 +95,9 @@ FFirstStart::FMeasured FFirstStart::Measure()
 FFirstStart::FPick FFirstStart::Pick(const FMeasured& M)
 {
 	const FLimits& L = Limits();
+#if PLATFORM_IOS
+	if (!L.Steps.IsEmpty()) return { L.Steps.Last().Quality, L.Steps.Last().RenderSize }; // a phone always gets the row in IOSGame.ini
+#endif
 	if (M.Gpu <= 0.f) return Careful();
 	// The marks don't know the screen, but four times as many dots are four times the work.
 	const float Dots = float(M.Screen.X) * M.Screen.Y / (1920.f * 1080.f);

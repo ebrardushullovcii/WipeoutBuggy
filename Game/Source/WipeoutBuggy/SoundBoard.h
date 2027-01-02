@@ -49,6 +49,8 @@ public:
 	void Setup(ARoundGame* InRound);
 	/** Reads the table and loads either the race's sounds or everyone else's. */
 	void Open(AActor* InPlace, bool bRace);
+	/** For a mode that plays only some of them, such as Tower Defense: those come in the background, and any other once somebody asks for it. */
+	void OpenFor(AActor* InPlace, const TSet<FName>& These);
 	/** From the F1 menu. */
 	static inline float MusicVolume = 1.f, EffectVolume = 1.f;
 	/** F1 "What costs speed": 10 Hz combined crowd audio scan, silent loop skip and cached volume updates. */
@@ -84,6 +86,8 @@ public:
 #endif
 	/** A family from sounds.csv works too, and "king_burp#2" is its second version. */
 	void Play(FName Event, const FVector* At = nullptr, float Volume = 1.f, float Pitch = 1.f);
+	/** For a mode that looks after its own loops: this one, as loud as it should be now. At zero it stops. */
+	void Hum(FName Name, float Want, float Dt) { Loop(Name, Want, Dt); }
 	// ---- for the drivers' lines, see DriverVoice.h. Open leaves their files where they are, because only one driver talks
 	/** Its files come in the background and stay. */
 	void Fetch(FName Name);
@@ -121,10 +125,12 @@ protected:
 	/** The same, but one that isn't here yet comes in the background, and this gives nothing until then. */
 	USoundWave* FileIfHere(const FSound& S, int32 Index);
 	TSharedPtr<struct FStreamableHandle> Coming;
+	/** Set while OpenFor reads the table. */
+	const TSet<FName>* Few = nullptr;
 	/** Those that somebody wanted before they were here. */
 	TMap<FSoftObjectPath, TSharedPtr<struct FStreamableHandle>> Wanted;
 	/** The last step of Start: a voice for this file. */
-	void Voice(FName Name, USoundWave* Wave, const FVector* At, float Volume, float Tone, float From);
+	void Voice(FName Name, USoundWave* Wave, const FVector* At, float Volume, float Tone, float From, bool bStealable = false);
 	UAudioComponent* AcquireVoice();
 	void Start(FName Name, const FVector* At, float Volume, float Pitch = 1.f, float Delay = 0.f, float From = 0.f);
 	void Loop(FName Name, float Want, float Dt, float Rate = 3.f, const FVector* At = nullptr, float Tone = 1.f);
@@ -165,7 +171,7 @@ protected:
 	/** Only layers of previous pieces that have not finished fading yet. */
 	TArray<FName> FadingLayers;
 	/** Everything that Start has started and that may still be playing, so nobody has to go through all sounds for it. */
-	struct FVoice { TWeakObjectPtr<UAudioComponent> Sound; FName Group; };
+	struct FVoice { TWeakObjectPtr<UAudioComponent> Sound; FName Group; bool bStealable = false; };
 	TArray<FVoice> Voices;
 	/** Groups whose sounds wait for each other, and when the last one of each started. */
 	TMap<FName, double> Groups;
@@ -177,6 +183,6 @@ protected:
 	double HitAt = -100.0;
 	double XpAt = -100.0, LayerOpened[4] = {}, MusicFrom = -1.0;
 	float DuckTime = 0.f;
-	float CrowdScanTimer = 0.f;
+	float CrowdScanTimer = 0.f, FollowSleepAccum = 0.f;
 	int32 CachedNearCar = 0, CachedWildNear = 0;
 };

@@ -768,7 +768,7 @@ namespace
 {
 	FTunePageMaker VacationsPage(TEXT("Road Trip vacations"), 50, [](FTunePage& P, UTunePanel& Panel)
 	{
-		P.Group = ETuneGroup::Maps;
+		P.Group = ETuneGroup::Modes;
 		P.Choice(TEXT("Pack for this one now (Enter)"), NAME_None, [] { TArray<FString> All; for (const FVacationInfo& V : Vacations()) All.Add(V.Title); return All; }, [] { return TestVacation; }, [](int32 I) { TestVacation = I; }).Starts(0)
 			.OnEnter([] { if (Vacations().IsValidIndex(TestVacation)) TripVacation::Begin(Vacations()[TestVacation].Name); });
 		P.Number(TEXT("Stamps on that one"), TEXT("stamps"), NAME_None, 1, 0, MostStamps, 0, [] { return Vacations().IsValidIndex(TestVacation) ? float(TripVacation::Stamps(Vacations()[TestVacation].Name)) : 0.f; }, [](double V) { if (Vacations().IsValidIndex(TestVacation)) FTripBook::Get().SetNote(StampKey(Vacations()[TestVacation].Name), float(V)); });

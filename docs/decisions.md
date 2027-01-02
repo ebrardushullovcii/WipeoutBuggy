@@ -21,6 +21,7 @@ What's decided about the game, and what's still open. Read this before you chang
 
 - **They are part of the same game,** like Arena or TFT in League of Legends: they play very differently and may look different, but with the same engine, assets and quality. No shortcuts and no simplified versions.
 - **Tower defense is seen from above in the real 3D world,** with the game's own towers, surfers, plants, water and light. The flat board he saw first was ugly.
+- **Both modes become full modes** (1 January 2027), with their own mechanics, maps and content like the main game, and no small versions in between. The new look of tower defense's first island is right, and he judges the whole mode once it is polished and balanced.
 - **A version for the browser is fine for trying things quickly.** In the end everything belongs in the game.
 
 ### Later maps get a bit harder · 30 December 2026

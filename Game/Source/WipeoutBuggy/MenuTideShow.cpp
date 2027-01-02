@@ -1,4 +1,4 @@
-// -MenuTest=tideshow in /Game/Maps/Tide: tower defense in motion, as somebody would play it. -TidePart=1 a small early wave, 2 a thick late one, 3 a boss.
+// -MenuTest=tideshow in /Game/Maps/Tide: tower defense in motion, as somebody would play it. -TidePart=1 a small early wave, 2 a thick late one, 3 a boss. Pictures only: 4 every tower, step and merge side by side, 5 what every boss is up to, 6 a whole game wave by wave.
 // With -MenuVideo, -FFmpeg and -TideNotes it is a film, and harness/tide/score.py mixes the sounds in. -TideWave=17 takes another wave, -TideShowSeconds=20 another length.
 #include "MenuTest.h"
 #include "MenuScreens.h"
@@ -8,12 +8,195 @@
 #include "Engine/World.h"
 #include "InputCoreTypes.h"
 #include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #if WITH_EDITOR
 #include "ShaderCompiler.h"
 #include "StaticMeshCompiler.h"
 #include "TextureCompiler.h"
 #endif
+
+namespace MenuTideShowLocal
+{
+	using FBoardFn = TFunction<FTideBoard*()>;
+	using FYesFn = TFunction<bool()>;
+	using FPickFn = TFunction<bool(const FString&)>;
+	using FClickFn = TFunction<TFunction<void()>(float, float)>;
+
+	struct FStopSink
+	{
+		TFunctionRef<void(FString, float, TFunction<void()>, TFunction<bool()>, bool, bool)> Push;
+		void operator()(FString Name, float Seconds, TFunction<void()> Do, TFunction<bool()> Check, bool bShot = true, bool bUntil = false) const
+		{
+			Push(MoveTemp(Name), Seconds, MoveTemp(Do), MoveTemp(Check), bShot, bUntil);
+		}
+	};
+
+	static void FillPart4(FStopSink Add, const FBoardFn& Board, const FYesFn& Yes, const FPickFn& Picked, const TSharedRef<int32>& Calm, const FYesFn& Ready, const FString& Only)
+	{
+		// The line-up: every tower new, then in the middle of each path, at both ends, and every merged one, all from the usual camera. One picture each.
+		// The merged ones are big, so they come seven at a time.
+		const auto Row = [Board](int A, int B, bool bMerged, int First = 0) { return TFunction<void()>([Board, A, B, bMerged, First]
+		{
+			FTideBoard* D = Board();
+			if (!D) return;
+			Tide::Match& G = D->Game;
+			G.Towers.clear(); G.Effects.clear(); G.Pack.clear(); D->Entering = 0; // the camera stays where it is
+			for (int K = First; K < (bMerged ? FMath::Min(First + 7, int(Tide::Merges)) : Tide::Kinds); ++K)
+			{
+				Tide::Structure S;
+				S.Id = 9000 + A * 1000 + B * 100 + K + (bMerged ? 50 : 0); S.Type = bMerged ? Tide::Recipes[K].A : K; S.A = A; S.B = B;
+				S.Pos = { 250.f + K % 5 * 240.f, 345.f + K / 5 * 205.f }; S.Wait = 99;
+				if (bMerged) { const int N = K - First; S.Pos = N < 4 ? Tide::Point{ 290.f + N * 310.f, 400.f } : Tide::Point{ 400.f + (N - 4) * 330.f, 690.f }; S.Merge = K; S.Mate.Type = Tide::Recipes[K].B; S.Mate.A = A; S.Mate.B = B; S.Mate.Wait = 99; S.Special = 99; }
+				G.Towers.push_back(S);
+			}
+			D->Selected = D->Tool = -1; D->Card = -1;
+		}); };
+		const struct { const TCHAR* Name; int A, B; bool bMerged; int First = 0; } Shows[] = { { TEXT("new"), 0, 0, false }, { TEXT("left3"), 3, 0, false }, { TEXT("right3"), 0, 3, false }, { TEXT("left6"), 6, 2, false }, { TEXT("right6"), 2, 6, false }, { TEXT("merged3"), 3, 0, true }, { TEXT("merged3b"), 3, 0, true, 7 }, { TEXT("merged6"), 6, 2, true }, { TEXT("merged6b"), 6, 2, true, 7 } };
+		for (const auto& X : Shows) if (Picked(X.Name)) { Add(TEXT("put"), 1.f, Row(X.A, X.B, X.bMerged, X.First), Yes, false); Add(TEXT("settle"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true); Add(X.Name, 1.5f, nullptr, Yes); }
+		if (Picked(TEXT("heroes")))
+		{
+			Add(TEXT("put"), 1.f, [Board, Row]
+			{
+				Row(0, 0, false)();
+				FTideBoard* D = Board();
+				if (!D) return;
+				auto& All = D->Game.Towers;
+				All.resize(Tide::Heroes);
+				for (int K = 0; K < Tide::Heroes; ++K) { All[K].Type = Tide::Kinds; All[K].Star = All[K].Role = K; All[K].Level = 9; All[K].Id = 9900 + K; }
+			}, Yes, false);
+			Add(TEXT("settle"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true);
+			Add(TEXT("heroes"), 1.5f, nullptr, Yes);
+		}
+		// The card of every tower, and the pages of the book about everybody who flies and who hits them. Only when asked for.
+		if (Only.Contains(TEXT("cards"))) for (int K = 0; K < Tide::Kinds; ++K)
+		{
+			Add(TEXT("open"), 1.5f, [Board, Row, K] { Row(K % 2 ? 3 : 0, 0, false)(); if (FTideBoard* D = Board()) D->Selected = K; }, Yes, false); // its pictures load
+			Add(FString::Printf(TEXT("card%d"), K), .5f, nullptr, Yes);
+		}
+		if (Only.Contains(TEXT("pages"))) for (const FIntPoint Leaf : { FIntPoint(0, 3), FIntPoint(1, Tide::Zap), FIntPoint(1, Tide::Light), FIntPoint(1, Tide::Bank) })
+		{
+			Add(TEXT("open"), 1.5f, [Board, Leaf] { if (FTideBoard* D = Board()) { D->bSetup = true; D->View = FTideBoard::EView::Book; D->Chapter = Leaf.X; D->Entry = Leaf.Y; } }, Yes, false);
+			Add(FString::Printf(TEXT("page%d_%d"), Leaf.X, Leaf.Y), .5f, nullptr, Yes);
+		}
+	}
+
+	static void FillPart5(FStopSink Add, const FBoardFn& Board, const FYesFn& Yes, const FPickFn& Picked, const FClickFn& Click)
+	{
+		// What bosses are up to: each in the middle of winding up, then a crowd with everything that can happen to somebody.
+		const auto Boss = [Board](int Kind, int Did) { return TFunction<void()>([Board, Kind, Did]
+		{
+			FTideBoard* D = Board();
+			if (!D) return;
+			Tide::Match& G = D->Game;
+			G.Pack.clear(); G.Things.clear(); G.Effects.clear();
+			for (Tide::Structure& T : G.Towers) { T.Asleep = 0; T.bPacked = false; }
+			G.Skip(29); G.Only(Kind, 1); G.Send();
+			const auto Came = [&G] { for (const Tide::Unit& U : G.Pack) if (U.Boss()) return true; return false; };
+			for (int I = 0; I < 200 && !Came(); ++I) G.Advance(.1);
+			for (Tide::Unit& U : G.Pack) if (U.Boss()) { U.Along = U.Far = G.Road.Length * .58f; U.Ashore = true; U.Did = Did; U.Trick = .35f; U.Ring = Did % 2 ? 4 : U.Ring; U.Health = U.Max = 1.e7f; }
+			D->Met = ~0u; D->Card = -1; D->Greeted = ~0u; D->Newcomer = ~0u; D->Entering = 0; // no entrance
+			G.Advance(1.1); // some seconds of waiting are only a few pictures here
+		}); };
+		for (int K = Tide::Van; K <= Tide::King; ++K) for (int Did = 0; Did < (K == Tide::Van || K == Tide::Thermidor || K == Tide::Gouda ? 2 : 1); ++Did)
+			if (const FString Which = FString::Printf(TEXT("boss%d_%d"), K - Tide::Van, Did); Picked(Which)) Add(Which, 1.5f, Boss(K, Did == 0 && K == Tide::Klaus ? 2 : Did), Yes);
+		// Gnorman: hidden in his corner, on his bucket, and with each kind of catch on the line.
+		const auto Gnome = [Board](int Kind, float When) { return TFunction<void()>([Board, Kind, When]
+		{
+			FTideBoard* D = Board();
+			if (!D) return;
+			Tide::Match& G = D->Game;
+			G.Pack.clear(); G.Things.clear(); G.Effects.clear(); G.Gnome = Tide::Angler(); G.Tune.Invincible = true;
+			D->Met = ~0u; D->Card = -1; D->Greeted = ~0u; D->Newcomer = ~0u; D->Entering = 0; D->bGnorman = Kind >= 0;
+			if (Kind < 0) { G.Gnome.Is = Tide::Angler::Hiding; G.Gnome.Pos = G.Nook(); return; }
+			bool bSits = false;
+			for (float X = G.Road.Length * .6f; X > 300 && !bSits; X -= 20) for (const float Off : { 90.f, -90.f }) if (!bSits) bSits = G.Seat(G.Road.At(X) + G.Road.Side(X) * Off);
+			if (When < 0) return;
+			G.Skip(29); G.Only(Kind, 1); G.Send();
+			const auto Runs = [&G] { return G.Gnome.Time >= 0; };
+			for (int I = 0; I < 4000 && !Runs(); ++I) { for (Tide::Unit& U : G.Pack) U.Health = U.Max = 1.e7f; G.Advance(.1); }
+			while (Runs() && G.Gnome.Time < When) G.Advance(.05);
+		}); };
+		const struct { const TCHAR* Name; int Kind; float When; } Gnomes[] = { { TEXT("gnomehides"), -1, 0 }, { TEXT("gnomesits"), 0, -1 }, { TEXT("gnomecasts"), Tide::Thermidor, 2.8f }, { TEXT("gnomelifts"), Tide::Thermidor, 4.1f }, { TEXT("gnomevan"), Tide::Van, 6.5f }, { TEXT("gnomethrows"), Tide::Thermidor, 10.7f } };
+		for (const auto& X : Gnomes) if (Picked(X.Name)) Add(X.Name, 1.f, Gnome(X.Kind, X.When), Yes);
+		// As near as the mouse wheel goes: him, and the lighthouse's pool of light.
+		if (Picked(TEXT("near"))) Add(TEXT("near"), 2.5f, [Board, Gnome] { Gnome(Tide::Thermidor, 6.f)(); if (FTideBoard* D = Board()) { D->Wheel = 7; D->WheelAt = { 540, 860 }; } }, Yes);
+		if (Picked(TEXT("light"))) Add(TEXT("light"), 2.5f, [Board] { if (FTideBoard* D = Board()) { D->Game.Gnome = Tide::Angler(); D->Wheel = 7; D->WheelAt = { 1150, 860 }; D->Game.Pack.clear(); D->Game.Skip(29); D->Game.Only(Tide::Heavy, 30); D->Game.Send(); for (int I = 0; I < 220; ++I) { for (Tide::Unit& U : D->Game.Pack) U.Health = U.Max = 1.e6f; D->Game.Advance(.1); } } }, Yes);
+		// The way a player gets him: click him, take him from the towers, put him down.
+		if (Picked(TEXT("gnomefind")))
+		{
+			Add(TEXT("gnomehid"), 1.f, [Gnome, Board] { Gnome(-1, 0)(); if (FTideBoard* D = Board()) D->Wheel = -40; }, Yes);
+			Add(TEXT("gnomefind"), 1.f, [Board, Click] { if (FTideBoard* D = Board()) Click(D->Game.Gnome.Pos.X, D->Game.Gnome.Pos.Y)(); }, [Board] { return Board() && Board()->bGnorman; });
+			Add(TEXT("gnometake"), 1.f, Click(1736, 1010), [Board] { return Board() && Board()->Game.Gnome.Is == Tide::Angler::InHand; });
+			Add(TEXT("gnomeput"), 1.f, [Board, Click] { if (FTideBoard* D = Board()) { const Tide::Match& G = D->Game;
+				// A place with some room around it, since a click is never exact.
+				const auto Clear = [&G](Tide::Point P) { for (const float X : { -12.f, 12.f }) for (const float Y : { -12.f, 12.f }) if (G.Ground({ P.X + X, P.Y + Y }) != Tide::Site::Clear) return false; return true; };
+				for (float X = G.Road.Length * .6f; X > 300; X -= 20) for (const float Off : { 100.f, -100.f }) if (const Tide::Point To = G.Road.At(X) + G.Road.Side(X) * Off; Clear(To)) { Click(To.X, To.Y)(); return; } } }, [Board] { return Board() && Board()->Game.Gnome.Is == Tide::Angler::Sitting; });
+		}
+		if (Picked(TEXT("gnomebook"))) Add(TEXT("gnomebook"), 1.f, [Board] { if (FTideBoard* D = Board()) { D->bGnorman = true; D->bSetup = true; D->View = FTideBoard::EView::Book; D->Chapter = 1; D->Entry = Tide::Kinds; } }, Yes);
+		Add(TEXT("states"), .7f, [Board]
+		{
+			FTideBoard* D = Board();
+			if (!D) return;
+			Tide::Match& G = D->Game;
+			G.Pack.clear(); G.Things.clear(); G.Skip(29); G.Only(Tide::Surfer, 20); G.Send();
+			for (int I = 0; I < 200 && G.Pack.size() < 14; ++I) G.Advance(.1);
+			static const int Kinds[] = { Tide::Surfer, Tide::Kid, Tide::Heavy, Tide::Pans, Tide::Hunter, Tide::Hitcher, Tide::Mum };
+			for (size_t I = 0; I < G.Pack.size(); ++I)
+			{
+				Tide::Unit& U = G.Pack[I];
+				U.Type = Kinds[I % 7]; U.Along = U.Far = G.Road.Length * (.3f + .03f * I); U.Ashore = true; U.Health = U.Max = 1.e6f; U.Floats = false;
+				switch (I % 7) { case 0: U.Held = 9; U.Iced = 1; break; case 1: U.Held = 9; break; case 2: U.Hot = 9; U.Burn = 1; break; case 3: U.Armour = 20; break; case 6: U.Floats = true; break; default: break; }
+			}
+		}, Yes);
+	}
+
+	static void FillPart6(FStopSink Add, const FBoardFn& Board, const FYesFn& Yes, const FPickFn& Picked)
+	{
+		// A whole game in pictures, as the best bot of the harness played it: -TideGame= is what "play album" wrote. Each wave early, and again where it's at its thickest.
+		FString File; TArray<FString> Lines;
+		FParse::Value(FCommandLine::Get(), TEXT("TideGame="), File);
+		FFileHelper::LoadFileToStringArray(Lines, *File);
+		TArray<TArray<FString>> Blocks;
+		for (const FString& Line : Lines) { if (Line.StartsWith(TEXT("wave"))) Blocks.AddDefaulted(); if (Blocks.Num() && !Line.IsEmpty()) Blocks.Last().Add(Line); }
+		const auto Put = [Board](const TArray<FString>& Block, float Share) { return TFunction<void()>([Board, Block, Share]
+		{
+			FTideBoard* D = Board();
+			if (!D) return;
+			D->Begin(D->Island, D->Level);
+			Tide::Match& G = D->Game;
+			TArray<FString> W; Block[0].ParseIntoArrayWS(W);
+			G.Coins = 1000000;
+			for (int K = 1; K < Block.Num(); ++K)
+			{
+				TArray<FString> P; Block[K].ParseIntoArrayWS(P);
+				const auto N = [&P](int I) { return P.IsValidIndex(I) ? FCString::Atoi(*P[I]) : 0; };
+				const Tide::Point To{ float(N(1)), float(N(2)) };
+				const int I = N(10) >= 0 ? G.Hire(N(10), To) : G.Build(N(3), To);
+				if (I < 0) { UE_LOG(LogTemp, Display, TEXT("MENU: no room for %s"), *Block[K]); continue; }
+				Tide::Structure& T = G.Towers[I];
+				T.Level = N(11);
+				if (N(10) < 0) { T.A = N(4); T.B = N(5); T.Merge = N(6); if (T.Merge >= 0) { T.Mate.Type = N(7); T.Mate.A = N(8); T.Mate.B = N(9); } }
+			}
+			const auto Num = [&W](int I) { return W.IsValidIndex(I) ? FCString::Atoi(*W[I]) : 1; };
+			G.Skip(Num(1)); G.Life = Num(2); G.Coins = Num(3);
+			D->Met = ~0u; D->Card = -1; D->Greeted = ~0u; D->Newcomer = ~0u; D->Entering = 0; D->Selected = -1;
+			for (int& One : G.Three) One = -1;
+			// Where the wave is at its thickest, found out on a copy.
+			G.Send();
+			Tide::Match Copy = G; float Most = 0, When = 0;
+			for (float S = 0; S < 120 && Copy.State == Tide::Phase::Running; S += .5f) { Copy.Advance(.5); if (const float Here = float(Copy.Pack.size()); Here > Most) { Most = Here; When = S; } }
+			for (float S = 0; S < When * Share; S += .1f) G.Advance(.1);
+		}); };
+		for (const TArray<FString>& Block : Blocks)
+		{
+			TArray<FString> W; Block[0].ParseIntoArrayWS(W);
+			if (!Picked(W[1])) continue;
+			Add(FString::Printf(TEXT("wave%s_early"), *W[1]), 1.5f, Put(Block, .35f), Yes);
+			Add(FString::Printf(TEXT("wave%s_thick"), *W[1]), 1.5f, Put(Block, 1.f), Yes);
+		}
+	}
+}
 
 void AMenuTest::FillTideShow()
 {
@@ -26,6 +209,9 @@ void AMenuTest::FillTideShow()
 	if (Long <= 0 && Part == 1) Long = 9.f;
 	const auto Board = [this]() -> FTideBoard* { return Menu->Current() == EMenu::Defense ? Menu->Defense.Get() : nullptr; };
 	const auto Yes = [Board] { return Board() != nullptr; };
+	// -TidePick=merged6+new only takes those pictures.
+	FString Only; FParse::Value(FCommandLine::Get(), TEXT("TidePick="), Only);
+	const auto Picked = [Only](const FString& Called) { TArray<FString> Of; Only.ParseIntoArray(Of, TEXT("+")); return Of.IsEmpty() || Of.Contains(Called); };
 	const auto Click = [this](float X, float Y)
 	{
 		return TFunction<void()>([this, X, Y]
@@ -87,12 +273,24 @@ void AMenuTest::FillTideShow()
 		{ TEXT("warm"), .5f, [this, Calm] { *Calm = 0; Press(EKeys::SpaceBar); }, Yes, false },
 		{ TEXT("warmer"), 1.f, Rush(8), Yes, false },
 		{ TEXT("ready"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true },
-		{ TEXT("again"), .6f, [Board, Stage] { if (auto* D = Board()) { D->Begin(D->Island, D->Level); } }, Yes, false },
+		{ TEXT("again"), .6f, [Board] { if (auto* D = Board()) { D->Begin(D->Island, D->Level); } }, Yes, false },
 		{ TEXT("stage2"), 1.2f, Stage, Yes, false },
 		{ TEXT("ready2"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true },
 		{ TEXT("film"), .6f, Roll, Yes, false }
 	};
-	if (Part == 1) Stops.Append({
+	const auto Push = [this](FString StopName, float Seconds, TFunction<void()> Do, TFunction<bool()> Check, bool bShot, bool bUntil)
+	{
+		Stops.Add({ MoveTemp(StopName), Seconds, MoveTemp(Do), MoveTemp(Check), bShot, bUntil });
+	};
+	const MenuTideShowLocal::FStopSink Add{ Push };
+	if (Part == 4)
+	{
+		Stops.SetNum(6);
+		MenuTideShowLocal::FillPart4(Add, Board, Yes, Picked, Calm, Ready, Only);
+	}
+	else if (Part == 5) MenuTideShowLocal::FillPart5(Add, Board, Yes, Picked, Click);
+	else if (Part == 6) MenuTideShowLocal::FillPart6(Add, Board, Yes, Picked);
+	else if (Part == 1) Stops.Append({
 		{ TEXT("send"), 2.5f, [this] { Press(EKeys::SpaceBar); }, Yes, false },
 		{ TEXT("pickone"), .7f, Click(1592, 782 - 392), Yes, false },
 		{ TEXT("placeone"), .9f, Click(688, 654), Yes, false },
