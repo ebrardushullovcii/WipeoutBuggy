@@ -201,9 +201,26 @@ void ARaceRival::Tick(float Dt)
 		Hull->BodyInstance.bUseCCD = bWantCcd;
 #endif
 	}
-	const bool bNeedTop = !bLeanRival || bDown || GetActorUpVector().Z < 0.72 || State.GroundedWheels < 2;
-	const ECollisionEnabled::Type WantTop = bNeedTop ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision;
-	if (Top->GetCollisionEnabled() != WantTop) Top->SetCollisionEnabled(WantTop);
+	if (!bDown)
+	{
+		bool bNearOther = false;
+		if (bLeanRival)
+		{
+			const FVector MyLoc = GetActorLocation();
+			const double NearSq = FMath::Square(1500.0);
+			for (const AActor* Other : Racers)
+			{
+				if (Other && Other != this && FVector::DistSquared(MyLoc, Other->GetActorLocation()) < NearSq)
+				{
+					bNearOther = true;
+					break;
+				}
+			}
+		}
+		const bool bNeedTop = !bLeanRival || bNearOther || GetActorUpVector().Z < 0.72 || State.GroundedWheels < 2;
+		const ECollisionEnabled::Type WantTop = bNeedTop ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision;
+		if (Top->GetCollisionEnabled() != WantTop) Top->SetCollisionEnabled(WantTop);
+	}
 	// On its roof or side: hop, and the car rights itself in the air, the same as the player's buggy.
 	const bool bLying = !bHold && !bDown && State.GroundedWheels < 2 && State.Velocity.Size() < 350.f && !ABuggyPawn::InBounce(State, GetActorUpVector().Z);
 	LyingTime = bLying ? LyingTime + Dt : 0.f;

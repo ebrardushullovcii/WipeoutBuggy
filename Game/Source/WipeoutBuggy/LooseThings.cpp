@@ -75,21 +75,30 @@ void ULooseThings::Tick(float Dt)
 	const APawn* Car = bLeanSleep ? UGameplayStatics::GetPlayerPawn(GetWorld(), 0) : nullptr;
 	const FVector CarAt = Car ? Car->GetActorLocation() : FVector::ZeroVector;
 	const double SleepFarSq = FMath::Square(5500.0);
-	const int32 CalmNeed = bLeanSleep ? 1 : 2;
 	const float RollLimit = bLeanSleep ? 2.0f : RollsFor;
 	for (FThing& T : Things)
 	{
 		UStaticMeshComponent* M = T.Mesh.Get();
 		if (!M || !M->IsSimulatingPhysics()) continue;
 		if (!M->IsAnyRigidBodyAwake()) { T.Slow(*M, false); T.Since = T.Speed = 0.f; T.Calm = 0; continue; }
-		if (bLeanSleep && Car && FVector::DistSquared(CarAt, M->GetComponentLocation()) > SleepFarSq) { T.Sleep(*M); continue; }
-		const float Speed = M->GetPhysicsLinearVelocity().Size();
+		const FVector Vel = M->GetPhysicsLinearVelocity();
+		const float Speed = Vel.Size();
+		if (bLeanSleep && Car && FVector::DistSquared(CarAt, M->GetComponentLocation()) > SleepFarSq)
+		{
+			// Never freeze a flying prop in mid-air: only sleep once it stands on the ground and isn't dropping fast.
+			if (Stands(*M))
+			{
+				if (FMath::Abs(Vel.Z) < StandsBelow) { T.Sleep(*M); continue; }
+				T.Slow(*M, true);
+			}
+			continue;
+		}
 		if (Speed > T.Speed + HitBy) { T.Since = 0.f; T.Slow(*M, false); }
 		T.Speed = Speed;
 		T.Since += Passed;
-		// Twice in a row, or it could be the top of a flight.
+		// Twice in a row, or it could be the top of a flight. Under bLeanSleep, one calm check is enough only if standing on ground.
 		T.Calm = Speed < StandsBelow && M->GetPhysicsAngularVelocityInDegrees().Size() < TurnsBelow ? T.Calm + 1 : 0;
-		if (T.Calm >= CalmNeed) T.Sleep(*M);
+		if (T.Calm >= 2 || (bLeanSleep && T.Calm >= 1 && Stands(*M))) T.Sleep(*M);
 		else if (T.Since > RollLimit) T.Slow(*M, true); // a barrel on a slope would never stop
 	}
 }

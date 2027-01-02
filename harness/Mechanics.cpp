@@ -38,7 +38,9 @@
 #include "NewCars.h"
 #include "NewCarLooks.h"
 #include "PhoneCpu.h"
+#include "PhoneRealCpu.h"
 #include "PhoneUnseen.h"
+#include "Components/CapsuleComponent.h"
 #include "Profile.h"
 #include "SeeCar.h"
 #include "ViewCull.h"
@@ -4035,6 +4037,54 @@ namespace
 		Expect(Car->Tuning().LandingGrip == 0.f, "Landing grip: a round has it");
 	}
 
+	/** RealRaceRivalLean: Top capsule turns off only for far, upright, grounded rivals; stays off during wipeouts; and landing on a rival from above matches baseline. */
+	static void TestRealCpuRivalLeanTop()
+	{
+		const auto RunRoofDrop = [](bool bLean) -> double
+		{
+			ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+			UWorld* W = OpenCleanCoast(Round, Car, 821);
+			if (!W || !Car) return -1e9;
+			const TGuardValue<bool> LeanGuard(FPhoneRealCpu::bRaceRivalLean, bLean);
+			FRaceRivalRow Row; Row.Name = "Kart1"; Row.Type = "Kart"; Row.Title = "Kart";
+			FRaceType Type; Type.Name = "Kart"; Type.Mass = 900.f; Type.TopSpeed = 1.f; Type.BoostSpeed = 1.f; Type.Accel = 1.f; Type.SideGrip = 1.f; Type.BoostSeconds = 3.f;
+			ARaceRival* Rival = W->SpawnActor<ARaceRival>();
+			Rival->Setup(Row, Type);
+			Rival->bHold = true;
+			Rival->SetOthers({ Car });
+			const FVector Base = Car->GetActorLocation();
+			Rival->PlaceAt(Base, FVector::ForwardVector, 0.f);
+			// Step once with player far away to test far upright Top culling, then drop player onto roof.
+			Car->PlaceAt(Base + FVector(3000., 0., 0.), FVector::ForwardVector, 0.f);
+			for (int32 i = 0; i < 15; ++i) W->Step(1.f / 60.f);
+			const bool bFarOff = Rival->Top->GetCollisionEnabled() == ECollisionEnabled::NoCollision;
+			if (bLean) Expect(bFarOff, "RealRaceRivalLean: far upright grounded rival should turn Top off");
+			else Expect(!bFarOff, "RealRaceRivalLean off: rival Top must stay on");
+
+			// Move player directly above rival and drop onto roof: Top must re-enable and hold the car at the same height.
+			const FVector RivalAt = Rival->GetActorLocation();
+			Car->SetActorLocationAndRotation(RivalAt + FVector(0., 0., 220.), FQuat::Identity, false, nullptr, ETeleportType::ResetPhysics);
+			Car->Hull->SetPhysicsLinearVelocity(FVector(0., 0., -300.));
+			Car->Hull->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
+			double MinZ = 1e9;
+			for (int32 i = 0; i < 45; ++i)
+			{
+				W->Step(1.f / 60.f);
+				if (i == 1) Expect(Rival->Top->GetCollisionEnabled() == ECollisionEnabled::QueryAndPhysics, "RealRaceRivalLean: Top must turn on when player is near/above rival");
+				MinZ = FMath::Min(MinZ, Car->GetActorLocation().Z);
+			}
+			// Wipeout must keep Top off even while player is right next to the rival.
+			Rival->Wipeout(FVector(100., 0., 0.), 1.f);
+			for (int32 i = 0; i < 5; ++i) W->Step(1.f / 60.f);
+			Expect(Rival->Top->GetCollisionEnabled() == ECollisionEnabled::NoCollision, "RealRaceRivalLean: wiped-out rival must keep Top off");
+			Rival->Destroy();
+			return MinZ;
+		};
+		const double BaseMinZ = RunRoofDrop(false);
+		const double LeanMinZ = RunRoofDrop(true);
+		Expect(FMath::Abs(BaseMinZ - LeanMinZ) < 1.0, "RealRaceRivalLean: player landing on rival from above differed (" + std::to_string(BaseMinZ) + " vs " + std::to_string(LeanMinZ) + ")");
+	}
+
 	static void TestLookBehind()
 	{
 		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
@@ -4964,6 +5014,7 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "RaceControls", TestRaceControls },
 		{ "RivalsAndMistakes", TestRivalsAndMistakes },
 		{ "BumperCarAndRivals", TestBumperCarAndRivals },
+		{ "real_cpu_rival_lean_top", TestRealCpuRivalLeanTop },
 		{ "LookBehind", TestLookBehind },
 		{ "SeeCar", TestSeeCar },
 		{ "BossInTheWay", TestBossInTheWay },
