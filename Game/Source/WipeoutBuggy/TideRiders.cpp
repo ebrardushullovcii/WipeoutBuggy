@@ -148,7 +148,7 @@ namespace Tide
 		// Usual fire alone isn't enough. An ability, the Backwash, a merged tower's trick or the car is.
 		U.Grit = U.GritFull = What == Doors || What == Dive ? 1e9f : U.Max * .085f;
 		if (What == Dive) { U.Under = S.Seconds; U.Held = 0; }
-		if (What == Strike || What == Midnight) U.Soft = S.Seconds;
+		if (What == Doors || What == Strike || What == Midnight) U.Soft = S.Seconds;
 		EffectAt(Cue::Warn,U.Pos,Mark,U.Type,S.Seconds,S.Wide);
 	}
 
@@ -174,7 +174,7 @@ namespace Tide
 		EffectAt(Cue::Land,U.Pos,U.Mark,U.Type,.6f,U.MarkWide);
 		switch (What)
 		{
-		case Doors: U.Soft = 1.8f; Call(Kid,3); break;
+		case Doors: U.Soft = 1.f; Call(Kid,3); break;
 		case Barge: U.Along = std::min(R.Length-60,std::max(U.Along,U.MarkAlong)); Daze(U.Mark,U.Type,U.MarkWide,3,2); break;
 		case Swoop: if (U.Low <= 0) { U.Held = U.Slow = 0; U.Along = std::max(U.Along,U.MarkAlong); } break;
 		case Dive: U.Along = std::max(U.Along,U.MarkAlong); U.Under = 0; U.Soft = 1.2f; Daze(U.Mark,U.Type,U.MarkWide,3.5f,1); break;
