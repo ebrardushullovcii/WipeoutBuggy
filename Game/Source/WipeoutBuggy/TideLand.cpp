@@ -27,6 +27,7 @@
 #include "Materials/MaterialParameterCollectionInstance.h"
 #include "MeshDescription.h"
 #include "PhysicsEngine/BodySetup.h"
+#include "PlainMesh.h"
 #include "StaticMeshAttributes.h"
 #include "StaticMeshResources.h"
 #include "TimerManager.h"
@@ -511,37 +512,34 @@ void ATideLand::BuildGround()
 		}
 	});
 
-	FMeshDescription Mesh;
-	FStaticMeshAttributes Looks(Mesh);
-	Looks.Register();
-	Looks.GetVertexInstanceUVs().SetNumChannels(2);
-	const FPolygonGroupID Group = Mesh.CreatePolygonGroup();
-	Looks.GetPolygonGroupMaterialSlotNames()[Group] = "Ground";
-	const TCHAR* Paved = Theme(Map).Road; FPolygonGroupID Way = Group;
-	if (Paved) { Way = Mesh.CreatePolygonGroup(); Looks.GetPolygonGroupMaterialSlotNames()[Way] = "Road"; }
-	Mesh.ReserveNewVertices(W * H); Mesh.ReserveNewVertexInstances(W * H); Mesh.ReserveNewTriangles(W * H * 2); Mesh.ReserveNewEdges(W * H * 3);
-	auto Places = Looks.GetVertexPositions(); auto Normals = Looks.GetVertexInstanceNormals(); auto Tangents = Looks.GetVertexInstanceTangents();
-	auto Signs = Looks.GetVertexInstanceBinormalSigns(); auto Colours = Looks.GetVertexInstanceColors(); auto Uvs = Looks.GetVertexInstanceUVs();
-	TArray<FVertexInstanceID> Corners; Corners.Reserve(W * H);
-	for (int32 J = 0; J < H; ++J)
+	const TCHAR* Paved = Theme(Map).Road;
+	FPlainMesh Mesh;
+	Mesh.UvSets = 2; Mesh.bExactUvs = true; // half the bits are too few for metres along a road
+	Mesh.Corners.SetNum(W * H);
+	ParallelFor(H, [&](int32 J)
+	{
 		for (int32 I = 0; I < W; ++I)
 		{
 			const int32 K = J * W + I; const FVector2D P = At(I, J);
-			const FVertexID V = Mesh.CreateVertex();
-			Places[V] = FVector3f(P.X, P.Y, High[K]);
-			const FVertexInstanceID C = Corners.Add_GetRef(Mesh.CreateVertexInstance(V));
-			Normals[C] = Up[K]; Tangents[C] = FVector3f(1, 0, 0); Signs[C] = 1.f; Colours[C] = Dye[K]; // The snow draws its piste from these: metres from its middle, with the edge at 6.85, and metres along. The second layer is for round jumps and lips, there are none.
-			Uvs.Set(C, 0, FVector2f(FMath::Min(Spots[K].Road * 6.85f / Half, 400.f) * (Spots[K].Side < 0.f ? -1.f : 1.f), 1.f - FMath::Min(Spots[K].Along, 900.f))); Uvs.Set(C, 1, FVector2f(900.f, -899.f));
+			FStaticMeshBuildVertex& C = Mesh.Corners[K];
+			C.Position = FVector3f(P.X, P.Y, High[K]);
+			C.TangentX = FVector3f(1, 0, 0); C.TangentZ = Up[K]; C.TangentY = FVector3f::CrossProduct(Up[K], C.TangentX).GetSafeNormal();
+			C.Color = FLinearColor(Dye[K]).ToFColor(true);
+			// The snow draws its piste from these: metres from its middle, with the edge at 6.85, and metres along. The second layer is for round jumps and lips, there are none.
+			C.UVs[0] = FVector2f(FMath::Min(Spots[K].Road * 6.85f / Half, 400.f) * (Spots[K].Side < 0.f ? -1.f : 1.f), 1.f - FMath::Min(Spots[K].Along, 900.f)); C.UVs[1] = FVector2f(900.f, -899.f);
 		}
+	});
+	Mesh.Triangles.SetNum(Paved ? 2 : 1);
+	Mesh.Triangles[0].Reserve(W * H * 6);
 	for (int32 J = 0; J + 1 < H; ++J)
 		for (int32 I = 0; I + 1 < W; ++I)
 		{
-			const int32 A = J * W + I, B = A + 1, C = A + W, D = C + 1;
-			const auto On = [&](int32 K) { return Spots[K].Road < Half + .25f && Spots[K].In > -3.f && !Spots[K].bOver; };
-			const FPolygonGroupID G = Paved && On(A) && On(B) && On(C) && On(D) ? Way : Group;
+			const uint32 A = J * W + I, B = A + 1, C = A + W, D = C + 1;
+			const auto On = [&](uint32 K) { return Spots[K].Road < Half + .25f && Spots[K].In > -3.f && !Spots[K].bOver; };
+			TArray<uint32>& T = Mesh.Triangles[Paved && On(A) && On(B) && On(C) && On(D) ? 1 : 0];
 			// Split along the flatter way, so banks and shores don't look like teeth.
-			if (FMath::Abs(High[A] - High[D]) < FMath::Abs(High[B] - High[C])) { Mesh.CreateTriangle(G, { Corners[A], Corners[B], Corners[D] }); Mesh.CreateTriangle(G, { Corners[A], Corners[D], Corners[C] }); }
-			else { Mesh.CreateTriangle(G, { Corners[A], Corners[B], Corners[C] }); Mesh.CreateTriangle(G, { Corners[B], Corners[D], Corners[C] }); }
+			if (FMath::Abs(High[A] - High[D]) < FMath::Abs(High[B] - High[C])) T.Append({ A, B, D, A, D, C });
+			else T.Append({ A, B, C, B, D, C });
 		}
 
 	UStaticMesh* Made = NewObject<UStaticMesh>(this, NAME_None, RF_Transient);
@@ -553,10 +551,7 @@ void ATideLand::BuildGround()
 	if (Paved) Made->GetStaticMaterials().Add(FStaticMaterial(nullptr, "Road"));
 #endif
 	Made->bAllowCPUAccess = true; // the ground is also what the sea feels and gulls sit on
-	UStaticMesh::FBuildMeshDescriptionsParams How;
-	How.bFastBuild = true; How.bCommitMeshDescription = false; How.bMarkPackageDirty = false; How.bAllowCpuAccess = true;
-	How.PerLODOverrides.AddDefaulted_GetRef().bUseFullPrecisionUVs = true; // half the bits are too few for metres along a road
-	if (!Made->BuildFromMeshDescriptions({ &Mesh }, How) || !Made->GetRenderData()) return;
+	if (!FPlainMesh::Make(*Made, { &Mesh })) return;
 	for (FStaticMaterial& Worn : Made->GetStaticMaterials()) if (!Worn.UVChannelData.bInitialized) Worn.UVChannelData = FMeshUVChannelInfo(1.f);
 	if (UBodySetup* Body = Made->GetBodySetup()) { Body->CollisionTraceFlag = CTF_UseComplexAsSimple; Body->CreatePhysicsMeshes(); }
 
