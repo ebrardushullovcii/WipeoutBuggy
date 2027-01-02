@@ -1,7 +1,8 @@
 # Verification of `docs/findings/review-890-passport.md` (PR 890)
 
 **Checked against:** `origin/vm/review-890-passport` (`79712729e`), comparing PR 890 diff `origin/claude/project-thread-t1dmgl...origin/claude/project-thread-lvbk1u` (`ab8788092...49e10a8a8`).  
-**Method:** Read-only code inspection of every cited file, its callers, and surrounding files. No build or runtime test was executed.
+**Method:** Read-only code inspection of every cited file, its callers, and surrounding files. No build or runtime test was executed.  
+**Totals (24 finds):** **20 fully CONFIRMED**, **3 PARTIAL** (real find paired with a wrong sub-claim: #3, #6, #16), **1 fully WRONG** (#7), **0 CAN'T TELL BY READING** — i.e., **23 confirmed / 1 wrong / 0 can't-tell** at the find level (or 4 wrong claims counting #3b, #6c, #7, #16a). Five suggested fixes in the review are broken (#1, #2, #13 do not compile or corrupt state; #3b rejects valid >64 KB saves; #17 breaks pause continuity). Plus **11 missed bugs** in PR 890 listed below.
 
 ## Summary Table
 
@@ -225,3 +226,96 @@
 - **Why:** `GiftShow.cpp:21, 182, 188, 212` and `PassportGifts.cpp:128` call global `FMath::RandRange` / `FRandRange`. However, seeded gameplay simulation in Wipeout (`ARoundGame`), Survival (`ARoadTrip`), and Races (`ARaceDirector`) uses dedicated `FRandomStream Dice` instances, while existing VFX (`RoundGame.cpp:1495, 1657-1658`, `RaceDirector.cpp:1018, 1401, 1668-1740`) already call global `FMath::FRand`/`FRandRange` every frame. So this does not perturb seeded gameplay RNG in practice.
 - **Shortest trigger:** Honk or trigger a Victory Show during a round -> advances global `FMath::Rand` state (no effect on `Dice`-driven simulation).
 - **Suggested fix audit:** Switching to a local `FRandomStream` is harmless and clean, though low priority.
+
+---
+
+## What `review-890-passport.md` Missed (in PR 890)
+
+Every item below was verified in PR 890 (`origin/claude/project-thread-t1dmgl...origin/claude/project-thread-lvbk1u`), ordered **worst first**.
+
+### M1. `UProfile::PlayedElsewhere` is never assigned, so cloud-synced rounds from another device discard local mid-round Wipeout saves
+- **Where:** `Game/Source/WipeoutBuggy/Profile.h:147, 284`, `Game/Source/WipeoutBuggy/Profile.cpp:160, 204-280`, `Game/Source/WipeoutBuggy/CloudSaves.cpp:156-162`, `Game/Source/WipeoutBuggy/RoundSave.cpp:262, 279, 290, 292`.
+- **Severity:** High — breaks Wipeout mid-round continue whenever a second device completes a round.
+- **What is wrong:** `FCloudSaves::PlayedElsewhere(const FJsonObject&)` was added specifically so `UProfile::Payouts()` (`Played + EndlessPaid - PlayedElsewhere`) stays invariant when rounds arrive from another device via cloud sync. However, `FCloudSaves::PlayedElsewhere()` has **zero callers** in the codebase, and `UProfile::PlayedElsewhere` is never assigned in `UProfile::ReadAll()`, so it stays `0` forever.
+- **How to trigger:** Pause and save a Wipeout round mid-game on Device A (`Round.json` stores `finishPayout = N`), finish 1 Wipeout round on Device B, then reopen Device A and sync (`Played` rises to `N + 1`). `Me.Payouts()` becomes `N + 1 != finishPayout`, so `RoundSave.cpp:279, 290, 292` silently discards Device A's saved mid-round game.
+- **Small fix:**
+  ```diff
+  --- a/Game/Source/WipeoutBuggy/Profile.cpp
+  +++ b/Game/Source/WipeoutBuggy/Profile.cpp
+  @@ -273,6 +273,7 @@ void UProfile::ReadAll()
+   	if (const TSharedPtr<FJsonObject> Sum = Look(Raw, TEXT("totals")))
+   	{
+   		Played = Whole(Sum, TEXT("rounds")); EndlessPaid = Whole(Sum, TEXT("endlessPaid"));
+  +		PlayedElsewhere = FCloudSaves::PlayedElsewhere(*Raw);
+   		...
+  ```
+
+### M2. `FTideBoard::Resume()` restores `bBare` AFTER `Begin()` already configured `Game.Tune`, breaking Barefoot on resumed Tower Defense games
+- **Where:** `Game/Source/WipeoutBuggy/TideBoard.cpp:176, 219, 272, 436-437`.
+- **Severity:** High — lets players earn Barefoot footprints with full workshop/prizes (or strips upgrades on a normal resumed game).
+- **What is wrong:** `FTideBoard::Resume()` calls `Begin(...)` at line 219 before calling `ResumeMore()` at line 272. Inside `Begin()`, line 436 sets `bBare = Barefoot::bOn && Day < 0` from the *current* menu switch rather than the saved `#bare=1` tag, and line 437 immediately applies `Game.Tune.Gifts = Taken(); Game.Tune.Shop = Improved();`. `ResumeMore()` later restores `bBare` at line 272 without updating `Game.Tune`.
+- **How to trigger:** Start a Barefoot Tower Defense run on Hard, quit the game (resetting `Barefoot::bOn = false`), relaunch and resume. `Begin()` activates all workshop upgrades and star prizes in `Game.Tune`, while `ResumeMore()` sets `bBare = true` so `Save()` (`TideBoard.cpp:86`) still awards a Barefoot footprint on win. (Conversely, resuming a normal run while `Barefoot::bOn == true` strips all upgrades for that run.)
+- **Small fix:** Parse `Also(TEXT("bare")).Len() > 0` before calling `Begin()` (or update `Game.Tune.Gifts = Taken(); Game.Tune.Shop = Improved();` right after `ResumeMore()` and before `Game.Support()`).
+
+### M3. `FSteamStore` never flushes `StoreStats()` on shutdown, deadlocks `bBusy` forever on `k_uAPICallInvalid`, and omits own rank > 10 on Steam leaderboards
+- **Where:** `Game/Source/WipeoutBuggy/StoreSteam.cpp:34, 47, 70-93, 109-124, 137`, `Game/Source/WipeoutBuggy/TrophyDesk.cpp:69-71`.
+- **Severity:** High on Steam.
+- **What is wrong:**
+  1. **Shutdown drop (line 34):** `UTrophyDesk::Deinitialize()` (`TrophyDesk.cpp:70`) calls `HandOver(Store)` -> `Store.Give()` (sets `bUnstored = bUrgent = true`) -> `Store.Flush()` (no-op on `FSteamStore`). `Tick()` never runs again before `~FSteamStore()` calls `SteamAPI_Shutdown()`, so neither achievements handed over at shutdown nor progress stats batched in the 120 s window are flushed via `StoreStats()`.
+  2. **Permanent `bBusy` deadlock (lines 70–93, 109–124):** `Post()` and `Ask()` set `bBusy = true` and pass the result of `FindOrCreateLeaderboard`, `UploadLeaderboardScore`, or `DownloadLeaderboardEntries` directly to `CCallResult::Set(...)` without checking for `k_uAPICallInvalid` (`0`). If Steam returns `k_uAPICallInvalid`, the callback never fires and `bBusy` remains `true` for the rest of the session, permanently blocking all Steam leaderboard uploads and reads.
+  3. **Own rank omitted outside top 10 (lines 90, 137):** Same gap as Find #19 on Apple — `DownloadLeaderboardEntries(..., k_ELeaderboardDataRequestGlobal, 1, 10)` never falls back to `k_ELeaderboardDataRequestGlobalAroundUser` when the local player is not in the top 10, so `MenuTrophies.cpp:325-329` never shows the player's own rank outside the top 10 on Steam.
+- **Small fix:** Override `Flush()` in `FSteamStore` (and call it in `~FSteamStore()` before `SteamAPI_Shutdown()`) to run `StoreStats()` when `bUnstored`; guard every `SteamAPICall_t Call = ...; if (Call == k_uAPICallInvalid) { bBusy = false; ...; return; }` before `.Set(...)`.
+
+### M4. `FTrophies::Spoil` is never called in Tower Defense or Road Trip, so F1 rule cheats earn achievements, Barefoot footprints, and Passport days there
+- **Where:** `Game/Source/WipeoutBuggy/Trophies.cpp:482, 496, 586`, `Game/Source/WipeoutBuggy/TideBoard.cpp`, `Game/Source/WipeoutBuggy/RoadTrip.cpp`.
+- **Severity:** Medium — defeats F1 anti-cheat in two of the four modes.
+- **What is wrong:** `FTrophies::Spoil()` is only called from Wipeout (`FTrophyWatch::Watch`) and Races (`FTrophyWatch::RaceEnds`). In Tower Defense (`EMenu::Defense`, `CoversWorld() == true`) `Trophies.cpp:482` actively resets `All.Spoil(false)`, and Road Trip (`ATripGameMode`) has no `FTrophyWatch` at all. Changing F1 rules in either mode never sets `bSpoiled = true`, so F1-cheated Tower Defense and Survival wins earn achievements, Barefoot footprints, and `Passport::DayDone`.
+- **How to trigger:** Enter Tower Defense or Survival, toggle F1 rule cheats (e.g. win/free money/damage), win the game -> achievements, Barefoot footprints, and Passport days are awarded.
+
+### M5. Clicking "Play again" during a 3D-model Victory Show without a worn Roof gift leaves the 3D celebration models frozen for the entire next round
+- **Where:** `Game/Source/WipeoutBuggy/GiftShow.cpp:92, 96-102`.
+- **Severity:** Medium — persistent visual artifact across the whole next round (distinct from Find #15's particle freeze after 9 s).
+- **What is wrong:** When starting the next game while a 3D Victory Show (`Bandleader`, `Flamingo`, `Crab`, `UFO`, `DiscoBall`) is still playing (`Age < 9.f`), line 92 sets `Age = -1.f`. With no Roof gift worn, line 96 (`if (!Up && Age < 0.f && Worn.IsNone()) return;`) immediately returns *before* `Plays.Begin(); ... Plays.End();` (lines 98–102), so `Plays` never hides the previous frame's 3D celebration props.
+- **How to trigger:** Unequip any Roof gift, equip `ShowBandleader`/`ShowFlamingo`/`ShowCrab`/`ShowUFO`/`ShowDiscoBall`, win a round, and click "Play again" within 9 seconds -> the celebration props stay frozen on the map for the whole next round.
+- **Small fix:** Track whether `Plays` drew anything on the previous frame (or flush `Plays.Begin(); Plays.End();` once when `Age` transitions from `>= 0.f` to `< 0.f`) before the early return at line 96.
+
+### M6. `Crossing::Settle` reads nonexistent `"Icon"` column from `cars.csv` and `drivers.csv`, so cross-mode unlock toasts always lack icons
+- **Where:** `Game/Source/WipeoutBuggy/Crossing.cpp:41-42`, `data/cars.csv:1`, `data/drivers.csv:1`.
+- **Severity:** Medium (visible UI polish bug on every Survival-to-Wipeout unlock toast).
+- **What is wrong:** `Crossing.cpp:42` passes `R ? R->Text("Icon") : FString()` to `UTrophyDesk::Tell(...)`. Neither `data/cars.csv` nor `data/drivers.csv` has an `Icon` column, so `R->Text("Icon")` always returns empty string and the toast renders with no icon.
+- **How to trigger:** Complete any car or driver's Survival ladder and return to menus so `Crossing::Settle()` fires.
+
+### M7. Desktop Race Club `Barefoot` button overlaps `"To the start"` by 178 px during an active cup and overlaps the lock text on locked cups
+- **Where:** `Game/Source/WipeoutBuggy/MenuRaceClub.cpp:20, 198, 257, 261, 315`.
+- **Severity:** Medium — overlapping clickable buttons on desktop 16:9.
+- **What is wrong:** With `Left = 366`, `ListWide = 560`, `At.X = 950`, `In.X = 984`:
+  1. When `bWaits && !Run.IsOver()`, `Barefoot::Button` (`line 261`) is placed at `X = 984 + 290 = 1274`, width `300` -> `[1274, 1574]`, while `Go` (`line 198`, `"To the start"`) at `W = 1920` is at `X = 1920 - 30 - 34 - 460 = 1396`, width `460` -> `[1396, 1856]` — overlapping by **178 px** on the same bottom row.
+  2. When `!bOpen` (`line 315`), `Barefoot::Button` is still drawn at `[984, 1284]` on the exact same row (`H - 144`) right behind `Menu.Lock` (`X = 1014`) and `"Win a duck in the ... first."` (`X = 1060`).
+- **How to trigger:** Open Race Club -> Cups on desktop (1920×1080) with an active cup in progress, or highlight a locked cup.
+- **Small fix:** Only show `Barefoot::Button` when `bOpen && (!bWaits || Run.Done == 0)` (or place it above `"Give up"` / `"To the start"` with non-overlapping coordinates; mid-cup toggling after leg 1 is also misleading because `marks.shoes` is already locked in from earlier legs).
+
+### M8. Pressing Enter on read-only status rows or cosmetic actions in the four new F1 pages spoils achievements
+- **Where:** `Game/Source/WipeoutBuggy/TunePanel.cpp:311-322`, `Game/Source/WipeoutBuggy/TunePanel.h:136`, `Passport.cpp:113-131`, `PassportGifts.cpp:139-160`, `Barefoot.cpp:87-100`, `RoundOfWeek.cpp:60-73`.
+- **Severity:** Medium — silently disables achievements for the current round on harmless F1 inspection.
+- **What is wrong:** `UTunePanel::ChangesRules()` (`TunePanel.cpp:311-322`) treats every page not in `Harmless` as rule-changing for any line with `L.Press` unless `.Looks()` was called. None of `"Passport"`, `"Passport gifts"`, `"Barefoot"`, or `"Round of the week"` is in `Harmless`, and their read-only status `P.Action(...)` lines (`"Stamps"`, `"Full pages"`, `"Counting right now"`, `"Played so far"`, `"Gifts you have"`, `"Footprints"`, `"Its towers"`, `"This week so far"`) and cosmetic `"Honk"` / `"Start the show"` actions lack `.Looks()`. Pressing Enter on any of them increments `UTunePanel::RulesTouched` (`TunePanel.h:136`), immediately spoiling `FTrophyWatch` (`Trophies.cpp:495-496`).
+- **How to trigger:** During a Wipeout round, open F1 -> Passport, press Enter on `"Stamps"` -> `"Counting right now"` immediately switches to `"nothing, F1 has changed this game's rules"`.
+- **Small fix:** Mark read-only status rows and cosmetic `"Honk"` / `"Start the show"` actions with `.Looks()` (or add `"Passport gifts"` to `Harmless` and mark only `"Another gift to pick"` as `.Rules()`).
+
+### M9. `FModeTrophies::MergeTide` merges `DayWins` with `Most` instead of summing across devices
+- **Where:** `Game/Source/WipeoutBuggy/ModeTrophies.cpp:54, 224`.
+- **Severity:** Medium — loses Tower Defense Daily wins and shells on multi-device play.
+- **What is wrong:** `Tide.json` stores `DayWins` as a single counter, and `MergeTide()` merges it with `Most(Mine, Theirs, "DayWins")`. Winning Monday's Game of the Day on Device A (`DayWins = 1`) and Tuesday's on Device B (`DayWins = 1`, before syncing) merges to `max(1, 1) = 1` instead of `2`, losing both a Day Win (toward `TideDays` achievements) and `Tide::ShellsDay` shells in `Shells()` (`ModeTrophies.cpp:54`).
+
+### M10. `AGiftShow::Tick` honks the horn on `Gamepad_DPad_Right` while navigating the Results screen or F1 menu
+- **Where:** `Game/Source/WipeoutBuggy/GiftShow.cpp:84-88`, `Game/Source/WipeoutBuggy/ButtonBindings.inl:66`, `Game/Source/WipeoutBuggy/MenuScreens.cpp:169`.
+- **Severity:** Medium — unwanted horn blasts and inflated `Honks` counter on gamepad menu navigation.
+- **What is wrong:** `GiftShow.cpp:86` checks `if (Car && !GetWorld()->IsPaused())` and polls `PC->WasInputKeyJustPressed(K)` directly, bypassing Slate input handling. Because `EMenu::Result` sets `Mood = 0` (`MenuScreens.cpp:169`, keeping the world unpaused) and the F1 menu can be open while unpaused, pressing `Gamepad_DPad_Right` (the default gamepad `EAct::Horn` key) to navigate Results or adjust an F1 slider also honks the horn.
+- **Small fix:** Skip polling `EAct::Horn` when any menu (`Menu->IsOpen()`) or F1 (`UTunePanel::IsOpen()`) is open.
+
+### M11. Opening Race of the Day from `Today` steals focus from the Race Club welcome modal and `EMenu::Meet`
+- **Where:** `Game/Source/WipeoutBuggy/MenuToday.cpp:118`, `Game/Source/WipeoutBuggy/MenuScreens.cpp:213, 223`, `Game/Source/WipeoutBuggy/MenuRaceClub.cpp:35-43, 639-640`.
+- **Severity:** Low — breaks keyboard/gamepad focus on first Race Club visit or pending driver unlock.
+- **What is wrong:** `MenuToday.cpp:118` runs `M.Open(EMenu::Races); if (M.ClubPage) M.ClubPage->Show(FRaceClubPage::Daily);`.
+  1. On a first Race Club visit, `Open(EMenu::Races)` sets `ClubPage->bWelcome = true` and focuses `"Thanks"` (`MenuRaceClub.cpp:639-640`); `ClubPage->Show(Daily)` immediately calls `Spots.ForgetButtons(); Spots.Focus("Go");` behind the welcome modal.
+  2. If a new driver is waiting (`Me().NewDrivers().Num() > 0`), `Open(EMenu::Races)` redirects to `EMenu::Meet` (`MenuScreens.cpp:213`) and focuses `"Take"` (line 223); if `ClubPage` already exists, `ClubPage->Show(Daily)` immediately clears buttons and steals focus to `"Go"` on the `Meet` screen.
+- **Small fix:** Guard line 118 with `if (M.Current() == EMenu::Races && M.ClubPage && !M.ClubPage->bWelcome) M.ClubPage->Show(FRaceClubPage::Daily);` (or set `Tab = Daily` without touching focus when `bWelcome` is active).
