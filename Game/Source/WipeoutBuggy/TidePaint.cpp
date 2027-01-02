@@ -640,7 +640,7 @@ void FTideBoard::Rules(SMenuScreens& M, FPainter& P, float X)
 	{
 		// The usual game is one wide button below the twelve.
 		const int K = I - 1;
-		const FVector2f At = I ? FVector2f(X+114+572*(K%3),188+183*(K/3)) : FVector2f(X+674,930), Size = I ? FVector2f(544,166) : FVector2f(572,100);
+		const FVector2f At = I ? FVector2f(X+114+572*(K%3),188+183*(K/3)) : FVector2f(X+114,930), Size = I ? FVector2f(544,166) : FVector2f(1116,100);
 		const FName Id(*FString::Printf(TEXT("Rule%d"),I));
 		if (M.On(Id)) P.FocusRing(At,Size);
 		P.Plate(Twist == I ? EPlate::Mustard : I ? EPlate::Navy : EPlate::Cream,At,Size);
@@ -653,9 +653,10 @@ void FTideBoard::Rules(SMenuScreens& M, FPainter& P, float X)
 			Fitted(P,UTF8_TO_TCHAR(Tide::Twists[I].Name),At+FVector2f(134,22),385,EFont::Sign,33,C,EAlign::Left);
 			P.Wrapped(UTF8_TO_TCHAR(Tide::Twists[I].Line),At+FVector2f(134,70),385,EFont::Bold,26,C,1.08f);
 		}
-		else P.Text(TEXT("The usual game"),At+FVector2f(286,26),EFont::Sign,36,C,EAlign::Center);
+		else P.Text(TEXT("The usual game"),At+FVector2f(558,26),EFont::Sign,36,C,EAlign::Center);
 		M.Add(Id,At,Size,[this,&M,I] { Twist = I; bRules = false; M.Sound(TEXT("ui_click"),3); M.Spots.Focus("StartTide"); },true);
 	}
+	M.Button(P,"FreePlay",EPlate::Teal,{X+1258,930},{544,100},TEXT("Free play"),36,[this,&M] { bRules = false; StartFree(); M.Sound(TEXT("ui_click"),3); },nullptr,true);
 	M.Button(P,"Back",EPlate::Cream,{X+33,28},{200,71},TEXT("Back"),30,[this,&M] { Back(M); },nullptr,true);
 }
 
@@ -670,12 +671,12 @@ void FTideBoard::Panel(SMenuScreens& M, FPainter& P, float X)
 	};
 	if (Page == 2)
 	{
-		P.Text(TEXT("Heroes"),{Left+210,30},EFont::Sign,45,Mustard,EAlign::Center);
-		P.Text(Game.Wave ? TEXT("Yours is out there already") : TEXT("Who drives for you today?"),{Left+210,86},EFont::Bold,25,Cream,EAlign::Center);
+		P.Text(TEXT("Heroes"),{Left+210,22},EFont::Sign,45,Mustard,EAlign::Center);
+		P.Text(Game.Wave ? TEXT("Yours is out there already") : TEXT("Who drives for you today?"),{Left+210,72},EFont::Bold,22,Cream,EAlign::Center);
 		for (int I = 0; I < Tide::Heroes; ++I)
 		{
 			const Tide::Hero& H = Tide::Cast[I];
-			const FVector2f Pos(Left+21,126+I*88), Size(377,82);
+			const FVector2f Pos(Left+21,122+I*88), Size(377,80);
 			const FName Id(*FString::Printf(TEXT("Hero%d"),I));
 			const bool bKnown = Known(I), bHere = Game.Hired() >= 0 && Game.Towers[Game.Hired()].Star == I, Can = bKnown && (bHere || !Game.Wave);
 			if (M.On(Id)) P.FocusRing(Pos,Size);
@@ -703,7 +704,7 @@ void FTideBoard::Panel(SMenuScreens& M, FPainter& P, float X)
 		P.Plate(Tool==Type ? EPlate::Mustard : Can ? EPlate::Cream : EPlate::Off,Pos,Size);
 		P.Standing(Art(Type),Pos+FVector2f(23,8),{135,101},Allowed ? FLinearColor::White : FLinearColor(.2f,.22f,.27f));
 		const FLinearColor C = Can ? Ink : Cream;
-		Fitted(P,UTF8_TO_TCHAR(K.Name),Pos+FVector2f(90,111),156,EFont::Sign,21,C);
+		Fitted(P,UTF8_TO_TCHAR(K.Name),Pos+FVector2f(90,111),146,EFont::Sign,21,C);
 		if (Allowed) for (int Side = 0; Side < 2; ++Side) TowerSigns::Draw(P,Tide::Guides[Type].Sign[Side],Pos+FVector2f(Side ? 161 : 21,24),14);
 		if (M.On(Id)) Hovered = Type;
 		P.Text(Allowed ? FString::Printf(TEXT("%d XP"),Game.Cost(Type)) : FString(Open(Type) ? TEXT("Day off") : TEXT("Later")),Pos+FVector2f(90,138),EFont::Black,25,C,EAlign::Center);
@@ -880,7 +881,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		}
 		const FVector2f Sea(bLow ? M.W-320.f : X+1060,bLow ? Rim-86.f : 973.f), SeaBox(bLow ? 300.f : 389.f,bLow ? 72.f : 88.f);
 		if (Game.Rule().Pure) P.Plate(EPlate::Navy,Sea,SeaBox), P.Text(TEXT("One life!"),Sea+FVector2f(SeaBox.X*.5f,SeaBox.Y*.5f-22),EFont::Sign,32,Red,EAlign::Center);
-		else M.Button(P,"Horn",Game.Charge>=Game.SeaAt()?EPlate::Mustard:EPlate::Teal,Sea,SeaBox,Game.Charge>=Game.SeaAt()?TEXT("Backwash!"):FString::Printf(TEXT("Backwash  %d/%d"),Game.Charge,Game.SeaAt()),bLow ? 25 : 29,[this] { if (!Game.Ring()) Tell(FString::Printf(TEXT("Wash out %d surfers, then send the sea back!"),Game.SeaAt())); },nullptr,true);
+		else M.Button(P,"Horn",Game.Charge>=Game.SeaAt()?EPlate::Mustard:EPlate::Teal,Sea,SeaBox,Game.Charge>=Game.SeaAt()?TEXT("Backwash!"):FString::Printf(TEXT("Backwash  %d/%d"),Game.Charge,Game.SeaAt()),bLow ? 25 : 29,[this] { Backwash(); },nullptr,true);
 		if (bLow && Game.Hired() >= 0) WheelButton(M,P,Sea-FVector2f(0,84),SeaBox);
 		// What was won so far. Pointing at one says what it does.
 		for (int I = 0, N = 0; I < Tide::Prizes; ++I) if (Game.Taken >> I & 1)
@@ -896,7 +897,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 			}
 		}
 		Warn(M,P,X); ShowRing(P,X);
-		if (bLow) JobHud(M,P);
+		if (bLow) { JobHud(M,P); BagHud(M,P); FreeHud(M,P); }
 		if (!bLow) Panel(M,P,X);
 		if (Game.Valid(Selected)) { ++P.Layer; Compare(M,P,bLow ? Rim : 1066,bLow ? M.W : X+1478); }
 		return;

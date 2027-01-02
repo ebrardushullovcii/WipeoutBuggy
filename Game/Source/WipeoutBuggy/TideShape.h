@@ -17,7 +17,8 @@ namespace Tide
 		/** Every road starts on a pier instead of a beach. */
 		bool bPiers = false;
 	};
-	extern const Relief Reliefs[Maps];
+	extern const Relief (&Reliefs)[Places];
+	Relief& DrawnRelief();
 
 	/** One island with its roads laid out and its heights worked out. */
 	struct Shape

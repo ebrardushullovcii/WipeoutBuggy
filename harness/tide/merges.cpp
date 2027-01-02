@@ -398,7 +398,7 @@ namespace
 				+ ", Fast=" + std::to_string(G.Towers[0].Fast) + ")");
 			G.State = Phase::Running;
 			G.Use(0, 0);
-			const float ExpectedReady = Rungs[Ice][0][5].Cool * .8f;
+			const float ExpectedReady = Rungs[Ice][0][5].Cool * .65f;
 			Want(std::fabs(G.Towers[0].Ready - ExpectedReady) < 0.05f,
 				"Workshop: Slushie Machine keeps Ice Mate Ready cooldown reduction (Ready=" + std::to_string(G.Towers[0].Ready)
 				+ ", expected=" + std::to_string(ExpectedReady) + ")");

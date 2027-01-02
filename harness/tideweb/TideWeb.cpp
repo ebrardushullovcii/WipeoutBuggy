@@ -246,7 +246,10 @@ void Ribbon(const Sign::FPainter& P, const TArray<FVector2f>& Path, float Thick,
 	++P.Layer; P.LineSame(Path, Color, Thick);
 	for (const FVector2f& End : { Path[0], Path.Last() }) P.FillSame(End - FVector2f(Thick, Thick) * .5f, { Thick, Thick }, Color, Thick * .5f);
 }
-void FTideBoard::Band() { for (int I = 0; I < Parts; ++I) js_band(I, Mixed[I] * Tunes); }
+void FTideBoard::Band() { for (int I = 0; I < Parts; ++I) js_band(I, Mixed[I] * Tunes * FTideSound::Song()); }
+// The page knows no loops besides the music and the sea.
+void FTideSound::Hum(const TCHAR*, float, float) {}
+float FTideSound::Talk() { return 1; }
 void FTideBoard::Play(SMenuScreens& M, const TCHAR* Name, int32 Versions, float Volume)
 {
 	static std::unordered_map<std::u16string, double> Last; double& Then = Last.try_emplace(Name, -1.).first->second; if (M.Now - Then < .09) return; Then = M.Now;

@@ -60,14 +60,14 @@ namespace
 
 bool FTideBoard::Open(int Type) const
 {
-	if (bAll || Game.Play || Day >= 0 || Type >= Tide::Kinds) return true;
+	if (bAll || bPlayful || Game.Play || Day >= 0 || Type >= Tide::Kinds) return true;
 	for (int I = 0; I < Tide::Kinds; ++I) if (Tide::Arrives[I] == Type) return I < Crew;
 	return true;
 }
 
 void FTideBoard::Meet()
 {
-	if (bAll || Game.Play || Day >= 0 || Crew >= Tide::Kinds) return;
+	if (bAll || bPlayful || Game.Play || Day >= 0 || Crew >= Tide::Kinds) return;
 	Fresh = Tide::Arrives[Crew++]; FreshFor = 14;
 	Write();
 }
@@ -81,7 +81,7 @@ void FTideBoard::Remember(const Tide::Match& Was)
 
 void FTideBoard::Undo(SMenuScreens& M)
 {
-	if (Undone.IsEmpty() || Game.State != Tide::Phase::Ready) { Tell(TEXT("Nothing to undo")); return; }
+	if (Undone.IsEmpty() || Game.State != Tide::Phase::Ready) { Refuse(TEXT("Nothing to undo")); return; }
 	Game = Undone.Pop();
 	Game.Effects.clear();
 	Selected = Tool = -1; bMerge = false;
@@ -178,7 +178,7 @@ void FTideBoard::Tray(SMenuScreens& M, FPainter& P)
 		M.Add("TideGnorman",At,Size,[this,&M]
 		{
 			Tool = Selected = -1; bMerge = false; M.Sound(TEXT("ui_click"),3);
-			if (Game.Gnome.Is == Tide::Angler::Sitting) { Tell(TEXT("He only sits down once in a game")); return; }
+			if (Game.Gnome.Is == Tide::Angler::Sitting) { Refuse(TEXT("He only sits down once in a game")); return; }
 			const bool bPut = Game.Gnome.Is == Tide::Angler::InHand;
 			Game.Gnome = Tide::Angler();
 			if (bPut) return;
@@ -339,7 +339,7 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 			if (M.On(Id)) P.FocusRing(Pos,Box);
 			P.Plate(!bHas ? EPlate::Off : Wait <= 0 ? EPlate::Mustard : EPlate::Teal,Pos,Box);
 			const FLinearColor C = bHas && Wait <= 0 ? Ink : Cream;
-			Fitted(P,UTF8_TO_TCHAR(Trick.Name),Pos+FVector2f(130,12),236,EFont::Sign,27,C);
+			Fitted(P,UTF8_TO_TCHAR(Trick.Name),Pos+FVector2f(130,12),220,EFont::Sign,25,C);
 			P.Wrapped(UTF8_TO_TCHAR(Trick.Line),Pos+FVector2f(14,48),233,EFont::Bold,21,C,1.04f,EAlign::Center);
 			Fitted(P,!bHas ? FString::Printf(TEXT("From level %d"),Slot ? Tide::SecondTrick : Tide::FirstTrick) : Wait > 0 ? FString::Printf(TEXT("%d s"),FMath::CeilToInt(Wait)) : FString(TEXT("Ready")),Pos+FVector2f(130,142),230,EFont::Black,23,bHas && Wait <= 0 ? Ink : Mustard);
 			M.Add(Id,Pos,Box,[this,&M,Slot,bHas,Id] { if (bHas) Unleash(M,Selected,Slot); else M.Shake(Id); },true);
@@ -418,7 +418,7 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 				P.Text(FString::FromInt(N),Dot+FVector2f(19,4),EFont::Black,20,bShut ? Hex(0x5B7288) : Cream,EAlign::Center);
 				if (bPlanned && N == T.Goal[Path]) P.Star(Dot+FVector2f(35,2),11,Mustard);
 				if (P.bPad && N == Tide::Steps && T.Next(Path).Price && Path == (T.Goal[1] > T.Goal[0] ? 1 : T.Goal[0] ? 0 : T.Lead())) P.Key(FGameSettings::Get().Hint(EAct::Goal),Dot+FVector2f(18,-30),.7f);
-				M.Add(Tile(Path,N),Dot,{38,33},[this,&M,Path,N,Now] { if (N <= Now) return; if (!Game.Plan(Selected,Path,N)) Tell(TEXT("Only one path goes past 2")); else { M.Sound(TEXT("ui_click"),3); Keep(); } },true);
+				M.Add(Tile(Path,N),Dot,{38,33},[this,&M,Path,N,Now] { if (N <= Now) return; if (!Game.Plan(Selected,Path,N)) Refuse(TEXT("Only one path goes past 2")); else { M.Sound(TEXT("ui_click"),3); Keep(); } },true);
 			}
 		}
 		Down += 392;
@@ -482,12 +482,12 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 		M.Add("Fuse",Pos,Box,[this] { Merge(); },true);
 		Down += 62;
 	}
-	static const TCHAR* Aims[] = { TEXT("Aims at the first"), TEXT("Aims at the last"), TEXT("Aims at the strongest"), TEXT("Aims at the closest") };
+	static const TCHAR* Aims[] = { TEXT("Aim: first"), TEXT("Aim: last"), TEXT("Aim: strongest"), TEXT("Aim: closest") };
 	const FKeyName AimKey{ TEXT("T"), TEXT("RS") };
 	const bool bAims = T.Star >= 0 || T.Merge >= 0 || (T.Type != Tide::Volume && (T.Type != Tide::Bank || T.B > 0)); // nobody to aim at otherwise
-	if (bAims) M.Button(P,"Aim",EPlate::Teal,At+FVector2f(22,Down+2),{280,54},Aims[int(T.Prefer)],22,[this] { Aim(); },bTouch ? nullptr : &AimKey,true);
+	if (bAims) M.Button(P,"Aim",EPlate::Teal,At+FVector2f(22,Down+2),{294,54},Aims[int(T.Prefer)],20,[this] { Aim(); },bTouch ? nullptr : &AimKey,true);
 	if (bHero) Fitted(P,bTouch ? TEXT("Tap the ground: drive there") : TEXT("Right click: drive there"),At+FVector2f(433,Down+16),236,EFont::ExtraBold,20,Cream);
-	else if (!Game.Rule().Pure) M.Button(P,"Sell",EPlate::Red,At+FVector2f(312,Down+2),{241,54},FString::Printf(TEXT("Sell  +%d XP"),T.Paid*3/4),23,[this] { Sell(); },nullptr,true);
+	else if (!Game.Rule().Pure) M.Button(P,"Sell",EPlate::Red,At+FVector2f(322,Down+2),{231,54},FString::Printf(TEXT("Sell  +%d XP"),T.Paid*3/4),23,[this] { Sell(); },nullptr,true);
 }
 
 FString FTideBoard::NameOf(const Tide::Structure& T)
