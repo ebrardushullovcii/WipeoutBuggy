@@ -4,6 +4,7 @@
 #include "FxField.h"
 #include "LootField.h"
 #include "MapActors.h"
+#include "PhoneHeat.h"
 #include "RoundGame.h"
 #include "SmallSurprises.h"
 #include "SmallProgress.h"
@@ -175,6 +176,8 @@ private:
 	/** The hot air around the lake. The model only wobbles, so the shimmer is a shell around it that bends what's behind it. Tools/build_haze.py makes it, and without it nothing is missing but that. */
 	void RaiseHaze(ARoundGame& Game)
 	{
+		// Refraction is disabled on iOS (r.DisableDistortion=1), so skip the 0-opacity cylinder on phones.
+		if (FPhoneHeat::On()) return;
 		constexpr float Wide = 3900.f, High = 950.f;
 		ASurprises* Host = ASurprises::Of(&Game);
 		if (!Host || Haze.IsValid() || !FPackageName::DoesPackageExist(TEXT("/Game/Art/Materials/M_Haze"))) return;

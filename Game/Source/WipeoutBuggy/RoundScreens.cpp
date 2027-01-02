@@ -1355,7 +1355,8 @@ void SRoundScreens::TutorialTip(const FPainter& P) const
 	constexpr float Px = 38.f, Most = 720.f;
 	EAct About = EAct::Build;
 	const FKeyName K = FTutorial::Button(Tip, About) ? HintFor(About) : FKeyName{ TEXT(""), TEXT("") };
-	const float KW = *(P.bPad ? K.Pad : K.Key) ? FPainter::KeyWidth(K, P.bPad) + 18.f : 0.f;
+	const float RawKW = *(P.bPad ? K.Pad : K.Key) ? FPainter::KeyWidth(K, P.bPad) : 0.f;
+	const float KW = RawKW > 0.f ? RawKW + 18.f : 0.f;
 	const FString S = FTutorial::Text(Tip);
 	const float Room = FMath::Min(Measure(S, Font(EFont::Bold, Px)).X + 4.f, Most - KW);
 	const float High = 74.f + P.Faded(0.f).Wrapped(S, { 0, 0 }, Room, EFont::Bold, Px), Wide = FMath::Max(KW + Room, 200.f) + 60.f;

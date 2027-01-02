@@ -56,6 +56,8 @@ private:
 	void RacingCalm(const Sign::FPainter& P) const;
 	void Watch();
 	void Call(const Sign::FPainter& P) const;
+	/** Kevin's "Today: ..." race bonus plate at the start of a race (matching MenuDrivers::Notes in rounds). */
+	void DriverNote(const Sign::FPainter& P, float Y, bool bTouch) const;
 	void Behind(const Sign::FPainter& P) const;
 	/** Seconds since that hint came up, below 0 while it isn't there, and how long the key has been held meanwhile. */
 	float BehindFor = -1.f, BehindHeld = 0.f;
