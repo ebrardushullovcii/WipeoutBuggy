@@ -103,11 +103,13 @@ void ARaceBelts::BeginPlay()
 		{
 			// Woven once and never touched again, so it isn't one of the pools: those are only as big as what was put into them last.
 			Cloth = NewObject<UInstancedStaticMeshComponent>(this);
+			Cloth->bDisableCollision = true;
 			Cloth->SetupAttachment(GetRootComponent());
 			Cloth->SetStaticMesh(Cube);
 			if (Paint) Cloth->SetMaterial(0, Paint);
 			Cloth->SetNumCustomDataFloats(5);
 			Cloth->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Cloth->SetGenerateOverlapEvents(false);
 			Cloth->SetCanEverAffectNavigation(false);
 			Cloth->SetCastShadow(false);
 			Cloth->RegisterComponent();

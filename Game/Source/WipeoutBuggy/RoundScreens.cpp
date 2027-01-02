@@ -1,4 +1,6 @@
 #include "RoundScreens.h"
+#include "PhonePace.h"
+#include "Fingers.h"
 #include "TowerSquares.h"
 #include "FlyerFacts.h"
 #include "NameSpelling.h"
@@ -20,6 +22,7 @@
 #include "MenuScreens.h"
 #include "MergedTowers.h"
 #include "Profile.h"
+#include "Fingers.h"
 #include "Items.h"
 #include "LootField.h"
 #include "LootScreen.h"
@@ -154,7 +157,7 @@ int32 SRoundScreens::CloseToRoad(const FVector& From) const
 void SRoundScreens::Opened()
 {
 	OpenedAt = Now; Purchases.Clear(); Offer.Reset(); Celebrated.Reset(); Forecast = TowerSigns::FBoard(); Selected.Reset(); bExtendSelection = bViewHeld = false; CompareArea = FBox2f(ForceInit); SaleTarget.Reset(); SoldAt = GoalNoticeAt = -100.;
-	bGroup = bAllTiers = bReturnQuick = bPinned = bDraggingCard = false;
+	bGroup = bAllTiers = bReturnQuick = bPinned = bDraggingCard = bPhoneAll = false;
 	RepeatKey = FKey(); bRepeated = false;
 	Pick = NAME_None; Pad = INDEX_NONE; Chosen = nullptr; bHeld = bCentre = false;
 	PanBy = FVector2f::ZeroVector;
@@ -190,10 +193,21 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 	}
 	const bool bHudRestored = bWasNoHud;
 	bWasNoHud = false;
-	Now = Sign::Clock(Time); Dt = Sign::FrameStep(InDt);
-	if (SixTag == TEXT("MERGED!") && Now - SixAt >= 2.5) SixAt = -100.;
 	Round = Owner.IsValid() ? Owner->GetRound() : nullptr;
+	if (FPhonePace::SkipBetweenWorld() && !bHudRestored && !IsModal() && Round && Round->CountDown() <= 0.f && !(Round->Items() && Round->Items()->IsAiming())) return;
+	const float StepInDt = FPhonePace::IsPacing() ? FPhonePace::StepDt() : InDt;
+	Now = Sign::Clock(Time); Dt = Sign::FrameStep(StepInDt);
+	if (SixTag == TEXT("MERGED!") && Now - SixAt >= 2.5) SixAt = -100.;
 	W = Geo.GetLocalSize().X; H = Geo.GetLocalSize().Y; Scale = Geo.Scale;
+	HudScale = 1.f; SheetX = 0.f; BuildFraming::Wider = 1.f;
+	if (Fingers::Used() && Round && Round->IsBuilding() && !FullBoard())
+	{
+		const float Wide = W;
+		SheetX = Fingers::Safe().Left / FMath::Max(Scale, .01f) * .8f;
+		HudScale = FMath::Clamp(FingerSheet, .8f, 1.25f);
+		W = (W - 2.f * SheetX) / HudScale; H /= HudScale; Scale *= HudScale;
+		BuildFraming::Wider = Wide / HudScale / FMath::Max(W, 1.f);
+	}
 	if (!Round || !Round->Car()) return;
 	if (!Round->IsPicking()) Loot.Reset();
 	const FBuggyState& S = Round->Car()->GetState();
@@ -316,7 +330,7 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 	}
 	else
 	{
-		PaintAccum += InDt;
+		PaintAccum += StepInDt;
 		if (PaintAccum >= 1.f / HudCacheHz)
 		{
 			PaintAccum = 0.f;
@@ -328,9 +342,10 @@ void SRoundScreens::Tick(const FGeometry& Geo, const double Time, const float In
 float SRoundScreens::MapBottom() const
 {
 	// The space above the card rack, including the second row in Endless.
-	if (bCompare) return H - (Round->TowerKinds().Num() > 6 ? 271.f : 150.f);
-	const bool TwoRows = Round->TowerKinds().Num() > 10;
-	return H - (bShortCards ? (TwoRows ? 340.f : 210.f) : (TwoRows ? 524.f : 362.f));
+	if (CardAlone()) return H - 20.f;
+	if (bCompare) return H - (TwoRows() ? 271.f : 150.f) - (Fingers::Used() ? 22.f : 0.f);
+	const bool bTwo = Round->TowerKinds().Num() > 10;
+	return H - (bShortCards ? (bTwo ? 340.f : 210.f) : (bTwo ? 524.f : 362.f));
 }
 
 void SRoundScreens::MeasureMap()
@@ -383,7 +398,7 @@ void SRoundScreens::ZoomBy(float Times)
 		LookAt.Y = Anchor.Y - Y;
 	}
 	// On the open map zoom towards the place under the mouse.
-	else if (bMouse && Owner.IsValid() && Round && Times < 1.f && MousePx.Y < MapBottom() * Owner->ViewScale())
+	else if (bMouse && Owner.IsValid() && Round && Times < 1.f && ToSheet(MousePx).Y < MapBottom())
 	{
 		FVector2f GroundAt;
 		if (PointedAt(GroundAt))
@@ -552,6 +567,11 @@ SRoundScreens::FLens SRoundScreens::MakeLens() const
 	return L;
 }
 
+FVector2f SRoundScreens::ToSheet(FVector2f Pixels) const { return (Pixels / FMath::Max(Owner.IsValid() ? Owner->ViewScale() : 1.f, .01f) - FVector2f(SheetX, 0.f)) / HudScale; }
+FVector2f SRoundScreens::PixelsOf(FName Id) const { return (TestSpot(Id) * HudScale + FVector2f(SheetX, 0.f)) * (Owner.IsValid() ? Owner->ViewScale() : 1.f); }
+bool SRoundScreens::TwoRows() const { return Round->TowerKinds().Num() > (Fingers::Used() ? 8 : 6); }
+bool SRoundScreens::CardAlone() const { return Fingers::Used() && bCompare && Chosen.IsValid() && !bExtendSelection && !FullBoard(); }
+
 bool SRoundScreens::Project(const FVector& World, FVector2f& Out) const
 {
 	// The same as APlayerController::ProjectWorldLocationToScreen, which works out the whole camera again for every point.
@@ -559,7 +579,7 @@ bool SRoundScreens::Project(const FVector& World, FVector2f& Out) const
 	const FLens& L = Lens.IsSet() ? Lens.GetValue() : Fresh;
 	FVector2D P;
 	if (!L.bOk || !FSceneView::ProjectWorldToScreen(World, L.View, L.Matrix, P)) return false;
-	Out = FVector2f(P) / FMath::Max(L.Scale * HudScale, .01f);
+	Out = (FVector2f(P) / FMath::Max(L.Scale, .01f) - FVector2f(SheetX, 0.f)) / HudScale;
 	return true;
 }
 
@@ -572,11 +592,13 @@ int32 SRoundScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSla
 	if (!Round || !Round->Car() || Round->bQuiet || (Owner->Menu() && Owner->Menu()->IsOpen())) return Layer;
 	Lens = MakeLens();
 	ON_SCOPE_EXIT { Lens.Reset(); };
-	FPainter P(Out, Geo, Layer, Owner->UsingGamepad());
+	const FPainter Glass(Out, Geo, Layer, Owner->UsingGamepad());
+	FPainter P = Glass;
+	if (HudScale != 1.f || SheetX != 0.f) P.Geo = Geo.MakeChild(FVector2f(W, H), FSlateLayoutTransform(HudScale, FVector2f(SheetX, 0.f))); // a real scale, so letters stay sharp
 	if (Owner->Menu() && !Round->IsBuilding() && !Round->IsPicking())
 	{
 		// The player's own HUD size, as far as the wave sign stays clear of the tank.
-		const float Full = W, FullH = H, K = FMath::Min(FGameSettings::Live.Hud, FMath::Max(1.f, W * .5f / 779.f));
+		const float Full = W, FullH = H, K = Fingers::Used() ? 1.f : FMath::Min(FGameSettings::Live.Hud, FMath::Max(1.f, W * .5f / 779.f)); // a phone's signs have fixed places
 		Me->W = Full / K; Me->H = FullH / K; Me->HudScale = K;
 		FPainter Q = P.Group({ 0, 0 }, { W, H }, K, 0.f, { 0, 0 });
 		Me->Drive(Q);
@@ -584,6 +606,23 @@ int32 SRoundScreens::OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSla
 		return Q.Layer + 1;
 	}
 	Spots.Begin();
+	if (Round->IsPicking() && Fingers::Used())
+	{
+		const float K = FMath::Max(Owner->ViewScale(), .01f);
+		const FMargin S = Fingers::Safe();
+		const FVector2f Room(W - (S.Left + S.Right) / K, H - (S.Top + S.Bottom * .5f) / K);
+		Me->PickFit = FMath::Min(Room.Y / Loot.PhoneHigh(), Room.X / Loot.PhoneLeast());
+		Me->PickAt = FVector2f(S.Left, S.Top) / K; Me->PickSize = Room / PickFit;
+		Sign::SheetSize = PickSize;
+		Sign::SheetRim = FMargin(S.Left / K / PickFit, S.Top / K / PickFit, S.Right / K / PickFit, S.Bottom * .5f / K / PickFit);
+		FPainter Q = P;
+		Q.Geo = Geo.MakeChild(PickSize, FSlateLayoutTransform(PickFit, PickAt));
+		Me->Loot.Paint(Q, *Round, Spots, PickSize.X, PickSize.Y, Now, Dt);
+		Sign::SheetSize = FVector2f::ZeroVector; Sign::SheetRim = FMargin(0.f);
+		Spots.End();
+		return Q.Layer + 1;
+	}
+	Me->PickFit = 1.f; Me->PickAt = FVector2f::ZeroVector;
 	if (Round->IsPicking()) Me->Loot.Paint(P, *Round, Spots, W, H, Now, Dt);
 	else if (Round->IsPaused()) Me->Pause(P);
 	else if (Now - SixAt < 60.0 && Round->IsBuilding()) Me->TierSix(P);
@@ -621,9 +660,10 @@ void SRoundScreens::Drive(FPainter& P)
 	const bool bFew = FCalmScreen::IsOn();
 	SignsWere = SignsNow; SignsNow = FVector2f(0.f, 0.f);
 	SignsCovered = MoveTemp(SignsCover); SignsCover.Reset();
-	bHelpCovers = bHelp && HelpFade > .05f && !FSpeedLab::bHideHudChests;
+	bHelpCovers = bHelp && !Fingers::Used() && HelpFade > .05f && !FSpeedLab::bHideHudChests;
 	LearnedWide = TallyWide = 0.f; ChestTagBoxes.Reset(); MarkedBosses.Reset(); NoteLow = 0.f;
-	if (bFew) DriveCalm(P);
+	if (Fingers::Used()) DrivePhone(P);
+	else if (bFew) DriveCalm(P);
 	else
 	{
 		if (!FSpeedLab::bHideHudWave) WaveSign(P);
@@ -754,14 +794,14 @@ void SRoundScreens::TankBar(const FPainter& P0) const
 		for (float x = 6.f + Roll; x < Wd - 34.f; x += 60.f) P.LineSame(TArray<FVector2f>{ B + FVector2f(26 + x, 5), B + FVector2f(34 + x, 11), B + FVector2f(44 + x, 13), B + FVector2f(54 + x, 11), B + FVector2f(60 + x, 5) }, Foam, 4.f);
 	}
 	else for (float x = 6.f + Roll; x < Wd - 34.f; x += 60.f) P.Line(TArray<FVector2f>{ B + FVector2f(26 + x, 5), B + FVector2f(34 + x, 11), B + FVector2f(44 + x, 13), B + FVector2f(54 + x, 11), B + FVector2f(60 + x, 5) }, Foam, 4.f);
-	P.Text(TEXT("HIGH TIDE"), B + FVector2f(46, 16), EFont::ExtraBold, 27, Cream, EAlign::Left, 4);
+	if (!Fingers::Used()) P.Text(TEXT("HIGH TIDE"), B + FVector2f(46, 16), EFont::ExtraBold, 27, Cream, EAlign::Left, 4);
 	P.Text(FString::Printf(TEXT("%d%%"), FMath::CeilToInt(ShownTank * 100.f - .01f)), B + FVector2f(424, 4), EFont::Black, 46, Cream, EAlign::Right, 5);
 	static const TCHAR* Faces[] = { TEXT("tank-face-calm"), TEXT("tank-face-worried"), TEXT("tank-face-crying") };
 	P.Piece(Faces[FMath::Clamp(Mood, 0, 2)], At, { 198, 133 });
 	if (Mood == 2)
 	{
 		P.Plate(EPlate::Red, { W * .5f - 215.f, 170 }, { 430, 52 });
-		P.Text(TEXT("TANK IS LEAKING!"), { W * .5f, 179 }, EFont::Sign, 28, Cream, EAlign::Center);
+		P.Text(TEXT("TANK IS LEAKING!"), { W * .5f, Fingers::Used() ? 171.f : 179.f }, EFont::Sign, Fingers::Used() ? 40 : 28, Cream, EAlign::Center);
 	}
 }
 
@@ -775,7 +815,8 @@ void SRoundScreens::BossBar(const FPainter& P)
 	Reaches(324.f, At.Y + 100.f); // his picture sticks out
 	Covers({ W * .5f - 324.f, At.Y }, { 648.f, 100.f });
 	P.Plate(EPlate::Navy, At, { 620, 88 });
-	P.Text(B->Info->DisplayName, At + FVector2f(104, 9), EFont::Sign, 30);
+	if (Fingers::Used()) P.Text(B->Info->DisplayName, At + FVector2f(108, -6), EFont::Sign, FMath::Min(42.f, 42.f * 480.f / FMath::Max(Measure(B->Info->DisplayName, Font(EFont::Sign, 42)).X, 1.f)), Cream, EAlign::Left, 5);
+	else P.Text(B->Info->DisplayName, At + FVector2f(104, 9), EFont::Sign, 30);
 	P.Fill(At + FVector2f(100, 46), { 502, 34 }, Ink, 9);
 	P.Fill(At + FVector2f(104, 50), { 494.f * ShownBoss, 26 }, Red, 7);
 	if (ShownBoss > .02f) P.Fill(At + FVector2f(101 + 494.f * ShownBoss, 50), { 5, 26 }, Cream);
@@ -1319,7 +1360,8 @@ void SRoundScreens::TutorialTip(const FPainter& P) const
 	constexpr float Px = 38.f, Most = 720.f;
 	EAct About = EAct::Build;
 	const FKeyName K = FTutorial::Button(Tip, About) ? HintFor(About) : FKeyName{ TEXT(""), TEXT("") };
-	const float KW = *(P.bPad ? K.Pad : K.Key) ? FPainter::KeyWidth(K, P.bPad) + 18.f : 0.f;
+	const float RawKW = *(P.bPad ? K.Pad : K.Key) ? FPainter::KeyWidth(K, P.bPad) : 0.f;
+	const float KW = RawKW > 0.f ? RawKW + 18.f : 0.f;
 	const FString S = FTutorial::Text(Tip);
 	const float Room = FMath::Min(Measure(S, Font(EFont::Bold, Px)).X + 4.f, Most - KW);
 	const float High = 74.f + P.Faded(0.f).Wrapped(S, { 0, 0 }, Room, EFont::Bold, Px), Wide = FMath::Max(KW + Room, 200.f) + 60.f;
@@ -1602,33 +1644,49 @@ void SRoundScreens::Edges(const FPainter& P) const
 	const float K = Room.K;
 	Room.Placed = ChestTagBoxes;
 	const bool bSign = RaceSignSeen == Now;
-	ArrowsDrawn = ArrowsOnSign = 0;
+	ArrowsDrawn = ArrowsOnSign = WordsDrawn = WordsOnSigns = 0;
 	for (const FEdge& E : Shown)
 	{
 		// How far it reaches with its words. They stand above an arrow that points down, and below every other one.
-		const bool bUp = E.Angle > 120 && E.Angle < 240, bSays = !E.Word.IsEmpty();
-		const float Half = bSays ? FMath::Max(92.f, Measure(E.Word, Font(EFont::Black, 26)).X * .5f + 6.f) : 92.f;
+		const bool bUp = E.Angle > 120 && E.Angle < 240, bTouch = Fingers::Used();
+		bool bSays = !E.Word.IsEmpty();
+		// On a phone the arrow may be small, but what stands on it has to be read at arm's length: 11 points. So the words need more room there than the arrow's own size says.
+		const float Small = K * (E.Angle == 180.f ? .75f : 1.f), WordPx = bTouch ? FMath::Max(26.f, 28.f / FMath::Max(Small, .2f)) : 26.f, Grown = bTouch ? (WordPx - 26.f) * 1.3f : 0.f;
+		const float Half = bSays ? FMath::Max(92.f, Measure(E.Word, Font(EFont::Black, WordPx)).X * .5f + 6.f) : 92.f;
 		FVector2f Place;
-		if (!Room.Put(E.Angle, Half * K, (bUp && bSays ? 114.f : 92.f) * K, (!bUp && bSays ? 104.f : 92.f) * K, Place, true)) continue;
+		if (!Room.Put(E.Angle, Half * K, (bUp && bSays ? 114.f + Grown : 92.f) * K, (!bUp && bSays ? 104.f + Grown : 92.f) * K, Place, true))
+		{
+			// No room for the words beside buttons, stick, signs and map: then the arrow alone still shows where.
+			if (!bTouch || !bSays || !Room.Put(E.Angle, 92.f * K, 92.f * K, 92.f * K, Place, true)) continue;
+			bSays = false;
+		}
 		// Below the car it is smaller, and to another place it glides.
 		float Size = E.Angle == 180.f ? .75f : 1.f, Turn = E.Angle;
 		Place = EdgeGlide.Move(E.Key, Place, Size, Turn, Now);
 		const float X = Place.X, Y = Place.Y;
 		++ArrowsDrawn; ArrowsOnSign += bSign && Room.OnGate(X, Y);
+		if (bTouch && bSays)
+		{
+			// For the test: does a word lie on a button, the stick, a sign or the map?
+			const float By = K * Size, Wd = Measure(E.Word, Font(EFont::Black, WordPx)).X * By * .5f, Y0 = Y + (bUp ? -110.f - (WordPx - 26.f) * 1.2f : 66.f) * By;
+			const FBox2f Words(FVector2f(X - Wd, Y0), FVector2f(X + Wd, Y0 + WordPx * 1.2f * By));
+			++WordsDrawn; WordsOnSigns += SignsCovered.ContainsByPredicate([&Words](const FBox2f& Other) { return Other.Intersect(Words); });
+		}
 		const float Pulse = E.bHit ? 1.f + .07f * Beat(Now * 14.0) : 1.f;
 		const FPainter Q = P.Group({ X, Y }, { 0, 0 }, K * Size).Faded(E.Alpha);
+		const auto Readable = [By = K * Size](float Px) { return Fingers::Used() ? FMath::Max(Px, 28.f / FMath::Max(By, .2f)) : Px; };
 		const FVector2f C(0, 0);
 		Q.Piece(E.Piece, C - FVector2f(89, 89) * Pulse, FVector2f(178, 178) * Pulse, FLinearColor::White, Turn);
 		Q.Image(E.Icon, C - FVector2f(39, 41), { 78, 78 });
 		if (E.Count > 0)
 		{
 			const FString S = FString::FromInt(E.Count);
-			const float Wd = Measure(S, Font(EFont::Black, 34)).X + 22;
-			const FVector2f N = C + FVector2f(-Wd * .5f, bUp ? -77 : 23);
-			Q.Outlined(N, { Wd, 42 }, Ink, 9, 3, Cream);
-			Q.Text(S, N + FVector2f(Wd * .5f, 0), EFont::Black, 34, Cream, EAlign::Center);
+			const float Px = Readable(34.f), Wd = Measure(S, Font(EFont::Black, Px)).X + 22, Tall = Px * 1.24f;
+			const FVector2f N = C + FVector2f(-Wd * .5f, bUp ? -35 - Tall : 23);
+			Q.Outlined(N, { Wd, Tall }, Ink, 9, 3, Cream);
+			Q.Text(S, N + FVector2f(Wd * .5f, 0), EFont::Black, Px, Cream, EAlign::Center);
 		}
-		if (!E.Word.IsEmpty()) Q.Text(E.Word, C + FVector2f(0, bUp ? -110 : 66), EFont::Black, 26, Cream, EAlign::Center, 4);
+		if (const float Px = Readable(26.f); bSays) Q.Text(E.Word, C + FVector2f(0, bUp ? -110 - (Px - 26.f) * 1.2f : 66), EFont::Black, Px, Cream, EAlign::Center, 4);
 		P.Layer = Q.Layer;
 	}
 }
@@ -2111,8 +2169,8 @@ void SRoundScreens::BuildMap(FPainter& P)
 	CarrierTags(P, &TagBoxes);
 	CarMarker(P, FBox2f(FVector2f(0, 145), FVector2f(RackWidth(), MapBottom())));
 	SquareGain(P);
-	SaySpot(P);
-	if (bCompare) { LandingCard(P); MergeSign(P); Overview(P); return; }
+	if (!CardAlone()) SaySpot(P);
+	if (bCompare) { LandingCard(P); MergeSign(P); Overview(P); ZoomSigns(P); PlaceSigns(P); return; }
 	Wallet(P, 30);
 	const bool bPlacing = !Pick.IsNone() || Pad != INDEX_NONE || bHeld;
 	if (!bPlacing && !Chosen.IsValid() && Now - SoldAt < 2.2)
@@ -2182,7 +2240,9 @@ void SRoundScreens::PickTower(ATowerActor& T)
 	if (UProfile* Me = UProfile::Get(Round)) Me->LearnedBuild(UProfile::EBuildLesson::Select);
 	Selected.Reset(); CompareArea = FBox2f(ForceInit);
 	Chosen = &T; GoalNoticeAt = -100.; SaleTarget.Reset();
-	bGroup = bAllTiers = bReturnQuick = bPinned = bCentre = bRepeated = false;
+	bGroup = bAllTiers = bReturnQuick = bPinned = bCentre = bRepeated = bPhoneAll = false;
+	PhoneFor.Reset();
+	if (Fingers::Has()) FGameSettings::Get().Set("autoseen", 1, Round->GetWorld()); // the card itself says the rest
 	FrameTower(T);
 	ATowerActor* Mate = nullptr; FMergeInfo Becomes;
 	const bool bMerge = !T.IsKnockedOut() && MergedTowers::Offered(*Round, T, Mate, Becomes);
@@ -2409,11 +2469,12 @@ void SRoundScreens::GrabCard(int32 Which)
 
 bool SRoundScreens::OnGround() const
 {
-	return !Chosen.IsValid() && FBuildRules::bAnywhere && IsMapOpen() && !bHeld && Pad == INDEX_NONE && (bMouse ? !bOver : bCentre) && FBuildRules::Knows(*Round);
+	return !Chosen.IsValid() && FBuildRules::bAnywhere && IsMapOpen() && !bHeld && Pad == INDEX_NONE && (bPlaced && Fingers::Used() && !Pick.IsNone() ? true : bMouse ? !bOver : bCentre) && FBuildRules::Knows(*Round);
 }
 
 bool SRoundScreens::PointedAt(FVector2f& Out) const
 {
+	if (bPlaced && Fingers::Used() && !Pick.IsNone()) { Out = PlaceAt; return true; }
 	// Without a mouse it's the middle of the view, which is what the camera looks at.
 	if (!bMouse) { Out = FVector2f(LookAt.X, LookAt.Y); return true; }
 	FVector From, Way;
@@ -2421,6 +2482,123 @@ bool SRoundScreens::PointedAt(FVector2f& Out) const
 	FHitResult Hit;
 	if (Round->GetWorld()->LineTraceSingleByObjectType(Hit, From, From + Way * FMath::Max(150000., MaxZoom * 2.0), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(BuildPointer), false))) { Out = FVector2f(Hit.ImpactPoint.X, Hit.ImpactPoint.Y); return true; }
 	return false;
+}
+
+bool SRoundScreens::Placing() const { return Fingers::Used() && !Pick.IsNone() && !Chosen.IsValid() && IsMapOpen() && !Selling() && FBuildRules::bAnywhere && FBuildRules::Knows(*Round); }
+
+void SRoundScreens::PlaceFinger(FVector2f Pixels)
+{
+	// 18 mm above the finger, so nothing hides it.
+	const float Unit = Owner->ViewScale();
+	PlacePoint({ Pixels.X, FMath::Max(Pixels.Y - 266.f * Unit, 8.f * Unit) });
+}
+
+void SRoundScreens::NudgePlace(FVector2f By) { PlacePoint(PlacePx + By); }
+
+void SRoundScreens::PlacePoint(FVector2f Spot)
+{
+	PlacePx = Spot;
+	bMouse = true; bOver = false; MousePx = Spot; bPlaced = false;
+	FVector2f At;
+	const bool bGround = PointedAt(At);
+	bPlaced = true;
+	if (!bGround) return;
+	const int32 Was = PlaceOn;
+	PlaceAt = At; PlaceOn = INDEX_NONE;
+	// The marked squares pull from farther away than the other good places.
+	float Best = 1.f;
+	const FVector2f Sheet = ToSheet(Spot);
+	for (int32 i = 0; i < Round->Map().OwnSites; ++i)
+	{
+		FVector2f Mid;
+		if (Round->TowerAt(i) || Round->IsCrowded(i) || !Project(Round->Map().Sites[i].Where, Mid)) continue;
+		const float Far = FVector2f::Distance(Sheet, Mid) / (TowerSquares::IsQuiet(Round->Map().Sites[i]) ? 30.f : 54.f);
+		if (Far < Best) { Best = Far; PlaceOn = i; PlaceAt = FVector2f(Round->Map().Sites[i].Where.X, Round->Map().Sites[i].Where.Y); }
+	}
+	if (PlaceOn != INDEX_NONE && PlaceOn != Was) Fingers::Tick();
+}
+
+void SRoundScreens::KeepPlace(bool bBack)
+{
+	if (bBack) { PlaceAt = PlaceWas; PlaceOn = INDEX_NONE; return; }
+	PlaceWas = PlaceAt;
+	// A drag starts from where it stands on the screen right now.
+	FVector2f Is;
+	if (Project(FVector(PlaceAt.X, PlaceAt.Y, Round->Crowd()->Grid.HeightAt(PlaceAt)), Is)) PlacePx = (Is * HudScale + FVector2f(SheetX, 0.f)) * Owner->ViewScale();
+}
+
+bool SRoundScreens::OnSign(FVector2f Pixels) const
+{
+	const FName Was = Spots.Current;
+	const bool bHit = Spots.Hover(ToSheet(Pixels));
+	const FString On = Spots.Current.ToString();
+	Spots.Focus(Was);
+	return bHit && !On.StartsWith(TEXT("Pad")) && !On.StartsWith(TEXT("Tower"));
+}
+
+void SRoundScreens::LetCardStand(FVector2f Pixels)
+{
+	bDraggingCard = false;
+	if (ToSheet(Pixels).Y > MapBottom()) { Pick = NAME_None; bPlaced = false; }
+}
+
+void SRoundScreens::CancelDrag()
+{
+	if (!bDraggingCard) return;
+	bDraggingCard = false;
+	if (!bPlaced) Pick = NAME_None;
+}
+
+void SRoundScreens::ConfirmPlace()
+{
+	if (!Placing() || !bPlaced) return;
+	HeldAt = PlaceAt;
+	if (!FBuildRules::Check(*Round, HeldAt, Pick).bOk) { Shake("Ground"); return; }
+	if (!BuildHere(Pick)) { Shake(FName(*(TEXT("Card") + Pick.ToString()))); return; }
+	bPlaced = false;
+	Fingers::Buzz(Fingers::EBuzz::Bump);
+}
+
+void SRoundScreens::ZoomSigns(FPainter& P)
+{
+	if (!Fingers::Used() || CardAlone() || bPhoneAll || Selling()) return;
+	constexpr float R = 50.f;
+	const bool bRight = FGameSettings::Get().Num("tleft") != 0; // on the other side of the tick
+	for (const int32 Way : { -1, 1 })
+	{
+		const FVector2f C(bRight ? W - R - 12.f : R + 12.f, MapBottom() - R - 8.f - (Way > 0 ? 2.f * R + 24.f : 0.f));
+		const bool bMay = Way > 0 ? Zoom > 7001.f : !bOverview;
+		const FPainter Q = P.Faded(bMay ? 1.f : .4f);
+		Q.Circle(C, R, Navy, 6.f, Ink);
+		Q.Fill(C - FVector2f(25, 6), { 50, 12 }, Cream, 4);
+		if (Way > 0) Q.Fill(C - FVector2f(6, 25), { 12, 50 }, Cream, 4);
+		P.Layer = Q.Layer;
+		Spots.Add({ Way > 0 ? FName("ZoomIn") : FName("ZoomOut"), C - FVector2f(R, R), FVector2f(R, R) * 2.f, [this, Way]
+		{
+			// Towards the middle of the picture, and not towards the button.
+			MousePx = FVector2f((W * .5f * HudScale + SheetX) * Owner->ViewScale(), MapBottom() * .55f * HudScale * Owner->ViewScale());
+			ZoomBy(Way > 0 ? .72f : 1.39f);
+			Fingers::Tick();
+		}, true });
+	}
+}
+
+/** The cross and the tick stay under the thumb that holds the phone, wherever the tower is. Beside the tower they were mostly in the middle, where neither thumb gets without letting go. */
+void SRoundScreens::PlaceSigns(FPainter& P)
+{
+	if (!Placing() || !bPlaced) return;
+	constexpr float R = 62.f;
+	const bool bLeft = FGameSettings::Get().Num("tleft") != 0;
+	for (const int32 Way : { -1, 1 })
+	{
+		const FVector2f C(bLeft ? R + 12.f : W - R - 12.f, MapBottom() - R - 8.f - (Way < 0 ? 2.f * R + 26.f : 0.f));
+		const FName Id = Way > 0 ? FName("PlaceYes") : FName("PlaceNo");
+		const FPainter Q = P.Faded(Way > 0 && !Aim.bOk ? .4f : 1.f);
+		Q.Circle(C, R, Way > 0 ? Green : Red, 7.f, Ink);
+		Q.Piece(Way > 0 ? TEXT("check") : TEXT("cross"), C - FVector2f(34, 34), { 68, 68 });
+		P.Layer = Q.Layer;
+		Spots.Add({ Id, C - FVector2f(R, R), FVector2f(R, R) * 2.f, [this, Way] { if (Way > 0) ConfirmPlace(); else { Pick = NAME_None; bPlaced = false; } }, true });
+	}
 }
 
 void SRoundScreens::ChooseGround()
@@ -2513,6 +2691,27 @@ void SRoundScreens::ChooseCard(FName Type)
 	Chosen = nullptr; bGroup = false; bPinned = false;
 	const FTowerInfo* I = FGameData::Get().Tower(Type);
 	if (!I || FClam::Purse(*Round) < I->BuildXp) { Shake(FName(*(TEXT("Card") + Type.ToString()))); return; }
+	if (Fingers::Used() && FBuildRules::bAnywhere && FBuildRules::Knows(*Round))
+	{
+		// It goes where somebody has just tapped, or else to the good place closest to the middle, and waits for the tick there.
+		if (Pick == Type && !bHeld && Pad == INDEX_NONE) { Pick = NAME_None; bPlaced = false; return; }
+		const bool bStays = bPlaced && !Pick.IsNone();
+		Pick = Type;
+		if (bHeld) { PlaceAt = HeldAt; PlaceOn = INDEX_NONE; }
+		else if (Round->Map().Sites.IsValidIndex(Pad)) { PlaceAt = FVector2f(Round->Map().Sites[Pad].Where.X, Round->Map().Sites[Pad].Where.Y); PlaceOn = Pad; }
+		else if (!bStays)
+		{
+			PlaceAt = FVector2f(LookAt.X, LookAt.Y); PlaceOn = INDEX_NONE;
+			float Near = MAX_flt;
+			for (int32 i = 0; i < Round->Map().OwnSites; ++i)
+			{
+				const FVector2f Is(Round->Map().Sites[i].Where.X, Round->Map().Sites[i].Where.Y);
+				if (const float Far = FVector2f::DistSquared(Is, FVector2f(LookAt.X, LookAt.Y)); Far < Near && FBuildRules::Check(*Round, Is, Type).bOk) { Near = Far; PlaceAt = Is; PlaceOn = i; }
+			}
+		}
+		bHeld = false; Pad = INDEX_NONE; bPlaced = true;
+		return;
+	}
 	if (bHeld) { if (!BuildHere(Type)) Shake(FName(*(TEXT("Card") + Type.ToString()))); return; }
 	if (Pad != INDEX_NONE) { const int32 S = Pad; if (BuildOnSite(S, Type)) { AfterBuild(Round->TowerAt(S)); } return; }
 	Pick = Pick == Type ? NAME_None : Type;
@@ -2673,7 +2872,7 @@ void SRoundScreens::SquareGain(const FPainter& P)
 }
 
 /** Both panels use the same ten-point ratings. Never advertise an increase on a closed path. */
-void SRoundScreens::CompareMeters(const FPainter& P, const ATowerActor& T, FVector2f At, int32 Path, int32 Tier) const
+void SRoundScreens::CompareMeters(const FPainter& P, const ATowerActor& T, FVector2f At, int32 Path, int32 Tier, float PhoneWide) const
 {
 	const FTowerLook* M = FindLook(T.Info->Name);
 	if (!M) return;
@@ -2681,6 +2880,15 @@ void SRoundScreens::CompareMeters(const FPainter& P, const ATowerActor& T, FVect
 	{
 		const int32 Was = TowerMeter(*M, T, I, T.Tier[0], T.Tier[1]);
 		const int32 Then = T.CanReach(Path, Tier) ? FMath::Max(Was, TowerMeter(*M, T, I, Path == 0 ? Tier : T.Tier[0], Path == 1 ? Tier : T.Tier[1])) : Was;
+		if (PhoneWide > 0.f)
+		{
+			// The same on a phone, big enough to read there.
+			const FVector2f Line = At + FVector2f(0, I * 32.f);
+			const float Bar = (PhoneWide - 118.f) / 10.f;
+			P.Text(M->Meters[I], Line, EFont::ExtraBold, FitPx(M->Meters[I], 110.f, 1, EFont::ExtraBold, 27));
+			for (int32 K = 0; K < 10; ++K) P.Fill(Line + FVector2f(118.f + Bar * K, 7), { Bar - 3.f, 20 }, K < Was ? Cream : K < Then ? Mustard : Ink, 3);
+			continue;
+		}
 		const FVector2f L = At + FVector2f(1, I * 23.f);
 		P.Text(M->Meters[I], L, EFont::ExtraBold, FitPx(M->Meters[I], 72.f, 1, EFont::ExtraBold, 19));
 		for (int32 K = 0; K < 10; ++K) P.Fill(L + FVector2f(81.f + 15.f * K, 5), { 12, 14 }, K < Was ? Cream : K < Then ? Mustard : Ink, 3);
@@ -2991,7 +3199,7 @@ void SRoundScreens::GoalSign(FPainter& P, ATowerActor& T, FVector2f At)
 	if (bIs) P.Outlined(B + FVector2f(6, 6), { 490, 154 }, Purple, 12, 0);
 	const FKeyName KeyGoal = FGameSettings::Get().Hint(EAct::Goal);
 	const float KW = FPainter::KeyWidth(KeyGoal, P.bPad);
-	const FString Title = bIs ? TEXT("Its goal. Remove?") : TEXT("Upgrade by itself");
+	const FString Title = Fingers::Used() ? (bIs ? TEXT("Stop auto-upgrade") : TEXT("Auto-upgrade to here")) : bIs ? TEXT("Its goal. Remove?") : TEXT("Upgrade by itself");
 	P.Text(Title, B + FVector2f(26, 24), EFont::Sign, FitPx(Title, 440.f - KW, 1, EFont::Sign, 34.f));
 	P.Key(KeyGoal, B + FVector2f(478 - KW, 20));
 	// Savings for the next step on this path, and what all steps up to here cost together
@@ -3013,7 +3221,8 @@ void SRoundScreens::ToggleGoal()
 	if (!Round->ToggleGoal(*Chosen, SubPath, SubTier)) { Shake("Goal"); return; }
 	if (Before != Chosen->Goals[Other])
 	{
-		GoalNotice = PathName(*Chosen->Info, Other) + (Chosen->Goals[Other] ?
+		if (Fingers::Used()) GoalNotice = PathName(*Chosen->Info, Other) + (Chosen->Goals[Other] ? FString::Printf(TEXT(" now stops at step %d. Only one path goes further."), Chosen->Goals[Other]) : FString(TEXT(" no longer upgrades itself. Only one path goes further.")));
+		else GoalNotice = PathName(*Chosen->Info, Other) + (Chosen->Goals[Other] ?
 			FString::Printf(TEXT(" goal limited to tier %d"), Chosen->Goals[Other]) : FString(TEXT(" goal cleared")));
 		GoalNoticeAt = Now;
 	}
@@ -3083,6 +3292,7 @@ void SRoundScreens::Close()
 {
 	if (Now - SixAt < 60.0) { SixAt = -100; return; }
 	if (Selling()) { CancelSale(); return; }
+	if (bPhoneAll) { bPhoneAll = false; GoalNoticeAt = -100.; return; }
 	if (bGroup) { bGroup = false; Selected.Reset(); Spots.Focus("Group"); return; }
 	if (bReturnQuick && FullBoard() && bQuick) { bReturnQuick = bAllTiers = false; Spots.Focus("Details"); return; }
 	bPinned = bDraggingCard = false;
@@ -3330,8 +3540,20 @@ void SRoundScreens::MouseMoved(FVector2f Pixels)
 {
 	bMouse = true; MousePx = Pixels;
 	const FName Was = Spots.Current;
-	bOver = HoverMap(Pixels / FMath::Max(Owner->ViewScale(), .01f));
+	bOver = HoverMap(ToSheet(Pixels));
 	if (bOver && Was != Spots.Current && Round) Round->Noise2D("DuckHop", .5f);
+}
+
+FVector2f SRoundScreens::PickPoint(FVector2f Pixels) const { return (Pixels / FMath::Max(Owner->ViewScale(), .01f) - PickAt) / PickFit; }
+
+void SRoundScreens::PickFinger(ETouchType::Type Type, FVector2f Pixels)
+{
+	if (!Owner.IsValid()) return;
+	bMouse = true; MousePx = Pixels;
+	if (Type == ETouchType::Began) { PickTouched = Pixels; bPickMoved = false; Spots.Hover(PickPoint(Pixels)); return; }
+	if (FVector2f::Distance(Pixels, PickTouched) > 30.f * Owner->ViewScale()) bPickMoved = true;
+	if (Type != ETouchType::Ended) return;
+	if (!bPickMoved) { if (Spots.Hover(PickPoint(Pixels))) Fingers::Tick(); Click(); }
 }
 
 void SRoundScreens::Click()
@@ -3349,7 +3571,7 @@ void SRoundScreens::Click()
 				if (!Owner->GetMousePosition(X, Y)) return;
 				Point = FVector2f(float(X), float(Y));
 			}
-			if (!Spots.Hover(Point / FMath::Max(Owner->ViewScale(), .01f))) return;
+			if (!Spots.Hover(PickPoint(Point))) return;
 		}
 		Loot.Act(*Round, Spots);
 		return;
@@ -3357,19 +3579,22 @@ void SRoundScreens::Click()
 	if (Now - SixAt < 60.0) { if (SixTag == TEXT("MERGED!") || Now - SixAt > SixWait) SixAt = -100; return; }
 	if (Selling())
 	{
-		if (bMouse && !Spots.Hover(MousePx / FMath::Max(Owner->ViewScale(), .01f))) return;
+		if (bMouse && !Spots.Hover(ToSheet(MousePx))) return;
 		Spots.Act();
 		return;
 	}
 	// The map may have glided under a stationary pointer since the last mouse move.
-	if (bMouse && IsMapOpen()) bOver = HoverMap(MousePx / FMath::Max(Owner->ViewScale(), .01f));
+	if (bMouse && IsMapOpen()) bOver = HoverMap(ToSheet(MousePx));
+	if (bPhoneAll && bMouse && !bOver) { Close(); return; }
+	// With a tower in the hand only the tick builds. The cross, another card and "Close" are buttons like all others.
+	if (bPlaced && Placing()) { if (bOver) Spots.Act(); return; }
 	if (OnGround()) { ChooseGround(); return; }
 	// Another place, while the card still waits for the last one
 	if (bMouse && !bOver && IsMapOpen() && Chosen.IsValid() && Owner.IsValid())
 	{
-		const FVector2f Point = MousePx / Owner->ViewScale();
+		const FVector2f Point = ToSheet(MousePx);
 		if (bCompare && CompareArea.bIsValid && Point.X >= CompareArea.Min.X && Point.X <= CompareArea.Max.X && Point.Y >= CompareArea.Min.Y && Point.Y <= CompareArea.Max.Y) return;
-		if (MousePx.X < RackWidth() * Owner->ViewScale()) Close();
+		if (Point.X < RackWidth()) Close();
 		return;
 	}
 	if (bMouse && !bOver && IsMapOpen() && FBuildRules::bAnywhere && FBuildRules::Knows(*Round)) { bHeld = false; Pad = INDEX_NONE; ChooseGround(); return; }
@@ -3442,7 +3667,7 @@ bool SRoundScreens::Press(const FKey& K)
 	{
 		const bool bGoalKey = K == EKeys::G || K == EKeys::Gamepad_FaceButton_Left;
 		if (K == EKeys::RightMouseButton && bMouse && Owner.IsValid())
-			bOver = HoverMap(MousePx / FMath::Max(Owner->ViewScale(), .01f));
+			bOver = HoverMap(ToSheet(MousePx));
 		const FString Focused = Spots.Current.ToString();
 		if (IsMapOpen() && bGroupGoals && bQuick && Focused.StartsWith(TEXT("Card")) &&
 			((K == EKeys::RightMouseButton && bOver) || (bGoalKey && Pick.IsNone())))
@@ -3508,4 +3733,15 @@ bool SRoundScreens::Press(const FKey& K)
 	if (K == EKeys::One) return Go("First");
 	if (K == EKeys::Two || K == EKeys::Gamepad_FaceButton_Left) return Go("Second");
 	return false;
+}
+
+void SRoundScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
+{
+	if (!Owner.IsValid()) return;
+	if (Round && Round->IsPicking()) { PickFinger(Type, Pixels); return; }
+	if (Type == ETouchType::Began) { FingerFrom = Pixels; bFingerMoved = false; }
+	int32 X = 0, Y = 0; Owner->GetViewportSize(X, Y);
+	bFingerMoved |= FVector2f::Distance(Pixels, FingerFrom) > Y * .02f;
+	MouseMoved(Pixels);
+	if (Type == ETouchType::Ended && !bFingerMoved) Click();
 }

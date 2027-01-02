@@ -2,6 +2,7 @@
 #include "RoadTrip.h"
 #include "BuggyPawn.h"
 #include "Dom/JsonObject.h"
+#include "DynamicRHI.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformMisc.h"
 #include "Kismet/GameplayStatics.h"
@@ -10,6 +11,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "RenderTimer.h"
 #include "SafeFile.h"
 #include "TripGround.h"
 
@@ -22,6 +24,9 @@ TSharedPtr<FTripTest> FTripTest::Begin(ARoadTrip& Trip)
 	Trial->Seconds = Duration;
 	FParse::Value(Line, TEXT("TripCrowd="), Trial->Crowd);
 	Trial->Crowd = FMath::Clamp(Trial->Crowd, 0, 1000);
+	// The weapons of a late trip, and a boss for the second half.
+	FParse::Value(Line, TEXT("TripLevels="), Trial->Levels);
+	Trial->bBoss = FParse::Param(Line, TEXT("TripBoss"));
 	Trial->LastAt = Trip.Car()->GetActorLocation();
 	Trip.Car()->bAutoDrive = true;
 	FString Video, Encoder;
@@ -40,13 +45,22 @@ void FTripTest::Drive(ARoadTrip& Trip)
 	const float T = Trip.News.RoundSeconds;
 	const double Now = FPlatformTime::Seconds();
 	const int32 Built = Trip.Ground->Built();
-	if (T > 5.f && Last > 0.)
+	if (Levels > 1 && Trip.Rank < Levels && !Trip.Loot()->IsPicking()) Trip.GiveLevel();
+	if (Trip.Rank >= Levels && Last > 0.) Ready += FMath::Min(float(Now - Last), .1f);
+	if (bBoss && !bSent && T > Seconds * .55f) { bSent = true; if (!Trip.BossId) Trip.CallBoss("LordThermidor"); }
+	ACrowd& C = *Trip.Crowd();
+	if (T > 5.f && Last > 0. && (Levels <= 1 || Ready > 5.f))
 	{
+		FParts& P = Parts[Trip.BossId ? 1 : 0];
+		P.Ms.Add(float((Now - Last) * 1000.)); P.Alive += C.Alive(); for (int32 i = 0; i < Count; ++i) P.Took[i] += Took[i]; P.Draw += C.DrawMs;
+		P.Game += FPlatformTime::ToMilliseconds(GGameThreadTime); P.Render += FPlatformTime::ToMilliseconds(GRenderThreadTime); P.Gpu += FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles());
 		const float Ms = float((Now - Last) * 1000.);
 		Times.Add(Ms);
 		if (bUploaded || LastBuilt != Built) WithTile.Add(Ms);
 		if (Ms > 33.333f) ++Stalls;
 	}
+	C.MoveMs = C.DrawMs = 0;
+	for (double& Ms : Took) Ms = 0.;
 	bUploaded = LastBuilt != Built;
 	LastBuilt = Built; Last = Now;
 	++Frames;
@@ -104,6 +118,13 @@ void FTripTest::Finish(ARoadTrip& Trip)
 		Out->SetNumberField(Prefix + TEXT("P99ms"), Samples[FMath::CeilToInt(Samples.Num() * .99f) - 1]);
 		Out->SetNumberField(Prefix + TEXT("WorstMs"), Samples.Last());
 	};
+	// Without a boss, then with one: what the processor, the drawing and the graphics card each need for a picture.
+	for (int32 i = 0; i < 2; ++i) if (const double N = Parts[i].Ms.Num(); N > 0.)
+	{
+		const FString Who = i ? TEXT("boss") : TEXT("crowd"); const FParts& P = Parts[i];
+		for (const auto& [Name, Sum] : { TPair<const TCHAR*, double>{ TEXT("Alive"), P.Alive }, { TEXT("GameMs"), P.Game }, { TEXT("RenderMs"), P.Render }, { TEXT("GpuMs"), P.Gpu }, { TEXT("PeopleMoveMs"), P.Took[People] }, { TEXT("PeopleDrawMs"), P.Draw }, { TEXT("WeaponsMs"), P.Took[Arms] }, { TEXT("GroundMs"), P.Took[Ground] }, { TEXT("LandEventsMs"), P.Took[Shows] }, { TEXT("RestMs"), P.Took[Rest] }, { TEXT("TripMs"), P.Took[All] } }) Out->SetNumberField(Who + Name, Sum / N);
+		Measure(Who, Parts[i].Ms);
+	}
 	Measure(TEXT("all"), Times); Measure(TEXT("streaming"), WithTile);
 	const FString Path = FPaths::ProjectSavedDir() / TEXT("TripTests");
 	IFileManager::Get().MakeDirectory(*Path, true);

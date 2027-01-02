@@ -13,6 +13,8 @@ struct FLandFall
 	FQuat Turn = FQuat::Identity;
 	FVector2D Away = FVector2D::ZeroVector;
 	float Time = 0.f;
+	/** Below 1 once it fell between the camera and the car: then it goes. */
+	float Size = 1.f;
 };
 
 /** The worker only knows the formula. Components, collision and scenery stay on the game thread. */
@@ -29,6 +31,11 @@ public:
 	virtual ~FTripGround() = default;
 	virtual void Follow(const FVector& Car) = 0;
 	virtual void PrepareLanding(const FVector& Car) = 0;
+	/** Swaps the whole land for another one: ground, water, scenery, sights and light. The tiles around its start are there right away, the rest comes within a second or two, see IsWhole.
+	 * It takes a moment, so do it behind a picture. The car isn't moved: that is FEndlessLand::Start. */
+	virtual void Change(TSharedPtr<const FEndlessLand> To) = 0;
+	/** Everything that can be seen from the car is there. */
+	virtual bool IsWhole() const = 0;
 	virtual float Floor(const FVector2f& At) const = 0;
 	virtual int32 Built() const = 0;
 	virtual const FLandScenery& Scenery() const = 0;
@@ -41,6 +48,8 @@ public:
 	virtual bool NearestSight(const FVector& At, FIntPoint& Patch, FLandThing& Thing) const = 0;
 	/** Everything that can be seen from here. */
 	virtual void AllSights(TArray<TPair<FIntPoint, FLandThing>>& Out) const = 0;
+	/** Nothing stands in these circles, whose Z is their radius in cm, until the next call or the next land. */
+	virtual void MakeRoom(const TArray<FVector>& Circles) = 0;
 	/** Puts the scenery down again, after F1 changed how much of it there is. */
 	virtual void Replant() = 0;
 };

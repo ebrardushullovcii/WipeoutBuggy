@@ -1,5 +1,67 @@
 // Names, strings, math, files, JSON and CSV for the harness. See Core.h.
 #include "Files.h"
+#include "HarnessCounters.h"
+#include <cstdlib>
+#include <new>
+
+static inline void TraceAllocSite(std::size_t Size, void* Ret0, void* Frame0)
+{
+	uintptr_t Pc0 = uintptr_t(Ret0), Pc1 = 0, Pc2 = 0;
+	auto ValidFp = [](void** Cur, void** Prev) -> bool
+	{
+		const uintptr_t A = uintptr_t(Cur), B = uintptr_t(Prev);
+		return Cur && (A & 7) == 0 && A > B && (A - B) < (1u << 20);
+	};
+	void** Fp = static_cast<void**>(Frame0);
+	if (Fp && (uintptr_t(Fp) & 7) == 0)
+	{
+		void** Next1 = static_cast<void**>(Fp[0]);
+		if (ValidFp(Next1, Fp))
+		{
+			Pc1 = uintptr_t(Next1[1]);
+			void** Next2 = static_cast<void**>(Next1[0]);
+			if (ValidFp(Next2, Next1)) Pc2 = uintptr_t(Next2[1]);
+		}
+	}
+	FHarnessCounters::RecordAlloc(Pc0, Pc1, Pc2, uint64_t(Size));
+}
+
+void* operator new(std::size_t Size)
+{
+	if (FHarnessCounters::bActive.load(std::memory_order_relaxed))
+	{
+		FHarnessCounters::Allocs.fetch_add(1, std::memory_order_relaxed);
+		FHarnessCounters::AllocBytes.fetch_add(uint64_t(Size), std::memory_order_relaxed);
+		if (FHarnessCounters::bTraceAllocs.load(std::memory_order_relaxed))
+			TraceAllocSite(Size, __builtin_return_address(0), __builtin_frame_address(0));
+	}
+	void* P = std::malloc(Size ? Size : 1);
+	if (!P) std::abort();
+	return P;
+}
+void* operator new(std::size_t Size, const std::nothrow_t&) noexcept
+{
+	if (FHarnessCounters::bActive.load(std::memory_order_relaxed))
+	{
+		FHarnessCounters::Allocs.fetch_add(1, std::memory_order_relaxed);
+		FHarnessCounters::AllocBytes.fetch_add(uint64_t(Size), std::memory_order_relaxed);
+		if (FHarnessCounters::bTraceAllocs.load(std::memory_order_relaxed))
+			TraceAllocSite(Size, __builtin_return_address(0), __builtin_frame_address(0));
+	}
+	return std::malloc(Size ? Size : 1);
+}
+void operator delete(void* P) noexcept
+{
+	if (P && FHarnessCounters::bActive.load(std::memory_order_relaxed))
+		FHarnessCounters::Frees.fetch_add(1, std::memory_order_relaxed);
+	std::free(P);
+}
+void operator delete(void* P, std::size_t) noexcept
+{
+	if (P && FHarnessCounters::bActive.load(std::memory_order_relaxed))
+		FHarnessCounters::Frees.fetch_add(1, std::memory_order_relaxed);
+	std::free(P);
+}
 #include <chrono>
 #include <ctime>
 #include <dirent.h>
