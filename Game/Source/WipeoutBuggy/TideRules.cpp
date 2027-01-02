@@ -128,6 +128,7 @@ namespace Tide
 	{
 		const Twist& R = Rule();
 		Dice = Luck = Seed ? Seed : 77;
+		for (int I = 0; I < 5; ++I) Roll();
 		Banned = R.Banned;
 		if (R.Lives) Life = Full = R.Lives;
 		if (R.Purse[Level]) Coins = R.Purse[Level];
@@ -136,7 +137,6 @@ namespace Tide
 		if (Owns(Gift::Fish)) Charge = 15;
 		if (!R.Dip) return;
 		// Always something against flyers and something for crowds, so that every draw can be won.
-		for (int I = 0; I < 5; ++I) Roll();
 		const auto One = [this](std::initializer_list<int> From) { return *(From.begin() + int(Roll()*float(From.size())) % int(From.size())); };
 		unsigned Got = 1u << One({ Cannon, Ice, Fan, Zap });
 		Got |= 1u << One({ Cannon, Zap, Light, Fan });
