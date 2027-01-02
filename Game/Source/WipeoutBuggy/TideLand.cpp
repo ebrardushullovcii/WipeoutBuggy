@@ -467,7 +467,7 @@ FLinearColor ATideLand::Paint(FVector2D World, const FSpot& S, float Up, float S
 		Rock = Rock * (1.f + .1f * Grit); Rock.A = 1.f; // on a wall every point is a metre high, and more would look like combed hair
 		// Small banks get no stones, so they stay meadow.
 		float Bare = Smooth(.86f, 1.12f, Steep + .12f * N + .1f * Q);
-		if (Bare > 0.f && Walls > 0.f && L.Stone != EStone::Model && L.Stone != EStone::Crystal)
+		if (Bare > 0.f && Walls > 0.f && L.Stone != EStone::Model)
 		{
 			const auto At = [&](double X_, double Y_) { return double(Height(ToBoard(World + FVector2D(X_, Y_)))); };
 			const FVector2D Down = FVector2D(At(-120, 0) - At(120, 0), At(0, -120) - At(0, 120)).GetSafeNormal();
