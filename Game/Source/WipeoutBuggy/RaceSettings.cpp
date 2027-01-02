@@ -106,7 +106,7 @@ const FSettingRow* FRaceSettings::RowHere() const
 TArray<const FSettingRow*> FRaceSettings::Shown() const
 {
 	TArray<const FSettingRow*> List;
-	if (Page != ButtonPage) for (const FSettingRow& R : FGameSettings::Get().Pages()[Page > ButtonPage ? Page - 1 : Page].Rows) if (Shows(R.Key) && !FGameSettings::IsPhonePicture(R.Key)) List.Add(&R);
+	if (Page != ButtonPage) for (const FSettingRow& R : FGameSettings::Get().Pages()[Page > ButtonPage ? Page - 1 : Page].Rows) if (Shows(R.Key) && !FGameSettings::IsPhonePicture(R.Key) && !(Fingers::Used() && FGameSettings::HiddenOnPhone(R.Key))) List.Add(&R);
 	return List;
 }
 

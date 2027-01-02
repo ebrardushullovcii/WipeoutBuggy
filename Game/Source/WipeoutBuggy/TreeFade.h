@@ -24,6 +24,8 @@ struct FTreeFade
 	static void Update(UWorld* World, const FVector& Eye, const FVector& Car, float Dt, bool bRoundMode, bool bCut);
 	/** Called while paused in build mode so trees smoothly return solid while placing towers. */
 	static void HoldSolid(UWorld* World, float Dt);
+	/** Whether this copy of the game has the material for it (Tools/build_tree_fade.py). Without it nothing fades, and F1 doesn't offer it. */
+	static bool IsThere();
 	/** Clear cached pointers when changing levels. */
 	static void Reset();
 };

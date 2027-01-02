@@ -120,7 +120,7 @@ const TArray<ACrowd::FTrail>& ACrowd::Trails(int32 ForWave)
 	Guesses.Reset();
 	constexpr int32 People = 100;
 	constexpr float Step = 300.f;
-	FRandomStream Luck(Round->Seed() + Open); // the same guesses every time you look
+	FRandomStream Luck(int32(uint32(Round->Seed()) + uint32(Open))); // the same guesses every time you look
 	TArray<int32> Landed;
 	Landed.Init(0, Open);
 	for (int32 i = 0; i < People; ++i)
