@@ -15,7 +15,7 @@ namespace TideTalentWorkLocal
 	/** When a talent works. Shot is every so many shots, Clock its own clock being wound up, and First and Second the two tricks. */
 	enum class EWhen : uint8 { Shot, Ram, Clock, Crate, First, Second, Either, Role, Parked };
 	enum class EHow : uint8 { Throw, Slam, Huge, Help };
-	struct FWork { EWhen When; EHow How; int32 Every = 1; };
+	struct FWork { EWhen When; EHow How; int32 Every = 1; /** For things that stretch far beyond their own box. */ float Size = 1.f; };
 	constexpr FWork Trick1{ EWhen::First, EHow::Huge }, Trick2{ EWhen::Second, EHow::Huge }, Rams{ EWhen::Ram, EHow::Slam }, Helps{ EWhen::Parked, EHow::Help }, Crates{ EWhen::Crate, EHow::Slam };
 	constexpr FWork Shots(int32 Every = 1) { return { EWhen::Shot, EHow::Throw, Every }; }
 	/** In the order of Tide::Talents. */
@@ -24,13 +24,13 @@ namespace TideTalentWorkLocal
 		{ { Crates, Helps }, { Shots(), Rams }, { Trick1, Trick2 } },
 		{ { { EWhen::Crate, EHow::Throw }, Rams }, { Shots(), Shots() }, { Trick1, Trick2 } },
 		{ { { EWhen::Clock, EHow::Slam }, Helps }, { Shots(2), Shots() }, { Trick1, Trick2 } },
-		{ { Rams, Shots(4) }, { Shots(6), Shots() }, { Trick1, Trick2 } },
+		{ { Rams, { EWhen::Shot, EHow::Throw, 4, .5f } }, { Shots(6), Shots() }, { Trick1, Trick2 } },
 		{ { Rams, Helps }, { Shots(3), Shots() }, { Trick1, Trick2 } },
 		{ { Rams, Helps }, { Shots(3), Shots() }, { Trick1, Trick2 } },
 		{ { { EWhen::Clock, EHow::Slam }, Helps }, { Shots(), Shots() }, { Trick1, Trick2 } },
 		{ { Crates, Helps }, { Shots(5), Rams }, { { EWhen::Either, EHow::Huge }, { EWhen::Role, EHow::Huge } } } };
 	/** In seconds: the way there, how long it stays, and how soon the same one comes again. */
-	constexpr float Flies = .34f, Stays = .55f, Grows = .3f, Hangs = .75f, Rests = 1.3f;
+	constexpr float Flies = .34f, Stays = .75f, Grows = .3f, Hangs = .75f, Rests = 1.3f;
 }
 
 void ATideCrew::WorkTalents(const Tide::Structure& S, FTowerShown& Shown, float Dt)
@@ -79,7 +79,7 @@ void ATideCrew::WorkTalents(const Tide::Structure& S, FTowerShown& Shown, float 
 				const FVector Foot = At(F.Pos) + Tower->Aside;
 				const double Top = FMath::Clamp(T->VisibleTopZ(), Foot.Z + 800., Foot.Z + 3600.);
 				const float Beat = float(Clock) * 2.4f + float(F.Id);
-				Plays.PutIn(Thing.Piece, FVector(Foot.X, Foot.Y, Top + (330. + 50. * FMath::Sin(Beat)) * Big), South + 14.f * FMath::Sin(Beat * .5f), Thing.Tall * .95f * Big * Pop, Thing.Idle, float(Clock));
+				Plays.PutIn(Thing.Piece, FVector(Foot.X, Foot.Y, Top + (330. + 50. * FMath::Sin(Beat)) * Big), South + 14.f * FMath::Sin(Beat * .5f), Thing.Tall * 1.3f * Big * Pop, Thing.Idle, float(Clock));
 			}
 			continue;
 		}
@@ -120,7 +120,7 @@ void ATideCrew::WorkTalents(const Tide::Structure& S, FTowerShown& Shown, float 
 		if (W.Age >= Over) { W.Age = -1.f; continue; }
 		if (W.Age < There) if (FRiderShown* R = W.Whom ? Riders.Find(W.Whom) : nullptr) if (const FSurfer* Whom = SurferOf(*R)) W.To = Whom->Pos;
 		if (bHuge) { W.From = Here + Up * (900. * Big); W.To = Road; }
-		const float Full = Thing.Tall * Big * (bHuge ? FMath::Lerp(2.6f, 1.4f, Down) : 2.1f); // whoever drives still has to see the road
+		const float Full = Thing.Tall * Does.Size * Big * (bHuge ? FMath::Lerp(2.6f, 1.4f, Down) : 2.1f); // whoever drives still has to see the road
 		if (!W.bLanded && W.Age >= There)
 		{
 			W.bLanded = true;
