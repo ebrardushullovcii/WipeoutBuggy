@@ -162,12 +162,37 @@ namespace Tide
 			int First = -1; float Close = 1e9f;
 			for (int I = 0; I < GW*GH; ++I) if ((Open[size_t(I)] = OpenCell(I, MidAt(I)))) if (const float D = Distance(MidAt(I),From); D < Close) { Close = D; First = I; }
 			if (First < 0) { OutLeft = 1e9f; return {}; }
+			const auto Sees = [&](Point A, Point B) { const int N = std::max(1,int(Distance(A,B)/8)); for (int K = 1; K <= N; ++K) if (!Passable(A + (B-A)*(float(K)/N))) return false; return true; };
+			const auto CanSeed = [&](Point B) { const int N = std::max(2,int(Distance(From,B)/4)); for (int K = 1; K <= N; ++K) if (!Passable(From + (B-From)*(float(K)/N))) return false; return true; };
 			std::vector<float> Cost(size_t(GW*GH),1e9f);
 			std::vector<int> Back(size_t(GW*GH),-1);
 			const auto HEst = [GridCell, To](Point P) { return Distance(P,To) / float(GridCell) * .99f; };
-			std::vector<std::pair<float,int>> Heap{ { HEst(MidAt(First)),First } };
-			Cost[size_t(First)] = 0;
-			int Last = First; float Left = Distance(MidAt(First),To);
+			std::vector<std::pair<float,int>> Heap;
+			int Last = -1; float Left = 1e9f;
+			const float SeedRange = float(GridCell) * 2.f;
+			const int SX = int(std::floor(From.X / float(GridCell))), SY = int(std::floor(From.Y / float(GridCell)));
+			for (int Y = std::max(0, SY - 2); Y <= std::min(GH - 1, SY + 2); ++Y)
+				for (int X = std::max(0, SX - 2); X <= std::min(GW - 1, SX + 2); ++X)
+				{
+					const int I = Y*GW + X;
+					if (!Open[size_t(I)]) continue;
+					const Point M = MidAt(I);
+					const float D = Distance(M,From);
+					if (D <= SeedRange && CanSeed(M))
+					{
+						const float G0 = D / float(GridCell);
+						Cost[size_t(I)] = G0;
+						Heap.push_back({ G0 + HEst(M), I });
+						if (const float ToD = Distance(M,To); ToD < Left) { Left = ToD; Last = I; }
+					}
+				}
+			if (Heap.empty())
+			{
+				Cost[size_t(First)] = 0;
+				Heap.push_back({ HEst(MidAt(First)), First });
+				Last = First; Left = Distance(MidAt(First),To);
+			}
+			std::make_heap(Heap.begin(),Heap.end(),std::greater<>());
 			while (!Heap.empty())
 			{
 				std::pop_heap(Heap.begin(),Heap.end(),std::greater<>());
@@ -190,7 +215,6 @@ namespace Tide
 			std::reverse(Net.begin(),Net.end());
 			Net.push_back(Left < float(GridCell) && Passable(To) ? To : MidAt(Last));
 			// Only the corners stay: from each place straight to the furthest one that can be seen.
-			const auto Sees = [&](Point A, Point B) { const int N = std::max(1,int(Distance(A,B)/8)); for (int I = 1; I <= N; ++I) if (!Passable(A + (B-A)*(float(I)/N))) return false; return true; };
 			std::vector<Point> Way;
 			Point Now = From;
 			for (size_t I = 0; I < Net.size();)
