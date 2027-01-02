@@ -324,7 +324,9 @@ struct FTripSecrets : FTripExtra
 		double BestScore = 1e18;
 		if (WantPlace != INDEX_NONE)
 		{
-			for (int32 R = 0; R <= 12; ++R)
+			// A secret made of a place's own things can't do without it, so that one may be further away.
+			const bool bNeeds = D.Kind == ESecretKind::Toys;
+			for (int32 R = 0; R <= (bNeeds ? 40 : 12); ++R)
 			{
 				for (int32 Y = -R; Y <= R; ++Y) for (int32 X = -R; X <= R; ++X)
 				{
@@ -332,11 +334,11 @@ struct FTripSecrets : FTripExtra
 					int32 Set = 0; FVector2D Mid(0., 0.); float Yaw = 0.f;
 					if (!Sc.PlaceOn(HomeTile + FIntPoint(X, Y), TripSettings::Scenery, Set, Mid, Yaw) || Set != WantPlace) continue;
 					const double Dist = FVector2D::Distance(CarXY, Mid);
-					if (Dist < 14000. || Dist > 48000.) continue;
+					if (Dist < (bNeeds ? 6000. : 14000.) || (!bNeeds && Dist > 48000.)) continue;
 					const double Score = FMath::Abs(Dist - 26000.);
 					if (Score < BestScore) { BestScore = Score; OutXY = Mid; OutYaw = Yaw; bFound = true; }
 				}
-				if (bFound && BestScore < 8000.) return true;
+				if (bFound && (BestScore < 8000. || R > 12)) return true;
 			}
 			if (bFound) return true;
 		}
@@ -360,7 +362,7 @@ struct FTripSecrets : FTripExtra
 				const FVector2D Cand = SightXY + Dir * Offset;
 				const double Dist = FVector2D::Distance(CarXY, Cand);
 				const double Score = (M.Name == D.Sight ? 0. : 4000.) + FMath::Abs(Dist - 26000.);
-				if (Score < BestScore) { BestScore = Score; OutXY = Cand; OutYaw = Thing.Yaw; bFound = true; }
+				if (Score < BestScore) { BestScore = Score; OutXY = Cand; OutYaw = float(FMath::RadiansToDegrees(FMath::Atan2(Dir.X, -Dir.Y))); bFound = true; } // along its yard, never into it
 			}
 		}
 		if (bFound) return true;
