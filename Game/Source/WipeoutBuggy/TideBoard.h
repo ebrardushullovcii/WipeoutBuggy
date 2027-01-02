@@ -135,6 +135,10 @@ struct FTideBoard
 	bool bUnpacked = false;
 	/** The three prizes after every fifth wave, and how long they have been on the table. */
 	void Prizes(SMenuScreens& M, Sign::FPainter& P);
+	/** One card of two to four to choose from. Tag is a small red label at the bottom, such as a price. */
+	struct FOffer { FString Art, Name, Line, Tag; bool bCan = true; };
+	/** Dims the island and deals the cards. Each is a button called Prize0, Prize1 and so on. */
+	void Hand(SMenuScreens& M, Sign::FPainter& P, const FString& Head, const FString& Under, const TArray<FOffer>& Offers, float Age, TFunction<void(int)> Take);
 	void TakePrize(SMenuScreens& M, int Which);
 	float Dealt = 0;
 	/** A boss walks in: their own sound, their name on a big sign, and the camera leans towards them. Then the same for the moment they fall. */
