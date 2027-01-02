@@ -239,6 +239,8 @@ struct FTideBoard
 	bool bPutBack = false;
 	/** The three courses lie on the table, since so many seconds, and the one that is pointed at. */
 	bool bCourses = false;
+	/** The camera of a race is still down at the car, or on its way. The prize stays on the screen until it is back. */
+	static inline bool bAtCar = false;
 	float CoursesFor = 0;
 	int Looking = 0;
 	/** The course whose gates stand on the island before anybody has started. */

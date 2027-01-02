@@ -515,7 +515,13 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 	Eye->SetActorLocation(Seen + Off);
 	Follow(!bPicking && FTideBoard::Live && FTideBoard::Live->bWheel, Dt);
 #if TIDE_CREW
-	if (Race) { Race->Crew = Cast<ATideCrew>(Crew); Race->See(*Eye, Dt); }
+	if (Race)
+	{
+		ATideCrew* Shows = Cast<ATideCrew>(Crew);
+		Race->Crew = Shows; Race->See(*Eye, Dt);
+		FVector Chase;
+		if (Shows && Race->Busy() && Down <= 0.f) Shows->Veil(Race->Sees(Chase) ? &Chase : nullptr, Dt, .6);
+	}
 #endif
 	if (C->GetViewTarget() != Eye) C->SetViewTarget(Eye);
 }
