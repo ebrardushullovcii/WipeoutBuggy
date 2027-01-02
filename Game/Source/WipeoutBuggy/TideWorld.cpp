@@ -466,12 +466,14 @@ void ATideWorld::Pass(const FTideBoard& B, float Dt, bool bNew)
 
 void ATideWorld::Shine(bool bNew)
 {
-	const TActorIterator<ADirectionalLight> Sun(GetWorld());
-	const TActorIterator<ASkyLight> Sky(GetWorld());
-	if (!Sun) return;
-	if (bNew) { OwnSun = Sun->GetActorRotation(); OwnLight = FVector2f(Sun->GetLightComponent()->Intensity, Sky ? Sky->GetLightComponent()->Intensity : 1.f); }
 	const FVector4f Want(SunHigh, SunTurn, SunPart, SkyPart);
 	if (!bNew && Want == Lit) return;
+	ADirectionalLight* Sun = SunLight.Get();
+	if (!Sun) { if (const TActorIterator<ADirectionalLight> It(GetWorld()); It) SunLight = Sun = *It; }
+	if (!Sun) return;
+	ASkyLight* Sky = SkyLight.Get();
+	if (!Sky) { if (const TActorIterator<ASkyLight> It(GetWorld()); It) SkyLight = Sky = *It; }
+	if (bNew) { OwnSun = Sun->GetActorRotation(); OwnLight = FVector2f(Sun->GetLightComponent()->Intensity, Sky ? Sky->GetLightComponent()->Intensity : 1.f); }
 	Lit = Want;
 	Sun->SetActorRotation(FRotator(FMath::Min((SunHigh > 0 ? -SunHigh : OwnSun.Pitch) - DayPart * 12.f + Hour * 22.f, -14.f), OwnSun.Yaw + SunTurn + Hour * 38.f, 0));
 	Sun->GetLightComponent()->SetIntensity(OwnLight.X * SunPart);

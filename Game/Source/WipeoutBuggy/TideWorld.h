@@ -7,6 +7,8 @@
 #include "TideWorld.generated.h"
 
 class ACameraActor;
+class ADirectionalLight;
+class ASkyLight;
 class ATideCrew;
 class ATideLand;
 class UInstancedStaticMeshComponent;
@@ -88,6 +90,8 @@ private:
 	FRotator OwnSun = FRotator::ZeroRotator;
 	FVector2f OwnLight = FVector2f(1, 1);
 	FVector4f Lit = FVector4f(-1, 0, 0, 0);
+	TWeakObjectPtr<ADirectionalLight> SunLight;
+	TWeakObjectPtr<ASkyLight> SkyLight;
 
 	UPROPERTY() TObjectPtr<ACameraActor> Eye;
 	UPROPERTY() TObjectPtr<AActor> Land;
