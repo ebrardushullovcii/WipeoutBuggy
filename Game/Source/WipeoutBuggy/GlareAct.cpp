@@ -233,6 +233,7 @@ public:
 	}
 
 protected:
+	virtual bool ThrottleKeepOffscreen() const override { return true; }
 	virtual bool KeepShapeWhenOffscreen() const override
 	{
 		if (!bBeam && Shorts.Num() == 0) return false;

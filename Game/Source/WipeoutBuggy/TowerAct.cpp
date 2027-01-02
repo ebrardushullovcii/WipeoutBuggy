@@ -135,11 +135,12 @@ void FTowerAct::Animate(float Dt, const FTowerView* View)
 		ViewEye = View->CamLoc;
 		bHasViewEye = true;
 		double DistCm = 0.0;
-		const bool bForce = T.IsSquashing() || T.IsVisualDirty();
-		const bool bKeepOff = KeepShapeWhenOffscreen();
+		const bool bKeep = KeepShapeWhenOffscreen();
+		const bool bThrottleKeep = bKeep && ThrottleKeepOffscreen();
+		const bool bForce = T.IsSquashing() || T.IsVisualDirty() || (bKeep && !bThrottleKeep);
 		// Coalesce same-type towers onto one stagger phase on phone so shared FTowerArt pools upload once per stride instead of 1 instance/frame.
 		const uint32 StaggerId = (FPhoneCpu::Instances() && T.Info) ? GetTypeHash(T.Info->Name) : uint32(FMath::Max(T.Index, 0));
-		StepMode = View->Evaluate(T.GetActorLocation() + FVector(0.0, 0.0, 900.0), CullRadiusCm(), FTowerArt::bThrottleFar, bForce, bWasCulled, DistCm, StaggerId, bKeepOff);
+		StepMode = View->Evaluate(T.GetActorLocation() + FVector(0.0, 0.0, 900.0), CullRadiusCm(), FTowerArt::bThrottleFar, bForce, bWasCulled, DistCm, StaggerId, bThrottleKeep);
 		if (StepMode == ETowerStep::Skip)
 		{
 			OffscreenShape(Dt);

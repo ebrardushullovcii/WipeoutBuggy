@@ -89,6 +89,8 @@ protected:
 	virtual void Shape(float Dt) {}
 	/** True while this tower drives visible loose effects out on the road so off-screen sleeping won't pause them. */
 	virtual bool KeepShapeWhenOffscreen() const { return false; }
+	/** True when KeepShapeWhenOffscreen() only drives purely visual FX (no gameplay state) and may obey distance/10 Hz throttling. */
+	virtual bool ThrottleKeepOffscreen() const { return false; }
 	/** Lightweight housekeeping (KO repair check, sleep check) run when Shape() is skipped off-screen. */
 	virtual void OffscreenShape(float Dt) {}
 	/** Bounding radius used for frustum sleeping, in cm. */
