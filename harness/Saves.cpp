@@ -4054,6 +4054,23 @@ namespace
 		auto* Next = NewProfile(Repo, Dir);
 		Expect(Next->RaceTime(Other) == 64.f, "the other route keeps its own time");
 		Expect(Next->Points() == 302 && Next->HasWonRace(Race) && !Next->Owns("Map", To) && ARaceDirector::BestOn(Record) == 98.f, "the race retries without going back to the menus");
+
+		// Practice from a report never touches the race that waits under Continue.
+		const FName Waits = Race == FName("SaltRush") ? FName("PipeDream") : FName("SaltRush");
+		FRaceResume::Get().Reset();
+		FRaceResume::Get().Keep(Waits);
+		PC->bWatchesWindow = true; PC->bRecordedRaceResume = false;
+		D->bFromMoment = true; D->Phase = ERacePhase::Race;
+		W->Step(.05f);
+		Expect(FRaceResume::Get().Pending() == Waits, "practice doesn't take the place of a waiting race");
+		D->Phase = ERacePhase::Done;
+		W->Step(.05f);
+		PC->PhoneSaves(); PC->ForgetResume();
+		Expect(FRaceResume::Get().Pending() == Waits, "the end of practice doesn't forget a waiting race");
+		D->bFromMoment = false; D->Phase = ERacePhase::Count; D->Clock = -5.f;
+		W->Step(.05f);
+		Expect(FRaceResume::Get().Pending() == Race, "a real race waits under Continue from its start");
+		FRaceResume::Get().Clear();
 	}
 
 

@@ -1382,6 +1382,7 @@ SignRoom::FArrows SRoundScreens::MakeRoom() const
 	Room.K = Room.bFew ? FCalmScreen::Size : 1.f;
 	if (HasCall() && !IsArrival()) Room.Call = 34.f + FMath::Max(Measure(CallText(), Font(EFont::Sign, 68, 7)).X, Measure(Round->News.TrickWorth, Font(EFont::Black, 40, 5)).X) * CallSize + 20.f;
 	Room.Learned = LearnedWide;
+	if (Fingers::Used()) { const float Px = FMath::Max(Owner->ViewScale(), .01f); Room.SafeLeft = Fingers::Safe().Left / Px; Room.SafeRight = Fingers::Safe().Right / Px; }
 	// The things to throw stand on the loadout. With few signs they come and go, and sit lower while the weapons take less room, see DriveCalm.
 	if (Round->Items() && AItemThrower::bInGame && !FSpeedLab::bHideHudItems && (!Room.bFew || Signs.Shown(FCalmScreen::Throws) > .01f)) 
 	{

@@ -299,6 +299,9 @@ jobs:
       - name: The robot changes how it plays in the middle of a round
         run: python3 harness/test_player_change.py
 
+      - name: The two-thumb iPhone driver steers through STouchControls and stays deterministic
+        run: python3 harness/test_thumb_driver.py
+
   saves:
     needs: build
     if: needs.build.outputs.needed == 'true'

@@ -71,6 +71,7 @@ void SRoundScreens::DrivePhone(const FPainter& P)
 	// Chests' tags, faces and arrows keep off the thumbs too.
 	const TArray<FBox2f>& Thumbs = STouchControls::Covered();
 	for (const FBox2f& B : Thumbs) Covers(B.Min / Px, (B.Max - B.Min) / Px);
+	for (const FBox2f& B : STouchControls::CoveredByHint()) Covers(B.Min / Px, (B.Max - B.Min) / Px);
 	// Players can move their buttons. A sign that would lie under one stands somewhere else.
 	const auto IsFree = [&](FVector2f At, FVector2f Size) { const FBox2f Box(At, At + Size); return !Thumbs.ContainsByPredicate([&](const FBox2f& B) { return FBox2f(B.Min / Px, B.Max / Px).Intersect(Box); }); };
 

@@ -298,6 +298,15 @@ It only measures. The tables say what did how much damage with which towers side
 
 **Spoiler warning.** The cases beginning with `finds_` and `race_find` check the locations and saved rewards by placing a car along the route. The `after_win_` group covers the ending, including interrupted and repeated play. Their source and failure messages can reveal details.
 
+## Two thumbs on a phone
+
+`thumbs: normal` in a scenario lets two thumbs drive instead of keys, through the game's own `STouchControls`. They react late, slide, slip off and let go now and then. `good` and `clumsy` do that less and more. `python3 harness/thumb_bench.py` plays the same seeds with keys and with thumbs and compares them.
+
+- **How clumsy a thumb is, was guessed.** Nobody has measured a real player yet, so a difference between keys and thumbs shows a direction and no exact number.
+- **Don't count on Easy.** Both win nearly every round there: 99 and 100 of 100.
+- **Boost and drift together** are one thumb sliding from one button to the other, as in the game.
+- **`flips_attempted` also counts the thumb trembling in the air.** `flips_landed` is the one to compare.
+
 ## Random player
 
 ```
@@ -403,6 +412,10 @@ When you add a stand-in that isn't in the list, add its rows and let the real Un
 **After a big merge, check all files at once.** On 24 December `next` took in the speed and look work, and 258 of 308 files stopped compiling, most of them over a handful of missing names. `clang++ -fsyntax-only -ferror-limit=40` with the build's own options and its `game.pch` goes through every file in under two minutes on four cores, where a real build stops at the first few. Fix the names that show up most often first, because they hide the others.
 
 **Then play a round before trusting it.** A file that compiles can still stop the first round: the new shadow code asked every object for its package, and the stand-in gave it nothing. `gdb -batch -ex run -ex bt --args build/play job ...` with the line `harness.py` prints names the place.
+
+## Looking for memory mistakes
+
+`make -C harness -j4 SAN=address,undefined` builds a second harness in `build-san-address-undefined/` that stops nothing and writes down every read outside of memory, every use of something already gone and every number that overflows, with file and line. `SAN=thread` does the same for threads. On Ubuntu it needs `libclang-rt-18-dev`. Start it with `ASAN_OPTIONS=detect_leaks=0:halt_on_error=0`, because the small engine never cleans up its objects. Null pointers in `SignKit.cpp` in risk tests that draw signs are false alarms: the small engine has no renderer. What was found so far: [findings/sanitizers.md](findings/sanitizers.md).
 
 ## One slow step in a late fight
 

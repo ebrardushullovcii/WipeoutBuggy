@@ -92,7 +92,7 @@ void ARaceController::BeginPlay()
 void ARaceController::PhoneSaves()
 {
 	if (UProfile* Mine = UProfile::Get(this)) Mine->Keep();
-	if (const ARaceDirector* Race = GetRace(); Race && !Race->Course().Name.IsNone())
+	if (const ARaceDirector* Race = GetRace(); Race && !Race->FromMoment() && !Race->Course().Name.IsNone())
 	{
 		if (Race->GetPhase() != ERacePhase::Done) FRaceResume::Get().Keep(Race->Course().Name);
 		else FRaceResume::Get().Clear();
@@ -219,10 +219,16 @@ void ARaceController::Again()
 	if (ARaceDirector* Race = GetRace()) { if (Race->GetSound()) Race->GetSound()->Hold(false); Race->Restart(); }
 }
 
+void ARaceController::ForgetResume()
+{
+	if (const ARaceDirector* Race = GetRace(); Race && Race->FromMoment()) return;
+	FRaceResume::Get().Clear();
+}
+
 void ARaceController::GoClub(const FRaceStart& Race)
 {
 	PadRumble::Stop(this);
-	FRaceResume::Get().Clear();
+	ForgetResume();
 	SetPause(false);
 	FRaceClub::Next = Race;
 	UGameplayStatics::OpenLevel(this, FName(*Race.Setup.Level()));
@@ -231,7 +237,7 @@ void ARaceController::GoClub(const FRaceStart& Race)
 void ARaceController::Leave(bool bGarage)
 {
 	PadRumble::Stop(this);
-	FRaceResume::Get().Clear();
+	ForgetResume();
 	SMenuScreens::FirstPage = bGarage ? EMenu::Garage : EMenu::Races;
 	SetPause(false);
 	UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/Coast"));
@@ -322,7 +328,8 @@ void ARaceController::PlayerTick(float Dt)
 	if (GetRace()) FShaderPrep::StepRace(GetWorld()); // before anybody else in this picture asks
 	if (const ARaceDirector* Race = GetRace())
 	{
-		if (bWatchesWindow && !Race->Course().Name.IsNone())
+		// Practice from a report never touches what Continue leads to. Once it's started over as a real race, it counts.
+		if (bWatchesWindow && !Race->FromMoment() && !Race->Course().Name.IsNone())
 		{
 			if (Race->GetPhase() != ERacePhase::Done && !bRecordedRaceResume)
 			{

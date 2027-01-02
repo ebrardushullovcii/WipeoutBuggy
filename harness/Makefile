@@ -1,15 +1,20 @@
 # Builds the harness: the game's own C++ on the small engine in engine/. Needs Linux or a Mac, clang 18 or newer and Python 3.
 # make            builds build/play
 # make PROFILE=write, then PROFILE=read: a faster one, which harness.py build --fast does. It learns from a few rounds which code runs the most.
+# make SAN=address,undefined  builds build-san-address-undefined/play with sanitizers, line numbers and recovery; SAN=thread builds with TSan.
 COMMA := ,
 GAME ?= ../Game/Source/WipeoutBuggy
-OUT  ?= build
+SAN  ?=
+OUT  ?= $(if $(SAN),build-san-$(subst $(COMMA),-,$(SAN)),build)
 CXX  := clang++
 MARCH ?= native
 FLAGS := -std=c++20 -fms-extensions -O3 -march=$(MARCH) -g1 -ffp-contract=off -fno-exceptions -fno-math-errno -DWITH_EDITOR=0 -DUE_TEST_WINDOWS=0 -DUE_BUILD_SHIPPING=0 -DWB_HARNESS=1 -w -isystem engine -isystem $(OUT)/inc -I$(GAME)
-SAN_FLAGS := $(if $(filter 1,$(SAN)),-O2 -fsanitize=address$(COMMA)undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined)
-FLAGS += $(SAN_FLAGS)
 FLAGS += $(if $(filter write,$(PROFILE)),-fprofile-instr-generate)$(if $(filter read,$(PROFILE)),-fprofile-instr-use=$(OUT)/rounds.profdata -Wno-everything)
+SAN_LINK :=
+ifneq ($(SAN),)
+FLAGS := $(patsubst -O3,-O1,$(patsubst -g1,-g,$(FLAGS))) -fno-omit-frame-pointer -fno-optimize-sibling-calls -fsanitize=$(SAN) -fsanitize-recover=$(SAN)
+SAN_LINK := -fsanitize=$(SAN)
+endif
 # Match MSVC C4458 on the PC: a local or parameter hiding a class member is an error in Game/Source.
 # Match MSVC C4099 too, which Unreal turns into an error on the PC: a type announced as a struct and defined as a class, or the other way round.
 # Match MSVC C2397 as well: a value in braces that doesn't fit the type it goes into, such as a double for a float. Unreal's own clang build lets it pass.
@@ -26,7 +31,7 @@ GAMEOBJ := $(filter-out $(OUT)/game/PlantDraw.o $(OUT)/game/PlayHands.o $(OUT)/g
 OWNOBJ  := $(patsubst engine/%.cpp,$(OUT)/engine/%.o,$(wildcard engine/*.cpp)) $(patsubst %.cpp,$(OUT)/own/%.o,$(wildcard *.cpp))
 
 $(OUT)/play: $(GAMEOBJ) $(OWNOBJ) $(OUT)/GameClasses.o
-	$(CXX) $^ $(SAN_FLAGS) $(WRAP) -lz -lpthread -o $@
+	$(CXX) $^ $(WRAP) $(SAN_LINK) -lz -lpthread -o $@
 
 $(OUT)/stamp: engine/generate.py $(wildcard $(GAME)/*.h) $(wildcard $(GAME)/*.cpp)
 	python3 engine/generate.py $(GAME) $(OUT) && touch $@
