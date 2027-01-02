@@ -80,8 +80,9 @@ namespace Tide
 		const bool bSight = T.Sight || W.Type == Light;
 		const float Sky = W.Type == Fan && W.B >= 3 ? Reach*1.8f : Reach;
 		const float Reach2 = Reach * Reach, Sky2 = Sky * Sky;
+		const bool bMaze = CustomOf(Map).What == Quirk::Maze;
 		for (Unit& U : Pack)
-			if (Can(T,W,U) && (!U.Unseen() || bSight) && DistSq(T.Pos,U.Pos) <= (U.Aloft() ? Sky2 : Reach2)) Found.push_back(&U);
+			if (Can(T,W,U) && (!U.Unseen() || bSight) && DistSq(T.Pos,U.Pos) <= (U.Aloft() ? Sky2 : Reach2) && !(bMaze && !U.Aloft() && Hidden(T.Pos,U.Pos))) Found.push_back(&U);
 		if (Found.size() <= 1) return Found;
 		const auto Left = [this](const Unit* U) { return Roads[U->Way].Length - U->Along; };
 		const auto Before = [&](const Unit* L, const Unit* R)
@@ -116,7 +117,7 @@ namespace Tide
 			for (float S = 30; S < RoadRef.Length-40; S += 27, ++Idx)
 			{
 				const Point P = bCached && Idx < RoadRef.Spots.size() ? RoadRef.Spots[Idx] : RoadRef.At(S);
-				if (DistSq(P,T.Pos) > ReachSq || Distance(P,T.Pos) > Reach) continue;
+				if (DistSq(P,T.Pos) > ReachSq || Distance(P,T.Pos) > Reach || Hidden(T.Pos,P)) continue;
 				bool bFree = true;
 				for (const Thing& X : Things) if (X.Pace == 0 && DistSq(X.Pos,P) < FreeSq && Distance(X.Pos,P) < 25) { bFree = false; break; }
 				if (bFree && Roll() * float(++Seen) < 1) { Way = R; Along = S; }
@@ -165,6 +166,7 @@ namespace Tide
 		const float Meant = Power;
 		if (U.Type == Gouda && U.Ring > 0) { if (!Quiet) --U.Ring; Power *= .12f; }
 		if (U.Floats) Power *= Tune.Through;
+		if (U.Titan) Power = Thick(U,What,Power);
 		if (U.Type == Balloon) Power = std::min(Power, U.Max/(U.Low > 0 ? 3 : 6)); // two at a time once he is down
 		const float Took = std::min(U.Health, Power);
 		U.Health -= Power;
@@ -245,7 +247,7 @@ namespace Tide
 	// What towers give their neighbours. Two of the same kind don't add up, different kinds do.
 	void Match::Support()
 	{
-		for (auto& T : Towers) { T.Fast = Won(Prize::Overtime) ? 1.1f : 1; T.Cheap = Won(Prize::Sale) ? .9f : 1; T.bTip = false; T.Strong = (Owns(Gift::FlipFlop) ? 1.03f : 1) * (Won(Prize::Heavy) ? 1.12f : 1); T.Far = (Owns(Gift::Tire) ? 1.025f : 1) * (Won(Prize::Arms) ? 1.1f : 1); T.Sight = T.High = T.Steady = false; if (T.On(ForFar)) T.Far *= 1 + Bonus[ForFar]*Tune.Squares; }
+		for (auto& T : Towers) { T.Fast = Won(Prize::Overtime) ? 1.1f : 1; T.Cheap = Won(Prize::Sale) ? .9f : 1; T.bTip = false; T.Strong = (Owns(Gift::FlipFlop) ? 1.03f : 1) * (Won(Prize::Heavy) ? 1.12f : 1); T.Far = (Owns(Gift::Tire) ? 1.025f : 1) * (Won(Prize::Arms) ? 1.1f : 1); T.Sight = T.High = T.Steady = false; if (T.On(ForFar)) T.Far *= 1 + Bonus[ForFar]*Tune.Squares; T.Far *= View(T.Pos); if (Halved(T.Type)) T.Cheap *= .5f; }
 		for (auto& T : Towers) if (T.Star < 0)
 		{
 			// What the workshop did for this kind, and for its partner after merging.

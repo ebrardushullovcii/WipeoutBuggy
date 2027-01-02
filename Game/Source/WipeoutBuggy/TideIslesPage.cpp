@@ -92,11 +92,13 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 	const bool bOpen = Unlocked(Shown);
 	const FVector2f Box(W-590,118), In = Box+FVector2f(34,22);
 	const FString Line = UTF8_TO_TCHAR(Isle.Line);
-	const float Says = LineCount(Line,492,Font(EFont::Bold,28))*33.f;
+	const FString Law = UTF8_TO_TCHAR(Tide::CustomOf(Shown).Line); // some islands have a rule of their own
+	const float Joke = LineCount(Line,492,Font(EFont::Bold,28))*33.f, Says = Joke+(Law.IsEmpty() ? 0.f : LineCount(Law,492,Font(EFont::ExtraBold,28))*33.f+8);
 	const bool bRule = bOpen && !bNew;
 	R.Plate(EPlate::Rivets,Box,{560,96+Says+(bOpen ? 232.f : 78.f)+(bRule ? 78.f : 0.f)});
 	MenuKit::Fitted(R,UTF8_TO_TCHAR(Isle.Name),In,492,EFont::Sign,54,Mustard);
 	R.Wrapped(Line,In+FVector2f(0,74),492,EFont::Bold,28,Cream,1.18f);
+	if (!Law.IsEmpty()) R.Wrapped(Law,In+FVector2f(0,82+Joke),492,EFont::ExtraBold,28,Foam,1.18f);
 	float Y = In.Y+80+Says;
 	if (!bOpen)
 	{
@@ -202,11 +204,10 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 	if (bNew) return;
 	bool bCan = false;
 	for (int B = 0; B < Tide::Benches; ++B) bCan |= Tide::Bought(Shop,B) < Tide::BenchSteps && ShellsLeft() >= Tide::BenchCost[Tide::Bought(Shop,B)];
-	const bool bDone = Beaten(Today());
 	struct FPlace { const TCHAR* Id; FString Title, Under, Art; EView To; FName First; bool bCalls; };
 	const FPlace Places[] =
 	{
-		{ TEXT("Today"), TEXT("Game of the day"), bDone ? FString(TEXT("Won! Another one tomorrow")) : InRow() ? FString::Printf(TEXT("%d in a row so far"),InRow()) : FString(TEXT("The same for everybody")), FString(), EView::Today, "StartDay", !bDone },
+		{ TEXT("Today"), TEXT("Events"), EventLine(), FString(), EView::Today, "EventDay", !Beaten(Today()) },
 		{ TEXT("Workshop"), TEXT("Workshop"), FString::Printf(TEXT("%d shells to spend"),ShellsLeft()), FString(), EView::Workshop, "Bench0", bCan },
 		{ TEXT("Souvenirs"), TEXT("Souvenirs"), FString::Printf(TEXT("%d of %d found"),FMath::CountBits64(uint64(Tide::Earned(AllStars()))),Tide::Souvenirs), UTF8_TO_TCHAR(Tide::Shelf[0].Art), EView::Souvenirs, "Back", false },
 		{ TEXT("Book"), TEXT("The book"), TEXT("Surfers, towers, legends"), TEXT("enemy-surfer"), EView::Book, "Page0", false },
@@ -221,7 +222,7 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 		MenuKit::Ropes(Q,50,294,I ? -30.f : -34.f,6);
 		if (bOn) Q.FocusRing({0,0},Size);
 		Q.Plate(EPlate::Navy,{0,0},Size);
-		if (Of.To == EView::Today) { Q.Circle({52,45},30,Teal,4,Ink); Q.Star({52,45},20,Mustard); }
+		if (Of.To == EView::Today) Q.Standing(TideArt::RiderArt(Tide::GiantOn(ThisWeek()).Boss),{6,-22},{92,104}); // this week's giant looks over the plank
 		else if (Of.Art.IsEmpty()) TideClubLocal::Shell(Q,{52,45},24); else Q.Standing(Of.Art,{20,13},{64,62});
 		MenuKit::Fitted(Q,Of.Title,{100,11},222,EFont::Sign,29,Mustard);
 		MenuKit::Fitted(Q,Of.Under,{100,51},222,EFont::ExtraBold,23,Cream);

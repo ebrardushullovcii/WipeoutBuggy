@@ -110,7 +110,7 @@ struct FTideSight : FTideEye
 		if (ATideWorld::bRings && !G.Finished() && (bHold || G.Valid(B.Selected)))
 		{
 			const Tide::Point Mid = bHold ? C : G.Towers[B.Selected].Pos;
-			const float R = !bHold ? G.Towers[B.Selected].Reach() : B.Tool < Tide::Kinds ? Tide::Kits[B.Tool].Reach : Tide::Cast[B.Tool - Tide::Kinds].Reach;
+			const float R = !bHold ? G.Towers[B.Selected].Reach() : (B.Tool < Tide::Kinds ? Tide::Kits[B.Tool].Reach : Tide::Cast[B.Tool - Tide::Kinds].Reach) * G.View(C);
 			const FLinearColor Color = !bHold ? Mustard : G.Ground(C) == Tide::Site::Clear ? Sign::Hex(0x53FFCE) : Sign::Red;
 			TArray<FVector2f> Rim;
 			for (int I = 0; I <= 96; ++I) { const float A = I * PI / 48; Rim.Add(Spot({ Mid.X + FMath::Cos(A) * R, Mid.Y + FMath::Sin(A) * R }, 40)); }
@@ -122,7 +122,10 @@ struct FTideSight : FTideEye
 		// The tank's lives, right where they are lost.
 		const Tide::Point End = G.Road.Nodes.back();
 		const FVector2f Tank = Spot(End, 0);
-		P.Bar(Tank + FVector2f(-59, 30), { 118, 18 }, G.Life / float(G.Full), Green);
+		const float Left = G.Life / float(FMath::Max(G.Full, 1));
+		P.Fill(Tank + FVector2f(-69, 21), { 138, 36 }, Ink, 11);
+		P.Fill(Tank + FVector2f(-65, 25), { 130, 28 }, Cream, 8);
+		P.Bar(Tank + FVector2f(-61, 29), { 122, 20 }, Left, Left > .5f ? Green : Left > .25f ? Mustard : Hex(0xE8472B), 5);
 		// In a thick wave the bars would hide everybody, so only the toughest keep theirs.
 		TArray<const Tide::Unit*, TInlineAllocator<128>> Hurt;
 		for (const auto& U : G.Pack) if (!U.Boss() && U.Under <= 0 && U.Down <= 0 && U.Health > 0 && U.Health < U.Max) Hurt.Add(&U);
@@ -272,7 +275,7 @@ void ATideWorld::EndPlay(const EEndPlayReason::Type Reason)
 double ATideWorld::Height(Tide::Point At) const
 {
 #if TIDE_LAND
-	if (const ATideLand* L = Cast<ATideLand>(Land)) return L->Stand(FVector2D(At.X, At.Y));
+	if (const ATideLand* L = Cast<ATideLand>(Land)) return FMath::Max(L->Stand(FVector2D(At.X, At.Y)), ATideLand::Level); // rings lie on the water, not on the ground below
 #endif
 	return 0;
 }
