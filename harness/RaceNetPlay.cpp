@@ -1,0 +1,217 @@
+// An online race without a network: every player is a process of its own, and sockets between them carry the packets. See online_races.py.
+// One clock for all of them, and nobody runs ahead of it, so a delay is exactly what the test asks for, however slow this computer is.
+#include "CoreMinimal.h"
+#include "Files.h"
+#include "Stage.h"
+#include "BuggyPawn.h"
+#include "CarModels.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "RaceDirector.h"
+#include "RaceNet.h"
+#include "RaceRival.h"
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <fstream>
+#include <map>
+#include <random>
+#include <sstream>
+#include <string>
+#include <vector>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+namespace
+{
+	struct FWishes
+	{
+		std::map<std::string, std::string> L;
+		std::string Text(const std::string& K, const std::string& Or) const { const auto It = L.find(K); return It == L.end() ? Or : It->second; }
+		double Num(const std::string& K, double Or) const { const auto It = L.find(K); return It == L.end() ? Or : std::atof(It->second.c_str()); }
+		/** One value for everybody, or one for each with commas between. */
+		std::string For(const std::string& K, int I, const std::string& Or) const
+		{
+			std::istringstream In(Text(K, Or)); std::string One, Last;
+			for (int i = 0; std::getline(In, One, ','); ++i) { Last = One; if (i == I) break; }
+			return Last;
+		}
+	};
+
+	class FTestLink : public IRaceLink
+	{
+	public:
+		int I = 0;
+		std::vector<int> To;
+		std::vector<double> Seen;
+		double Time = 0., Skew = 0., Delay = 0., Uneven = 0., Lost = 0., CutFrom = 1e18, CutTo = 1e18;
+		std::mt19937_64 Dice;
+		struct FPacket { double At; int From; TArray<uint8> Bytes; };
+		std::vector<FPacket> In;
+		EState Is = EState::Off; FString Goal;
+
+		virtual FString Name() const override { return TEXT("Test"); }
+		virtual double Now() const override { return Time + Skew; }
+		virtual void Host() override { Is = EState::Open; }
+		virtual void Join(const FString& Code) override { Goal = TEXT("p0"); Is = EState::Open; }
+		virtual void Stop() override { Is = EState::Off; }
+		virtual EState State() const override { return Is; }
+		virtual FString GetCode() const override { return TEXT("TEST"); }
+		virtual FString HostAddress() const override { return Goal; }
+		double Roll() { return std::uniform_real_distribution<double>(0, 1)(Dice); }
+		void Write(int P, const void* B, size_t N) { if (To[P] >= 0 && send(To[P], B, N, MSG_NOSIGNAL) < 0) { close(To[P]); To[P] = -1; Seen[P] = 1e18; } }
+		virtual void Send(const FString& Who, const TArray<uint8>& Bytes) override
+		{
+			const int P = FCString::Atoi(*Who.Mid(1));
+			if (Who.IsEmpty() || P < 0 || P >= int(To.size()) || P == I) return;
+			if (Roll() < Lost || (Time >= CutFrom && Time < CutTo)) return;
+			const double At = Time + std::max(Delay + (Roll() * 2 - 1) * Uneven, 0.) * 0.001;
+			std::vector<uint8_t> B(9 + size_t(Bytes.Num())); B[0] = 1; std::memcpy(&B[1], &At, 8); std::memcpy(&B[9], Bytes.GetData(), size_t(Bytes.Num()));
+			Write(P, B.data(), B.size());
+		}
+		virtual bool Receive(FString& From, TArray<uint8>& Bytes) override
+		{
+			size_t Best = In.size();
+			for (size_t i = 0; i < In.size(); ++i) if (In[i].At <= Time && (Best == In.size() || In[i].At < In[Best].At)) Best = i;
+			if (Best == In.size()) return false;
+			From = FString::Printf(TEXT("p%d"), In[Best].From); Bytes = In[Best].Bytes; In.erase(In.begin() + long(Best));
+			return true;
+		}
+		/** On to this moment, as soon as everybody else has said all they had to say before it. */
+		void Until(double T)
+		{
+			uint8_t M[9]; M[0] = 0; std::memcpy(M + 1, &T, 8);
+			for (size_t P = 0; P < To.size(); ++P) if (int(P) != I) Write(int(P), M, 9);
+			std::vector<uint8_t> B(4096);
+			for (size_t P = 0; P < To.size(); ++P) while (int(P) != I && To[P] >= 0 && Seen[P] < T)
+			{
+				const ssize_t N = recv(To[P], B.data(), B.size(), 0);
+				if (N < 9) { close(To[P]); To[P] = -1; Seen[P] = 1e18; break; }
+				double At; std::memcpy(&At, &B[1], 8);
+				if (B[0] == 0) Seen[P] = At; else { FPacket K; K.At = At; K.From = int(P); K.Bytes.Append(&B[9], int32(N - 9)); In.push_back(std::move(K)); }
+			}
+			Time = T;
+		}
+	};
+
+	int PlayOne(const FWishes& W, const std::string& Map, int I, int Players, std::vector<int> Sockets)
+	{
+		TSharedRef<FTestLink> Link = MakeShared<FTestLink>();
+		Link->I = I; Link->To = std::move(Sockets); Link->Seen.assign(size_t(Players), -1.);
+		Link->Delay = std::atof(W.For("delay", I, "0").c_str()); Link->Uneven = std::atof(W.For("uneven", I, "0").c_str()); Link->Lost = std::atof(W.For("lost", I, "0").c_str());
+		if (const std::string Cut = W.For("cut", I, ""); !Cut.empty()) std::sscanf(Cut.c_str(), "%lf-%lf", &Link->CutFrom, &Link->CutTo);
+		const uint64 Seed = uint64(W.Num("seed", 1));
+		Link->Dice.seed(Seed * 1000 + uint64(I));
+		Link->Skew = 1000. + I * 137.31;
+		const double Fps = std::atof(W.For("fps", I, "60").c_str()), Leave = std::atof(W.For("leave", I, "0").c_str()), Crash = std::atof(W.For("crash", I, "0").c_str());
+		FRaceNet::SendRate = float(W.Num("rate", FRaceNet::SendRate)); FRaceNet::RivalRate = float(W.Num("rivalrate", FRaceNet::RivalRate)); FRaceTape::Soft = float(W.Num("soft", FRaceTape::Soft));
+
+		FRaceNet& Net = FRaceNet::Get();
+		FRacePerson Me;
+		Me.Name = FString::Printf(TEXT("Player %d"), I + 1);
+		Me.Car = FName(W.For("car", I, "Buggy").c_str()); Me.Driver = FName(W.For("driver", I, "NanaNitro").c_str()); Me.Levels = FCarModel::Levels(2);
+		FRaceNetSetup Race; Race.Course = FName(Map.c_str()); Race.Rivals = int32(W.Num("rivals", 4)); Race.Seed = int32(Seed);
+		bool bOpen = false;
+		Net.Open = [&](FName) { bOpen = true; };
+		double T = 0.;
+		const auto Wait = [&](double Dt) { T += Dt; ++GFrameCounter; Link->Until(T); Net.Tick(); };
+		if (I == 0) Net.Host(Link, Me, Race);
+		for (int i = 0; i < 5; ++i) Wait(1 / 60.);
+		if (I > 0) Net.Join(Link, Me, TEXT("TEST"));
+		while (!bOpen && T < 20.)
+		{
+			Wait(1 / 60.);
+			if (Net.GetState() == FRaceNet::EState::Lobby && Net.GetPeople().Num() == Players && !Net.Person(Net.GetMe())->bReady) Net.SetReady(true);
+			bool bAll = Net.GetPeople().Num() == Players; for (const FRacePerson& P : Net.GetPeople()) bAll &= P.bReady;
+			if (I == 0 && bAll && T > 1.) Net.Start();
+			if (Net.GetState() == FRaceNet::EState::Off) { std::fprintf(stderr, "off: %s\n", TCHAR_TO_UTF8(*Net.GetProblem())); return 2; }
+		}
+		if (!bOpen) { std::fprintf(stderr, "never started, state %d, %d people\n", int(Net.GetState()), Net.GetPeople().Num()); return 2; }
+		const double LobbyTook = T;
+		for (double Load = 0.2 + 0.5 * I; Load > 0.; Load -= 1 / 60.) { T += 1 / 60.; Link->Until(T); } // a level loads, and nothing else happens
+
+		const std::string Who = W.For("who", I, "good"), Switches = " -RaceTest=1 -RacePlayer=" + Who + " -RaceTag=race -RaceGarage=" + W.For("car", I, "Buggy") + ":full -RaceDriver=" + W.For("driver", I, "NanaNitro") + " " + W.Text("more", "");
+		UWorld* World = FStage::Open(FString(Switches.c_str()), Seed * 100 + uint64(I));
+		ARaceDirector* Director = nullptr;
+		for (TActorIterator<ARaceDirector> It(World); It; ++It) Director = *It;
+		if (!Director || Net.GetState() != FRaceNet::EState::Racing) { std::fprintf(stderr, "no race\n"); return 2; }
+		const double Begin = T, Most = W.Num("seconds", 400);
+		std::ofstream Cars(FHarnessFiles::Saved + "cars.bin", std::ios::binary);
+		double Over = -1., PingSum = 0.; int PingCount = 0;
+		int64 BytesAtGo = -1; double GoneAt = 0.;
+		std::string Events; int WasHost = Net.GetHost();
+		for (int Frame = 0; T - Begin < Most; ++Frame)
+		{
+			const double Dt = 1. / Fps;
+			T += Dt; Link->Until(T);
+			if (Leave > 0. && Director->GetClock() > Leave) { Net.Leave(); Link->Until(T + 1. / Fps); break; }
+			if (Crash > 0. && Director->GetClock() > Crash) break; // gone without a word
+			World->Step(float(Dt));
+			if (Net.GetHost() != WasHost) { WasHost = Net.GetHost(); Events += "[\"host\"," + std::to_string(Director->GetClock()) + "," + std::to_string(WasHost) + "],"; }
+			if (BytesAtGo < 0 && Director->GetClock() > 0.f) { BytesAtGo = Net.Counts.BytesOut; GoneAt = T; }
+			for (const FRacer& X : Director->Racers)
+			{
+				const FVector P = X.Actor()->GetActorLocation(), V = X.Vel; const FQuat Q = X.Actor()->GetActorQuat();
+				const float Row[18] = { float(T), float(X.Id), float(P.X), float(P.Y), float(P.Z), float(Q.X), float(Q.Y), float(Q.Z), float(Q.W), float(V.Size()), X.bAway ? 1.f : 0.f, float(X.Spot.S), float(X.Spot.U),
+					float((X.Down > 0.f ? 1 : 0) | (X.Fall > 0.f ? 2 : 0) | (X.Ghost > 0.f ? 4 : 0) | (X.bFinished ? 8 : 0) | (X.State().bSpinning ? 16 : 0) | (X.State().GroundedWheels ? 32 : 0) | (X.State().bBoosting ? 64 : 0) | (X.State().bDrifting ? 128 : 0)), float(X.Hits), float(X.HitsTaken), Director->GetClock(), float(int(X.Item)) };
+				Cars.write(reinterpret_cast<const char*>(Row), sizeof(Row));
+			}
+			for (const FRacePerson& P : Net.GetPeople()) if (const float Ms = Net.PingOf(P.Slot); Ms >= 0.f) { PingSum += Ms; ++PingCount; }
+			const bool bDone = Director->GetPhase() == ERacePhase::Done && !Net.AnyoneDriving(*Director);
+			if (bDone && Over < 0.) Over = T;
+			if (Over > 0. && T > Over + 2.) break;
+		}
+		std::ofstream F(FHarnessFiles::Saved + "result.json");
+		const double Ran = T - GoneAt;
+		F << "{\"me\":" << I << ",\"lobby\":" << LobbyTook << ",\"clock\":" << Director->GetClock() << ",\"ping\":" << (PingCount ? PingSum / PingCount : -1) << ",\"kbit_out\":" << (Net.Counts.BytesOut - std::max<int64>(BytesAtGo, 0)) * 8 / std::max(Ran, 1.) / 1000
+			<< ",\"packets_out\":" << Net.Counts.PacketsOut << ",\"refused\":" << Net.Counts.Refused << ",\"rams\":" << Net.Counts.Rams << ",\"rams_heard\":" << Net.Counts.RamsHeard << ",\"rams_counted\":" << Net.Counts.RamsCounted << ",\"host\":" << Net.GetHost()
+			<< ",\"problem\":\"" << TCHAR_TO_UTF8(*Net.GetProblem()) << "\",\"events\":[" << (Events.empty() ? "" : Events.substr(0, Events.size() - 1)) << "],\"order\":[";
+		bool bFirst = true;
+		for (const int32 Id : Director->GetOrder())
+		{
+			const FRacer& X = Director->Racers[Id]; const FRaceTape* Tape = X.Rival ? X.Rival->GetTape() : nullptr;
+			F << (bFirst ? "" : ",") << "{\"id\":" << Id << ",\"name\":\"" << TCHAR_TO_UTF8(*X.Row.Title) << "\",\"slot\":" << X.Slot << ",\"away\":" << X.bAway << ",\"left\":" << X.bLeft << ",\"finished\":" << X.bFinished << ",\"time\":" << X.Time << ",\"hits\":" << X.Hits << ",\"taken\":" << X.HitsTaken
+				<< ",\"wipeouts\":" << X.Wipeouts << ",\"falls\":" << X.Falls << ",\"rammed\":" << X.Rammed << ",\"s\":" << X.Spot.S;
+			if (Tape && X.bAway) F << ",\"off\":" << Tape->OffSum / std::max(Tape->OffCount, 1) << ",\"offmost\":" << Tape->OffMost << ",\"jumps\":" << Tape->Jumps;
+			F << "}"; bFirst = false;
+		}
+		F << "]}";
+		return 0;
+	}
+}
+
+int PlayNet(const std::string& Repo, const std::string& Maps, const std::string& Map, const std::vector<std::string>& Args)
+{
+	FWishes W;
+	for (const std::string& A : Args) { const size_t E = A.find('='); if (E == std::string::npos) { std::printf("not a wish: %s\n", A.c_str()); return 1; } W.L[A.substr(0, E)] = A.substr(E + 1); }
+	const int Players = std::max(1, std::min(int(W.Num("players", 2)), 16));
+	const std::string Out = W.Text("out", "saved") + "/";
+	FStage::Wake(Repo);
+	FCommandLine::Set(FString::Printf(TEXT(" -DataDir=%s/data"), *FString(Repo.c_str())));
+	if (!FStage::LoadMap(Maps, FString(Map.c_str()))) { std::puts("no such map"); return 1; }
+	std::vector<std::vector<int>> S(size_t(Players), std::vector<int>(size_t(Players), -1));
+	for (int A = 0; A < Players; ++A) for (int B = A + 1; B < Players; ++B)
+	{
+		int P[2]; if (socketpair(AF_UNIX, SOCK_SEQPACKET, 0, P)) { std::perror("socketpair"); return 1; }
+		S[size_t(A)][size_t(B)] = P[0]; S[size_t(B)][size_t(A)] = P[1];
+	}
+	mkdir(Out.c_str(), 0777); std::fflush(stdout); std::fflush(stderr);
+	std::vector<pid_t> Kids;
+	for (int I = 0; I < Players; ++I)
+	{
+		const pid_t P = fork();
+		if (P < 0) { std::perror("fork"); return 1; }
+		if (P) { Kids.push_back(P); continue; }
+		for (int A = 0; A < Players; ++A) if (A != I) for (const int F : S[size_t(A)]) if (F >= 0) close(F);
+		FHarnessFiles::Saved = Out + std::to_string(I) + "/"; mkdir(FHarnessFiles::Saved.c_str(), 0777);
+		if (!std::freopen((FHarnessFiles::Saved + "log.txt").c_str(), "w", stderr)) _exit(3);
+		const int Code = PlayOne(W, Map, I, Players, S[size_t(I)]);
+		std::fflush(nullptr); _exit(Code);
+	}
+	for (const auto& L : S) for (const int F : L) if (F >= 0) close(F);
+	int Bad = 0;
+	for (size_t i = 0; i < Kids.size(); ++i) { int C = 0; waitpid(Kids[i], &C, 0); if (!WIFEXITED(C) || WEXITSTATUS(C)) { std::printf("player %zu ended with %d\n", i, WIFEXITED(C) ? WEXITSTATUS(C) : -WTERMSIG(C)); ++Bad; } }
+	return Bad ? 1 : 0;
+}

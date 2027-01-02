@@ -1,4 +1,5 @@
 #include "RaceRival.h"
+#include "RaceTape.h"
 #include "RaceFeel.h"
 #include "BuggyPawn.h"
 #include "PutBack.h"
@@ -122,17 +123,18 @@ void ARaceRival::Setup(const FRaceRivalRow& Who, const FRaceType& What)
 	bReady = true;
 }
 
-void ARaceRival::TuneTo(const FRaceType& What, const UBuggyTuning& Car)
+void ARaceRival::TuneTo(const FRaceType& What, const UBuggyTuning& Player)
 {
+	if (!Car.IsNone()) return; // has its own numbers
 	FScopeLock Lock(&Guard);
-	BaseTop = What.TopSpeed * Car.TopSpeed;
-	BaseBoost = What.BoostSpeed * Car.BoostTopSpeed;
+	BaseTop = What.TopSpeed * Player.TopSpeed;
+	BaseBoost = What.BoostSpeed * Player.BoostTopSpeed;
 	Tuning->TopSpeed = BaseTop;
 	Tuning->BoostTopSpeed = BaseBoost;
-	Tuning->EngineAccel = BaseAccel = What.Accel * Car.EngineAccel;
-	Tuning->BoostAccel = What.Accel * Car.BoostAccel;
+	Tuning->EngineAccel = BaseAccel = What.Accel * Player.EngineAccel;
+	Tuning->BoostAccel = What.Accel * Player.BoostAccel;
 	Tuning->BoostSeconds = What.BoostSeconds;
-	Tuning->DriftHoldSpeed = Car.DriftHoldSpeed;
+	Tuning->DriftHoldSpeed = Player.DriftHoldSpeed;
 	Tuning->SideGrip = What.SideGrip;
 }
 
@@ -153,7 +155,11 @@ void ARaceRival::AsyncPhysicsTickActor(float Dt, float SimTime)
 	Super::AsyncPhysicsTickActor(Dt, SimTime);
 	FScopeLock Lock(&Guard);
 	if (!bReady) return;
-	if (FBodyInstanceAsyncPhysicsTickHandle Handle = Hull->GetBodyInstanceAsyncPhysicsTickHandle()) Sim.Step(Dt, *Handle.operator->(), Shared, *Tuning);
+	if (FBodyInstanceAsyncPhysicsTickHandle Handle = Hull->GetBodyInstanceAsyncPhysicsTickHandle())
+	{
+		if (Tape) { if (bMirror) Tape->Correct(Dt, *Handle.operator->()); Tape->Record(SimTime, *Handle.operator->()); }
+		Sim.Step(Dt, *Handle.operator->(), Shared, *Tuning);
+	}
 }
 
 void ARaceRival::Tick(float Dt)
@@ -176,7 +182,7 @@ void ARaceRival::Tick(float Dt)
 	}
 	for (const FBuggyLanding& L : Landed) OnLand.ExecuteIfBound(this, L);
 	// On its roof or side: hop, and the car rights itself in the air, the same as the player's buggy.
-	const bool bLying = !bHold && !bDown && State.GroundedWheels < 2 && State.Velocity.Size() < 350.f && !ABuggyPawn::InBounce(State, GetActorUpVector().Z);
+	const bool bLying = !bMirror && !bHold && !bDown && State.GroundedWheels < 2 && State.Velocity.Size() < 350.f && !ABuggyPawn::InBounce(State, GetActorUpVector().Z);
 	LyingTime = bLying ? LyingTime + Dt : 0.f;
 	if (LyingTime > 0.55f)
 	{
@@ -185,6 +191,7 @@ void ARaceRival::Tick(float Dt)
 		FScopeLock Lock(&Guard);
 		Sim.ClearAir();
 	}
+	if (CarLook.IsValid()) { MoveCar(Dt); return; }
 	MoveParts(Dt);
 	MakeJets();
 }

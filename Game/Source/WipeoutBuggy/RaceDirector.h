@@ -41,6 +41,8 @@ struct FRaceResultLine { FString Text; int32 Points = 0; FString Plain; };
 /** Balloons, bananas, waves and gulls that are out in the world. */
 struct FRaceThing
 {
+	/** The same in every game of an online race. */
+	int32 Id = 0;
 	ERaceItem Kind = ERaceItem::None;
 	int32 Owner = -1, Target = -1, Victims = 0, Stage = 0, Cut = -1;
 	FVector From = FVector::ZeroVector, To = FVector::ZeroVector, Pos = FVector::ZeroVector;
@@ -210,6 +212,23 @@ public:
 private:
 	friend struct FRaceMoment;
 	friend class ATrapTest;
+	// ---- Online races, see RaceNet.h. Null in every other race.
+	friend class FRaceNet;
+	class FRaceNet* Net = nullptr;
+	/** When this player's race ends, a moment after their finish, so the times of others just ahead have arrived. And who the Tank Chasers are after. */
+	float EndAt = 0.f;
+	int32 Hunted = -1;
+	/** Things still happen. In an online race also after this player has finished, as long as somebody drives. */
+	bool Live() const;
+	FRacer* AddPlayer(int32 Grid);
+	void Scored(FRacer& By, const FRacer& Victim, FName Points, bool bOut, int32 Victims);
+	void RamSparks(const FRacer& By, const FRacer& To, const FVector& Point, float Power);
+	void ThrowIn(FRaceThing T);
+	void EmptyBox(int32 Box, float Ago);
+	void CutBridge(int32 Bridge, int32 By, float Ago);
+	void Slipped(FRaceThing& Banana);
+	void Looted(FRaceThing& Gull, int32 Loot);
+	void FellAway(FRacer& X);
 	void Begin(FRacer& R);
 	void StepRace(float Step);
 	const UBuggyTuning& PlayerTuning() const;

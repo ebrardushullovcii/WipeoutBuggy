@@ -68,6 +68,20 @@ public:
 	bool bManualLatch = false;
 	void LatchInput();
 
+	// ---- For online races, see RaceNet.h
+	/** Another game decides about this one, and here it only follows. */
+	bool bMirror = false;
+	void StartTape();
+	bool LastMoment(struct FCarMoment& Out) const;
+	/** What its own game says about it. bFresh: it was put somewhere else. */
+	void Mirror(const FCarMoment& Is, const FBuggyInput& Does, float Boost, bool bFresh);
+	/** Pushed from here. For so many seconds nothing that its own game says counts, because it hasn't heard of it. */
+	void PushAway(const FVector& Push, float SpinSeconds, float Side, float DeafFor);
+	/** Somebody else's car instead of a Tank Chaser's ride: its body, its numbers, its looks and who sits in it. */
+	void BeCar(const struct FCarModel& Shape, FName Driver, TFunctionRef<void(UBuggyTuning&)> Numbers);
+	FName CarName() const { return Car; }
+	const struct FRaceTape* GetTape() const { return Tape.Get(); }
+
 	DECLARE_DELEGATE_FourParams(FOnRaceTouch, ARaceRival*, AActor*, const FVector& /*Point*/, const FVector& /*Normal, away from this rival*/);
 	FOnRaceTouch OnTouch;
 	DECLARE_DELEGATE_TwoParams(FOnRivalLanded, ARaceRival*, const FBuggyLanding&);
@@ -89,7 +103,12 @@ private:
 	UPROPERTY() TObjectPtr<UAnimSequence> WipeClip;
 	UPROPERTY() TObjectPtr<UBuggyTuning> Tuning;
 
-	FCriticalSection Guard;
+	mutable FCriticalSection Guard;
+	TSharedPtr<struct FRaceTape> Tape;
+	FName Car;
+	/** A second car that only shows itself, where this one drives. */
+	TWeakObjectPtr<class ABuggyPawn> CarLook;
+	void MoveCar(float Dt);
 	friend struct FRaceMoment;
 	FBuggySim Sim;
 	FBuggyInput Shared;
