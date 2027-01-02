@@ -244,8 +244,32 @@ jobs:
           chmod +x harness/build/play
           python3 harness/ios_bench.py --compare --switches="${{ env.COOL_SWITCHES }}" --out /tmp/ios-bench-cool | tee -a "$GITHUB_STEP_SUMMARY"
 
+  race-track-fetch:
+    if: github.ref == 'refs/heads/ios/real-cpu'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # only this sees the draft release; nothing writes to it and no game code runs here
+    steps:
+      - name: Download SaltRush and BlackRun tracks from draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/race-tracks
+          gh release download race-films -R "$GITHUB_REPOSITORY" -p race_SaltRush-kerbs.tar.gz -D /tmp/race-tracks
+          gh release download race-films -R "$GITHUB_REPOSITORY" -p race_BlackRun.tar.gz -D /tmp/race-tracks
+          test -s /tmp/race-tracks/race_SaltRush-kerbs.tar.gz
+          test -s /tmp/race-tracks/race_BlackRun.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: real-cpu-race-tracks
+          path: /tmp/race-tracks
+          retention-days: 1
+          compression-level: 0
+          overwrite: true
+
   race-lean-check:
-    needs: build
+    needs: [build, race-track-fetch]
     if: github.ref == 'refs/heads/ios/real-cpu'
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -263,19 +287,23 @@ jobs:
           name: ios-cool-harness
           path: harness
 
-      - name: Prepare SaltRush track
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Download race tracks
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: real-cpu-race-tracks
+          path: /tmp/race-tracks
+
+      - name: Prepare SaltRush and BlackRun tracks
         run: |
           chmod +x harness/build/play
-          mkdir -p /tmp/race-src /tmp/race-maps
-          gh release download race-films -R "$GITHUB_REPOSITORY" -p long5_SaltRush.tar.gz -D /tmp/race-src
-          tar xzf /tmp/race-src/long5_SaltRush.tar.gz -C /tmp/race-src
-          python3 -m pip install -q numpy scipy
-          folder=$(dirname "$(find /tmp/race-src -name layout.json | head -1)")
-          python3 harness/race_track.py "$folder" SaltRush /tmp/race-maps
+          python3 -m pip install -q numpy
+          mkdir -p /tmp/race-src/SaltRush /tmp/race-src/BlackRun /tmp/race-maps
+          tar xzf /tmp/race-tracks/race_SaltRush-kerbs.tar.gz -C /tmp/race-src/SaltRush
+          tar xzf /tmp/race-tracks/race_BlackRun.tar.gz -C /tmp/race-src/BlackRun
+          python3 harness/race_track.py "$(dirname "$(find /tmp/race-src/SaltRush -name layout.json | head -1)")" SaltRush /tmp/race-maps
+          python3 harness/race_track.py "$(dirname "$(find /tmp/race-src/BlackRun -name layout.json | head -1)")" BlackRun /tmp/race-maps
 
-      - name: Compare SaltRush races (60 Hz & 120 Hz Pace, fastest boost & full garage, RealRaceRivalLean + RealRaceLooseSleep)
+      - name: Compare SaltRush & BlackRun races (60 Hz & 120 Hz Pace, fastest boost & full garage, RealRaceRivalLean + RealRaceLooseSleep)
         run: |
           python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
           import json, os, shutil, statistics, subprocess, sys
@@ -288,8 +316,8 @@ jobs:
           BASE_FLAGS = ["-LightCpu", "-PhoneSleep", "-PhoneUnseen", "-PhoneQuickStart", "-Pace"]
           RACE_FLAGS = ["-RaceTest=1", "-RacePlayer=good", "-RaceGarage=Buggy:full", "-RaceFullBoost", "-RaceRivals=7", "-RaceTag=race"]
 
-          def run_batch(tag, fps, extra_flags):
-              work = Path(f"/tmp/race-check/{tag}")
+          def run_batch(track, tag, fps, extra_flags):
+              work = Path(f"/tmp/race-check/{track}_{tag}")
               shutil.rmtree(work, ignore_errors=True)
               work.mkdir(parents=True, exist_ok=True)
               env = {
@@ -302,7 +330,7 @@ jobs:
                   "HARNESS_SEEDS": " ".join(map(str, SEEDS)),
                   "HARNESS_AT_ONCE": "4",
               }
-              cmd = [str(PLAY), str(REPO), str(MAPS), "SaltRush", *RACE_FLAGS, *BASE_FLAGS, *extra_flags]
+              cmd = [str(PLAY), str(REPO), str(MAPS), track, *RACE_FLAGS, *BASE_FLAGS, *extra_flags]
               r = subprocess.run(cmd, env=env, capture_output=True, text=True)
               rows = []
               for s in SEEDS:
@@ -335,34 +363,35 @@ jobs:
                   })
               return rows
 
-          print("### SaltRush Race Safety A/B (8 seeds, Buggy:full, FullBoost, 7 rivals)\n")
-          print("| Mode | Variant | Finished | Avg Place | Avg Time (s) | Winner (s) | Rival Falls | Rival Stuck | Unfinished Rivals | Overlaps >0.25s | Ghosts |")
-          print("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+          print("### Race Safety A/B: SaltRush & BlackRun (8 seeds each, Buggy:full, FullBoost, 7 rivals)\n")
+          print("| Track | Mode | Variant | Finished | Avg Place | Avg Time (s) | Winner (s) | Rival Falls | Rival Stuck | Unfinished Rivals | Overlaps >0.25s | Ghosts |")
+          print("|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
           bad = 0
-          for fps in (60, 120):
-              base = run_batch(f"base_{fps}", fps, ["-NoRealCpu"])
-              lean = run_batch(f"lean_{fps}", fps, ["-NoRealCpu", "-RealRaceRivalLean=1", "-RealRaceLooseSleep=1"])
-              for label, rows in (("Base (-NoRealCpu)", base), ("RaceLean ON", lean)):
-                  ok = [x for x in rows if x["ok"]]
-                  if len(ok) != len(SEEDS):
-                      bad += 1
-                  avg_p = statistics.mean(x["place"] for x in ok) if ok else 0
-                  avg_t = statistics.mean(x["time"] for x in ok) if ok else 0
-                  win_t = statistics.mean(x["winner_time"] for x in ok) if ok else 0
-                  rf = sum(x["rival_falls"] for x in ok)
-                  rs = sum(x["rival_stuck"] for x in ok)
-                  ru = sum(x["rival_unfinished"] for x in ok)
-                  ov = sum(x["inside_overlaps"] for x in ok)
-                  gh = sum(x["ghosts"] for x in ok)
-                  print(f"| {fps} Hz | {label} | {len(ok)}/{len(SEEDS)} | {avg_p:.2f} | {avg_t:.2f} | {win_t:.2f} | {rf} | {rs} | {ru} | {ov} | {gh} |")
-                  if ru > 0:
-                      bad += 1
-              exact_seeds = sum(1 for a, b in zip(base, lean) if a["ok"] and b["ok"] and a["all_places"] == b["all_places"] and a["all_times"] == b["all_times"])
-              max_dt = max((abs(a["time"] - b["time"]) for a, b in zip(base, lean) if a["ok"] and b["ok"]), default=0.0)
-              print(f"\n- **{fps} Hz exact match:** {exact_seeds}/{len(SEEDS)} seeds identical places & times; max player time delta = {max_dt:.2f} s\n")
-              for a, b in zip(base, lean):
-                  if a["ok"] and b["ok"] and (a["place"] != b["place"] or abs(a["time"] - b["time"]) > 0.01 or a["rival_falls"] != b["rival_falls"]):
-                      print(f"  - seed {a['seed']}: place {a['place']}->{b['place']}, time {a['time']:.2f}->{b['time']:.2f}s, rival_falls {a['rival_falls']}->{b['rival_falls']}, rival_stuck {a['rival_stuck']}->{b['rival_stuck']}")
+          for track in ("SaltRush", "BlackRun"):
+              for fps in (60, 120):
+                  base = run_batch(track, f"base_{fps}", fps, ["-NoRealCpu"])
+                  lean = run_batch(track, f"lean_{fps}", fps, ["-NoRealCpu", "-RealRaceRivalLean=1", "-RealRaceLooseSleep=1"])
+                  for label, rows in (("Base (-NoRealCpu)", base), ("RaceLean ON", lean)):
+                      ok = [x for x in rows if x["ok"]]
+                      if len(ok) != len(SEEDS):
+                          bad += 1
+                      avg_p = statistics.mean(x["place"] for x in ok) if ok else 0
+                      avg_t = statistics.mean(x["time"] for x in ok) if ok else 0
+                      win_t = statistics.mean(x["winner_time"] for x in ok) if ok else 0
+                      rf = sum(x["rival_falls"] for x in ok)
+                      rs = sum(x["rival_stuck"] for x in ok)
+                      ru = sum(x["rival_unfinished"] for x in ok)
+                      ov = sum(x["inside_overlaps"] for x in ok)
+                      gh = sum(x["ghosts"] for x in ok)
+                      print(f"| {track} | {fps} Hz | {label} | {len(ok)}/{len(SEEDS)} | {avg_p:.2f} | {avg_t:.2f} | {win_t:.2f} | {rf} | {rs} | {ru} | {ov} | {gh} |")
+                      if ru > 0:
+                          bad += 1
+                  exact_seeds = sum(1 for a, b in zip(base, lean) if a["ok"] and b["ok"] and a["all_places"] == b["all_places"] and a["all_times"] == b["all_times"])
+                  max_dt = max((abs(a["time"] - b["time"]) for a, b in zip(base, lean) if a["ok"] and b["ok"]), default=0.0)
+                  print(f"\n- **{track} {fps} Hz exact match:** {exact_seeds}/{len(SEEDS)} seeds identical places & times; max player time delta = {max_dt:.2f} s")
+                  for a, b in zip(base, lean):
+                      if a["ok"] and b["ok"] and (a["place"] != b["place"] or abs(a["time"] - b["time"]) > 0.01 or a["rival_falls"] != b["rival_falls"]):
+                          print(f"  - seed {a['seed']}: place {a['place']}->{b['place']}, time {a['time']:.2f}->{b['time']:.2f}s, rival_falls {a['rival_falls']}->{b['rival_falls']}, rival_stuck {a['rival_stuck']}->{b['rival_stuck']}")
           if bad:
               sys.exit(1)
           PY
