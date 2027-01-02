@@ -32,7 +32,8 @@ namespace PlantDraw
 		for (int32 L = 0; L < Data->LODResources.Num(); ++L)
 			for (const FStaticMeshSection& S : Data->LODResources[L].Sections)
 			{
-				if (L == 0) { Near.Add(S.MaterialIndex); continue; }
+				// Keep LOD0 and LOD1 on M_Plant_Tree so medium bushes between camera and car stay faded; far LOD2+ stays solid M_Plant.
+				if (L <= 1) { Near.Add(S.MaterialIndex); continue; }
 				if (Near.Contains(S.MaterialIndex)) continue;
 				const UMaterialInterface* Now = C.GetMaterial(S.MaterialIndex);
 				if (Now && Now->GetMaterial() == (bSolid ? Tree : Plant)) C.SetMaterial(S.MaterialIndex, bSolid ? Plant : Tree);

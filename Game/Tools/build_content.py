@@ -116,6 +116,60 @@ def near_fade(g, start=220, over=330, times=None, shadow=None):
     return solid
 
 
+# Trees and tall plants across all 8 maps that can block the camera-to-car view; low ground cover stays opaque on M_Plant.
+BIG_PLANTS = {
+    'Palm', 'Citrus', 'Saguaro', 'Myrtle', 'Heliconia', 'Agave',
+    'Blossom', 'Poplar', 'Azalea',
+    'Apple', 'Oak', 'Corn', 'CornFlat', 'Hedge', 'Sunflower',
+    'Birch', 'Fir', 'Maple', 'MapleGold', 'MapleRed', 'Bush', 'Reed',
+    'Joshua', 'Ocotillo', 'Paddle',
+    'Snowfir', 'Youngfir',
+}
+SMALL_PLANTS = {
+    'Poppy', 'Oats', 'Dune', 'Scatter', 'Tulip', 'Meadow', 'Pumpkin',
+    'Tuft', 'Fern', 'Moss', 'Barrel', 'Tumbleweed', 'Marigold', 'Goldgrass',
+}
+
+
+def ensure_tree_fade_mpc():
+    """Camera and car positions plus fade settings in one shared collection, updated once a frame by TreeFade.cpp."""
+    c = fresh('MPC_TreeFade', MATS, ue.MaterialParameterCollection, ue.MaterialParameterCollectionFactoryNew())
+    want = (
+        ('Eye', (0.0, 0.0, 0.0, 0.0)),
+        ('Car', (0.0, 0.0, 0.0, 90.0)),
+        # Default outside gameplay (editor/thumbnails): sightline off (Radius=0), original near-lens dissolve (220..550 cm).
+        ('Fade', (1.0, 0.0, 220.0, 330.0)),
+    )
+    existing = [str(p.get_editor_property('parameter_name')) for p in c.get_editor_property('vector_parameters')]
+    if existing != [k for k, _ in want]:
+        params = []
+        for pname, vals in want:
+            p = ue.CollectionVectorParameter()
+            p.set_editor_property('parameter_name', pname)
+            p.set_editor_property('default_value', ue.LinearColor(*vals))
+            params.append(p)
+        c.set_editor_property('vector_parameters', params)
+    return c
+
+
+def tree_fade(g, pos=None):
+    """Smooth sightline dissolve between camera and car plus near-lens dissolve via static 4x4 Bayer halftone. Shadows stay solid."""
+    mpc = ensure_tree_fade_mpc()
+    if pos is None:
+        pos = g.node('WorldPosition', world_position_shader_offset=ue.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+    mask = code(g, ('tree_fade.hlsl',), dict(
+        Pos=g.op('TruncateLWC', pos),
+        Eye=g.node('CollectionParameter', collection=mpc, parameter_name='Eye'),
+        Car=g.node('CollectionParameter', collection=mpc, parameter_name='Car'),
+        Fade=g.node('CollectionParameter', collection=mpc, parameter_name='Fade'),
+        PixDepth=g.node('PixelDepth'),
+    ), 1)
+    solid = g.node('ShadowReplace')
+    g.link(mask, solid, 'Default')
+    g.link(g.num(1), solid, 'Shadow')
+    return solid
+
+
 SHADERS = os.path.join(ROOT, 'Tools', 'shaders')
 KIND = {1: 'CMOT_FLOAT1', 2: 'CMOT_FLOAT2', 3: 'CMOT_FLOAT3', 4: 'CMOT_FLOAT4'}
 
@@ -203,7 +257,7 @@ def make_plant_materials():
         g.out(code(g, ('plant.hlsl',), dict(Pos=g.op('TruncateLWC', pos), Root=g.op('TruncateLWC', root), T=g.node('Time'), Sway=(paint, 'A'), Strength=g.scalar('Strength', SETTINGS['wind'])), 3), 'WORLD_POSITION_OFFSET')
         col = dye(g); g.out(col, 'BASE_COLOR'); g.out(g.num(.56), 'ROUGHNESS'); g.out(g.num(.3), 'SPECULAR'); g.out(g.mul(col, g.num(.12)), 'EMISSIVE_COLOR')
         if tree:
-            m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED); g.out(near_fade(g), 'OPACITY_MASK')
+            m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED); g.out(tree_fade(g, pos), 'OPACITY_MASK')
         MEL.recompile_material(m)
 
 
@@ -232,7 +286,8 @@ def make_plants():
         if hulls: ue.ArtInstances.set_hulls(mesh, [ue.Vector(p[0] * 100, -p[1] * 100, p[2] * 100) for h in hulls for p in h], [len(h) for h in hulls])
         for extra in names[1:]: EAL.delete_asset(f'{PLANTS}/{extra}')
     for n, e in info.items():
-        mesh = EAL.load_asset(f'{PLANTS}/{n}_LOD0'); look = EAL.load_asset(MATS + ('/M_Plant_Tree' if e['hulls'] else '/M_Plant'))
+        mesh = EAL.load_asset(f'{PLANTS}/{n}_LOD0'); kind = n.split('_')[0]
+        look = EAL.load_asset(MATS + ('/M_Plant_Tree' if (e['hulls'] or kind in BIG_PLANTS) else '/M_Plant'))
         # The distance versions bring their own slots along.
         for i in range(len(mesh.get_editor_property('static_materials'))): mesh.set_material(i, look)
     EAL.save_directory('/Game/Art', only_if_is_dirty=True, recursive=True)
@@ -287,9 +342,9 @@ def water_height(g):
 
 
 def make_painted(names):
-    """Painted: rocks, wood, enamel, soil, foliage. Differences are parameters. M_Thin is the paint of a house the camera looks through."""
+    """Painted: rocks, wood, enamel, soil, foliage. Differences are parameters. M_Thin is the paint of a house the camera looks through; M_Prop_Fade fades flags and parasols in the sightline."""
     for name in names:
-        leafy, thin = name == 'M_Leaf', name == 'M_Thin'
+        leafy, thin, prop_fade = name == 'M_Leaf', name == 'M_Thin', name == 'M_Prop_Fade'
         m = fresh(name, MATS, ue.Material, ue.MaterialFactoryNew()); g = Graph(m)
         m.set_editor_property('two_sided', leafy)
         m.set_editor_property('used_with_instanced_static_meshes', True)
@@ -297,7 +352,7 @@ def make_painted(names):
         col = dye(g)
         if leafy:
             m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
-            g.out(near_fade(g), 'OPACITY_MASK')
+            g.out(tree_fade(g), 'OPACITY_MASK')
         else:
             f = g.scalar('Freq', 1); a, b = noise(g, f), noise(g, g.mul(f, g.num(16)))
             use = g.scalar('Mottle', 1)
@@ -316,6 +371,9 @@ def make_painted(names):
                 g.link(g.scalar('Seen', 1), fade, 'Alpha Threshold')
                 solid = g.node('ShadowReplace'); g.link((fade, 'Result'), solid, 'Default'); g.link(g.num(1), solid, 'Shadow')  # its shadow stays whole
                 g.out(solid, 'OPACITY_MASK')
+            elif prop_fade:
+                m.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
+                g.out(tree_fade(g), 'OPACITY_MASK')
             g.out(g.op('Normalize', g.add(g.node('VertexNormalWS'), bump)), 'NORMAL')
             # Whatever stands in the sea is dark and shiny up to where the waves reach. The edge wobbles, so it never looks drawn.
             high = g.op('Subtract', g.mask(g.node('WorldPosition'), 'b'), water_height(g))
@@ -354,7 +412,7 @@ def make_materials():
     t.set_editor_property('srgb', False)
     t.set_editor_property('compression_settings', ue.TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP)
 
-    make_painted(('M_Painted', 'M_Leaf', 'M_Thin'))
+    make_painted(('M_Painted', 'M_Leaf', 'M_Thin', 'M_Prop_Fade'))
     make_water_materials()
 
     make_bird_materials()
