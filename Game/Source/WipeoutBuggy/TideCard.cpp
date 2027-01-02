@@ -460,7 +460,7 @@ void FTideBoard::Wave(SMenuScreens& M, FPainter& P, FVector2f At, FVector2f Size
 		if (M.On("Soon")) P.Fill(A,{Room-10,Size.Y-12},NavyLight,10);
 		P.Image(RiderArt(Who),A+FVector2f(2,4),{54,54});
 		P.Text(FString::Printf(TEXT("In %d"),In),A+FVector2f(64,8),EFont::Black,25,Mustard);
-		P.Text(TEXT("waves"),A+FVector2f(64,38),EFont::ExtraBold,19,Cream);
+		P.Text(In == 1 ? TEXT("wave") : TEXT("waves"),A+FVector2f(64,38),EFont::ExtraBold,19,Cream);
 		Mark(P,Beats(Who),A+FVector2f(12,54),12);
 		M.Add("Soon",A,{Room-10,Size.Y-10},[this,Who] { const bool bUp = Card == Who; Seen(); if (!bUp) { Card = Who; CardLeft = 9; } },false);
 	}
