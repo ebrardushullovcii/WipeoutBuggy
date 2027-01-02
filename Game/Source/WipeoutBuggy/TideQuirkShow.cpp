@@ -381,8 +381,8 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 					const float A = 2 * PI * (K + D.FRandRange(-.25f, .25f)) / N, L = R * D.FRandRange(.93f, 1.08f); In[K] = FVector(FMath::Cos(A), FMath::Sin(A), 0) * L * .87f;
 					for (int32 Row = 0; Row < Rows; ++Row)
 					{
-						const float Turn = A + (Row ? D.FRandRange(-.1f, .1f) : 0.f), Out = L * (Row ? D.FRandRange(.95f, 1.07f) : 1.f);
-						Side[Row][K] = FVector(FMath::Cos(Turn) * Out, FMath::Sin(Turn) * Out, Down[Row] + (Row && Row < Rows - 1 ? D.FRandRange(-45.f, 45.f) : 0.f));
+						const float Angle = A + (Row ? D.FRandRange(-.1f, .1f) : 0.f), Away = L * (Row ? D.FRandRange(.95f, 1.07f) : 1.f);
+						Side[Row][K] = FVector(FMath::Cos(Angle) * Away, FMath::Sin(Angle) * Away, Down[Row] + (Row && Row < Rows - 1 ? D.FRandRange(-45.f, 45.f) : 0.f));
 					}
 				}
 				const FLinearColor Snow(.86f, .94f, 1.f), Edge(.5f, .8f, .96f), Deep(.05f, .36f, .6f);
