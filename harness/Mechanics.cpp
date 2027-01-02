@@ -4061,8 +4061,11 @@ namespace
 			if (bLean) Expect(bFarOff, "RealRaceRivalLean: far upright grounded rival should turn Top off");
 			else Expect(!bFarOff, "RealRaceRivalLean off: rival Top must stay on");
 
-			// Move player directly above rival and drop onto roof: Top must re-enable and hold the car at the same height.
+			// Approach within 15 m (as happens long before any jump onto a rival), then drop onto roof: Top must already be on and hold the car at the exact same height.
 			const FVector RivalAt = Rival->GetActorLocation();
+			Car->SetActorLocationAndRotation(RivalAt + FVector(1200., 0., 120.), FQuat::Identity, false, nullptr, ETeleportType::ResetPhysics);
+			W->Step(1.f / 60.f);
+			Expect(Rival->Top->GetCollisionEnabled() == ECollisionEnabled::QueryAndPhysics, "RealRaceRivalLean: Top must turn on as player enters 15 m range");
 			Car->SetActorLocationAndRotation(RivalAt + FVector(0., 0., 220.), FQuat::Identity, false, nullptr, ETeleportType::ResetPhysics);
 			Car->Hull->SetPhysicsLinearVelocity(FVector(0., 0., -300.));
 			Car->Hull->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
@@ -4070,7 +4073,7 @@ namespace
 			for (int32 i = 0; i < 45; ++i)
 			{
 				W->Step(1.f / 60.f);
-				if (i == 1) Expect(Rival->Top->GetCollisionEnabled() == ECollisionEnabled::QueryAndPhysics, "RealRaceRivalLean: Top must turn on when player is near/above rival");
+				Expect(Rival->Top->GetCollisionEnabled() == ECollisionEnabled::QueryAndPhysics, "RealRaceRivalLean: Top must stay on while player is above rival");
 				MinZ = FMath::Min(MinZ, Car->GetActorLocation().Z);
 			}
 			// Wipeout must keep Top off even while player is right next to the rival.

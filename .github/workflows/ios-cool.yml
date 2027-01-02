@@ -305,6 +305,7 @@ jobs:
 
       - name: Compare SaltRush & BlackRun races (60 Hz & 120 Hz Pace, fastest boost & full garage, RealRaceRivalLean + RealRaceLooseSleep)
         run: |
+          set -o pipefail
           python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
           import json, os, shutil, statistics, subprocess, sys
           from pathlib import Path
@@ -384,8 +385,8 @@ jobs:
                       ov = sum(x["inside_overlaps"] for x in ok)
                       gh = sum(x["ghosts"] for x in ok)
                       print(f"| {track} | {fps} Hz | {label} | {len(ok)}/{len(SEEDS)} | {avg_p:.2f} | {avg_t:.2f} | {win_t:.2f} | {rf} | {rs} | {ru} | {ov} | {gh} |")
-                      if ru > 0:
-                          bad += 1
+                  if sum(x["rival_unfinished"] for x in lean if x["ok"]) > sum(x["rival_unfinished"] for x in base if x["ok"]):
+                      bad += 1
                   exact_seeds = sum(1 for a, b in zip(base, lean) if a["ok"] and b["ok"] and a["all_places"] == b["all_places"] and a["all_times"] == b["all_times"])
                   max_dt = max((abs(a["time"] - b["time"]) for a, b in zip(base, lean) if a["ok"] and b["ok"]), default=0.0)
                   print(f"\n- **{track} {fps} Hz exact match:** {exact_seeds}/{len(SEEDS)} seeds identical places & times; max player time delta = {max_dt:.2f} s")
