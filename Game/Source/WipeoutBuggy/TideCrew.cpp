@@ -21,8 +21,10 @@
 #include "Arsenal.h"
 #include "BuggyPawn.h"
 #include "ShownCar.h"
+#include "SoundBoard.h"
 #include "SpeedSwitches.h"
 #include "TankActor.h"
+#include "TideSound.h"
 #include "TowerAct.h"
 #include "TowerActor.h"
 #include "TowerArt.h"
@@ -844,7 +846,7 @@ void ATideCrew::ShowCues(float Dt)
 			Fx.Burst(At(E.To) + TideUp * 400., 34, 2.6f, FLinearColor(.34f, .11f, .035f), FLinearColor(.9f, .5f, .08f));
 			Fx.Confetti(At(E.To) + TideUp * 900., 26);
 			break;
-		case Tide::Cue::Hook: Round->Noise("GnormanTooSmall", At(E.From) + TideUp * 100.); break;
+		case Tide::Cue::Hook: if (FTideSound::Ears) FTideSound::Ears->Play("GnormanTooSmall"); break;
 		case Tide::Cue::Splash:
 			Fx.Splash(At(E.To) + TideUp * 60., 6.f); Fx.Foam(At(E.To) + TideUp * 60., 4.f);
 			Rumble = FMath::Max(Rumble, .6f);
@@ -1066,7 +1068,7 @@ void ATideCrew::Show(float Dt)
 	SetTowers();
 	if (Match->Life != Life)
 	{
-		if (Match->Life < Life) { Round->News.TankHit += 1.; Round->Noise("TankHit", Round->WaterTank->GetActorLocation()); }
+		if (Match->Life < Life) Round->News.TankHit += 1.; // the board plays the sound
 		Life = Match->Life;
 	}
 	FGlare::StageSpot = FMath::Lerp(1.f, .5f, Down);
