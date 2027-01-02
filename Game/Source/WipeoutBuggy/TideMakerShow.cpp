@@ -872,7 +872,7 @@ void FTideMaker::TabDraw(SMenuScreens& M, FPainter& P, FVector2f At)
 	}();
 	const int Pages = (All.Num() + 7) / 8;
 	StartPage = FMath::Clamp(StartPage, 0, Pages - 1);
-	TideMakerHead(P, StartPage ? TEXT("Or an island you know") : TEXT("Start with one of these"), { At.X, Y });
+	TideMakerHead(P, StartPage ? TEXT("Islands you know") : TEXT("Ready to change"), { At.X, Y });
 	for (const int Way : { -1, 1 }) Chip(M, P, Way < 0 ? "StartBack" : "StartOn", { At.X + (Way < 0 ? 312.f : 360.f), Y - 8 }, { 44, 42 }, Way < 0 ? TEXT("<") : TEXT(">"), false, [this, Way, Pages] { StartPage = (StartPage + Way + Pages) % Pages; }, 24);
 	for (int K = 0; K < 8; ++K)
 	{
@@ -883,7 +883,7 @@ void FTideMaker::TabDraw(SMenuScreens& M, FPainter& P, FVector2f At)
 		if (M.On(Id)) { P.FocusRing(C, Size, 14); Hint = All[I].Line; }
 		P.Plate(EPlate::Cream, C, Size);
 		Little(P, All[I].What, C + FVector2f(8, 11), .3f);
-		P.Wrapped(Uni(All[I].What.Name), C + FVector2f(106, 15), 88, EFont::ExtraBold, 19, Ink, 1.05f);
+		P.Wrapped(Uni(All[I].What.Name), C + FVector2f(106, 15), 88, EFont::ExtraBold, 17, Ink, 1.05f);
 		M.Add(Id, C, Size, [this, &M, I]
 		{
 			Change([&](Tide::Draft& N)
