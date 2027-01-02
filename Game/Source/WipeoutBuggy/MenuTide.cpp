@@ -697,6 +697,31 @@ void AMenuTest::FillTideFilm()
 			for (int32 I = 0; I < 3; ++I) Stops.Add({ TEXT("wash"), .5f, [] {}, Yes });
 			return;
 		}
+		if (Name == TEXT("tideisles") && FParse::Param(FCommandLine::Get(), TEXT("TideTour")))
+		{
+			// Every island in an early wave, a full late one and a boss fight, each from the usual height and close up. -TideFrom=3 -TideTo=6 takes only some.
+			int32 From = 0, To = Tide::Maps - 1;
+			FParse::Value(FCommandLine::Get(), TEXT("TideFrom="), From);
+			FParse::Value(FCommandLine::Get(), TEXT("TideTo="), To);
+			FTideBoard::bAll = true;
+			struct FPart { const TCHAR* Word; int Most, Wave; float Tough, Time; FVector2f Near; };
+			static const FPart Parts[] = { { TEXT("early"), 4, 3, 1.5f, 9, { 480, 400 } }, { TEXT("late"), 20, 33, 9.f, 16, { 800, 480 } }, { TEXT("boss"), 20, 39, 9.f, 12, { 400, 680 } } };
+			for (int32 I = From; I <= To; ++I) for (const FPart& P : Parts) Stops.Append({
+				{ TEXT("pick"), 1.f, [Board, I] { if (auto* D = Board()) { D->bSetup = true; D->Island = I; D->Shelf = I / FTideBoard::PerPage; D->Settings.Invincible = true; D->Settings.Events = 0; } }, Yes, false },
+				{ TEXT("start"), 1.f, Go("StartTide"), Yes, false },
+				{ TEXT("crew"), 1.f, Crew(P.Most, I % Tide::Heroes, P.Wave, P.Tough), Yes, false },
+				{ TEXT("talent"), 1.2f, [this, Board] { if (auto* D = Board()) if (D->Asks() != FTideBoard::EAsk::Nothing) Press(EKeys::One); }, Yes, false },
+				{ TEXT("talent"), 1.2f, [this, Board] { if (auto* D = Board()) if (D->Asks() != FTideBoard::EAsk::Nothing) Press(EKeys::One); }, Yes, false },
+				{ TEXT("talent"), 1.2f, [this, Board] { if (auto* D = Board()) if (D->Asks() != FTideBoard::EAsk::Nothing) Press(EKeys::One); }, Yes, false },
+				{ TEXT("send"), .5f, [this] { Press(EKeys::SpaceBar); }, Yes, false },
+				{ TEXT("on"), .2f, On(P.Time), Yes, false },
+				{ TEXT("ready"), 600.f, [Calm, Board] { *Calm = 0; if (auto* D = Board()) D->bPaused = true; }, Ready, false, true },
+				{ FString::Printf(TEXT("%02d_%s"), I, P.Word), 1.f, [Board] { if (auto* D = Board()) D->bPaused = false; }, Yes },
+				{ FString::Printf(TEXT("%02d_%s_near"), I, P.Word), 1.f, [this, P] { Menu->MouseMoved(Aimed(P.Near.X, P.Near.Y) * Player->ViewScale() * Menu->Fit); for (int32 K = 0; K < 5; ++K) Press(EKeys::MouseScrollUp); }, Yes },
+				{ TEXT("back"), .5f, [this] { for (int32 K = 0; K < 8; ++K) Press(EKeys::MouseScrollDown); }, Yes, false }
+			});
+			return;
+		}
 		if (Name == TEXT("tideisles") && FParse::Param(FCommandLine::Get(), TEXT("TideWheel")))
 		{
 			// At the wheel: from above into the car, after the crowd with the player's own keys, a jump off a terrace, and up again. Also with -UseFixedTimeStep -FPS=15.
