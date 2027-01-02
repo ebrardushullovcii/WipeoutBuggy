@@ -54,6 +54,7 @@
 #include "RHIStats.h"
 #include "Features/IModularFeatures.h"
 #include "Public/WildMovers.h"
+#include "SharpUpscale.h"
 
 #include <atomic>
 
@@ -851,6 +852,7 @@ class FWildPictureModule : public IModuleInterface
 		AddShaderSourceDirectoryMapping(TEXT("/Plugin/WildPicture"), FPaths::Combine(IPluginManager::Get().FindPlugin(TEXT("WildPicture"))->GetBaseDir(), TEXT("Shaders")));
 		FCoreDelegates::GetOnPostEngineInit().AddLambda([]
 		{
+			WildSharp::Start();
 			if (!GEngine || !GEngine->GameViewport) return; // the game only, not the editor or the cooker
 			using namespace Wild;
 			if (FParse::Value(FCommandLine::Get(), TEXT("WildFilm="), FilmTo)) Check = 1;
@@ -873,6 +875,7 @@ class FWildPictureModule : public IModuleInterface
 		});
 		FCoreDelegates::OnEnginePreExit.AddLambda([]
 		{
+			WildSharp::Stop();
 			if (Wild::Picture) Wild::Picture->RestoreWorldRendering();
 			Wild::Picture.Reset();
 		});
