@@ -116,6 +116,10 @@ private:
 	/** Everything that changes the island goes through here: it can be undone, and the real island follows. */
 	void Change(TFunctionRef<void(Tide::Draft&)> Do);
 	void Settle();
+	/** A game that waited since the last start brings its island along. This looks up whose it is, so that its pages and buttons are about that one. */
+	void Recognise();
+	/** The wave at which a game that was left waits for the island on the shelf, or 0. */
+	int Waits() const;
 	void Stroll(float Dt);
 	void Undo(SMenuScreens& M);
 	bool Stops() const;

@@ -138,12 +138,15 @@ void AMenuTest::FillTideMaker()
 			{ TEXT("wave_4"), 3600.f, [Board] { if (auto* B = Board()) B->Speed = 3; }, [Board, Playing, Help] { if (!Playing()) return false; if (Board()->Game.Wave >= 4 && Board()->Game.State == Tide::Phase::Ready) return true; Help(); return false; }, true, true },
 			{ TEXT("left"), 2.f, [this] { Press(EKeys::Escape); Then([this] { if (Menu->bAsking) Menu->Answer(true); }); }, On(EPage::Bench) },
 		});
+		if (Start == 2) Stops.RemoveAll([](const FStop& S) { return S.Name == TEXT("door"); });
 		if (Start == 2) Stops.Append({
-			{ TEXT("out"), 1.f, [Board] { if (auto* B = Board()) B->View = FTideBoard::EView::Islands; }, Yes },
+			{ TEXT("waits"), 2.f, [Tap] { Tap("Maker")(); }, [Maker, On] { return On(EPage::Shelf)() && Maker()->Waits() == 5; } },
+			{ TEXT("islands_again"), 1.5f, Keys({ EKeys::Escape }), [Board] { return Board() && Board()->bSetup && Board()->View != FTideBoard::EView::Maker; } },
+			{ TEXT("forgotten"), 0.5f, [Board] { if (auto* B = Board()) B->Maker.Reset(); }, Yes, false }, // as if it had never been opened
 			{ TEXT("continued"), 2.f, Tap("Continue"), [Board, Playing] { return Playing() && Board()->Game.Built() > 1 && Board()->Game.Wave >= 3; } },
 			{ TEXT("over"), 3600.f, [Board] { if (auto* B = Board()) B->Speed = 3; }, [Board, Help] { if (Board()->Game.Finished()) return true; Help(); return false; }, true, true },
 			{ TEXT("won"), 900.f, [] {}, [this, Board] { return Board() && Board()->Game.State == Tide::Phase::Won && Menu->Spots.Is("ShareWin") && Menu->Spots.MiddleOf("ShareWin").X > 0; }, true, true },
-			{ TEXT("shared"), 2.f, Keys({ EKeys::Enter }), On(EPage::Share) },
+			{ TEXT("shared"), 2.f, Keys({ EKeys::Enter }), [On, Is] { return On(EPage::Share)() && Is([](FTideMaker& T) { return T.Mine.Num() == 1 && T.D == T.Mine[0] && T.D.Get(Tide::Dial::Waves) == 10; })(); } },
 		});
 		if (Start == 3) Stops.Append({
 			{ TEXT("still_there"), 2.f, [] {}, [Maker, Is] { return Is([](FTideMaker& T) { return T.Mine.Num() == 1 && T.Mine[0].bProven && T.Mine[0].Roads.size() == 1 && T.Mine[0].Get(Tide::Dial::Waves) == 10; })(); } },

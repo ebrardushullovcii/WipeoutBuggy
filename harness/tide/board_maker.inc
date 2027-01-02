@@ -40,6 +40,7 @@ static void TestBoardMaker(unsigned Seed, int Steps)
 		{
 			++Played;
 			if (Dice() % 3 == 0) { B->Game.Life = Dice() % 2 ? B->Game.Full : 0; B->Game.State = B->Game.Life ? Tide::Phase::Won : Tide::Phase::Lost; B->Save(); for (int K = 0; K < 90; ++K) { M.Now += .1; B->Update(M, .1f); } Draw();
+				if (B->Drawn() && !B->bSetup && !(B->Maker->Page == FTideMaker::EPage::Friend ? B->Maker->Guest == Tide::Installed() : B->Maker->Page == FTideMaker::EPage::Shelf ? B->Maker->Mine[B->Maker->Picked] == Tide::Installed() : B->Maker->D == Tide::Installed())) { ++Broken; Want(false, "board_maker: the end page is about another island"); }
 				if (B->Drawn() && !B->bSetup && B->Game.State == Tide::Phase::Won && B->Maker->Page != FTideMaker::EPage::Friend && !M.Spots.Is("ShareWin")) { ++Broken; Want(false, "board_maker: Enter doesn't share after a win"); } }
 			else
 			{
@@ -48,14 +49,14 @@ static void TestBoardMaker(unsigned Seed, int Steps)
 				const std::vector<Tide::Point> Free = FindSpots(B->Game, 1);
 				int Kind = 0; while (Kind < Tide::Kinds && (B->Game.Rule().Banned >> Kind & 1)) ++Kind;
 				const bool bBuilt = !Free.empty() && Kind < Tide::Kinds && B->Game.Build(Kind, Free[0]) >= 0;
-				B->Keep();
+				B->Keep(); const int Stood = B->Game.Built();
 				if (B->Game.Send()) for (int K = 0; K < 30; ++K) B->Update(M, .1f);
 				const std::string Was = Tide::WriteCode(Tide::Installed());
 				if (bBuilt && Dice() % 2)
 				{
 					Tide::Install(Tide::Pattern(int(Dice() % 8))); B = MakeShared<FTideBoard>();
 					const bool bBack = B->Resume();
-					++Kept; Want(bBack && B->Drawn() && !B->bSetup && B->Game.Built() == 1 && Tide::WriteCode(Tide::Installed()) == Was, "board_maker: a game on a drawn island goes on after the game was closed");
+					++Kept; Want(bBack && B->Drawn() && !B->bSetup && B->Game.Built() == Stood && Tide::WriteCode(Tide::Installed()) == Was, "board_maker: a game on a drawn island goes on after the game was closed");
 				}
 			}
 			B->bSetup = true; Draw();
