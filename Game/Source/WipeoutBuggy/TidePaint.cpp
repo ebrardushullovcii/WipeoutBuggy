@@ -784,15 +784,18 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	if (bLow && !Over && !bWheel) Tray(M,P);
 	if (bWheel && !Over) WheelHud(M,P);
 	// In the real level this line only comes when there is something to say, just above the towers.
-	const float LX = bLow ? M.W*.5f-509 : X+25, LY = bLow ? Rim-98 : 973;
+	bool bBoss = false;
+	for (const auto& U : Game.Pack) bBoss |= U.Boss() && U.Health > 0;
+	const float News = bBoss ? 204.f : 134.f; // under the bar of a boss
+	// A low tower's card would lie over half of it, so then it goes up there.
+	const float LX = bLow ? M.W*.5f-509 : X+25;
+	const bool bUnder = bLow && Selected >= 0 && CardEnd.Y > Rim-98 && CardEnd.X > LX && CardEnd.X-575 < LX+1018;
+	const float LY = !bLow ? 973.f : bUnder ? News : Rim-98;
 	const bool bCardUp = Card >= 0 && !bWheel && !First && Toast <= 0 && Tool < 0 && !Over;
 	// At the wheel only the news, up where it hides neither the car nor the crowd.
 	if (bWheel && Toast > 0 && Entering <= 0 && !Over)
 	{
 		const float Wide = FMath::Min(Measure(Message,Font(EFont::Sign,36)).X+70,980.f);
-		bool bBoss = false;
-		for (const auto& U : Game.Pack) bBoss |= U.Boss() && U.Health > 0;
-		const float News = bBoss ? 204.f : 134.f; // under the bar of a boss
 		P.Plate(EPlate::Navy,{M.W*.5f-Wide*.5f,News},{Wide,74});
 		Fitted(P,Message,{M.W*.5f,News+18},Wide-50,EFont::Sign,36,Mustard,EAlign::Center);
 	}

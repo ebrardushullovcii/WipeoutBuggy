@@ -243,10 +243,15 @@ void AMenuTest::InTheLevel()
 void AMenuTest::FillTideGame(bool bWin)
 {
 	struct FPlan { int Kind; float X, Y; };
-	static const FPlan Plan[] = { { Tide::Cannon, 590, 670 }, { Tide::Zap, 670, 350 }, { Tide::Ice, 766, 370 }, { Tide::Zap, 500, 360 }, { Tide::Light, 688, 654 },
+	static FPlan Plan[] = { { Tide::Cannon, 590, 670 }, { Tide::Zap, 670, 350 }, { Tide::Ice, 766, 370 }, { Tide::Zap, 500, 360 }, { Tide::Light, 688, 654 },
 		{ Tide::Crab, 492, 650 }, { Tide::Whirlpool, 990, 640 }, { Tide::Zap, 522, 746 }, { Tide::Crab, 395, 290 }, { Tide::Light, 655, 749 } };
 	int32 Difficulty = 0;
 	FParse::Value(FCommandLine::Get(), TEXT("TideLevel="), Difficulty);
+	// -TideIsland=5 plays that one. The places are made for the first island, so on any other the next tower goes where it reaches the most road.
+	int32 Isle = 0;
+	FParse::Value(FCommandLine::Get(), TEXT("TideIsland="), Isle);
+	// With -TideBlind and -TideEyes the game stands still and is drawn for its pictures, so a whole game can be looked at too.
+	const bool bEyes = SMenuScreens::bBlind && FParse::Param(FCommandLine::Get(), TEXT("TideEyes"));
 	// One win opens nothing yet but gives the first special rules, so that is what the tests look at.
 	const auto Board = [this]() -> FTideBoard* { return Menu->Current() == EMenu::Defense ? Menu->Defense.Get() : nullptr; };
 	const auto Go = [this](FName Id) { return TFunction<void()>([this, Id] { Point(Id); Press(EKeys::Enter); }); };
@@ -255,8 +260,8 @@ void AMenuTest::FillTideGame(bool bWin)
 		Then([this, X, Y] { Menu->MouseMoved(Aimed(X, Y) * Player->ViewScale() * Menu->Fit); });
 		Press(EKeys::LeftMouseButton);
 	};
-	const TSharedRef<int32> Bought = MakeShared<int32>(0), Missed = MakeShared<int32>(0);
-	const auto Play = [this, Board, Click, Bought, Missed, bWin]
+	const TSharedRef<int32> Bought = MakeShared<int32>(0);
+	const auto Play = [this, Board, Click, Bought, bWin, Isle]
 	{
 		FTideBoard* D = Board();
 		if (!D || D->bSetup || D->Game.Finished() || Typing.Num()) return;
@@ -266,7 +271,22 @@ void AMenuTest::FillTideGame(bool bWin)
 		const int Now = G.Built(), Want = !bWin ? 1 : G.Wave < 3 ? 3 : G.Wave < 6 ? 5 : G.Wave < 10 ? 7 : 10;
 		if (Now < Want)
 		{
-			const FPlan& Next = Plan[Now];
+			FPlan& Next = Plan[Now];
+			static int Found = -1;
+			if (Isle && Found != Now)
+			{
+				Found = Now;
+				float Top = -1;
+				for (float X = 140; X < 1340; X += 25) for (float Y = 200; Y < 860; Y += 25)
+				{
+					const Tide::Point P{ X, Y };
+					if (G.Ground(P) != Tide::Site::Clear) continue;
+					float Score = 0;
+					for (const Tide::Trail& R : G.Roads) for (float Far = 0; Far < R.Length; Far += 30) Score += Tide::Distance(P, R.At(Far)) < 165;
+					for (const auto& T : G.Towers) Score -= Tide::Distance(P, T.Pos) < 130 ? 4 : 0;
+					if (Score > Top) { Top = Score; Next.X = X; Next.Y = Y; }
+				}
+			}
 			if (G.Coins >= Tide::Kits[Next.Kind].Cost)
 			{
 				if (D->Selected >= 0) { Press(EKeys::Escape); return; }
@@ -283,7 +303,7 @@ void AMenuTest::FillTideGame(bool bWin)
 			if (!Price) { ++*Bought; return; }
 			if (G.Coins >= Price)
 			{
-				if (D->Selected >= 0 && D->Selected != Which) { if (++*Missed % 4 == 0) { Press(EKeys::Escape); return; } } // its card may lie over the other one
+				if (D->Selected >= 0 && D->Selected != Which) { Press(EKeys::Escape); return; } // its card may lie over the other one
 				if (D->Selected != Which) { Click(G.Towers[Which].Pos.X, G.Towers[Which].Pos.Y); return; }
 				Press(Path ? EKeys::E : EKeys::Q); ++*Bought;
 				return;
@@ -292,10 +312,14 @@ void AMenuTest::FillTideGame(bool bWin)
 		if (G.State == Tide::Phase::Ready) Press(EKeys::SpaceBar);
 		else if (G.Charge >= G.SeaAt() && G.Pack.size() > 6) Press(EKeys::F);
 	};
-	const auto During = [Board](int Wave, float Seconds) { return TFunction<bool()>([Board, Wave, Seconds]
+	const TSharedRef<int32> Looks = MakeShared<int32>(0);
+	const auto During = [Board, Looks, bEyes](int Wave, float Seconds) { return TFunction<bool()>([Board, Wave, Seconds, Looks, bEyes]
 	{
-		const FTideBoard* D = Board();
-		return D && D->Game.State == Tide::Phase::Running && D->Game.Wave == Wave && D->Game.WaveAge > Seconds;
+		FTideBoard* D = Board();
+		if (!D || D->Game.State != Tide::Phase::Running || D->Game.Wave != Wave || D->Game.WaveAge <= Seconds) return false;
+		if (!bEyes) return true;
+		D->bPaused = true; SMenuScreens::bBlind = false;
+		return ++*Looks > 12;
 	}); };
 	const auto Fresh = [Board] { const FTideBoard* D = Board(); return D && !D->bSetup && D->Game.State == Tide::Phase::Ready && D->Game.Wave == 0 && D->Game.Built() == 0 && D->Game.Life == D->Game.Full; };
 	Stops = {
@@ -305,13 +329,15 @@ void AMenuTest::FillTideGame(bool bWin)
 		{ TEXT("level"), .5f, Go(FName(*FString::Printf(TEXT("Level%d"), Difficulty))), [Board, Difficulty] { return Board() && Board()->Level == Difficulty; }, false },
 		{ TEXT("start"), .6f, Go("StartTide"), Fresh }
 	};
+	if (Isle) Stops.Insert({ TEXT("island"), .5f, [Board, Isle] { FTideBoard::bAll = true; if (auto* D = Board()) { D->Island = Isle; D->Shelf = Isle / FTideBoard::PerPage; } }, [Board, Isle] { return Board() && Board()->Island == Isle; } }, 3);
 	// Straight in the level: the title is in another one. -TideRush=10 lets the clock run that much faster, for a computer without a graphics card.
 	const bool bThere = Tide::InLevel(GetWorld());
 	if (bThere) Stops.RemoveAt(0, 2);
 	float Rush = 0;
 	FParse::Value(FCommandLine::Get(), TEXT("TideRush="), Rush);
-	const TFunction<void()> Turn = [this, Play, Board, Rush]
+	const TFunction<void()> Turn = [this, Play, Board, Rush, Looks, bEyes]
 	{
+		if (bEyes && *Looks > 0) return; // sitting still for a picture
 		Play();
 		static double Told = 0;
 		if (FTideBoard* D = Board(); D && FPlatformTime::Seconds() - Told > 5)
@@ -324,9 +350,9 @@ void AMenuTest::FillTideGame(bool bWin)
 	};
 	if (bWin)
 	{
-		for (const int Wave : { 3, 5, 10, 11, 15, 20 }) Stops.Add({ FString::Printf(TEXT("wave_%d"), Wave), 900.f, [this, Turn] { Always = Turn; }, During(Wave, 9.f), true, true });
-		Stops.Add({ TEXT("won"), 900.f, [] {}, [Board] { return Board() && Board()->Game.State == Tide::Phase::Won && Board()->Ended > 1.5f; }, false, true });
-		Stops.Add({ TEXT("stars"), 12.f, [this] { Always = nullptr; }, [Board, Difficulty] { const FTideBoard* D = Board(); return D && D->bSaved && D->Best[0][Difficulty] > 0 && D->Bendable(0); } });
+		for (const int Wave : { 3, 5, 10, 11, 15, 20 }) Stops.Add({ FString::Printf(TEXT("wave_%d"), Wave), 900.f, [this, Turn, Board, Looks, bEyes] { Always = Turn; if (bEyes) { *Looks = 0; SMenuScreens::bBlind = true; if (auto* D = Board()) D->bPaused = false; } }, During(Wave, 9.f), true, true });
+		Stops.Add({ TEXT("won"), 900.f, [Board, Looks, bEyes] { if (bEyes) { *Looks = 0; SMenuScreens::bBlind = true; if (auto* D = Board()) D->bPaused = false; } }, [Board] { return Board() && Board()->Game.State == Tide::Phase::Won && Board()->Ended > 1.5f; }, false, true });
+		Stops.Add({ TEXT("stars"), 12.f, [this] { Always = nullptr; }, [Board, Difficulty, Isle] { const FTideBoard* D = Board(); return D && D->bSaved && D->Best[Isle][Difficulty] > 0 && D->Bendable(0); } });
 	}
 	else
 	{
@@ -334,7 +360,7 @@ void AMenuTest::FillTideGame(bool bWin)
 		Stops.Add({ TEXT("result"), 12.f, [this] { Always = nullptr; }, [Board] { const FTideBoard* D = Board(); return D && D->Game.Life == 0 && !D->Bendable(0); } });
 	}
 	// A win leads on to the next island, with its page open.
-	if (bWin) Stops.Add({ TEXT("onward"), 1.2f, Go("Onward"), [Board] { return Board() && Board()->bSetup && Board()->Island == 1; } });
+	if (bWin) Stops.Add({ TEXT("onward"), 1.2f, Go("Onward"), [Board, Isle] { return Board() && Board()->bSetup && Board()->Island == Isle + 1; } });
 	Stops.Append({
 		{ bWin ? TEXT("next_island") : TEXT("again"), 1.5f, bWin ? Go("StartTide") : Go("Again"), Fresh },
 		{ TEXT("islands_after"), .8f, [this] { Press(EKeys::Escape); }, [Board, bWin] { return Board() && Board()->bSetup && Board()->Bendable(0) == bWin; } },

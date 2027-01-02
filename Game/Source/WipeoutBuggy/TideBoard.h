@@ -188,6 +188,7 @@ struct FTideBoard
 	/** Turns of the mouse wheel the camera hasn't followed yet. */
 	int Wheel = 0;
 	bool bCovered = false, bCardLeft = false;
+	FVector2f CardEnd = FVector2f::ZeroVector; // the lower right corner of the chosen tower's card
 	unsigned CardOf = 0;
 	int Peek = -1;
 	/** How many kinds of towers this player has met. A new one after every wave, in every usual game, until all are there. */

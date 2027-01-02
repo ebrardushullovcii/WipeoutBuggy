@@ -287,11 +287,15 @@ void FTideBoard::Compare(SMenuScreens& M, FPainter& P, float Low, float Right)
 	const FVector2f Size(575,(bHero ? 452.f : 553.f)+(Power ? 62.f : 0.f)+(With.IsEmpty() ? 0.f : 62.f));
 	const float X = Eye && !bThrough ? 0.f : (M.W-1920)*.5f;
 	const FVector2f Foot = (Eye ? Eye->Spot(T.Pos) : FVector2f(T.Pos.X,T.Pos.Y))+FVector2f(X,0);
+	bool bBoss = false;
+	for (const auto& U : Game.Pack) bBoss |= U.Boss() && U.Health > 0;
+	const float Top = Eye && bBoss ? FMath::Min(192.f,FMath::Max(112.f,Low-Size.Y-8)) : 112.f; // his health stays in view
 	// It stays on the side it opened on, unless there is no room.
 	const float L = Foot.X-Size.X-105, R = Foot.X+105;
 	if (CardOf != T.Id) { CardOf = T.Id; bCardLeft = Foot.X > Right*.5f; Peek = -1; }
 	if (bCardLeft ? L < 14 : R+Size.X > Right-14) bCardLeft = !bCardLeft;
-	const FVector2f At(FMath::Clamp(bCardLeft ? L : R,14.f,FMath::Max(14.f,Right-Size.X-14)),FMath::Clamp(Foot.Y-Size.Y*.6f,112.f,FMath::Max(112.f,Low-Size.Y-8)));
+	const FVector2f At(FMath::Clamp(bCardLeft ? L : R,14.f,FMath::Max(14.f,Right-Size.X-14)),FMath::Clamp(Foot.Y-Size.Y*.6f,Top,FMath::Max(Top,Low-Size.Y-8)));
+	CardEnd = At+Size;
 	const float Edge = bCardLeft ? At.X+Size.X : At.X, Dir = bCardLeft ? 1.f : -1.f, Tip = FMath::Clamp(Foot.Y-40,At.Y+50,At.Y+Size.Y-50);
 	if (FMath::Abs(Foot.X-Edge) > 60) { P.Shape({ {Edge-Dir*8,Tip-26}, {Edge+Dir*38,Tip}, {Edge-Dir*8,Tip+26} },Ink); P.Shape({ {Edge-Dir*12,Tip-19}, {Edge+Dir*28,Tip}, {Edge-Dir*12,Tip+19} },Navy); }
 	P.Plate(EPlate::Navy,At,Size);
