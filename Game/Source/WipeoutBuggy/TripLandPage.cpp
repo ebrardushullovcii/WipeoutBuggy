@@ -26,6 +26,8 @@ namespace
 			[Me] { const ARoadTrip* R = ARoadTrip::In(Me->World()); return R ? R->PlaceName() : FString(); }).Live();
 		P.Number(TEXT("Dirt roads show"), TEXT("%"), "TripRoads", 10, 0, 100, 0,
 			[] { return TripSettings::Roads * 100.; }, [](double V) { TripSettings::Roads = float(V) / 100.f; }).Starts(100).EveryCar();
+		P.Number(TEXT("Lamps along the park's paths"), TEXT("x"), "TripLamps", .1, 0, 4, 1,
+			[] { return TripSettings::Lamps; }, [](double V) { TripSettings::Lamps = float(V); }).Starts(1).EveryCar();
 		P.Switch(TEXT("Houses and rocks are solid"), "TripSolid",
 			[] { return bSolid; }, [Again](bool b) { bSolid = b; Again(); }).Starts(1).EveryCar();
 		P.Number(TEXT("Boost for each tree or sign you flatten"), TEXT("%"), "TripKnock", 1, 0, 50, 0,

@@ -17,7 +17,7 @@ def read(name, must=True):
     seen = set()
     for r in good:
         key = r[rows[0][0]]
-        if key in seen and name != 'trip_exits': bad.append(f'{name}.csv: {key} is there twice')
+        if key in seen and name not in ('trip_exits', 'trip_toys'): bad.append(f'{name}.csv: {key} is there twice')
         seen.add(key)
     return good
 def names(rows): return {next(iter(r.values())) for r in rows}
@@ -33,6 +33,13 @@ code = '\n'.join(p.read_text(encoding='utf-8-sig') for p in (DATA.parent / 'Game
 counted = set(re.findall(r'(?:Count|Best)\((?:Trip, )?"(\w+)"', code)) | set(re.findall(r'FindOrAdd\("(\w+)"\)|Counted\.Add\("(\w+)"', code) and [a or b for a, b in re.findall(r'FindOrAdd\("(\w+)"\)|Counted\.Add\("(\w+)"', code)])
 opens = {'Card': cards, 'Car': cars, 'Driver': drivers, 'Badge': sets, 'Feature': names(T['trip_features']), 'Trophy': names(T['trip_dares']), 'Ware': names(T['trip_shop']), 'Skill': names(weapons), 'Skill3': names(weapons), 'Target': names(enemies), 'Local': lands, 'Look': None, 'Money': None, 'Route': routes}
 of = {'Beat': names(enemies), 'With': names(weapons), 'Trick': names(weapons), 'Super': names(weapons), 'Had': cards, 'Set': sets, 'Sight': names(T.get('trip_scenery', [])) or None, 'Land': lands, 'Route': routes, 'Car': cars}
+
+# What reacts to the car has to stand somewhere, and do something the game knows.
+things = names(T.get('trip_scenery', [])) | {m.split('^')[0].split('/')[-1] for r in T.get('trip_places', []) for m in r['Models'].split('+')[:1]}
+for r in T.get('trip_toys', []):
+    if r['Name'] not in things: bad.append(f"trip_toys.csv: {r['Name']} stands nowhere")
+    if r['Do'] not in ('Turn', 'Sway', 'Bob', 'Bounce', 'Spin', 'Pop', 'Shoot', 'Jump', 'Spout', 'Wobble', 'Tip'): bad.append(f"trip_toys.csv: nothing knows how to {r['Do']}")
+    if r['Do'] in ('Pop', 'Jump', 'Tip') and float(r['Again']) < 2: bad.append(f"trip_toys.csv: {r['Name']} needs 2 seconds to come back")
 
 goals = T['trip_challenges'] + T['trip_goals']
 every = names(goals)

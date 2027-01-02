@@ -15,7 +15,9 @@ enum class ELandPattern : uint8
 	/** Square fields with lanes between them, and crop circles. */
 	Fields,
 	/** Groomed snow. */
-	Pistes
+	Pistes,
+	/** An amusement park at night: plazas with straight paths between them, and roads that are roller coasters. See EndlessLandNew.cpp. */
+	Park
 };
 
 /** One kind of land on the endless trip, a line of data/trip_zones.csv. Lengths in metres. */
@@ -137,7 +139,7 @@ public:
 	float RedGround(double X, double Y) const;
 	double PisteAt(double X, double Y) const;
 	/** The same runs are dirt roads in the other lands that have room for one. So a road goes on from land to land. */
-	static bool HasRoad(const FLandZone& Z) { return Z.Pattern == ELandPattern::Plain || Z.Pattern == ELandPattern::Strata || Z.Pattern == ELandPattern::Pistes; }
+	static bool HasRoad(const FLandZone& Z) { return Z.Pattern == ELandPattern::Plain || Z.Pattern == ELandPattern::Strata || Z.Pattern == ELandPattern::Pistes || Z.Pattern == ELandPattern::Park; }
 	/** Metres to the middle of the nearest road, with a sign for its two sides. 90 where there is none. */
 	double RoadAt(const FVector2D& At) const { return HasRoad(ZoneAt(At)) ? PisteAt(At.X / 100., At.Y / 100.) : 90.; }
 	/** Moves a place so that it lies this many metres beside the middle of the nearest road, and says which way the road goes there. False if none is near. */
@@ -145,6 +147,8 @@ public:
 	static constexpr float RoadWide = 9.f;
 	/** How far inside a swimming pool of the ship's deck a place is. Below 0 it's outside. This one is in metres. */
 	double DeckPool(double X, double Y) const;
+	/** How far the nearest plaza of the park is, and where its middle is. In metres. */
+	static double Plaza(double X, double Y, FVector2D& Middle);
 	/** Where the middle of a patch is, in cm. The start's own patch has its sight beside the start instead. */
 	FVector2D Middle(FIntPoint Patch) const;
 	int32 ZoneOf(FIntPoint Patch) const { return KindOf(Patch.X, Patch.Y); }
@@ -173,6 +177,10 @@ private:
 	int32 KindOf(int32 CellX, int32 CellY) const;
 	/** One zone's own height in metres. */
 	float ZoneHeight(const FLandZone& Z, int32 Index, double X, double Y) const;
+	/** What the lands in EndlessLandNew.cpp add to their height, their lines and their paint. */
+	float NewHeight(const FLandZone& Z, int32 Index, double X, double Y, float H) const;
+	void NewLook(const FLandZone& Z, double X, double Y, FLandLook& L) const;
+	bool NewPaint(const FLandZone& Z, double X, double Y, FLinearColor& C) const;
 
 	int32 Seed = 1, Main = 0;
 	TArray<FLandZone> Zones;

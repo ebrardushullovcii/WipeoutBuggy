@@ -1,0 +1,10 @@
+Name,Do,Part,Axis,Power,Near,Again,Crowd,Hurts,Throw,Up,Stars,Boost,People,Color,Sound,Line
+Ufo,Turn,-1,Z,14,0,1,0,0,0,0,0,0,False,ffffff,None,None
+GiantUfo,Turn,-1,Z,9,0,1,0,0,0,0,0,0,False,ffffff,None,None
+Radar,Turn,-1,Z,24,0,1,0,0,0,0,0,0,False,ffffff,None,None
+GiantRadar,Turn,-1,Z,15,0,1,0,0,0,0,0,0,False,ffffff,None,None
+DuckSign,Spin,-1,Z,4,3,4,5,25,7,5,1,4,False,ffc426,KickerNut,None
+ShipParasol,Spin,-1,Z,3,2.8,4,5,25,7,5,1,4,False,ec3a30,FanLaunch,None
+Cow,Tip,-1,Z,84,2.8,5,5,25,7,6,1,4,False,fff4e0,KickerNut,The cow gets up again   /   She always does
+Windsock,Spin,-1,Z,3,2.6,4,5,25,7,5,1,4,False,ff8a1e,FanLaunch,None
+Mogul,Spin,-1,Z,4,2.6,4,5,25,7,5,1,4,False,1854be,KickerNut,None
