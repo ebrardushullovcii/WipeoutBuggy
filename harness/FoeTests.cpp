@@ -79,8 +79,12 @@ int TestFoes(const std::string& Repo)
 	}
 	// Head on up the ice cube's ramp: over the top, without a scratch.
 	{
-		T->Shows.Begin(*T, "IceCube");
-		for (int32 i = 0; i < 600 && T->Shows.Front().IsZero(); ++i) Drive(1.f / 60.f);
+		// The driver may have gone through an exit meanwhile, and a new land takes its shows away.
+		for (int32 Try = 0; Try < 5 && T->Shows.Front().IsZero(); ++Try)
+		{
+			T->Shows.Begin(*T, "IceCube");
+			for (int32 i = 0; i < 600 && T->Shows.IsOn() && T->Shows.Front().IsZero(); ++i) Drive(1.f / 60.f);
+		}
 		for (const float End = T->News.RoundSeconds + .2f; T->News.RoundSeconds < End;) Drive(1.f / 60.f);
 		const FVector2f One = T->Shows.Front(); Drive(.1f);
 		const FVector2f Ice = T->Shows.Front(), Way = (Ice - One).GetSafeNormal(), From = Ice + Way * 6000.f;

@@ -48,6 +48,18 @@ TSharedPtr<FTripFilm> FTripFilm::Begin(ARoadTrip& Trip)
 		FTripTips::bOn = false;
 		return Film;
 	}
+	if (FParse::Value(Line, TEXT("TripArms="), Film->Folder))
+	{
+		FParse::Value(Line, TEXT("ArmsOf="), Film->PlacesOf);
+		FParse::Value(Line, TEXT("ArmsAt="), Film->ArmsAt);
+		Film->bArms = true;
+		Film->Act = 0;
+		FTripTips::bOn = false;
+		TripSettings::ShowEvery = 0.f;
+		TripSettings::BossPeriod = 1e6f;
+		TripSettings::XpRate = 0.f;
+		return Film;
+	}
 	if (FParse::Value(Line, TEXT("TripShows="), Film->Folder))
 	{
 		Film->Act = 0;
@@ -151,7 +163,7 @@ void FTripFilm::Cards(ARoadTrip& Trip, float Dt)
 void FTripFilm::Step(ARoadTrip& Trip, float Dt)
 {
 	if (bDone) return;
-	if (!Folder.IsEmpty()) { if (bStill) Still(Trip, Dt); else if (bLate) LateFight(Trip, Dt); else if (Act >= 0) Acts(Trip, Dt); else if (Sight >= 0) Places(Trip); else Whole(Trip, Dt); return; }
+	if (!Folder.IsEmpty()) { if (bStill) Still(Trip, Dt); else if (bArms) Arms(Trip, Dt); else if (bLate) LateFight(Trip, Dt); else if (Act >= 0) Acts(Trip, Dt); else if (Sight >= 0) Places(Trip); else Whole(Trip, Dt); return; }
 	// The film runs on in slow motion and behind the cards, so it has a clock of its own.
 	const float Real = FApp::GetDeltaTime();
 	Sign::FilmTime = Clock += Real;
@@ -248,6 +260,43 @@ void FTripFilm::Still(ARoadTrip& Trip, float Dt)
 	}
 	if (Warmed == Settle) FScreenshotRequest::RequestScreenshot(Folder / FString(Names[Act]) + TEXT(".png"), false, false);
 	if (Warmed > Settle + 2) { Warmed = 0; ++Act; }
+}
+
+/**
+ * One weapon after another in the full crowd of minute 13 (or -ArmsAt=Minute), with its last trick and a few pictures in a row, because most of them only make sense in motion.
+ * -TripArms=Folder -ArmsOf=BusLine+CraterMice. A weapon that wants something from the driver gets it. A plus one of the usual weapons makes company: BusLine&SharkPack.
+ */
+void FTripFilm::Arms(ARoadTrip& Trip, float Dt)
+{
+	Trip.HealCar(Trip.CarMax());
+	if (Trip.Loot()->IsPicking()) { Trip.Choose(0); return; }
+	TArray<FString> Asked, Now;
+	PlacesOf.ParseIntoArray(Asked, TEXT("+"));
+	if (!Asked.IsValidIndex(Act)) { if (!bDone) FPlatformMisc::RequestExit(false); bDone = true; return; }
+	Asked[Act].ParseIntoArray(Now, TEXT("&"));
+	FLoadout& Load = Trip.Arms()->Load;
+	if (ActShots == 0)
+	{
+		ActShots = 1; ActTime = 0.f;
+		if (Act == 0) { Trip.News.ExactSeconds = Trip.News.RoundSeconds = ArmsAt * 60.f; Trip.Rank = 34; }
+		Load.Clear(); Load.Merged.Reset();
+		for (const FString& W : Now) Load.Give(FName(*W), FLoadout::MostWeaponLevel(FName(*W)) + 1);
+		Trip.Arms()->Refresh();
+		for (const FString& W : Now) Trip.Arms()->Welcome(FName(*W));
+	}
+	const float Was = ActTime;
+	ActTime += Dt;
+	Driver.Drive(Trip, Dt);
+	bool bSoon = false;
+	const float First = Act ? 7.f : 14.f; // the first one waits until the crowd is there
+	for (int32 i = 0; i < 6; ++i)
+	{
+		const float At = First + i * 0.5f;
+		bSoon |= ActTime > At - .2f && ActTime < At + .1f;
+		if (Was < At && ActTime >= At) FScreenshotRequest::RequestScreenshot(Folder / FString::Printf(TEXT("%s-%d.png"), *Now[0], i + 1), true, false);
+	}
+	if (UGameViewportClient* View = Trip.GetWorld()->GetGameViewport()) View->bDisableWorldRendering = !bSoon;
+	if (ActTime > First + 3.f) { ActShots = 0; ++Act; }
 }
 
 void FTripFilm::LateFight(ARoadTrip& Trip, float Dt)
