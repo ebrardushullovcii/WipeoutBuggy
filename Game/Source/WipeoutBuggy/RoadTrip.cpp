@@ -344,6 +344,7 @@ void ARoadTrip::Say(const FString& Line, bool bCantWait) { if (!bCantWait && Bos
 
 float ARoadTrip::CalmAround() const { return TripSettings::CalmNear * 100.f; }
 float ARoadTrip::CalmLeast() const { return TripSettings::CalmLeft; }
+float ARoadTrip::MostOfView() const { return TripSettings::OneThing * .01f; }
 
 // ---------------------------------------------------------------- weapons in a trip
 

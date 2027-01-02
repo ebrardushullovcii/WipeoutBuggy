@@ -42,6 +42,16 @@ struct FWeaponShow
 	/** The same, but only for what a weapon, a stunt or a set does. The car's own dust and spray stay as they are. */
 	static float NearMine(const FVector& At) { return CalmWithin <= 0.f || Of.IsNone() ? 1.f : Near(At); }
 
+	/** Road Trip: one thing of the player's may fill this share of the picture, then it gets smaller. 0 in rounds and races: no limit. ARoundGame::MostOfView says how much. */
+	static inline float MostOfView = 0.f;
+	/** What stays of something this big so close to the camera. A giant duck flying past the lens would hide the whole fight. Flat things and what's beyond the car stay. */
+	static float Fits(const FVector& Mid, const FVector& Half)
+	{
+		if (MostOfView <= 0.f || FVector::DistSquared(Mid, Eye) >= FVector::DistSquared(Car, Eye) || Half.Z < 0.2 * FMath::Max(Half.X, Half.Y)) return 1.f;
+		const float Fills = Covers(Mid, 4. * FMath::Max(Half.X, Half.Y) * Half.Z);
+		return Fills <= MostOfView ? 1.f : FMath::Max(MostOfView / Fills, 0.3f);
+	}
+
 	/** Little extras come with level 3. */
 	static bool Extras() { return Share >= 0.4f; }
 

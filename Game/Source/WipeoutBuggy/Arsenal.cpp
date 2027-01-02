@@ -976,7 +976,7 @@ void AArsenal::Advance(float Dt)
 	TRACE_CPUPROFILER_EVENT_SCOPE(WB_AArsenal_Advance);
 	const ABuggyPawn* Car = Round->Car();
 	if (!Car) return;
-	FWeaponShow::CalmWithin = Round->CalmAround(); FWeaponShow::CalmLeast = Round->CalmLeast(); FWeaponShow::Car = Car->GetActorLocation();
+	FWeaponShow::CalmWithin = Round->CalmAround(); FWeaponShow::CalmLeast = Round->CalmLeast(); FWeaponShow::MostOfView = Round->MostOfView(); FWeaponShow::Car = Car->GetActorLocation();
 	for (TPair<FName, float>& L : Loops) L.Value = 0.f;
 	RememberWay();
 
@@ -1113,6 +1113,7 @@ void AArsenal::Draw(float Dt)
 			const FVector Mid = At.TransformPosition(Box.GetCenter()), Half = Box.GetExtent() * At.GetScale3D().GetAbs();
 			const bool bMounted = FVector::DistSquared(Mid, CarPos) < FMath::Square(240.) && Half.SizeSquared() < FMath::Square(190.);
 			if (!bMounted && Half.Z > 15. && Half.Size2D() < FWeaponShow::CalmWithin) Out *= 0.5f + 0.5f * FWeaponShow::Near(Mid);
+			if (!bMounted) Out *= FWeaponShow::Fits(Mid, Half);
 		}
 		if (bSoftShadows && Out > 0.05f && Shadows.Num() < 64 && Props.CastsShadow(Piece))
 		{

@@ -80,6 +80,7 @@ public:
 	virtual void HurtCar(float Damage, const FString& By = TEXT("Other"), const FSurfer* Who = nullptr) override;
 	virtual float CalmAround() const override;
 	virtual float CalmLeast() const override;
+	virtual float MostOfView() const override;
 	virtual float BossFirst() const override { return BossId ? TripSettings::BossFirst : 0.f; }
 	virtual float ReachOf(FName Pattern, float Reach) const override;
 	virtual float WeaponMore(const FSurfer& S, FName Weapon) const override;

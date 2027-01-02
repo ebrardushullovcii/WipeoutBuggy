@@ -15,6 +15,7 @@
 #include "TripBot.h"
 #include "TripCards.h"
 #include "TripSettings.h"
+#include "WeaponShow.h"
 #include <cstdio>
 #include <unistd.h>
 
@@ -120,6 +121,15 @@ int TestTripKeys(const std::string& Repo)
 		Say(!Book.Pick("Badge", "Water") && Book.Badge().IsNone(), "a badge has to be won"); Did.Add("Set@Water", 6.f); Say(Book.Look(Did, Goal) && Goal.Opens.Contains(TEXT("Badge")), "six of a set win its badge"); Say(Book.Pick("Badge", "Water") && Book.Badge() == "Water", "and it can be worn");
 		Did.Add("Car@Buggy", 1.f); const int32 Had = Book.Money(); Say(Book.Look(Did, Goal) && Book.Money() > Had, "the first whole trip with a car pays"); const FString Kept = Book.Text(); Book.Forget(); Book.Read(Kept); Say(Book.Badge() == "Water" && Book.Money() > Had, "both are still there the next time");
 		const TArray<FTripGoal> Next = Book.Next(3); Say(Next.Num() == 3 && !Next[0].bDone, "the garage names three things to do next"); Book.Forget(); TripSettings::bChallenges = bWas;
+	}
+	{
+		// Something of the car's own right in front of the camera.
+		const FVector WasEye = FWeaponShow::Eye, WasAhead = FWeaponShow::Forward, WasCar = FWeaponShow::Car; const float WasMost = FWeaponShow::MostOfView;
+		FWeaponShow::Eye = FVector(0, 0, 700); FWeaponShow::Forward = FVector(1, 0, 0); FWeaponShow::Car = FVector(1400, 0, 0); FWeaponShow::MostOfView = TripSettings::OneThing * .01f;
+		const FVector Duck(150, 150, 180);
+		Say(FWeaponShow::Fits(FVector(500, 200, 500), Duck) < .6f, "a giant duck in front of the camera gets smaller"); Say(FWeaponShow::Fits(FVector(3000, 200, 300), Duck) == 1.f, "and one behind the car keeps its size");
+		FWeaponShow::MostOfView = 0.f; Say(FWeaponShow::Fits(FVector(500, 200, 500), Duck) == 1.f, "and in a round nothing changes");
+		FWeaponShow::Eye = WasEye; FWeaponShow::Forward = WasAhead; FWeaponShow::Car = WasCar; FWeaponShow::MostOfView = WasMost;
 	}
 	Failed += TestTripSaves() + TestTripRoutes();
 	std::printf("%d failed\n", Failed);

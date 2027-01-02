@@ -300,6 +300,8 @@ public:
 	/** So many cm around the car the effects of weapons stay calm. 0: they look the same everywhere. */
 	virtual float CalmAround() const { return 0.f; }
 	virtual float CalmLeast() const { return 1.f; }
+	/** Road Trip: how much of the picture one thing of the player's may fill. 0: no limit. */
+	virtual float MostOfView() const { return 0.f; }
 	/** Road Trip: the boss gets this share of the shots that could go at anybody, when he's in reach. */
 	virtual float BossFirst() const { return 0.f; }
 	/** Road Trip: how far a weapon that picks its target sees, in cm. Farther when a boss is in front of the car. */

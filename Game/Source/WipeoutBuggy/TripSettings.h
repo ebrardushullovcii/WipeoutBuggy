@@ -74,6 +74,8 @@ namespace TripSettings
 	/** How far the surfers turn their noise down when many are around the car. */
 	inline float CrowdEase = 1.f;
 	inline float CalmNear = 6.f, CalmLeft = .4f;
+	/** So many percent of the picture one thing of the player's may fill before it gets smaller. 0: as much as it likes. */
+	inline float OneThing = 4.f;
 	/** The share of the shots a boss gets that could go at anybody. */
 	inline float BossFirst = .5f;
 	/** Metres at which a weapon that picks its target still finds a boss in front of the car, and whether the trip's own table of weapons counts. */
