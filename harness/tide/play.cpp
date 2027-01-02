@@ -1,5 +1,6 @@
 // Standalone harness for the overhead mode. Build with the game's TideDefense, TideTowers, TideRiders and TideIslands.cpp, no Unreal headers needed.
 #include "TideCareer.h"
+#include "TideLegends.h"
 #include <algorithm>
 #include <cassert>
 #include <cstdio>
@@ -411,10 +412,35 @@ namespace
 				if (T.Type == Bank) Inc += float(Rent(T.A)) + (T.A >= 2 ? std::min(45.f, float(W) * 1.1f) : 0.f);
 			return Inc * std::max(.2f, Game.Pay());
 		}
+		bool UseLegends() const
+		{
+			static const bool bDisabled = std::getenv("TIDE_NO_LEGENDS") != nullptr;
+			return !bDisabled && (Game.Level >= 3 || Game.Endless);
+		}
+		int LegendTarget4() const
+		{
+			if (!UseLegends() || (Game.Wave < 28 && !Game.Endless)) return -1;
+			static constexpr int Order[Kinds] = { Cannon, Zap, Ice, Volume, Light, Urchin, Whirlpool, Crab, Ramp, Guard, Signpost, Shirt, Fan, Decoy, Bank };
+			// Prefer an existing unmerged step-6 tower, then step-5.
+			for (int MinStep = Steps; MinStep >= Steps - 1; --MinStep)
+			{
+				for (int KindIdx : Order)
+				{
+					if ((Game.Legends >> KindIdx & 1u) != 0) continue;
+					for (int I = 0; I < int(Game.Towers.size()); ++I)
+					{
+						const Structure& T = Game.Towers[size_t(I)];
+						if (T.Star < 0 && T.Merge < 0 && !T.bLegend && T.Type == KindIdx && T.Top() >= MinStep) return I;
+					}
+				}
+			}
+			return -1;
+		}
 		void Shop4()
 		{
 			const int RoadExtra = Game.Roads.size() >= 4 ? 2 : 0;
-			const int MostLimit = Game.Rule().Most ? Game.Rule().Most : (Cap ? Cap : (Game.Level >= 3 ? 9 : Game.Level >= 2 ? 8 : 7) + RoadExtra);
+			const int LegendExtra = (UseLegends() && (Game.Wave >= 28 || Game.Endless)) ? 2 : 0;
+			const int MostLimit = Game.Rule().Most ? Game.Rule().Most : (Cap ? Cap : (Game.Level >= 3 ? 9 : Game.Level >= 2 ? 8 : 7) + RoadExtra + LegendExtra);
 			for (int Iter = 0; Iter < 60; ++Iter)
 			{
 				// 1. Hire a hero at wave 0: plays whichever hero this seed draws (like bots 0-2), using each hero's strengths.
@@ -429,14 +455,14 @@ namespace
 				const bool bPanic = Game.Life * 3 <= Game.Full || Game.Life <= 4;
 				const int MaxSave = bPanic ? Game.Coins : Game.Coins + int(WaveIncome4() * 2.3f) + 120;
 
-				enum class ActKind { None, Build, Fuse, Upgrade };
+				enum class ActKind { None, Build, Fuse, Upgrade, Ascend };
 				ActKind Pick = ActKind::None;
 				int Arg1 = -1, Arg2 = 0, Cost = 0;
 				float BestScore = -1e9f;
 
-				const auto OfferAct = [&](ActKind K, int A1, int A2, int Prc, float Sc)
+				const auto OfferAct = [&](ActKind K, int A1, int A2, int Prc, float Sc, bool bAllowBigSave = false)
 				{
-					if (Prc > MaxSave && !Game.Afford(Prc)) return;
+					if (!bAllowBigSave && Prc > MaxSave && !Game.Afford(Prc)) return;
 					if (Sc > BestScore) { BestScore = Sc; Pick = K; Arg1 = A1; Arg2 = A2; Cost = Prc; }
 				};
 
@@ -513,10 +539,40 @@ namespace
 				if (nRamp == 0 && nWhirl >= 1 && Game.Wave >= 24)
 					WantBuild(Ramp, 0, 1800.f);
 
+				// 2b. Legend staging & ascension on Storm / Endless.
+				const int LegHost = LegendTarget4();
+				const int LegKind = LegHost >= 0 ? Game.Towers[size_t(LegHost)].Type : -1;
+				const int LegOtherSide = LegHost >= 0 ? (Game.Towers[size_t(LegHost)].A >= Game.Towers[size_t(LegHost)].B ? 1 : 0) : -1;
+				if (LegHost >= 0 && !bPanic)
+				{
+					const Structure& Host = Game.Towers[size_t(LegHost)];
+					if (Host.Top() >= Steps && Game.LegendSacrifices(LegHost).size() == size_t(LegendSacrificeCount))
+					{
+						const int LegFee = Game.LegendCost(LegKind);
+						const bool bWorthSaving = Game.Afford(LegFee) || (Game.Coins + int(WaveIncome4() * 4.5f) >= LegFee);
+						if (bWorthSaving) OfferAct(ActKind::Ascend, LegHost, 0, LegFee, 5150.f, true);
+					}
+					else
+					{
+						int PeerCount = 0;
+						for (int J = 0; J < int(Game.Towers.size()); ++J)
+						{
+							if (J == LegHost) continue;
+							const Structure& Peer = Game.Towers[size_t(J)];
+							if (Peer.Star < 0 && Peer.Merge < 0 && !Peer.bLegend && Peer.Type == LegKind && PathOf4(Peer) == LegOtherSide) ++PeerCount;
+						}
+						if (PeerCount < LegendSacrificeCount)
+						{
+							WantBuild(LegKind, LegOtherSide, 3650.f);
+						}
+					}
+				}
+
 				// 3. High-value merges (save 250 XP for +15% Might + merge trick + freed slot + combined squares).
 				for (int A = 0; A < int(Game.Towers.size()); ++A)
 					for (int B = A + 1; B < int(Game.Towers.size()); ++B)
 					{
+						if (LegKind >= 0 && (Game.Towers[size_t(A)].Type == LegKind || Game.Towers[size_t(B)].Type == LegKind)) continue;
 						const int M = Game.RecipeFor(A, B);
 						if (M < 0 || !Fuses(A, B)) continue;
 						float MScore = 3450.f;
@@ -541,7 +597,7 @@ namespace
 						const int NextTier = O.Tier + 1; // 1..6
 
 						// Don't waste XP on Bank late in the game, or over-greed Bank A3/A4 on Storm before core is T3+.
-						if (W.Type == Bank)
+						if (W.Type == Bank && !(LegKind == Bank && Way == LegOtherSide && NextTier <= LegendSacrificeStep))
 						{
 							if (Way != 0) continue;
 							const int WavesLeft = Game.Endless ? 50 : (Game.Last() - Game.Wave);
@@ -577,6 +633,14 @@ namespace
 						else
 						{
 							Score = NextTier == 1 ? 1600.f : 1450.f;
+						}
+
+						// Push Legend host to step 6 and opposite-side sacrifices to step 5.
+						if (LegHost >= 0 && bMain)
+						{
+							if (J == LegHost && NextTier == Steps) Score += 1200.f;
+							else if (J != LegHost && T.Merge < 0 && !T.bLegend && T.Type == LegKind && Way == LegOtherSide && NextTier <= LegendSacrificeStep)
+								Score += 1350.f;
 						}
 
 						// Special high-impact milestones.
@@ -672,6 +736,12 @@ namespace
 				{
 					if (!Game.Upgrade(Arg1, Arg2)) return;
 					SetAim4(Game.Towers[size_t(Arg1)]);
+				}
+				else if (Pick == ActKind::Ascend)
+				{
+					const int Idx = Game.Ascend(Arg1);
+					if (Idx < 0) return;
+					SetAim4(Game.Towers[size_t(Idx)]);
 				}
 			}
 		}
@@ -950,6 +1020,68 @@ namespace
 					if (!Game.Afford(Kits[Type].Cost)) return;
 					if (Game.Build(Type,Place(Kits[Type].Reach)) < 0) return;
 					continue;
+				}
+				if (Skill == 2 && UseLegends() && (Game.Wave >= 32 || Game.Endless))
+				{
+					// Ascend any ready Legend immediately; otherwise stage two opposite-side step-5 peers for a step-6 host.
+					bool bDidLegend = false;
+					int WaitHost = -1;
+					for (int A = 0; A < Count && !bDidLegend; ++A)
+					{
+						const Structure& T = Game.Towers[size_t(A)];
+						if (T.Star >= 0 || T.Merge >= 0 || T.bLegend || (Game.Legends >> T.Type & 1u) != 0 || T.Top() < Steps) continue;
+						if (Game.LegendSacrifices(A).size() == size_t(LegendSacrificeCount))
+						{
+							if (Game.CanLegend(A) && Game.Ascend(A) >= 0) { bDidLegend = true; break; }
+							WaitHost = A;
+						}
+					}
+					if (bDidLegend) continue;
+					if (WaitHost >= 0) return; // save up XP for the Legend ceremony
+					// Find a step-6 unmerged non-Legend host needing opposite-side peers.
+					int StageHost = -1;
+					for (int A = 0; A < Count; ++A)
+					{
+						const Structure& T = Game.Towers[size_t(A)];
+						if (T.Star < 0 && T.Merge < 0 && !T.bLegend && (Game.Legends >> T.Type & 1u) == 0 && T.Top() >= Steps) { StageHost = A; break; }
+					}
+					if (StageHost >= 0)
+					{
+						const Structure& H = Game.Towers[size_t(StageHost)];
+						const int Other = H.A >= Steps ? 1 : 0;
+						int Peers = 0, NeedUp = -1;
+						for (int J = 0; J < Count; ++J)
+						{
+							if (J == StageHost) continue;
+							const Structure& P = Game.Towers[size_t(J)];
+							if (P.Star < 0 && P.Merge < 0 && !P.bLegend && P.Type == H.Type && Main(P) == Other)
+							{
+								++Peers;
+								if ((Other ? P.B : P.A) < LegendSacrificeStep && NeedUp < 0) NeedUp = J;
+							}
+						}
+						if (NeedUp >= 0)
+						{
+							const Offer O = Game.Towers[size_t(NeedUp)].Next(Other);
+							if (O.Price && !O.Locked)
+							{
+								if (!Game.Afford(O.Price)) return;
+								if (Game.Upgrade(NeedUp, Other)) continue;
+							}
+						}
+						else if (Peers < LegendSacrificeCount && !Game.Crowded())
+						{
+							if (!Game.Afford(Game.Cost(H.Type))) return;
+							const int BuiltIdx = Game.Build(H.Type, Place(Kits[H.Type].Reach));
+							if (BuiltIdx >= 0)
+							{
+								const unsigned NewId = Game.Towers[size_t(BuiltIdx)].Id;
+								while (Path.size() <= NewId) Path.push_back(Row >= 0 ? Row : int(Dice() % 2));
+								Path[NewId] = Other;
+								continue;
+							}
+						}
+					}
 				}
 				if (Skill == 2 && Game.Afford(MergeCost + 400))
 				{
