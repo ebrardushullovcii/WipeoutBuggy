@@ -120,16 +120,19 @@ struct FTideSight : FTideEye
 			const bool bHeld = B.Tool >= 0;
 			const float T = FGameSettings::Live.bCalm ? .5f : float(FMath::Fmod(World.GetWorld()->GetTimeSeconds() * (bHeld ? 1.3 : .8), 1.));
 			const float Beat = .5f - .5f * FMath::Cos(T * UE_TWO_PI);
-			const auto Round = [&](float R) { TArray<FVector2f> Line; for (int I = 0; I <= 40; ++I) { const float W = I * UE_PI / 20; Line.Add(Spot({ A.X + FMath::Cos(W) * R, A.Y + FMath::Sin(W) * R }, 40)); } return Line; };
-			const auto Plus = [&](const FLinearColor& Color, float Long, float Thick)
-			{
-				P.Line(TArray<FVector2f>{ Spot({ A.X - Long, A.Y }, 40), Spot({ A.X + Long, A.Y }, 40) }, Color, Thick);
-				P.Line(TArray<FVector2f>{ Spot({ A.X, A.Y - Long }, 40), Spot({ A.X, A.Y + Long }, 40) }, Color, Thick);
-			};
+			// Flat at the height of the place, or a cliff beside it would bend the ring.
+			const double High = World.Height(A) + 40;
+			const auto Round = [&](float R) { TArray<FVector2f> Line; for (int I = 0; I <= 40; ++I) { const float W = I * UE_PI / 20; const Tide::Point At{ A.X + FMath::Cos(W) * R, A.Y + FMath::Sin(W) * R }; Line.Add(Spot(At, float(High - World.Height(At)))); } return Line; };
 			const TArray<FVector2f> Rim = Round(44 + 5 * Beat);
 			const FLinearColor Bright = FMath::Lerp(Mustard, Cream, bHeld ? .35f + .65f * Beat : .5f * Beat);
 			P.Line(Rim, Ink.CopyWithNewOpacity(.9f * Glow), bHeld ? 17 : 14); P.Line(Rim, Bright.CopyWithNewOpacity(Glow), bHeld ? 10 : 7);
-			Plus(Ink.CopyWithNewOpacity(.9f * Glow), 22, 16); Plus(Bright.CopyWithNewOpacity(Glow), 18, 8);
+			const FVector2f Mid = Spot(A, 40);
+			for (const bool bInk : { true, false })
+			{
+				const float Long = bInk ? 19.f : 15.f, Half = bInk ? 8.f : 4.f;
+				const FLinearColor Color = bInk ? Ink.CopyWithNewOpacity(Glow) : Bright.CopyWithNewOpacity(Glow);
+				P.Fill(Mid - FVector2f(Long, Half), { 2 * Long, 2 * Half }, Color, 3); P.FillSame(Mid - FVector2f(Half, Long), { 2 * Half, 2 * Long }, Color, 3);
+			}
 			if (bHeld && !FGameSettings::Live.bCalm) P.Line(Round(52 + 46 * T), Mustard.CopyWithNewOpacity((1 - T) * Glow), 6);
 		}
 		// How far it reaches, laid over hills and cliffs.

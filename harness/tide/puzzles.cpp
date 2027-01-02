@@ -328,6 +328,25 @@ namespace
 		for (const Answer& A : Same) if (T.Holds(A) && Firm(P,A)) return A;
 		return Best;
 	}
+	/** The first ones let many crews through, and it gets less with each. From the eleventh on they stay as they were designed. */
+	constexpr double Gentle[] = { .5, .43, .36, .3, .25, .2, .15, .1, .06, .03 };
+	void Ease(Puzzle& P, double Want)
+	{
+		std::vector<Answer> Some; Each(P,Options(P,P.Purse),[&](const Answer& A, int) { Some.push_back(A); });
+		Dice D(7); std::shuffle(Some.begin(),Some.end(),D); if (Some.size() > 1500) Some.resize(1500);
+		const Table T(P);
+		float Low = .05f, High = P.Health;
+		for (int N = 0; N < 9; ++N)
+		{
+			const float H = std::sqrt(Low*High); std::vector<char> Good(Some.size());
+			Spread(int(Some.size()),[&](int I){ Good[size_t(I)] = T.Holds(Some[size_t(I)],H); });
+			(double(std::count(Good.begin(),Good.end(),1)) >= Want*double(Some.size()) ? Low : High) = H;
+		}
+		P.Health = std::floor(Low*100)/100;
+		const Proof R = Prove(P);
+		P.Best = R.Best; P.Three = P.Purse-R.Firm; P.Two = P.Three/2;
+		std::printf("%-22s health %.2f: %d of %d crews solve it, the cheapest with %d XP\n",P.Name,double(P.Health),R.Found,R.Tried,R.Firm);
+	}
 	int Write(const std::string& File)
 	{
 		struct One { Puzzle P; double Hard; };
@@ -347,6 +366,7 @@ namespace
 			All.push_back({ P, Hard });
 		}
 		std::stable_sort(All.begin(),All.end(),[](const One& A, const One& B){ return A.Hard < B.Hard; });
+		for (size_t I = 0; I < All.size() && I < std::size(Gentle); ++I) Ease(All[I].P,Gentle[I]);
 		std::ofstream O(File);
 		O << "// Made by harness/tide/puzzles.cpp from puzzle_specs.h: change those and run `puzzles design` and `puzzles write` again.\n#include \"TidePuzzles.h\"\n\nnamespace Tide\n{\n\tconst std::vector<Puzzle> Puzzles = {\n";
 		for (const auto& [P, Hard] : All)
@@ -379,7 +399,7 @@ namespace
 		{
 			Puzzle P = Puzzles[size_t(I)];
 			const Proof R = Prove(P);
-			const bool bGood = R.Found && R.Firm == P.Purse - P.Three && !R.ObviousHeld;
+			const bool bGood = R.Found && R.Firm == P.Purse - P.Three && (!R.ObviousHeld || I < int(std::size(Gentle)));
 			Bad += !bGood;
 			std::printf("| %d | %s | %d | %d | %d | %.2f%% | %d XP | %d | %d |%s\n",I+1,P.Name,P.Purse,R.Tried,R.Found,100.*R.Found/std::max(1,R.Tried),R.Firm,R.Obvious,R.ObviousHeld,bGood ? "" : " <<< look at this one");
 			if (Only >= 0) for (const auto& [Cost, A] : R.Answers) std::printf("   %d  %s\n",Cost,Say(A).c_str());
@@ -397,7 +417,7 @@ namespace
 			const Table T(P);
 			Want(!P.Best.empty() && CostOf(P.Best) == P.Purse - P.Three,P,"the answer doesn't cost what it should");
 			Want(Firm(P,P.Best),P,"the answer doesn't hold");
-			for (const Answer& A : Obvious(P)) if (T.Holds(A)) { Want(false,P,("an obvious try holds: "+Say(A)).c_str()); break; }
+			if (&P - Puzzles.data() >= int(std::size(Gentle))) for (const Answer& A : Obvious(P)) if (T.Holds(A)) { Want(false,P,("an obvious try holds: "+Say(A)).c_str()); break; }
 			// What a player builds by hand comes back the same.
 			Match G; Lay(G,P);
 			for (const Post& O : P.Best)

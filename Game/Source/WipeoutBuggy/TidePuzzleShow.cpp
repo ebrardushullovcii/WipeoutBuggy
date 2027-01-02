@@ -2,6 +2,7 @@
 #include "TideArt.h"
 #include "TideCurses.h"
 #include "TidePuzzles.h"
+#include "TideShape.h"
 #include "GameSettings.h"
 #include "MenuKit.h"
 #include "TunePanel.h"
@@ -21,8 +22,24 @@ namespace TidePuzzleShowLocal
 	{
 		for (int S = 0; S < 3; ++S) P.Star(Middle+FVector2f(float(S-1)*Radius*2.3f,0),Radius,S < Have ? Mustard : Dark);
 	}
+	/** How much more the surfers of this puzzle take than usual ones. Empty when they are as always. */
+	FString Tough(const Tide::Puzzle& Z)
+	{
+		static const TCHAR* Times[] = { TEXT("three"), TEXT("four"), TEXT("five"), TEXT("six"), TEXT("seven"), TEXT("eight"), TEXT("nine"), TEXT("ten"), TEXT("eleven"), TEXT("twelve") };
+		const float H = Z.Health;
+		if (H >= 2.5f) { const int N = FMath::RoundToInt(H); return FString::Printf(TEXT("%s times as tough"),N <= 12 ? Times[N-3] : *FString::FromInt(N)); }
+		return H >= 1.75f ? TEXT("twice as tough") : H >= 1.25f ? TEXT("half as tough again") : H >= .85f ? TEXT("") : H >= .6f ? TEXT("a bit softer than usual") : H >= .42f ? TEXT("half as tough") : H >= .29f ? TEXT("a third as tough") : H >= .22f ? TEXT("a quarter as tough") : TEXT("a fifth as tough");
+	}
+	/** Where a place on the board lies on the postcard of its island, from 0 to 1. The same camera as "card" in TideLandTest.cpp, and how the card was cut out of it. */
+	FVector2f OnCard(const Tide::Shape& Land, Tide::Point At)
+	{
+		constexpr float Down = 52*UE_PI/180, Far = 432;
+		const float S = FMath::Sin(Down), C = FMath::Cos(Down), Wide = FMath::Tan(15*UE_PI/180);
+		const float North = (535-At.Y)*Tide::Shape::Metre+C*Far, East = (At.X-742)*Tide::Shape::Metre, Up = Land.Land(At)-S*Far, Deep = North*C-Up*S;
+		return { .475f+.5547f*East/Deep/Wide, .477f-.5547f*560/352*(North*S+Up*C)/Deep/Wide };
+	}
 	/** Who comes, wave by wave. */
-	float Crowd(const FPainter& P, const Tide::Puzzle& Z, FVector2f At)
+	float Crowd(const FPainter& P, const Tide::Puzzle& Z, FVector2f At, bool bBeside = false, float Wide = 480)
 	{
 		for (size_t W = 0; W < Z.Waves.size(); ++W)
 		{
@@ -34,6 +51,7 @@ namespace TidePuzzleShowLocal
 				P.Text(FString::FromInt(G.Count),{X+56,At.Y+12},EFont::Black,27,Cream);
 				X += 62+Measure(FString::FromInt(G.Count),Font(EFont::Black,27)).X+12;
 			}
+			if (bBeside) MenuKit::Fitted(P,Tough(Z),{X,At.Y+12},Wide-X+At.X,EFont::Bold,27,Mustard);
 			At.Y += 56;
 		}
 		return At.Y;
@@ -166,7 +184,11 @@ void FTideBoard::ShowPuzzles(SMenuScreens& M, FPainter& P, float X)
 			Q.Text(FString::FromInt(I+1),{Wide*.5f,Tall*.5f-46},EFont::Black,54,Got && !bHere ? Cream : Ink,EAlign::Center);
 			MenuKit::Stars(Q,{Wide*.5f,Tall*.5f+32},11,Got,3,Got && !bHere);
 		}
-		else M.Lock(Q,Size*.5f,34);
+		else
+		{
+			Q.Text(FString::FromInt(I+1),{Wide*.5f,Tall*.5f-54},EFont::Black,42,Hex(0x8FA3B5),EAlign::Center);
+			M.Lock(Q,{Wide*.5f,Tall*.5f+26},24);
+		}
 		P.Layer = Q.Layer;
 		// The first press shows what it is, the second one starts it. With keys it shows as soon as one is there.
 		M.Add(Id,At,Size,[this,&M,I,bOpen,Id]
@@ -183,12 +205,23 @@ void FTideBoard::ShowPuzzles(SMenuScreens& M, FPainter& P, float X)
 	const float Mid = Box.X+280;
 	P.Plate(EPlate::Rivets,Box,{560,M.H-130-150});
 	MenuKit::Fitted(P,UTF8_TO_TCHAR(Z.Name),{Mid,In.Y},492,EFont::Sign,48,Mustard,EAlign::Center);
-	const float Size = 1.36f;
-	Little(P,Z.Map,{Mid-159*Size,In.Y+74},Size,Z.Pads);
-	float Y = In.Y+74+226*Size+18;
+	const FVector2f Card(492,492*352/560.f), CardAt(In.X,In.Y+70);
+	MenuKit::Photo(P,Photo(Z.Map),CardAt,Card);
+	static Tide::Shape Land; static int LandOf = -1;
+	if (LandOf != Z.Map) { Land = Tide::Shape(); Land.Lay(Z.Map); LandOf = Z.Map; }
+	++P.Layer;
+	for (const Tide::Point A : Z.Pads)
+	{
+		const FVector2f C = CardAt+L::OnCard(Land,A)*Card;
+		P.Circle(C,15,Mustard,4,Ink); P.Fill(C-FVector2f(7,2),{14,4},Ink,1); P.Fill(C-FVector2f(2,7),{4,14},Ink,1);
+	}
+	float Y = CardAt.Y+Card.Y+14;
 	if (!bOpen) { P.Wrapped(TEXT("Solve one of the earlier ones first."),{In.X,Y+40},492,EFont::Bold,32,Cream,1.15f,EAlign::Center); return; }
 	Y += P.Wrapped(UTF8_TO_TCHAR(Z.Ask),{In.X,Y},492,EFont::Bold,30,Cream,1.12f,EAlign::Center)+14;
-	Y = L::Crowd(P,Z,{In.X+10,Y});
+	// How tough they are stands beside them, or below when there are several kinds.
+	const bool bAlone = Z.Waves.size() == 1 && Z.Waves[0].size() == 1;
+	Y = L::Crowd(P,Z,{In.X+10,Y},bAlone);
+	if (const FString How = L::Tough(Z); !bAlone && How.Len()) { MenuKit::Fitted(P,TEXT("Each one is ")+How,{In.X+10,Y},480,EFont::Bold,27,Mustard); Y += 36; }
 	// What it lends you.
 	const float Shelf = M.H-150-58-92;
 	if (Y+float(Z.Hexes.size())*58 < Shelf) L::Curses(P,Z,{In.X+10,Y+4},480);
@@ -216,14 +249,15 @@ void FTideBoard::PuzzleHud(SMenuScreens& M, FPainter& P, float X)
 	const FVector2f At(Below() ? 20.f : X+30,182);
 	const FString Ask = UTF8_TO_TCHAR(Z.Ask), Hint = UTF8_TO_TCHAR(Z.Hint);
 	const auto High = [Wide](const FString& Words) { return 27.f*FMath::CeilToFloat(Measure(Words,Font(EFont::Bold,25)).X*1.08f/(Wide-44)); };
-	const float Lines = High(Ask), More = bHint ? High(Hint)+14 : 0, Waves = Z.Waves.size() > 1 ? float(Z.Waves.size())*56 : 0, Bad = float(Z.Hexes.size())*58, Last = L::TriedOn == Riddle ? 34 : 0;
-	P.Plate(EPlate::Navy,At,{Wide,64+Lines+More+Waves+Bad+Last+132});
+	const float Lines = High(Ask), More = bHint ? High(Hint)+14 : 0, Waves = Z.Waves.size() > 1 ? float(Z.Waves.size())*56 : 0, Bad = float(Z.Hexes.size())*58, Hard = L::Tough(Z).Len() ? 34.f : 0.f, Last = L::TriedOn == Riddle ? 34 : 0;
+	P.Plate(EPlate::Navy,At,{Wide,64+Lines+More+Waves+Bad+Hard+Last+132});
 	Fitted(P,FString::Printf(TEXT("%d. %s"),Riddle+1,UTF8_TO_TCHAR(Z.Name)),At+FVector2f(22,14),Wide-44,EFont::Sign,33,Mustard,EAlign::Left);
 	float Y = At.Y+60;
 	P.Wrapped(Ask,{At.X+22,Y},Wide-44,EFont::Bold,25,Cream,1.06f);
 	Y += Lines+8;
 	if (Waves > 0) Y = L::Crowd(P,Z,{At.X+22,Y});
 	if (Bad > 0) Y = L::Curses(P,Z,{At.X+22,Y+2},Wide-44);
+	if (Hard > 0) { Fitted(P,TEXT("Each one is ")+L::Tough(Z),{At.X+22,Y},Wide-44,EFont::ExtraBold,24,Mustard,EAlign::Left); Y += Hard; }
 	if (bHint) { P.Wrapped(Hint,{At.X+22,Y},Wide-44,EFont::Bold,25,Mustard,1.06f); Y += More; }
 	if (Last > 0) { Fitted(P,FString::Printf(TEXT("Last try: %d of %d were out"),L::TriedOut,L::Crowded(Z)),{At.X+22,Y},Wide-44,EFont::ExtraBold,25,Hex(0xFF9C7A),EAlign::Left); Y += Last; }
 	// What it takes, and what it would be now.
