@@ -93,6 +93,7 @@ namespace PhoneHeatLocal
 	static uint64 LastFrame = 0;
 
 	static bool Saves() { return Phone::LowPower(); }
+	static bool FreshRace() { return FPhoneDetail::bRaceFresh && FPhoneDetail::bRaces; }
 
 	/** Warm as far as the picture is concerned. */
 	static int32 Counts() { const int32 Said = FPhoneHeat::Warm(); return bTries && Said == 1 ? 0 : Said; }
@@ -114,7 +115,7 @@ namespace PhoneHeatLocal
 	static int32 Wanted()
 	{
 		const int32 From = Want == FPhoneHeat::EWant::Best ? 0 : Want == FPhoneHeat::EWant::Balanced ? 1 : 2;
-		const int32 Warm = Counts();
+		const int32 Warm = Counts() == 1 && FreshRace() ? 0 : Counts();
 		return FMath::Max3(From, Warm == 2 ? (Pace == FPhoneHeat::EPace::Always60 || Pace == FPhoneHeat::EPace::Always120 ? 4 : 3) : Warm == 1 ? (From == 0 ? 1 : 2) : 0, Saves() ? 2 : 0);
 	}
 
@@ -246,6 +247,24 @@ namespace PhoneHeatLocal
 		UPuffField::FadeCutMode = 2;
 	}
 
+	/** -PhoneTell: every five seconds all that decides how rich the picture is, to compare a race with a round. */
+	static void TellAll(float Dt, bool bEarly)
+	{
+		static const bool bTells = FParse::Param(FCommandLine::Get(), TEXT("PhoneTell"));
+		static float Since = 0.f;
+		if (!bTells || (Since += Dt) < 5.f) return;
+		Since = 0.f;
+		const auto Is = [](const TCHAR* Name) { const IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(Name); return V ? V->GetString() : FString(TEXT("-")); };
+		const UWorld* World = GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
+		FString Picks;
+		for (const TCHAR* Key : { TEXT("sharp"), TEXT("far"), TEXT("plants"), TEXT("shadows"), TEXT("effects"), TEXT("crowd"), TEXT("blur"), TEXT("boost") }) Picks += FString::Printf(TEXT(" %s %d"), Key, FPhonePicture::Get(FName(*(FString(TEXT("pic_")) + Key))));
+		const ABuggyPawn* Mine = Car();
+		UE_LOG(LogTemp, Display, TEXT("PhoneTell: %s %s idle %d step %d drove %.0f early %d size %s puffs %d |%s | aniso %s view %s lod %s boost %s full %s aa %s csm %s/%s plants %.2f/%.2f fov %.0f"),
+			World ? *World->GetMapName() : TEXT("-"), FPhoneDetail::bRaces ? TEXT("race") : TEXT("round"), bIdle ? 1 : 0, Step, Drove, bEarly ? 1 : 0, *Is(TEXT("r.ScreenPercentage")), FViewCull::MaxGlobalPuffs, *Picks,
+			*Is(TEXT("r.MaxAnisotropy")), *Is(TEXT("r.ViewDistanceScale")), *Is(TEXT("r.StaticMeshLODDistanceScale")), *Is(TEXT("r.Streaming.Boost")), *Is(TEXT("r.Streaming.FramesForFullUpdate")), *Is(TEXT("r.Mobile.AntiAliasing")),
+			*Is(TEXT("r.Shadow.MaxCSMResolution")), *Is(TEXT("r.Shadow.CSMDepthBias")), FPlantDraw::Detail, FPlantDraw::Reach, Mine ? Mine->CameraFov() : 0.f);
+	}
+
 	static bool Look(float)
 	{
 		// Unreal hands over how long the last picture took, not how long ago it called here. Time in the background doesn't count.
@@ -256,19 +275,21 @@ namespace PhoneHeatLocal
 		using P = FPhoneHeat;
 		CalmDown();
 		Rest(Dt);
+		FPhoneDetail::Update(Car());
 		const int32 To = Wanted();
+		static bool bWasFresh = false;
+		if (FreshRace() != bWasFresh) { bWasFresh = !bWasFresh; Step = To; CoolerFor = 0.f; Dots = 0.f; } // at once, under the loading picture
 		// Easier at once. Richer only after it has stayed cooler for a while, one step at a time, or it would go back and forth.
 		if (To >= Step) { Step = To; CoolerFor = 0.f; }
 		else if ((CoolerFor += Dt) >= P::Patience) { --Step; CoolerFor = 0.f; }
 		const P::FStep& S = P::Steps[Step];
-		FPhonePicture::Warm(Counts() > 0);
+		FPhonePicture::Warm(Counts() > (FreshRace() ? 1 : 0));
 		// A little less after some minutes without a rest, while the phone still says it's cool: a hot chip needs more power for the same work.
-		const bool bEarly = Drove >= P::EarlyAfter && Step < 2;
+		const bool bEarly = Drove >= P::EarlyAfter && Step < 2 && !FreshRace();
 		const float Mine = FMath::Min(S.Dots, FPhonePicture::Dots());
 		const float Size = bEarly ? FMath::Max(Mine - P::EarlyDots, FMath::Min(Mine, P::Steps[2].Dots)) : Mine;
 		const int32 Specks = FMath::Min(S.Specks, FPhonePicture::Specks());
 		FViewCull::MaxGlobalPuffs = bEarly ? Specks * 2 / 3 : Specks;
-		FPhoneDetail::Update(Car());
 		SunShadows(FMath::Min(S.Shadows, FPhonePicture::Shadows()));
 		bIdle = Idles();
 		if (Counts() >= Heated) { Heated = Counts(); HeatedCooler = 0.f; }
@@ -292,6 +313,7 @@ namespace PhoneHeatLocal
 			FSharedSettings::Want(FSharedSettings::EOwner::Phone, TEXT("r.ScreenPercentage"), FString::SanitizeFloat(Dots));
 		}
 		Softer();
+		TellAll(Dt, bEarly);
 		static int32 Told = -1;
 		const int32 Tell = Step * 1000 + Pictures + (bEarly ? 100000 : 0) + (bTries ? 200000 : 0);
 		if (Told != Tell)
@@ -365,6 +387,7 @@ namespace PhoneHeatLocal
 		for (const FPick& One : Picks) P.Choice(One.Text, FName(*(TEXT("Phone_") + One.Key.ToString())), [&One] { return One.Steps; }, [&One] { return FPhonePicture::Get(One.Key); }, [&One](int32 I) { FPhonePicture::Set(One.Key, I); });
 		P.Switch(TEXT("Models and textures keep their details while boosting"), "PhoneKeepDetail", [] { return FPhoneDetail::bKeep; }, [](bool b) { FPhoneDetail::bKeep = b; });
 		Share(TEXT("Streaks at the edges while boosting, compared with the PC"), "PhoneLines", FPhoneDetail::Lines, 0, 150);
+		P.Switch(TEXT("In a race: neither driving before it nor a warm phone make the picture poorer"), "PhoneRaceFresh", [] { return FPhoneDetail::bRaceFresh; }, [](bool b) { FPhoneDetail::bRaceFresh = b; });
 		P.Number(TEXT("In a race: how far real shadows reach"), TEXT("m"), "PhoneRaceReach", 10, 20, 150, 0, [] { return RaceReach; }, [](double V) { RaceReach = float(V); });
 		P.Number(TEXT("In a race: how much of that gets the fine shadows"), TEXT("m"), "PhoneRaceFine", 2, 8, 60, 0, [] { return RaceFine; }, [](double V) { RaceFine = float(V); });
 		P.Number(TEXT("In a race: how far shadows may be moved off their things"), TEXT(""), "PhoneRaceBias", 1, 0, 20, 0, [] { return RaceBias; }, [](double V) { RaceBias = float(V); });
@@ -478,5 +501,5 @@ FString FPhoneHeat::Summary()
 {
 	using namespace PhoneHeatLocal;
 	static const TCHAR* const Names[] = { TEXT("cool"), TEXT("warm"), TEXT("hot") };
-	return FString::Printf(TEXT("%s: phone %s%s, picture %.1f %%, %d a second%s"), Steps[Step].Name, Names[Warm()], Saves() ? TEXT(", saves power") : TEXT(""), Dots, Pictures, bTries ? TEXT(" (tries it after a rest)") : Drove >= EarlyAfter ? TEXT(" (a little less after long driving)") : TEXT(""));
+	return FString::Printf(TEXT("%s: phone %s%s, picture %.1f %%, %d a second%s"), Steps[Step].Name, Names[Warm()], Saves() ? TEXT(", saves power") : TEXT(""), Dots, Pictures, bTries ? TEXT(" (tries it after a rest)") : Drove >= EarlyAfter && Step < 2 && !FreshRace() ? TEXT(" (a little less after long driving)") : TEXT(""));
 }
