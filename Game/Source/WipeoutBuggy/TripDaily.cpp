@@ -259,7 +259,7 @@ FTripExtra& TheTripDaily() { static FTripDaily Only; return Only; }
 
 namespace
 {
-	FTunePageMaker DaysPage(TEXT("Road Trip days"), 50, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker DaysPage(TEXT("Survival days"), 50, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;

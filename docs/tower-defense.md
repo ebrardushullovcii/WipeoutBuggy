@@ -118,7 +118,7 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp $(bash har
 
 **A goal buys itself.** Click a later step on a tower's card, and the tower buys its way there as soon as there is XP, the cheapest step of all goals first and never on credit. Click it again to clear it. The number under the tower then says "3 > 5".
 
-**To play it:** **More ways to play** on the title, then the Tower Defense postcard.
+**To play it:** the Tower Defense sign on the title.
 
 | | Mouse and keyboard | Gamepad |
 |---|---|---|

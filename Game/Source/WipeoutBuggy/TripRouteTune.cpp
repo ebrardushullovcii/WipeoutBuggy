@@ -11,7 +11,7 @@ namespace
 	bool ShowTrip(UWorld* World) { return FGameModes::InMenu("RoadTrip") || ARoadTrip::In(World) != nullptr; }
 	bool OnTrip(UWorld* World) { return ARoadTrip::In(World) != nullptr; }
 
-	FTunePageMaker RoutePage(TEXT("Road Trip route"), 45, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker RoutePage(TEXT("Survival route"), 45, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
@@ -42,7 +42,7 @@ namespace
 	}, ShowTrip);
 
 	using FWork = FTripJobs;
-	FTunePageMaker JobsPage(TEXT("Road Trip jobs"), 46, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker JobsPage(TEXT("Survival jobs"), 46, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;

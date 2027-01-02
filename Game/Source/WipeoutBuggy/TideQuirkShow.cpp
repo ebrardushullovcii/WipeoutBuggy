@@ -269,12 +269,12 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 		Model("Heights", Version(Map), FTransform::Identity, [&](FShell& M)
 		{
 			constexpr float Cell = 9.f; constexpr int32 W = 148, H = 96;
-			float Low = 1e6f, Top = -1e6f; TArray<float> Up; Up.SetNum(W * H);
+			float Low = 1e6f, Peak = -1e6f; TArray<float> Up; Up.SetNum(W * H);
 			const auto Spot = [&](int32 I, int32 J) { return Tide::Point{ 75.f + I * Cell, 115.f + J * Cell }; };
-			for (int32 J = 0; J < H; ++J) for (int32 I = 0; I < W; ++I) { const Tide::Point P = Spot(I, J); float& Z = Up[J * W + I]; Z = Tide::HeightAt(Map, P); if (Tide::Inland(Map, P) > 20) { Low = FMath::Min(Low, Z); Top = FMath::Max(Top, Z); } else Z = -99.f; }
+			for (int32 J = 0; J < H; ++J) for (int32 I = 0; I < W; ++I) { const Tide::Point P = Spot(I, J); float& Z = Up[J * W + I]; Z = Tide::HeightAt(Map, P); if (Tide::Inland(Map, P) > 20) { Low = FMath::Min(Low, Z); Peak = FMath::Max(Peak, Z); } else Z = -99.f; }
 			for (int32 N = 1; N <= 6; ++N)
 			{
-				const float Z = FMath::Lerp(Low, Top, N / 7.f), T = (N - 1) / 5.f; const FLinearColor Color = FMath::Lerp(FLinearColor(.05f, .5f, .95f), FLinearColor(1.f, .6f, .04f), T);
+				const float Z = FMath::Lerp(Low, Peak, N / 7.f), T = (N - 1) / 5.f; const FLinearColor Color = FMath::Lerp(FLinearColor(.05f, .5f, .95f), FLinearColor(1.f, .6f, .04f), T);
 				for (int32 J = 0; J + 1 < H; ++J) for (int32 I = 0; I + 1 < W; ++I)
 				{
 					const int32 K[4] = { J * W + I, J * W + I + 1, (J + 1) * W + I + 1, (J + 1) * W + I }; const Tide::Point Q[4] = { Spot(I, J), Spot(I + 1, J), Spot(I + 1, J + 1), Spot(I, J + 1) };

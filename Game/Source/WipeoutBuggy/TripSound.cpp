@@ -169,7 +169,7 @@ const TArray<TripSound::FMoment>& TripSound::Moments()
 namespace
 {
 	int32 Which = 0;
-	FTunePageMaker Page(TEXT("Road Trip sound"), 48, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker Page(TEXT("Survival sound"), 48, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::More;
 		UTunePanel* Me = &Panel;

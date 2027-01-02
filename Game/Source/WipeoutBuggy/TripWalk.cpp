@@ -30,8 +30,7 @@ void AMenuTest::FillTrip()
 	}
 	FTripWalk::Leg = 1;
 	Stops = {
-		{ TEXT("title"), 2.f, [] {}, [this, Title] { return Title() && Menu->Spots.MiddleOf("Modes").X > 0; } },
-		{ TEXT("modes"), 1.3f, Go("Modes"), [this] { return Menu->Spots.MiddleOf("RoadTrip").X > 0; } },
+		{ TEXT("title"), 2.f, [] {}, [this, Title] { return Title() && Menu->Spots.MiddleOf("RoadTrip").X > 0; } },
 		// The level changes in the middle of this one, so nobody gets to ask. Whoever does is still in the menu.
 		{ TEXT("no_trip"), 120.f, Go("RoadTrip"), [] { return false; } } };
 }

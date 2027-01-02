@@ -284,7 +284,7 @@ bool FTripToys::Visit(ARoadTrip& Trip)
 
 namespace
 {
-	FTunePageMaker ToyPage(TEXT("Road Trip toys"), 47, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker ToyPage(TEXT("Survival toys"), 47, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Maps;
 		UTunePanel* Me = &Panel;

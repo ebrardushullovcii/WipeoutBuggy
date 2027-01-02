@@ -174,10 +174,10 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 	// ---- the jobs here, as far as there is room between the two
 	if (bRule)
 	{
-		const float Top = Y+30, Room = GoY-Top-14, Each = FMath::Min((Room-60)/Tide::JobsEach,50.f);
+		const float Top = Y+30, Room = GoY-Top-14, Each = FMath::Min((Room-68)/Tide::JobsEach,50.f);
 		if (Each >= 30)
 		{
-			R.Plate(EPlate::Navy,{W-590,Top},{560,60+Each*Tide::JobsEach+8});
+			R.Plate(EPlate::Navy,{W-590,Top},{560,68+Each*Tide::JobsEach+4});
 			R.Text(TEXT("Jobs here"),{In.X,Top+12},EFont::Sign,28,Mustard);
 			for (int I = 0; I < Tide::JobsEach; ++I)
 			{

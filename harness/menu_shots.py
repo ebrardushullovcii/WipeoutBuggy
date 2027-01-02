@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pictures of the title, the page "Where to?" and Tower Defense's pages, without Unreal: python3 harness/menu_shots.py [out folder] [only names with this in them]
+"""Pictures of the title and Tower Defense's pages, without Unreal: python3 harness/menu_shots.py [out folder] [only names with this in them]
 The game paints, and a page draws the same again: words, plates, pictures and places are the real ones. Needs fontTools, Pillow and Node with Playwright."""
 import pathlib, subprocess, sys
 from fontTools.ttLib import TTFont

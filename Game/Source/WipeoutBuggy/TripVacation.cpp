@@ -766,7 +766,7 @@ FTripExtra& TheTripVacation() { static FTripVacation Only; return Only; }
 
 namespace
 {
-	FTunePageMaker VacationsPage(TEXT("Road Trip vacations"), 50, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker VacationsPage(TEXT("Survival vacations"), 50, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		P.Choice(TEXT("Pack for this one now (Enter)"), NAME_None, [] { TArray<FString> All; for (const FVacationInfo& V : Vacations()) All.Add(V.Title); return All; }, [] { return TestVacation; }, [](int32 I) { TestVacation = I; }).Starts(0)

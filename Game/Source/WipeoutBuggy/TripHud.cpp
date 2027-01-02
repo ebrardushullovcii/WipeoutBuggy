@@ -9,6 +9,7 @@
 #include "Engine/World.h"
 #include "LootField.h"
 #include "LootScreen.h"
+#include "MenuWay.h"
 #include "RoundScreens.h"
 #include "Settle.h"
 #include "SignKit.h"
@@ -62,7 +63,7 @@ public:
 		ARoadTrip& R = *Trip.Get();
 		// Nobody drives through the first pictures of a level. They come slowly, and things are still missing in them.
 		if (!bSettled) { bSettled = true; Settle.Begin(true); if (Settle.IsUp()) Curtain = 1.f; }
-		else Settle.Step(TEXT("Road Trip"));
+		else Settle.Step(FMenuWay::NameOf("RoadTrip"));
 		R.bSettling = Settle.IsUp();
 		if (!R.bSettling) Curtain = FMath::Max(Curtain - Sign::FrameStep(InDt) / .45f, 0.f);
 		S.Viewer = Owner.IsValid() ? Owner->GetOwningPlayerController() : nullptr;

@@ -11,7 +11,7 @@ namespace
 	using namespace TripSettings;
 	bool OnLand(UWorld* World) { return ARoadTrip::In(World) != nullptr; }
 
-	FTunePageMaker TripLand(TEXT("Road Trip land"), 46, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker TripLand(TEXT("Survival land"), 46, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;

@@ -155,7 +155,7 @@ FTripExtra& TheTripDetours() { static FTripDetours Only; return Only; }
 
 namespace
 {
-	FTunePageMaker DetoursPage(TEXT("Road Trip detours"), 50, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker DetoursPage(TEXT("Survival detours"), 50, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;

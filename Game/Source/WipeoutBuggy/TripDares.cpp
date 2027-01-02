@@ -521,7 +521,7 @@ bool TripDares::Trophy(FName Dare, FString& Title, FString& What)
 
 namespace
 {
-	FTunePageMaker DaresPage(TEXT("Road Trip dares"), 47, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker DaresPage(TEXT("Survival dares"), 47, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
