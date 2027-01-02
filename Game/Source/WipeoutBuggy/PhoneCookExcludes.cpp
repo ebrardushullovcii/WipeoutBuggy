@@ -87,7 +87,7 @@ namespace PhoneCookExcludes
 				++Added;
 			}
 		}
-		// Replaced title song (music_title_new stays).
+		// Replaced title song (music_title_own stays).
 		OutNeverCook.AddUnique(FName(TEXT("/Game/Art/Sound/music_title")));
 		++Added;
 		return Added;

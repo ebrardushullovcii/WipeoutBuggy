@@ -13,7 +13,7 @@
 #include "Sound/SoundWave.h"
 
 // Names for the import, which only takes what is written here:
-// "race_countdown" "music_race" "music_title" "music_title_new" "music_title_own" "race_item_box" "race_balloon_throw" "race_balloon_burst" "race_banana_drop" "race_banana_slip" "race_wave_roll" "race_wave_hit"
+// "race_countdown" "music_race" "music_title" "music_title_own" "race_item_box" "race_balloon_throw" "race_balloon_burst" "race_banana_drop" "race_banana_slip" "race_wave_roll" "race_wave_hit"
 // "race_gull_call" "race_gull_grab" "race_gull_laugh" "bridge_creak" "bridge_fall" "bridge_crash" "bridge_flat" "race_overtake" "race_overtaken" "race_final" "race_final_loop"
 // "race_finish_win" "race_finish_lose" "race_crowd_loop" "race_crowd_cheer" "race_crowd_ooh" "dart_engine_loop" "float_engine_loop" "tug_engine_loop" "dart_pass" "float_pass" "tug_pass"
 // "ram_dart_light" "ram_dart_hit" "ram_dart_off" "ram_float_light" "ram_float_hit" "ram_float_off" "ram_tug_light" "ram_tug_hit" "ram_tug_off" "car_hit" "car_wrecked" "beach_loop"

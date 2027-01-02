@@ -36,7 +36,7 @@ F3 works as always. In a copy for friends it also puts one zip on the desktop, w
 |---|---|
 | Bowlby One and Barlow | SIL Open Font License. Named in the credits, license texts in the zip |
 | Icons, models, sounds | Our own work. The last borrowed icons are gone from the game's files too, compared on 25 December |
-| Music | Our own songs are played by recorded instruments from MuseScore_General, MIT License, in the zip and the credits. **The songs from Google's Flow Music have unclear rights** and go out before the game is sold, see [music-rights.md](music-rights.md) |
+| Music | Our own songs are played by recorded instruments from MuseScore_General, MIT License, in the zip and the credits. The songs from Google's Flow Music are out of the game, see [music-rights.md](music-rights.md) |
 | Unreal Engine | Epic's two sentences are on the credits page and in `Credits.txt`, with the warranty part. `make_zip.py` copies the licenses of all parts from the engine on the PC, so also of parts the game doesn't use |
 | ACL, which packs the animations | MIT License, in the zip |
 | Words painted into pictures with fonts from Windows (Impact, Arial, Arial Black, Bahnschrift, Comic Sans, Segoe Print) | Microsoft allows pictures of words. The number strip of the ice cream truck has the digits 0 to 9 in Impact one by one, which is closer to a font than a word is |
@@ -49,7 +49,6 @@ This is what agents found, not legal advice.
 
 None of this has to be done before friends play (the lead agent's choice, 25 December). It has to be done before the game goes anywhere public, like Steam.
 
-- **Take out the songs from Flow Music,** once the owner has heard the game's own, see [music-rights.md](music-rights.md#before-the-game-is-sold).
 - **Paint the words that use Mac fonts again** with fonts under the Open Font License: Astra's buggy, decoy tower, freezer, water cannon, water tank, whirlpool tower and the boss signs.
 - **The digits on the ice cream truck** the same way. They're Impact, and lie in one picture as a strip from 0 to 9.
 - **The owner compares Epic's text once, in a browser.** The [license](https://www.unrealengine.com/eula) isn't installed on the PC and its page refuses agents. Look for "trademark" in it, and compare its two sentences with the ones on the credits page and in [Credits.txt](../Game/Friends/Credits.txt).

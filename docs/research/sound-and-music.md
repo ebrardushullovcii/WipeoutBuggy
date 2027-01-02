@@ -225,7 +225,7 @@ If four or five of five name a sound right, keep it. Three means revise it, fewe
 - Fact: the form is about "content that ships with your game, and is consumed by players", and sound is one of its examples. Pre-generated means content made with the help of AI tools during development.
 - Fact: efficiency gains through AI tools are "not the focus of this section".
 - Our reading: our sounds come from scripts that AI agents wrote, and players hear them. Valve has no text on exactly this case. **The safe choice is to declare them as pre-generated.** Nothing is generated while the game runs.
-- Draft for the form: *"Sound effects and music are synthesised by scripts written with AI coding assistants under the developer's direction. No samples and no generative audio models were used."* **It's no longer true since 26 December 2026,** because some songs come from Google's Flow Music. Something like: *"Sound effects and most music are synthesised by scripts written with AI coding assistants. Some songs were made with a generative music model."* Once only the [game's own songs](../music-rights.md) are left: *"Sound effects and music are made by scripts written with AI coding assistants. The songs' tunes and arrangements were written with them too, and are played by recorded instruments from a licensed sound library. No generative audio models were used."* Read the form again before you submit.
+- Draft for the form: *"Sound effects and music are synthesised by scripts written with AI coding assistants under the developer's direction. No samples and no generative audio models were used."* **It's no longer true since 2 January 2027,** because recorded instruments play the [game's own songs](../music-rights.md). Use this one instead: *"Sound effects and music are made by scripts written with AI coding assistants. The songs' tunes and arrangements were written with them too, and are played by recorded instruments from a licensed sound library. No generative audio models were used."* Read the form again before you submit.
 
 **Who owns it** ([US Copyright Office](https://www.copyright.gov/newsnet/2025/1060.html))
 
@@ -249,7 +249,7 @@ If four or five of five name a sound right, keep it. Three means revise it, fewe
 - Read the terms again before the game is sold.
 - This repo is public, so the songs' WAVs stay out of it.
 
-**Since 2 January 2027 there's an own song for each of them,** see [music-rights.md](../music-rights.md).
+**Since 2 January 2027 those songs are out of the game,** and it has its own instead, see [music-rights.md](../music-rights.md).
 
 Our own synthesis avoids these rules, and it already gives us music in layers that fit together.
 

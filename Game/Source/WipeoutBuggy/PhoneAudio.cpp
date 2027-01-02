@@ -34,8 +34,8 @@ namespace PhoneAudio
 
 	static bool IsActiveMusic(const FString& Name)
 	{
-		// Flow Music replacements (*_new_*, music_title_new), the game's own songs (*_own_*, music_title_own), Moon's first piece (music_moon_1..5), and the 5 non-battle tracks.
-		if (Name.Contains(TEXT("_new"), ESearchCase::IgnoreCase) || Name.Contains(TEXT("_own"), ESearchCase::IgnoreCase)) return true;
+		// The game's own songs (*_own_*, music_title_own), Moon's first piece (music_moon_1..5), and the 5 non-battle tracks.
+		if (Name.Contains(TEXT("_own"), ESearchCase::IgnoreCase)) return true;
 		if (Name.StartsWith(TEXT("music_moon_"), ESearchCase::IgnoreCase) && !Name.StartsWith(TEXT("music_moon_b_"), ESearchCase::IgnoreCase)) return true;
 		return Name.Equals(TEXT("music_build"), ESearchCase::IgnoreCase)
 			|| Name.Equals(TEXT("music_lose"), ESearchCase::IgnoreCase)

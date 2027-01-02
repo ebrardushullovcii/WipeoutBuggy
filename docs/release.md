@@ -43,7 +43,7 @@ The title asks once per computer whether the game may flash: "Play it calm" swit
 |---|---|
 | Code, models, pictures, sounds | Our own, made with AI tools |
 | Drivers' voices | Computed in `art/sound/source/voice.py`. No recordings, no real voices |
-| Songs named `music_*_new_*` | Generated with Google Flow Music. Whether the sold version keeps them is open. Our own earlier pieces are still in the game, and F1 → Sound → Battle music plays each one |
+| Songs named `music_*_own_*` | Written as code for this game and played by recorded instruments under the MIT License, see [music-rights.md](music-rights.md). The songs from Google Flow Music, `music_*_new_*`, are out of the game. An older copy of the imported sounds may still have them: the import deletes them |
 | Fonts in the game | SIL Open Font License, licenses go along |
 | Lettering painted on models | Painted with fonts from Windows and macOS. Only pictures of words ship, never a font. [Microsoft allows exactly that in games](https://learn.microsoft.com/typography/fonts/font-faq). Apple's terms allow showing text with its fonts and say nothing about such pictures. Use the open fonts in `art/screens/fonts` for new lettering |
 | Unreal Engine | Credits have Epic's two sentences, and the license agreement says that Epic gives no warranty. Renew the year every January. Epic wants a release form before the first sale |
