@@ -74,11 +74,11 @@ def _(r, i):
 @fx("trip_claw_hunts", B, "The big claw hangs over you and comes along. The motor whirs, the chain ticks, and every beep is a bit sooner than the last.", 3, -17.5, 1, 600, 0, prio="high", real=((1.2, 1.8), (200, 2600), (0, 1.5), (.03, 1.6), "a claw machine with your car in it"), note="1.5 s, while the circle follows. Then it stops dead: that is when to turn away")
 def _(r, i):
     """Short and thin, there and back again, with a click at every turn: nothing your own car would ever say."""
-    f = (1, .9, 1.12)[i]; x = np.zeros(secs(1.65)); at = .02
-    for k, (l, a, b) in enumerate((((.27, 640, 980), (.34, 960, 610), (.20, 660, 900), (.28, 900, 640)), ((.40, 620, 1000), (.20, 940, 700), (.24, 720, 960), (.20, 930, 720)), ((.20, 700, 960), (.20, 940, 690), (.42, 640, 1020), (.26, 980, 640)))[i]):
+    f = (1, .9, 1.1)[i]; x = np.zeros(secs(1.65)); at = .02
+    for k, (l, a, b) in enumerate((((.34, 330, 400), (.56, 250, 200), (.30, 340, 400)), ((.28, 350, 400), (.62, 260, 205), (.30, 330, 390)), ((.40, 320, 390), (.50, 240, 190), (.30, 350, 410)))[i]):
         q = tline(l); p = np.interp(q, [0, l * .3, l * .8, l], [a * .8, (a + b) / 2, b, b * .9]) * f; ph = TAU * np.cumsum(p) / SR
-        whir = (np.sin(ph) + .35 * np.sin(2.01 * ph)) * (.72 + .28 * np.sin(TAU * 31 * q)) + .5 * bp(white(r, len(q)), 1100, 2600, 1)
-        add(x, whir * env([(0, 0), (.02, 1), (l - .03, .8), (l, 0)], l), at, .20); at += l
+        whir = bp(sum(np.sin(h * ph) / h ** .7 for h in range(1, 8)), 380, 1900, 1) * (.6 + .4 * np.sign(np.sin(TAU * (34 if k != 1 else 21) * q))) + .5 * bp(white(r, len(q)), 1000, 2400, 1)     # gears, no voice: the pitch hardly moves, and in the middle the motor runs backwards
+        add(x, whir * env([(0, 0), (.02, 1), (l - .03, .9), (l, 0)], l), at, .24); at += l
         add(x, click(r, 760 if k % 2 else 980), at, .34); add(x, modes([430 * f, 1130 * f], [.03, .02], [1, .5], .06, .0015), at + .012, .25); at += .065
     at, gap = .10, .27
     while at < 1.42: add(x, modes([1320 * f, 2640 * f], [.05, .02], [1, .2], .08, .0008), at, .42); at += gap; gap = max(.09, gap * .84)
