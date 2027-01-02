@@ -2062,7 +2062,7 @@ The speeds and distances are proposals.
 | `tide_floe_crack` **!** | The red floe has a crack. It won't be here tomorrow. | 3 | no | 1.5 s | -18.5 | 1 | 1500 ms | - | Instead of TowerAlarm, one wave ahead |
 | `tide_floe_off` **!** | The floe breaks off and sails away with everything you built. It waves, in its way. | 3 | no | 2.1 s | -18 | 1 | 1500 ms | - | Instead of WhaleFall and KingWaveBreaks |
 | `tide_half_price` | One kind of tower is half price this wave: a price tag, a stamp, and a small till. | 5 | no | 0.7 s | -20.5 | 1 | 1500 ms | - | Instead of NorbertBell, once a wave on that island. Five versions, since it comes so often |
-| `tide_ring_bursts` **!** | One of the rubber rings around the giant bursts. It was under a lot of pressure. | 6 | no | 0.9 s | -17 | 1 | 200 ms | ±3% | Instead of balloon_pops and strike_sign. Many times a game |
+| `tide_ring_bursts` **!** | One of the rubber rings around the giant bursts. It was under a lot of pressure. | 6 | no | 0.8 s | -17 | 1 | 200 ms | ±3% | Instead of balloon_pops and strike_sign. Many times a game |
 | `tide_giant_drinks` **!** | The giant puts his mouth to your tank and drinks. He doesn't use a straw. | 4 | no | 1.8 s | -18 | 1 | 500 ms | - | Instead of whirlpool_gulp |
 | `tide_tier` **!** | A tier of the giant is done, and the next one is bigger. Each of the five is one step higher. | 5 | no | 1.8 s | -17 | 1 | 2000 ms | - | Version 1 is the first tier, version 5 the last one |
 | `tide_medal` **!** | A medal for the time trial: it is put around your neck, and it is heavier than it looks. | 3 | no | 1.8 s | -17.5 | 1 | 3000 ms | - | Version 1 is bronze, 2 silver, 3 gold |

@@ -131,8 +131,11 @@ def _(r, i):
 
 @fx("tide_ring_bursts", T, "One of the rubber rings around the giant bursts. It was under a lot of pressure.", 6, -17, 1, 200, 3, prio="high", real=((.35, 1.3), (110, 2700), (0, .7), (.01, 1.0), "a paddling pool and a nail"), note="Instead of balloon_pops and strike_sign. Many times a game")
 def _(r, i):
-    x = np.zeros(secs(1.2)); add(x, _pop(r, .5 + .05 * i), .01, 1.0); add(x, _thunk(r, .4, .6 + .06 * i), .01, 1.2); add(x, bp(white(r, secs(.1)), 400, 2400, 1) * np.exp(-tline(.1) / .02), .01, 1.0)
-    d = (.5, .38, .6, .45, .55, .4)[i]; add(x, squeak(r, [(0, 420 + 50 * i), (d * .5, 300 + 30 * i), (d, 130)], d, .4, 900), .1, .28); q = tline(d); c = np.interp(q, [0, d], [2300, 650]); add(x, svf(white(r, len(q)), c, 1.3)[1] * (.75 + .25 * np.sin(TAU * np.cumsum(np.interp(q, [0, d], [34, 11])) / SR)) * env([(0, 0), (.02, 1), (d * .7, .7), (d, 0)], d), .08, .8); add(x, rubber(r, 110 + 12 * i, .3, .3, .2, .4), .12 + d, .5)
+    x = np.zeros(secs(1.1)); add(x, _pop(r, .5 + .05 * i), .01, 1.0); add(x, _thunk(r, .4, .6 + .06 * i), .01, 1.1); add(x, bp(white(r, secs(.08)), 400, 2000, 1) * np.exp(-tline(.08) / .016), .01, .7)
+    d = (.34, .24, .42, .28, .38, .2)[i]; q = tline(d); flap = np.cumsum(np.interp(q, [0, d], [(31, 26, 36, 29, 24, 33)[i], 12])) / SR                      # no note in it: only air, and the rubber that flaps behind it
+    add(x, bp(white(r, len(q)), 600, 2300, 1) * (.35 + .65 * np.abs(np.sin(np.pi * flap))) * env([(0, 0), (.02, 1), (d * .5, .6), (d, 0)], d), .05, .75); add(x, bp(pink(r, len(q), -1), 130, 500) * env([(0, 0), (.02, 1), (d, 0)], d), .05, .9)
+    add(x, rubber(r, 110 + 12 * i, .3, .3, .2, .4), .10 + d, .55)
+    if i % 2: add(x, rubber(r, 150 + 12 * i, .2, .3, .2, .4), .31 + d, .3)
     return x
 
 
@@ -140,13 +143,15 @@ def _(r, i):
 def _(r, i):
     x = np.zeros(secs(2.0)); f = (150, 128, 172, 140)[i]
     at = .03; add(x, gurgle(r, .35, 260, 420, 14), at, .5); at += .26                                 # the lips go in
-    for k, g in enumerate(((.25, .31, .22), (.21, .19, .33, .24), (.34, .25, .27), (.2, .29, .18, .31))[i]):
+    for k, g in enumerate(((.33, .18, .42), (.21, .19, .33, .24), (.2, .38, .24), (.2, .29, .18, .31))[i]):
         d = .2; q = tline(d); p = f * (1.25 - .07 * k) * (1 + .9 * (q / d) ** 1.5)                    # glug: a hollow tank, and a big bubble that goes up in it
         b = np.sin(TAU * np.cumsum(p) / SR) * np.sin(np.pi * np.clip(q / d, 0, 1)) ** .7
         add(x, b + .45 * svf(pink(r, len(q), -.5), p * 3.1, 5)[1] * np.sin(np.pi * q / d), at, 1.0); add(x, .35 * b, at + .07, 1.0)
         for w in range(2): add(x, _pop(r, r.uniform(1.0, 1.7)), at + .12 + .05 * w, .35)
         at += g
-    add(x, ah(r, f * .8, f * .58, .5, "a", "o", .62, .45), at + .14, .9)
+    if i == 0: add(x, ah(r, f * .8, f * .58, .5, "a", "o", .62, .45), at + .14, .9)                     # only the first one is sorry that it's over
+    elif i == 2: add(x, ah(r, f * .9, f * .74, .55, "a", "a", .7, .8), at + .12, .6); add(x, bp(pink(r, secs(.6), -.4), 500, 2200) * env([(0, 0), (.08, 1), (.6, 0)], .6), at + .12, .8)
+    else: q = tline(.28); add(x, np.sin(TAU * np.cumsum(f * (1.5 - .8 * q / .28)) / SR) * env([(0, 0), (.03, 1), (.28, 0)], .28), at + .05, 1.0); add(x, _thunk(r, .2, .7), at + .26, .6)
     return x
 
 

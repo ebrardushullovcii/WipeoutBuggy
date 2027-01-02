@@ -3,6 +3,7 @@
 #include "Components/MeshComponent.h"
 #include "CarModels.h"
 #include "Crowd.h"
+#include "CrowdClothes.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/StaticMesh.h"
@@ -116,6 +117,7 @@ void ATideCrew::Setup(const Tide::Match* InMatch, float InUnit, FPlace InPlace)
 	// As high as the road, so whatever lands there lies on it.
 	SetActorLocation(FVector(Tank.X, Tank.Y, Tank.Z - 100.f));
 	if (!bTook) { bTook = true; WasNear = FSpeedSwitches::CrowdNear; WasMerged = FSpeedSwitches::MergedNear; WasFar = FViewCull::FxMaxDistM; bWasThrottled = FTowerArt::bThrottleFar; bWasCulled = FTowerArt::bCullSmall; bWasSkins = FTowerSkin::bEnabled; WasReach = AFxStrips::Reach; WasPuffs = FViewCull::MaxGlobalPuffs; }
+	FCrowdClothes::bOnBoard = true;
 	// The camera is as far away as a driver never is. Everything still moves, down to the smallest piece.
 	FViewCull::FxMaxDistM = 1500.f;
 	AFxStrips::Reach = 150000.f;
@@ -204,7 +206,7 @@ void ATideCrew::Clear()
 	}
 	Towers.Reset(); FreeSites.Reset(); Riders.Reset(); PackNear.Reset(); Eggs.Reset(); Castles.Reset(); Tosses.Reset(); Beacons.Reset(); Laters.Reset(); Tracers.Reset(); Plays.Clear(); Memos.Reset(); States.Reset(); Rumble = 0.f; Down = 0.f; Flood = -1.f; bEnded = false;
 	Match = nullptr; Clock = 0; Heard = -1; Turn = 0;
-	if (bTook) { bTook = false; FSpeedSwitches::CrowdNear = WasNear; FSpeedSwitches::MergedNear = WasMerged; FViewCull::FxMaxDistM = WasFar; FTowerArt::bThrottleFar = bWasThrottled; FTowerArt::bCullSmall = bWasCulled; FTowerSkin::bEnabled = bWasSkins; AFxStrips::Reach = WasReach; AFxStrips::Bigger = UPuffField::Bigger = 1.f; FViewCull::MaxGlobalPuffs = WasPuffs; FGlare::StageSpot = 1.f; }
+	if (bTook) { bTook = false; FCrowdClothes::bOnBoard = false; FSpeedSwitches::CrowdNear = WasNear; FSpeedSwitches::MergedNear = WasMerged; FViewCull::FxMaxDistM = WasFar; FTowerArt::bThrottleFar = bWasThrottled; FTowerArt::bCullSmall = bWasCulled; FTowerSkin::bEnabled = bWasSkins; AFxStrips::Reach = WasReach; AFxStrips::Bigger = UPuffField::Bigger = 1.f; FViewCull::MaxGlobalPuffs = WasPuffs; FGlare::StageSpot = 1.f; }
 }
 
 void ATideCrew::EndPlay(const EEndPlayReason::Type Reason)
@@ -1295,7 +1297,7 @@ void ATideCrew::DrawStages(float Dt)
 	{
 		FTowerShown* Shown = S.Star < 0 ? Towers.Find(S.Id) : nullptr;
 		ATowerActor* T = Shown ? Shown->Actor.Get() : nullptr;
-		if (S.Star >= 0) if (FTowerShown* Hero = Towers.Find(S.Id)) { DrawTalents(S, *Hero); DrawRank(S, *Hero, Dt); }
+		if (S.Star >= 0) if (FTowerShown* Hero = Towers.Find(S.Id)) { WorkTalents(S, *Hero, Dt); DrawTalents(S, *Hero); DrawRank(S, *Hero, Dt); }
 		if (!T) continue;
 		Shown->Pop = FMath::Max(Shown->Pop - Dt * 1.8f, 0.f);
 		Shown->Recoil = FMath::Max(Shown->Recoil - Dt * 5.f, 0.f);
@@ -1699,6 +1701,8 @@ void ATideCrew::Tuning(FTunePage& P)
 	P.Number(TEXT("Whoever stands on a legendary tower"), TEXT("x"), "TideLegendMascot", .05, .3, 2, 2, [] { return double(LegendMascot); }, [](double V) { LegendMascot = float(V); }).Starts(1);
 	P.Switch(TEXT("Wide towers stand a little back from the road"), "TideStepAside", [] { return bStepAside; }, [](bool b) { bStepAside = b; }).Starts(1);
 	P.Switch(TEXT("A small thing for each path on the towers' stages"), "TideKeepsakes", [] { return bKeepsakes; }, [](bool b) { bKeepsakes = b; }).Starts(1);
+	P.Number(TEXT("How blue slowed surfers turn"), TEXT("x"), "TideColdLook", .1, 0, 1, 1, [] { return double(FCrowdClothes::ColdOnBoard); }, [](double V) { FCrowdClothes::ColdOnBoard = float(V); }).Starts(.2);
+	P.Switch(TEXT("A driver's talent shows when it works"), "TideTalentWork", [] { return bTalentWork; }, [](bool b) { bTalentWork = b; }).Starts(1);
 	P.Switch(TEXT("Lamps and a crown for drivers of level 6 and 12"), "TideRanks", [] { return bRanks; }, [](bool b) { bRanks = b; }).Starts(1);
 	P.Number(TEXT("With many towers: how much smaller they and their flags get"), TEXT("%"), "TideRoom", 10, 0, 200, 0, [] { return double(FTideMarks::Thins * 100.f); }, [](double V) { FTideMarks::Thins = float(V) / 100.f; }).Starts(100);
 	P.Number(TEXT("Towers, times their real size"), TEXT("x"), "TideTowerSize", .05, .5, 2.5, 2, [] { return double(TowerSize); }, [](double V) { TowerSize = float(V); }).Starts(1.38);
