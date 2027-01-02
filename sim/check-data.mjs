@@ -57,7 +57,7 @@ for (const f of files(DATA, '.csv')) {
   need(raw[0] !== '\uFEFF', place, 'The file starts with an invisible mark, so the first column has the wrong name.', 'Save it as plain "UTF-8", not as "UTF-8 with BOM" or "CSV UTF-8".');
   need(head.includes(',') || !head.includes(';'), place, 'The columns are separated by semicolons.', 'Save it with commas. Excel uses semicolons in some countries.');
   need(!raw.includes('\uFFFD'), place, 'Some letters are broken.', 'Save the file as UTF-8 and type those letters again.');
-  need(raw.replace('\uFEFF', '').startsWith(f === 'race_places.csv' ? 'Track,' : f === 'trip_exits.csv' ? 'Land,' : 'Name,') || head.includes(';'), place, 'The first column isn\'t Name.', 'Put the Name column back in front.');
+  need(raw.replace('\uFEFF', '').startsWith(({ 'race_places.csv': 'Track,', 'trip_exits.csv': 'Land,', 'trip_boss_photos.csv': 'Boss,', 'trip_masts.csv': 'Car,', 'trip_yards.csv': 'Sight,' })[f] ?? 'Name,') || head.includes(';'), place, 'The first column isn\'t Name.', 'Put the Name column back in front.');
   need(raw.trim().split('\n').length > 1, place, 'The table is empty, and the game won\'t start a round without it.', 'Add its rows back.');
 }
 const readme = text(path.join(DATA, 'README.md')), listedFiles = [...(/## Files\n([\s\S]*?)\n## /.exec(readme)?.[1] ?? '').matchAll(/^\| (`[^|]*) \|/gm)].flatMap(m => [...m[1].matchAll(/`(\w+)`/g)].map(x => x[1])); // only plain names are tables, `ground-*.bin.gz` isn't one
@@ -163,12 +163,12 @@ for (const [t, rows] of Object.entries(d)) {
     const cells = rows.filter(r => r[c] !== undefined), of = kind => cells.filter(r => typeof r[c] === kind).length, numbers = of('number') > cells.length / 2, flags = of('boolean') > cells.length / 2;
     for (const r of cells) {
       const v = r[c];
-      if (numbers && !(t === 'balance_before' && (c === 'Before' || c === 'Now')) && !(t === 'trip_awards' && c === 'Opens') && !(t === 'trophies' && c === 'Amount' && v === 'All')) need(typeof v === 'number' && Number.isFinite(v), at(t, r), v === '' ? `${c} is empty. The game would read 0.` : `${c} is "${v}", but this column has numbers.`, 'Write a number, with a point for decimals.');
+      if (numbers && !(t === 'trip_zones' && c === 'Water') && !(t === 'balance_before' && (c === 'Before' || c === 'Now')) && !(t === 'trip_awards' && c === 'Opens') && !(t === 'trophies' && c === 'Amount' && v === 'All')) need(typeof v === 'number' && Number.isFinite(v), at(t, r), v === '' ? `${c} is empty. The game would read 0.` : `${c} is "${v}", but this column has numbers.`, 'Write a number, with a point for decimals.');
       else if (flags) need(typeof v === 'boolean', at(t, r), `${c} is "${v}".`, 'Write True or False, exactly like that.');
       if (typeof v !== 'string') continue;
       need(v === v.trim(), at(t, r), `${c} has a space at the start or end.`, 'Remove it.');
       need(!v.includes('\n'), at(t, r), `${c} has a line break in it. The game reads line by line.`, 'Put the text on one line.');
-      if (!numbers && !flags && v === '' && !['What', 'Call'].includes(c) && of('string') === cells.length) need(cells.every(x => x[c] === '') || cells.filter(x => x[c] === '').length > cells.length / 2, at(t, r), `${c} is empty.`, 'Fill it in. If it should be empty, write None.');
+      if (!numbers && !flags && v === '' && !['What', 'Call', 'trip_trims.Move', 'trip_arm_signs.How', 'trip_horizon.Models'].some(x => x === c || x === `${t}.${c}`) && of('string') === cells.length) need(cells.every(x => x[c] === '') || cells.filter(x => x[c] === '').length > cells.length / 2, at(t, r), `${c} is empty.`, 'Fill it in. If it should be empty, write None.');
     }
   }
 }
