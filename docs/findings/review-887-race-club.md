@@ -1,8 +1,9 @@
 # Review of PR 887 (`origin/claude/project-thread-4cjhg6...origin/claude/project-thread-r9ai8x`)
 
-**Status (in progress — Batch 1 of 4):**
-- **Read:** `Arsenal.h`, `Barefoot.h/.cpp`, `ButtonBindings.inl`, `Crossing.h/.cpp`, `GameData.cpp`, `GameSettings.h`, `GiftShow.h/.cpp`, `MenuContinue.cpp`, `MenuPassport.cpp`, `MenuPassportTest.cpp`, `MenuPhone.cpp`, `MenuPrep.cpp`, `MenuRaceClub.h/.cpp`, `MenuRaceClubPhone.cpp`, `MenuResults.cpp`, `MenuScreens.h/.cpp`, `MenuToday.cpp`, `MenuWay.h/.cpp`, `MenuWayModes.cpp`, `MenuWayRaces.cpp`, `Passport.h/.cpp`, `PassportGifts.h/.cpp`, `RaceClub.h/.cpp`, `RaceClubDirector.cpp`, `RaceClubSigns.cpp`, `RaceDirector.cpp`, `RoundGame.h`, `RoundOfWeek.h/.cpp`, `Today.h`, `TouchControls.cpp`, `TunePanel.h/.cpp` (and checked `FxField.h`, `Trophies.cpp:580-600`).
-- **Not yet read:** Batch 2 (`CloudSaves.*`, `Profile.*`, `SaveSteps.*`, `SafeFile.*`, `Stores.*`, `StoreApple.cpp`, `StoreSteam.cpp`, `WipeoutBuggy.Build.cs`, `DefaultGame.ini`, `Tide*`, `Trip*`), Batch 3 (`Trophies.*`, `ModeTrophies.*`, `TrophyDesk.*`, `TrophyPage.cpp`, `MenuTrophies.cpp`, `MenuTrophyTest.cpp`, `MenuTest.*`, `harness/*`), Batch 4 (`data/*`, `stores/*`, `sim/*`, `.github/workflows/build-check.yml`, `docs/*`).
+**Status (in progress — Batches 1 & 2 of 4):**
+- **Read (Batch 1):** `Arsenal.h`, `Barefoot.h/.cpp`, `ButtonBindings.inl`, `Crossing.h/.cpp`, `GameData.cpp`, `GameSettings.h`, `GiftShow.h/.cpp`, `MenuContinue.cpp`, `MenuPassport.cpp`, `MenuPassportTest.cpp`, `MenuPhone.cpp`, `MenuPrep.cpp`, `MenuRaceClub.h/.cpp`, `MenuRaceClubPhone.cpp`, `MenuResults.cpp`, `MenuScreens.h/.cpp`, `MenuToday.cpp`, `MenuWay.h/.cpp`, `MenuWayModes.cpp`, `MenuWayRaces.cpp`, `Passport.h/.cpp`, `PassportGifts.h/.cpp`, `RaceClub.h/.cpp`, `RaceClubDirector.cpp`, `RaceClubSigns.cpp`, `RaceDirector.cpp`, `RoundGame.h`, `RoundOfWeek.h/.cpp`, `Today.h`, `TouchControls.cpp`, `TunePanel.h/.cpp` (and checked `FxField.h`, `Trophies.cpp:580-600`).
+- **Read (Batch 2):** `CloudSaves.h/.cpp`, `Profile.h/.cpp`, `SaveSteps.h/.cpp`, `SafeFile.h/.cpp`, `Stores.h/.cpp`, `StoreApple.cpp`, `StoreSteam.cpp`, `WipeoutBuggy.Build.cs`, `Game/Config/DefaultGame.ini`, `TideBoard.h/.cpp`, `TideClub.cpp`, `TideCrew.h/.cpp`, `TideIslesPage.cpp`, `TidePages.cpp`, `TideShelf.cpp`, `TideTalentShow.cpp`, `TripBook.h/.cpp`, `TripDaily.cpp`, `TripDares.cpp`, `TripRoutePage.cpp`, `TripScreens.cpp`, `TripWalk.cpp` (and checked `RoundSave.cpp` Payouts callers, `RoadTrip.cpp`, `TripSave.cpp`).
+- **Not yet read:** Batch 3 (`Trophies.*`, `ModeTrophies.*`, `TrophyDesk.*`, `TrophyPage.cpp`, `MenuTrophies.cpp`, `MenuTrophyTest.cpp`, `MenuTest.*`, `harness/*`), Batch 4 (`data/*`, `stores/*`, `sim/*`, `.github/workflows/build-check.yml`, `docs/*`).
 
 Findings are ordered worst first.
 
@@ -48,7 +49,60 @@ Findings are ordered worst first.
 
 ---
 
-### 2. Race Club desktop Cups page: "Barefoot" button overlaps "To the start" (`Go`) by 178 px at 1920x1080
+### 2. Cloud save merge silently discards a waiting mid-round save because `UProfile::PlayedElsewhere` is never populated
+- **Where:** `Game/Source/WipeoutBuggy/Profile.h:147, 284`, `Game/Source/WipeoutBuggy/Profile.cpp:275-276`, and `Game/Source/WipeoutBuggy/CloudSaves.cpp:156-162` (callers in `RoundSave.cpp:262, 279, 290, 292`).
+- **How to trigger:** Leave a Wipeout round mid-game on Computer A (creates a checkpoint with `finishPayout == Me.Payouts()`). Play and finish at least one round on Computer B with Cloud Saves on. Return to Computer A so `FCloudSaves::Join` merges Computer B's letter.
+- **Impact (High — lost saved round):** `UProfile::Payouts()` returns `Played + EndlessPaid - PlayedElsewhere`, and `FCloudSaves::PlayedElsewhere(*Raw)` was written specifically so rounds played on other devices don't invalidate Computer A's waiting round. However, `UProfile::ReadAll()` never assigns `PlayedElsewhere = FCloudSaves::PlayedElsewhere(*Raw);`, so `PlayedElsewhere` stays `0` forever. After merging Computer B's round, `Played` increases, `Me.Payouts()` no longer equals `finishPayout`, and `RoundSave.cpp:279, 290, 292` treats Computer A's waiting round as already paid out and discards it.
+- **Suggested fix:**
+```diff
+--- a/Game/Source/WipeoutBuggy/Profile.cpp
++++ b/Game/Source/WipeoutBuggy/Profile.cpp
+@@ -274,6 +274,7 @@ void UProfile::ReadAll()
+ 	for (const FName N : New) if (CanUse(KDriver, N)) Welcome.Add(N);
+ 	const TSharedPtr<FJsonObject> All = Look(Raw, TEXT("totals"));
+ 	Played = Whole(All, TEXT("rounds")); EndlessPaid = Whole(All, TEXT("endlessPaid")); Wins = Whole(All, TEXT("wins")); Kills = Whole(All, TEXT("surfers")); Flips = Whole(All, TEXT("flips")); Earned = Whole(All, TEXT("pointsEarned")); Seconds = Whole(All, TEXT("seconds"));
++	PlayedElsewhere = FCloudSaves::PlayedElsewhere(*Raw);
+ 	{
+ 		const TSharedPtr<FJsonObject> Start = Look(Raw, TEXT("firstHour"));
+```
+
+---
+
+### 3. Tower Defense `FTideBoard::Resume()` restores `bBare` AFTER `Begin()` already applied upgrades/souvenirs to `Game.Tune`
+- **Where:** `Game/Source/WipeoutBuggy/TideBoard.cpp:173-180, 219, 272, 436-437`.
+- **How to trigger:**
+  1. Start a Barefoot Tower Defense island (`Barefoot::bOn = true`), leave mid-game so it saves (`Also("bare") = "1"`), restart the game (`Barefoot::bOn` resets to `false`), and click **Continue**.
+  2. Or start a normal Tower Defense island (`Barefoot::bOn = false`), leave mid-game, toggle `Barefoot` ON on the island screen, and click **Continue**.
+- **Impact (High — wrong gameplay rules + unearned Barefoot footprint):** `Resume()` calls `Begin(...)` on line 219, which sets `bBare = Barefoot::bOn && Day < 0;` and initializes `Game.Tune.Gifts = Taken(); Game.Tune.Shop = Improved();` (and max tank lives `Game.Full` inside `Game.Begin(...)`) from the *current menu toggle*, not the saved game. `ResumeMore()` only restores `bBare = Also(TEXT("bare")).Len() > 0;` on line 272 and never updates `Game.Tune` or `Game.Full`.
+  - In case 1, the resumed Barefoot game plays with all workshop upgrades and souvenirs enabled, yet `Save()` (line 86) sees `bBare == true` (`!Taken() && !Improved()`) and awards a Barefoot footprint anyway.
+  - In case 2, the resumed normal game loses all of the player's workshop upgrades and souvenirs.
+- **Suggested fix:** Read `bBare` from `Also(TEXT("bare"))` before `Begin()` (e.g., via a parameter or pre-set flag respected by `Begin`), or pass `bBare` into `Begin(...)` so `Game.Tune.Gifts`, `Game.Tune.Shop`, and `Game.Full` match the saved run from the start:
+```diff
+--- a/Game/Source/WipeoutBuggy/TideBoard.cpp
++++ b/Game/Source/WipeoutBuggy/TideBoard.cpp
+@@ -173,7 +173,6 @@ void FTideBoard::KeepMore()
+ void FTideBoard::ResumeMore()
+ {
+ 	bPlayful = bPretend = Also(TEXT("free")).Len() > 0;
+-	bBare = Also(TEXT("bare")).Len() > 0;
+ 	TArray<FString> Sand;
+ 	Also(TEXT("bag")).ParseIntoArray(Sand,TEXT(","));
+ 	if (Sand.Num() == 2) { Game.Helped = FMath::Clamp(FCString::Atoi(*Sand[0]),0,Tide::MostHelp); Game.Bags = FMath::Clamp(FCString::Atoi(*Sand[1]),0,Tide::Sandbags); }
+@@ -216,7 +215,10 @@ bool FTideBoard::Resume()
+ 	Bits.Last().ParseIntoArray(Extra,TEXT(","));
+ 	const bool bExtra = Extra.Num() == 9;
+ 	Day = bExtra ? FCString::Atoi(*Extra[0]) : -1;
+-	Begin(Which,FMath::Clamp(N(1),0,Tide::Levels-1),FMath::Clamp(N(8),0,Tide::Twisted-1),unsigned(N(9)),bExtra ? FCString::Atoi(*Extra[1]) : 0);
++	{
++		const TGuardValue<bool> WasBare(Barefoot::bOn, Also(TEXT("bare")).Len() > 0);
++		Begin(Which,FMath::Clamp(N(1),0,Tide::Levels-1),FMath::Clamp(N(8),0,Tide::Twisted-1),unsigned(N(9)),bExtra ? FCString::Atoi(*Extra[1]) : 0);
++	}
+ 	bHelped = bExtra && FCString::Atoi(*Extra[3]) != 0;
+```
+
+---
+
+### 4. Race Club desktop Cups page: "Barefoot" button overlaps "To the start" (`Go`) by 178 px at 1920x1080
 - **Where:** `Game/Source/WipeoutBuggy/MenuRaceClub.cpp:257`, `MenuRaceClub.cpp:279`, and `MenuRaceClub.cpp:186`.
 - **How to trigger:** On desktop (`1920x1080`), start any Race Club cup, return to the Race Club Cups tab while the cup is still in progress (`bWaits && !Run.IsOver()`).
 - **Impact (High — broken layout / unclickable overlap on default 16:9 desktop):**
@@ -74,15 +128,16 @@ Findings are ordered worst first.
 
 ---
 
-### 3. `AGiftShow::Tick` freezes 3D celebration models and particles in the world when no roof gift is equipped
+### 5. `AGiftShow::Tick` freezes 3D celebration models and particles in the world when no roof gift is equipped
 - **Where:** `Game/Source/WipeoutBuggy/GiftShow.cpp:90-104`.
 - **How to trigger:** Equip any Passport victory show (e.g., `DiscoBall`, `Bandleader`, `Flamingo`, `Crab`, `UFO`, `Confetti`, `Fireworks`, `Fountains`), leave the Roof slot empty (`Nothing`), win a Wipeout round or race, and either:
   1. Click "Play again" while the celebration is still running (`Age >= 0.f`), or
   2. Wait until `Age > ShowSeconds` (9 s) while confetti/fireworks/splashes are still in flight.
+  *(Also happens in Tower Defense via `TideCrew.cpp:718`, where `Car == nullptr` so leaving/restarting never cancels `Age` and particles freeze after `ShowSeconds`.)*
 - **Impact (Medium-High):**
   - On "Play again", line 92 sets `Age = -1.f`. Because `Up == nullptr` and `Worn.IsNone()`, line 96 (`if (!Up && Age < 0.f && Worn.IsNone()) return;`) returns **before** `Plays.Begin()/Plays.End()` and before `Fx` is cleared/advanced. All spawned celebration meshes (`DiscoBall` + 6 dancers, 10 crabs, 7 bandleaders, etc.) and active `AFxField` beams/particles remain frozen on the map for the entire next round.
   - On natural expiry (`Age > ShowSeconds`), `DrawShow` sets `Age = -1.f`, `Plays.End()` hides the meshes, and on the next tick line 96 stops calling `Fx->Advance(Dt); Fx->Draw();`, leaving in-flight particles frozen in mid-air forever (since `AFxField` does not tick by itself).
-- **Suggested fix:** Track whether a show was active/needs cleanup and clear `Fx` when a new game starts or a show finishes:
+- **Suggested fix:** Track cleanup when a show ends or is aborted and clear `Fx` (or keep advancing `Fx` until clear):
 ```diff
 --- a/Game/Source/WipeoutBuggy/GiftShow.cpp
 +++ b/Game/Source/WipeoutBuggy/GiftShow.cpp
@@ -109,13 +164,67 @@ Findings are ordered worst first.
  	if (Fx) { Fx->Advance(Dt); Fx->Draw(); }
  }
 ```
-*(Alternatively, instead of clearing `Fx` immediately at `ShowSeconds`, keep advancing `Fx` for ~2 s after `Age` expires so the final burst finishes falling naturally.)*
 
 ---
 
 ## Medium
 
-### 4. `MenuPassport.cpp`: clicking an owned Horn plays BOTH the old and new horns at once and double-counts `Honks`
+### 6. Tower Defense Barefoot check `Level >= 2` excludes Medium (off-by-one)
+- **Where:** `Game/Source/WipeoutBuggy/TideBoard.cpp:86` (compare `TideIslesPage.cpp:195` and `Barefoot.h:10`).
+- **How to trigger:** Win any Tower Defense island on **Medium** (`Level == 1`) with Barefoot on (or with zero souvenirs and zero workshop upgrades).
+- **Impact (Medium):** Tower Defense difficulty levels are 0-based (`0` = Easy, `1` = Medium, `2` = Hard, `3` = Storm; see `TideIslesPage.cpp:195`). `Level >= 2` skips Medium as well as Easy, denying the Barefoot footprint even though `Barefoot.h:10` says *"On Easy and on Beach Day there are none"* and the other three modes all award footprints on Medium.
+- **Suggested fix:**
+```diff
+--- a/Game/Source/WipeoutBuggy/TideBoard.cpp
++++ b/Game/Source/WipeoutBuggy/TideBoard.cpp
+@@ -83,7 +83,7 @@ void FTideBoard::Save()
+ 	FillBag(bWon && !Game.Play && Day < 0 && Best[Island][Level] == 0);
+ 	Newest = -1;
+ 	if (bWon && Day >= 0) WinDay();
+-	if (bWon && Day < 0 && !Game.Play && Level >= 2 && !Taken() && !Improved()) Barefoot::Win("TowerDefense",FName(*FString(UTF8_TO_TCHAR(Tide::Islands[Island].Name)).Replace(TEXT(" "),TEXT(""))));
++	if (bWon && Day < 0 && !Game.Play && Level >= 1 && !Taken() && !Improved()) Barefoot::Win("TowerDefense",FName(*FString(UTF8_TO_TCHAR(Tide::Islands[Island].Name)).Replace(TEXT(" "),TEXT(""))));
+ 	if (Game.Play)
+```
+
+---
+
+### 7. Cloud save `MergeClub` syncs the per-device `"shoes"` mark and can spoil an active Barefoot cup on another device
+- **Where:** `Game/Source/WipeoutBuggy/CloudSaves.cpp:137` and `Game/Source/WipeoutBuggy/RaceClub.cpp:209, 275, 363`.
+- **How to trigger:** Drive any cup leg with garage upgrades on Device A (`raceClub.marks["shoes"] = 1`). Start a Barefoot cup on Device B (`BeginCup` sets `marks["shoes"] = 0`). Before finishing the cup on Device B, let Cloud Saves merge Device A's letter.
+- **Impact (Medium):** `MergeClub` takes `Most(*Into, From, N)` for every key in `raceClub.marks` except `count.*`, `daily.place`, and `daily.time`. That includes `"shoes"`, overwriting Device B's `0` with `1` from Device A's unrelated cup. When Device B wins its Barefoot cup, `TakePrize` (`RaceClub.cpp:275`) sees `Mark(P, "shoes") == 1` and silently withholds the Barefoot footprint.
+- **Suggested fix:**
+```diff
+--- a/Game/Source/WipeoutBuggy/CloudSaves.cpp
++++ b/Game/Source/WipeoutBuggy/CloudSaves.cpp
+@@ -134,7 +134,7 @@ namespace
+ 		const double Day = NumIn(*Into, TEXT("daily.day")), DayThere = Num(From, TEXT("daily.day"));
+ 		if (DayThere > Day) { Into->SetNumberField(TEXT("daily.day"), DayThere); for (const TCHAR* N : Of) Into->SetNumberField(N, Num(From, N)); bAny = true; }
+ 		else if (DayThere == Day) for (const TCHAR* N : Of) Lower(*Into, From, N);
+-		for (const FString& N : Keys(From)) if (!N.StartsWith(TEXT("count.")) && N != Of[0] && N != Of[1]) bAny |= Most(*Into, From, N);
++		for (const FString& N : Keys(From)) if (!N.StartsWith(TEXT("count.")) && N != Of[0] && N != Of[1] && N != TEXT("shoes")) bAny |= Most(*Into, From, N);
+ 		return bAny;
+ 	}
+```
+
+---
+
+### 8. `FSteamStore` permanently deadlocks `bBusy` if any Steam leaderboard call returns `k_uAPICallInvalid`
+- **Where:** `Game/Source/WipeoutBuggy/StoreSteam.cpp:70-93, 109-124`.
+- **How to trigger:** In a Steam build (`WB_STEAM=1`), call `Post` or `Ask` when Steam is offline/disconnected or a leaderboard API call returns `k_uAPICallInvalid` (`0`).
+- **Impact (Medium):** `Post` and `Ask` set `bBusy = true` before calling `Find`/`UploadLeaderboardScore`/`DownloadLeaderboardEntries`. If any of those returns `k_uAPICallInvalid`, `CCallResult::Set(0, ...)` never fires `OnFound`/`OnPosted`/`OnRows`, so `bBusy` stays `true` for the rest of the session (blocking all subsequent leaderboard submissions and queries) and the caller's `Done` callback is never invoked.
+- **Suggested fix:** Check the returned `SteamAPICall_t` against `k_uAPICallInvalid` in `Find`, `Post`, and `Ask`; if invalid, reset `bBusy = false` and invoke `Done(false)` / `Done(false, {})` immediately.
+
+---
+
+### 9. `UProfile::CostOf` counts free `Crossing`-unlocked cars as paid garage points, duplicating points across devices in Cloud Saves
+- **Where:** `Game/Source/WipeoutBuggy/Profile.cpp:315-327`, `Game/Source/WipeoutBuggy/Crossing.cpp:33-47`, and `Game/Source/WipeoutBuggy/CloudSaves.cpp:112, 274`.
+- **How to trigger:** Reach the top Survival ladder step for a buyable car on two devices (or sync Survival first so both devices run `Crossing::Settle` before merging profiles), giving both devices that car in `unlocked.cars` without spending garage points.
+- **Impact (Medium):** `UProfile::CostOf` adds `PriceOf(Car)` for every non-secret car in `unlocked.cars`. Both devices therefore add `PriceOf(Car)` to their own `shares[Device].points` gross total. When the two letters merge, `ShareOf(Gross) - UProfile::CostOf(Mine)` subtracts `PriceOf(Car)` only once, granting `PriceOf(Car)` extra garage points out of thin air per shared free car.
+- **Suggested fix:** Track cars actually bought with garage points separately (or only count cars not unlocked via `Crossing`/stars in `CostOf`, or store a `pointsSpent` counter in `Profile`).
+
+---
+
+### 10. `MenuPassport.cpp`: clicking an owned Horn plays BOTH the old and new horns at once and double-counts `Honks`
 - **Where:** `Game/Source/WipeoutBuggy/MenuPassport.cpp:253-260`.
 - **How to trigger:** Open `Title -> Passport -> Horns` and click any owned horn (including `"The usual horn"`).
 - **Impact (Medium):** Line 256 calls `PassportGifts::Honk(World(), nullptr)` (playing the *previously* worn horn and incrementing `Honks` by 1), line 258 equips the clicked horn, and line 259 calls `PassportGifts::Honk(World())` again on the same frame (playing the *new* horn on top of the old one and incrementing `Honks` a second time).
@@ -137,7 +246,7 @@ Findings are ordered worst first.
 
 ---
 
-### 5. `RaceDirector::DressPlayer`: F1 "Finished car" (`Stage == 2`) leaves `FRaceClub::bShoes == false` and can grant a Barefoot cup footprint with a maxed car
+### 11. `RaceDirector::DressPlayer`: F1 "Finished car" (`Stage == 2`) leaves `FRaceClub::bShoes == false` and can grant a Barefoot cup footprint with a maxed car
 - **Where:** `Game/Source/WipeoutBuggy/RaceDirector.cpp:308-314` and `Game/Source/WipeoutBuggy/RaceClub.cpp:275, 363`.
 - **How to trigger:** In F1 menu, pick `"Finished car"` (`Panel->PickedCar() == 2`), then win a Race Club Cup (on a class other than `Beach`).
 - **Impact (Medium):** When `Stage == 2`, `bGarage` is `false`, so `Bought` is an empty map -> `FRaceClub::bShoes` is set to `false` even though `RaceLevels = FCarModel::Levels(2)` gives a fully upgraded car. `FRaceClub::Settle` never marks `"shoes" = 1`, and `TakePrize` (which runs back on the menu after the race, where `FTrophies::IsSpoiled()` is `false`) awards `Barefoot::Win("Races", C->Name)`.
@@ -158,15 +267,15 @@ Findings are ordered worst first.
 
 ---
 
-### 6. Phone title screen: `Passport` and `Today` buttons overlap the mode signs on 16:9 and 4:3 touch screens
+### 12. Phone title screen: `Passport` and `Today` buttons overlap the mode signs on 16:9 and 4:3 touch screens
 - **Where:** `Game/Source/WipeoutBuggy/MenuPhone.cpp:45, 151, 162-165`.
 - **How to trigger:** Open the Title screen in touch mode (`-faketouches` or tablet/16:9 phone, where `PhoneSheet(800, 1300)` gives `W = 1422` on 16:9 or `W = 1300` on 4:3 iPad).
 - **Impact (Medium):** `FMenuWay::Signs(*this, P, 644, 292, 440, 132)` draws the three mode cards across `X = [644, 1084]`, `Y = [292, ~720]`. `Passport` and `Today` are placed at `X = W - 428` (`994` on 16:9, `872` on 4:3) and `Y = H - 350` / `H - 250` (`450..634`), overlapping the mode signs by 90 px on 16:9 and 200 px on 4:3 (only ultra-wide phones with `W >= 1512`, i.e. aspect >= 1.89:1, clear them).
-- **Suggested fix:** Narrow or shift the right-hand cluster, or stack `Trophies`, `Passport`, `Today`, `F1`, `Credits` in a single column on `W < 1530` (or shrink `FMenuWay::Signs` width when `W - 440 - 644 < 448`).
+- **Suggested fix:** Narrow or shift the right-hand cluster, or stack `Trophies`, `Passport`, `Today`, `F1`, `Credits` in a single column when `W < 1530` (or shrink `FMenuWay::Signs` width to fit `W - 448 - 644`).
 
 ---
 
-### 7. Opening Race of the Day from `Today` steals keyboard/gamepad focus from the Race Club welcome modal (and from `EMenu::Meet`)
+### 13. Opening Race of the Day from `Today` steals keyboard/gamepad focus from the Race Club welcome modal (and from `EMenu::Meet`)
 - **Where:** `Game/Source/WipeoutBuggy/MenuToday.cpp:118`, `MenuRaceClub.cpp:22-31, 633-641`, `MenuScreens.cpp:213, 231`.
 - **How to trigger:**
   1. On a fresh profile that has not visited the Race Club yet (`!Mark("met")`), open `Title -> Today` and select the Race of the Day card.
@@ -190,7 +299,7 @@ Findings are ordered worst first.
 
 ---
 
-### 8. Cosmetic and read-only F1 lines on the new Passport / Barefoot / Round of the Week pages spoil achievements (`UTunePanel::RulesTouched`)
+### 14. Cosmetic and read-only F1 lines on the new Passport / Barefoot / Round of the Week pages spoil achievements (`UTunePanel::RulesTouched`)
 - **Where:** `Game/Source/WipeoutBuggy/TunePanel.cpp:311-322`, `PassportGifts.cpp:144, 157-158`, `Passport.cpp:117-128`, `Barefoot.cpp:93`, `RoundOfWeek.cpp:66-72`.
 - **How to trigger:** During an active round, open F1 -> `Passport gifts` and press `"Honk"` or `"Start the show"` (or press Enter on any read-only info line like `"Stamps"`, `"Footprints"`, `"Gifts you have"`, `"Its towers"`).
 - **Impact (Medium):** None of `"Passport"`, `"Passport gifts"`, `"Barefoot"`, or `"Round of the week"` are in `UTunePanel::ChangesRules`'s `Harmless` set. Every `P.Action(...)` sets `L.Press`, so `ChangesRules` returns `true` unless `.Looks()` is set — incrementing `UTunePanel::RulesTouched` and spoiling achievements, passport time, and barefoot footprints for the round just for pressing Honk or checking a status readout.
@@ -198,9 +307,25 @@ Findings are ordered worst first.
 
 ---
 
+### 15. Survival does not award a Barefoot footprint when winning with nothing bought unless the Barefoot switch was flipped
+- **Where:** `Game/Source/WipeoutBuggy/TripDares.cpp:325-330` (compare `Barefoot.h:10`).
+- **How to trigger:** On a new Survival profile (zero shop purchases, zero ladder bonuses, zero trophies), win a Medium or Hard Survival route without toggling the Barefoot switch on.
+- **Impact (Medium — inconsistent with `Barefoot.h:10` and the other 3 modes):** `Barefoot.h:10` states *"Somebody who wins with nothing bought leaves one without the switch too, because it's the same thing."* Wipeout (`Trophies.cpp:551`), Tower Defense (`TideBoard.cpp:86`), and Races (`RaceClub.cpp:275`) all award a footprint automatically when nothing bought was active, but Survival only awards `Barefoot::Win("Survival", ...)` inside `else if (Mine == Bare)` (`TripDares.cpp:328`), returning early on line 326 whenever `Mine` is `NAME_None`.
+- **Suggested fix:** Check at ordinary trip win (`Mine.IsNone() && Trip.bWonTrip && Trip.Journey.Level.Name != "Easy"`) whether the player has zero shop purchases / ladder bonuses / trophies active, and call `Barefoot::Win("Survival", Trip.Journey.Route.Name)`.
+
+---
+
 ## Low
 
-### 9. `AGiftShow::Tick` honks on `Gamepad_DPad_Right` / `T` while on the unpaused Results screen or inside the F1 menu
+### 16. `FSteamStore` never overrides `Flush()` and shuts down without calling `StoreStats()`
+- **Where:** `Game/Source/WipeoutBuggy/StoreSteam.cpp:34, 42-48` and `Game/Source/WipeoutBuggy/Stores.h:40`.
+- **How to trigger:** Progress a Steam stat (stored only every 120 s in `Tick`) or unlock an achievement and close the game before the next `Tick`.
+- **Impact (Low):** `IGameStore::Flush()` is a no-op on `FSteamStore`, and `~FSteamStore()` calls `SteamAPI_Shutdown()` directly even when `bUnstored` is `true`, delaying stat/achievement delivery until the next launch.
+- **Suggested fix:** Override `Flush()` on `FSteamStore` to call `if (bUnstored && SteamUserStats() && SteamUserStats()->StoreStats()) bUnstored = bUrgent = false;` and invoke `Flush()` in `~FSteamStore()` before `SteamAPI_Shutdown()`.
+
+---
+
+### 17. `AGiftShow::Tick` honks on `Gamepad_DPad_Right` / `T` while on the unpaused Results screen or inside the F1 menu
 - **Where:** `Game/Source/WipeoutBuggy/GiftShow.cpp:84-88`.
 - **How to trigger:** Finish a Wipeout round (`EMenu::Result`, where `Mood == 0` so the world stays unpaused) and press `Gamepad_DPad_Right` to move between the result buttons (`Play again` / `Change towers` / `Garage`), or open F1 while driving and adjust a line with `Gamepad_DPad_Right`.
 - **Impact (Low):** `PC->WasInputKeyJustPressed(K)` reads player input directly even when Slate menus or F1 consumed the key, causing the car to honk and increment `Honks` on every right-step in the Results or F1 menu.
