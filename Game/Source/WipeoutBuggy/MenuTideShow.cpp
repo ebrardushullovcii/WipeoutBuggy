@@ -121,6 +121,8 @@ namespace MenuTideShowLocal
 			for (Tide::Unit& U : G.Pack) if (U.Boss()) { U.Along = U.Far = G.Road.Length * .58f; U.Ashore = true; U.Did = Did; U.Trick = .35f; U.Ring = Did % 2 ? 4 : U.Ring; U.Health = U.Max = 1.e7f; }
 			D->Met = ~0u; D->Card = -1; D->Greeted = ~0u; D->Newcomer = ~0u; D->Entering = 0; // no entrance
 			G.Advance(1.1); // some seconds of waiting are only a few pictures here
+			// The hen only flaps when something holds somebody up.
+			for (Tide::Unit& U : G.Pack) if (U.Type == Tide::Brenda && Did == 2) { U.Plan = Tide::Flap; U.Wind = U.WindFull = 1.9f; U.Mark = U.Pos; U.MarkWide = 250; }
 		}); };
 		for (int K = Tide::Van; K <= Tide::King; ++K) for (int Did = 0; Did < (K == Tide::Van || K == Tide::Thermidor || K == Tide::Gouda ? 2 : 1); ++Did)
 			if (const FString Which = FString::Printf(TEXT("boss%d_%d"), K - Tide::Van, Did); Picked(Which)) Add(Which, 1.5f, Boss(K, Did == 0 && K == Tide::Klaus ? 2 : Did), Yes);
@@ -145,6 +147,7 @@ namespace MenuTideShowLocal
 			Add(Which + TEXT("half"), .2f, Winds(.5f), Yes);
 			Add(Which + TEXT("hit"), .2f, Winds(.1f), Yes);
 			Add(Which + TEXT("land"), .2f, Winds(-1.f), Yes, false);
+			if (K == Tide::King) { Add(Which + TEXT("wave"), 2.f, nullptr, Yes); Add(Which + TEXT("roll"), 5.f, nullptr, Yes); }
 			Add(Which + TEXT("after"), 5.f, nullptr, Yes);
 		}
 		if (Picked(TEXT("worn"))) for (int K = Tide::Van; K <= Tide::King; ++K)
