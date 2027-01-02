@@ -297,3 +297,11 @@ CleanVacation,Perfect weather,CleanVacations,Total,1,Money,800,StampOne,False,Fa
 Hoarder,Trunk full of junk,Keepsakes,Trip,9,Money,900,StampOne,False,False,Come home with 9 keepsakes
 SecretPark,Human pinball,SecretPark,Total,1,Card,GoldenTicket,None,True,False,Solve the secret of Lunatic Park
 LocalPark,Season ticket,Kills@Park,Total,200000,Local,Park,None,False,False,"Beat 200,000 surfers at Lunatic Park"
+CastleCheckOut,Checked out,CastlesKnocked,Total,5,Feature,RoomService,None,False,False,Boost through 5 sandcastles
+CastleSeason,End of the season,CastlesKnocked,Total,30,Money,1200,CastleCheckOut,False,False,Boost through 30 sandcastles
+SongBreaker,Not tired at all,SongsStopped,Total,5,Feature,EarPlugs,None,False,False,Ram 5 singers in the middle of their song
+PartyOver,The party is over,SellersDown,Total,10,Feature,HotAir,None,False,False,Beat 10 balloon sellers
+FamilyReunion,Family reunion,TwinPairs,Total,10,Feature,FamilyDiscount,None,False,False,Beat both twins 10 times
+LineDancer,Cut the line,HooksTorn,Total,3,Feature,LineDancer,None,False,False,Tear off the kite captain's hook 3 times
+SeenThrough,Saw that coming,BossTricks,Total,8,Feature,SlowClap,None,False,False,Beat 8 tricks of bosses in their second half
+SeenItAll,Seen it all,BossTricks,Total,40,Money,2500,SeenThrough,False,False,Beat 40 tricks of bosses in their second half

@@ -41,7 +41,7 @@ FSurfer& ARoadTrip::Send(FName Enemy, const FVector2f& Where, float Tough)
 	S.MoodTime = 0.f;
 	S.Left = FVector::Dist2D(S.Pos, Buggy->GetActorLocation()) * .01f;
 	// Whoever is dangerous is also big.
-	static const TMap<FName, float> Sizes = { { "SurferNoodles", 1.1f }, { "SurferKitchen", 1.4f }, { "RubberSurfer", 1.15f }, { "CarHunter", 1.3f }, { "MelonDad", 1.5f }, { "TireRoller", 1.35f }, { "TowerBreaker", 1.55f }, { "KiteSurfer", 1.35f }, { "WorriedMum", 1.35f }, { "Beachcomber", 1.3f }, { "Hitchhiker", 1.2f }, { "Sneak", 1.2f } };
+	static const TMap<FName, float> Sizes = { { "SurferNoodles", 1.1f }, { "SurferKitchen", 1.4f }, { "RubberSurfer", 1.15f }, { "CarHunter", 1.3f }, { "MelonDad", 1.5f }, { "TireRoller", 1.35f }, { "TowerBreaker", 1.55f }, { "KiteSurfer", 1.35f }, { "WorriedMum", 1.35f }, { "Beachcomber", 1.3f }, { "Hitchhiker", 1.2f }, { "Sneak", 1.2f }, { "Builder", 1.35f }, { "BalloonSeller", 1.3f }, { "Lullaby", 1.45f }, { "Twins", 1.25f } };
 	if (const float* Big = Sizes.Find(Enemy)) S.Size *= 1.f + (*Big - 1.f) * TripSettings::DangerSize;
 	Foes.Sent(*this, S);
 	return S;
@@ -130,6 +130,8 @@ int32 FTripFoes::Most(FName Who, int32 Minute)
 	if (Who == "CarHunter") return FMath::Min(3 + 3 * Minute, 27);
 	if (Who == "MelonDad" || Who == "WorriedMum") return 2 + Minute / 4;
 	if (Who == "TireRoller" || Who == "TowerBreaker" || Who == "KiteSurfer") return 3 + Minute / 3;
+	if (Who == "Builder" || Who == "BalloonSeller" || Who == "Lullaby") return 1 + Minute / 6;
+	if (Who == "Twins") return 2 + 2 * (Minute / 4);
 	if (Who == "Hitchhiker" || Who == "CrowdCarrier") return 4;
 	return Who == "Sneak" ? 16 : 100000;
 }
@@ -174,7 +176,7 @@ void FTripFoes::SetTheme(ARoadTrip& Trip, int32 Index)
 
 TConstArrayView<FName> FTripFoes::Events()
 {
-	static const FName All[] = { "Row", "Wall", "Packs", "Stampede", "Link", "Ring", "Rollers", "Bulls", "Dads", "Kites", "Hitchers", "Boxes", "Comber", "Flood", "Elite", "Thief", "BigWaves", "OpenGates", "Rockfall", "Broadside", "Popcorn", "Landing", "Avalanche", "Meteors" };
+	static const FName All[] = { "Row", "Wall", "Packs", "Stampede", "Link", "Ring", "Rollers", "Bulls", "Dads", "Kites", "Hitchers", "Boxes", "Castles", "Balloons", "Lullaby", "Twins", "Comber", "Flood", "Elite", "Thief", "BigWaves", "OpenGates", "Rockfall", "Broadside", "Popcorn", "Landing", "Avalanche", "Meteors" };
 	return All;
 }
 
@@ -195,6 +197,10 @@ bool FTripFoes::Event(ARoadTrip& Trip, FName What)
 	else if (What == "Dads") Dozen("MelonDad", FMath::Min(2 + Now / 3, 5), 44.f, 22.f);
 	else if (What == "Kites") Dozen("KiteSurfer", FMath::Min(2 + Now / 3, 6), 46.f, 26.f);
 	else if (What == "Hitchers") Dozen("Hitchhiker", 5, 38.f, 12.f);
+	else if (What == "Castles") Dozen("Builder", FMath::Min(1 + Now / 4, 3), 50.f, 11.f);
+	else if (What == "Balloons") Dozen("BalloonSeller", FMath::Min(1 + Now / 6, 3), 36.f, 16.f);
+	else if (What == "Lullaby") Dozen("Lullaby", FMath::Min(1 + Now / 7, 2), 34.f, 14.f);
+	else if (What == "Twins") Dozen("Twins", FMath::Min(1 + Now / 4, 4), 40.f, 18.f);
 	else if (What == "Comber") Dozen("Beachcomber", 1 + Now / 6, 26.f, 14.f);
 	else if (What == "Boxes") Dozen("Sneak", FMath::Min(7 + Now, 16), 40.f, 26.f);
 	else if (What == "Flood")
