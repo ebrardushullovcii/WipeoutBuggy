@@ -56,7 +56,7 @@ namespace TideWorldLocal
 	bool GoBack(UWorld* World)
 	{
 		if (!Tide::InLevel(World) || !ADriveMap::Travel(World, CameFrom.IsNone() ? FName("Coast") : CameFrom)) return false;
-		SMenuScreens::FirstPage = EMenu::Modes;
+		SMenuScreens::FirstPage = EMenu::Title;
 		return true;
 	}
 

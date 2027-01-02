@@ -797,7 +797,7 @@ FTripExtra& TheTripCurios() { static FTripCurios Only; return Only; }
 
 namespace
 {
-	FTunePageMaker CuriosPage(TEXT("Road Trip curios"), 49, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker CuriosPage(TEXT("Survival curios"), 49, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;

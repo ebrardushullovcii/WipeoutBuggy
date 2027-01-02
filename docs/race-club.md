@@ -2,7 +2,7 @@
 
 The owner decided on 2 January 2027 that races leave the main game and become a mode of their own. What the club holds and its numbers are the agents' choices, and can be changed in the tables below.
 
-**Maps open without a race.** The first win on a map opens the next one. Races are driven in the Race club: its sign hangs right of **Play** on the title and on the iPhone, and its postcard is on the page "Where to?". The gates on the maps still lead to the course behind them. What players had earned stays: points, race wins, best times, and every map that a race had opened.
+**Maps open without a race.** The first win on a map opens the next one. Races are driven in the Race club: its sign hangs on the title below the other modes, on the iPhone beside them. The gates on the maps still lead to the course behind them. What players had earned stays: points, race wins, best times, and every map that a race had opened.
 
 ## What there is to do
 
@@ -44,7 +44,7 @@ These are small samples, and nobody has played it on a PC yet.
 | `RaceClubDirector` | The rules during a race |
 | `RaceClubGhost` | Writes down your car ten times a second and shows the best drive. One file for each course, `ghost-<record>.json` beside the save |
 | `MenuRaceClub`, `RaceClubSigns`, `RaceClubScreens` | The page in the menus, the trophies, and the signs during and after a race |
-| `MenuWayRaces` | The postcard on "Where to?" |
+| `MenuWayRaces` | Its sign and postcard on the title |
 | `RaceClubPage` | The F1 page **Race club** |
 
 The save has one new part, `raceClub`: `marks` (trophies as `cup.<Cup>.<Class>`, medals, duels, counts), `trials` (best times), and `cup` while one is on.

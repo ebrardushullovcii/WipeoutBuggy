@@ -185,8 +185,7 @@ void AMenuTest::FillTide()
 	};
 	const auto Count = [this,Open](int N) { return TFunction<bool()>([this,Open,N] { return Open() && Menu->Defense->Game.Built() == N; }); };
 	Stops = {
-		{ TEXT("title"), 1.8f, [] {}, [this] { return Menu->Current() == EMenu::Title && Menu->Spots.MiddleOf("Modes").X>0; } },
-		{ TEXT("modes"), 1.3f, Go("Modes"), [this] { return Menu->Current() == EMenu::Modes; } },
+		{ TEXT("title"), 1.8f, [] {}, [this] { return Menu->Current() == EMenu::Title && Menu->Spots.MiddleOf("TowerDefense").X>0; } },
 		{ TEXT("island"), 1.8f, Go("TowerDefense"), Open },
 		{ TEXT("board"), 1.1f, Go("StartTide"), Count(0) },
 		{ TEXT("wallet"), .1f, [this] { Menu->Defense->Game.Coins += 1500; }, Count(0), false },
@@ -275,7 +274,6 @@ void AMenuTest::FillTideTrip()
 	const auto Click = [this](float X, float Y) { return TFunction<void()>([this, X, Y] { Then([this, X, Y] { Menu->MouseMoved(Aimed(X, Y) * Player->ViewScale() * Menu->Fit); }); Press(EKeys::LeftMouseButton); }); };
 	if (Leg++ == 0) Stops = {
 		{ TEXT("title"), 1.8f, [] {}, [this] { return Menu->Current() == EMenu::Title; } },
-		{ TEXT("modes"), 1.3f, Go("Modes"), [this] { return Menu->Current() == EMenu::Modes; } },
 		{ TEXT("on_the_way"), .8f, Go("TowerDefense"), [] { return FMenuWay::Leaving(); } },
 		{ TEXT("never_left"), 600.f, [] {}, [] { return false; } }
 	};
@@ -289,7 +287,7 @@ void AMenuTest::FillTideTrip()
 		{ TEXT("islands_again"), 3.f, [this] { if (Menu->bAsking) Menu->Answer(true); }, [this, In] { return In() && Menu->Defense->bSetup; } },
 		{ TEXT("never_home"), 600.f, [this] { Press(EKeys::Escape); }, [] { return false; } }
 	};
-	else Stops = { { TEXT("home"), 3.f, [] {}, [this] { return !FTideBoard::Eye && Menu->Current() == EMenu::Modes; } } };
+	else Stops = { { TEXT("home"), 3.f, [] {}, [this] { return !FTideBoard::Eye && Menu->Current() == EMenu::Title; } } };
 }
 
 /** The title and the way home are in another level. So a test that starts on the island begins at its first page and ends there. */
@@ -397,7 +395,6 @@ void AMenuTest::FillTideGame(bool bWin)
 	const auto Fresh = [Board] { const FTideBoard* D = Board(); return D && !D->bSetup && D->Game.State == Tide::Phase::Ready && D->Game.Wave == 0 && D->Game.Built() == 0 && D->Game.Life == D->Game.Full; };
 	Stops = {
 		{ TEXT("title"), 1.8f, [] {}, [this] { return Menu->Current() == EMenu::Title; }, false },
-		{ TEXT("modes"), 1.f, Go("Modes"), [this] { return Menu->Current() == EMenu::Modes; }, false },
 		{ TEXT("islands"), 1.f, Go("TowerDefense"), [Board] { return Board() && Board()->bSetup && !Board()->Bendable(0); } },
 		{ TEXT("level"), .5f, Go(FName(*FString::Printf(TEXT("Level%d"), Difficulty))), [Board, Difficulty] { return Board() && Board()->Level == Difficulty; }, false },
 		{ TEXT("start"), .6f, Go("StartTide"), Fresh }
@@ -861,7 +858,6 @@ void AMenuTest::FillTideFilm()
 	}
 	Stops = {
 		{ TEXT("title"), 1.5f, [] { FTideBoard::bAll = true; }, [this] { return Menu->Current() == EMenu::Title; } },
-		{ TEXT("modes"), 1.1f, Go("Modes"), [this] { return Menu->Current() == EMenu::Modes; } },
 		{ TEXT("islands"), 1.7f, Go("TowerDefense"), Yes },
 		{ TEXT("more"), 1.7f, Go("ShelfNext"), Yes },
 		{ TEXT("rules"), 1.9f, Go("Rules"), Yes },

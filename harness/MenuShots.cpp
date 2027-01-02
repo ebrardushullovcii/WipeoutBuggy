@@ -1,10 +1,11 @@
-// The title, the page "Where to?" and every page of Tower Defense around the fight as web pages, to look at them without Unreal: play menushots <repo> <out folder> [only these],
+// The title and every page of Tower Defense around the fight as web pages, to look at them without Unreal: play menushots <repo> <out folder> [only these],
 // or harness/menu_shots.py for pictures. Road Trip's pages are in TripScreenShots.cpp.
 #include "Stage.h"
 #include "EngineUtils.h"
 #include "FirstHour.h"
 #include "GameModes.h"
 #include "MenuScreens.h"
+#include "MenuWay.h"
 #include "Profile.h"
 #include "RoundController.h"
 #include "RoundGame.h"
@@ -36,7 +37,7 @@ int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::st
 	FHarnessFiles::Saved = "/tmp/menus/" + std::to_string(getpid()) + "/"; FStage::Wake(Repo);
 	for (const char* F : { "BowlbyOne-Regular", "BarlowSemiCondensed-Bold", "BarlowSemiCondensed-ExtraBold", "BarlowSemiCondensed-Black" }) FHarnessFiles::Put(FHarnessFiles::Project + "/Content/UI/Fonts/" + F + ".ttf", "");
 	if (!FStage::LoadMap(Repo + "/harness/maps", TEXT("Coast"))) return 1;
-	UWorld* W = FStage::Open(TEXT("-RoundTest=mixed -Waves=Normal -Difficulty=Medium -Seed=1"), 1);
+	UWorld* W = FStage::Open(Only == "phone" ? TEXT("-faketouches -RoundTest=mixed -Waves=Normal -Difficulty=Medium -Seed=1") : TEXT("-RoundTest=mixed -Waves=Normal -Difficulty=Medium -Seed=1"), 1);
 	ARoundGame* G = nullptr; for (TActorIterator<ARoundGame> It(W); It; ++It) G = *It;
 	APlayerController* C = W->GetFirstPlayerController(); C->GetLocalPlayer()->ViewportClient = NewObject<UGameViewportClient>(W);
 	ARoundController* PC = Cast<ARoundController>(C); if (!G || !PC) return 1;
@@ -65,12 +66,11 @@ int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::st
 
 	Menu->Open(EMenu::Title); Save("title-first", 3.f);
 	Menu->Me().SkipTutorial(); Menu->Me().SetPoints(1640); Menu->Me().Played = 9;
-	Menu->Open(EMenu::Title); Save("title", 3.f); Menu->Spots.Focus("Modes"); Save("title-ways", 1.f);
-	Menu->Open(EMenu::Modes); Sizes("way"); Save("phone-way", 1.f, { 1820, 840 });
-	for (const char* Name : { "Maps", "TowerDefense" }) { Menu->Spots.Focus(Name); Save(std::string("way-") + Name, 1.f); }
-	Save("way-moving", .5f);
+	Menu->Open(EMenu::Title); Save("title", 3.f); Menu->Spots.Focus("TowerDefense"); Sizes("title-ways"); Menu->Spots.Focus("Races"); Save("title-races", 1.f);
+	if (Only == "phone") { Save("phone-title", 1.f, { 2556, 1179 }); Menu->Spots.Act(); Save("phone-leaving", 1.f, { 2556, 1179 }); printf("%d of %d buttons out of reach\n", Lost, Walked); return Lost > 0; } // the filter "phone" plays with a finger from the start
 	// On the way: the postcard grows, and then the level loads. Stopped just before that.
-	for (const char* Name : { "RoadTrip", "TowerDefense" }) { Menu->Open(EMenu::Title); Menu->Open(EMenu::Modes); Save(std::string("way-before-") + Name, .7f); Menu->Spots.Focus(Name); Menu->Spots.Act(); Save(std::string("way-growing-") + Name, .15f); Save(std::string("way-leaving-") + Name, .7f); }
+	for (const char* Name : { "RoadTrip", "TowerDefense" }) { Menu->Open(EMenu::Title); Menu->Spots.Focus(Name); Save(std::string("way-before-") + Name, .7f); Menu->Spots.Act(); Save(std::string("way-growing-") + Name, .15f); Save(std::string("way-leaving-") + Name, .7f); }
+	FMenuWay::Forget();
 
 	Menu->Open(EMenu::Defense); FTideBoard& B = *Menu->Defense;
 	Sizes("tide-new");

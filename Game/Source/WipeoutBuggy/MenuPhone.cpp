@@ -48,7 +48,6 @@ void SMenuScreens::PhoneSheetFor(bool bTop)
 	case EMenu::Book: PhoneSheet(780, 1500); break;
 	case EMenu::Hard: PhoneSheet(1000, 1760); break;
 	case EMenu::Meet: PhoneSheet(900, 1500); break;
-	case EMenu::Modes: PhoneSheet(840, 1500); break;
 	default: PhoneSheet(1080, 1920); break;
 	}
 }
@@ -145,13 +144,11 @@ void SMenuScreens::PhoneTitle(FPainter& P)
 {
 	const bool bWaits = HasContinue();
 	const bool bFirst = !bWaits && (IsNew() || Me().OffersTutorial());
-	// The races beside the big sign, as on a PC.
-	Grid = FGrid{ { 14 + 600 + 20, 292 }, 400, 104, 0 };
-	Plank(P, "Races", 0, 0, 0, TEXT("Races"), [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Races); }, true, EPlate::Mustard, FRaceClubPage::News(Me()));
+	// The other ways to play beside the big sign.
+	FMenuWay::Signs(*this, P, 644, 292, 440, 132);
 	Grid = FGrid{ { 14, 292 }, 600, 104, 0 };
-	if (bWaits) { ContinuePlank(P, 0); Plank(P, "Play", 0, 0, 0, TEXT("Play"), [this] { Play(); }); }
-	else Plank(P, "Play", 0, 0, 0, TEXT("Play"), [this] { Play(); }, true, EPlate::Mustard, Me().OffersTutorial() ? FString(TEXT("Tutorial or maps")) : bFirst ? FString(TEXT("Choose a map")) : UpNext());
-	if (FMenuWay::Offered()) Plank(P, "Modes", 0, 0, 0, TEXT("More ways to play"), [this] { Sound(TEXT("ui_click"), 3); Open(EMenu::Modes); }, false, EPlate::Teal);
+	if (bWaits) { ContinuePlank(P, 0); Plank(P, "Play", 0, 0, 0, TEXT("Maps"), [this] { Play(); }); }
+	else Plank(P, "Play", 0, 0, 0, FMenuWay::NameOf("Maps"), [this] { Play(); }, true, EPlate::Mustard, Me().OffersTutorial() ? FString(TEXT("Tutorial or maps")) : bFirst ? FString(TEXT("Choose a map")) : UpNext());
 	Plank(P, "Garage", 0, 0, 0, TEXT("Garage"), [this] { GarageDoor(); });
 	Plank(P, "Book", 0, 0, 0, TEXT("All upgrades"), [this] { OpenBook(); });
 	Plank(P, "Tutorial", 0, 0, 0, TEXT("Tutorial"), [this] { StartTutorial(); }, false, bFirst ? EPlate::Teal : EPlate::Navy);

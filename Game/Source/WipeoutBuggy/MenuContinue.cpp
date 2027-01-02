@@ -10,6 +10,7 @@
 #include "FirstHour.h"
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
+#include "MenuWay.h"
 #include "PhoneApp.h"
 #include "RaceClub.h"
 #include "RaceData.h"
@@ -45,14 +46,15 @@ bool SMenuScreens::HasContinue() const { return FRaceResume::Get().Has(Me()) || 
 bool SMenuScreens::CanWait() const { return Round && FRoundSave::Get().CanWait(*Round, Me()); }
 
 /** The title's first plank while a round is waiting. Returns the next y. */
-float SMenuScreens::ContinuePlank(FPainter& P, float Y)
+float SMenuScreens::ContinuePlank(FPainter& P, float Y, float Wide)
 {
-	return Plank(P, "Continue", 58, Y, WaitingWide, TEXT("Continue"), [this] { Continue(); }, true, EPlate::Mustard, WhatWaits(Me()));
+	return Plank(P, "Continue", 58, Y, Wide, TEXT("Continue"), [this] { Continue(); }, true, EPlate::Mustard, WhatWaits(Me()));
 }
 
 void SMenuScreens::Continue()
 {
 	if (!Round || bGoing) return;
+	FMenuWay::Forget();
 	// An interrupted race returns straight to the start of that race, leaving any saved defense round intact underneath.
 	if (FRaceResume::Get().Has(Me()))
 	{

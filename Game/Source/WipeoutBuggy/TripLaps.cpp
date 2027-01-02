@@ -876,7 +876,7 @@ void TripLaps::OfferPrize(ARoadTrip& Trip)
 
 namespace
 {
-	FTunePageMaker LapsPage(TEXT("Road Trip laps"), 49, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker LapsPage(TEXT("Survival laps"), 49, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
