@@ -20,7 +20,7 @@ namespace
 	/** What nobody has yet is only its dark shape. */
 	const FLinearColor Shape(.03f, .055f, .09f);
 	const FLinearColor Dim = Hex(0x9DB0C0);
-	constexpr int32 Lifts = 48;
+	constexpr int32 Lifts = 96;
 	MenuKit::FSpring Lift[Lifts], Grows;
 	MenuKit::FScene Scene;
 	FName PopFor;
@@ -157,10 +157,10 @@ void FTripPages::PaintTabs(const FPainter& P, float W)
 		const FPainter Q = P.Group(At, Size, Spots.Is(Id) && !bHere ? 1.03f : 1.f);
 		if (Spots.Is(Id)) Q.FocusRing({ 0, 0 }, Size);
 		Q.Plate(bHere ? EPlate::Mustard : EPlate::Navy, { 0, 0 }, Size);
-		if (!S.Photo.IsEmpty()) { Q.Fill({ 13, 15 }, { 62, 54 }, bHere ? Ink : Cream, 8); MenuKit::Photo(Q, S.Photo, { 16, 18 }, { 56, 48 }); }
-		else if (S.bDisc) { Q.Circle({ 44, 42 }, 29.f, S.Color, 3.f, Ink); Q.Image(S.Icon, { 24, 22 }, { 40, 40 }); }
-		else Q.Standing(S.Icon, { 12, 9 }, { 64, 64 });
-		const float Left = 86.f, Long = Size.X - Left - 16.f;
+		if (!S.Photo.IsEmpty()) { Q.Fill({ 10, 19 }, { 48, 44 }, bHere ? Ink : Cream, 8); MenuKit::Photo(Q, S.Photo, { 13, 22 }, { 42, 38 }); }
+		else if (S.bDisc) { Q.Circle({ 34, 42 }, 22.f, S.Color, 3.f, Ink); Q.Image(S.Icon, { 19, 27 }, { 30, 30 }); }
+		else Q.Standing(S.Icon, { 10, 17 }, { 48, 48 });
+		const float Left = 64.f, Long = Size.X - Left - 16.f;
 		MenuKit::Fitted(Q, TripGarage::Pages[k].Title, { Left, 11 }, Long, EFont::Sign, 27, bHere ? Ink : Cream);
 		MenuKit::Fitted(Q, S.Line, { Left, 45 }, Long, EFont::ExtraBold, 24, bHere ? Ink : Mustard);
 		MenuKit::News(Q, { Size.X - 8.f, 10.f }, S.New, Now, FGameSettings::Live.bCalm);
@@ -225,18 +225,21 @@ void FTripPages::PaintShelf(const FPainter& P, ARoadTrip& Trip, const TArray<FTr
 		Q.Plate(Kind, { 0, 0 }, Size);
 		const FLinearColor Words = Kind == EPlate::Mustard || Kind == EPlate::Cream ? Ink : bHas ? Cream : Dim;
 		const bool bBar = !C.bOpen && !C.bHidden && C.Need > 0.f;
-		const float Foot = 48.f + (C.Most || bBar ? 20.f : 0.f), Pic = High - Foot - 12.f, R = FMath::Min(Pic * .5f, TileW * .4f);
+		const float Foot = 54.f + (C.Most || bBar ? 20.f : 0.f), Pic = High - Foot - 12.f, R = FMath::Min(Pic * .5f, TileW * .4f);
 		const FVector2f Mid(TileW * .5f, 12.f + Pic * .5f);
 		if (!C.Icon.StartsWith(TEXT("trip-")) && !C.bDisc) Q.Circle(Mid, R, bHere ? Hex(0xE08A12, .6f) : C.bPicked ? Hex(0x0A6E72) : bHas ? Hex(0xC9DCD3) : Hex(0x4A6780));
 		const float Long = C.bCar ? TileW - 26.f : R * 1.84f;
 		Face(Q, C, { Mid.X - Long * .5f, Mid.Y - R * .92f - 4.f * Up }, { Long, R * 1.84f });
-		MenuKit::Fitted(Q, C.bHidden ? FString(TEXT("???")) : C.Title, { TileW * .5f, High - 43.f }, TileW - 24.f, EFont::ExtraBold, 25, Words, EAlign::Center);
+		const FString Label = C.bHidden ? FString(TEXT("???")) : C.Title;
+		if (Measure(Label, Font(EFont::ExtraBold, 18.5f)).X > TileW - 20.f)
+			Block(Q, Label, { 10.f, High - 55.f }, { TileW - 20.f, 45.f }, EFont::ExtraBold, 18.5f, Words, EAlign::Center);
+		else MenuKit::Fitted(Q, Label, { TileW * .5f, High - 43.f }, TileW - 20.f, EFont::ExtraBold, 25, Words, EAlign::Center);
 		if (C.Most)
 		{
 			const int32 Of = FMath::Min(C.Most, 10); const float Step = FMath::Min(17.f, (TileW - 30.f) / Of), Dot = Step * .36f;
-			for (int32 d = 0; d < Of; ++d) Q.Circle({ TileW * .5f + (d - (Of - 1) * .5f) * Step, High - 55.f }, Dot, d < C.Level ? (bHere ? Cream : Kind == EPlate::Cream ? Red : Mustard) : Hex(0x0E1B28, .3f), 2.f, Ink);
+			for (int32 d = 0; d < Of; ++d) Q.Circle({ TileW * .5f + (d - (Of - 1) * .5f) * Step, High - 61.f }, Dot, d < C.Level ? (bHere ? Cream : Kind == EPlate::Cream ? Red : Mustard) : Hex(0x0E1B28, .3f), 2.f, Ink);
 		}
-		else if (bBar) Q.Bar({ 20, High - 62.f }, { TileW - 40.f, 14 }, C.Now / FMath::Max(C.Need, .001f), Mustard, 6, true);
+		else if (bBar) Q.Bar({ 20, High - 69.f }, { TileW - 40.f, 14 }, C.Now / FMath::Max(C.Need, .001f), Mustard, 6, true);
 		if (!C.bOpen && !C.bHidden) Q.Image(TEXT("lock"), { TileW - 52.f, 8 }, { 44, 44 });
 		if (!C.Note.IsEmpty()) MenuKit::Tag(Q, { -3, -7 }, C.Note, bHere ? EPlate::Navy : C.bFaint || !bHas ? EPlate::Navy : C.bPicked ? EPlate::Navy : EPlate::Mustard, C.bCosts ? FString(TEXT("jerry-can")) : FString(), false, TileW > 190.f ? 22.f : 19.f);
 		if (C.bPicked) Q.Piece(TEXT("check"), { TileW - 48.f, 8 }, { 38, 38 });
@@ -361,11 +364,21 @@ void FTripPages::PaintGoals(const FPainter& P, ARoadTrip& Trip, float W, float H
 		const float Pic = High - 24.f;
 		Q.Circle({ 20.f + Pic * .5f, High * .5f }, Pic * .5f, bHere ? Hex(0xE08A12, .6f) : G.bDone ? Hex(0x0A6E72) : Hex(0xC9DCD3));
 		Face(Q, Shows, { 26, 18 }, { Pic - 12.f, Pic - 12.f });
-		const float Left = Pic + 42.f, Bar = 210.f, Long = Wide - Left - Bar - 50.f;
-		MenuKit::Fitted(Q, G.Title, { Left, High * .5f - 42.f }, Long, EFont::Sign, 30, Words);
-		MenuKit::Fitted(Q, G.What, { Left, High * .5f + 2.f }, Long, EFont::Bold, 27, Words);
-		const float X = Wide - Bar - 26.f;
-		MenuKit::Fitted(Q, G.Opens, { X + Bar, High * .5f - 41.f }, FMath::Max(Bar, Wide - Left - 60.f - FMath::Min(Measure(G.Title, Font(EFont::Sign, 30)).X, Long)), EFont::ExtraBold, 24, Words, EAlign::Right);
+		const float Left = Pic + 42.f, Bar = 210.f, Long = Wide - Left - Bar - 50.f, X = Wide - Bar - 26.f;
+		const float TopRoom = X + Bar - Left - 20.f;
+		const float TitleNeed = Measure(G.Title, Font(EFont::Sign, 30)).X, OpensNeed = Measure(G.Opens, Font(EFont::ExtraBold, 24)).X;
+		float TitleRoom = TitleNeed, OpensRoom = OpensNeed;
+		if (TitleRoom + OpensRoom > TopRoom)
+		{
+			const float OpensMin = FMath::Min(Measure(G.Opens, Font(EFont::ExtraBold, 20)).X, TopRoom * .58f);
+			TitleRoom = FMath::Clamp(TopRoom - OpensMin, TopRoom * .42f, TitleNeed);
+			OpensRoom = TopRoom - TitleRoom;
+		}
+		MenuKit::Fitted(Q, G.Title, { Left, High * .5f - 42.f }, FMath::Max(TitleRoom, 1.f), EFont::Sign, 30, Words);
+		if (Measure(G.What, Font(EFont::Bold, 18.5f)).X > Long)
+			Block(Q, G.What, { Left, High * .5f - 2.f }, { Long, High * .5f - 2.f }, EFont::Bold, 21, Words, EAlign::Left);
+		else MenuKit::Fitted(Q, G.What, { Left, High * .5f + 2.f }, Long, EFont::Bold, 27, Words);
+		MenuKit::Fitted(Q, G.Opens, { X + Bar, High * .5f - 41.f }, FMath::Max(OpensRoom, 1.f), EFont::ExtraBold, 24, Words, EAlign::Right);
 		if (G.bDone) { Q.Piece(TEXT("check"), { X + Bar - 40.f, High * .5f - 2.f }, { 38, 38 }); Q.Text(TEXT("Done"), { X + Bar - 52.f, High * .5f }, EFont::ExtraBold, 27, Words, EAlign::Right); }
 		else
 		{
