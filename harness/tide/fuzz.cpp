@@ -12,6 +12,7 @@
 //   /tmp/fuzz regress
 #include "TideCareer.h"
 #include "TideTalents.h"
+#include "TideMilestones.h"
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -501,8 +502,9 @@ namespace
 		const int Play = (Rng() % 2 == 0) ? 0 : int(1 + (Rng() % (Twisted - 1)));
 
 		Match G;
-		// Mix souvenirs & workshop upgrades deterministically per seed.
+		// Mix souvenirs, keepsakes & workshop upgrades deterministically per seed.
 		if (Rng() % 3 == 0) G.Tune.Gifts = Earned(int(Rng() % 100));
+		if (Rng() % 3 == 0) G.Tune.Extras = unsigned(Rng()) & ((1u << ExtraSouvenirs) - 1u);
 		if (Rng() % 3 == 0)
 		{
 			Work W = 0;
