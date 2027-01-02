@@ -15,7 +15,7 @@ class FPyramidSchemeAct : public FTripArmAct
 	static constexpr int32 Most = 4, MostIn = 127;
 
 public:
-	virtual TArray<FName> Pieces() const override { return { "Loan_Shark", "Contract" }; }
+	virtual TArray<FName> Pieces() const override { return { "Loan_Shark", "Contract", "Xp_Sack" }; }
 	virtual void Forget() override { Schemes.Reset(); }
 
 	virtual bool Fire(const FShot& W) override
@@ -93,11 +93,17 @@ public:
 			{
 				if (M.bPaid || ++Drawn > 160) continue;
 				const float High = 260.f;
-				if (M.Above >= 0) Fx().Beam(P.In[M.Above].At + Skyward(High), M.At + Skyward(High - 60.f), 11.f - M.Row, P.bFalls ? Fiery : Sun, 1.2f);
-				Fx().Disc(Grounded(M.At, 12.f), M.Row ? 90.f : 210.f, P.bFalls ? Fiery : Sun, M.Row ? 0.35f : 0.6f);
+				if (M.Above >= 0) Fx().Beam(P.In[M.Above].At + Skyward(High), M.At + Skyward(High - 60.f), 30.f - 4.f * M.Row, P.bFalls ? Fiery : Sun, 0.9f);
+				Fx().Disc(Grounded(M.At, 12.f), M.Row ? 110.f : 260.f, P.bFalls ? Fiery : Sun, 0.6f);
 				if (M.Row < 3) Put("Contract", FTransform(FPropArt::Facing(YawAlong(CarAt() - M.At)), M.At + Skyward(High + 40.f + 12.f * FMath::Sin(Clock() * 6.f + M.Id)), FVector(1.5f - 0.3f * M.Row)));
 			}
-			if (P.In.Num()) FWeaponStage::Ray(Fx(), P.In[0].At, P.In[0].At + Skyward(1500), 80.f, Sun);
+			if (P.In.IsEmpty()) continue;
+			// Over the one who started it stands the pyramid itself, one row of money sacks for every row of people. It shrinks the way it grew.
+			const FVector Top = P.In[0].At; const float Yaw = YawAlong(CarAt() - Top); const FVector Side = Toward(Yaw + 90.f);
+			const int32 Rows = FMath::Clamp(P.Row + 1, 1, 5);
+			for (int32 r = 0; r < Rows; ++r) for (int32 k = 0; k <= r; ++k)
+				Put("Xp_Sack", FTransform(FPropArt::Facing(Yaw), Top + Skyward(330.f + (Rows - 1 - r) * 125.f + 10.f * FMath::Sin(Clock() * 8.f + k)) + Side * (k - r * 0.5f) * 150.f + Side * (P.bFalls ? 12.f * FMath::Sin(Clock() * 55.f + 2.f * k + r) : 0.f), FVector(1.5f * P.W.Look)), NAME_None, 0.f, nullptr, 1.f, P.bFalls ? 0.35f : 0.f);
+			FWeaponStage::Ray(Fx(), Top, Top + Skyward(1500), 80.f, Sun);
 		}
 	}
 

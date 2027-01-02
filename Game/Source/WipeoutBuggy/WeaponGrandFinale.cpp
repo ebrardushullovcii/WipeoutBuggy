@@ -75,18 +75,19 @@ public:
 		{
 			const float U = FMath::Clamp(C.T / FallFor, 0.f, 1.f), End = FMath::Clamp((C.T - FallFor - C.W.Seconds) / EndFor, 0.f, 1.f), Look = C.W.Look;
 			const float Hop = C.Pulse * 45.f;
-			Put("Piano", FTransform(FPropArt::Facing(YawAlong(CarAt() - C.At) + 8.f * FMath::Sin(C.Beat * 2.f)) * FQuat(FVector::ForwardVector, 0.1f * C.Pulse * (C.Beat % 2 ? 1.f : -1.f) + (1.f - U) * 1.2f), C.At + Skyward(75.f * Look + Hop + 2800.f * (1.f - U * U)), FVector(1.05f * Look)), NAME_None, 0.f, &C.Piano, 1.f, 0.15f * C.Pulse);
+			Put("Piano", FTransform(FPropArt::Facing(YawAlong(CarAt() - C.At) + 8.f * FMath::Sin(C.Beat * 2.f)) * FQuat(FVector::ForwardVector, 0.1f * C.Pulse * (C.Beat % 2 ? 1.f : -1.f) + (1.f - U) * 1.2f), C.At + Skyward(112.f * Look + Hop + 2800.f * (1.f - U * U)), FVector(1.55f * Look)), NAME_None, 0.f, &C.Piano, 1.f, 0.15f * C.Pulse);
 			if (!C.bDown) { Fx().Disc(Grounded(C.At, 12.f), C.W.Radius * 0.5f, Fiery, 0.35f * U); continue; }
 			// The floor: coloured fields that change with every beat.
 			for (int32 k = 0; k < 8; ++k)
 			{
 				const FVector P = Grounded(C.At + Toward(45.f * k + 6.f * C.Beat) * C.W.Radius * 0.66f, 11.f);
+				Fx().Disc(P, C.W.Radius * 0.27f, FWeaponStage::Disco(k + C.Beat), 0.45f + 0.35f * C.Pulse, OnSlope(P, 0.f));
 				FWeaponStage::Spot(Fx(), P, C.W.Radius * 0.27f, 900.f * (k % 2 ? 1.f : 0.6f), FWeaponStage::Disco(k + C.Beat));
 			}
 			Fx().Disc(Grounded(C.At, 9.f), C.W.Radius, FWeaponStage::Disco(C.Beat), 0.14f + 0.12f * C.Pulse);
 			if (EffectOn())
 			{
-				const float High = FMath::Lerp(1250.f, 260.f, End * End), In = FMath::Clamp((C.T - FallFor) / 0.4f, 0.05f, 1.f);
+				const float High = FMath::Lerp(700.f, 240.f, End * End), In = FMath::Clamp((C.T - FallFor) / 0.4f, 0.05f, 1.f);
 				Put("DiscoBall", FTransform(FRotator(0, Clock() * 90.f, 0), C.At + Skyward(High), FVector(1.6f * Look * In)), "Disco_Party", FMath::Fmod(Clock(), FMath::Max(ClipSeconds("DiscoBall", "Disco_Party"), 0.1f)), &C.Ball, 1.f, 0.2f);
 				if (End > 0.f) Fx().Disc(Grounded(C.At, 15.f), Far(TEXT("Metres")), Pinky, 0.3f * End);
 			}

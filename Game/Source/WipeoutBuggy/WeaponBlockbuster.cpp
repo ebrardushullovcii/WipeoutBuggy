@@ -49,7 +49,7 @@ public:
 			if (C.T > FallFor + W.Seconds)
 			{
 				Cobs.RemoveAtSwap(i);
-				Show("Pop_Burst", "Pop_Burst", FTransform(FQuat::Identity, At + Skyward(120), FVector(EffectOn() ? 3.f : 1.5f)), ClipSeconds("Pop_Burst", "Pop_Burst"), 0.1f);
+				Show("Pop_Burst", "Pop_Burst", FTransform(FQuat::Identity, At + Skyward(120), FVector(EffectOn() ? 2.3f : 1.4f)), ClipSeconds("Pop_Burst", "Pop_Burst"), 0.1f);
 				if (!EffectOn()) continue;
 				Say("trip_cob_blast", At); Shake(At, 0.6f); Fx().Confetti(At + Skyward(300), 26);
 				if (!Blast(At, Far(TEXT("Metres")), W.Damage * Effect(TEXT("Damage")), W, FLinearColor(1.f, 0.9f, 0.55f), 980.f, 1000.f)) return;
@@ -60,7 +60,7 @@ public:
 			{
 				if (Kernels.Num() >= MostKernels) break;
 				C.Yaw += 137.5f;
-				FKernel N; N.W = W; N.From = At + Skyward(430); N.Flight = Dice().FRandRange(0.42f, 0.7f);
+				FKernel N; N.W = W; N.From = At + Skyward(330); N.Flight = Dice().FRandRange(0.42f, 0.7f);
 				const float Wide = Effect(TEXT("Throw")) * 100.f;
 				const FSurfer* S = k % 2 == 0 ? Any(Near(At, Wide, W)) : nullptr;
 				N.To = S ? Meet(*S, N.Flight) : Grounded(At + Toward(C.Yaw) * Wide * Dice().FRandRange(0.35f, 1.f));
@@ -84,7 +84,7 @@ public:
 		OnCar("HotEar", 0.55f, 0.f, Carried, "HotEar_Idle", FMath::Fmod(Clock(), Idle));
 		for (FCob& C : Cobs)
 		{
-			const float U = FMath::Clamp(C.T / FallFor, 0.f, 1.f), Heat = FMath::Clamp((C.T - FallFor) / C.W.Seconds, 0.f, 1.f), Size = 3.1f * C.W.Look * FMath::Lerp(0.2f, 1.f, U), Wob = C.bDown ? 0.06f * FMath::Sin(C.T * 31.f) * (0.5f + Heat) : 0.f;
+			const float U = FMath::Clamp(C.T / FallFor, 0.f, 1.f), Heat = FMath::Clamp((C.T - FallFor) / C.W.Seconds, 0.f, 1.f), Size = 2.3f * C.W.Look * FMath::Lerp(0.2f, 1.f, U), Wob = C.bDown ? 0.06f * FMath::Sin(C.T * 31.f) * (0.5f + Heat) : 0.f;
 			const FVector At = Arc(C.From, C.At, U, 1500.f);
 			Put("HotEar", FTransform(FPropArt::Facing(YawAlong(CarAt() - C.At)) * FQuat(FVector::ForwardVector, Wob + (1.f - U) * 7.f), At, FVector(Size * (1.f + 0.03f * FMath::Sin(C.T * 24.f)), Size * (1.f + 0.03f * FMath::Sin(C.T * 24.f)), Size)), "HotEar_Idle", FMath::Fmod(Clock(), Idle), &C.Memo, 1.f, 0.1f + 0.35f * Heat);
 			const float Wide = EffectOn() ? Far(TEXT("Metres")) : C.W.Radius * 1.6f;
@@ -94,7 +94,7 @@ public:
 		{
 			const float U = FMath::Clamp(K.T / K.Flight, 0.f, 1.f);
 			const FVector At = Arc(K.From, K.To, U, 330.f);
-			Put("ButterFlake", FTransform(FQuat(FRotator(U * 500.f, U * 300.f, 0)), At, FVector(2.6f * K.W.Look)), NAME_None, 0.f, &K.Memo);
+			Put("ButterFlake", FTransform(FQuat(FRotator(U * 500.f, U * 300.f, 0)), At, FVector(4.2f * K.W.Look)), NAME_None, 0.f, &K.Memo);
 			FWeaponStage::Tail(Fx(), At, (K.To - K.From).GetSafeNormal(), 240.f, 34.f, Sun, Froth);
 		}
 	}

@@ -38,7 +38,7 @@ public:
 			const FShot W = V.W; const FVector Way = V.Way, Side(-Way.Y, Way.X, 0), Was = V.At;
 			V.Gone += Effect(TEXT("Speed")) * 100.f * Dt;
 			V.At = Grounded(V.From + Way * V.Gone);
-			Hum("tsunami_loop", V.At, 1.f);
+			Hum("tide_wave_loop", V.At, 1.f);
 			TArray<int32, TInlineAllocator<64>> Ids;
 			for (const int32 Id : Along2D(V.At - Side * W.Radius, V.At + Side * W.Radius, 190.f, W)) if (Due(Id, 0.25f)) Ids.Add(Id);
 			if (Ids.Num()) Say("trip_tub_in", V.At, 1.f, Dice().FRandRange(0.9f, 1.15f));

@@ -73,7 +73,7 @@ public:
 		for (FStorm& S : Storms)
 		{
 			const float Grow = FMath::Clamp(FMath::Min(S.T / 0.4f, (S.W.Seconds - S.T) / 0.2f), 0.05f, 1.f), High = 1150.f * S.W.Look * Grow;
-			FWeaponStage::Twister(Fx(), S.At, S.W.Radius * Grow, High, S.Spin, FLinearColor(0.62f, 0.5f, 0.34f), Froth, FMath::Max(FWeaponStage::Twist(), 0.6f), 1.2f);
+			FWeaponStage::Twister(Fx(), S.At, S.W.Radius * Grow, High, S.Spin, FLinearColor(0.62f, 0.5f, 0.34f), Froth, FMath::Max(FWeaponStage::Twist(), 1.3f), 2.f);
 			for (int32 k = 0; k < 8; ++k)
 			{
 				const FKind& K = Of(k);

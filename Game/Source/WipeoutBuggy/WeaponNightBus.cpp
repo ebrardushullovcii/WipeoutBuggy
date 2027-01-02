@@ -29,7 +29,7 @@ public:
 			const FSurfer* S = Choose(List, 14, [&](const FSurfer& O)
 			{
 				double Close = 1e9; for (const FVector& P : R.Stops) Close = FMath::Min(Close, FVector::Dist2D(P, O.Pos));
-				return Close < 1100. ? -1e9f : float(Around(O.Flat(), 700.f)) + (O.Info->bBoss ? 12.f : 0.f) - float(FVector::Dist2D(R.Stops.Last(), O.Pos)) / 900.f;
+				return Close < 1100. ? -1e9f : float(Around(O.Flat(), 700.f)) * (InView(O.Pos) ? 2.5f : 1.f) + (O.Info->bBoss ? 12.f : 0.f) - float(FVector::Dist2D(R.Stops.Last(), O.Pos)) / 900.f;
 			});
 			const FVector P = S ? Grounded(S->Pos) : Grounded(CarAt() + Toward(Car()->GetActorRotation().Yaw + 70.f * k) * 2000.);
 			double Close = 1e9; for (const FVector& Q : R.Stops) Close = FMath::Min(Close, FVector::Dist2D(Q, P));
@@ -87,11 +87,11 @@ public:
 				const FVector A = k == R.Next ? R.At : R.Stops[k - 1], B = R.Stops[k], Dir = (B - A).GetSafeNormal2D(), Side(-Dir.Y, Dir.X, 0);
 				if (FVector::DistSquared2D(A, B) < 100.) continue;
 				constexpr int32 Parts = 4;
-				for (int32 p = 0; p < Parts; ++p) Fx().Band(Grounded(FMath::Lerp(A, B, double(p) / Parts), 12.f), Grounded(FMath::Lerp(A, B, double(p + 1) / Parts), 12.f), Side, 90.f, Night(), 0.5f * Out);
-				Fx().Disc(Grounded(B, 14.f), EffectOn() ? Far(TEXT("Metres")) : 260.f, Night(), 0.14f * Out); Fx().Disc(Grounded(B, 17.f), 130.f, Froth, 0.8f * Out);
+				for (int32 p = 0; p < Parts; ++p) Fx().Band(Grounded(FMath::Lerp(A, B, double(p) / Parts), 12.f), Grounded(FMath::Lerp(A, B, double(p + 1) / Parts), 12.f), Side, 130.f, Night(), 0.85f * Out);
+				Fx().Disc(Grounded(B, 14.f), EffectOn() ? Far(TEXT("Metres")) : 260.f, Night(), 0.24f * Out); Fx().Disc(Grounded(B, 17.f), 150.f, Froth, 0.95f * Out);
 			}
-			const float Size = 0.72f * R.W.Look * FMath::Clamp(R.T / 0.35f, 0.05f, 1.f), Len = FMath::Max(ClipSeconds("Bus_Double", "Drive"), 0.1f);
-			Put("Bus_Double", FTransform(FPropArt::Facing(YawAlong(R.Way)) * FQuat(FVector::ForwardVector, R.Wait > 0.f ? -0.1f : 0.f), R.At + Skyward(35.f + 14.f * FMath::Sin(R.T * 9.f)), FVector(Size)), "Drive", FMath::Fmod(R.T, Len), &R.Memo, 0.5f * Out, 0.35f);
+			const float Size = 0.85f * R.W.Look * FMath::Clamp(R.T / 0.35f, 0.05f, 1.f), Len = FMath::Max(ClipSeconds("Bus_Double", "Drive"), 0.1f);
+			Put("Bus_Double", FTransform(FPropArt::Facing(YawAlong(R.Way)) * FQuat(FVector::ForwardVector, R.Wait > 0.f ? -0.1f : 0.f), R.At + Skyward(35.f + 14.f * FMath::Sin(R.T * 9.f)), FVector(Size)), "Drive", FMath::Fmod(R.T, Len), &R.Memo, 0.9f * Out, 0.4f);
 			const FVector Side(-R.Way.Y, R.Way.X, 0);
 			for (const float S : { -1.f, 1.f }) { FWeaponStage::Tail(Fx(), R.At + Side * S * 130. * Size + Skyward(110), R.Way, 1300.f, 75.f, Night(), Froth); FWeaponStage::Ray(Fx(), R.At + R.Way * 420. * Size + Side * S * 80. + Skyward(110), R.At + R.Way * 1500. + Side * S * 200. + Skyward(30), 130.f, Sun, 0.3f * Out); }
 		}

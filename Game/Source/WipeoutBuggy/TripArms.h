@@ -107,7 +107,7 @@ protected:
 		const FTransform Cam = Car()->CameraPlace();
 		const FVector To = At - Cam.GetLocation();
 		const double Ahead2 = To | Cam.GetRotation().GetForwardVector();
-		return Ahead2 > 300. && FMath::Abs(To | Cam.GetRotation().GetRightVector()) < Ahead2 * 0.85 && Ahead2 < 5500.;
+		return Ahead2 > 1100. && FMath::Abs(To | Cam.GetRotation().GetRightVector()) < Ahead2 * 0.5 && Ahead2 < 5500.;
 	}
 	/** The toughest in reach, a boss first. Taken says who doesn't count. */
 	FSurfer* Toughest(const FVector2f& At, float Range, const FShot& W, TFunctionRef<bool(const FSurfer&)> Taken) const
@@ -124,7 +124,7 @@ protected:
 	/** Out of a few tries the place with the most people around it. */
 	FVector Thickest(float Range, float Wide, const FShot& W, int32 Tries = 10, float Soon = 0.f) const
 	{
-		FSurfer* S = Choose(Near(CarFlat(), Range, W), Tries, [this, Wide](const FSurfer& O) { return float(Around(O.Flat(), Wide)) * (InView(O.Pos) ? 1.8f : 1.f) + (O.Info->bBoss ? 12.f : 0.f); });
+		FSurfer* S = Choose(Near(CarFlat(), Range, W), Tries, [this, Wide](const FSurfer& O) { return float(Around(O.Flat(), Wide)) * (InView(O.Pos) ? 2.5f : 1.f) + (O.Info->bBoss ? 12.f : 0.f); });
 		return S ? Meet(*S, Soon) : FVector::ZeroVector;
 	}
 

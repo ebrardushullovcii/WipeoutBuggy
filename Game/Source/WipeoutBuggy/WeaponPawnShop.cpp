@@ -60,7 +60,7 @@ public:
 			B.Full = FMath::Min(B.Full + Ids.Num(), FMath::RoundToInt(Effect(TEXT("Room"))));
 			if (EffectOn() && (B.Full >= FMath::RoundToInt(Effect(TEXT("Room"))) || (bEnd && B.Full > 0))) B.Burp = 0.f;
 			else if (bEnd) Boxes.RemoveAtSwap(i);
-			else Aim(B, Near(At, 2200.f, W));
+			else Aim(B, FVector::Dist2D(At, CarAt()) < 3000. ? Near(At, 2200.f, W) : Near(CarFlat() + FVector2f(float(Ahead().X), float(Ahead().Y)) * 1200.f, 1800.f, W)); // it doesn't lose the car
 			Say("trip_pawn_chomp", At); Fx().Ring(At, W.Radius, Sun, 0.22f); Fx().Burst(At + Skyward(70), 4, 0.7f, Sun, Dirt, 0.3f);
 			// Whoever it snaps at is pulled in, not pushed away.
 			if (!SmackThese(Ids, W.Damage, W, [&](const FSurfer& S) { FBlow Blow; Blow.End = ESurferClip::Swatted; Blow.Kick = (At - S.Pos) * 1.3 + Skyward(520); return Blow; }, &Hits)) return;
@@ -72,21 +72,21 @@ public:
 		OnCar("WeedyChest", 0.3f, 60.f, Carried);
 		for (FBox& B : Boxes)
 		{
-			const float Fat = 1.f + 0.5f * B.Full / FMath::Max(Effect(TEXT("Room")), 1.f), Size = 1.55f * B.W.Look * Fat;
+			const float Fat = 1.f + 0.5f * B.Full / FMath::Max(Effect(TEXT("Room")), 1.f), Size = 2.2f * B.W.Look * Fat;
 			FVector Scale(Size);
 			float Tilt = 0.f;
 			if (B.Burp >= 0.f) { const float S = FMath::Sin(B.Burp * 60.f) * 0.09f + 0.5f * B.Burp / BurpFor; Scale = FVector(Size * (1.f + S), Size * (1.f + S), Size * (1.f - 0.4f * S)); }
 			else { const float U = B.Hop / HopFor, Squash = 0.28f * FMath::Square(1.f - FMath::Sin(U * PI)); Scale = FVector(Size * (1.f + Squash), Size * (1.f + Squash), Size * (1.f - Squash)); Tilt = 0.5f * FMath::Cos(U * PI); }
 			Put("WeedyChest", FTransform(FPropArt::Facing(B.Yaw) * FQuat(FVector::ForwardVector, Tilt), B.At + Skyward(70.f * Scale.Z), Scale), NAME_None, 0.f, &B.Memo, 1.f, B.Burp >= 0.f ? 0.5f : 0.f);
-			Fx().Disc(Grounded(B.Burp >= 0.f ? B.At : B.To, 12.f), B.Burp >= 0.f ? Far(TEXT("Metres")) : B.W.Radius, B.Burp >= 0.f ? Fiery : Sun, B.Burp >= 0.f ? 0.35f * B.Burp / BurpFor : 0.22f);
-			if (B.Burp < 0.f) FWeaponStage::Tail(Fx(), B.At + Skyward(90), (B.To - B.From).GetSafeNormal2D(), 480.f, 90.f, Sun, Froth);
+			Fx().Disc(Grounded(B.Burp >= 0.f ? B.At : B.To, 12.f), B.Burp >= 0.f ? Far(TEXT("Metres")) : B.W.Radius, B.Burp >= 0.f ? Fiery : Sun, B.Burp >= 0.f ? 0.35f * B.Burp / BurpFor : 0.45f);
+			if (B.Burp < 0.f) FWeaponStage::Tail(Fx(), B.At + Skyward(90), (B.To - B.From).GetSafeNormal2D(), 620.f, 150.f, Sun, Froth);
 		}
 	}
 
 private:
 	void Aim(FBox& B, const TArray<FSurfer*>& List) const
 	{
-		const FSurfer* S = Choose(List, 8, [&](const FSurfer& O) { return O.Id == B.Target ? -100.f : float(Around(O.Flat(), B.W.Radius)) + (O.Info->bBoss ? 6.f : 0.f) - float(FVector::Dist2D(O.Pos, B.At)) / 500.f; });
+		const FSurfer* S = Choose(List, 8, [&](const FSurfer& O) { return O.Id == B.Target ? -100.f : float(Around(O.Flat(), B.W.Radius)) * (InView(O.Pos) ? 2.5f : 1.f) + (O.Info->bBoss ? 6.f : 0.f) - float(FVector::Dist2D(O.Pos, B.At)) / 500.f; });
 		B.Target = S ? S->Id : 0; B.To = S ? S->Pos : Grounded(B.At + Ahead() * 700.);
 		if (FVector::Dist2D(B.To, B.At) > 10.) B.Yaw = YawAlong(B.To - B.At);
 	}

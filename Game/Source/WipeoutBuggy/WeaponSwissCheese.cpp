@@ -7,7 +7,7 @@
  */
 class FSwissCheeseAct : public FTripArmAct
 {
-	struct FCheese { FShot W; FVector At = FVector::ZeroVector; float T = 0, Next = 0, Yaw = 0, Peep = 0; int32 Mouse = 0; FPropMemo Hole[9], Head; };
+	struct FCheese { FShot W; FVector At = FVector::ZeroVector; float T = 0, Next = 0, Yaw = 0; FPropMemo Heads[3]; };
 	struct FBall { FShot W; FVector From = FVector::ZeroVector, To = FVector::ZeroVector; float T = 0; };
 	TArray<FCheese> List2; TArray<FBall> Balls;
 	static constexpr int32 Most = 3, MostBalls = 24;
@@ -15,7 +15,7 @@ class FSwissCheeseAct : public FTripArmAct
 	static FLinearColor Gouda() { return FLinearColor(1.f, 0.68f, 0.09f); }
 
 public:
-	virtual TArray<FName> Pieces() const override { return { "MouseBurrow", "CraterMouse" }; }
+	virtual TArray<FName> Pieces() const override { return { "CraterMouse" }; }
 	virtual void Forget() override { List2.Reset(); Balls.Reset(); }
 
 	virtual bool Fire(const FShot& W) override
@@ -36,9 +36,8 @@ public:
 		for (int32 i = List2.Num() - 1; i >= 0; --i)
 		{
 			FCheese& C = List2[i];
-			C.T += Dt; C.Peep += Dt;
+			C.T += Dt;
 			if (C.T > C.W.Seconds || Level() == 0) { List2.RemoveAtSwap(i); continue; }
-			if (C.Peep > 0.9f) { C.Peep = 0.f; C.Mouse = Dice().RandHelper(Holes(C.W)); }
 			if (!Every(C.Next, Dt, 0.3f)) continue;
 			const FShot W = C.W; const int32 Num = Holes(W); const float Wide = HoleWide(W);
 			TArray<FVector, TInlineAllocator<9>> At; for (int32 k = 0; k < Num; ++k) At.Add(HoleAt(C, k));
@@ -89,18 +88,28 @@ public:
 		for (FCheese& C : List2)
 		{
 			const float Grow = Eased(FMath::Clamp(FMath::Min(C.T / 0.35f, (C.W.Seconds - C.T) / 0.3f), 0.02f, 1.f)), Wide = HoleWide(C.W);
-			Fx().Disc(Grounded(C.At, 8.f), C.W.Radius * 1.1f * Grow, Gouda(), 0.72f, OnSlope(C.At, 0.f));
-			Fx().Disc(Grounded(C.At, 6.f), C.W.Radius * 1.17f * Grow, FLinearColor(0.85f, 0.36f, 0.05f), 0.6f, OnSlope(C.At, 0.f));
+			// Many slices and not one, because the ground is never flat for ten metres.
+			for (int32 Rind = 1; Rind >= 0; --Rind)
+				for (int32 k = 0; k < 19; ++k)
+				{
+					const int32 Row = k == 0 ? 0 : k < 7 ? 1 : 2, Of = Row == 1 ? 6 : 12;
+					const FVector P = C.At + Toward(C.Yaw + 360.f * (Row ? k - (Row == 1 ? 1 : 7) : 0) / Of) * C.W.Radius * 0.4f * Row * Grow;
+					Fx().Disc(Grounded(P, Rind ? 9.f : 13.f), C.W.Radius * (Rind ? 0.37f : 0.31f) * Grow, Rind ? FLinearColor(0.85f, 0.3f, 0.02f) : Gouda(), 0.95f, OnSlope(P, 0.f));
+				}
 			const int32 Num = Holes(C.W);
 			for (int32 k = 0; k < Num; ++k)
 			{
 				const FVector P = HoleAt(C, k);
-				Fx().Disc(Grounded(P, 12.f), Wide * Grow * (1.25f + 0.12f * FMath::Sin(Clock() * 6.f + k)), FLinearColor(0.75f, 0.3f, 0.03f), 0.8f, OnSlope(P, 0.f));
-				Fx().Disc(Grounded(P, 16.f), Wide * Grow, FLinearColor(0.03f, 0.01f, 0.02f), 0.95f, OnSlope(P, 0.f));
+				Fx().Disc(Grounded(P, 17.f), Wide * Grow * (1.25f + 0.12f * FMath::Sin(Clock() * 6.f + k)), FLinearColor(0.75f, 0.3f, 0.03f), 0.8f, OnSlope(P, 0.f));
+				Fx().Disc(Grounded(P, 21.f), Wide * Grow, FLinearColor(0.03f, 0.01f, 0.02f), 0.95f, OnSlope(P, 0.f));
 			}
-			const float U = FMath::Clamp(C.Peep / 0.9f, 0.f, 1.f), Up = FMath::Sin(U * PI);
-			const FVector P = HoleAt(C, C.Mouse);
-			if (Up > 0.05f) Put("CraterMouse", FTransform(FPropArt::Facing(YawAlong(CarAt() - P)), Grounded(P, -150.f + 150.f * Up), FVector(1.15f * C.W.Look)), "Mouse_Idle", FMath::Fmod(Clock(), FMath::Max(ClipSeconds("CraterMouse", "Mouse_Idle"), 0.1f)), &C.Head);
+			// Three of them look out of it, one after the other.
+			for (int32 m = 0; m < 3; ++m)
+			{
+				const float U = FMath::Frac(C.T / 0.9f + m / 3.f), Up = FMath::Sin(U * PI);
+				const FVector P = HoleAt(C, (FMath::FloorToInt(C.T / 0.9f + m / 3.f) * 2 + m * 3) % Num);
+				if (Up > 0.05f) Put("CraterMouse", FTransform(FPropArt::Facing(YawAlong(CarAt() - P)), Grounded(P, -150.f + 150.f * Up), FVector(1.3f * C.W.Look)), "Mouse_Idle", FMath::Fmod(Clock(), FMath::Max(ClipSeconds("CraterMouse", "Mouse_Idle"), 0.1f)), &C.Heads[m]);
+			}
 		}
 		for (const FBall& B : Balls)
 		{
