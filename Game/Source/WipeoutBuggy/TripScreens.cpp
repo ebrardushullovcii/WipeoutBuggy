@@ -65,6 +65,7 @@ void FTripPages::Open(ARoadTrip& Trip, EPage At)
 	TripDares::Want(NAME_None); // the garage shows what was picked, and "once more" remembers the dare by itself
 	bWaiting = At == Routes && Trip.News.RoundSeconds <= 0.f && FTripSave::Has();
 	if (bWaiting) Spots.Focus("GoOn");
+	Desk.Close();
 	Turn(0);
 	UGameplayStatics::SetGamePaused(&Trip, true);
 }
@@ -75,7 +76,7 @@ int32 FTripPages::Many() const
 	if (const FTripTilePage* Tiles = TilesOf(Page)) return Tiles->Tiles(Filter).Num();
 	switch (Page)
 	{
-	case Routes: return TripRoutes::All().Num() + 1 + TripRoutes::Levels().Num();
+	case Routes: return TripRoutes::All().Num() + 2 + TripRoutes::Levels().Num();
 	case Cars: return Book.Cars().Num();
 	case Drivers: return Book.Drivers().Num();
 	case Weapons: return Book.Weapons().Num();
@@ -89,7 +90,7 @@ int32 FTripPages::Many() const
 int32 FTripPages::Columns() const
 {
 	if (Page == Goals) return 2;
-	if (Page == Routes) return 5;
+	if (Page == Routes) return 7;
 	const FTripTilePage* Tiles = TilesOf(Page);
 	const int32 Usual = Tiles ? FMath::Max(Tiles->Columns(), 1) : Page == Weapons ? 7 : 5;
 	// So many on a usual screen, and more of them instead of larger ones where there is room.
@@ -146,7 +147,7 @@ void FTripPages::TurnTo(EPage To)
 	const FTripBook& Book = FTripBook::Get();
 	const TArray<FTripChoice> All = Page == Cars ? Book.Cars() : Page == Drivers ? Book.Drivers() : Page == Weapons ? Book.Weapons() : Page == Badges ? Book.Badges() : TArray<FTripChoice>();
 	for (int32 i = 0; i < All.Num(); ++i) if (All[i].bPicked) Selected = i;
-	if (Page == Routes) for (int32 i = 0; i < TripRoutes::All().Num(); ++i) if (TripRoutes::All()[i].Name == Book.Route()) Selected = i;
+	if (Page == Routes) Selected = TripOwnRoute::IsOwn(Book.Route()) ? TripRoutes::All().Num() : FMath::Max(TripRoutes::All().IndexOfByPredicate([&Book](const FTripRoute& R) { return R.Name == Book.Route(); }), 0);
 }
 
 void FTripPages::Drive(ARoadTrip& Trip)
@@ -175,6 +176,12 @@ bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 		else if (Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right) { TripSigns::Say(&Trip, TEXT("ui_back"), 2); Leave(Trip); }
 		return true;
 	}
+	if (Desk.IsOpen())
+	{
+		Desk.Press(Trip, Key, Spots);
+		if (const FTripMapDesk::EWish Wish = Desk.TakeWish(); Wish != FTripMapDesk::EWish::None) TakeOwnRoute(Trip, Wish == FTripMapDesk::EWish::Drive);
+		return true;
+	}
 	if (Key != EKeys::MouseScrollUp && Key != EKeys::MouseScrollDown && Key != EKeys::Enter && Key != EKeys::Escape && Key != EKeys::SpaceBar) bKeys = true;
 	const int32 N = Many(), Wide = Columns(), WasPage = Page, WasSelected = Selected;
 	const FTripTilePage* Own = TilesOf(Page);
@@ -183,6 +190,15 @@ bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 	else if (Key == EKeys::E || Key == EKeys::Tab || Key == EKeys::Gamepad_RightShoulder) Turn(1);
 	else if (Key == EKeys::Left || Key == EKeys::A || Key == EKeys::Gamepad_DPad_Left) Selected = N ? (Selected + N - 1) % N : 0;
 	else if (Key == EKeys::Right || Key == EKeys::D || Key == EKeys::Gamepad_DPad_Right) Selected = N ? (Selected + 1) % N : 0;
+	else if (Page == Routes && (Key == EKeys::Up || Key == EKeys::W || Key == EKeys::Gamepad_DPad_Up || Key == EKeys::Down || Key == EKeys::S || Key == EKeys::Gamepad_DPad_Down))
+	{
+		// Rows of routes, and below them one of levels that are wider.
+		const bool bUp = Key == EKeys::Up || Key == EKeys::W || Key == EKeys::Gamepad_DPad_Up;
+		const int32 Levels = FMath::Max(TripRoutes::Levels().Num(), 1), Tiles = N - Levels, Last = (Tiles - 1) / Wide;
+		if (Selected >= Tiles) { if (bUp) Selected = FMath::Min(Last * Wide + FMath::FloorToInt((Selected - Tiles + .5f) * Wide / Levels), Tiles - 1); }
+		else if (bUp) Selected -= Selected >= Wide ? Wide : 0;
+		else Selected = Selected / Wide < Last ? FMath::Min(Selected + Wide, Tiles - 1) : Tiles + FMath::Min(FMath::FloorToInt((Selected % Wide + .5f) * Levels / Wide), Levels - 1);
+	}
 	else if (Key == EKeys::Up || Key == EKeys::W || Key == EKeys::Gamepad_DPad_Up) { if (bLine && N) Selected = (Selected + N - 1) % N; else if (Selected >= Wide) Selected -= Wide; }
 	else if (Key == EKeys::Down || Key == EKeys::S || Key == EKeys::Gamepad_DPad_Down) { if (bLine && N) Selected = (Selected + 1) % N; else if (Selected + Wide < N) Selected += Wide; else if (N && Selected / Wide < (N - 1) / Wide) Selected = N - 1; }
 	else if ((Key == EKeys::F || Key == EKeys::Gamepad_FaceButton_Left) && (Page == Goals || TilesOf(Page)))
@@ -249,6 +265,13 @@ bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 void FTripPages::Paint(const FPainter& P, ARoadTrip& Trip, float W, float H)
 {
 	if (bWaiting) { PaintWaiting(P, Trip, W, H); return; }
+	if (Desk.IsOpen())
+	{
+		// A click only wishes for something, and here nobody is going through the buttons any more.
+		if (const FTripMapDesk::EWish Wish = Desk.TakeWish(); Wish != FTripMapDesk::EWish::None) TakeOwnRoute(Trip, Wish == FTripMapDesk::EWish::Drive);
+		if (!bOpen) return;
+		if (Desk.IsOpen()) { Desk.Paint(P, Trip, Spots, W, H, Now); return; }
+	}
 	PaintFrame(P, Trip, W, H);
 	FString GoodFor;
 	if (FTripGoal How; IsLocked(Page, How, GoodFor)) PaintLocked(P, How, GoodFor, W, H);

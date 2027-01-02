@@ -319,3 +319,9 @@ Recipes6,Sous chef,Recipes,Total,6,Money,600,Recipes1,False,False,Find 6 recipes
 Recipes15,Chef,Recipes,Total,15,Money,1500,Recipes6,False,False,Find 15 recipes
 Recipes25,Three stars,Recipes,Total,25,Money,3000,Recipes15,False,False,Find 25 recipes
 Recipes36,The whole cookbook,Recipes,Total,36,Money,6000,Recipes25,False,False,Find all 36 recipes
+MapMaker,Who needs a map,Wins,Total,3,Feature,OwnRoute,None,False,False,Finish 3 trips
+OwnOne,It was on no map,OwnRoutes,Total,1,Money,500,MapMaker,False,False,Finish a route of your own
+OwnTen,Road builder,OwnRoutes,Total,10,Money,2500,OwnOne,False,False,Finish 10 routes of your own
+OwnHard,Asked for it,OwnBad,Total,5,Money,1500,OwnOne,False,False,Finish 5 own routes with a bad rule
+OwnSix,No stop twice,OwnSix,Total,1,Money,900,OwnOne,False,False,Finish an own route with six different lands
+OwnFriend,A friend said so,OwnFriend,Total,1,Money,700,OwnOne,False,False,Finish a route from somebody else's code

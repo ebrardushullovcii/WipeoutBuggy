@@ -5,6 +5,7 @@
 #include "RaceSettings.h"
 #include "SignKit.h"
 #include "TripDeck.h"
+#include "TripOwnRoute.h"
 
 class ARoadTrip;
 struct FKey;
@@ -48,6 +49,8 @@ struct FTripPages
 	/** How much smaller the pages are on a narrow screen. The mouse has to know. */
 	float Smaller = 1.f;
 	FTripDeck Deck;
+	/** Where an own route is put together. It lies over the page of routes. */
+	FTripMapDesk Desk;
 	Sign::FSpots Spots;
 	/** The settings page of the race's pause, because the round's belongs to the round's menus. */
 	FRaceSettings Settings;
@@ -92,6 +95,8 @@ private:
 	void Drive(ARoadTrip& Trip);
 	void PaintRoutes(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
 	void TakeRoute(ARoadTrip& Trip);
+	/** Off on the own route that lies on the desk. */
+	void TakeOwnRoute(ARoadTrip& Trip, bool bDrive);
 	/** A trip waits that was left: go on with it or start another one. */
 	void PaintWaiting(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
 	void GoOnLater(ARoadTrip& Trip);

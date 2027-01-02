@@ -11,6 +11,7 @@
 #include "Challenges.h"
 #include "MenuKit.h"
 #include "TripGarageLook.h"
+#include "TripOwnRoute.h"
 
 using namespace TripSigns;
 
@@ -41,20 +42,41 @@ namespace
 	}
 }
 
+void FTripPages::TakeOwnRoute(ARoadTrip& Trip, bool bDrive)
+{
+	FTripBook& Book = FTripBook::Get();
+	Desk.Close();
+	TurnedAt = Now; bKeys = true;
+	if (!bDrive) return;
+	const FTripOwnMap Map = TripOwnRoute::Get(TripOwnRoute::Current());
+	Book.Pick("Route", TripOwnRoute::NameOf(Map));
+	Book.Pick("Level", TripRoutes::Levels()[FMath::Clamp(Map.Level, 0, TripRoutes::Levels().Num() - 1)].Name);
+	Drive(Trip);
+}
+
+/** First all routes, then the own one, then a surprise, and the levels at the end. */
 void FTripPages::TakeRoute(ARoadTrip& Trip)
 {
 	FTripBook& Book = FTripBook::Get();
 	const TArray<FTripRoute>& All = TripRoutes::All();
 	const int32 N = All.Num();
-	if (Selected > N)
+	if (Selected > N + 1)
 	{
-		const FTripLevel& L = TripRoutes::Levels()[FMath::Min(Selected - N - 1, TripRoutes::Levels().Num() - 1)];
+		const FTripLevel& L = TripRoutes::Levels()[FMath::Min(Selected - N - 2, TripRoutes::Levels().Num() - 1)];
 		if (L.Name == Book.Hardness()) { Drive(Trip); return; }
 		Book.Pick("Level", L.Name);
 		Trip.Noise2D("TripPickLevel");
 		return;
 	}
 	if (Selected == N)
+	{
+		if (!TripOwnRoute::IsOpen()) { Trip.Noise2D("Denied"); return; }
+		Book.Seen("Feature", "OwnRoute");
+		Desk.Open(Spots);
+		Trip.Noise2D("TripPickRoute");
+		return;
+	}
+	if (Selected == N + 1)
 	{
 		// Wherever the road goes: any open route but the last one.
 		TArray<FName> Can;
@@ -75,6 +97,13 @@ namespace
 	/** The land a route begins in, and for the one through all of them a slice of each. */
 	void RoutePhoto(const FPainter& P, const FTripRoute& R, FVector2f At, FVector2f Size, const FLinearColor& Tint, float Zoom)
 	{
+		if (const int32 Six = R.Order.Num()) // an own one shows all of them, as stripes across
+		{
+			const int32 Wide = Six > 3 ? 2 : 1, High = Six / Wide;
+			const FVector2f Each(Size.X / Wide, Size.Y / High);
+			for (int32 i = 0; i < Wide * High; ++i) MenuKit::Photo(P, PictureOf(R.Order[i]), At + FVector2f((i % Wide) * Each.X, (i / Wide) * Each.Y), Each - FVector2f(i % Wide < Wide - 1 ? 3.f : 0.f, i / Wide < High - 1 ? 3.f : 0.f), Zoom, { .5f, .5f }, Tint);
+			return;
+		}
 		if (R.Opens != "All") { MenuKit::Photo(P, PictureOf(R.Start), At, Size, Zoom, { .5f, .5f }, Tint); return; }
 		const int32 N = FMath::Min(R.Lands.Num(), 5);
 		for (int32 i = 0; i < N; ++i) MenuKit::Photo(P, PictureOf(R.Lands[i]), At + FVector2f(i * Size.X / N, 0), { Size.X / N - (i < N - 1 ? 3.f : 0.f), Size.Y }, Zoom, { .5f, .5f }, Tint);
@@ -85,28 +114,41 @@ namespace
 void FTripPages::PaintRoutes(const FPainter& P, ARoadTrip& Trip, float W, float H)
 {
 	const FTripBook& Book = FTripBook::Get();
-	const TArray<FTripChoice> All = Book.Routes();
-	const TArray<FTripRoute>& Infos = TripRoutes::All();
+	TArray<FTripChoice> All = Book.Routes();
+	TArray<FTripRoute> Infos = TripRoutes::All();
+	{
+		// The one that is picked, or the one on the desk.
+		const FTripRoute* Own = TripOwnRoute::Find(TripOwnRoute::IsOwn(Book.Route()) ? Book.Route() : TripOwnRoute::NameOf(TripOwnRoute::Get(TripOwnRoute::Current())));
+		FTripChoice C;
+		C.Name = "OwnRoute"; C.Title = TEXT("Your own route"); C.What = TEXT("Pick every stop, a good rule and a bad one, and send it to a friend");
+		C.bOpen = TripOwnRoute::IsOpen(); C.bPicked = TripOwnRoute::IsOwn(Book.Route());
+		if (C.bPicked && Own) C.Title = Own->Title;
+		if (FTripGoal How; !C.bOpen && Book.HowToOpen("Feature", "OwnRoute", How)) { C.How = How.What; C.Now = How.Now; C.Need = How.Need; }
+		All.Add(C); Infos.Add(Own ? *Own : Infos[0]);
+	}
 	const TArray<FTripLevel>& Levels = TripRoutes::Levels();
 	const int32 Across = Columns(), Any = All.Num();
 	const float Top = TripGarage::Top, Room = TripGarage::Room(W), Space = 13.f, TileW = (Room - Space * (Across - 1)) / Across, LevelHigh = 146.f, LevelTop = H - 40.f - LevelHigh, High = (LevelTop - 50.f - Top - Space) * .5f;
+	constexpr int32 Rows = 2;
+	const int32 Whole = Any / Across + 1, FirstTile = FirstShown(Selected > Any ? FMath::Min(FirstRow + Rows, Whole) - 1 : Selected / Across, Rows, Whole) * Across;
 	ARoadTrip* T = &Trip;
 	static MenuKit::FSpring Lift[24];
 	const auto Tile = [this, T](int32 i, FVector2f At, FVector2f Size) { Spots.Add({ FName(*FString::Printf(TEXT("Tile%d"), i)), At, Size, [this, T, i] { Selected = i; if (i < UE_ARRAY_COUNT(Lift)) Lift[i].Speed = 7.f; Press(*T, EKeys::Enter); }, true }); };
-	for (int32 i = 0; i <= Any; ++i)
+	for (int32 i = FirstTile; i <= FMath::Min(Any, FirstTile + Rows * Across - 1); ++i)
 	{
 		const bool bHere = i == Selected;
-		const float Up = Lift[i].To(bHere ? 1.f : 0.f, Dt), Come = In(.02f * (i % Across) + .05f * (i / Across));
-		const FVector2f Spot(34.f + (i % Across) * (TileW + Space), Top + (i / Across) * (High + Space)), Size(TileW, High);
+		const int32 Line = (i - FirstTile) / Across;
+		const float Up = Lift[i % UE_ARRAY_COUNT(Lift)].To(bHere ? 1.f : 0.f, Dt), Come = In(.02f * (i % Across) + .05f * Line);
+		const FVector2f Spot(34.f + (i % Across) * (TileW + Space), Top + Line * (High + Space)), Size(TileW, High);
 		const FPainter Q = P.Group(Spot + FVector2f(0.f, (1.f - Come) * 50.f), Size, 1.f + .035f * Up, (i % 2 ? .7f : -.7f) * (1.f - Up)).Faded(Come);
 		if (bHere) Q.FocusRing({ 0, 0 }, Size);
-		const float Photo = High - 74.f;
+		const float Photo = High - 98.f;
 		if (i == Any)
 		{
 			Q.Plate(bHere ? EPlate::Mustard : EPlate::Cream, { 0, 0 }, Size);
 			Q.Fill({ 11, 11 }, { TileW - 22.f, Photo + 6.f }, Ink, 7); Q.Fill({ 14, 14 }, { TileW - 28.f, Photo }, Hex(0xE8A21C), 5);
 			Q.Fan({ TileW * .5f, 14.f + Photo * .5f }, Photo * .48f, 10, FGameSettings::Live.bCalm ? 0.f : float(FMath::Fmod(Now * 12., 360.)), Hex(0xF7C549));
-			Q.Standing(TEXT("qbox"), { TileW * .5f - 60.f, 24.f - 5.f * Up }, { 120, Photo - 22.f });
+			Q.Standing(TEXT("qbox"), { TileW * .5f - 52.f, 24.f - 5.f * Up }, { 104, Photo - 22.f });
 		}
 		else
 		{
@@ -114,19 +156,30 @@ void FTripPages::PaintRoutes(const FPainter& P, ARoadTrip& Trip, float W, float 
 			RoutePhoto(Q, Infos[i], { 14, 14 }, { TileW - 28.f, Photo }, All[i].bOpen ? FLinearColor::White : FLinearColor(.16f, .2f, .27f), 1.04f + .07f * Up);
 		}
 		const FString Title = i == Any ? FString(TEXT("Surprise me")) : All[i].Title;
-		MenuKit::Fitted(Q, Title, { TileW * .5f, High - 50.f }, TileW - 46.f, EFont::Sign, 26, Ink, EAlign::Center);
+		// On two lines, and as large as the longest word allows.
+		float Px = 26.f;
+		{ TArray<FString> Words; Title.ParseIntoArray(Words, TEXT(" ")); for (const FString& Word : Words) Px = FMath::Min(Px, Fit(Word, EFont::Sign, 26.f, TileW - 34.f)); }
+		while (Px > 15.f && LineCount(Title, TileW - 30.f, Font(EFont::Sign, Px)) > 2) Px -= 1.f;
+		Q.Wrapped(Title, { 15.f, High - 46.f - LineCount(Title, TileW - 30.f, Font(EFont::Sign, Px)) * Px * .56f }, TileW - 30.f, EFont::Sign, Px, Ink, 1.12f, EAlign::Center);
 		if (i < Any)
 		{
 			const FTripChoice& C = All[i];
 			if (!C.bOpen) Q.Image(TEXT("lock"), { TileW * .5f - 38, 14 + Photo * .5f - 40 }, { 76, 76 });
 			if (C.bPicked) { Q.Fill({ TileW - 66.f, 20 }, { 46, 46 }, Teal, 23); Q.Piece(TEXT("check"), { TileW - 60.f, 26 }, { 34, 34 }); }
-			else if (Book.IsNew("Route", C.Name)) Q.Circle({ TileW - 26.f, 26 }, 12.f, Red, 3.f, Cream);
+			else if (i == Any - 1 ? C.bOpen && Book.IsNew("Feature", C.Name) : Book.IsNew("Route", C.Name)) Q.Circle({ TileW - 26.f, 26 }, 12.f, Red, 3.f, Cream);
 			// A star for every level it was finished on.
 			int32 X = 0;
-			for (int32 L = 0; L < Levels.Num(); ++L) if (Book.Finished(C.Name, Levels[L].Name)) { if (!X) Q.Fill({ 20, Photo - 30.f }, { 38.f * Levels.Num() + 6.f, 38 }, Ink.CopyWithNewOpacity(.7f), 12); Q.Star({ 42.f + 38.f * X++, Photo - 11.f }, 16.f, LevelColor(L)); }
+			for (int32 L = 0; L < Levels.Num(); ++L) if (Book.Finished(C.Name, Levels[L].Name)) { if (!X) Q.Fill({ 18, Photo - 26.f }, { 31.f * Levels.Num() + 8.f, 34 }, Ink.CopyWithNewOpacity(.7f), 11); Q.Star({ 37.f + 31.f * X++, Photo - 9.f }, 13.5f, LevelColor(L)); }
 		}
 		P.Layer = Q.Layer;
 		Tile(i, Spot, Size);
+	}
+	if (Whole > Rows)
+	{
+		// Where the list goes on.
+		const float X = 34.f + Room + 9.f, Tall = Rows * (High + Space) - Space, Part = (Tall - 12.f) / Whole;
+		P.Fill({ X, Top }, { 16.f, Tall }, Ink, 8);
+		P.Fill({ X + 4.f, Top + 6.f + FirstTile / Across * Part }, { 8.f, Rows * Part }, Mustard, 4);
 	}
 	// How hard, below the routes.
 	P.Text(TEXT("How hard?"), { 40.f, LevelTop - 43.f }, EFont::Sign, 30, Mustard, EAlign::Left, 5);
@@ -155,7 +208,7 @@ void FTripPages::PaintRoutes(const FPainter& P, ARoadTrip& Trip, float W, float 
 	if (!All.IsValidIndex(Seen)) return;
 	const FTripChoice& C = All[Seen];
 	const FTripRoute& I = Infos[Seen];
-	FTripBook::Get().Seen("Route", C.Name);
+	if (Seen < Any - 1) FTripBook::Get().Seen("Route", C.Name);
 	const TArray<FLandZone>& Zones = Trip.Land->AllZones();
 	const float Plate = TripGarage::Plate, Tall = H - Top - TripGarage::Under, Wide = Plate - 84.f;
 	const FVector2f Side(W - 590.f, Top), L = Side + FVector2f(42, 0);
@@ -183,9 +236,11 @@ void FTripPages::PaintRoutes(const FPainter& P, ARoadTrip& Trip, float W, float 
 	P.Standing(TripGarage::CarPicture(Book.Car()), L + FVector2f(184.f + Rolls * 34.f, RoadY - 50.f), { 74, 54 });
 
 	float Y = 342.f;
-	P.Text(I.Lands.Num() > 7 ? TEXT("On the way: every land there is") : TEXT("On the way, as you like"), L + FVector2f(Wide * .5f, Y), EFont::ExtraBold, 25, Mustard, EAlign::Center);
+	P.Text(I.Order.Num() ? TEXT("On the way, in this order") : I.Lands.Num() > 7 ? TEXT("On the way: every land there is") : TEXT("On the way, as you like"), L + FVector2f(Wide * .5f, Y), EFont::ExtraBold, 25, Mustard, EAlign::Center);
 	Y += 36.f;
-	const int32 N = FMath::Min(I.Lands.Num(), 6), Row = 3;
+	TArray<FName> Via = I.Lands;
+	if (I.Order.Num() > 2) Via = TArray<FName>(I.Order.GetData() + 1, I.Order.Num() - 2);
+	const int32 N = FMath::Min(Via.Num(), 6), Row = 3;
 	const float Cell = (Wide + 10.f) / FMath::Max(FMath::Min(N, Row), 1);
 	if (N > Row || N < Row) // two rows of names, each with its land behind it
 	{
@@ -194,8 +249,8 @@ void FTripPages::PaintRoutes(const FPainter& P, ARoadTrip& Trip, float W, float 
 			const int32 InRow = i / Row == (N - 1) / Row ? N - i / Row * Row : Row;
 			const FVector2f B = L + FVector2f((i % Row) * Cell + (Row - InRow) * Cell * .5f * (N > Row ? 1.f : 0.f), Y + (i / Row) * 58.f), Size(Cell - 10.f, 50);
 			P.Fill(B - FVector2f(3, 3), Size + FVector2f(6, 6), Ink, 9);
-			MenuKit::Photo(P, PictureOf(I.Lands[i]), B, Size, 1.f, { .5f, .55f }, FLinearColor(.62f, .66f, .72f));
-			MenuKit::Fitted(P, LandTitle(Trip, Zones, I.Lands[i]), B + FVector2f(Size.X * .5f, 9), Size.X - 12.f, EFont::ExtraBold, 24, Cream, EAlign::Center, 4);
+			MenuKit::Photo(P, PictureOf(Via[i]), B, Size, 1.f, { .5f, .55f }, FLinearColor(.62f, .66f, .72f));
+			MenuKit::Fitted(P, LandTitle(Trip, Zones, Via[i]), B + FVector2f(Size.X * .5f, 9), Size.X - 12.f, EFont::ExtraBold, 24, Cream, EAlign::Center, 4);
 		}
 		Y += N > Row ? 118.f : 62.f;
 	}
@@ -204,8 +259,8 @@ void FTripPages::PaintRoutes(const FPainter& P, ARoadTrip& Trip, float W, float 
 		for (int32 i = 0; i < N; ++i)
 		{
 			const FVector2f B = L + FVector2f(i * Cell, Y), Size(Cell - 10.f, 50);
-			MenuKit::Photo(P, PictureOf(I.Lands[i]), B, Size, 1.f, { .5f, .55f }, FLinearColor(.62f, .66f, .72f));
-			MenuKit::Fitted(P, LandTitle(Trip, Zones, I.Lands[i]), B + FVector2f(Size.X * .5f, 9), Size.X - 12.f, EFont::ExtraBold, 24, Cream, EAlign::Center, 4);
+			MenuKit::Photo(P, PictureOf(Via[i]), B, Size, 1.f, { .5f, .55f }, FLinearColor(.62f, .66f, .72f));
+			MenuKit::Fitted(P, LandTitle(Trip, Zones, Via[i]), B + FVector2f(Size.X * .5f, 9), Size.X - 12.f, EFont::ExtraBold, 24, Cream, EAlign::Center, 4);
 		}
 		Y += 62.f;
 	}
@@ -213,7 +268,7 @@ void FTripPages::PaintRoutes(const FPainter& P, ARoadTrip& Trip, float W, float 
 	float Low = Tall - 32.f;
 	const int32 Level = FMath::Clamp(Selected - Any - 1, -1, Levels.Num() - 1);
 	const bool bLevel = Level >= 0;
-	const FString Verb = Selected == Any ? FString(TEXT("Anywhere but here")) : bLevel ? Levels[Level].Name == Book.Hardness() ? FString() : FString::Printf(TEXT("Make it %s"), *Levels[Level].Title.ToLower()) : C.bOpen && !C.bPicked ? FString(TEXT("Take this road")) : FString();
+	const FString Verb = Selected == Any ? FString(TEXT("Anywhere but here")) : bLevel ? Levels[Level].Name == Book.Hardness() ? FString() : FString::Printf(TEXT("Make it %s"), *Levels[Level].Title.ToLower()) : Seen == Any - 1 && Selected == Seen && C.bOpen ? FString(TEXT("Open the map")) : C.bOpen && !C.bPicked ? FString(TEXT("Take this road")) : FString();
 	if (!Verb.IsEmpty())
 	{
 		const FKeyName Key = FGameSettings::Get().Hint(EAct::Accept);
