@@ -58,6 +58,8 @@ namespace Phone
 #endif
 	}
 
+	void PretendHeat(int32 Mode) { Pretend = FMath::Clamp(Mode, -1, 3); }
+
 	bool LowPower()
 	{
 #if PLATFORM_IOS

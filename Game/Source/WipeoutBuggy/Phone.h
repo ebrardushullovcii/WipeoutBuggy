@@ -16,6 +16,8 @@ namespace Phone
 	enum class EHeat : uint8 { Cool, Warm, Hot, Critical };
 	/** Any thread, as often as you like: it looks once a second. F1 > Phone can pretend another one, also on the PC. */
 	EHeat Heat();
+	/** For tests, like the line on F1: -1 asks the phone, 0 cool to 3 critical. */
+	void PretendHeat(int32 Mode);
 	/** The player switched on Low Power Mode, the yellow battery. */
 	bool LowPower();
 

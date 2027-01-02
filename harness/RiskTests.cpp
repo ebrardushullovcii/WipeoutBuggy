@@ -52,6 +52,7 @@
 #include "Misc/CommandLine.h"
 #include "Problems.h"
 #include "OneGame.h"
+#include "Phone.h"
 #include "PhoneHeat.h"
 #include "PhonePicture.h"
 #include "Profile.h"
@@ -6862,6 +6863,42 @@ namespace
 		Expect(World2 != nullptr && FTowerShadows::Version == 3 && !ACrowd::bShadowStandIns, "phone_shadows: tower shadow default must survive map reload");
 	}
 
+	/** Critically hot: the simplest picture and still 60. Fewer pictures only with the last resort on, and back to 60 after a cooler minute. */
+	static void TestPhoneCriticalHeat()
+	{
+		const std::string Dir = FreshDir("phone_critical");
+		FHarnessFiles::Saved = Dir + "/saved/";
+		UWorld* World = FStage::Open(FString::Printf(TEXT("-PhoneHeat -RoundTest=idle -Waves=Normal -Difficulty=Medium -Seed=79 -ProfileDir=%s"), UTF8_TO_TCHAR(Dir.c_str())), 79);
+		Expect(World != nullptr && FPhoneHeat::On(), "phone_critical: expected -PhoneHeat active");
+		using H = FPhoneHeat;
+		const auto Run = [](float Seconds, int32 Rate) { for (float T = 0.f; T < Seconds; T += .25f) { FApp::Now_ += .25; GFrameCounter += Rate / 4; FPhoneHeat::LookNow(); } };
+		const auto Is = [](int32 Step, const TCHAR* Pictures, const char* When)
+		{
+			const FString Why = FPhoneHeat::Why();
+			Expect(FPhoneHeat::Now() == Step && Why.StartsWith(Pictures), std::string("phone_critical, ") + When + ": step " + std::to_string(FPhoneHeat::Now()) + ", " + TCHAR_TO_UTF8(*Why));
+		};
+		H::Busy(1e6); // a page that waits would make fewer by itself
+		H::Choose(H::EPace::Always60);
+		Expect(!H::bLastResort, "phone_critical: the last resort must start off");
+		Phone::PretendHeat(2); Run(2.f, 60); Is(4, TEXT("60,"), "hot");
+		const int32 Hot = H::Surfers();
+		Phone::PretendHeat(3); Run(2.f, 60); Is(5, TEXT("60,"), "critical");
+		Expect(H::Surfers() == Hot, "phone_critical: critical must not make the round easier than hot");
+		Run(90.f, 40); Is(5, TEXT("60,"), "critical and slow for long, last resort off");
+		Phone::PretendHeat(2); Run(50.f, 60); Is(5, TEXT("60,"), "not cooler for long enough");
+		Run(15.f, 60); Is(4, TEXT("60,"), "hot again");
+
+		H::bLastResort = true;
+		Phone::PretendHeat(3); Run(50.f, 60); Is(5, TEXT("60,"), "last resort on, but it isn't needed yet");
+		Run(15.f, 60); Is(5, TEXT("40,"), "critical for more than a minute");
+		Phone::PretendHeat(2); Run(50.f, 40); Is(5, TEXT("40,"), "40 stays for a while");
+		Run(15.f, 60); Is(4, TEXT("60,"), "60 comes back");
+		Phone::PretendHeat(3); Run(3.f, 40); Is(5, TEXT("60,"), "slow for a moment");
+		Run(5.f, 40); Is(5, TEXT("40,"), "slow for more than five seconds");
+		H::bLastResort = false; Run(1.f, 60); Is(5, TEXT("60,"), "switched off");
+		Phone::PretendHeat(-1);
+	}
+
 	static void TestBirdsFastTurnAndLateDraws()
 	{
 		ARoundGame* Round = nullptr;
@@ -7575,6 +7612,7 @@ int TestRisk(const std::string& Repo, const std::string& Maps, bool bIncludeKnow
 		{ "birds_phone_no_shadow_and_no_parked", TestBirdsPhoneNoShadowAndNoParked },
 		{ "birds_fast_turn_and_late_draws", TestBirdsFastTurnAndLateDraws },
 		{ "phone_shadows_survive_changes", TestPhoneShadowsSurviveChanges },
+		{ "phone_critical_heat", TestPhoneCriticalHeat },
 		{ "empty_pools_and_corn_start_hidden", TestEmptyPoolsAndCornStartHidden },
 		{ "endless_deep_wave_overflow_and_nan", TestEndlessDeepWaveOverflowAndNaN },
 		{ "fight_beat_slowmo_at_60hz", TestFightBeatSlowMoAt60Hz },

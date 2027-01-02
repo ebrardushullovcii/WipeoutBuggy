@@ -22,8 +22,12 @@ namespace PhonePictureLocal
 	}
 	/** The command line decides, and nobody else. */
 	static bool bFixed = false;
-	static bool bWarm = false;
-	static int32 Most(FName Key) { return !bWarm ? MAX_int32 : Key == "pic_far" ? 2 : Key == "pic_plants" ? 1 : MAX_int32; }
+	static int32 Warmth = 0;
+	static int32 Most(FName Key)
+	{
+		if (Warmth == 2 && (Key == "pic_far" || Key == "pic_plants" || Key == "pic_effects")) return 0;
+		return Warmth == 0 ? MAX_int32 : Key == "pic_far" ? 2 : Key == "pic_plants" ? 1 : MAX_int32;
+	}
 	static FRow* Find(FName Key) { return Rows().FindByPredicate([Key](const FRow& R) { return R.Key == Key; }); }
 	static int32 At(FName Key) { const FRow* R = Find(Key); return R ? R->Now : 0; }
 
@@ -107,12 +111,12 @@ void FPhonePicture::FromCommandLine()
 	PhonePictureLocal::bFixed = true;
 }
 
-void FPhonePicture::Warm(bool bIs)
+void FPhonePicture::Warm(int32 How)
 {
 	using namespace PhonePictureLocal;
-	if (bWarm == bIs) return;
-	bWarm = bIs;
-	for (const FName Key : { FName("pic_far"), FName("pic_plants") }) Use(Key, At(Key));
+	if (Warmth == How) return;
+	Warmth = How;
+	for (const FName Key : { FName("pic_far"), FName("pic_plants"), FName("pic_effects") }) Use(Key, At(Key));
 }
 
 void FPhonePicture::Apply()

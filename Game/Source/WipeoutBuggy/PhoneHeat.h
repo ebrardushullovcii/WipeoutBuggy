@@ -5,6 +5,7 @@
 /**
  * Keeps a phone cool. It asks the phone how warm it is and whether it saves power, and then draws fewer dots, fewer specks and fewer surfers.
  * How many pictures a second there are is the player's own choice: always 60, always 30, or by itself (40 when the phone is warm, 30 when it is hot).
+ * When iOS calls the heat critical, the picture becomes the simplest there is, and 60 stays 60. See bLastResort.
  * It gets easier at once when the phone warms up, in small steps nobody sees, and richer again only after a cool minute.
  * Only a page on which nothing moves and no finger is down makes fewer than that.
  *
@@ -12,7 +13,7 @@
  *   Settings > Picture, the big buttons      Save battery, Balanced, Best picture or My own: how rich the picture is
  *   Settings > Picture, "Frames per second"  Automatic, 30, 60 or 120
  *   F1, "Battery and heat"                   what it does right now, and every number
- *   -PhoneWarm=2                             tries it from the command line: 0 cool, 1 warm, 2 hot
+ *   -PhoneWarm=2                             tries it from the command line: 0 cool, 1 warm, 2 hot, 3 critical
  *   -PhoneWant=2                             picks the setting: 0 Cool, 1 Balanced, 2 Best picture
  *   -PhonePace=1                             picks the other one: 0 Automatic, 1 always 60, 2 always 30, 3 always 120
  *   -PhoneMost=60                            pretends to have a screen that shows no more than that
@@ -23,7 +24,7 @@ struct FPhoneHeat
 	enum class EWant : int32 { Cool, Balanced, Best };
 	/** What a phone draws. The first one is the richest. */
 	struct FStep { const TCHAR* Name; float Dots; int32 Specks, Surfers; /** How far from the camera the sun throws real shadows, in metres. 0 is none. */ float Shadows; };
-	static constexpr int32 Num = 5;
+	static constexpr int32 Num = 6;
 	static FStep Steps[Num];
 
 	static bool On();
@@ -46,7 +47,7 @@ struct FPhoneHeat
 	static int32 Now();
 	/** Later groups wait on the ship while this many are alive. */
 	static int32 Surfers();
-	/** 0 cool, 1 warm, 2 hot, as Phone::Heat() says. F1 > Phone can pretend. */
+	/** 0 cool, 1 warm, 2 hot, 3 critical, as Phone::Heat() says. F1 > Phone can pretend. */
 	static int32 Warm();
 	/** On a page where nothing moves. */
 	static inline int32 IdlePictures = 30;
@@ -66,6 +67,17 @@ struct FPhoneHeat
 	static inline float EarlyAfter = 300.f, EarlyDots = 7.5f;
 	/** The brightest white and the brightest blue of the world, 1 as on the PC. */
 	static inline float White = 0.94f, Blue = 0.95f;
+	/**
+	 * Off until the owner has decided: then it's either on, or it goes, together with LastResort() in PhoneHeat.cpp.
+	 * On, a critically hot phone that stutters, or stays critical with the simplest picture, shows 40 pictures a second (30 where 40 doesn't run evenly) until it has cooled down.
+	 */
+	static inline bool bLastResort = false;
+	/** For the last resort: seconds it has to be critical, or fall short of its 60. */
+	static constexpr float CriticalMost = 60.f, SlowMost = 5.f;
+	/** How long the phone was this warm since the game started. */
+	static FString Spent();
+	/** For tests: what otherwise comes four times a second. */
+	static void LookNow();
 	static FString Summary();
 	/** The same for the player, in the settings. */
 	static FString Words();
