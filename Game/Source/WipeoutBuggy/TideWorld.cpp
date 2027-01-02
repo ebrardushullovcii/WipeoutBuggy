@@ -122,7 +122,6 @@ struct FTideSight : FTideEye
 		const Tide::Point End = G.Road.Nodes.back();
 		const FVector2f Tank = Spot(End, 0);
 		P.Bar(Tank + FVector2f(-59, 30), { 118, 18 }, G.Life / float(G.Full), Green);
-		B.Tags(P);
 		// In a thick wave the bars would hide everybody, so only the toughest keep theirs.
 		TArray<const Tide::Unit*, TInlineAllocator<128>> Hurt;
 		for (const auto& U : G.Pack) if (!U.Boss() && U.Under <= 0 && U.Down <= 0 && U.Health > 0 && U.Health < U.Max) Hurt.Add(&U);
@@ -139,6 +138,7 @@ struct FTideSight : FTideEye
 			P.Bar(At - FVector2f(Wide * .5f, 3), { Wide, 6 }, U.Health / U.Max, U.Slow > 0 ? WaterLight : Green, 3, false);
 			if (U.Slow > 0) P.Shape({ At + FVector2f(Wide * .5f + 2, 0), At + FVector2f(Wide * .5f + 7, -5), At + FVector2f(Wide * .5f + 12, 0), At + FVector2f(Wide * .5f + 7, 5) }, Cream);
 		}
+		B.Tags(P);
 		// Where a boss is about to hit, over everything: the circle inside grows until it does.
 		if (ATideWorld::bFaces) for (const auto& U : G.Pack) if (U.Boss() && U.Plan && U.MarkWide > 0 && U.Health > 0)
 		{
@@ -550,6 +550,7 @@ static FTunePageMaker TideWorldPage(TEXT("Tower Defense: view"), 73, [](FTunePag
 	P.Number(TEXT("How bright the shade is"), TEXT("%"), "TideSkyPart", 5, 0, 200, 0, [] { return ATideWorld::SkyPart * 100.; }, [](double V) { ATideWorld::SkyPart = float(V * .01); }).Starts(70);
 	P.Switch(TEXT("Rings show how far a tower reaches"), "TideRings", [] { return ATideWorld::bRings; }, [](bool b) { ATideWorld::bRings = b; }).Starts(1);
 	P.Number(TEXT("Health bars at once, the toughest first"), TEXT(""), "TideBars", 1, 0, 100, 0, [] { return double(ATideWorld::MostBars); }, [](double V) { ATideWorld::MostBars = int32(V); }).Starts(8);
+	P.Number(TEXT("With more towers than this, their small signs hide during a wave"), TEXT(""), "TideTags", 1, 0, 40, 0, [] { return double(FTideBoard::MostTags); }, [](double V) { FTideBoard::MostTags = int(V); }).Starts(10);
 	P.Switch(TEXT("Small faces over troublemakers"), "TideTrouble", [] { return ATideWorld::bTrouble; }, [](bool b) { ATideWorld::bTrouble = b; }).Starts(1);
 	P.Switch(TEXT("Faces over the bosses"), "TideFaces", [] { return ATideWorld::bFaces; }, [](bool b) { ATideWorld::bFaces = b; }).Starts(1);
 	P.Number(TEXT("At the wheel: metres behind the car"), TEXT("m"), "TideBehind", 1, 8, 50, 0, [] { return double(ATideWorld::BehindBy); }, [](double V) { ATideWorld::BehindBy = float(V); }).Starts(29);

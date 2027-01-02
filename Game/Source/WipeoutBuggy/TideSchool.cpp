@@ -18,7 +18,7 @@ namespace TideSchoolLocal
 		{ TEXT("Coloured places help a tower"), TEXT("Each sign says what it gives: put the right tower on it"), 12 },
 		{ TEXT("The Backwash is full"), TEXT("It washes everybody back towards the sea. Keep it for a bad moment"), 12 },
 		{ TEXT("A tower has an ability now"), TEXT("Press its picture on the left when the road is full"), 14 },
-		{ TEXT("Two towers can become one"), TEXT("Click one of them, press Merge, then click the other"), 16 },
+		{ TEXT("Two towers can become one"), TEXT("Click one and press Merge. It shows what they become"), 16 },
 		{ TEXT("Drive over the crate"), TEXT("Click it, or take the wheel. It doesn't stay for long"), 12 },
 		{ TEXT("Let a tower save up by itself"), TEXT("Click a later number on its card, and it buys every step on the way"), 14 },
 	};
@@ -97,8 +97,19 @@ void FTideBoard::Learn(float Dt)
 				const Tide::Point On = Road.At(Road.Length * Share);
 				if (FMath::Square(On.X - X) + FMath::Square(On.Y - Y) < Reach * Reach) Worth += Share > .3f && Share < .7f ? 1.3f : 1.f;
 			}
-			if (Worth > Top) { Top = Worth; Good = At; }
+			if (Worth <= Top) continue;
+			if (Eye)
+			{
+				// On rocks and slopes the ring would be bent, and a tower there looks like a mistake.
+				const FVector2f Here = Eye->Spot(At);
+				float Bend = 0;
+				for (int I = 0; I < 4; ++I) { const float A = I * UE_PI / 4; const Tide::Point Off{ FMath::Cos(A) * 60, FMath::Sin(A) * 60 }; Bend = FMath::Max(Bend, float((Eye->Spot({ X + Off.X, Y + Off.Y }) + Eye->Spot({ X - Off.X, Y - Off.Y }) - Here * 2.f).Size())); }
+				if (Bend > 7) continue;
+			}
+			Top = Worth; Good = At;
 		}
+		// Without a mouse the tower in the hand starts right there.
+		if (bStick && Top > 0) Cursor = Good;
 	}
 }
 
