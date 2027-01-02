@@ -1,6 +1,7 @@
 // The pages behind the signs of Tower Defense's island page: the workshop, the souvenirs and the special rules. And how a game ends.
 // All of them are laid out like TideIslesPage.cpp: the island behind everything, what one looks at on the right, and what to press below it.
 #include "TideBoard.h"
+#include "Fingers.h"
 #include "TideArt.h"
 #include "GameSettings.h"
 #include "TideCareer.h"
@@ -56,6 +57,16 @@ void FTideBoard::ShellPurse(const Sign::FPainter& P, float Right) const
 }
 
 // ---------------------------------------------------------------- the workshop
+void FTideBoard::BuyBench(SMenuScreens& M, int B, FName Id)
+{
+	const int Had = Tide::Bought(Shop,B);
+	if (Had >= Tide::BenchSteps || ShellsLeft() < Tide::BenchCost[Had]) { M.Shake(Id); return; }
+	Shop = Tide::With(Shop,B,Had+1);
+	TidePagesLocal::Lift[B].Speed = 7;
+	Play(M,TEXT("tower_upgrade"),3,.7f);
+	Write();
+}
+
 void FTideBoard::ShowShop(SMenuScreens& M, Sign::FPainter& P, float X)
 {
 	using namespace Sign;
@@ -91,15 +102,7 @@ void FTideBoard::ShowShop(SMenuScreens& M, Sign::FPainter& P, float X)
 			TideClubLocal::Shell(Q,{Wide-36,Tall-35},15);
 		}
 		P.Layer = Q.Layer;
-		M.Add(Id,At,Size,[this,&M,B,Id]
-		{
-			const int Had = Tide::Bought(Shop,B);
-			if (Had >= Tide::BenchSteps || ShellsLeft() < Tide::BenchCost[Had]) { M.Shake(Id); return; }
-			Shop = Tide::With(Shop,B,Had+1);
-			Lift[B].Speed = 7;
-			Play(M,TEXT("tower_upgrade"),3,.7f);
-			Write();
-		},true);
+		M.Add(Id,At,Size,[this,&M,B,Id] { if (bTouch) Bench = B; else BuyBench(M,B,Id); },true); // a finger has to be able to read first, and buys with the sign
 	}
 
 	// ---- the one that is chosen
@@ -126,13 +129,15 @@ void FTideBoard::ShowShop(SMenuScreens& M, Sign::FPainter& P, float X)
 		P.Text(FString::FromInt(Tide::BenchCost[I]),A+FVector2f(446,14),EFont::Black,34,bNext ? Mustard : Hex(0x8FA3B5),EAlign::Right);
 		TideClubLocal::Shell(P,A+FVector2f(470,35),16);
 	}
-	// What a press on its card does, in the place where every page has its big sign.
+	// The same as a press on its card, in the place where every page has its big sign.
 	const FKeyName Key = FGameSettings::Get().Hint(EAct::Accept);
-	const FVector2f Go(M.W-590,M.H-134), Large(560,104);
+	const FVector2f Go(M.W-590+M.ShakeOf("ShopBuy"),M.H-134), Large(560,104);
+	M.Add("ShopBuy",Go,Large,[this,&M] { BuyBench(M,Bench,"ShopBuy"); },true);
+	if (M.On("ShopBuy")) P.FocusRing(Go,Large);
 	P.Plate(bCan ? EPlate::Mustard : bFull ? EPlate::Teal : EPlate::Off,Go,Large);
-	const float KW = bCan ? FPainter::KeyWidth(Key,P.bPad)+18 : 0;
+	const float KW = bCan && !Fingers::Used() ? FPainter::KeyWidth(Key,P.bPad)+18 : 0;
 	MenuKit::Fitted(P,bFull ? FString(TEXT("All three done")) : bCan ? FString::Printf(TEXT("Build for %d shells"),Tide::BenchCost[Has]) : FString::Printf(TEXT("%d more shell%s"),Tide::BenchCost[Has]-Left,Tide::BenchCost[Has]-Left == 1 ? TEXT("") : TEXT("s")),Go+FVector2f((560-KW)*.5f,28),500-KW,EFont::Sign,36,bCan ? Ink : Cream,EAlign::Center);
-	if (bCan) P.Key(Key,Go+FVector2f(560-KW-12,31));
+	if (KW > 0) P.Key(Key,Go+FVector2f(560-KW-12,31));
 
 	M.Button(P,"ShopReset",Shop ? EPlate::Cream : EPlate::Off,{34,M.H-116},{330,76},TEXT("Take it all back"),26,[this,&M]
 	{
@@ -268,7 +273,7 @@ void FTideBoard::ShowEnd(SMenuScreens& M, Sign::FPainter& P, float X)
 		const FPainter Q = P.Faded(L);
 		Q.Plate(EPlate::Navy,A,Large);
 		float Line = A.Y+(bTop ? 76.f : 30.f);
-		const TPair<FString,FString> Numbers[] = { { FString::FromInt(Game.Wave), TEXT("waves") }, { Number(Game.Popped), Game.Popped == 1 ? TEXT("wipeout") : TEXT("wipeouts") }, { FString::FromInt(Game.Life), Game.Life == 1 ? TEXT("life left") : TEXT("lives left") } };
+		const TPair<FString,FString> Numbers[] = { { FString::FromInt(bWon || Event.On() ? Game.Wave : FMath::Max(Game.Wave-1,0)), TEXT("waves") }, { Number(Game.Popped), Game.Popped == 1 ? TEXT("wipeout") : TEXT("wipeouts") }, { FString::FromInt(Game.Life), Game.Life == 1 ? TEXT("life left") : TEXT("lives left") } };
 		for (int I = 0; I < 3; ++I)
 		{
 			const float C = A.X+Large.X*(.5f+(I-1)*.32f);

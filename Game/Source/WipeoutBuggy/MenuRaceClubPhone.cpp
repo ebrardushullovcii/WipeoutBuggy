@@ -339,8 +339,7 @@ void FRaceClubPage::PhoneFree(FPainter& P)
 		Fit(P, Rows[i].Is, A + FVector2f(Wide * .5f, Down + 30), Wide - Arrow * 2 - 20, EFont::Sign, 36, Cream, EAlign::Center);
 		if (!Rows[i].More.IsEmpty()) P.Wrapped(Rows[i].More, A + FVector2f(Arrow, Down + 78), Wide - Arrow * 2, EFont::Bold, 26, Cream, 1.02f, EAlign::Center);
 		// A finger on the left third goes back, anywhere else goes on.
-		const bool bBack = Menu.MouseAt.X < A.X + Wide * .33f;
-		Menu.Add(Is, A, Box, [this, i, bBack] { Change(i, bBack ? -1 : 1); }, false, .9f);
+		Menu.Add(Is, A, Box, [this, i, Third = A.X + Wide * .33f] { Change(i, Menu.MouseAt.X < Third ? -1 : 1); }, false, .9f);
 		P.Piece(TEXT("arrow-left"), A + FVector2f(14, Tall * .5f - 38), { 76, 76 });
 		P.Piece(TEXT("arrow-right"), A + FVector2f(Wide - 90, Tall * .5f - 38), { 76, 76 });
 	}

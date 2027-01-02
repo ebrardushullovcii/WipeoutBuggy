@@ -92,6 +92,7 @@ private:
 	int32 Many() const;
 	int32 Columns() const;
 	void Drive(ARoadTrip& Trip);
+	void DriveOff(ARoadTrip& Trip);
 	void PaintRoutes(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
 	void TakeRoute(ARoadTrip& Trip);
 	/** A trip waits that was left: go on with it or start another one. */

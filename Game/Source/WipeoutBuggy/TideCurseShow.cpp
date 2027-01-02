@@ -87,7 +87,7 @@ void FTideBoard::CurseHud(SMenuScreens& M, FPainter& P, float X)
 		P.Plate(EPlate::Navy,{Start,At.Y+60},{Measure(Line,Font(EFont::Bold,25)).X+44,58});
 		P.Text(Line,{Start+22,At.Y+74},EFont::Bold,25,Cream);
 	}
-	if (Game.Endless) P.Text(FString::Printf(TEXT("Score  %s"),*Number(Game.Score())),{Start+4+float(N)*58,Top+8},EFont::Sign,29,Mustard,EAlign::Left,5);
+	if (Game.Endless && !bPlayful) P.Text(FString::Printf(TEXT("Score  %s"),*Number(Game.Score())),{Start+4+float(N)*58,Top+8},EFont::Sign,29,Mustard,EAlign::Left,5);
 }
 
 /** What an endless game was worth, and everything it had to carry by then. */

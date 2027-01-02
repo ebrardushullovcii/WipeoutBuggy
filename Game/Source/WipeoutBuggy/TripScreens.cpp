@@ -152,6 +152,21 @@ void FTripPages::TurnTo(EPage To)
 
 void FTripPages::Drive(ARoadTrip& Trip)
 {
+	// From the pause there is a trip that would end, and nobody should lose it to one key.
+	if (Trip.bPauseTrip && !Trip.IsOver() && !Trip.bAtFinish && Trip.News.RoundSeconds > 0.f)
+	{
+		bOpen = false; Was = 1; PageAt = Now;
+		const FTripBook::FLoan Wish = FTripBook::Get().Loan;
+		TripDares::Restore();
+		Spots.Focus("First");
+		Ask(TEXT("Start a new trip?"), TEXT("Start over"), [this, Wish, T = &Trip] { FTripBook::Get().Loan = Wish; DriveOff(*T); });
+		return;
+	}
+	DriveOff(Trip);
+}
+
+void FTripPages::DriveOff(ARoadTrip& Trip)
+{
 	const FTripBook& Book = FTripBook::Get();
 	bOpen = false;
 	if (!TripDares::Running().IsNone()) { TripDares::Want(NAME_None); Trip.bGivesUp = true; Trip.bStopping = ARoadTrip::StartTrip(Trip.GetWorld()); return; } // an ordinary trip again

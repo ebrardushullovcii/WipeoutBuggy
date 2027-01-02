@@ -115,7 +115,6 @@ void FLoadout::AddUp()
 		else if (Stat == "SnackHeal") Power.SnackHeal = V;
 	};
 	if (!GiftStat.IsNone()) Add(GiftStat, Gift);
-	for (const TPair<FName, float>& B : AFinds::Blessings) Add(B.Key, B.Value);
 	for (const FCarried& C : Effects)
 	{
 		const FEffectInfo* E = Effect(C.Name);
@@ -124,6 +123,11 @@ void FLoadout::AddUp()
 		Add(E->Stat, E->Level[i]);
 		if (E->Stat2 != "None" && !E->Stat2.IsNone()) Add(E->Stat2, E->Level2[i]);
 	}
+	// What a field of the wheel, a souvenir or a prize adds comes on top of all that, never in its place.
+	for (const TPair<FName, float>& B : AFinds::Blessings)
+		if (B.Key == "CritDamage") Power.CritDamage += B.Value;
+		else if (B.Key == "CarSize") Power.CarSize = FMath::Max(Power.CarSize + B.Value, .3f);
+		else Add(B.Key, B.Value);
 	Evolve();
 }
 

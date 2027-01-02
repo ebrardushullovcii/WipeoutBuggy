@@ -97,6 +97,7 @@ void ADamFinale::Finish(bool bToStart)
 {
 	const bool bWasOn = Now != EFinaleAct::None;
 	Speed(1.f);
+	if (bAwayHold) { bAwayHold = false; if (!Menu() || !Menu()->IsOpen()) UGameplayStatics::SetGamePaused(this, false); }
 	LeaveSeat();
 	Now = EFinaleAct::None;
 	bOver = true; bLoneCard = false; CardAt = -1.f;

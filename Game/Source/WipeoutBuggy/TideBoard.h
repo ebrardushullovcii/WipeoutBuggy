@@ -131,7 +131,7 @@ struct FTideBoard
 	void Refuse(const FString& Words) { Tell(Words); FTideSound::Did = FTideSound::EDid::Refused; }
 	void Backwash();
 	/** The riders this player has met, one bit each, and whose card is up. */
-	uint32 Met = 0;
+	uint64 Met = 0;
 	int Card = -1;
 	float CardLeft = 0;
 	void Introduce(float Dt);
@@ -199,7 +199,7 @@ struct FTideBoard
 	void KeepCurses();
 	void ResumeCurses();
 	/** The best score after the last wave on each island, on any level. */
-	int HighScore[Tide::Maps] = {};
+	int HighScore[Tide::Places] = {};
 	bool bNewScore = false;
 	/** A boss walks in: their own sound, their name on a big sign, and the camera leans towards them. Then the same for the moment they fall. */
 	void Bosses(SMenuScreens& M, float Dt);
@@ -327,6 +327,13 @@ struct FTideBoard
 	bool bJobs = false;
 	/** The beach bag: how many of each helper there are, whether it is open, and what the last game put in. */
 	int Bag[Tide::Helpers] = {};
+	/** What was taken out of the bag in this wave. It is used up once the wave is over, and comes back with everything else when it starts again. */
+	int BagNow[Tide::Helpers] = {};
+	void BagBack();
+	void Wait();
+	/** A gamepad goes through the buttons around the island, until the stick moves again. */
+	bool bButtons = false;
+	void Leave(SMenuScreens& M);
 	bool bBag = false;
 	TArray<int> Brought;
 	int InBag() const { int N = 0; for (const int B : Bag) N += B; return N; }
@@ -352,6 +359,7 @@ struct FTideBoard
 	void ShowJobs(SMenuScreens& M, const Sign::FPainter& P, FVector2f At, bool bLive) const;
 	void JobHud(SMenuScreens& M, Sign::FPainter& P);
 	void ShowShop(SMenuScreens& M, Sign::FPainter& P, float X);
+	void BuyBench(SMenuScreens& M, int B, FName Id);
 	static void ClubTuning(class FTunePage& P);
 	/** Storm is for islands that were won on Hard. */
 	bool Dares(int Which, int Hardness) const { return Hardness < 3 || bAll || Best[Which][2] > 0; }

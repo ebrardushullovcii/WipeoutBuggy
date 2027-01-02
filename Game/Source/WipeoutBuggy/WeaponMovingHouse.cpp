@@ -43,7 +43,7 @@ public:
 			if (bDrop && P.Out < 0.f)
 			{
 				const FSurfer* S = Toughest(CarFlat(), 4000.f, W, [&](const FSurfer& O) { return Taken.Contains(O.Id); });
-				if (S) { Taken.Add(S->Id); P.Out = 0.f; P.From = P.At; P.To = Meet(*S, DropFor); }
+				if (S) { Taken.Add(S->Id); P.Out = 0.f; P.From = P.At.IsZero() ? Home : P.At; P.To = Meet(*S, DropFor); }
 			}
 			P.Was = P.At.IsZero() ? Home : P.At;
 			if (P.Out >= 0.f)

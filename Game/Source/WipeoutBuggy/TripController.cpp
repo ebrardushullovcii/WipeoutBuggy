@@ -29,9 +29,11 @@ void ATripController::BeginPlay()
 	// A pad that runs out of battery stops the trip, like a round.
 	Pads = IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().AddWeakLambda(this, [this](EInputDeviceConnectionState Now, FPlatformUserId, FInputDeviceId Device)
 	{
-		if (Now == EInputDeviceConnectionState::Disconnected && bPadNow && Held.UsingPad(Device)) { PadRumble::Stop(this); PauseAway(); }
+		if (Now == EInputDeviceConnectionState::Disconnected && bPadNow && Held.UsingPad(Device)) PauseAway();
 	});
 	if (FApp::IsUnattended() || !FSlateApplication::IsInitialized()) return;
+	bWatchesWindow = true;
+	Held.Woke(); // establish the sleep clock before play
 	// Nobody should lose a trip to a doorbell: it waits when its window goes away.
 	WindowFocus = FSlateApplication::Get().OnApplicationActivationStateChanged().AddWeakLambda(this, [this](const bool bActive)
 	{
@@ -41,8 +43,12 @@ void ATripController::BeginPlay()
 
 void ATripController::PauseAway()
 {
+	PadRumble::Stop(this);
+	Held.Interrupt();
+	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
+	FlushPressedKeys();
 	ARoadTrip* Trip = ARoadTrip::In(GetWorld());
-	if (Trip && !Trip->Test && Trip->Loot() && !Trip->Pages.WantsMouse(*Trip) && !Trip->Journey.IsBetween()) Trip->PauseTrip();
+	if (Trip && !Trip->bSettling && !Trip->Test && Trip->Loot() && !Trip->Pages.WantsMouse(*Trip) && !Trip->Journey.IsBetween()) Trip->PauseTrip();
 }
 
 void ATripController::EndPlay(const EEndPlayReason::Type Reason)
@@ -82,6 +88,8 @@ void ATripController::PlayerTick(float Dt)
 	ARoadTrip* Trip = ARoadTrip::In(GetWorld());
 	ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn());
 	if (!Trip || !Car) return;
+	// Somebody who looked at something else while a land was coming was gone before anything here could wait for them.
+	if (bWatchesWindow && (Held.Woke() || (!FSlateApplication::Get().IsActive() && !UGameplayStatics::IsGamePaused(this)))) PauseAway();
 	const UTunePanel* Tune = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
 	const bool bTune = Tune && Tune->IsOpen(), bPage = Trip->Pages.WantsMouse(*Trip), bMouse = bTune || bPage;
 	PadRumble::Tick(FApp::GetDeltaTime());

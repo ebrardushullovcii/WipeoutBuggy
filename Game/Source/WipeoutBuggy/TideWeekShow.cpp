@@ -191,7 +191,7 @@ void FTideBoard::StartShow(SMenuScreens& M, Tide::Contest C)
 	Day = -1;
 	const int From = C.Giant() ? FMath::Clamp(TierFrom,1,int(Tide::GiantTiers)) : 1;
 	// What F1 reaches for ahead of its time doesn't count.
-	bOnlyTry = From > 1 || C.Number > (C.Giant() ? Tide::WeekOf(Today()) : Tide::TrialOf(Today()));
+	bOnlyTry = From > 1 || Ahead > 0 || C.Number > (C.Giant() ? Tide::WeekOf(Today()) : Tide::TrialOf(Today()));
 	Ticket = C;
 	Begin(C.Map,1,0,C.Seed);
 	SawBurst = SawDrink = 1.e6f; SawBeaten = 99;
@@ -472,7 +472,7 @@ void FTideBoard::ShowEvents(SMenuScreens& M, FPainter& P, float X)
 			MedalAt(P,C-FVector2f(50,0),25,3-I);
 			P.Text(I < 2 ? Clock(Tide::MedalTime(Race,Tide::Medal(3-I)),false) : FString(TEXT("Hold")),C+FVector2f(-14,-32),EFont::Black,32,Cream);
 			if (bHas) P.Text(TEXT("Done"),C+FVector2f(-14,4),EFont::ExtraBold,24,Green);
-			else { P.Text(FString::Printf(TEXT("+%d"),Tide::TrialShells[3-I]),C+FVector2f(-14,2),EFont::ExtraBold,26,Foam); TideClubLocal::Shell(P,C+FVector2f(38,19),12); }
+			else { P.Text(FString::Printf(TEXT("+%d"),Tide::TrialShells[3-I]-Tide::TrialShells[Mine3 ? FMath::Clamp(Mine3->Medal,0,3) : 0]),C+FVector2f(-14,2),EFont::ExtraBold,26,Foam); TideClubLocal::Shell(P,C+FVector2f(38,19),12); }
 		}
 		Y += 74;
 	}

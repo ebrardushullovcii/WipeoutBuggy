@@ -171,7 +171,7 @@ void FTripPages::Pause(const FPainter& P, ARoadTrip& R, float W, float H)
 	Y = Plank(P, Spots, "Goals", 58, Y, 430, TEXT("Challenges"), [this, T] { Open(*T, Goals); });
 	Y = Plank(P, Spots, "Settings", 58, Y, 430, TEXT("Settings"), [this, T] { Settings.Open(T->GetWorld()->GetFirstPlayerController()); });
 	Y = Plank(P, Spots, "Again", 58, Y, 430, TEXT("Start over"), [this, T] { Ask(TEXT("Start a new trip?"), TEXT("Start over"), [this, T] { Again(*T); }); });
-	if (FTripSave::bOn) Plank(P, Spots, "Leave", 58, Y, 430, TEXT("Save and leave"), [this, T] { Leave(*T); });
+	if (FTripSave::bOn && R.News.RoundSeconds >= FTripSave::Shortest) Plank(P, Spots, "Leave", 58, Y, 430, TEXT("Save and leave"), [this, T] { Leave(*T); });
 	else Plank(P, Spots, "Leave", 58, Y, 430, TEXT("Leave trip"), [this, T] { Ask(TEXT("Leave this trip?"), TEXT("Leave"), [this, T] { Leave(*T); }); });
 
 	// Beside it: how to drive, with the player's own keys, and what this trip is made of.

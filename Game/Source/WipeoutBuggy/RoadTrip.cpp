@@ -29,6 +29,7 @@
 #include "TripSound.h"
 #include "TripFilm.h"
 #include "TripSave.h"
+#include "TripVacation.h"
 #include "TripTables.h"
 #include "TripBook.h"
 #include "TripCurios2.h"
@@ -104,6 +105,7 @@ void ARoadTrip::BeginPlay()
 	Dice.Initialize(RoundSeed);
 	Journey.Pick();
 	int32 First = FMath::Max(0, Zones.IndexOfByPredicate([this](const FLandZone& Z) { return Z.Name == Journey.Route.Start; }));
+	if (const int32 At = Zones.IndexOfByPredicate([](const FLandZone& Z) { return Z.Name == FTripBook::Get().Loan.Land; }); At != INDEX_NONE) First = At;
 	FParse::Value(FCommandLine::Get(), TEXT("TripLand="), First);
 	Setup.Car = FTripMeta::Car();
 	Setup.Driver = FTripMeta::Driver();
@@ -234,6 +236,8 @@ void ARoadTrip::HurtCar(float Damage, const FString& By, const FSurfer* Who)
 	if (TripSettings::bGroups && By == TEXT("CarHunter")) Damage *= .45f;
 	// A boss who simply stands on the car counts like his big moves.
 	if (Who && Who->Info->bBoss && !By.StartsWith(TEXT("Trip "))) Damage = Foes.Spare(*this, Damage);
+	// The second spare tire helps whoever is nearly gone, also if one hit would take it all. It goes on by itself in the next moment.
+	if (Damage < 1e6f && Meta.Souvenir("SecondSpare")) Damage = FMath::Min(Damage, Health * .95f / FMath::Max(1.f + Weapons->Power().DamageTaken, .2f));
 	Super::HurtCar(Damage, By, Who);
 	const float Share = (Was - Health) / FMath::Max(MaxHealth, 1.f);
 	if (Share <= 0.f || !Surfers) return;
@@ -317,7 +321,7 @@ void ARoadTrip::TravelStep(float Dt)
 {
 	News.RoundSeconds = float(News.ExactSeconds += Dt);
 	WaveNow = 1 + int32(News.RoundSeconds / 60.f);
-	if (!bBegan && News.RoundSeconds > 1.f) { bBegan = true; FTripSave::PayOut(); }
+	if (!bBegan && News.RoundSeconds > 1.f) { bBegan = true; TripVacation::LeaveWaiting(*this); FTripSave::PayOut(); }
 	FTripSave::KeepIfSoon(*this);
 	NoticeLeft -= Dt;
 	Surfers->PassTime(Dt);

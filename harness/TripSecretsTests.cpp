@@ -298,16 +298,19 @@ static FTripMore SecretsTest("secrets", [](FTripCheck& Say)
 	Book.Forget();
 	Book.Begin();
 	const float OldDensity = TripSettings::Density;
+	const bool bExits = FTripJourney::bExits; FTripJourney::bExits = false; // or a drive to the next point can go through one
 	TripSettings::Density = .15f; // keep test fast and clear while using real car physics
 	T = Say.Open(11);
 	int32 Solved = 0;
 	for (int32 z = 0; z < Zones.Num(); ++z)
 	{
-		const float Secs = SolveLand(Say, T, z, Zones[z].Name);
+		float Secs = SolveLand(Say, T, z, Zones[z].Name);
+		if (Secs < 0.f) Secs = SolveLand(Say, T, z, Zones[z].Name); // this driver goes straight on and can get stuck behind something
 		const bool bGood = Secs >= 30.f && Secs <= 120.f && TripSecrets::IsSolved(Zones[z].Name);
 		if (bGood) ++Solved;
 		Say(bGood, "solved " + ToUtf8(*Zones[z].Name.ToString()) + " in " + std::to_string(int(Secs)) + " s");
 	}
+	FTripJourney::bExits = bExits;
 	TripSettings::Density = OldDensity;
 	T->Meta.End(*T);
 	Say(Solved == Lands && TripSecrets::SolvedCount() == Lands, "the secret of every land solved by driving: " + std::to_string(Solved) + "/" + std::to_string(Lands));
@@ -344,7 +347,7 @@ static FTripMore SecretsTest("secrets", [](FTripCheck& Say)
 	T->Visit(0); StepOne(Say, T);
 	const FTripSecretSpot BeforeSave = TripSecrets::Current();
 	DriveTo(Say, T, BeforeSave.Points[0], 30.f, 8.f);
-	while (T->News.RoundSeconds < 12.f) StepOne(Say, T);
+	while (T->News.RoundSeconds < 21.f) StepOne(Say, T); // a shorter trip is not kept
 	const bool bAtStep1 = TripSecrets::Current().Step == 1;
 	const bool bSaved = FTripSave::Keep(*T);
 	FTripSave::GoOnNext();

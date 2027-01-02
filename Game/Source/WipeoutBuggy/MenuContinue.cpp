@@ -62,7 +62,7 @@ void SMenuScreens::Continue()
 		if (Owner.IsValid() && IsRaceThere(Race.Setup.Course))
 		{
 			Sound(TEXT("ui_click"), 3);
-			bGoing = true;
+			bGoing = bTravels = true;
 			FRaceClub::Next = Race;
 			UGameplayStatics::OpenLevel(Owner.Get(), FName(*Race.Setup.Level()));
 			return;

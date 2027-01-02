@@ -262,6 +262,7 @@ struct FTripSecrets : FTripExtra
 
 	virtual FName Name() const override { return "Secrets"; }
 
+	TSharedPtr<const FEndlessLand> BuiltFor; // held, so that a new land never gets the same address
 	void ResetActive()
 	{
 		Zone = NAME_None; ZoneIdx = INDEX_NONE; Active = nullptr;
@@ -436,8 +437,9 @@ struct FTripSecrets : FTripExtra
 			FTripBook& Book = FTripBook::Get();
 			Book.SetNote(NoteVisits(NewZone), Book.Note(NoteVisits(NewZone)) + 1.f);
 		}
-		if (Zone == NewZone && Active != nullptr) return;
+		if (Zone == NewZone && Active != nullptr && BuiltFor == Trip.Land) return; // the next stretch may be the same kind of land, but it is another one
 		ResetActive();
+		BuiltFor = Trip.Land;
 		Zone = NewZone;
 		ZoneIdx = Main;
 		Active = FindDef(Zone);
@@ -965,7 +967,7 @@ namespace
 		P.Action(TEXT("Drive to this land's secret"), [Trip] { if (ARoadTrip* T = Trip()) TripSecrets::TeleportTo(*T); },
 			[] { const FTripSecretSpot S = TripSecrets::Current(); return S.bActive ? S.Title + TEXT(" (") + S.Status + TEXT(")") : FString(TEXT("None")); }).Live().When(OnTripWorld);
 		P.Action(TEXT("Finish this land's secret now"), [Trip] { if (ARoadTrip* T = Trip()) TripSecrets::CompleteNow(*T); },
-			[] { return FString::Printf(TEXT("%d of 8 found"), TripSecrets::SolvedCount()); }).Live().When(OnTripWorld);
+			[] { return FString::Printf(TEXT("%d of %d found"), TripSecrets::SolvedCount(), AllDefs().Num()); }).Live().When(OnTripWorld);
 		P.Action(TEXT("Add one visit to every land (clearer hints)"), []
 		{
 			FTripBook& Book = FTripBook::Get();

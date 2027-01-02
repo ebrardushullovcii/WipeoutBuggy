@@ -67,7 +67,7 @@ void FRaceSettings::Say(const TCHAR* Name, int32 Versions) const
 
 bool FRaceSettings::Shows(FName Key) const { return bRace ? InRace(Key) : Key != "count" && Key != "nonstop" && Key != "goalwallet"; }
 
-bool FRaceSettings::Shows(EAct A) const { return bRace ? FGameSettings::InRace(A) : A != EAct::Build && A != EAct::Wave && A != EAct::Item1 && A != EAct::Item2 && A != EAct::Count; }
+bool FRaceSettings::Shows(EAct A) const { return bRace ? FGameSettings::InRace(A) : A != EAct::Build && A != EAct::Wave && A != EAct::Item2 && A != EAct::Count; }
 
 void FRaceSettings::Open(APlayerController* InOwner, int32 To)
 {
@@ -311,7 +311,7 @@ void FRaceSettings::Heard(const FKey& Raw)
 		Say(TEXT("ui_back"), 2);
 		return;
 	}
-	const bool bClear = S.Optional(ListenFor, ListenDevice) && Raw == EKeys::Delete;
+	const bool bClear = S.Optional(ListenFor, ListenDevice) && (Raw == EKeys::Delete || (ListenDevice == FGameSettings::Pad && Raw == S.KeyOf(ListenFor, FGameSettings::Pad)));
 	const FKey K = bClear ? FKey() : ControlsPage::Capture(ListenFor, Raw);
 	if (!bClear && (S.DeviceOf(K) != ListenDevice || S.IsStick(K))) return;
 	EAct Had;

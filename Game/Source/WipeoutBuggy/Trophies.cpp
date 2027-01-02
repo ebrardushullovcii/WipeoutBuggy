@@ -336,7 +336,7 @@ void FTrophies::ProfileSaved(const UProfile& Who)
 		for (const FBoard& B : Boards())
 		{
 			// Records from before there were leaderboards. A race time was never kept with other numbers than the usual ones.
-			const int32 Old = B.bTime ? FMath::RoundToInt32(Who.RaceTime(FRaceFeel::RecordOf(B.Of)) * 1000.f) : Who.BestExtra(B.Of);
+			const int32 Old = B.bTime ? FMath::RoundToInt32(Who.RaceTime(FRaceFeel::BoardRecord(B.Of)) * 1000.f) : Who.BestExtra(B.Of);
 			const int32 Is = Scores.FindRef(B.Name); // another computer may have brought a better one already
 			if (Old > 0 && (!Is || B.IsBetter(Old, Is))) { Scores.Add(B.Name, Old); bDirty = true; }
 		}
@@ -566,7 +566,7 @@ void FTrophyWatch::RaceEnded(FName Track, FName Car, bool bWon, bool bLast, int3
 	if (bLast) All.Add("LastPlaces", 1.);
 	if (bWon && Car == "ShoppingCart") All.Add("CartRaces", 1.);
 	// The same rule as for the record on the sign, and only on the road everybody else drives.
-	if (bNewBest && FRaceFeel::RecordNow(Track) == FRaceFeel::RecordOf(Track)) All.Score(FName(*(TEXT("Race_") + Track.ToString())), FMath::RoundToInt32(Seconds * 1000.f));
+	if (bNewBest && FRaceFeel::RecordNow(Track) == FRaceFeel::BoardRecord(Track)) All.Score(FName(*(TEXT("Race_") + Track.ToString())), FMath::RoundToInt32(Seconds * 1000.f));
 	All.Look();
 	All.Keep();
 	All.Spoil(false);

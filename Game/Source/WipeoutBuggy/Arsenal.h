@@ -88,6 +88,8 @@ public:
 	bool Crush(FSurfer& S);
 	/** Call after anything in the loadout has changed. */
 	void Refresh();
+	/** The ground is another one now, so nothing that was measured counts any more. */
+	void ForgetFloors() { Floors.Reset(); FloorsUnder.Reset(); LastFloorPtr = nullptr; LastFloorLevel = MIN_int32; }
 	void ForgetTower(int32 Index);
 	/** New things pop onto the car with a bit of show. */
 	void Welcome(FName Weapon);

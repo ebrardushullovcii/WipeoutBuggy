@@ -329,6 +329,8 @@ public:
 	/** On a glide, after gameplay and before temporary display positions are installed. */
 	void PrepareStep();
 	void ForgetStep() { SpacingWork = {}; }
+	/** The ground is another one now, so nothing that was measured counts any more. */
+	void ForgetGround() { Heights.Reset(); }
 	/** Fills the instanced meshes. Runs while paused too, so the camera can fly around. */
 	void Draw(float Dt);
 	/** Lightweight 120 Hz in-between smoothing: glides active near/mid instance pools without running full Draw(). */

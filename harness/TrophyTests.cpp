@@ -147,6 +147,17 @@ namespace
 		});
 	}
 
+	/** Somebody who had the longer races off when they came from an older version has a time for the short track too, which nobody else races for. */
+	void ShortTrackStaysOff()
+	{
+		Start("short", {}, [](UProfile& P, std::vector<double>&) { P.FinishRace("SaltRush", true, 3, FRaceFeel::BoardRecord("SaltRush"), 95.5f); P.FinishRace("SaltRush", true, 3, "SaltRush", 45.f); });
+		std::vector<fs::path> Gone; for (const auto& E : fs::directory_iterator(Root + "/short")) if (E.path().filename().string().rfind("Trophies", 0) == 0) Gone.push_back(E.path());
+		for (const auto& E : Gone) fs::remove(E);
+		FRaceFeel::bFast = false;
+		Start("short", {}, [](UProfile&, std::vector<double>&) { const int Is = FTrophies::Get().BestScore("Race_SaltRush"); Expect(Is == 95500, "the time on the short track stays off the leaderboard, got " + std::to_string(Is)); });
+		FRaceFeel::bFast = true;
+	}
+
 	/** Nobody is there for days. Then everything goes over once, and again when the store has lost it. */
 	void HandedOverLater()
 	{
@@ -723,7 +734,7 @@ int TestTrophies(const std::string& InRepo, const std::string& Only)
 	FGameData::Reload();
 	struct FCase { const char* Name; std::function<void()> Run; };
 	const std::vector<FCase> Cases = {
-		{ "the_list", TheList }, { "counts_from_before", CountsFromBefore }, { "handed_over_later", HandedOverLater }, { "f1_doesnt_count", F1DoesntCount }, { "no_cloud_no_trace", NoCloudNoTrace },
+		{ "the_list", TheList }, { "counts_from_before", CountsFromBefore }, { "short_track_stays_off", ShortTrackStaysOff }, { "handed_over_later", HandedOverLater }, { "f1_doesnt_count", F1DoesntCount }, { "no_cloud_no_trace", NoCloudNoTrace },
 		{ "two_computers", TwoComputers }, { "any_order", [] { for (int i = 1; i <= 6; ++i) AnyOrder(i); } }, { "old_and_broken", OldAndBroken }, { "old_save_meets_cloud", OldSaveMeetsCloud }, { "no_network", NoNetwork }, { "at_the_same_time", AtTheSameTime }, { "starting_fresh", StartingFresh }, { "copied_folder", CopiedFolder },
 		{ "small_files_too", SmallFilesToo }, { "another_mode", AnotherMode }, { "tide_of_two", TideOfTwo }, { "whose_rounds", WhoseRounds }, { "modes_keep", ModesKeep }, { "book_of_two", BookOfTwo }, { "race_club_of_two", RaceClubOfTwo }, { "modes_count", ModesCount }, { "modes_cloud", ModesCloud }, { "save_versions", SaveVersions }, { "on_steam", OnSteam } };
 	int Failed = 0, Ran = 0;

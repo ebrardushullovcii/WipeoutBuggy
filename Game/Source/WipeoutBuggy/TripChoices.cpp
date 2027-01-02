@@ -13,7 +13,7 @@ int32 ARoadTrip::Need() const
 	// Four picks in the first minute. Until level 29 each costs a fifth more than the last, while the crowd grows. From there on it slows, so a car is full around minute 15 of 20.
 	const float Cost = Rank <= 4 ? 18.f + (Rank - 1) * 24.f : 120.f * FMath::Pow(1.2f, float(FMath::Min(Rank, 29) - 5)) * FMath::Pow(1.055f, float(FMath::Max(Rank - 29, 0)));
 	if (TripSettings::XpRate <= 0.f) return MAX_int32 / 2; // no more levels, where dividing would have made every one of them free
-	return FMath::Max(1, FMath::RoundToInt(Cost / TripSettings::XpRate));
+	return FMath::Max(1, FMath::RoundToInt(FMath::Min(Cost / TripSettings::XpRate, 1e9f)));
 }
 
 void ARoadTrip::GiveLevel() { Xp = FMath::Max(Xp, Need()); }

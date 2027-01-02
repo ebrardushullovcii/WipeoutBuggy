@@ -296,7 +296,8 @@ namespace Tide
 		Ledger Book;
 		Phase State = Phase::Ready;
 		int Map = 0, Level = 1, Wave = 0, Life = TankLife, Coins = 240, Popped = 0, Saved = 0, Charge = 0, Sent = 0;
-		float Time = 0, Surge = -1, WaveAge = 0, Rushed = 0, Curtain = 0;
+		double Time = 0; // at three times the speed a float would stumble after some hours
+		float Surge = -1, WaveAge = 0, Rushed = 0, Curtain = 0;
 		/** Which of Twists, and what the lucky dip draws from. */
 		int Play = 0;
 		unsigned Banned = 0;

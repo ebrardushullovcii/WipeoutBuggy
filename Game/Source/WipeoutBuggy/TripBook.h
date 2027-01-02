@@ -112,7 +112,7 @@ public:
 	/** A dare brings its own car, driver and way. As long as one is set here, it counts instead of what was picked. */
 	struct FLoan
 	{
-		FName Dare, Car, Driver, Route, Level, Gun;
+		FName Dare, Car, Driver, Route, Level, Gun, Land; // Land only if it begins somewhere else than its route does
 		int32 Seed = 0;
 		/** Nothing that was bought or won counts, and every card is open. */
 		bool bFair = false;

@@ -514,24 +514,25 @@ void ATideIslandShow::QuirkEvent(const FTideBoard& B, float Dt)
 		break;
 	case Happens::FleaMarket:
 		if (bFirst) Noise("tide_far#6", .9f);
-		for (int32 I = 0; I < 3; ++I)
+		for (int32 L = 0; L < int32(G.Roads.size()); ++L) for (int32 I = 0; I < 3; ++I)
 		{
-			const float On = G.Road.Length * Tide::Stalls[I], Up = FMath::Min3(A.Age * 2.f - I * .3f, (E.Lasts - A.Age) * 2.f, 1.f); if (Up <= 0) continue;
+			const Tide::Trail& Lane = G.Roads[L];
+			const float On = Lane.Length * Tide::Stalls[I], Up = FMath::Min3(A.Age * 2.f - I * .3f, (E.Lasts - A.Age) * 2.f, 1.f); if (Up <= 0) continue;
 			for (const float Side : { -1.f, 1.f })
 			{
-				const Tide::Point P = G.Road.At(On), S = G.Road.Side(On), Q{ P.X + S.X * 56.f * Side, P.Y + S.Y * 56.f * Side }; const FVector2D Way = ATideLand::ToWorld({ S.X, S.Y }) - ATideLand::ToWorld({ 0, 0 }); const int32 K = I * 2 + (Side > 0);
+				const Tide::Point P = Lane.At(On), S = Lane.Side(On), Q{ P.X + S.X * 56.f * Side, P.Y + S.Y * 56.f * Side }; const FVector2D Way = ATideLand::ToWorld({ S.X, S.Y }) - ATideLand::ToWorld({ 0, 0 }); const int32 K = L * 6 + I * 2 + (Side > 0);
 				Piece(FName("Shade", K), K % 2 ? TEXT("Map/Parasol_1") : TEXT("Map/Parasol_2"), Place(Q), FRotator(0, K * 40.f, 0), 2.f * Up * Big);
 				Piece(FName("Stall", K), K % 3 == 0 ? TEXT("Maps/Dam/Meshes/Drum_lost_gramophone") : K % 3 == 1 ? TEXT("Maps/Dam/Meshes/Drum_lost_clock") : TEXT("Maps/Dam/Meshes/Drum_lost_chest"), Place({ Q.X - S.X * 12.f * Side, Q.Y - S.Y * 12.f * Side }, .6f * FMath::Abs(FMath::Sin(Clock * 4.f + K))), FRotator(0, FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X)), 0), 2.2f * Up * Big);
 			}
-			Fx->Disc(Place(G.Road.At(On), .3f), 620.f, Yellow, .5f * Up);
+			Fx->Disc(Place(Lane.At(On), .3f), 620.f, Yellow, .5f * Up);
 		}
 		break;
 	case Happens::BlackIce:
 	{
 		if (bFirst) Noise("tide_far#7", .9f);
 		const float Cold = FMath::Min3(A.Age * 1.2f, (E.Lasts - A.Age) * 1.2f, 1.f);
-		for (float On = 30; On < G.Road.Length - 60; On += 30.f) Fx->Disc(Place(G.Road.At(On), .25f), 640.f, FLinearColor(.25f, .7f, 1.f), .4f * Cold);
-		for (float N = Dt * 22.f; N > Dice.FRand(); N -= 1.f) { const Tide::Point P = G.Road.At(Any(20, G.Road.Length - 80)); Fx->Puff(Place({ P.X + Any(-40, 40), P.Y + Any(-40, 40) }, .5f), Any(40, 80), FLinearColor(.9f, .97f, 1.f), .5f, .9f, 1.4f, FVector(0, 0, 120)); }
+		for (const Tide::Trail& Lane : G.Roads) for (float On = 30; On < Lane.Length - 60; On += 30.f) Fx->Disc(Place(Lane.At(On), .25f), 640.f, FLinearColor(.25f, .7f, 1.f), .4f * Cold);
+		for (float N = Dt * 22.f; N > Dice.FRand(); N -= 1.f) { const Tide::Trail& Lane = G.Roads[Dice.RandHelper(int32(G.Roads.size()))]; const Tide::Point P = Lane.At(Any(20, Lane.Length - 80)); Fx->Puff(Place({ P.X + Any(-40, 40), P.Y + Any(-40, 40) }, .5f), Any(40, 80), FLinearColor(.9f, .97f, 1.f), .5f, .9f, 1.4f, FVector(0, 0, 120)); }
 		break;
 	}
 	case Happens::FullBeam: if (bFirst) { Noise("tide_far#8", .9f); Fx->Burst(Place(C.Where[0].At, 20.f), 40, 2.4f, Yellow, Cream, 1.5f); } break;

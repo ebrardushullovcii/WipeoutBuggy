@@ -21,6 +21,7 @@ class ARaceFlight : public AActor
 	GENERATED_BODY()
 
 public:
+	void Stop();
 	ARaceFlight();
 	/** Once per level, when the director is there and everyone stands on the grid. */
 	static void Begin(ARaceDirector* Race);
@@ -46,7 +47,6 @@ private:
 
 	void StartGrid();
 	void StartCircle(EFlight Kind, int32 Who);
-	void Stop();
 	void FlyGrid(float Dt);
 	void FlyAround(float Dt);
 	/** Finished rivals drive through each other, so nobody blocks the line, and come to rest on the same few metres. Whoever stands in the winner stays out of the picture until this flight ends. */

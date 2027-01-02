@@ -241,7 +241,7 @@ void FTripSets::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 	if (const int32 T = Tier("Animals"); T >= 2 && Wild <= 0.f)
 	{
 		WildKills += Kills;
-		if (WildKills >= 60 && WildRest <= 0.f)
+		if (WildKills >= (T >= 3 ? 30 : 60) && WildRest <= 0.f)
 		{
 			WildKills = 0; Wild = 5.f; WildRest = T >= 3 ? 10.f : 19.f;
 			if (T >= 3) Trip.HealCar(Trip.MaxHealth * .05f);

@@ -4,6 +4,7 @@
 #include "TunePanel.h"
 #include "Engine/World.h"
 #include "RaceController.h"
+#include "RoadTrip.h"
 #include "RoundController.h"
 
 namespace PcComfortPage
@@ -16,6 +17,7 @@ namespace PcComfortPage
 		const auto Interrupt = [Player](bool bPad)
 		{
 			if (ARoundController* C = Cast<ARoundController>(Player())) { if (bPad) C->PauseForPad(); else C->PauseForWindow(); }
+			if (ATripController* C = Cast<ATripController>(Player())) C->PauseAway();
 			if (ARaceController* C = Cast<ARaceController>(Player())) { if (bPad) C->PauseForPad(); else C->PauseForWindow(); }
 		};
 		P.Action(TEXT("Try losing focus while driving"), [Interrupt] { Interrupt(false); }).Looks();

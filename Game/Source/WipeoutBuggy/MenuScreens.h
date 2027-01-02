@@ -49,6 +49,8 @@ struct FMenuHooks
 class SMenuScreens : public SLeafWidget
 {
 public:
+	/** The window or the gamepad is gone: a wave or a race on an island stands still until somebody is back. */
+	void HoldDefense();
 	/** What a freshly loaded map opens with. A race sets it before it leads back here, and then it's the title again. */
 	static inline EMenu FirstPage = EMenu::Title;
 	/** For tests on a computer without a graphics card: only the menus are drawn. */
@@ -155,6 +157,10 @@ private:
 	friend struct FTideMaker;
 	friend struct FMenuWay;
 	TSharedPtr<struct FTideBoard> Defense;
+	/** The step comes from the D-pad and not from a stick, which glides over an island. */
+	bool bDPad = false;
+	/** The level of a race is on its way, and the title stays until it is there. */
+	bool bTravels = false;
 	struct FAsk
 	{
 		FString Title, Text, Lose, Keep, Yes, No;

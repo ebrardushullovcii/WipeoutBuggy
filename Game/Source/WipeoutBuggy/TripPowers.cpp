@@ -13,6 +13,8 @@ void ARoadTrip::Visit(int32 Zone)
 	// Every move is new land, also the second time in the same kind, and the same trip always finds the same.
 	Land = MakeShared<FEndlessLand>(RoundSeed * 31 + ++Moves, Land->AllZones(), Zone);
 	Ground->Change(Land);
+	Weapons->ForgetFloors();
+	Surfers->ForgetGround();
 	Dress();
 	Exits.Close();
 	Shows.NewLand();

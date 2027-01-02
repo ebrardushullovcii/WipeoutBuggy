@@ -14,6 +14,8 @@ struct FTripSave
 {
 	// ---- F1, page "Survival route"
 	static inline bool bOn = true;
+	/** A trip of fewer seconds is not worth keeping. */
+	static constexpr float Shortest = 20.f;
 
 	/** One is waiting that this version can play. */
 	static bool Has();
@@ -34,6 +36,8 @@ struct FTripSave
 	static void Put(ARoadTrip& Trip, const FJsonObject& From);
 	/** It's over, or it has been paid. */
 	static void Forget();
+	/** The stop, day trip or dare the waiting one is on. */
+	static FName WaitingDare();
 	/** Another trip has begun: the waiting one ends where it was. */
 	static void PayOut();
 

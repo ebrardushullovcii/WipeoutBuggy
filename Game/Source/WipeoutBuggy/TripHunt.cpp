@@ -51,7 +51,7 @@ float ARoadTrip::ToughNow() const
 {
 	const float Minutes = Heat();
 	// Upgrades multiply each other. From the fourth minute on the crowd has to do the same, or nobody reaches the car any more.
-	return 1.f + 4.5f * TripSettings::Tough * Journey.ToughNow() * ((1.f + .2f * Minutes + .13f * Minutes * Minutes) * FMath::Pow(1.32f, FMath::Max(0.f, Minutes - 3.5f)) - 1.f);
+	return 1.f + 4.5f * TripSettings::Tough * Journey.ToughNow() * ((1.f + .2f * Minutes + .13f * Minutes * Minutes) * FMath::Min(FMath::Pow(1.32f, FMath::Max(0.f, Minutes - 3.5f)), 1e20f) - 1.f);
 }
 
 FVector ARoadTrip::RamThrow(const FVector2f& V, const FVector2f& Out) const

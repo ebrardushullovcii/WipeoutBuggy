@@ -15,6 +15,7 @@
 #include "TideWorld.h"
 #include "GameSettings.h"
 #include "Kismet/GameplayStatics.h"
+#include "PhoneApp.h"
 #include "Sound/SoundWave.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -93,7 +94,7 @@ FTideBoard::~FTideBoard()
 int32 FTideBoard::Song() const
 {
 	if (FMapMusic::OnlyPiece > 0) return FMapMusic::OnlyPiece - 1;
-	const FTune& Tune = Tunes_[FMath::Clamp(Island, 0, Tide::Maps - 1)];
+	const FTune& Tune = Tunes_[Island == Tide::Homemade ? Tide::DressOf(Tide::Installed().Look) : FMath::Clamp(Island, 0, Tide::Maps - 1)];
 	bool bKing = false;
 	for (const auto& Some : Game.Next().Coming) bKing |= Some.Type == Tide::King;
 	return FModeMusic::TidePiece(Tune.Place, Game.Wave + int32(Game.State == Tide::Phase::Ready) + 2 * int32(Tune.bTurned), bKing);
@@ -138,7 +139,7 @@ void FTideBoard::Band()
 		if (!Band_[I])
 			if (USoundWave* S = Tone(I ? FMapMusic::Layer(Piece_, I - 1) : FModeMusic::Tune(FModeMusic::ETune::TideBuild)))
 				if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(World, S, .0001f, 1.f, 0.f, nullptr, true, false)) { C->bIsUISound = true; Band_[I].Reset(C); }
-		if (Band_[I]) Band_[I]->SetVolumeMultiplier(FMath::Max(Mixed[I] * Tunes * FTideSound::Song() * FGameSettings::Live.Music, .0001f));
+		if (Band_[I]) Band_[I]->SetVolumeMultiplier(FMath::Max(Mixed[I] * Tunes * FTideSound::Song() * FGameSettings::Live.Music * FPhoneApp::MusicScale(), .0001f));
 	}
 	if (!bStarts) return;
 	// A wave is a new part of the song, from its first beat. Waves are shorter than songs, so without this nobody would hear how one goes on.

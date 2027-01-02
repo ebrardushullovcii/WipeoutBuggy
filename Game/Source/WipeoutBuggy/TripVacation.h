@@ -30,6 +30,8 @@ namespace TripVacation
 	bool HoldsTheKing();
 	/** The stop is over, won or not. */
 	void Arrive(ARoadTrip& Trip, const FTripDare& D, bool bWon);
+	/** A stop that waited to be continued never will be, which costs its day. */
+	void LeaveWaiting(ARoadTrip& Trip);
 	/** For the end of a stop: the big words, and what comes next. */
 	void Words(bool bWon, FString& Head, FString& Line);
 

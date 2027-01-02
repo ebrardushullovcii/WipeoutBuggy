@@ -229,7 +229,7 @@ void FTripStunts::Step(ARoadTrip& Trip, FTripMeta& Meta, float Dt)
 		Globe = FMath::Max(20.f - 3.f * (N - 1), 8.f);
 		const double Until = Trip.Crowd()->Clock() + 2.2 + .4 * N;
 		for (FSurfer* S : Trip.Crowd()->Gather(FVector2f(At.X, At.Y), 1500.f + 150.f * N))
-			if (!S->Info->bBoss) { S->StopUntil = FMath::Max(S->StopUntil, Until); S->StopClip = ESurferClip::Cheer; }
+			if (!S->Info->bBoss) { S->StopUntil = FMath::Max(S->StopUntil, Until); S->FrozenUntil = FMath::Max(S->FrozenUntil, Until); S->StopClip = ESurferClip::Hit; }
 		Trip.Fx()->Ring(At, 1500.f + 150.f * N, Ice, .6f);
 		Trip.Noise("TripGlobe", At);
 		Trip.Fx()->Splash(At, 1.6f, EFxLook::Snow);

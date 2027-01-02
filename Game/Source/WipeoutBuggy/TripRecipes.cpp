@@ -178,7 +178,7 @@ struct FTripRecipes : FTripExtra
 			{
 				FTripPush::FPool P;
 				P.At = D == "Tail" ? C - Way * 350.f : C + Toward(i * UE_TWO_PI / R.Times) * Wide * 1.2f;
-				P.Left = D == "Tail" ? 4.f : 6.f; P.Wide = D == "Tail" ? Wide : Wide * .55f; P.Flat = Flat * .25f; P.Share = Share * .25f; P.Chill = D == "Moat" ? .45f : 1.f; P.Color = R.Color;
+				P.Left = D == "Tail" ? 4.f : 6.f; P.Wide = D == "Tail" ? Wide : Wide * .55f; P.Flat = Flat * .25f; P.Share = Share * .25f; P.Chill = D == "Moat" ? .45f : 0.f; P.Burn = D == "Tail" ? FMath::Max(Flat * .5f, 14.f) : 0.f; P.Color = R.Color;
 				Push.Pools.Add(P);
 			}
 		}
@@ -196,6 +196,7 @@ struct FTripRecipes : FTripExtra
 			{
 				if (S->bDead || (D == "Loud" && FVector2f::DotProduct(S->Flat() - C, Way) < 0.f)) continue;
 				Meta.Stunts.Hit(Trip, Meta, *S, Flat, Share, R.Name);
+				if (D == "Freeze" && !S->bDead && !S->Info->bBoss) S->FrozenUntil = FMath::Max(S->FrozenUntil, Crowd.Clock() + 2.5);
 				Hold(Trip, *S, D == "Freeze" ? 2.5f : 3.f, D == "Dance" ? Dances[FMath::Abs(S->Id) % 3] : D == "Loud" ? ESurferClip::Loud : ESurferClip::Idle);
 			}
 			for (int32 i = 1; i <= 4; ++i) Fx.Ring(Floor(Trip, D == "Loud" ? C + Way * (Wide * .22f * i) : C, 40.f), D == "Loud" ? 240.f * i : Wide * i * .25f, R.Color, .2f + .12f * i);
@@ -207,7 +208,8 @@ struct FTripRecipes : FTripExtra
 			{
 				if (S->bDead) continue;
 				if (D == "Juggle") Meta.Stunts.Hit(Trip, Meta, *S, Flat, Share, R.Name);
-				if (S->bDead || Heavy(*S)) continue;
+				if (S->bDead) continue;
+				if (Heavy(*S)) { if (D == "Sneeze") Meta.Stunts.Hit(Trip, Meta, *S, Flat, Share, R.Name); continue; }
 				const FVector2f Off = (S->Flat() - C).GetSafeNormal();
 				Crowd.KnockDown(*S, D == "Juggle" ? FVector(Off.X * 120.f, Off.Y * 120.f, 1650.f) : FVector(Off.X * 1100.f, Off.Y * 1100.f, 420.f));
 				if (D == "Sneeze") Meta.Stunts.Hit(Trip, Meta, *S, Flat, Share, R.Name);

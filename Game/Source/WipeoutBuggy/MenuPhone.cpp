@@ -12,6 +12,7 @@
 #include "RoundSave.h"
 #include "Arsenal.h"
 #include "FirstHour.h"
+#include "TideBoard.h"
 #include "GameData.h"
 #include "MapActors.h"
 #include "RoundScreens.h"
@@ -153,6 +154,7 @@ void SMenuScreens::PhoneSaves()
 	Me().Keep();
 	FTrophies::Get().Keep(false); // the phone may end the game without another word
 	if (!Round->IsOver() && !Round->FromMoment()) KeepForLater();
+	if (Page == EMenu::Defense && Defense) Defense->Keep();
 	FTankHats::RetrySave();
 }
 

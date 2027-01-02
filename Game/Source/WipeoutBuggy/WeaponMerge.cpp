@@ -1,6 +1,7 @@
 #include "WeaponMerge.h"
 #include "Misc/FileHelper.h"
 #include "RoundController.h"
+#include "RoadTrip.h"
 #include "RoundGame.h"
 #include "TankActor.h"
 #include "TripArms.h"
@@ -93,6 +94,7 @@ bool FMergeAct::Fighting() const { return Round().GetPhase() == ERoundPhase::Fig
 FVector FMergeAct::TankAt() const
 {
 	if (const ATankActor* T = Round().Tank()) return T->GetActorLocation();
+	if (Cast<ARoadTrip>(&Round())) return CarAt(); // on the road there is nothing else to look after
 	const FVector2f P = Round().Map().Tank;
 	return OnFloor(P, CarAt().Z);
 }

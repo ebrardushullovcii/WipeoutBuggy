@@ -56,7 +56,7 @@ namespace Tide
 	{
 		if (!Endless || Wave <= Last() || Special.Count) return 1;
 		const float N = float(Wave-Last());
-		return std::exp(Slopes[Level].First*N + Slopes[Level].Then*N*N);
+		return std::min(std::exp(Slopes[Level].First*N + Slopes[Level].Then*N*N), 1e20f); // far on it would be more than a number can hold, and nobody could be beaten
 	}
 	bool Match::DealBargain()
 	{

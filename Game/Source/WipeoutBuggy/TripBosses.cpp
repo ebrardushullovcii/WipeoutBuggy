@@ -22,13 +22,13 @@ FSurfer& FTripFoes::SendBoss(ARoadTrip& Trip, float Metres, FName Want)
 	{
 		TArray<const FTripBossInfo*> Can;
 		for (const FTripBossInfo& B : Bosses) if (B.From <= Turn && !Met.Contains(B.Name) && (B.Land != "Last" || Turn >= TripSettings::BossGoal)) Can.Add(&B);
-		if (Can.IsEmpty()) { Met.Reset(); for (const FTripBossInfo& B : Bosses) if (B.From <= Turn) Can.Add(&B); }
+		if (Can.IsEmpty()) { Met.Reset(); for (const FTripBossInfo& B : Bosses) if (B.From <= Turn && (B.Land != "Last" || Turn >= TripSettings::BossGoal)) Can.Add(&B); }
 		if (Can.Num()) Who = Can[Trip.Dice.RandRange(0, Can.Num() - 1)];
 	}
 	const FName Name = Who ? Who->Name : FName("SurfVan");
 	Met.Add(Name);
 	// How long a fight should last is what counts, so all of them start from the same health, whatever they have on the maps.
-	const float Minute = Trip.Heat(), Wants = 400000.f * FMath::Pow(1.43f, FMath::Max(0.f, Minute - 2.4f)) * (Who ? Who->Health : 1.f) * TripSettings::BossTough * Trip.Journey.Level.Boss;
+	const float Minute = Trip.Heat(), Wants = 400000.f * FMath::Min(FMath::Pow(1.43f, FMath::Max(0.f, Minute - 2.4f)), 1e20f) * (Who ? Who->Health : 1.f) * TripSettings::BossTough * Trip.Journey.Level.Boss;
 	FSurfer& S = Trip.Send(Name, Trip.Ahead(Metres), Wants / FGameData::Get().Enemy(Name).Health);
 	if (Who) S.Size *= Who->Size; // seen from a car next to him, and not from across a map
 	FTripBoss& B = Alive.AddDefaulted_GetRef();
@@ -133,7 +133,7 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 		Trip.HealCar(Trip.MaxHealth * (B.Lasts > 2.f ? .35f : .15f));
 	}
 	if (FTripSecondHalf::Step(Trip, *this, S, B, Dt)) return;
-	const auto Done = [&] { B.Act = NAME_None; B.Time = 0.f; B.Rest = (2.6f - .7f * B.Phase) * TripSettings::BossRest; S.Boss.Act = EBossAct::None; S.Lift = 0.f; };
+	const auto Done = [&] { B.Act = NAME_None; B.Time = 0.f; B.Rest = (2.6f - .7f * B.Phase) * TripSettings::BossRest; S.Boss.Act = EBossAct::None; S.Lift = 0.f; S.bUnder = false; }; // who stops in the middle of a dive comes up again
 	const auto Kids = [&](FName Who, int32 Count, float Ring)
 	{
 		const FVector2f At = S.Flat();

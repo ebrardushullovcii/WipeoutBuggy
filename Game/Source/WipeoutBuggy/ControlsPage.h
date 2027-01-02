@@ -64,7 +64,7 @@ namespace ControlsPage
 			if (Device == FGameSettings::Mouse) return Also + TEXT(" Delete clears a mouse shortcut.");
 			return Also;
 		}
-		if ((A == EAct::Gate || A == EAct::SwapKit) && Device != FGameSettings::Mouse) return TEXT("Auto picks a shortcut for you. Press Delete while assigning to return to Auto.");
+		if ((A == EAct::Gate || A == EAct::SwapKit) && Device != FGameSettings::Mouse) return Device == FGameSettings::Pad ? TEXT("Auto picks a shortcut for you. Press the same button again while assigning to return to Auto.") : TEXT("Auto picks a shortcut for you. Press Delete while assigning to return to Auto.");
 		if (Device == FGameSettings::Mouse) return TEXT("Delete clears a mouse shortcut. Clicking and dragging still work in menus.");
 		if (A == EAct::Left || A == EAct::Right) return TEXT("Move a stick sideways to steer with it. The other stick turns the view.");
 		if (A == EAct::Undo || A == EAct::Merge || A == EAct::Attention)
@@ -93,6 +93,7 @@ namespace ControlsPage
 	inline FString Prompt(EAct A, int32 Device)
 	{
 		if (Device == FGameSettings::Mouse) return TEXT("Press a mouse button. Delete clears it.");
+		if (FGameSettings::Optional(A,Device) && Device == FGameSettings::Pad) return TEXT("Press a new button. The same one again clears it.");
 		if (FGameSettings::Optional(A,Device)) return TEXT("Press a new button. Delete clears the shortcut.");
 		if (Device == FGameSettings::Keyboard) return TEXT("Press a key.");
 		if (A == EAct::Left || A == EAct::Right) return TEXT("Move a stick sideways for both directions, or press a button.");

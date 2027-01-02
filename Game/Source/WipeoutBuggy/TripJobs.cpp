@@ -157,7 +157,7 @@ void FTripJobs::Step(ARoadTrip& Trip, float Dt)
 	Since += Dt;
 	if (bOffered)
 	{
-		if (Trip.Journey.IsOpen()) { bOffered = false; Places.Reset(); NextIn = Gap * .5f; return; }
+		if (Trip.Journey.IsOpen() || Trip.BossId) { bOffered = false; Places.Reset(); NextIn = Gap * .5f; return; }
 		if (FVector::Dist2D(Car, Places[0]) < Wide * 100.f) { Start(Trip); return; }
 		// Driven past: it's gone for now.
 		if (Since > 45.f || FVector::Dist2D(Car, Places[0]) > (Ahead + 60.f) * 100.f) { bOffered = false; Places.Reset(); NextIn = Gap * .4f; }

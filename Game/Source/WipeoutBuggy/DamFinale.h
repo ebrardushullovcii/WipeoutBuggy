@@ -214,7 +214,7 @@ private:
 	// The endings
 	EFinaleAct Now = EFinaleAct::None;
 	float EndT = 0.f, RealT = 0.f, CardAt = -1.f, SkipHeld = 0.f, Slide = 0.f, SlideSpeed = 0.f, Flip = 0.f, FlipSpeed = 0.f, UsualSound = .4f, UsualSpeed = 1.f;
-	bool bSkipReleased = false, bWonBefore = false, bSeated = false, bCleared = false, bSlow = false, bPaid = false, bOver = false, bLoneCard = false, bShotDone = false;
+	bool bSkipReleased = false, bWonBefore = false, bSeated = false, bCleared = false, bSlow = false, bPaid = false, bOver = false, bLoneCard = false, bShotDone = false, bAwayHold = false;
 	int32 BankBefore = 0, PaidRound = -1, Chosen = 0;
 	TArray<bool> GotRing, GotLift;
 	struct FGot { bool bIs = false; float At = 0.f; int32 Seat = INDEX_NONE; FVector From = FVector::ZeroVector; };

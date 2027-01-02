@@ -6,8 +6,17 @@
 #include "SignKit.h"
 #include "TideIslands.h"
 
-bool SMenuScreens::AtWheel() const { return Page == EMenu::Defense && Defense && Defense->bWheel; }
+bool SMenuScreens::AtWheel() const { return Page == EMenu::Defense && Defense && !Defense->bSetup && (Defense->bWheel || Defense->Game.Race.Driving()); }
 void SMenuScreens::Hold(FKey Key, bool bDown) { if (Defense) Defense->Hold(Key,bDown); }
+
+void SMenuScreens::HoldDefense() { if (Page == EMenu::Defense && Defense && !Defense->bSetup) Defense->Wait(); }
+
+void FTideBoard::Wait()
+{
+	// The keys are let go somewhere else, so nobody would hear of it.
+	Pressed.Reset(); Held = FHeld();
+	if (!Game.Finished() && (Game.State == Tide::Phase::Running || Game.Race.Driving() || bAuto)) bPaused = true;
+}
 
 void FTideBoard::AtWheel(SMenuScreens& M, bool bOn)
 {
@@ -26,6 +35,7 @@ bool FTideBoard::WheelKey(SMenuScreens& M, FKey Key)
 	if (!Game.Race.Driving() && Set.Uses(EAct::Build,Key) && (bWheel || !Key.IsGamepadKey() || Selected < 0)) { AtWheel(M,!bWheel); return true; }
 	const bool bRaces = Game.Race.Driving();
 	if (!bWheel && !bRaces) return false;
+	if (bPaused && (bRaces || Key != EKeys::LeftMouseButton)) { bPaused = false; return true; } // back from another window
 	for (const EAct A : { EAct::Go, EAct::Brake, EAct::Left, EAct::Right, EAct::Boost, EAct::Drift }) if (Set.Uses(A,Key)) return true; // held, see Drive
 	if (Key == EKeys::LeftMouseButton) return false;
 	if (bRaces)

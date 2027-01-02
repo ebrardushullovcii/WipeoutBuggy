@@ -49,7 +49,7 @@ public:
 				D.At = S ? Meet(*S, 0.5f) : Grounded(CarAt() + Ahead() * 1500.);
 			}
 			// The bigger pieces come with the levels.
-			const int32 May = FMath::Clamp(2 + Level() / 2, 2, FFurniture::All().Num());
+			const int32 May = Level() >= 5 ? FFurniture::All().Num() : FMath::Clamp(2 + Level() / 2, 2, FFurniture::All().Num());
 			D.Piece = Next++ % May;
 			Drops.Add(D); ++Out;
 		}

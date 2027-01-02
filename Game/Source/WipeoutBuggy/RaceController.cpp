@@ -1,6 +1,7 @@
 #include "RaceController.h"
 #include "Phone.h"
 #include "PhoneApp.h"
+#include "RaceFlight.h"
 #include "BuggyPawn.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
@@ -222,6 +223,7 @@ void ARaceController::Again()
 	SetPause(false);
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
 	FlushPressedKeys();
+	if (ARaceFlight* Flight = ARaceFlight::Of(GetWorld())) Flight->Stop(); // or the old flight over the grid goes on, and the race waits for it
 	if (ARaceDirector* Race = GetRace()) { if (Race->GetSound()) Race->GetSound()->Hold(false); Race->Restart(); }
 	FWorldOff::Update(GetWorld());
 }

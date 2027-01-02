@@ -241,11 +241,11 @@ void FTripMeta::Step(ARoadTrip& Trip, float Dt)
 	Best("Minutes", News.RoundSeconds / 60.f); Best("Level", float(Trip.Rank)); Best("Zones", float(FMath::CountBits64(uint64(Trip.SeenZones))));
 
 	// ---- the more XP
-	if (const float Gain = Sum("XpGain") + Special.Xp() + Trip.Journey.XpNow() - 1.f + LandMore; Gain > 0.f)
+	if (const float Gain = Sum("XpGain") + Special.Xp() + Trip.Journey.XpNow() - 1.f + LandMore; Gain != 0.f)
 	{
-		XpRest += FMath::Max(News.XpEarned - XpWas, 0.f) * Gain;
+		XpRest += FMath::Max(News.XpEarned - XpWas, 0.f) * FMath::Max(Gain, -1.f);
 		const int32 Whole = FMath::FloorToInt(XpRest);
-		Trip.Xp += Whole; XpRest -= Whole;
+		Trip.Xp = FMath::Max(Trip.Xp + Whole, 0); XpRest -= Whole;
 	}
 	XpWas = News.XpEarned;
 

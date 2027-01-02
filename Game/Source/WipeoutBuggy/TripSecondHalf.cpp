@@ -483,7 +483,7 @@ void FTripSecondHalf::Resume(ARoadTrip& Trip, const FJsonObject& From)
 		Found->Spin = float(Spin);
 		Found->SecondHalf.bActive = true;
 		Found->SecondHalf.bRewound = bRewound;
-		Found->SecondHalf.State = State;
+		Found->SecondHalf.State = 0; // what he was in the middle of begins again
 		Found->SecondHalf.Answered = Answered;
 		Found->SecondHalf.Next = FMath::Max(float(Next), .5f);
 		Found->SecondHalf.Angle = float(Angle);

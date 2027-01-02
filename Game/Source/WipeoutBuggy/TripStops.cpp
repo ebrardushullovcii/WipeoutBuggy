@@ -15,9 +15,8 @@ void ARoadTrip::StopStep(float Dt)
 	FIntPoint Patch;
 	FLandThing Thing;
 	const FVector At = Buggy->GetActorLocation();
-	if (!TripSettings::bSights || !Ground->NearestSight(At, Patch, Thing)) { StopHeld = 0.f; return; }
+	if (!TripSettings::bSights || !Ground->NearestSight(At, Patch, Thing, &DoneStops)) { StopHeld = 0.f; return; }
 	const FLandModel& M = Ground->Scenery().Models()[Thing.Model];
-	if (DoneStops.Contains(Patch)) { StopHeld = 0.f; return; }
 	const FVector2D To(Thing.At - At);
 	const float Away = float(To.Size()), Yard = Ground->Scenery().YardOf(M);
 	StopName = M.DisplayName;

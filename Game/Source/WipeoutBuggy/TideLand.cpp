@@ -1172,7 +1172,10 @@ void ATideLand::MakeRoom(FVector2D Board, float Radius, bool bRoom, bool bStone)
 	for (const FLow& L : Lows)
 	{
 		if (FVector2D::DistSquared(FVector2D(L.At.GetLocation()), P) > FMath::Square(Radius + L.Wide) || !L.In.IsValid()) continue;
-		FTransform T = L.At; if (bRoom) T.SetScale3D(FVector(.001f));
+		// What stood between two towers stays away as long as one of them is there.
+		bool bHide = bRoom;
+		for (const auto& R : Rooms) bHide |= FVector2D::DistSquared(FVector2D(L.At.GetLocation()), ToWorld(R.Key)) <= FMath::Square(R.Value + L.Wide);
+		FTransform T = L.At; if (bHide) T.SetScale3D(FVector(.001f));
 		L.In->UpdateInstanceTransform(L.Index, T, true, true, true);
 	}
 }

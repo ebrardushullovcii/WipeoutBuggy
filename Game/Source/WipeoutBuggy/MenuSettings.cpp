@@ -173,7 +173,7 @@ void SMenuScreens::Heard(const FKey& Raw)
 		Sound(TEXT("ui_back"), 2);
 		return;
 	}
-	const bool bClear = S.Optional(ListenFor, ListenDevice) && Raw == EKeys::Delete;
+	const bool bClear = S.Optional(ListenFor, ListenDevice) && (Raw == EKeys::Delete || (ListenDevice == FGameSettings::Pad && Raw == S.KeyOf(ListenFor, FGameSettings::Pad)));
 	const FKey K = bClear ? FKey() : ControlsPage::Capture(ListenFor, Raw);
 	if (!bClear && (S.DeviceOf(K) != ListenDevice || S.IsStick(K))) return;
 	EAct Had;

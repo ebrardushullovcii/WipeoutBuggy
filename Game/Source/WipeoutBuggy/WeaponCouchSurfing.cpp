@@ -42,6 +42,7 @@ public:
 		if (IsOn() && !W.bEvolved) W = FTricks::Stronger(W);
 		Last = W;
 		Couches.SetNum(FMath::Clamp(W.Count, 1, Most));
+		for (int32 k = Guests.Num() - 1; k >= 0; --k) if (!Couches.IsValidIndex(Guests[k].Couch)) { if (FSurfer* S = Who(Guests[k].Id); S && !S->bDead && S->Mood == ESurferMood::Held) Release(*S, FVector::ZeroVector); Guests.RemoveAtSwap(k); } // theirs is gone
 		// More than can hang there make those that do heavier.
 		const float Heavy = 1.f + 0.3f * FMath::Max(W.Count - Most, 0);
 		const float Rope = W.Reach, Wide = W.Radius;

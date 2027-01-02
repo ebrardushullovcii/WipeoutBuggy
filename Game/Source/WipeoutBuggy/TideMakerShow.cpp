@@ -216,8 +216,8 @@ void FTideMaker::Begin(SMenuScreens& M)
 		if (!Tide::CornerAt(D, Pen, Near, HeldRoad, HeldCorner))
 			for (int R = 0; R < int(Laid.size()) && HeldCorner < 0; ++R)
 				if (Laid[size_t(R)].From(Pen) < Near && Tide::AddCorner(D, R, Pen) && !Tide::CornerAt(D, Pen, Near, HeldRoad, HeldCorner)) HeldCorner = -1;
-		if (HeldCorner < 0) { bDown = false; Say(TEXT("Take hold of the road. Pull anywhere, or at one of the dots.")); }
-		else M.Sound(TEXT("ui_click"), 3);
+		if (HeldCorner < 0) { D = Was; bDown = false; Say(TEXT("Take hold of the road. Pull anywhere, or at one of the dots.")); }
+		else { Grip = D; M.Sound(TEXT("ui_click"), 3); }
 	}
 	else if (Tool == ETool::Square)
 	{
@@ -236,7 +236,7 @@ void FTideMaker::Go(SMenuScreens& M)
 {
 	if (!bDown) return;
 	if (Tool == ETool::Draw) { if (Stroke.empty() || Tide::Distance(Stroke.back(), Pen) > 7) { if (Stroke.size() < 4000) Stroke.push_back(Pen); } }
-	else if (Tool == ETool::Bend) { if (HeldCorner >= 0) Tide::MoveCorner(D, HeldRoad, HeldCorner, Pen); }
+	else if (Tool == ETool::Bend) { if (HeldCorner >= 0) { D = Grip; Tide::MoveCorner(D, HeldRoad, HeldCorner, Pen); } } // always from where it was taken, or it would pull along every corner and wipe out every pond it passes
 	else if (Tool == ETool::Pond)
 	{
 		// Pulled along, ponds become a river.
@@ -486,7 +486,8 @@ void FTideMaker::Play(SMenuScreens& M)
 void FTideMaker::Recognise()
 {
 	const Tide::Draft& Now = Tide::Installed();
-	if (Page == EPage::Friend ? Guest == Now : Page == EPage::Shelf ? Mine.IsValidIndex(Picked) && Mine[Picked] == Now : D == Now) return;
+	const bool bKept = Mine.ContainsByPredicate([&Now](const Tide::Draft& One) { return One == Now; }); // a friend's island that was kept is one of their own now
+	if (Page == EPage::Friend ? Guest == Now && !bKept : Page == EPage::Shelf ? Mine.IsValidIndex(Picked) && Mine[Picked] == Now : D == Now) return;
 	const int At = Mine.IndexOfByPredicate([&Now](const Tide::Draft& One) { return One == Now; });
 	if (At != INDEX_NONE) { Page = EPage::Shelf; Picked = At; } else { Page = EPage::Friend; Guest = Now; }
 }
@@ -753,7 +754,7 @@ void FTideMaker::ShowBench(SMenuScreens& M, FPainter& P, float X)
 
 	M.Button(P, "Back", EPlate::Cream, { X + 26, 19 }, { 158, 74 }, TEXT("Back"), 30, [this, &M] { Back(M); }, nullptr, true);
 	NamePlate(M, P, "MakerName", 1, { X + 200, 19 }, { 470, 74 });
-	Chip(M, P, "Dice", { X + 682, 23 }, { 66, 66 }, FString(), false, [this] { Change([this](Tide::Draft& N) { N.Name = Tide::RandomName(++Luck); }); });
+	Chip(M, P, "Dice", { X + 682, 23 }, { 66, 66 }, FString(), false, [this] { const bool bProven = D.bProven; Change([this](Tide::Draft& N) { N.Name = Tide::RandomName(++Luck); }); D.bProven = bProven; });
 	{
 		// A die, for who can't think of a name
 		const FPainter Die = P.Group({ X + 697, 38 }, { 36, 36 }, 1, 12);
@@ -1003,6 +1004,7 @@ void FTideMaker::TabWave(SMenuScreens& M, FPainter& P, FVector2f At)
 	const Tide::HandWave* Now = Find(D, HandNo);
 	const auto Edit_ = [this, Find](TFunction<void(Tide::HandWave&)> Do)
 	{
+		if (!Find(D, HandNo) && int(D.ByHand.size()) >= Tide::Draft::MostByHand) { Say(TEXT("Forty waves by hand are enough for anybody.")); return; }
 		Change([&](Tide::Draft& N)
 		{
 			Tide::HandWave* W = Find(N, HandNo);
@@ -1038,7 +1040,7 @@ void FTideMaker::TabWave(SMenuScreens& M, FPainter& P, FVector2f At)
 	}
 	RowOf(M, P, "WaveNo", At, 404, TEXT("Wave"), FString::Printf(TEXT("%d of %d"), HandNo, Last), [this, &M, First, Last](int Way) { HandNo = HandNo + Way > Last ? First : HandNo + Way < First ? Last : HandNo + Way; M.Sound(TEXT("ui_click"), 3); });
 	Chip(M, P, "AsUsual", At + FVector2f(0, 54), { 198, 46 }, TEXT("As usual"), !Now, [this] { Change([this](Tide::Draft& N) { N.ByHand.erase(std::remove_if(N.ByHand.begin(), N.ByHand.end(), [this](const Tide::HandWave& W) { return W.Number == HandNo; }), N.ByHand.end()); }); }, 23);
-	Chip(M, P, "MyWay", At + FVector2f(206, 54), { 198, 46 }, TEXT("My way"), Now != nullptr, [this, Edit_] { if (int(D.ByHand.size()) < Tide::Draft::MostByHand) Edit_([](Tide::HandWave&) {}); else Say(TEXT("Forty waves by hand are enough for anybody.")); }, 23);
+	Chip(M, P, "MyWay", At + FVector2f(206, 54), { 198, 46 }, TEXT("My way"), Now != nullptr, [Edit_] { Edit_([](Tide::HandWave&) {}); }, 23);
 	const Tide::HandWave Shown = Now ? *Now : Tide::AsMade(D, HandNo);
 	const FPainter Q = Now ? P : P.Faded(.6f);
 	float Y = At.Y + 112;
@@ -1323,7 +1325,7 @@ void FTideMaker::ShowShare(SMenuScreens& M, FPainter& P, float X)
 	P.Fill({ At.X + 60, At.Y + 456 }, { 1020, 220 }, Hex(0x0E1B28, .6f), 16);
 	const int Row = Letters.Len() > 260 ? 72 : 48;
 	const float Px = Letters.Len() > 260 ? 22 : 32;
-	for (int I = 0, N = 0; I < Letters.Len() && N < 7; I += Row, ++N) Fitted(P, Letters.Mid(I, Row), { At.X + 570, At.Y + 472 + N * Px * 1.3f }, 990, EFont::Bold, Px, Cream);
+	for (int I = 0, N = 0; I < Letters.Len() && N < 7; I += Row, ++N) Fitted(P, N == 6 && I + Row < Letters.Len() ? Letters.Mid(I, Row - 24) + TEXT("...  and the rest") : Letters.Mid(I, Row), { At.X + 570, At.Y + 472 + N * Px * 1.3f }, 990, EFont::Bold, Px, Cream);
 	M.Button(P, "CopyCode", EPlate::Teal, { At.X + 60, At.Y + 700 }, { 500, 92 }, TEXT("Copy it again"), 32, [this, &M] { ShowCode(M); M.Spots.Focus("CopyCode"); }, nullptr, true);
 	M.Button(P, "Done", EPlate::Mustard, { At.X + 580, At.Y + 700 }, { 500, 92 }, TEXT("Done"), 36, [this, &M] { Back(M); }, nullptr, true);
 }

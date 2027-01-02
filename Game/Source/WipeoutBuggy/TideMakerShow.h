@@ -69,6 +69,8 @@ struct FTideMaker
 	FString Said;
 	const std::vector<Tide::Worry>& Troubles_() const { return Troubles; }
 
+	void Recognise();
+
 private:
 	FTideBoard& Board;
 	FSafeFile File{ TEXT("TideMine"), FSafeFile::IsTest() };
@@ -98,7 +100,7 @@ private:
 	int HeldRoad = -1, HeldCorner = -1;
 	std::vector<Tide::Point> Stroke;
 	/** As it was before the hand came down. */
-	Tide::Draft Was;
+	Tide::Draft Was, Grip; // before the hand came down, and with the corner it holds
 	bool bMouse = false, bChanged = false;
 	// What is worked out once for every change
 	std::vector<Tide::Trail> Laid;
@@ -119,7 +121,6 @@ private:
 	void Change(TFunctionRef<void(Tide::Draft&)> Do);
 	void Settle();
 	/** A game that waited since the last start brings its island along. This looks up whose it is, so that its pages and buttons are about that one. */
-	void Recognise();
 	void Stroll(float Dt);
 	void Undo(SMenuScreens& M);
 	bool Stops() const;

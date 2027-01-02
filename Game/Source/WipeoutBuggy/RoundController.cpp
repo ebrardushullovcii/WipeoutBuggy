@@ -143,12 +143,13 @@ void ARoundController::PauseForPad()
 {
 	ReleaseControls();
 	if (Fingers::Has() && !FPhoneApp::HasPad()) { bPadNow = false; Fingers::Note(false); }
-	if (Menus) Menus->PauseGame(true);
+	if (Menus) { Menus->HoldDefense(); Menus->PauseGame(true); }
 }
 
 void ARoundController::PauseForWindow(const TCHAR* Why)
 {
 	ReleaseControls();
+	if (Menus) Menus->HoldDefense();
 	if (!Menus || Menus->IsOpen()) return;
 	Menus->PauseGame();
 	// The PC's tests of Alt+Tab look for this line.

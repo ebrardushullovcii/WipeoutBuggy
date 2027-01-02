@@ -59,7 +59,7 @@ struct FTripPush
 	struct FRoll { FName Of = "Ranks"; FVector2f At, Way; float Pace = 2600.f, Left = 1.f, Wide = 300.f, Grow = 0.f, Flat = 30.f, Share = .3f, Throw = 800.f; FLinearColor Color = FLinearColor::White; bool bWave = false, bSnow = false; TSet<int32> Had; };
 	struct FWhirl { FName Of = "Ranks"; FVector2f At; float Left = 2.f, Wide = 1600.f, Pull = 1500.f, Metres = 9.f, Flat = 40.f, Share = .4f; FLinearColor Color = FLinearColor::White; bool bFollow = false; };
 	struct FLater { FName Of = "Ranks"; float Wait = 1.f; FVector2f At; float Metres = 9.f, Flat = 40.f, Share = .4f; FLinearColor Color = FLinearColor::White; bool bFollow = false, bFalls = false; EFxLook Look = EFxLook::Water; FName Sound; };
-	struct FPool { FVector2f At; float Left = 7.f, Wide = 1000.f, Next = 0.f, Flat = 8.f, Share = .07f, Chill = .5f; FLinearColor Color = FLinearColor::White; };
+	struct FPool { FVector2f At; float Left = 7.f, Wide = 1000.f, Next = 0.f, Flat = 8.f, Share = .07f, Chill = .5f, Burn = 0.f; FLinearColor Color = FLinearColor::White; };
 	TArray<FRoll> Rolls;
 	TArray<FWhirl> Whirls;
 	TArray<FLater> Laters;

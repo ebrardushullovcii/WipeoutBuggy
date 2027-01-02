@@ -89,7 +89,7 @@ namespace
 	FTripBook::FLoan LoanOf(const FDare* D)
 	{
 		FTripBook::FLoan L;
-		if (D) { L.Dare = D->Name; L.Car = D->Car; L.Driver = D->Driver; L.Route = D->Route; L.Level = D->Level; L.Gun = D->Gun; L.Seed = D->Seed; L.bFair = D->bFair; L.bOwn = D->bWhole; }
+		if (D) { L.Dare = D->Name; L.Car = D->Car; L.Driver = D->Driver; L.Route = D->Route; L.Level = D->Level; L.Gun = D->Gun; L.Land = D->Land; L.Seed = D->Seed; L.bFair = D->bFair; L.bOwn = D->bWhole; }
 		return L;
 	}
 
@@ -253,7 +253,7 @@ struct FTripDares : FTripExtra
 		if (const FTripRule* R = Rule("Boss"); R && !bCalled && R->Args.Num() && Time >= R->Num(1) && !Trip.BossId) { bCalled = true; Trip.CallBoss(FName(*R->Args[0])); }
 		if (Rule("Pairs"))
 		{
-			if (Trip.BossId && PairFor != Trip.BossId) { PairFor = Trip.BossId; Trip.Foes.SendBoss(Trip, 70.f); }
+			if (Trip.BossId && PairFor != Trip.BossId) { PairFor = Trip.BossId; if (Trip.Foes.BossesAlive() < 2) Trip.Foes.SendBoss(Trip, 70.f); } // after a break both may be there already
 		}
 		if (const FTripRule* R = Rule("Elites"))
 		{
@@ -305,10 +305,10 @@ struct FTripDares : FTripExtra
 		for (const FDataRow& R : FGameData::Get().TripTable(TEXT("weapons")).Rows)
 			if (const FName N(*R.Cells[0]); R.Text("Kind") != TEXT("Super") && R.Flag("Ready") && !TripCards::NeedsTowers(N) && !Load.WeaponLevel(N) && Allows(N)) Can.Add(N);
 		const TArray<FCarried> Were = Load.Weapons;
-		for (const FCarried& C : Were) Load.Give(C.Name, 0);
 		for (const FCarried& C : Were)
 		{
-			if (Can.IsEmpty()) break;
+			if (Can.IsEmpty()) break; // what has nothing to turn into stays
+			Load.Give(C.Name, 0);
 			const int32 i = Trip.Meta.Dice.RandHelper(Can.Num());
 			Load.Give(Can[i], FMath::Clamp(C.Level, 1, FLoadout::MostWeaponLevel(Can[i]))); Can.RemoveAtSwap(i);
 		}

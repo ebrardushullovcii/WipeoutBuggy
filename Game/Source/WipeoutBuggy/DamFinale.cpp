@@ -221,6 +221,8 @@ void ADamFinale::Tick(float Dt)
 	if ((Now != EFinaleAct::None || bLoneCard) && Menu() && Menu()->IsOpen() && Menu()->Current() != EMenu::Pause) Finish(false);
 	// The normal pause menu no longer opens once the fight is over. Hold both the
 	// real-time clock and the input here while a report or another window is in front.
+	// The car, the sea and the crowd wait too, or they would be somewhere else when it goes on.
+	if (const bool bGone = Now != EFinaleAct::None && Player()->WindowAway(); bGone != bAwayHold && (bAwayHold || !GetWorld()->IsPaused())) { bAwayHold = bGone; UGameplayStatics::SetGamePaused(this, bGone); }
 	if (Now != EFinaleAct::None && (GetWorld()->IsPaused() || Player()->WindowAway() || (Menu() && Menu()->Current() == EMenu::Pause))) return;
 	if (FPhoneSleep::IsWorldCovered(GetWorld()) && Now == EFinaleAct::None && !bLoneCard && BurstT < 0.f && WhirlT < 0.f) return;
 	if (FPhonePace::SkipBetweenWorld() && Now == EFinaleAct::None && !bLoneCard) return;

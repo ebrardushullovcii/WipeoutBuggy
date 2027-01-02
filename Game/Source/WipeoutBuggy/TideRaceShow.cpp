@@ -131,7 +131,7 @@ void FTideBoard::RaceDoor(SMenuScreens& M, FPainter& P)
 	else
 	{
 		Top = FString::Printf(TEXT("Race again for %s"),R.Best == Tide::Medal::Bronze ? TEXT("silver or gold") : TEXT("gold"));
-		Under = FString::Printf(TEXT("Gold is %s s, %d more %s"),*Seconds(R.Par[0]),R.Left,R.Left == 1 ? TEXT("try") : TEXT("tries"));
+		Under = FString::Printf(TEXT("Gold is %s s, %d more %s"),*Seconds(R.Par[0] > 0 ? R.Par[0] : Gold(FMath::Clamp(R.Which,0,int(All.size())-1))),R.Left,R.Left == 1 ? TEXT("try") : TEXT("tries"));
 	}
 	Fitted(P,Top,At+FVector2f(312,12),460,EFont::Sign,32,Cream);
 	Fitted(P,Under,At+FVector2f(312,51),460,EFont::Bold,22,Cream);
@@ -151,7 +151,7 @@ void FTideBoard::RaceCards(SMenuScreens& M, FPainter& P)
 		const float U = FMath::Clamp((Age-.1f*float(I))*3.6f,0.f,1.f), Up = 1-FMath::Pow(1-U,3.f)*(1+2.2f*U);
 		if (U <= 0) continue;
 		const Tide::Course& C = All[I];
-		const FVector2f Size(440,640), At(Mid+(float(I)-1)*Apart-220,270+420*(1-Up));
+		const FVector2f Size(440,640), At(Mid+(float(I)-float(All.size()-1)*.5f)*Apart-220,270+420*(1-Up));
 		const FName Id(*FString::Printf(TEXT("Course%d"),I));
 		M.Button(P,Id,EPlate::Navy,At,Size,FString(),30,[this,I] { StartRace(I); },nullptr,true);
 		if (M.On(Id)) Looking = I; // its gates stand on the island already
@@ -202,7 +202,8 @@ void FTideBoard::RaceHud(SMenuScreens& M, FPainter& P)
 			const float Off = R.Splits[N]-R.Ghost[N];
 			P.Text(FString::Printf(TEXT("%+.2f"),Off),{Mid,146},EFont::Black,52,Off <= 0 ? Green : Red,EAlign::Center,6);
 		}
-		if (R.Now == Tide::Derby::Stage::Ready || R.Clock < .8f)
+		if (bPaused) P.Text(TEXT("Paused. Press any button to drive on"),{Mid,330},EFont::Sign,52,Mustard,EAlign::Center,8);
+		else if (R.Now == Tide::Derby::Stage::Ready || R.Clock < .8f)
 		{
 			const float Part = R.Clock < 0 ? FMath::Frac(-R.Clock) : 1-R.Clock;
 			P.Faded(R.Clock < 0 ? 1.f : FMath::Clamp((.8f-R.Clock)*3,0.f,1.f)).Text(R.Clock < 0 ? FString::FromInt(FMath::CeilToInt(-R.Clock)) : FString(TEXT("Go!")),{Mid,330-30*Part},EFont::Black,FMath::Max(120.f,150+70*Part),Mustard,EAlign::Center,12);

@@ -111,7 +111,7 @@ void SMenuScreens::Tick(const FGeometry& Geo, const double Time, const float InD
 	WarnOfFlashes();
 	if (bListening && Now - ListenAt > 5.0) { bListening = false; Spots.Focus(Before); }
 	if (Page == EMenu::Title) FMenuWay::Tick(*this);
-	if (Page == EMenu::Title && bGoing && Now - GoAt > PlayTime) { bGoing = false; Open(EMenu::Map); }
+	if (Page == EMenu::Title && bGoing && !bTravels && Now - GoAt > PlayTime) { bGoing = false; Open(EMenu::Map); }
 	// What moves by itself on a page: the title's car, a page that just opened, points that count up, confetti.
 	if (FPhoneHeat::On() && IsOpen() && Moves()) FPhoneHeat::Busy(.5);
 	if (FWorldOff::Enabled() && Moves()) FWorldOff::Busy(.3);
@@ -259,7 +259,7 @@ bool SMenuScreens::Press(const FKey& Raw, bool bRepeat)
 	const FVector2f Way = K == EKeys::Up || K == EKeys::W || K == EKeys::Gamepad_DPad_Up ? FVector2f(0, -1) : K == EKeys::Down || K == EKeys::S || K == EKeys::Gamepad_DPad_Down ? FVector2f(0, 1)
 		: K == EKeys::Left || K == EKeys::A || K == EKeys::Gamepad_DPad_Left ? FVector2f(-1, 0) : K == EKeys::Right || K == EKeys::D || K == EKeys::Gamepad_DPad_Right ? FVector2f(1, 0) : FVector2f::ZeroVector;
 	// A key that is held repeats, and only walks the duck when it was pressed on this page. A steering key held since the round must not.
-	if (!Way.IsZero()) { if (!bRepeat) StepKey = K; if (!bRepeat || K == StepKey) Step(Way); return true; }
+	if (!Way.IsZero()) { if (!bRepeat) StepKey = K; if (!bRepeat || K == StepKey) { bDPad = Raw.IsGamepadKey(); Step(Way); bDPad = false; } return true; }
 	if (bRepeat || bGoing) return true;
 	// The result opens by itself. For a moment a press still belongs to the round, and nobody should skip a result they haven't seen.
 	if (Page == EMenu::Result && !bAsking && !ResultReady()) return true;
@@ -335,7 +335,18 @@ void SMenuScreens::Step(FVector2f D)
 {
 	if (bListening || bGoing) return;
 	if (Page == EMenu::Defense && Defense && !bAsking && Defense->Makes(*this, D)) return;
-	if (Page == EMenu::Defense && Defense && !Defense->bSetup && !Defense->Game.Finished() && !bAsking) { Defense->Step(D); return; }
+	if (Page == EMenu::Defense && Defense && !Defense->bSetup && !Defense->Game.Finished() && !bAsking)
+	{
+		// Cards over the island are chosen like everywhere. Without any, the D-pad goes through the buttons around it, and the stick and the arrows over the island.
+		const TCHAR* Cards = Defense->Asks() != FTideBoard::EAsk::Nothing ? TEXT("Prize") : Defense->bCourses ? TEXT("Course") : Defense->bBag ? TEXT("Helper") : nullptr;
+		if (!Cards && !bDPad) { Defense->Step(D); return; }
+		const FName Was = Spots.Current;
+		Spots.Step(D);
+		if (Cards && !Spots.Current.ToString().StartsWith(Cards) && !Spots.Is("NoRace")) Spots.Current = Was;
+		Defense->bButtons = !Cards;
+		if (Was != Spots.Current) Hop();
+		return;
+	}
 	if (Page == EMenu::Hard && !bAsking) { if (D.X != 0.f) StepHard(D.X > 0.f ? 1 : -1); return; }
 	if (Page == EMenu::Races && !bAsking && ClubPage && ClubPage->Step(D)) return;
 	if (Page == EMenu::Map && !bAsking)
@@ -754,7 +765,7 @@ void SMenuScreens::OfferTutorial()
 void SMenuScreens::Title(FPainter& P)
 {
 	const FKeyName KeyHonk = FGameSettings::Get().Hint(EAct::Honk);
-	const float Z = FMath::Max((W + SheetRim.Left + SheetRim.Right) / 1920.f, (H + SheetRim.Top + SheetRim.Bottom) / 1080.f), Go = bGoing ? Now - GoAt : 0.f;
+	const float Z = FMath::Max((W + SheetRim.Left + SheetRim.Right) / 1920.f, (H + SheetRim.Top + SheetRim.Bottom) / 1080.f), Go = bGoing && !bTravels ? Now - GoAt : 0.f;
 	const FVector2f Pic((W - 1920 * Z) * .5f, H + SheetRim.Bottom - 1080 * Z);
 	P.Fill({ 0, 0 }, { W, H }, Hex(0x8FC3E8));
 	P.Image(TEXT("title"), Pic, FVector2f(1920, 1080) * Z);
