@@ -355,6 +355,11 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 		const FRotator Turn(-Pitch, 0, 0);
 		const FVector Ahead = Turn.Vector(), Right = FRotationMatrix(Turn).GetScaledAxis(EAxis::Y), Up = FRotationMatrix(Turn).GetScaledAxis(EAxis::Z);
 		FVector At = -Ahead * 45000;
+		// A tower on a hill at the back has to stay below the bar as well.
+		TArray<FVector, TInlineAllocator<64>> Tops;
+		if (const FTideBoard* Its = FTideBoard::Live; Its && !bPicking)
+			for (float Y = 170.f; Y < 500.f; Y += 60.f) for (float X = 130.f; X < 1400.f; X += 90.f)
+				if (Its->Game.Ground({ X, Y }) != Tide::Site::Water && Tide::Inland(Its->Game.Map, { X, Y }) > 20.f) Tops.Add(Tide::Place({ X, Y }, FMath::Max(0., Height({ X, Y })) + 1900.));
 		for (int I = 0; I < 40; ++I)
 		{
 			FVector2D Min(1e9, 1e9), Max(-1e9, -1e9);
@@ -366,6 +371,7 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 				Min = FVector2D::Min(Min, S); Max = FVector2D::Max(Max, S);
 				Deep += (D | Ahead) * .25;
 			}
+			for (const FVector& Top : Tops) { const FVector D = Top - At; Max.Y = FMath::Max(Max.Y, (D | Up) / (D | Ahead) / V); }
 			// First sideways and up until it sits in the middle of the room, then nearer or farther until it fills it.
 			const FVector2D Off = (Min + Max) * .5 - (Low + High) * .5;
 			At += Right * Off.X * H * Deep + Up * Off.Y * V * Deep;
