@@ -135,8 +135,8 @@ namespace Tide
 					for (int O = 0; O < L; ++O) if (S.Sign && C[size_t(Col)][size_t(O)].Sign == S.Sign) S.Sign = 1 + (S.Sign % (StopRules-1));
 					S.Rank = std::min(CurseTop, (Col >= 4 ? 2 : 1) + (Step >= 6 ? 1 : 0));
 					const int G = R(10);
-					S.Gets = bLast ? Loot::Cash : G < 5 ? Loot::Prize : G < 7 ? Loot::Cash : G < 9 ? Loot::Lesson : Loot::Lives;
-					S.Much = S.Gets == Loot::Prize ? R(Prizes) : S.Gets == Loot::Cash ? 50 + 10*R(4) : S.Gets == Loot::Lesson ? 2 : 6;
+					S.Gets = bLast ? Bounty::Cash : G < 5 ? Bounty::Prize : G < 7 ? Bounty::Cash : G < 9 ? Bounty::Lesson : Bounty::Lives;
+					S.Much = S.Gets == Bounty::Prize ? R(Prizes) : S.Gets == Bounty::Cash ? 50 + 10*R(4) : S.Gets == Bounty::Lesson ? 2 : 6;
 					if (Col > 0)
 					{
 						const int W = R(10);
@@ -382,10 +382,10 @@ namespace Tide
 		Do({ Deed::Cash, Wage() },0);
 		switch (S.Gets)
 		{
-		case Loot::Prize: Gain(S.Much); break;
-		case Loot::Cash: Do({ Deed::Cash, S.Much },0); break;
-		case Loot::Lives: Do({ Deed::Lives, S.Much },0); break;
-		case Loot::Lesson: Do({ Deed::Lesson, S.Much },0); break;
+		case Bounty::Prize: Gain(S.Much); break;
+		case Bounty::Cash: Do({ Deed::Cash, S.Much },0); break;
+		case Bounty::Lives: Do({ Deed::Lives, S.Much },0); break;
+		case Bounty::Lesson: Do({ Deed::Lesson, S.Much },0); break;
 		}
 	}
 

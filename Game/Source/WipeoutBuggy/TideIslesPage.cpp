@@ -221,13 +221,13 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 	// As many as fit between the title and the islands, and a little closer together when there are many.
 	int Row = 0;
 	const int Rows = int(UE_ARRAY_COUNT(Places))-(Tide::Puzzles.empty() ? 1 : 0);
-	const float Pitch = FMath::Min(103.f,(M.H-436)/float(Rows)), Less = (103-Pitch)*.5f;
+	const float Apart = FMath::Min(103.f,(M.H-436)/float(Rows)), Less = (103-Apart)*.5f;
 	for (const FPlace& Of : Places)
 	{
 		if (Of.To == EView::Puzzles && Tide::Puzzles.empty()) continue;
 		const int I = Row++;
 		const FName Id(Of.Id);
-		const FVector2f At(34,126+float(I)*Pitch), Size(344,Pitch-15);
+		const FVector2f At(34,126+float(I)*Apart), Size(344,Apart-15);
 		const bool bOn = M.On(Id);
 		const FPainter Q = P.Group(At-FVector2f(0,620*(1-Come(.03f*(4-I),.4f))),Size,bOn ? 1.04f : 1.f,I%2 ? .7f : -.8f);
 		MenuKit::Ropes(Q,50,294,I ? -30.f : -34.f,6);

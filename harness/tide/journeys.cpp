@@ -38,7 +38,7 @@ namespace
 	float Fancy(const Journey& J, const Stop& S)
 	{
 		const float Ill = float(J.Full-J.Lives)/float(J.Full);
-		float V = S.Gets == Loot::Prize ? ((J.Taken >> S.Much & 1) ? 40.f : 30+40*Likes(S.Much)) : S.Gets == Loot::Cash ? float(S.Much)*.7f : S.Gets == Loot::Lesson ? 16.f*float(S.Much) : Ill*50;
+		float V = S.Gets == Bounty::Prize ? ((J.Taken >> S.Much & 1) ? 40.f : 30+40*Likes(S.Much)) : S.Gets == Bounty::Cash ? float(S.Much)*.7f : S.Gets == Bounty::Lesson ? 16.f*float(S.Much) : Ill*50;
 		V += S.Before == Way::Repair ? 20+Ill*80 : S.Before == Way::Shop ? (J.Cash >= 55 ? 45.f : 5.f) : 18.f;
 		const StopRule& R = Signs[S.Sign];
 		V -= R.Hex >= 0 ? 14.f*float(S.Rank) : R.Play ? 22.f : 0.f;
@@ -130,7 +130,7 @@ namespace
 	{
 		static const char* const Ways[] = { "", "shop", "repair", "event" };
 		std::string T = std::string(Islands[S.Map].Name) + ", " + std::to_string(S.Waves) + " waves, " + Visitors[S.Boss].Name + ", " + NameOf(S) + ", gives ";
-		T += S.Gets == Loot::Prize ? Rewards[S.Much].Name : std::to_string(S.Much) + (S.Gets == Loot::Cash ? " dollars" : S.Gets == Loot::Lives ? " lives" : " levels");
+		T += S.Gets == Bounty::Prize ? Rewards[S.Much].Name : std::to_string(S.Much) + (S.Gets == Bounty::Cash ? " dollars" : S.Gets == Bounty::Lives ? " lives" : " levels");
 		if (S.Before != Way::Straight) T += std::string(", ") + Ways[int(S.Before)] + " first";
 		T += " ->"; for (int L = 0; L < Lanes; ++L) if (S.Roads >> L & 1) T += " " + std::to_string(L+1);
 		return T;

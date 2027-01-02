@@ -14,7 +14,7 @@ namespace Tide
 	/** What lies on the way to an island. */
 	enum class Way { Straight, Shop, Repair, Event };
 	/** What one gets for holding an island. */
-	enum class Loot { Prize, Cash, Lives, Lesson };
+	enum class Bounty { Prize, Cash, Lives, Lesson };
 	/** A rule for one island: a curse, or one of the special rules, or nothing. */
 	struct StopRule { const char *Name, *Art; int Hex = -1, Play = 0; const char* Line = nullptr; };
 	extern const StopRule Signs[StopRules];
@@ -24,7 +24,7 @@ namespace Tide
 		int Map = -1, Waves = 8, Boss = Van;
 		/** One of Signs, and how strong it is if it's a curse. */
 		int Sign = 0, Rank = 1;
-		Loot Gets = Loot::Cash;
+		Bounty Gets = Bounty::Cash;
 		/** Which prize, or how much. */
 		int Much = 0;
 		Way Before = Way::Straight;

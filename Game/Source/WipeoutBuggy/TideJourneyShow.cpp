@@ -63,9 +63,9 @@ namespace TideJourneyLocal
 	{
 		switch (S.Gets)
 		{
-		case Tide::Loot::Prize: return Said(Tide::Rewards[S.Much].Art);
-		case Tide::Loot::Cash: return ArtOf({ Tide::Deed::Cash, 1 });
-		case Tide::Loot::Lives: return ArtOf({ Tide::Deed::Lives, 1 });
+		case Tide::Bounty::Prize: return Said(Tide::Rewards[S.Much].Art);
+		case Tide::Bounty::Cash: return ArtOf({ Tide::Deed::Cash, 1 });
+		case Tide::Bounty::Lives: return ArtOf({ Tide::Deed::Lives, 1 });
 		default: return ArtOf({ Tide::Deed::Lesson, 1 });
 		}
 	}
@@ -73,9 +73,9 @@ namespace TideJourneyLocal
 	{
 		switch (S.Gets)
 		{
-		case Tide::Loot::Prize: return Said(Tide::Rewards[S.Much].Name);
-		case Tide::Loot::Cash: return FString::Printf(TEXT("%d dollars"),S.Much);
-		case Tide::Loot::Lives: return FString::Printf(TEXT("%d lives"),S.Much);
+		case Tide::Bounty::Prize: return Said(Tide::Rewards[S.Much].Name);
+		case Tide::Bounty::Cash: return FString::Printf(TEXT("%d dollars"),S.Much);
+		case Tide::Bounty::Lives: return FString::Printf(TEXT("%d lives"),S.Much);
 		default: return FString::Printf(TEXT("%d driver levels"),S.Much);
 		}
 	}
@@ -348,7 +348,7 @@ void FTideBoard::ShowJourney(SMenuScreens& M, FPainter& P, float X)
 	Fact(RiderArt(S.Boss),Navy,FString::Printf(TEXT("%d waves"),S.Waves),FString::Printf(TEXT("%s comes with the last one"),UTF8_TO_TCHAR(Tide::Visitors[S.Boss].Name)));
 	const bool bCalmed = Tour.bCalm && Column == FMath::Max(At-(bMap ? 0 : 1),0);
 	Fact(bCalmed ? FString(TEXT("check")) : SignArt(S),S.Sign && !bCalmed ? Red : Teal,bCalmed ? FString(TEXT("No tricks")) : Said(Tide::NameOf(S).c_str()),bCalmed ? FString(TEXT("You made sure of that.")) : Said(Tide::LineOf(S)));
-	if (Column+1 < Tide::Stops) Fact(LootArt(S),Green,FString::Printf(TEXT("Prize: %s"),*LootWords(S)),S.Gets == Tide::Loot::Prize ? Said(Tide::Rewards[S.Much].Line) : S.Gets == Tide::Loot::Cash ? FString(TEXT("For the next shop on the way")) : S.Gets == Tide::Loot::Lives ? FString(TEXT("As far as the tank can hold them")) : FString(TEXT("Your driver gets better at once")));
+	if (Column+1 < Tide::Stops) Fact(LootArt(S),Green,FString::Printf(TEXT("Prize: %s"),*LootWords(S)),S.Gets == Tide::Bounty::Prize ? Said(Tide::Rewards[S.Much].Line) : S.Gets == Tide::Bounty::Cash ? FString(TEXT("For the next shop on the way")) : S.Gets == Tide::Bounty::Lives ? FString(TEXT("As far as the tank can hold them")) : FString(TEXT("Your driver gets better at once")));
 	else Fact(TEXT("paper-crown"),Green,TEXT("The end of the journey"),TEXT("Hold this one and you have won."));
 	if (bMap && S.Before != Tide::Way::Straight && Column >= At)
 	{

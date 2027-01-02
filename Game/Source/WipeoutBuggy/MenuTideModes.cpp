@@ -45,7 +45,7 @@ bool AMenuTest::FillTideModes()
 			{ TEXT("event"), 3.f, Tour([](FTideBoard& D) { D.Tour.Try = 2; D.Tour.Answered = -1; }), At(FStage::Visit) },
 			{ TEXT("answered"), 3.f, Go("Way0"), [Board] { return Board() && Board()->Tour.Answered == 0; } },
 			{ TEXT("ashore"), 600.f, [this, Calm] { *Calm = 0; Point("TourGo"); Press(EKeys::Enter); }, [Board, Ready] { return Board() && Board()->bTouring && Ready(); }, true, true },
-			{ TEXT("crew"), 1.f, [Board] { TideTeam(Board(), 9, 1, 4, 1.f); }, Yes, false },
+			{ TEXT("crew"), 1.f, [Board] { TideTeam(Board(), 9, 1, 4, 1.f); if (auto* D = Board()) if (const int H = D->Game.Hired(); H >= 0) for (int& One : D->Game.Towers[H].Talent) One = 0; }, Yes, false },
 			{ TEXT("fight"), 400.f, [this] { Press(EKeys::SpaceBar); }, [Board] { return Board() && Board()->Game.WaveAge > 7.f; }, true, true },
 			{ TEXT("held"), 400.f, Tour([](FTideBoard& D) { D.bPretend = true; D.Game.Wave = D.Game.Last(); D.Game.State = Tide::Phase::Won; D.bFinishNow = true; }), [Board] { return Board() && Board()->Ended > 2.5f; }, true, true },
 			{ TEXT("onward"), 300.f, Go("TourOn"), [Board] { return Board() && Board()->bSetup && Board()->Tour.Done == 4; }, true, true },

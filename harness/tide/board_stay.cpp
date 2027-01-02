@@ -908,6 +908,7 @@ namespace
 	// =========================================================================
 	void TestBoardPuzzles()
 	{
+		if (Tide::Puzzles.empty()) return; // the list comes from puzzles.cpp
 		SMenuScreens M;
 		FSlateWindowElementList Out; FWebGeo Geo;
 		Sign::FPainter P(Out, Geo, 0, false);
