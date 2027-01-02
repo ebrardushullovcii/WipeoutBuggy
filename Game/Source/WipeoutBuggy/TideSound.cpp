@@ -100,7 +100,7 @@ namespace TideSoundLocal
 	const FLine Caught(TEXT("bag_lands"), 3, .9f);
 	const FLine Strikes(TEXT("tire_rammed"), 5, .6f), Cheers(TEXT("surfer_voice_cheer"), 6, .8f);
 	/** Played by the board itself: the beginning and the end of a wave and of the game. */
-	const FLine Board[] = { { TEXT("tide_wave_go"), 7, 1 }, { TEXT("tide_wave_done"), 7, 1 }, { TEXT("tank_burst"), 1, 1 }, { TEXT("music_tide_win"), 1, 1 }, { TEXT("music_tide_lose"), 1, 1 }, { TEXT("decoy_fireworks"), 4, 1 }, { TEXT("race_crowd_cheer"), 3, 1 }, { TEXT("loot_choose"), 3, 1 }, { TEXT("strike_sign"), 4, 1 }, { TEXT("unlock_new"), 1, 1 } };
+	const FLine Board[] = { { TEXT("tide_wave_go"), 7, 1 }, { TEXT("tide_wave_done"), 7, 1 }, { TEXT("tide_bargain"), 4, 1 }, { TEXT("tide_curse"), 15, 1 }, { TEXT("tank_burst"), 1, 1 }, { TEXT("music_tide_win"), 1, 1 }, { TEXT("music_tide_lose"), 1, 1 }, { TEXT("decoy_fireworks"), 4, 1 }, { TEXT("race_crowd_cheer"), 3, 1 }, { TEXT("loot_choose"), 3, 1 }, { TEXT("strike_sign"), 4, 1 }, { TEXT("unlock_new"), 1, 1 } };
 
 	/** The drivers' voices, and how many times each line was spoken. */
 	const TCHAR* const People[Heroes] = { TEXT("nana_nitro"), TEXT("dj_coconut"), TEXT("captain_crumbs"), TEXT("professor_puddle"), TEXT("pinchy"), TEXT("brrnard"), TEXT("scaredy_crow"), TEXT("auntie_gravity"), TEXT("kevin") };
@@ -396,6 +396,7 @@ const TArray<FTideSound::FMoment>& FTideSound::Moments()
 	Put(TEXT("The Backwash is full"), FloodFull); Put(TEXT("Backwash!"), Flood); Put(TEXT("An ability is ready"), Ready);
 	Put(TEXT("A crate falls"), Drops); Put(TEXT("The crate opens"), Opens);
 	Put(TEXT("A wave is over"), { TEXT("tide_wave_done"), 7, .9f });
+	Put(TEXT("A wave starts"), { TEXT("tide_wave_go"), 7, .7f }); Put(TEXT("Endless: a bargain"), { TEXT("tide_bargain"), 4, .9f }); Put(TEXT("Endless: a curse, any of the fifteen"), { TEXT("tide_curse"), 15, 1 });
 	Put(TEXT("A tower gets to step 3"), StepThree); Put(TEXT("A tower gets to step 6"), StepSix); Put(TEXT("Two towers become one"), Fuses);
 	Put(TEXT("The driver gets a level"), LevelUp); Put(TEXT("A tower wakes up"), Awake);
 	for (int I = 1; I < Tide::Moves; ++I) Put(Kept(FString::Printf(TEXT("Boss warns: %s"), UTF8_TO_TCHAR(Tide::Stunts[I].Name))), Warns[I]);

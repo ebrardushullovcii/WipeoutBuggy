@@ -60,7 +60,7 @@ void FTideBoard::TakeBargain(SMenuScreens& M, int Which)
 	if (!Game.Take(Which)) return;
 	Dealt = 0;
 	Undone.Reset();
-	Play(M,TEXT("loot_choose"),3,.8f);
+	M.Sound(TEXT("tide_curse"),Tide::Curses,Curse+1); // each says what it is
 	Tell(FString::Printf(TEXT("%s is yours, and so is %s"),Won < Tide::Prizes ? UTF8_TO_TCHAR(Tide::Rewards[Won].Name) : TEXT("The XP"),*TideCurseShowLocal::Name(Curse,Game.More.Ranks[Curse])));
 	Delay = FMath::Max(Delay,2.f);
 	Keep();

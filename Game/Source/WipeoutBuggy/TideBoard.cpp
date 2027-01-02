@@ -507,7 +507,7 @@ void FTideBoard::Update(SMenuScreens& M, float Dt)
 	if (Stick.Size() > .2f && !Game.Finished() && !bWheel) Shift(Stick * Stick.Size() * 900.f * Dt);
 	if (const EAsk Now = Asks(); Now == EAsk::Nothing || Now != Asked) { Dealt = 0; Asked = Now; }
 	if (Asked == EAsk::Nothing) {}
-	else if ((Dealt += Dt) <= Dt) { Play(M,TEXT("loot_open"),2,.8f); M.Spots.Focus("Prize1"); Selected = Tool = -1; bMerge = false; Pressed.Reset(); }
+	else if ((Dealt += Dt) <= Dt) { if (Asks() == EAsk::Bargain) Play(M,TEXT("tide_bargain"),4,.9f); else Play(M,TEXT("loot_open"),2,.8f); M.Spots.Focus("Prize1"); Selected = Tool = -1; bMerge = false; Pressed.Reset(); }
 	if (Game.Finished() || bPaused || Asks() != EAsk::Nothing) return;
 	Introduce(Dt);
 	bool bSaves = false;
