@@ -5003,22 +5003,16 @@ namespace
 
 	static void TestRoofTowerCopiesNewerTowers()
 	{
-		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
-		UWorld* W = OpenCleanCoast(Round, Car, 941);
-		if (!Round || !Car) return;
-		Round->Phase = ERoundPhase::Fighting;
-		Round->Xp = 10000;
-		FVector CrowdCenter = FVector::ZeroVector;
-		PlaceCarAndCrowd(W, Round, Car, 40.f, 0.f, 0.f, 0, false, false, CrowdCenter);
-
-		AArsenal* Arms = Round->Arms();
-		Arms->Load.Give("RoofTower", 1);
-		Arms->Refresh();
-
-		const auto BuildOnly = [&](FName Kind) -> ATowerActor*
+		const auto CheckNewerTower = [](int32 Seed, FName Kind, int32 Mode)
 		{
-			TArray<TObjectPtr<ATowerActor>> Existing = Round->AllTowers();
-			for (ATowerActor* T : Existing) if (T) Round->RemoveTower(*T);
+			ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+			UWorld* W = OpenCleanCoast(Round, Car, Seed);
+			if (!Round || !Car) return;
+			Round->Phase = ERoundPhase::Fighting;
+			Round->Xp = 10000;
+			FVector CrowdCenter = FVector::ZeroVector;
+			PlaceCarAndCrowd(W, Round, Car, 40.f, 0.f, 0.f, 0, false, false, CrowdCenter);
+
 			int32 FarSite = INDEX_NONE; double BestDist = -1.;
 			for (int32 i = 0; i < Round->Map().Sites.Num(); ++i)
 			{
@@ -5026,52 +5020,39 @@ namespace
 				const double D = FVector::Dist2D(Round->Map().Sites[i].Where, CrowdCenter);
 				if (D > BestDist) { BestDist = D; FarSite = i; }
 			}
-			if (FarSite == INDEX_NONE) return nullptr;
-			ATowerActor* Built = Round->Build(FarSite, Kind);
-			if (Built && Built->CanUpgrade(0)) Built->Upgrade(0);
-			if (Built) Built->Cooldown = 999.f;
-			return Built;
-		};
-		const auto FireAtFreshSurfer = [&](int32& OutId)
-		{
-			for (FSurfer& Old : Round->Crowd()->Surfers) Old.bDead = true;
-			StepWorld(W, 1.8f); // let RoofTower::TakeAfter refresh without resetting Crowd::Clock()
+			ATowerActor* Built = FarSite != INDEX_NONE ? Round->Build(FarSite, Kind) : nullptr;
+			ExpectText(Built != nullptr, FString::Printf(TEXT("RoofTower: failed to build %s"), *Kind.ToString()));
+			if (!Built) return;
+			if (Built->CanUpgrade(0)) Built->Upgrade(0);
+			Built->Cooldown = 999.f;
+
+			AArsenal* Arms = Round->Arms();
+			Arms->Load.Give("RoofTower", 1);
+			Arms->Refresh();
+			StepWorld(W, 0.1f); // triggers initial TakeAfter()
+
 			FSurfer& S = Round->Crowd()->Spawn("SurferNoodles", 0, 40.f, 0.f, 1.f, 0.f);
 			S.MaxHealth = S.Health = 5000.f;
 			S.Pos = S.Was = CrowdCenter;
-			OutId = S.Id;
+			const int32 Id = S.Id;
 			Round->Crowd()->FillCells();
 			Expect(Arms->Fire("RoofTower", Arms->MakeShot("RoofTower")), "RoofTower: failed to fire");
 			StepWorld(W, 0.8f);
+
+			const FSurfer* Found = Round->Crowd()->Find(Id);
+			ExpectText(Found != nullptr, FString::Printf(TEXT("RoofTower: %s test target missing"), *Kind.ToString()));
+			if (!Found) return;
+			const double Now = Round->Crowd()->Clock();
+			const bool bOk = Mode == 0 ? (Found->StopUntil > Now && Found->WetUntil <= Now)
+				: Mode == 1 ? (Found->WornUntil > Now && Found->WetUntil <= Now)
+				: (Found->SlowUntil > Now && Found->WetUntil <= Now);
+			ExpectText(bOk, FString::Printf(TEXT("RoofTower: did not copy %s (Stop=%.2f Worn=%.2f Slow=%.2f Wet=%.2f Now=%.2f)"),
+				*Kind.ToString(), Found->StopUntil, Found->WornUntil, Found->SlowUntil, Found->WetUntil, Now));
 		};
 
-		int32 Id = 0;
-		Expect(BuildOnly("UrchinNursery") != nullptr, "RoofTower: failed to build UrchinNursery");
-		FireAtFreshSurfer(Id);
-		if (const FSurfer* S = Round->Crowd()->Find(Id))
-		{
-			const double Now = Round->Crowd()->Clock();
-			Expect(S->StopUntil > Now && S->WetUntil <= Now, "RoofTower: did not copy UrchinNursery (fell back to WaterCannon)");
-		}
-		else Expect(false, "RoofTower: UrchinNursery test target missing");
-
-		Expect(BuildOnly("ShirtCannon") != nullptr, "RoofTower: failed to build ShirtCannon");
-		FireAtFreshSurfer(Id);
-		if (const FSurfer* S = Round->Crowd()->Find(Id))
-		{
-			const double Now = Round->Crowd()->Clock();
-			Expect(S->WornUntil > Now && S->WetUntil <= Now, "RoofTower: did not copy ShirtCannon (fell back to WaterCannon)");
-		}
-		else Expect(false, "RoofTower: ShirtCannon test target missing");
-
-		Expect(BuildOnly("Signpost") != nullptr, "RoofTower: failed to build Signpost");
-		FireAtFreshSurfer(Id);
-		if (const FSurfer* S = Round->Crowd()->Find(Id))
-		{
-			const double Now = Round->Crowd()->Clock();
-			Expect(S->SlowUntil > Now && S->WetUntil <= Now, "RoofTower: did not copy Signpost (fell back to WaterCannon)");
-		}
-		else Expect(false, "RoofTower: Signpost test target missing");
+		CheckNewerTower(941, "UrchinNursery", 0);
+		CheckNewerTower(945, "ShirtCannon", 1);
+		CheckNewerTower(946, "Signpost", 2);
 	}
 
 	static void TestHomeCarsAndMotoTreatMergedAsWhole()
