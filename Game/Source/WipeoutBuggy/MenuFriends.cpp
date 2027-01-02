@@ -64,7 +64,7 @@ void AMenuTest::FillFriends()
 		{ TEXT("no_f1"), 1.f, [F1, Tap, Setup, Right]
 		{
 			*Setup = F1()->PickedSetup();
-			*Right = UTunePanel::KeysOn() == (!UPlayLog::ForFriends() || FParse::Param(FCommandLine::Get(), TEXT("F1")));
+			*Right = UTunePanel::KeysOn() == (!UPlayLog::ForOthers() || FParse::Param(FCommandLine::Get(), TEXT("F1")));
 			UE_LOG(LogTemp, Display, TEXT("MENU: friends' copy %d, F1 and F2 work %d"), UPlayLog::ForFriends(), UTunePanel::KeysOn());
 			UTunePanel::KeysOn() = false;
 			Tap(EKeys::F1); Tap(EKeys::F2);

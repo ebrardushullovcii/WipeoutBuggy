@@ -116,17 +116,36 @@ ESurferState AEndless::LeftBy(FName Piece)
 	return S ? *S : ESurferState::Num;
 }
 
+namespace
+{
+	void StatesOf(FName Piece, TArray<ESurferState, TInlineAllocator<2>>& Out)
+	{
+		if (const ESurferState Direct = AEndless::LeftBy(Piece); Direct != ESurferState::Num) { Out.Add(Direct); return; }
+		if (const TOptional<FMergeInfo> Merge = MergedTowers::Info(Piece))
+			for (const FName Half : Merge->From)
+				if (const ESurferState S = AEndless::LeftBy(Half); S != ESurferState::Num) Out.AddUnique(S);
+	}
+}
+
 TArray<EReaction> AEndless::Opens(FName Piece, FName Without) const
 {
 	TArray<EReaction> Out;
-	const ESurferState Mine = LeftBy(Piece);
-	if (!Round || Mine == ESurferState::Num) return Out;
+	TArray<ESurferState, TInlineAllocator<2>> Mine;
+	StatesOf(Piece, Mine);
+	if (!Round || Mine.IsEmpty()) return Out;
 	bool bThere[StateCount] = {};
-	const auto Have = [&](FName N) { if (N != Without && N != Piece) if (const ESurferState S = LeftBy(N); S != ESurferState::Num) bThere[(int32)S] = true; };
+	const auto Have = [&](FName N)
+	{
+		if (N == Without || N == Piece) return;
+		TArray<ESurferState, TInlineAllocator<2>> Theirs;
+		StatesOf(N, Theirs);
+		for (const ESurferState S : Theirs) bThere[(int32)S] = true;
+	};
 	for (const FCarried& C : Round->Arms()->Load.Weapons) Have(C.Name);
 	for (const ATowerActor* T : Round->AllTowers()) Have(T->Info->Name);
 	Have("Ram"); // the car itself is always there
-	for (int32 s = 0; s < StateCount; ++s) if (bThere[s]) if (const EReaction R = Between(Mine, (ESurferState)s); R != EReaction::Num && InfoOf(R).bReady) Out.AddUnique(R);
+	for (const ESurferState M : Mine)
+		for (int32 s = 0; s < StateCount; ++s) if (bThere[s]) if (const EReaction R = Between(M, (ESurferState)s); R != EReaction::Num && InfoOf(R).bReady) Out.AddUnique(R);
 	return Out;
 }
 
@@ -138,8 +157,10 @@ void AEndless::Note(const FSurfer& S, const FDamageFrom& From)
 {
 	if (bPlaying || !ReactsNow()) return;
 	const ATowerActor* By = From.IsCar() ? nullptr : Round->Tower(From.Tower);
-	const ESurferState Fresh = LeftBy(From.IsCar() ? From.Weapon : By ? By->Info->Name : NAME_None);
-	if (Fresh == ESurferState::Num) return;
+	if (By) if (const ATowerActor* Whole = MergedTowers::Whole(*Round, *By)) By = Whole;
+	TArray<ESurferState, TInlineAllocator<2>> Fresh;
+	StatesOf(From.IsCar() ? From.Weapon : By ? By->Info->Name : NAME_None, Fresh);
+	if (Fresh.IsEmpty()) return;
 	const double T = Now();
 	FMarks& M = Marks.FindOrAdd(S.Id);
 	if (T >= M.Rest)
@@ -147,13 +168,14 @@ void AEndless::Note(const FSurfer& S, const FDamageFrom& From)
 		// With whatever else is on him. If that's several, the freshest.
 		EReaction Best = EReaction::Num;
 		double Latest = T;
-		for (int32 s = 0; s < StateCount; ++s)
-		{
-			if (s == (int32)Fresh || M.Until[s] <= Latest) continue;
-			const EReaction R = Between(Fresh, (ESurferState)s);
-			if (R == EReaction::Num || !InfoOf(R).bReady || (M.Used & (1 << (int32)R))) continue;
-			Best = R; Latest = M.Until[s];
-		}
+		for (const ESurferState F : Fresh)
+			for (int32 s = 0; s < StateCount; ++s)
+			{
+				if (s == (int32)F || M.Until[s] <= Latest) continue;
+				const EReaction R = Between(F, (ESurferState)s);
+				if (R == EReaction::Num || !InfoOf(R).bReady || (M.Used & (1 << (int32)R))) continue;
+				Best = R; Latest = M.Until[s];
+			}
 		if (Best != EReaction::Num)
 		{
 			M.Used |= 1 << (int32)Best;
@@ -162,7 +184,7 @@ void AEndless::Note(const FSurfer& S, const FDamageFrom& From)
 			Sparks.Add({ Best, S.Id, From, S.Pos });
 		}
 	}
-	M.Until[(int32)Fresh] = T + StateFor;
+	for (const ESurferState F : Fresh) M.Until[(int32)F] = T + StateFor;
 }
 
 // ---------------------------------------------------------------- helpers
@@ -683,7 +705,7 @@ bool AEndless::Step(FShow& A, float Dt)
 		A.Next -= Dt;
 		if (A.T >= A.Life || (A.Done.Num() >= 6 && A.Next <= 0.f)) return false;
 		const FVector Cloud = Ground + FVector(0, 0, 420.f);
-		if (A.Step-- <= 0) { A.Step = 2; Fx->Puff(Cloud + FVector(Dice.FRandRange(-90.f, 90.f), Dice.FRandRange(-90.f, 90.f), Dice.FRandRange(-25.f, 35.f)), Dice.FRandRange(75.f, 120.f), FLinearColor(0.1f, 0.12f, 0.2f), 0.4f, 0.9f, 0.f); }
+		if (const int32 PuffTick = FMath::FloorToInt(A.T / 0.05f) + 1; PuffTick > A.Step) { A.Step = PuffTick; Fx->Puff(Cloud + FVector(Dice.FRandRange(-90.f, 90.f), Dice.FRandRange(-90.f, 90.f), Dice.FRandRange(-25.f, 35.f)), Dice.FRandRange(75.f, 120.f), FLinearColor(0.1f, 0.12f, 0.2f), 0.4f, 0.9f, 0.f); }
 		if (A.Next > 0.f) return true;
 		for (FSurfer* O : Beside(Ground, I.Radius * 1.3f, A.Who))
 		{
@@ -756,6 +778,8 @@ bool AEndless::Step(FShow& A, float Dt)
 void AEndless::Draw(FPropArt& Art, float Dt)
 {
 	if (!Round) return;
+	if (Crowns.Num() > Round->AllTowers().Num())
+		for (auto It = Crowns.CreateIterator(); It; ++It) if (!It.Key().IsValid()) It.RemoveCurrent();
 	for (const ATowerActor* T : Round->AllTowers())
 	{
 		if (!T || T->IsVisualHidden() || T->bTowed || T->IsMergedTower()) continue;
@@ -865,9 +889,9 @@ bool AEndless::DrawRealCrown(const ATowerActor& T, FPropArt& Art, float Dt)
 	const bool bLands = C.T < CrownLands;
 	if (!bLands && (!Place || Place->bHovers))
 	{
-		const float H = float(Now()) + T.GetActorLocation().X * 0.01f;
-		At.AddToTranslation(FVector(0, 0, (Place ? 25.f : 60.f) + 18.f * FMath::Sin(H * 1.7f)) * Size);
-		At.SetRotation(At.GetRotation() * FQuat(FVector::ForwardVector, 0.05f * FMath::Sin(H * 1.1f)));
+		const double H = Now() + T.GetActorLocation().X * 0.01;
+		At.AddToTranslation(FVector(0, 0, (Place ? 25.f : 60.f) + 18.f * float(FMath::Sin(H * 1.7))) * Size);
+		At.SetRotation(At.GetRotation() * FQuat(FVector::ForwardVector, 0.05f * float(FMath::Sin(H * 1.1))));
 	}
 	if (bLands && !C.bHit && C.T >= CrownHits)
 	{

@@ -34,8 +34,12 @@ struct FPhoneHeat
 	/** What this screen can show at most, 60 or 120. A PC pretends to be a phone with 120. */
 	static int32 MostFrames();
 	static void Choose(EPace To);
+	/** The player chose 120, whether or not it is reached. */
+	static bool Wants120();
 	/** A finger is on the screen, or something on a page moves, for so many seconds more. A page is drawn as often as the driving then, and it starts right now. */
 	static void Busy(double Seconds = 1.2);
+	/** Recomputes idle state and frame pace immediately (for FWorldOff transitions and wake-ups). */
+	static void Wake();
 	/** "60, because you chose it" */
 	static FString Why();
 	/** The step it is on right now. */

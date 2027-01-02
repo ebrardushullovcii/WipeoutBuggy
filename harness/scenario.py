@@ -322,7 +322,7 @@ def build(lines, name, beside=Path()):
     state, one, seen_waves, plain = {}, {}, set(), False
     # First everything that other lines depend on.
     for no, key, value in lines:
-        if key in ("map", "difficulty", "waves", "car", "driver", "garage", "bring", "film", "moments", "seconds", "rounds", "seed", "fps", "frames", "loot", "reroll", "checksum", "like the game's robot"):
+        if key in ("map", "difficulty", "waves", "car", "driver", "garage", "bring", "film", "moments", "seconds", "rounds", "seed", "fps", "frames", "loot", "reroll", "checksum", "like the game's robot", "thumbs", "flip_jumps"):
             one[key] = value
     race_ = {k: v for _, k, v in lines}
     if "race" in race_:
@@ -425,6 +425,16 @@ def build(lines, name, beside=Path()):
             job["no_loot"] = True
         elif lv not in ("on", "yes", "1"):
             raise Wrong(f"loot can be on or off, not '{one['loot']}'")
+    if "thumbs" in one:
+        tv = one["thumbs"].lower()
+        if tv not in ("off", "no", "none", "0"):
+            if tv not in ("normal", "good", "better", "clumsy", "clumsier", "on", "yes", "1"):
+                raise Wrong(f"thumbs can be normal, good, clumsy, or off, not '{one['thumbs']}'")
+            job["thumbs"] = "normal" if tv in ("on", "yes", "1") else tv
+            if "-faketouches" not in job["switches"]:
+                job["switches"] += " -faketouches"
+    if one.get("flip_jumps", "no").lower() in ("yes", "on", "1"):
+        job["flip_jumps"] = True
     return job
 
 

@@ -859,6 +859,7 @@ bool FRoundSave::Restore(ARoundGame& R, const UProfile& Me)
 		R.Beat.Steps = uint32(Num(Beat, TEXT("steps"), 0., 4294967295.));
 		R.Beat.At = Num(Beat, TEXT("at"), 0., 1e8);
 		R.Beat.Left = Num(Beat, TEXT("left"), 0., .05);
+		R.Beat.RealLeft = R.Beat.Left;
 		R.Beat.Usual = Num(Beat, TEXT("usual"), 0., .1, 1. / 60.);
 		R.Beat.bGlides = Yes(Beat, TEXT("glides"));
 	}

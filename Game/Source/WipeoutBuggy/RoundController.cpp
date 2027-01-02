@@ -1,6 +1,7 @@
 #include "RoundController.h"
 #include "PhoneApp.h"
 #include "BuildFraming.h"
+#include "DamFinale.h"
 #include "Endless.h"
 #include "MapActors.h"
 #include "MapGate.h"
@@ -13,6 +14,7 @@
 #include "Framework/Application/SlateApplication.h"
 #include "PhoneHeat.h"
 #include "Fingers.h"
+#include "WorldOff.h"
 #include "TouchControls.h"
 #include "GameSettings.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
@@ -129,6 +131,7 @@ void ARoundController::ReleaseControls()
 	if (Touch) Touch->LetGo();
 	DragType = NAME_None;
 	if (Menus) Menus->MouseUp();
+	if (Panel) Panel->ReleaseHeld();
 	if (Round && Round->Items()) Round->Items()->Cancel();
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
 	FlushPressedKeys();
@@ -168,6 +171,7 @@ void ARoundController::EndPlay(const EEndPlayReason::Type Reason)
 	if (Pads.IsValid()) IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().Remove(Pads);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport())
 	{
+		FWorldOff::Reset();
 		V->bDisableWorldRendering = false;
 		if (Holder) V->RemoveViewportWidgetContent(Holder.ToSharedRef());
 		if (MenuHolder) V->RemoveViewportWidgetContent(MenuHolder.ToSharedRef());
@@ -466,6 +470,7 @@ void ARoundController::PlayerTick(float Dt)
 		bWasStopped = bStop;
 		// Keys that were down when the game paused must not stay stuck afterwards.
 		if (bStop) PadRumble::Stop(this);
+		if (bStop && Panel) Panel->ReleaseHeld();
 		if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
 		FlushPressedKeys();
 	}
@@ -508,8 +513,10 @@ void ARoundController::PlayerTick(float Dt)
 	const bool bModal = bMenu || Panel->IsModal();
 	// The duck marks the choice, and the mouse keeps its normal pointer wherever it can do something. Only driving and gamepads go without.
 	const UTunePanel* Tune = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
-	const bool bTune = Tune && Tune->IsOpen(), bSwap = AEndless::WantsMouse(Round), bMouse = bTune || bModal || bSwap;
-	bShowMouseCursor = bTune || (bModal && !bPadNow) || bSwap || Fingers::Has();
+	const ADamFinale* Finale = ADamFinale::Get(GetWorld());
+	const bool bFinale = Finale && Finale->Act() == EFinaleAct::Win && Finale->ResultSeconds() >= .5f;
+	const bool bTune = Tune && Tune->IsOpen(), bSwap = AEndless::WantsMouse(Round), bMouse = bTune || bModal || bSwap || bFinale;
+	bShowMouseCursor = bTune || ((bModal || bFinale) && !bPadNow) || bSwap || Fingers::Has();
 	CurrentMouseCursor = EMouseCursor::Default;
 	if (bMouse != bMouseInMenus)
 	{
@@ -533,23 +540,26 @@ void ARoundController::PlayerTick(float Dt)
 	}
 	LookAround(!bMouse && !Round->IsPicking() && Round->CountDown() <= 0.f);
 	double X, Y;
-	if (bModal && !Fingers::Used() && !(bTune && Tune->HasMouse()) && GetMousePosition(X, Y))
+	if ((bModal || bFinale) && !Fingers::Used() && !(bTune && Tune->HasMouse()) && GetMousePosition(X, Y))
 	{
 		const FVector2D By = FVector2D(X, Y) - Pointer.Position;
 		if (Pointer.Moved(FVector2D(X, Y)))
 		{
 			bPadNow = false;
-			if (bDrag)
+			if (bModal)
 			{
-				Dragged += By.Size();
-				if (Dragged >= 9.f && Panel->IsMapOpen())
+				if (bDrag)
 				{
-					if (DragType.IsNone()) Panel->Drag(FVector2f(By));
-					else if (!bFromTray) bFromTray = Panel->DragCard(DragType, FVector2f(Pointer.Position));
-					else Panel->MouseMoved(FVector2f(Pointer.Position));
+					Dragged += By.Size();
+					if (Dragged >= 9.f && Panel->IsMapOpen())
+					{
+						if (DragType.IsNone()) Panel->Drag(FVector2f(By));
+						else if (!bFromTray) bFromTray = Panel->DragCard(DragType, FVector2f(Pointer.Position));
+						else Panel->MouseMoved(FVector2f(Pointer.Position));
+					}
 				}
+				else if (bMenu) Menus->MouseMoved(FVector2f(X, Y)); else Panel->MouseMoved(FVector2f(X, Y));
 			}
-			else if (bMenu) Menus->MouseMoved(FVector2f(X, Y)); else Panel->MouseMoved(FVector2f(X, Y));
 		}
 	}
 	if (bModal)
@@ -561,6 +571,7 @@ void ARoundController::PlayerTick(float Dt)
 		else if (bStickFree) { if (StepWait <= 0.f) { const FVector2f Way = FMath::Abs(L.X) > FMath::Abs(L.Y) ? FVector2f(FMath::Sign(L.X), 0) : FVector2f(0, FMath::Sign(L.Y)); if (bMenu) Menus->Step(Way); else Panel->StepTower(Way); StepWait = StepWait == 0.f ? 0.32f : 0.13f; } StepWait -= Real; if (StepWait == 0.f) StepWait = -0.001f; }
 		FVector2f Pan(GetInputAnalogKeyState(EKeys::Gamepad_RightX), -GetInputAnalogKeyState(EKeys::Gamepad_RightY));
 		if (Pan.Size() < 0.2f) Pan = FVector2f::ZeroVector;
+		const bool bPadPan = !Pan.IsNearlyZero();
 		if (!bMenu && Panel->IsMapOpen() && !Panel->Selling())
 		{
 			const auto Down = [this](const FKey& K) { return IsInputKeyDown(K) ? 1.f : 0.f; };
@@ -568,7 +579,7 @@ void ARoundController::PlayerTick(float Dt)
 			const float Pull = GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis) - GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis);
 			if (FMath::Abs(Pull) > 0.1f) Panel->ZoomBy(1.f + Pull * Real * 1.4f);
 		}
-		Panel->Pan(Pan);
+		Panel->Pan(Pan, bPadPan);
 	}
 	else { StepWait = 0.f; bDrag = false; bStickFree = false; }
 	MoveView(Real);
@@ -603,7 +614,11 @@ void ARoundController::AimItem(float Dt, bool bMayAim)
 	bMouseHeld = bMouse;
 	if (AItemThrower::bFlipped) Nudge.Y = -Nudge.Y;
 	T->Aim(Nudge, Dt);
-	if (const float Want = T->IsAiming() ? AItemThrower::AimTime : 1.f; Want != SeenAim) { SeenAim = Want; UGameplayStatics::SetGlobalTimeDilation(this, FGameSettings::Live.Speed * UTunePanel::TimeScale * Want); }
+	if (const float Want = T->IsAiming() ? AItemThrower::AimTime : 1.f; Want != SeenAim)
+	{
+		SeenAim = Want;
+		if (!ADamFinale::HoldsResults(GetWorld())) UGameplayStatics::SetGlobalTimeDilation(this, FGameSettings::Live.Speed * UTunePanel::TimeScale * Want);
+	}
 }
 
 void ARoundController::LookAround(bool bMayLook)

@@ -8,6 +8,7 @@
 #include "GameData.h"
 #include "GameSettings.h"
 #include "InTheWay.h"
+#include "TreeFade.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/TargetPoint.h"
@@ -166,6 +167,12 @@ namespace TunePages
 		P.Switch(TEXT("With that off: a tower right in front of the camera gets small until the camera is past"), "CamTowersSmall", [] { return UInTheWay::bTowers; }, [](bool b) { UInTheWay::bTowers = b; }).EveryCar();
 		P.Number(TEXT("So much of its size it keeps then"), TEXT("%"), "CamTowerSize", 5, 10, 100, 0, [] { return UInTheWay::TowerSize * 100.0; }, [](double V) { UInTheWay::TowerSize = float(V / 100.0); }).EveryCar();
 		P.Switch(TEXT("Big map pieces without a wall, like a plane's tail or a line of pennants, turn see-through in the way like houses"), "CamLooksPast", [] { return UInTheWay::bPieces; }, [](bool b) { UInTheWay::bPieces = b; UInTheWay::Apply(); }).EveryCar();
+		if (FTreeFade::IsThere())
+		{
+			P.Switch(TEXT("Trees, big plants and flags fade between the camera and your car"), "CamTreesFade", [] { return FTreeFade::bOn; }, [](bool b) { FTreeFade::bOn = b; }).Starts(1).EveryCar();
+			P.Number(TEXT("How strongly trees and big plants in the way fade"), TEXT("%"), "CamTreeFadeStrength", 5, 0, 100, 0, [] { return FTreeFade::Strength * 100.0; }, [](double V) { FTreeFade::Strength = float(V / 100.0); }).Starts(85).EveryCar();
+			P.Number(TEXT("From how far from the line to the car trees start to fade"), TEXT("m"), "CamTreeFadeReach", 0.2, 0.5, 6.0, 1, [] { return double(FTreeFade::Reach); }, [](double V) { FTreeFade::Reach = float(V); }).Starts(2.6).EveryCar();
+		}
 		P.Number(TEXT("Towers that are see-through right now"), TEXT(""), NAME_None, 1, 0, 100, 0, [] { return double(UInTheWay::FadedNow); }, [](double) {}).OnlyShown();
 		P.Number(TEXT("Looking for towers in the way costs, in thousandths of a millisecond"), TEXT(""), NAME_None, 1, 0, 10000, 0, [] { return double(UInTheWay::Cost); }, [](double) {}).OnlyShown();
 		P.Number(TEXT("Towers that are small right now"), TEXT(""), NAME_None, 1, 0, 100, 0, [] { return double(UInTheWay::SmallNow); }, [](double) {}).OnlyShown();
@@ -252,8 +259,8 @@ namespace TunePages
 			.OnEnter([Me] { Play.Slow = Play.Slow < 1.f ? 1.f : 0.3f; Pace(Me->World()); });
 		P.Switch(TEXT("Endless boost"), "EndlessBoost", [] { return Play.bBoost; }, [](bool b) { Play.bBoost = b; });
 		P.Switch(TEXT("Jump meter"), "JumpMeter", [] { return Play.bMeter; }, [](bool b) { Play.bMeter = b; });
-		P.Number(TEXT("Record: length"), TEXT("m"), "RecordLength", 1, 0, 0, 1, [] { return Play.Longest; }, [](double V) { Play.Longest = V; }).Starts(0).Kept().OnlyShown();
-		P.Number(TEXT("Record: time in the air"), TEXT("s"), "RecordAir", 1, 0, 0, 1, [] { return Play.Highest; }, [](double V) { Play.Highest = V; }).Starts(0).Kept().OnlyShown();
+		P.Number(TEXT("Record: length"), TEXT("m"), "RecordLength", 1, 0, 100000, 1, [] { return Play.Longest; }, [](double V) { Play.Longest = V; }).Starts(0).Kept().OnlyShown();
+		P.Number(TEXT("Record: time in the air"), TEXT("s"), "RecordAir", 1, 0, 10000, 1, [] { return Play.Highest; }, [](double V) { Play.Highest = V; }).Starts(0).Kept().OnlyShown();
 
 		Panel.EveryFrame([Me](float)
 		{

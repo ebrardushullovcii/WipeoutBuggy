@@ -589,6 +589,8 @@ void ACrowd::MeasureAgain()
 void ACrowd::Clear()
 {
 	ForgetStep();
+	FHeightOccluder::Reset();
+	FPhonePoseCache::Reset();
 	Surfers.Reset(); Bosses.Reset(); bHasDyingBoss = false; IdIndex.Reset(); Cells.Reset(); WideCells.Reset(); RoadSurfers.Reset(); bRoadDirty = true; TowerSnaps.Reset(); TowerCells.Reset(); RoadTowers.Reset(); BuiltForTowers = -1; bTowersDirty = true; TakenSlots.Reset(); Births.Reset(); Plans.Reset();
 	Attractions.Reset(); NextAttraction = 1;
 	Guesses.Reset(); GuessedFor = 0;
@@ -609,6 +611,8 @@ void ACrowd::Clear()
 void ACrowd::RestoreSurfers(TArray<FSurfer>&& Kept)
 {
 	ForgetStep();
+	FHeightOccluder::Reset();
+	FPhonePoseCache::Reset();
 	Surfers = MoveTemp(Kept);
 	AliveCount = 0;
 	IdIndex.Reset();
@@ -665,8 +669,9 @@ FSurfer& ACrowd::Spawn(FName Enemy, int32 Road, float Along, float Off, float He
 	if (S.Info->bBoss) { S.Off = 0.f; Bosses.Add(Slot); } // they need the whole road
 	S.WantOff = FMath::Clamp(S.Off, -LaneHalf, LaneHalf);
 	if (!S.Info->bFlies) S.Off = FMath::Clamp(S.Off, -Room(S.Road, Along), Room(S.Road, Along));
-	S.Health = S.MaxHealth = S.Info->Health * HealthScale;
-	S.Hits = HitScale;
+	const float RawHealth = S.Info->Health * HealthScale;
+	S.Health = S.MaxHealth = FMath::IsFinite(RawHealth) ? FMath::Clamp(RawHealth, 1.f, 1e30f) : 1e30f;
+	S.Hits = FMath::IsFinite(HitScale) ? FMath::Clamp(HitScale, 0.f, 1e24f) : 1e24f;
 	S.Look = Dice.FRand();
 	S.Size = Dice.FRandRange(0.94f, 1.08f) * (S.Kind == 0 && S.Info->bBoss ? 3.2f : 1.f); // a boss without a model yet is at least a giant
 	S.ClipTime = Dice.FRand() * 2.f;
@@ -1027,7 +1032,7 @@ void ACrowd::Advance(float Dt)
 		{ const FWeaponShow::FScope Fall(NAME_None, FWeaponShow::Falls); Round->FoamPuff(S.Pos, 1.f); }
 		const int32 LastIdx = Surfers.Num() - 1;
 		IdIndex.Remove(S.Id);
-		if (S.Info->bBoss) Bosses.RemoveSwap(i, EAllowShrinking::No);
+		if (S.Info->bBoss) { Bosses.RemoveSwap(i, EAllowShrinking::No); Pieces.Remove(S.Id); }
 		Surfers.RemoveAtSwap(i, EAllowShrinking::No);
 		if (i < Surfers.Num())
 		{
@@ -1168,7 +1173,7 @@ void ACrowd::SendRiders()
 		{
 			const FVector2f From = Surfers[i].Flat() - Meet;
 			const float Range = From.Size(), Along = FVector2f::DotProduct(From, Forward);
-			if (Range < Slowest * Time || Range > Speed * Time || (bMoving && Along < CosAngle * Range)) continue;
+			if (Range < FMath::Max(Slowest * Time, 1.f) || Range > Speed * Time || (bMoving && Along < CosAngle * Range)) continue;
 			Ready.Emplace(Along / Range, i);
 		}
 		if (Ready.Num() < Group) continue;
@@ -1195,7 +1200,11 @@ void ACrowd::SendRiders()
 			// A rider is one of eight and not of a flood: worth a hit, and as tough as a surfer was before there were so many.
 			const float Whole = 1.f / FMath::Max(S.Part, .01f);
 			const float Sturdy = S.Info->bCrowd ? Whole / ARoundGame::FloodTough(Round->Wave()) : Whole;
-			S.Health *= Sturdy; S.MaxHealth *= Sturdy; S.Hits *= Whole; S.Part = 1.f;
+			const float NewMax = S.MaxHealth * Sturdy, NewHp = S.Health * Sturdy, NewHits = S.Hits * Whole;
+			S.MaxHealth = FMath::IsFinite(NewMax) ? FMath::Clamp(NewMax, 1.f, 1e30f) : 1e30f;
+			S.Health = FMath::IsFinite(NewHp) ? FMath::Clamp(NewHp, 0.f, S.MaxHealth) : S.MaxHealth;
+			S.Hits = FMath::IsFinite(NewHits) ? FMath::Clamp(NewHits, 0.f, 1e24f) : 1e24f;
+			S.Part = 1.f;
 			S.bFree = true; S.LeaveAt = 0.f; S.Gate = INDEX_NONE;
 			Play(S, ESurferClip::Ride);
 		}
@@ -2105,7 +2114,7 @@ void ACrowd::Play(FSurfer& S, ESurferClip Clip, float Rate, bool bRestart)
 
 float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 {
-	if (!IsFoe(S) || Damage <= 0.f) return 0.f;
+	if (!IsFoe(S) || !FMath::IsFinite(Damage) || Damage <= 0.f) return 0.f;
 	Damage *= FMax::Boost(*Round, From, &S) * TowerSquares::Hits(*Round, S, From) * Taken(S);
 	if (S.Props & SmallCrowd::HardHat) Damage *= FSmallSurprises::HatShare;
 	if (S.Info->bFlies && Now < S.DownUntil) Damage *= S.DownTaken;
@@ -2114,8 +2123,11 @@ float ACrowd::Hurt(FSurfer& S, float Damage, const FDamageFrom& From)
 	Damage *= FStripped::Times(S.Id, Now) * (From.IsCar() ? 1.f : FPluggedIn::ShareOf(From.Tower)); // Alien abduction and Storm grid
 	Damage = Special.Takes(S, From.bEnvironment ? Damage : Newer.Takes(S, Damage, From), From);
 	Damage = Fresh.Takes(S, Damage, From) * (From.bEnvironment ? 1.f : FTrucks::Queued(*Round, S, From));
+	if (FMath::IsNaN(Damage) || Damage <= 0.f) return 0.f;
+	if (!FMath::IsFinite(Damage)) Damage = S.Health;
 	const float Real = (From.bPlughole && !S.Info->bBoss) || (Now < S.SoftUntil && Damage > 0.f) ? S.Health : FMath::Min(S.Health, Damage);
 	S.Health -= Real;
+	if (!FMath::IsFinite(S.Health)) S.Health = 0.f;
 	if (Real > S.MaxHealth * 0.02f) FClearFight::Hit(S.Flash, Now, S.FlashRest);
 	if (!From.bEnvironment) Round->SurferHurt(S, Real, From);
 	AEndless::Touched(Round, S, From);
@@ -2728,6 +2740,7 @@ void ACrowd::Draw(float Dt)
 			}
 		}
 		if (bPhoneOcc && !S.bDead && !S.Info->bBoss && !S.Info->bFlies && !bHasSpecialJob && !bHasMapTrickSerial
+			&& S.Mood != ESurferMood::Fly && S.Mood != ESurferMood::Held
 			&& FHeightOccluder::IsSurferHidden(GetWorld(), S.Id, Now))
 		{
 			S.ClipBlend = 1.f;
@@ -2741,7 +2754,9 @@ void ACrowd::Draw(float Dt)
 			S.ClipBlend = FMath::Min(S.ClipBlend + Dt * 7.f, 1.f);
 		}
 		const double RawDistSq = FVector::DistSquared(Eye, S.Pos);
-		const int32 RateStride = (bPhoneRate && !S.bDead && !S.Info->bBoss && !bHasSpecialJob && !bHasMapTrickSerial)
+		const bool bAllowPoseCache = bPhoneRate && !S.bDead && !S.Info->bBoss && !bHasSpecialJob && !bHasMapTrickSerial
+			&& !Newer.Chains.HasMembers() && !(Newer.Dress.HasBoings() && S.Kind != 0);
+		const int32 RateStride = bAllowPoseCache
 			? FPhonePoseCache::SurferStride(RawDistSq, S.Size, PoseTanV) : 1;
 		const FPhonePoseCache::FEntry* CachedPose = FPhonePoseCache::TryReuse(S.Id, PoseWorldHash, PoseFrameNow, RateStride);
 		FTransform Tf, Was;
@@ -2753,6 +2768,7 @@ void ACrowd::Draw(float Dt)
 		{
 			++RateReusedCount;
 			const FVector Drawn(S.Size * FPhoneLook::Surfers);
+			At.Z += double(CachedPose->LiftZ);
 			Tf = FTransform(CachedPose->FinalRot, At, Drawn);
 			Was = FTransform(CachedPose->FinalRot, bStill ? At : At - (S.Pos - S.Was), Drawn);
 			const bool bFront = !bHaveCam || FSpeedLab::IsInFrontOfCamera(Eye, EyeFwd, S.Pos, 350.f, 0.22f);
@@ -2785,6 +2801,7 @@ void ACrowd::Draw(float Dt)
 		}
 		else
 		{
+			const double BaseAtZ = At.Z;
 			FQuat Turn(FRotator(0, S.Yaw, 0));
 			if (S.Tilt != 0.f) Turn = Turn * FQuat(S.Clip == ESurferClip::Baled ? FVector::ForwardVector : FVector::RightVector, FMath::DegreesToRadians(S.Tilt));
 			// These clips turn around the middle of the body, the others stand on the ground.
@@ -2797,6 +2814,7 @@ void ACrowd::Draw(float Dt)
 				else if (S.Mood == ESurferMood::GetUp && !K.Clips[(int32)ESurferClip::Slide].bReal) Turn = Turn * FQuat(FVector::RightVector, -1.35f * FMath::Clamp(1.f - S.MoodTime / 0.4f, 0.f, 1.f));
 			}
 			else if (S.Mood == ESurferMood::Fly) Turn = Turn * FQuat(FVector::UpVector, FMath::DegreesToRadians(S.Spin * 0.35f));
+			const float PoseLiftZ = float(At.Z - BaseAtZ);
 			Special.Stand(S, Turn, At);
 			const FVector Drawn(S.Size * (S.Info->bBoss ? FPhoneLook::Bosses : FPhoneLook::Surfers));
 			Tf = FTransform(Turn * Art, At, Drawn);
@@ -2840,7 +2858,7 @@ void ACrowd::Draw(float Dt)
 			Keep = FSeeCar::Keep(CarView, S, At, K.Wide, bStill ? 0.f : Dt);
 			if (RateStride > 1)
 			{
-				FPhonePoseCache::Store(S.Id, PoseWorldHash, PoseFrameNow, Tf.GetRotation(), A, B, Blend, FaceVal, Keep, L);
+				FPhonePoseCache::Store(S.Id, PoseWorldHash, PoseFrameNow, Tf.GetRotation(), A, B, Blend, FaceVal, Keep, L, PoseLiftZ);
 			}
 		}
 		if (S.bDead) RestWipeout(S, Tf, Was);

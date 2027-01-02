@@ -56,6 +56,8 @@ struct FPhonePace
 	static FORCEINLINE bool Stepped() { return !IsBetween(); }
 	/** Exact 60 Hz simulation step delta on full frames, 0 on in-between frames. */
 	static FORCEINLINE float StepDt() { return CurStepDt; }
+	/** Undilated wall-clock duration of the current full 60 Hz step (for FightBeat under 120 Hz pacing). */
+	static FORCEINLINE float StepRealDt() { return LastFullStepDt; }
 	/** Raw frame delta for 120 Hz car/camera/visual smoothing. */
 	static FORCEINLINE float FrameDt() { return CurFrameDt; }
 	/** Fraction [0, 1) elapsed since the last full 60 Hz step (e.g. 0.5 at mid-frame of 120 fps). */

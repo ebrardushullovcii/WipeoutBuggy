@@ -350,13 +350,13 @@ void FDustin::Draw(ARoundGame& Game, FPropArt& Art)
 {
 	if (State == EState::Away) return;
 	AFxField* Fx = Game.Fx();
-	const float Clock = Game.Crowd()->Clock();
+	const double Clock = Game.Crowd()->Clock();
 	const bool bArt = Art.Has("Dustin");
 	const float Big = FMath::Max(Tuned(TEXT("DustinSize")), 0.1f);
 	const auto Show = [&](FName Clip, float Time, const FTransform& At, float Flash = 0.f, float Fade = 1.f)
 	{
 		if (bArt) Art.Put("Dustin", At, Clip, Time, &Memo, Fade, Flash);
-		else Fx->Star(At.GetLocation() + At.GetRotation().RotateVector(FVector(0, 0, 90)), Clock * 160.f, 3.2f * float(At.GetScale3D().Z), true);
+		else Fx->Star(At.GetLocation() + At.GetRotation().RotateVector(FVector(0, 0, 90)), float(FMath::Fmod(Clock * 160.0, 360.0)), 3.2f * float(At.GetScale3D().Z), true);
 	};
 	switch (State)
 	{
@@ -368,19 +368,20 @@ void FDustin::Draw(ARoundGame& Game, FPropArt& Art)
 	}
 	case EState::Sits:
 	{
-		const float Wobble = FMath::Exp(-Age * 6.f) * FMath::Cos(Age * 24.f), Hurry = Left < 10.f ? FMath::Abs(FMath::Sin(Clock * (Left < 4.f ? 11.f : 7.f))) : 0.f;
+		const float Wobble = FMath::Exp(-Age * 6.f) * FMath::Cos(Age * 24.f), Hurry = Left < 10.f ? float(FMath::Abs(FMath::Sin(Clock * (Left < 4.f ? 11.0 : 7.0)))) : 0.f;
 		Show("Dustin_Idle", Age * (Left < 10.f ? 2.f : 1.f), FTransform(FPropArt::Facing(Yaw), Pos + FVector(0, 0, 45.f * Hurry), FVector(1.f + 0.3f * Wobble, 1.f + 0.3f * Wobble, 1.f - 0.4f * Wobble) * (OnGround * Big)),
-			Left < 4.f && FMath::Frac(Clock * 4.f) > 0.5f ? 0.35f : 0.f);
+			Left < 4.f && FMath::Frac(Clock * 4.0) > 0.5 ? 0.35f : 0.f);
 		// The same kind of light as over a chest, in pink. It burns down with his time.
 		const double Eye = Game.Car() ? FVector::Dist2D(Pos, Game.Car()->GetActorLocation()) : 0.;
-		const float Fade = FMath::Clamp(FMath::Min(Age * 2.f, Left), 0.f, 1.f), Wide = FMath::Clamp(float(Eye) / 90.f, 34.f, 230.f) * (1.f + 0.18f * FMath::Sin(Clock * 3.f)) * Fade;
+		const float Fade = FMath::Clamp(FMath::Min(Age * 2.f, Left), 0.f, 1.f), Wide = FMath::Clamp(float(Eye) / 90.f, 34.f, 230.f) * (1.f + 0.18f * float(FMath::Sin(Clock * 3.0))) * Fade;
 		const FVector Low = Pos + FVector(0, 0, 200), Top = Low + FVector(0, 0, 5200.f * (0.12f + 0.88f * FMath::Clamp(Left / FMath::Max(Tuned(TEXT("DustinStaySeconds")), 1.f), 0.f, 1.f)));
 		Fx->Beam(Low, Top, Wide, Pink, 2.4f);
 		// Small stars run down the light and into his hose, so everybody sees what he does.
+		const float StarSpin = float(FMath::Fmod(Clock * 200.0, 360.0));
 		for (int32 k = 0; k < 5; ++k)
 		{
-			const float H = 1.f - FMath::Frac(Clock * 0.6f + k / 5.f), Turn = Clock * 5.f + k * 2.4f;
-			Fx->Star(Low + FVector(FMath::Cos(Turn) * 260.f * H, FMath::Sin(Turn) * 260.f * H, H * 900.f), Clock * 200.f, 1.5f * Fade, false);
+			const float H = 1.f - float(FMath::Frac(Clock * 0.6 + k / 5.0)), Turn = float(FMath::Fmod(Clock * 5.0, 2.0 * PI)) + k * 2.4f;
+			Fx->Star(Low + FVector(FMath::Cos(Turn) * 260.f * H, FMath::Sin(Turn) * 260.f * H, H * 900.f), StarSpin, 1.5f * Fade, false);
 		}
 		break;
 	}
@@ -407,7 +408,7 @@ void FDustin::Draw(ARoundGame& Game, FPropArt& Art)
 			FVector Was = End;
 			for (int32 s = 1; s <= 9; ++s)
 			{
-				const float H = s / 9.f, Turn = k * 2.1f + Clock * 13.f - H * 5.f, R = 40.f + 420.f * H * H;
+				const float H = s / 9.f, Turn = k * 2.1f + float(FMath::Fmod(Clock * 13.0, 2.0 * PI)) - H * 5.f, R = 40.f + 420.f * H * H;
 				const FVector Next = End + FVector(FMath::Cos(Turn) * R, FMath::Sin(Turn) * R, 620.f * H);
 				Fx->Beam(Was, Next, 9.f * (1.f - 0.7f * H), Air, 0.9f);
 				Was = Next;
@@ -424,7 +425,7 @@ void FDustin::Draw(ARoundGame& Game, FPropArt& Art)
 		// The car drives on below him, so the camera may come close. There he gets see-through.
 		const float Off = Game.Car() ? float(FVector::Dist(Game.Car()->CameraSpot(), At)) : 1.e6f;
 		Show("Dustin_Fly", Age, FTransform(Spin, At, FMath::Lerp(Got > 0.f ? FlewAt : FVector(OnGround * Big), FVector(0.45f * Big), A)), 0.f, bLow ? FMath::GetMappedRangeValueClamped(FVector2f(350.f, 1000.f), FVector2f(0.1f, 1.f), Off) : 1.f);
-		if (!Game.GetWorld()->IsPaused()) Fx->Puff(At, 70.f * (1.f - A), Air, 0.45f, 0.5f);
+		if (!Game.GetWorld()->IsPaused() && (FlyPuffAt < 0.f || Age < FlyPuffAt || Age - FlyPuffAt >= 0.03f)) { FlyPuffAt = Age; Fx->Puff(At, 70.f * (1.f - A), Air, 0.45f, 0.5f); }
 		break;
 	}
 	case EState::Shows:
@@ -441,8 +442,8 @@ void FDustin::Draw(ARoundGame& Game, FPropArt& Art)
 	{
 		// Those that are still waiting shake. What faded pops out of the ground first.
 		const float A = (FlowAge - F.Wait) / F.Seconds, Pop = FMath::Clamp(FlowAge * 4.f, 0.f, 1.f);
-		const FVector Shake = A > 0.f ? FVector::ZeroVector : FVector(0, 0, 70.f + 40.f * FMath::Abs(FMath::Sin(Clock * 9.f + F.Turn)));
-		Fx->Star(F.At + Shake, Clock * (A > 0.f ? 500.f : 150.f) + F.Turn * 57.f, (1.7f - 0.7f * FMath::Clamp(A, 0.f, 1.f)) * Pop, false);
+		const FVector Shake = A > 0.f ? FVector::ZeroVector : FVector(0, 0, 70.f + 40.f * float(FMath::Abs(FMath::Sin(Clock * 9.0 + F.Turn))));
+		Fx->Star(F.At + Shake, float(FMath::Fmod(Clock * (A > 0.f ? 500.0 : 150.0), 360.0)) + F.Turn * 57.f, (1.7f - 0.7f * FMath::Clamp(A, 0.f, 1.f)) * Pop, false);
 	}
 }
 

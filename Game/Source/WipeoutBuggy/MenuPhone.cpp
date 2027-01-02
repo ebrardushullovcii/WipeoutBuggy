@@ -2,6 +2,7 @@
 #include "MenuScreens.h"
 #include "Fingers.h"
 #include "Phone.h"
+#include "PhoneHeat.h"
 #include "PhoneSheet.h"
 #include "PhoneApp.h"
 #include "RoundController.h"
@@ -14,6 +15,8 @@
 #include "RoundScreens.h"
 #include "TankHats.h"
 #include "Tutorial.h"
+#include "WorldOff.h"
+#include "Engine/World.h"
 
 using namespace Sign;
 
@@ -35,13 +38,13 @@ void SMenuScreens::PhoneSheetFor(bool bTop)
 	if (!Fingers::Used()) { PhoneSheet(1080, 1920); return; }
 	if (bTop && bAsking) { PhoneSheet(Asked.bPad ? 860 : 760, 1000); return; }
 	if (bTop && bCredits) { PhoneSheet(800, 1240); return; }
-	if (bTop && !ListOf.IsNone()) { PhoneSheet(860, 1160); return; }
+	if (bTop && HasThumb() && Thumb.IsCovered()) { const FVector2f Room = Thumb.TopRoom(); PhoneSheet(Room.X, Room.Y); return; }
 	switch (Page)
 	{
 	case EMenu::Title: PhoneSheet(800, 1300); break;
 	case EMenu::Map: case EMenu::Towers: case EMenu::Ride: case EMenu::Garage: PhoneSheet(820, 1500); break;
 	case EMenu::Pause: PhoneSheet(800, 1400); break;
-	case EMenu::Settings: PhoneSheet(820, 1400); break;
+	case EMenu::Settings: PhoneSheet(FFingerSettings::PageRoom().X, FFingerSettings::PageRoom().Y); break;
 	case EMenu::Result: PhoneSheet(800, 1400); break;
 	case EMenu::Book: PhoneSheet(780, 1500); break;
 	case EMenu::Hard: PhoneSheet(1000, 1760); break;
@@ -62,62 +65,42 @@ FPainter SMenuScreens::PhonePainter(const FPainter& Screen) const
 
 void SMenuScreens::Finger(ETouchType::Type Type, FVector2f Pixels)
 {
-	if (!Owner.IsValid() || !IsOpen()) { bFinger = false; FingerSlider = NAME_None; return; }
+	if (!Owner.IsValid() || !IsOpen()) { bFinger = false; return; }
+	FWorldOff::Busy(1.5);
+	FPhoneHeat::Busy(1.5);
 	const float Unit = FMath::Max(Owner->ViewScale(), .01f);
+	if (HasThumb() && !bAsking)
+	{
+		bFinger = false;
+		if (bGoing || bArriving || !LeaveTo.IsNone()) return;
+		MouseAt = (Pixels / Unit - FVector2f(Around.Left, Around.Top)) / FMath::Max(Fit, .01f);
+		Thumb.Finger(Type, MouseAt, 1.f / FMath::Max(Fit, .01f));
+		return;
+	}
 	if (Type == ETouchType::Began)
 	{
-		bFinger = true; bFingerMoved = false; FingerAt = FingerWas = Pixels; FingerFocus = Spots.Current; FingerSlider = NAME_None;
+		bFinger = true; bFingerMoved = false; FingerAt = FingerWas = Pixels; FingerFocus = Spots.Current;
 		if (Page == EMenu::Result && !bAsking && !ResultReady()) { bFinger = false; return; }
 		MouseMoved(Pixels); // the ring shows what is under the finger
 		bPointing = true;
-		if (Page == EMenu::Settings && !bAsking && ListOf.IsNone() && MouseAt.Y >= 116.f && MouseAt.Y < SliderBottom)
-			for (const FSlider& S : Sliders)
-				if (MouseAt.X > S.At.X - 24 && MouseAt.X < S.At.X + S.Size.X + 24 && MouseAt.Y > S.At.Y - 20 && MouseAt.Y < S.At.Y + S.Size.Y + 20)
-				{
-					FingerSlider = S.Row->Key;
-					return;
-				}
 		return;
 	}
 	if (!bFinger) return;
-	if (bDragging)
-	{
-		MouseMoved(Pixels);
-		if (Type == ETouchType::Ended) { bDragging = false; bFinger = false; FingerSlider = NAME_None; }
-		return;
-	}
 	const FVector2f Way = Pixels - FingerAt;
-	const float Threshold = FingerSlider.IsNone() ? 26.f * Unit : 16.f * Unit;
-	if (!bFingerMoved && Way.Size() > Threshold)
+	if (!bFingerMoved && Way.Size() > 26.f * Unit)
 	{
 		bFingerMoved = true;
-		if (!FingerSlider.IsNone() && FMath::Abs(Way.X) > FMath::Abs(Way.Y) * 1.3f)
-		{
-			Spots.Focus(FName(*(TEXT("Row_") + FingerSlider.ToString())));
-			bDragging = true;
-			MouseMoved(Pixels);
-			return;
-		}
-		FingerSlider = NAME_None;
 		Spots.Focus(FingerFocus);
 	}
 	if (bFingerMoved && !bAsking && ListOf.IsNone())
 	{
 		if (Page == EMenu::Map) MapScroll -= (Pixels.X - FingerWas.X) / (Unit * Fit);
-		if (Page == EMenu::Settings || Page == EMenu::Book) RowScroll -= (Pixels.Y - FingerWas.Y) / (Unit * Fit);
+		if (Page == EMenu::Book) RowScroll -= (Pixels.Y - FingerWas.Y) / (Unit * Fit);
 	}
 	FingerWas = Pixels;
 	if (Type != ETouchType::Ended) return;
-	const FName TapSlider = FingerSlider;
-	bFinger = false; FingerSlider = NAME_None;
+	bFinger = false;
 	if (bFingerMoved || bGoing || !LeaveTo.IsNone() || bArriving) return;
-	if (!TapSlider.IsNone())
-	{
-		Spots.Focus(FName(*(TEXT("Row_") + TapSlider.ToString())));
-		bDragging = true; MouseMoved(Pixels); bDragging = false;
-		Fingers::Tick();
-		return;
-	}
 	MouseMoved(Pixels);
 	if (Spots.Hover(MouseAt)) Fingers::Tick();
 	Click();
@@ -128,15 +111,11 @@ void SMenuScreens::PhoneMore(FPainter& P, FName Id, FVector2f At, FVector2f Size
 	if (Strip.Y > 0.f)
 	{
 		const float Begin = At.Y - 10.f;
-		SliderBottom = FMath::Min(SliderBottom, Begin);
 		P.Fill({ Strip.X, Begin }, { Strip.Y, H - Begin + SheetRim.Bottom }, Ink);
 		Add("MoreStrip", { Strip.X, Begin }, { Strip.Y, H - Begin }, [] {}, true);
 	}
 	Button(P, Id, EPlate::Mustard, At, Size, FString(), 30, [this, To = &Scroll, By] { *To += By; Sound(TEXT("ui_hop"), 2); }, nullptr, true);
-	const FVector2f Mid = At + Size * .5f, Ahead = Way == 0 ? FVector2f(1, 0) : Way == 1 ? FVector2f(0, 1) : Way == 2 ? FVector2f(-1, 0) : FVector2f(0, -1), Side(-Ahead.Y, Ahead.X);
-	const float S = FMath::Min(Size.X, Size.Y) * .24f;
-	const TArray<FVector2f> Arrow = { Mid - Ahead * S * .5f + Side * S, Mid + Ahead * S * .6f, Mid - Ahead * S * .5f - Side * S };
-	P.Line(Arrow, Ink, 11);
+	PhoneArrow(P, At, Size, Way);
 }
 
 void SMenuScreens::PhoneTitle(FPainter& P)
@@ -344,4 +323,17 @@ void SMenuScreens::PhoneResult(FPainter& P)
 		const float K = FMath::Min(1.f, (Piece - 40) / FMath::Max(Measure(Shop, Font(EFont::ExtraBold, 29)).X, 1.f));
 		P.Text(Shop, Mid + FVector2f(0, 62), EFont::ExtraBold, 29 * K, Cream, EAlign::Center);
 	}
+}
+
+void SMenuScreens::CoverWorld()
+{
+	if (!Owner.IsValid()) return;
+	FWorldOff::Update(Owner->GetWorld());
+}
+
+bool SMenuScreens::Moves() const
+{
+	if (!IsOpen()) return true;
+	return Now - PageAt < (Page == EMenu::Result ? 3. : .8) || Page == EMenu::Meet || (Page == EMenu::Title && !FGameSettings::Live.bCalm) || bGoing || bArriving || !LeaveTo.IsNone() || Settle.IsUp()
+		|| Paper.Num() || bDragging || bFinger || (bAsking && (Asked.Seconds > 0.f || Now - AskedAt < .5)) || Now - ShakeAt < .5 || FMath::Abs(ShownPoints - Me().Points()) > .5f;
 }

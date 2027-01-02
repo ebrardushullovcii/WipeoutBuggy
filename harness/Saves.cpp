@@ -1799,6 +1799,34 @@ namespace
 		Expect(Wrong == 0, std::to_string(Wrong) + " lines came back changed:" + Bad);
 	}
 
+	/** Playground jump records are saved as OnlyShown lines and must survive restart without being clamped to 0. */
+	static void TestTunePanelJumpRecordsSurviveRestart(const std::string& Repo)
+	{
+		const std::string File = TempDir("tp_records") + "/DrivingTune.json";
+		const auto Find = [](UTunePanel* Panel, FName Key) -> FTuneLine*
+		{
+			for (FTunePage& Page : Panel->Pages) for (FTuneLine& L : Page.Lines) if (L.Key == Key) return &L;
+			return nullptr;
+		};
+		UTunePanel* P = NewTunePanel(Repo, File);
+		FTuneLine* Len = Find(P, "RecordLength");
+		FTuneLine* Air = Find(P, "RecordAir");
+		Expect(Len && Len->Set && Len->Get && Air && Air->Set && Air->Get, "Playground record lines exist");
+		if (!Len || !Air) return;
+		Len->Set(64.5);
+		Air->Set(3.2);
+		P->Save();
+		Len->Set(0.0);
+		Air->Set(0.0);
+		P->Deinitialize();
+		UTunePanel* Q = NewTunePanel(Repo, File);
+		FTuneLine* Len2 = Find(Q, "RecordLength");
+		FTuneLine* Air2 = Find(Q, "RecordAir");
+		Expect(Len2 && FMath::IsNearlyEqual(Len2->Get(), 64.5, 0.1), "RecordLength survived restart");
+		Expect(Air2 && FMath::IsNearlyEqual(Air2->Get(), 3.2, 0.1), "RecordAir survived restart");
+		Q->Deinitialize();
+	}
+
 	/**
 	 * "Windows lets the game go first" has a line on two pages, Engine & picture and What costs speed.
 	 * Whatever was chosen last on either one is what both show, what "Reset every switch" undoes and what the next start reads.
@@ -4032,6 +4060,23 @@ namespace
 		auto* Next = NewProfile(Repo, Dir);
 		Expect(Next->RaceTime(Other) == 64.f, "the other route keeps its own time");
 		Expect(Next->Points() == 302 && Next->HasWonRace(Race) && Next->Owns("Map", To) && ARaceDirector::BestOn(Record) == 98.f, "the race retries without going back to the menus");
+
+		// Practice from a report never touches the race that waits under Continue.
+		const FName Waits = Race == FName("SaltRush") ? FName("PipeDream") : FName("SaltRush");
+		FRaceResume::Get().Reset();
+		FRaceResume::Get().Keep(Waits);
+		PC->bWatchesWindow = true; PC->bRecordedRaceResume = false;
+		D->bFromMoment = true; D->Phase = ERacePhase::Race;
+		W->Step(.05f);
+		Expect(FRaceResume::Get().Pending() == Waits, "practice doesn't take the place of a waiting race");
+		D->Phase = ERacePhase::Done;
+		W->Step(.05f);
+		PC->PhoneSaves(); PC->ForgetResume();
+		Expect(FRaceResume::Get().Pending() == Waits, "the end of practice doesn't forget a waiting race");
+		D->bFromMoment = false; D->Phase = ERacePhase::Count; D->Clock = -5.f;
+		W->Step(.05f);
+		Expect(FRaceResume::Get().Pending() == Race, "a real race waits under Continue from its start");
+		FRaceResume::Get().Clear();
 	}
 
 
@@ -6447,6 +6492,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "healthy_large_round_loads_whole", true, TestHealthyLargeRoundLoadsWhole },
 		{ "tunepanel_reset_is_exact", false, TestTunePanelResetIsExact },
 		{ "tunepanel_every_line_comes_back", false, TestTunePanelEveryLineComesBack },
+		{ "tunepanel_jump_records_survive_restart", false, TestTunePanelJumpRecordsSurviveRestart },
 		{ "tunepanel_game_first_on_two_pages", false, TestTunePanelGameFirstOnTwoPages },
 		{ "tunepanel_groups_keep_everything", false, TestTunePanelGroupsKeepEverything },
 		{ "robot_round_plays_without_cheats", true, TestRobotRoundPlaysWithoutCheats },

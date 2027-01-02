@@ -1,4 +1,5 @@
 #include "PhoneUnseen.h"
+#include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
@@ -8,7 +9,9 @@
 #include "Phone.h"
 #include "RoundController.h"
 #include "RoundGame.h"
+#include "Surprises.h"
 #include "TuneMenu.h"
+#include "TunePanel.h"
 #include "UObject/UObjectGlobals.h"
 #include "ViewCull.h"
 
@@ -143,6 +146,8 @@ bool FPhoneUnseen::IsWorldCovered(const UWorld* World)
 	}
 	if (!bCovered)
 	{
+		const UTunePanel* TunePanel = World->GetGameInstance() ? World->GetGameInstance()->GetSubsystem<UTunePanel>() : nullptr;
+		const bool bTuneOpen = TunePanel && TunePanel->IsOpen();
 		if (const ARoundController* Ctrl = Cast<ARoundController>(UGameplayStatics::GetPlayerController(World, 0)))
 		{
 			const SMenuScreens* Menu = Ctrl->Menu();
@@ -150,16 +155,17 @@ bool FPhoneUnseen::IsWorldCovered(const UWorld* World)
 			if (Menu && Menu->IsOpen() && !bShows)
 			{
 				const EMenu OpenPage = Menu->Current();
-				if (Menu->CoversWorld() || OpenPage == EMenu::Pause || OpenPage == EMenu::Book || OpenPage == EMenu::Settings)
+				if (Menu->CoversWorld() || (!bTuneOpen && (OpenPage == EMenu::Pause || OpenPage == EMenu::Book || OpenPage == EMenu::Settings)))
 				{
 					bCovered = true;
 				}
 			}
-			if (!bCovered && !bShows)
+			if (!bCovered && !bShows && !bTuneOpen)
 			{
 				if (const ARoundGame* Round = Ctrl->GetRound())
 				{
-					if (Round->IsPicking() || (Round->IsPaused() && !Round->IsBuilding()))
+					// Keep the world updating behind the runaway chest, which animates live while its cards are open.
+					if ((Round->IsPicking() && ASurprises::Header(*Round) == nullptr) || (Round->IsPaused() && !Round->IsBuilding()))
 					{
 						bCovered = true;
 					}

@@ -145,8 +145,8 @@ protected:
 			L.bLanded = true;
 			const FLeap Now2 = L; // a hit can end the round and clear the list
 			Dive(Now2);
-			if (Now2.bStays) Stays(Now2);
 			if (!Leaps.IsValidIndex(k)) return;
+			if (Now2.bStays) Stays(Now2);
 		}
 		Leaps.RemoveAll([](const FLeap& L) { return L.T > (L.bStays ? Lands + 0.55f : GoneAt); });
 	}

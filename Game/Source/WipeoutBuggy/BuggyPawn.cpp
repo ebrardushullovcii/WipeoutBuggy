@@ -33,6 +33,7 @@
 #include "FirstLook.h"
 #include "InTheWay.h"
 #include "LensClear.h"
+#include "TreeFade.h"
 #include "FrameCost.h"
 #include "FxStrips.h"
 #include "InputAction.h"
@@ -629,12 +630,13 @@ void ABuggyPawn::ResetState(bool bForRound)
 	bHeld = false; bHasDriven = false; bBoostOn = bBoostHeld = false;
 	Safe.Reset();
 	BounceRest = 0.f;
-	SafeTimer = StuckTime = LyingTime = HardTime = HopRest = 0.f; Wedged.Reset();
+	SafeTimer = StuckTime = LyingTime = HardTime = HopRest = 0.f; GotNowhere.Reset(); Wedged.Reset();
 	LastRecovery = -100.f;
 	Hops = 0;
 	Recoveries = Dips = TotalHops = 0;
 	Touched.Reset(); CamBlock.Reset(); Troubles.Reset(); Caught = PutBack::FTroubles();
 	CamKick = CamDuck = 0.f; CamCeiling = 1e9f;
+	BoostKick = KickLeft = 0.f; BoostRest = 9.f;
 	Size = WantSize;
 	bFlopSound = false;
 	bSurfing = false; Surfed = Swing = SurfLift = 0.f;
@@ -927,7 +929,7 @@ void ABuggyPawn::WatchForTrouble(float Dt)
 		&& !ShutIn::At(GetWorld(), At))
 	{
 		SafeTimer = 0.45f;
-		Safe.Add({ At, GetActorForwardVector(), (float)GetWorld()->GetTimeSeconds() });
+		Safe.Add({ At, GetActorForwardVector(), GetWorld()->GetTimeSeconds() });
 		if (Safe.Num() > 12) Safe.RemoveAt(0);
 	}
 
@@ -1222,7 +1224,7 @@ void ABuggyPawn::MoveParts(float Dt)
 	JawSpeed += (-JawOpen * 190.f - JawSpeed * 9.f) * Dt;
 	JawOpen = FMath::Clamp(JawOpen + JawSpeed * Dt, 0.f, 16.f);
 	if (JawOpen <= 0.f) JawSpeed = FMath::Max(JawSpeed, 0.f);
-	const float Puff = State.bBoosting ? 55.f : FMath::Abs(GetInput().Throttle) * (16.f + 9.f * FMath::Sin(CamClock * 31.f));
+	const float Puff = State.bBoosting ? 55.f : FMath::Abs(Used.Throttle) * (16.f + 9.f * FMath::Sin(float(FMath::Fmod(CamClock * 31.0, UE_DOUBLE_TWO_PI))));
 	FlapOpen = FMath::FInterpTo(FlapOpen, Puff, Dt, 14.f);
 
 	for (const FPart& P : Parts)
@@ -1347,7 +1349,7 @@ void ABuggyPawn::MakeEffects(float Dt)
 			JetRoom[i] = Room < JetRoom[i] ? Room : FMath::FInterpTo(JetRoom[i], Room, Dt, 12.f);
 			Jets[i].Long = StripFx::JetLength * Long * JetRoom[i];
 			// Shorter doesn't mean slimmer.
-			Jet(this, Jets[i].At, Jets[i].Way, CamClock + i * 0.13f, Blue, Long * JetRoom[i], (Shape->Pipes > 1 ? BankWidth : 1.f) / JetRoom[i]);
+			Jet(this, Jets[i].At, Jets[i].Way, float(FMath::Fmod(CamClock, 10000.0)) + i * 0.13f, Blue, Long * JetRoom[i], (Shape->Pipes > 1 ? BankWidth : 1.f) / JetRoom[i]);
 		}
 	}
 	// Beside a jet they are only sparks that tear off its tail: small, orange and dim enough to keep their color. As big and bright as they were, they lay on the pipe like white balls.
@@ -1432,7 +1434,7 @@ void ABuggyPawn::MakeEffects(float Dt)
 void ABuggyPawn::MakeNoise(float Dt)
 {
 	const UBuggyTuning& T = Tuning();
-	const FBuggyInput In = GetInput();
+	const FBuggyInput& In = Used;
 	const float Speed = State.Velocity.Size() * 0.01f;
 	// Three fake gears, so the note climbs and drops as you speed up.
 	// Electricity, pedals and a very polite automatic have no gears you could hear.
@@ -1566,7 +1568,7 @@ void ABuggyPawn::MoveCamera(float Dt)
 	CamSlope = FMath::FInterpTo(CamSlope, FGameSettings::Live.bLevel ? 0.f : Slope, Dt, 2.6f);
 	CamAir = FMath::FInterpTo(CamAir, bAir ? 1.f : 0.f, Dt, bAir ? 2.2f : 3.5f);
 	CamKick = FMath::Max(CamKick - Dt * 2.6f, 0.f);
-	CamClock += Dt;
+	CamClock += double(Dt);
 	AdvanceKick(Dt);
 	FRaceFeel::Update(*this, RaceNow, Dt);
 	const float KickNow = BoostKick * KickShown * FMath::Min(FGameSettings::Live.Shake, 1.f);
@@ -1772,8 +1774,9 @@ void ABuggyPawn::PlaceCamera(float Dt, FVector Eye, const FVector& ViewDir, cons
 	Eye.Z -= CamDuck;
 
 	const float Shake = T.CamShake * FGameSettings::Live.Shake * (CamKick * CamKick * 22.f + (State.bBoosting ? 1.6f + 5.f * BoostKick * KickShown : 0.f));
-	Eye += FVector(0, 0, FMath::PerlinNoise1D(CamClock * 17.f)) * Shake + (ViewDir ^ FVector::UpVector) * FMath::PerlinNoise1D(CamClock * 14.f + 31.f) * Shake * 0.7f;
-	if (RaceNow.Rumble > 0.f) Eye.Z += FMath::PerlinNoise1D(CamClock * 23.f) * 5.f * RaceNow.Rumble;
+	const float ShakeT = float(FMath::Fmod(CamClock, 10000.0));
+	Eye += FVector(0, 0, FMath::PerlinNoise1D(ShakeT * 17.f)) * Shake + (ViewDir ^ FVector::UpVector) * FMath::PerlinNoise1D(ShakeT * 14.f + 31.f) * Shake * 0.7f;
+	if (RaceNow.Rumble > 0.f) Eye.Z += FMath::PerlinNoise1D(ShakeT * 23.f) * 5.f * RaceNow.Rumble;
 	FRotator Turned = (Look - Eye).Rotation();
 	Turned.Roll += FMapTrick::RollFor(ViewDir) + RaceNow.Lean;
 	if (SceneryView::bInspect)
@@ -1789,6 +1792,7 @@ void ABuggyPawn::PlaceCamera(float Dt, FVector Eye, const FVector& ViewDir, cons
 	}
 	Camera->SetWorldLocationAndRotation(Eye, Turned);
 	if (RaceNow.bOn) FLensClear::Look(GetWorld(), Eye, State.Velocity); else FLensClear::GiveBack();
+	FTreeFade::Update(GetWorld(), Eye, GetActorLocation() + FVector(0., 0., 75. * Size), Dt, !RaceNow.bOn && !SceneryView::bInspect, bCutCamera);
 
 	const float Fov = State.bBoosting ? FMath::Clamp(T.CamFov + (T.CamFovBoost - T.CamFov) * T.CamWiden, 40.f, 150.f) : FMath::Lerp(T.CamFov, FMath::Clamp(T.CamFov + (T.CamFovFast - T.CamFov) * T.CamWiden, 40.f, 150.f), FMath::Pow(FMath::Clamp(float(State.Velocity.Size2D()) * 0.01f / T.BoostTopSpeed, 0.f, 1.f), 1.3f));
 	const float Wide = Fov + FGameSettings::Live.Fov + View.Wide() + 15.f * T.CamWiden * BoostKick * KickShown * FMath::Min(FGameSettings::Live.Shake, 1.f) + RaceNow.Wide;

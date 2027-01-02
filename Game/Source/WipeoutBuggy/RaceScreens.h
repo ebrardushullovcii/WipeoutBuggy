@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "CalmScreen.h"
+#include "Fingers.h"
 #include "EdgeGuide.h"
 #include "RaceSettings.h"
 #include "PhoneSheet.h"
@@ -27,6 +28,8 @@ public:
 	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const override;
 
 	bool IsModal() const;
+	/** True when the Race Settings Picture tab is open on a phone so the live race stays visible behind it. */
+	bool ShowsPicture() const { return Settings.ShowsPicture(); }
 	bool Press(const FKey& Key);
 	/** The settings page gets every key first while it is open. */
 	bool SettingsInput(const FKey& Key, EInputEvent Event) { return Settings.Input(Key, Event); }
@@ -34,6 +37,9 @@ public:
 	void MouseMoved(FVector2f Design);
 	/** A finger on this page, from the controller. A tap points and presses in one go. */
 	void Finger(ETouchType::Type Type, FVector2f Pixels);
+	void LetGo() { Settings.LetGo(); bFingerMoved = true; }
+	/** Where a button of the page that is open is, in pixels. For tests. */
+	FVector2f PixelsOf(FName Id) const;
 	/** Only what is under the pointer. */
 	void Click() { if (Spots.Hover(MouseAt)) Spots.Act(); }
 	/** From the F1 menu: where the small map hangs, and how big it is. 1 is as big as it was in the first version, at the top in the middle. */
@@ -47,8 +53,11 @@ public:
 	static constexpr const TCHAR* BehindHint = TEXT("LookBehind");
 
 	void Paused(bool bAskAgain = false) { PausePage(bAskAgain ? EAsk::Again : EAsk::Nothing); }
+	/** Gamepad drift labels shown on "How to race", matching ABuggyPawn::MapKeys. */
+	static TArray<FString> DriftPadLabels();
 
 private:
+	friend class FFingerSettingsTest;
 	/** Streaks that run from the middle of the picture to its edges while it goes fast. Under every sign. */
 	void SpeedLines(const Sign::FPainter& P) const;
 	void Racing(const Sign::FPainter& P) const;

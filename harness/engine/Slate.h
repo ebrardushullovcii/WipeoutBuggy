@@ -2,7 +2,7 @@
 // Unreal's screens, without doing anything: every widget the game builds is really there, but nothing is laid out, painted or clicked.
 struct EVisibility { static const EVisibility Visible, Hidden, Collapsed, HitTestInvisible, SelfHitTestInvisible; bool operator==(const EVisibility&) const { return {}; } };
 enum class EInvalidateWidgetReason : uint8 { None, Paint, Layout, Volatility };
-enum class ESlateDrawEffect : uint8 { None, NoGamma, DisabledEffect };
+enum class ESlateDrawEffect : uint8 { None, NoGamma, DisabledEffect, IgnoreTextureAlpha };
 enum EHorizontalAlignment : int { HAlign_Fill, HAlign_Left, HAlign_Center, HAlign_Right };
 enum EVerticalAlignment : int { VAlign_Fill, VAlign_Top, VAlign_Center, VAlign_Bottom };
 namespace ETextJustify { enum Type { Left, Center, Right }; } namespace ESlateBrushDrawType { enum Type : int { NoDrawType, Box, Border, Image, RoundedBox }; } namespace ESlateBrushTileType { enum Type : int { NoTile, Horizontal, Vertical, Both }; } enum class ESlateVertexRounding : uint8 { Disabled, Enabled };
