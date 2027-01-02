@@ -4,6 +4,7 @@
 #include "CardSigns.h"
 #include "LootField.h"
 #include "RoadTrip.h"
+#include "TripLaps.h"
 #include "TripSettings.h"
 #include "TripSigns.h"
 
@@ -18,7 +19,7 @@ namespace
 	float Shrink(int32 N, float W) { return FMath::Min(1.f, (W - 48.f) / FMath::Max(N * CardW + (N - 1) * CardGap, 1.f)); }
 	FVector2f Place(int32 i, int32 N, float W) { const float K = Shrink(N, W); return { W * .5f - (N * CardW + (N - 1) * CardGap) * .5f * K + i * (CardW + CardGap) * K, CardTop }; }
 	void Ropes(const FPainter& P) { P.Rope(70, 10); P.Rope(CardW - 88, 10); }
-	EPlate PlateOf(ETripCard Kind) { return Kind == ETripCard::Stunt ? EPlate::Mustard : Kind == ETripCard::Souvenir ? EPlate::Cream : Kind == ETripCard::Rule ? EPlate::Rivets : Kind == ETripCard::Gold ? EPlate::Mustard : EPlate::Navy; }
+	EPlate PlateOf(ETripCard Kind) { return Kind == ETripCard::Stunt ? EPlate::Mustard : Kind == ETripCard::Souvenir ? EPlate::Cream : Kind == ETripCard::Rule || Kind == ETripCard::Lap ? EPlate::Rivets : Kind == ETripCard::Gold ? EPlate::Mustard : EPlate::Navy; }
 	bool IsRounds(ETripCard Kind) { return Kind == ETripCard::Weapon || Kind == ETripCard::Effect || Kind == ETripCard::Merge; }
 }
 
@@ -118,6 +119,7 @@ void FTripDeck::Paint(const FPainter& P, ARoadTrip& Trip, FSpots& Spots, float W
 		Last = One.C.Layer;
 	}
 	P.Layer = FMath::Max(Last, S.Layer);
+	if (Meta.About() == ETripPick::Lap) TripLaps::PaintBoard(P, Trip, W, H);
 	Buttons(P, Trip, Spots, W, H);
 	FLootScreen::Slots(P, Trip, W, H, Now, bChest ? nullptr : Meta.OfferAt(Trip.SelectedCard));
 	// The tabs of the last card reach down to the row of weapons, so they lie on top of it.
@@ -187,7 +189,12 @@ void FTripDeck::Card(const FPainter& P, const ARoadTrip& Trip, const FTripCard& 
 			R.Text(C.Rarity == 2 ? TEXT("EPIC!") : TEXT("RARE!"), { C.Rarity == 2 ? 52.f : 48.f, 2 }, EFont::Sign, 25, Cream, EAlign::Center);
 			P.Layer = R.Layer;
 		}
-		if (bIcon) Badge(P, C.Name, C.Kind, { Mid, 58 }, 240.f * (bFocus ? 1.f + .04f * FMath::Sin(Now * 8.0) : 1.f));
+		if (bIcon)
+		{
+			const float IconPx = 240.f * (bFocus ? 1.f + .04f * FMath::Sin(Now * 8.0) : 1.f);
+			if (C.Kind == ETripCard::Lap) { const FString Pic = TripLaps::IconOf(C.Name); if (HasPicture(Pic)) P.Image(Pic, FVector2f(Mid, 58) - FVector2f(IconPx, IconPx) * .5f, { IconPx, IconPx }); else Badge(P, C.Name, C.Kind, { Mid, 58 }, IconPx); }
+			else Badge(P, C.Name, C.Kind, { Mid, 58 }, IconPx);
+		}
 		const bool bTwo = Measure(C.Title, Font(EFont::Sign, 44)).X > CardW - 60.f;
 		P.Wrapped(C.Title, { 30, bTwo ? 178.f : 204.f }, CardW - 60.f, EFont::Sign, 44, bLight ? Ink : Mustard, 1.05f, EAlign::Center);
 		FString Text = C.What;
@@ -199,6 +206,7 @@ void FTripDeck::Card(const FPainter& P, const ARoadTrip& Trip, const FTripCard& 
 		else if (C.Kind == ETripCard::Souvenir) Chip = C.From ? FString::Printf(TEXT("You have %d"), C.From) : FString(TEXT("Works by itself"));
 		else if (C.Kind == ETripCard::Gold) Chip = FString::Printf(TEXT("Gold %d"), C.Level);
 		else if (C.Kind == ETripCard::Rule) Chip = TEXT("For the rest of the trip");
+		else if (C.Kind == ETripCard::Lap) Chip = TEXT("Only in endless laps");
 		else if (C.Kind == ETripCard::Keep) Chip = TEXT("They ask again later");
 		else Chip = TEXT("Every one counts");
 		const FVector2f At(18, Tall - 20 - 74), Box(CardW - 36, 60);
@@ -226,7 +234,7 @@ void FTripDeck::Card(const FPainter& P, const ARoadTrip& Trip, const FTripCard& 
 /** The sets this card belongs to, on small tabs at its foot: what it would make of them, and in color when that wakes up something new. */
 void FTripDeck::SetTabs(const FPainter& P, const ARoadTrip& Trip, const FTripCard& C, float Foot) const
 {
-	if (!TripSettings::bSets || C.Kind == ETripCard::Keep || C.Kind == ETripCard::TuneUp || C.Kind == ETripCard::Gold) return;
+	if (!TripSettings::bSets || C.Kind == ETripCard::Keep || C.Kind == ETripCard::TuneUp || C.Kind == ETripCard::Gold || C.Kind == ETripCard::Lap) return;
 	const FTripMeta& Meta = Trip.Meta;
 	const bool bNew = C.Kind != ETripCard::Merge && Meta.Sets.IsNew(Trip, Meta, C.Name);
 	// Side by side in one row, so they stay clear of the weapons below the last card.
