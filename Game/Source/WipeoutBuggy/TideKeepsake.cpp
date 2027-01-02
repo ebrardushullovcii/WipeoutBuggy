@@ -25,6 +25,12 @@ void ATideCrew::NeedKeepsakes()
 	bKeepsakesAsked = true;
 	NeedAftermath();
 	for (const auto& Pair : TideKeepsakeLocal::Pairs) for (const auto& K : Pair.Of) if (K.Piece) Plays.Props.Need(K.Piece);
+	// What only the big tricks, the merged towers and the heroes' throws show. Hardly anybody needs these in the first waves.
+	static const TCHAR* const Tricks[] = { TEXT("Guard"), TEXT("GuardCap"), TEXT("GuardHunk"), TEXT("Octopus"), TEXT("Loan_Shark"), TEXT("Snowman_Host"), TEXT("StormCat"), TEXT("StrikeBall"),
+		TEXT("CrabKing"), TEXT("BouncyWhale"), TEXT("BeachBall"), TEXT("BeatRing"), TEXT("MegaBass"), TEXT("DiscoBall"), TEXT("DiscoStar"), TEXT("SpeakerTower_B"), TEXT("Kart_TowerBreaker"),
+		TEXT("Fridge"), TEXT("Bus_Double"), TEXT("Brigade_Bucket"), TEXT("Sweeper"), TEXT("KrakenArm"), TEXT("FrostCloud"), TEXT("Sharknado"), TEXT("Drain"), TEXT("KingsWave"),
+		TEXT("Gull"), TEXT("Bubble"), TEXT("Coconut_Bomb"), TEXT("Shot_BigPhony"), TEXT("Shot_BrainFreeze") };
+	Plays.Ahead(Tricks);
 }
 
 void ATideCrew::DrawKeepsakes(const Tide::Structure& S, const FVector& Foot, float Pop)

@@ -60,7 +60,7 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 	const int Fit = FMath::Clamp(int(Shelves/Pitch),2,8), Last = FMath::Max(Tide::Maps-Fit,0);
 	if (Followed != Island) { Followed = Island; First = FMath::Clamp(First,Island-Fit+1,Island); }
 	First = FMath::Clamp(First,0,Last);
-	if (!M.bPointing) { Peeked = -1; for (int I = 0; I < Tide::Maps; ++I) if (M.On(CardId(I))) { if (Unlocked(I)) Island = Followed = I; else Peeked = I; } }
+	if (!M.bPointing) { Peeked = -1; for (int I = 0; I < Tide::Maps; ++I) if (M.On(CardId(I))) { if (Unlocked(I)) { if (Island != I) PickedOver = Kept; Island = Followed = I; } else Peeked = I; } }
 	const int Won = Wins();
 	P.Text(TEXT("Islands"),{34,CardY-70},EFont::Sign,32,Cream,EAlign::Left,5);
 	P.Text(FString::Printf(TEXT("%d of %d stars"),AllStars(),Tide::Maps*Tide::Levels*3),{284,CardY-62},EFont::ExtraBold,27,Cream,EAlign::Left,4);
@@ -79,7 +79,7 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 		if (bOpen) MenuKit::Stars(Q,{118,192},10,Best[I][Level],3,false);
 		else MenuKit::Fitted(Q,FString::Printf(TEXT("Win %d more"),FMath::Max(Tide::Islands[I].Opens-Won,1)),{118,177},198,EFont::ExtraBold,22,Ink,EAlign::Center);
 		P.Layer = Q.Layer;
-		M.Add(Id,At,Size,[this,I,&M,bOpen,Id] { if (!bOpen) { Peeked = I; M.Shake(Id); return; } Peeked = -1; if (Island == I && !M.bPointing) M.Spots.Focus("StartTide"); Island = Followed = I; M.Sound(TEXT("ui_click"),3); },false,.8f);
+		M.Add(Id,At,Size,[this,I,&M,bOpen,Id] { if (!bOpen) { Peeked = I; M.Shake(Id); return; } Peeked = -1; if (Island == I && !M.bPointing) M.Spots.Focus("StartTide"); PickedOver = Kept; Island = Followed = I; M.Sound(TEXT("ui_click"),3); },false,.8f);
 	}
 	for (int Way = -1; Way <= 1; Way += 2) if (Last > 0)
 	{
@@ -155,14 +155,23 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 	if (Old.IsEmpty()) { M.Button(R,"StartTide",EPlate::Mustard,{W-590,H-134},{560,104},TEXT("Defend the tank"),42,Start,&Key,false); M.Spots.Perch(.94f); }
 	else
 	{
-		M.Button(R,"StartTide",EPlate::Cream,{W-590,H-216},{560,72},TEXT("Start a new game here"),29,Start,nullptr,true);
-		const FVector2f At(W-590,H-134), Size(560,106);
-		const FPainter Q = R.Group(At+FVector2f(M.ShakeOf("Continue"),0),Size,M.On("Continue") ? 1.04f : 1.f);
-		if (M.On("Continue")) Q.FocusRing({0,0},Size);
-		Q.Plate(EPlate::Mustard,{0,0},Size);
-		Q.Text(TEXT("Continue"),{280,8},EFont::Sign,42,Ink,EAlign::Center);
-		MenuKit::Fitted(Q,Old,{280,64},480,EFont::ExtraBold,26,Ink,EAlign::Center);
-		R.Layer = Q.Layer;
+		// Continue is the big one, until somebody picks another island. Then the big sign is for that one, and says what it costs.
+		const bool bElsewhere = PickedOver == Kept && !(Kept.StartsWith(FString(UTF8_TO_TCHAR(Tide::Islands[Island].Name))+TEXT("|")) && Also(TEXT("show")).IsEmpty());
+		const FVector2f Low(W-590,H-134), High(W-590,H-216), Big(560,106), Small(560,72);
+		const auto Sign_ = [&](FName Id, bool bBig, const TCHAR* Says, const FString& Under)
+		{
+			const FVector2f Size = bBig ? Big : Small;
+			const FPainter Q = R.Group((bBig ? Low : High)+FVector2f(M.ShakeOf(Id),0),Size,M.On(Id) ? 1.04f : 1.f);
+			if (M.On(Id)) Q.FocusRing({0,0},Size);
+			Q.Plate(bBig ? EPlate::Mustard : EPlate::Cream,{0,0},Size);
+			if (bBig) { Q.Text(Says,{280,8},EFont::Sign,42,Ink,EAlign::Center); MenuKit::Fitted(Q,Under,{280,64},480,EFont::ExtraBold,26,Ink,EAlign::Center); }
+			else MenuKit::Fitted(Q,Says,{280,19},500,EFont::Sign,29,Ink,EAlign::Center);
+			R.Layer = Q.Layer;
+		};
+		if (bElsewhere) { Sign_("Continue",false,*FString::Printf(TEXT("Continue %s"),*Old),FString()); Sign_("StartTide",true,TEXT("Start here"),FString::Printf(TEXT("ends your game: %s"),*Old)); }
+		else { Sign_("StartTide",false,TEXT("Start a new game here"),FString()); Sign_("Continue",true,TEXT("Continue"),Old); }
+		M.Add("StartTide",bElsewhere ? Low : High,bElsewhere ? Big : Small,Start,true);
+		const FVector2f At = bElsewhere ? High : Low, Size = bElsewhere ? Small : Big;
 		M.Add("Continue",At,Size,[this,&M] { M.Sound(TEXT("ui_click"),3); if (!Resume()) M.Shake("Continue"); },true);
 	}
 

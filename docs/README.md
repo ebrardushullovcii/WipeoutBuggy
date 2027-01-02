@@ -229,6 +229,7 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [findings/tide-06-bosses.md](findings/tide-06-bosses.md) | The ten bosses of the tower defense: which moves can be stopped, and with what |
 | [findings/tide-08-special-rules-and-jobs.md](findings/tide-08-special-rules-and-jobs.md) | How often the special rules, the game of the day and the 52 island jobs of the tower defense are won |
 | [findings/tide-10-browser-by-clicks.md](findings/tide-10-browser-by-clicks.md) | The browser version of the tower defense played by clicks on six screen sizes |
+| [findings/tide-09-after-the-last-wave.md](findings/tide-09-after-the-last-wave.md) | Endless tower defense: difficulty curve, 200-game survival by robot, wave-200 stress, and overflow/race/hang fixes |
 | [findings/tide-11-every-word.md](findings/tide-11-every-word.md) | The tower defense texts that changed, old and new |
 | [findings/tide-12-faster-rules.md](findings/tide-12-faster-rules.md) | How the rules of the tower defense got up to 18 percent faster without changing a game |
 | [findings/tide-13-windows-review.md](findings/tide-13-windows-review.md) | What Windows would complain about in the tower defense code |

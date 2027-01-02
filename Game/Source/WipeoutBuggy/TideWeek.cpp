@@ -245,7 +245,7 @@ namespace Tide
 	{
 		if (!U.Titan) return false;
 		const int Takes = Thirst(U);
-		if (!Tune.Invincible) Life = std::max(0,Life-Takes);
+		Spill(U.Way,Takes);
 		Book.Leaked += Takes;
 		++Fair.Laps; Fair.Drank = 0; Fair.Sip = Takes;
 		EffectAt(Cue::Leak,U.Pos,U.Pos,U.Type,.9f,float(Takes));

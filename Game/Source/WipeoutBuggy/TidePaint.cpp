@@ -257,11 +257,14 @@ void FTideBoard::Board(const FPainter& P) const
 		const FVector2f& C = Plants[I];
 		if (What < 0) Shrub(P,C,Look.Grows,.72f+FMath::Fmod(C.X,.4f)); else Litter(P,C,What,I+Game.Map);
 	}
-	const FVector2f End = V(Game.Road.Nodes.back());
-	P.Circle(End,69,Ink); P.Circle(End,62,Teal);
-	P.Standing(TEXT("tank-3"),End-FVector2f(83,122),{166,164});
-	P.Image(Game.Life*2 > Game.Full ? TEXT("tank-face-calm") : TEXT("tank-face-worried"), End-FVector2f(38,50),{76,62});
-	P.Bar(End+FVector2f(-59,64),{118,18},Game.Life/float(Game.Full),Green);
+	for (int I = 0; I < Game.Tanks(); ++I)
+	{
+		const FVector2f End = V(Game.Roads[I].Nodes.back());
+		P.Circle(End,69,Ink); P.Circle(End,62,Teal);
+		P.Standing(TEXT("tank-3"),End-FVector2f(83,122),{166,164});
+		P.Image(Game.Filled(I) > .5f ? TEXT("tank-face-calm") : TEXT("tank-face-worried"), End-FVector2f(38,50),{76,62});
+		P.Bar(End+FVector2f(-59,64),{118,18},Game.Filled(I),Green);
+	}
 	const bool Building = Tool >= 0 && !bSetup;
 	const bool OnBoard = Cursor.X >= 64 && Cursor.X < 1430 && Cursor.Y > 116 && Cursor.Y < 969;
 	const bool Preview = OnBoard && Building;
@@ -508,7 +511,7 @@ void FTideBoard::Little(const FPainter& P, int Which, FVector2f At, float Size, 
 	for (const Tide::Pool& W : Isle.Pools) P.Circle(Move+V(W.At)*Z,W.Radius*Z,Hex(Isle.Paint.Shore));
 	Ways(P,Paths,18*Size,[](int) { return Ink; },Z,Move);
 	Ways(P,Paths,12*Size,[&](int) { return Hex(Isle.Paint.Sand); },Z,Move);
-	P.Circle(Move+V(Paths[0].Nodes.back())*Z,13*Size,Teal,3,Ink);
+	for (const Tide::Trail& Way : Paths) P.Circle(Move+V(Way.Nodes.back())*Z,13*Size,Teal,3,Ink);
 	for (const Tide::Point A : Pads) P.Circle(Move+V(A)*Z,11*Size,Cream,4,Ink);
 }
 

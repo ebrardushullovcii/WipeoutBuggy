@@ -79,7 +79,7 @@ namespace
 	struct FTune { FName Place; bool bTurned; };
 	const FTune Tunes_[Tide::Maps] = { { "Coast", false }, { "Ship", false }, { "Corn", false }, { "Redwater", false }, { "Airport", false }, { "Coast", true }, { "Dam", true },
 		{ "Ski", false }, { "Ship", true }, { "Dam", false }, { "Moon", false }, { "Redwater", true }, { "Airport", true },
-		{ "Ship", false }, { "Coast", false }, { "Airport", false }, { "Dam", true }, { "Corn", false }, { "Dam", false }, { "Ski", true }, { "Redwater", false }, { "Ship", true }, { "Corn", false }, { "Corn", true } };
+		{ "Ship", false }, { "Coast", false }, { "Airport", false }, { "Dam", true }, { "Corn", false }, { "Dam", false }, { "Ski", true }, { "Redwater", false }, { "Ship", true }, { "Corn", false }, { "Coast", true }, { "Corn", true } };
 	USoundWave* Tone(FName Name) { return LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *Name.ToString(), *Name.ToString()), nullptr, LOAD_NoWarn | LOAD_Quiet); }
 	void Silence() { bRings_ = false; for (auto& C : Band_) if (C) { C->Stop(); C.Reset(); } if (Sea_) { Sea_->Stop(); Sea_.Reset(); } }
 }
@@ -715,13 +715,14 @@ bool AMenuTest::FillTideMoments()
 				D->Game.Coins = 100000;
 				if (C.What == Tide::Quirk::Turntable) for (const Tide::Point& P : { Tide::Point{ 90, 0 }, Tide::Point{ -70, 60 }, Tide::Point{ -20, -85 } }) D->Game.Build(Tide::Cannon, C.Where[0].At + P);
 				if (C.What == Tide::Quirk::Floes) for (size_t K = 0; K < C.Where.size(); K += 2) D->Game.Build(Tide::Zap, C.Where[K].At);
+				if (C.What == Tide::Quirk::Fork) D->Game.Odd.Tilt = 12;
 				if (C.What == Tide::Quirk::Cord) for (const Tide::Point& P : { Tide::Point{ 700, 380 }, Tide::Point{ 690, 260 }, Tide::Point{ 700, 660 }, Tide::Point{ 1010, 500 }, Tide::Point{ 1020, 680 } }) D->Game.Build(Tide::Cannon, P);
 			};
 			const auto Hold_ = [Board, &C]
 			{
 				FTideBoard* D = Board(); if (!D) return;
 				D->Game.Coins = 5000; D->Selected = -1; D->Pick(Tide::Cannon);
-				float Best = 1e9f; const Tide::Point Mid = C.What == Tide::Quirk::Turntable ? C.Where[0].At + Tide::Point{ 60, 80 } : C.What == Tide::Quirk::Lookout ? Tide::Point{ 1000, 560 } : Tide::Point{ 740, 480 };
+				float Best = 1e9f; const Tide::Point Mid = C.What == Tide::Quirk::Turntable ? C.Where[0].At + Tide::Point{ 60, 80 } : C.What == Tide::Quirk::Lookout ? Tide::Point{ 1000, 560 } : C.What == Tide::Quirk::Fork ? Tide::Point{ 1110, 540 } : Tide::Point{ 740, 480 };
 				for (float X = 120; X < 1380; X += 10) for (float Y = 180; Y < 910; Y += 10) if (const Tide::Point P{ X, Y }; Tide::Distance(P, Mid) < Best && D->Game.Ground(P) == Tide::Site::Clear) { Best = Tide::Distance(P, Mid); D->Cursor = P; }
 			};
 			const auto Tidies = [Board, &C] { if (FTideBoard* D = Board(); D && C.What == Tide::Quirk::Junk) for (int K = 0; K < 12; ++K) if (D->Game.Go(C.Where[1].At + Tide::Point{ 84 * FMath::Cos(K * .5236f), 84 * FMath::Sin(K * .5236f) })) break; };

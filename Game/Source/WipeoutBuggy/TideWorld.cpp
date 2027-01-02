@@ -128,13 +128,15 @@ struct FTideSight : FTideEye
 			if (R < 1500 && !bBad) { P.Line(Rim, Ink.CopyWithNewOpacity(.7f), 8); P.Line(Rim, Color, 4); }
 			if (R < 1500 && bBad) for (int I = 0; I + 4 < Rim.Num(); I += 8) { const TArray<FVector2f> Dash(Rim.GetData() + I, 5); P.Line(Dash, Ink.CopyWithNewOpacity(.7f), 8); P.Line(Dash, Color, 4); }
 		}
-		// The tank's lives, right where they are lost.
-		const Tide::Point End = G.Road.Nodes.back();
-		const FVector2f Tank = Spot(End, 0);
-		const float Left = G.Life / float(FMath::Max(G.Full, 1));
-		P.Fill(Tank + FVector2f(-69, 21), { 138, 36 }, Ink, 11);
-		P.Fill(Tank + FVector2f(-65, 25), { 130, 28 }, Cream, 8);
-		P.Bar(Tank + FVector2f(-61, 29), { 122, 20 }, Left, Left > .5f ? Green : Left > .25f ? Mustard : Hex(0xE8472B), 5);
+		// The tank's lives, right where they are lost. With two tanks each shows its own.
+		for (int I = 0; I < G.Tanks(); ++I)
+		{
+			const FVector2f Tank = Spot(G.Roads[I].Nodes.back(), 0);
+			const float Left = G.Filled(I);
+			P.Fill(Tank + FVector2f(-69, 21), { 138, 36 }, Ink, 11);
+			P.Fill(Tank + FVector2f(-65, 25), { 130, 28 }, Cream, 8);
+			P.Bar(Tank + FVector2f(-61, 29), { 122, 20 }, Left, Left > .5f ? Green : Left > .25f ? Mustard : Hex(0xE8472B), 5);
+		}
 		// In a thick wave the bars would hide everybody, so only the toughest keep theirs.
 		TArray<const Tide::Unit*, TInlineAllocator<128>> Hurt;
 		for (const auto& U : G.Pack) if (!U.Boss() && U.Under <= 0 && U.Down <= 0 && U.Health > 0 && U.Health < U.Max) Hurt.Add(&U);
@@ -473,7 +475,9 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 		// The tank is what everybody looks at, so it never stands behind the buttons at the bottom right.
 		if (const FTideBoard* Its = FTideBoard::Live; Its && !bPicking)
 		{
-			const Tide::Point End = Its->Game.Road.Nodes.back();
+			// With two of them it's about the lower one.
+			Tide::Point End = Its->Game.Road.Nodes.back();
+			for (int I = 1; I < Its->Game.Tanks(); ++I) if (const Tide::Point Next = Its->Game.Roads[I].Nodes.back(); Next.Y > End.Y) End = Next;
 			const FVector D = Tide::Place(End, Height(End)) - At;
 			const double Far = D | Ahead, PixelX = ((D | Right) / Far / H + 1) * .5 * Wide, PixelY = (1 - (D | Up) / Far / V) * .5 * Tall;
 			if (PixelY > 700) At += Right * FMath::Clamp(PixelX + 130 - (X1 - 310), 0., 220.) / Wide * 2 * H * Far;
@@ -491,9 +495,11 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 	FVector Seen = Steady;
 	if (Finale > 0.f && B)
 	{
-		const Tide::Point End = B->Game.Road.Nodes.back();
+		// Two tanks go on the picture together.
+		Tide::Point End = B->Game.Road.Nodes.back();
+		if (B->Game.Tanks() > 1) End = (End + B->Game.Roads[1].Nodes.back()) * .5f;
 		const FVector Tank = Tide::Place(End, Height(End) + 1500.f);
-		Seen = FMath::Lerp(Steady, Tank - FRotator(-Pitch, 0, 0).Vector() * FVector::Dist(Steady, Tank) * .4, double(FMath::InterpEaseInOut(0.f, 1.f, Finale, 2.f)));
+		Seen = FMath::Lerp(Steady, Tank - FRotator(-Pitch, 0, 0).Vector() * FVector::Dist(Steady, Tank) * (B->Game.Tanks() > 1 ? .62 : .4), double(FMath::InterpEaseInOut(0.f, 1.f, Finale, 2.f)));
 	}
 	else if (Tide::Point To; B && !bPicking)
 		// A boss gets a look from nearer by.

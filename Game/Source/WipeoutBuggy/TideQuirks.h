@@ -7,7 +7,7 @@
 
 namespace Tide
 {
-	enum class Quirk { None, Turntable, Rocks, Gold, Cord, Lookout, Junk, Floes, Beam, Sale, Maze };
+	enum class Quirk { None, Turntable, Rocks, Gold, Cord, Lookout, Junk, Floes, Beam, Sale, Maze, Fork };
 	/** An island's rule. Every one of them works on any road: what it needs beyond that stands beside it. */
 	struct Custom
 	{
@@ -57,6 +57,9 @@ namespace Tide
 		/** Beam: where the light points to, in radians on the board, and whether it shines. */
 		float Ray = 0;
 		bool bLit = false;
+		/** Fork: how much more water the first tank has than the second, the lives at that time, and who of two equals goes where next. */
+		float Tilt = 0;
+		int Had = 0, Next = 0;
 		/** The island's event this has already answered to. */
 		int Seen = 0;
 		float Again = 0;

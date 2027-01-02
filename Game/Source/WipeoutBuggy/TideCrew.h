@@ -271,6 +271,14 @@ private:
 	UPROPERTY() TObjectPtr<ARoundGame> Round;
 	/** Shots and splashes ask the world how high the ground is. This is what they find when the island itself has nothing to feel. */
 	UPROPERTY() TObjectPtr<UBoxComponent> Floor;
+	/** The second tank, where the road forks. The first is the round's own. */
+	UPROPERTY() TObjectPtr<class ATankActor> Other;
+	/** How full each of them was, and when somebody last got there. */
+	float TankWas[2] = { 1.f, 1.f };
+	double TankHits[2] = { -100, -100 };
+	TArray<ATankActor*, TInlineAllocator<2>> Tanks() const;
+	/** The round has one tank, so it has to know each one's health and last hit just before that one moves. */
+	void Mind(int32 Tank) const;
 	TMap<unsigned, FTowerShown> Towers;
 	TArray<int32> FreeSites;
 	TMap<unsigned, FRiderShown> Riders;
