@@ -1,4 +1,5 @@
 #include "QualityShadows.h"
+#include "PhoneSleep.h"
 #include "Containers/Ticker.h"
 #include "FastMode.h"
 #include "HAL/IConsoleManager.h"
@@ -15,8 +16,14 @@ namespace QualityShadowsLocal
 
 	// The quality can change in the settings, in F1, by a speed switch or in the console. Looking once per picture catches all of them. It can't be done
 	// from the setting's own change event, because FSharedSettings may be the one that is changing it.
-	static bool Look(float)
+	static bool Look(float Dt)
 	{
+		if (FPhoneSleep::SleepIdle())
+		{
+			static float Wait = 0.f;
+			if ((Wait += Dt) < 1.f) return true;
+			Wait = 0.f;
+		}
 		FQualityShadows::Refresh();
 		return true;
 	}

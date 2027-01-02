@@ -75,6 +75,8 @@ class ARoadTrip : public ARoundGame
 	GENERATED_BODY()
 public:
 	virtual void BeginPlay() override;
+	/** The cards on the screen come from a new level, not from a chest. */
+	bool IsLevelPick() const { return bLevelPick; }
 	virtual void Tick(float Dt) override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	/** Also remembers from where, so that the screen can show the side a hit came from. */
@@ -159,6 +161,7 @@ private:
 	friend class FTripTest;
 	friend class FTripWalk;
 	friend struct FTripFoes;
+	friend struct FTripFolk;
 	friend struct FTripMeta;
 	friend struct FTripJourney;
 	friend struct FTripJobs;
@@ -177,12 +180,14 @@ private:
 	friend struct FTripDares;
 	friend struct FTripDaily;
 	friend struct FTripDetours;
+	friend struct FTripVacation;
 	friend struct FTripLaps;
 	friend struct FTripSecrets;
 	friend struct FTripDeals;
 	friend struct FTripCurios;
 	friend struct FTripCurios2;
 	friend struct FTripDriverRanks;
+	friend struct FTripSecondHalf;
 	/** Enemies and bosses, and what stays between trips. Whatever they need to remember goes into their own headers, not in here. */
 	FTripFoes Foes;
 	FTripMeta Meta;
@@ -224,9 +229,11 @@ private:
 	void FaceBoss(float Dt);
 	/** The land whose music plays: it changes once the car has really arrived, and coming back brings that land's other song. */
 	virtual FName SoundPlace() const override;
+	virtual int32 Song() const override;
+	virtual FName CalmTune() const override;
 	virtual int32 SongTurn() const override { return SongVisits.IsValidIndex(SongZone) ? SongVisits[SongZone] : 1; }
 	int32 SongZone = 0;
-	float SongHere = 0.f;
+	float SongHere = 0.f, SongTime = 0.f;
 	TArray<int32> SongVisits;
 	/** Until the driver says something about the end, in seconds. The world stands still by then. */
 	float LastWords = 0.f;

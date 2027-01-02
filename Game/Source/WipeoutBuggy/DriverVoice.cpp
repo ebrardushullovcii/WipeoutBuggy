@@ -1,4 +1,6 @@
 #include "DriverVoice.h"
+#include "PhonePace.h"
+#include "PhoneSleep.h"
 #include "BuggyPawn.h"
 #include "BuggyTuning.h"
 #include "Components/AudioComponent.h"
@@ -95,6 +97,16 @@ bool UDriverVoice::Now(EDriverLine What)
 void UDriverVoice::Tick(float Dt)
 {
 	Super::Tick(Dt);
+	if (FPhoneSleep::IsWorldQuiet(GetWorld())) return;
+	if (FPhonePace::SkipBetweenWorld()) return;
+	if (FPhonePace::IsPacing()) Dt = FPhonePace::StepDt();
+	if (FPhoneSleep::SleepIdle())
+	{
+		SleepAccum += Dt;
+		if (SleepAccum < 0.1f) return; // 10 Hz driver voice checks on phone
+		Dt = FMath::Min(SleepAccum, 0.25f);
+		SleepAccum = 0.f;
+	}
 	FSeen S;
 	if (!Look(S)) return;
 	if (Asked != S.Board || AskedFor != S.Driver)

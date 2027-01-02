@@ -18,7 +18,7 @@ namespace
 
 	FVector Ground(const ARoadTrip& Trip, const FVector2f& P, float Up = 30.f) { return FVector(P.X, P.Y, Trip.FloorAt(P) + Up); }
 	FVector2f Turn(const FVector2f& W, float A) { return FVector2f(W.X * FMath::Cos(A) - W.Y * FMath::Sin(A), W.X * FMath::Sin(A) + W.Y * FMath::Cos(A)); }
-	void Later(float Wait, float Metres, float Flat, float Share, const FLinearColor& Color, FName Sound = "CannonSplash")
+	void Later(float Wait, float Metres, float Flat, float Share, const FLinearColor& Color, FName Sound = "TripLater")
 	{
 		FTripPush::FLater L; L.Of = "Special"; L.Wait = Wait; L.Metres = Metres; L.Flat = Flat; L.Share = Share; L.Color = Color; L.bFollow = true; L.Sound = Sound;
 		TheTripPush().Laters.Add(L);
@@ -58,7 +58,7 @@ void TripDriverRanks::Better(ARoadTrip& Trip, FTripSpecial& Special)
 	else if (Who == "LuckyLou") Trip.Upgrades().Money.Burst(Trip, Ground(Trip, C + Way * 1400.f), 12, 6.f);
 	else if (Who == "SirFloats") Later(FMath::Max(Special.Lasts, 1.f), 19.f, 120.f, .7f, Sea, "BubblePop");
 	else if (Who == "Kevin") Special.Charge = .3f;
-	else if (Who == "Brrnard") Later(FMath::Max(Special.Lasts - .1f, 1.f), 30.f, 70.f, .5f, Ice, "FrostBreak");
+	else if (Who == "Brrnard") Later(FMath::Max(Special.Lasts - .1f, 1.f), 30.f, 70.f, .5f, Ice, "frost_break");
 	else if (Who == "ScaredyCrow") { Car.AddBoost(1.f); Trip.HealCar(Trip.CarMax() * .08f); }
 	else if (Who == "BellaForte")
 	{
@@ -68,7 +68,7 @@ void TripDriverRanks::Better(ARoadTrip& Trip, FTripSpecial& Special)
 	else if (Who == "CaptainJetlag")
 		for (int32 i = 0; i < 8; ++i)
 		{
-			FTripPush::FLater L; L.Of = "Special"; L.Wait = 1.6f + .22f * i; L.At = C + Turn(Way, UE_PI * .25f * i) * 1900.f; L.Metres = 8.f; L.Flat = 110.f; L.Share = .6f; L.Color = Fire; L.bFalls = true; L.Look = EFxLook::Heat; L.Sound = "CannonSplash";
+			FTripPush::FLater L; L.Of = "Special"; L.Wait = 1.6f + .22f * i; L.At = C + Turn(Way, UE_PI * .25f * i) * 1900.f; L.Metres = 8.f; L.Flat = 110.f; L.Share = .6f; L.Color = Fire; L.bFalls = true; L.Look = EFxLook::Heat; L.Sound = "TripSuitcase";
 			TheTripPush().Laters.Add(L);
 		}
 	else if (Who == "AuntieGravity") Later(Special.Lasts + 1.3f, 26.f, 90.f, .55f, Violet);
@@ -88,7 +88,7 @@ bool TripDriverRanks::Second(ARoadTrip& Trip, FTripSpecial& Special)
 	const double Now = Crowd.Clock();
 	Runs = Special.Who; Left = S->Value; Every = 0.f; Count = 0; Turned = 0.f; Spot = C; ++Used;
 	Special.Left = Special.Lasts = Left;
-	TripLadders::Tell(Trip, S->Title + TEXT("!")); Trip.Noise2D("Trick"); Car.Shake(.25f);
+	TripLadders::Tell(Trip, S->Title + TEXT("!")); Trip.Noise2D("TripSecond"); Car.Shake(.25f);
 	const auto Roll = [&](const FVector2f& To, float Pace, float Seconds, float Wide, float Flat, float Share, const FLinearColor& Color) -> FTripPush::FRoll&
 	{
 		FTripPush::FRoll R; R.Of = "Special"; R.At = C + To * 300.f; R.Way = To; R.Pace = Pace; R.Left = Seconds; R.Wide = Wide; R.Flat = Flat; R.Share = Share; R.Color = Color; R.Throw = 1100.f;
@@ -108,12 +108,12 @@ bool TripDriverRanks::Second(ARoadTrip& Trip, FTripSpecial& Special)
 		}
 		while (Spots.Num() < 6) Spots.Add(C + Turn(Way, Spots.Num() * UE_PI / 3.f) * 1300.f);
 		Spots.Sort([&C](const FVector2f& A, const FVector2f& B) { return FVector2f::DistSquared(A, C) < FVector2f::DistSquared(B, C); });
-		for (int32 i = 0; i < Spots.Num(); ++i) { FTripPush::FLater L; L.Of = "Special"; L.Wait = .15f + .07f * i; L.At = Spots[i]; L.Metres = 8.f; L.Flat = 80.f; L.Share = .65f; L.Color = Gold; L.Sound = i % 3 ? FName() : FName("CannonSplash"); Push.Laters.Add(L); }
+		for (int32 i = 0; i < Spots.Num(); ++i) { FTripPush::FLater L; L.Of = "Special"; L.Wait = .15f + .07f * i; L.At = Spots[i]; L.Metres = 8.f; L.Flat = 80.f; L.Share = .65f; L.Color = Gold; L.Sound = i % 3 ? FName() : FName("TripFireworks"); Push.Laters.Add(L); }
 	}
 	else if (Runs == "Pinchy") // it costs, and it's worth it
 	{
 		Trip.HurtCar(FMath::Min(Trip.CarMax() * .12f, Trip.CarHealth() * .5f), TEXT("All in"));
-		Bang(Trip, At, 42.f, 150.f, .95f, Gold, 1200.f); Fx.Burst(At + FVector(0, 0, 150), 30, 1.8f, Gold, Fire, 2.f); Trip.Noise("CannonSplash", At, 1.4f, .6f);
+		Bang(Trip, At, 42.f, 150.f, .95f, Gold, 1200.f); Fx.Burst(At + FVector(0, 0, 150), 30, 1.8f, Gold, Fire, 2.f); Trip.Noise("TripAllIn", At);
 	}
 	else if (Runs == "ProfessorPuddle")
 	{
@@ -131,7 +131,7 @@ bool TripDriverRanks::Second(ARoadTrip& Trip, FTripSpecial& Special)
 		for (FSurfer* X : Crowd.Gather(C, 3200.f)) if (!X->bDead && !X->Info->bBoss) { X->StopUntil = FMath::Max(X->StopUntil, Now + Left); X->StopClip = ESurferClip::Cheer; ++Many; }
 		Trip.HealCar(Trip.CarMax() * FMath::Min(.10f + .006f * Many, .35f)); Fx.Ring(At, 3200.f, Gold, .8f); Fx.Confetti(At + FVector(0, 0, 160), 30);
 	}
-	else if (Runs == "Brrnard") { FTripPush::FRoll& R = Roll(Way, 2100.f, 4.f, 450.f, 160.f, 1.1f, Ice); R.Grow = 190.f; R.bSnow = true; Trip.Noise("FrostSneeze", At, 1.2f, .7f); }
+	else if (Runs == "Brrnard") { FTripPush::FRoll& R = Roll(Way, 2100.f, 4.f, 450.f, 160.f, 1.1f, Ice); R.Grow = 190.f; R.bSnow = true; Trip.Noise("frost_sneeze", At, 1.2f, .7f); }
 	else if (Runs == "ScaredyCrow") { Spot = C - Way * 700.f; Fx.Splash(Ground(Trip, Spot), 1.5f, EFxLook::Snow); }
 	else if (Runs == "CaptainJetlag") Fx.Ring(At, 6000.f, Violet, .9f);
 	else if (Runs == "TinaTorque" || Runs == "BellaForte") Fx.Ring(At, 900.f, Runs == "TinaTorque" ? Steel : Pink, .5f);
@@ -149,7 +149,7 @@ void TripDriverRanks::Step(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& D
 	{
 		FTripPush::Pull(Trip, Did.C - Did.Way * 450.f, 3000.f, 3400.f, Dt);
 		Fx.Disc(Ground(Trip, Did.C, 16.f), 3000.f, Fire, .08f);
-		if (bLast) { Trip.Upgrades().Stunts.Lane(Trip, Trip.Upgrades(), Did.C - Did.Way * 1500.f, Did.Way, 3600.f, 1300.f, TripLadders::Power(200.f), TripLadders::Power(1.1f), "Special", 1500.f); Trip.Noise("CannonSplash", Did.At, 1.3f, .7f); Fx.Ring(Did.At, 1600.f, Fire, .5f); }
+		if (bLast) { Trip.Upgrades().Stunts.Lane(Trip, Trip.Upgrades(), Did.C - Did.Way * 1500.f, Did.Way, 3600.f, 1300.f, TripLadders::Power(200.f), TripLadders::Power(1.1f), "Special", 1500.f); Trip.Noise("TripBurnout", Did.At); Fx.Ring(Did.At, 1600.f, Fire, .5f); }
 	}
 	else if (Runs == "DJCoconut" && bNow) { Every = .85f; ++Count; Bang(Trip, Did.At, 8.f + 4.f * Count, 50.f, .3f, Count % 2 ? Pink : Gold, 500.f); Trip.Noise("SpeakerLoud", Did.At, 1.f, 1.15f - .05f * Count); }
 	else if (Runs == "TinaTorque") // four wrenches go round the car
@@ -177,7 +177,7 @@ void TripDriverRanks::Step(ARoadTrip& Trip, FTripPush& Push, const FTripMoves& D
 		Every = .25f; FSurfer* Most = nullptr;
 		for (FSurfer* S : Crowd.Gather(Did.C, 4200.f)) if (!S->bDead && (!Most || S->Health > Most->Health) && !Push.Laters.ContainsByPredicate([S](const FTripPush::FLater& L) { return FVector2f::DistSquared(L.At, S->Flat()) < FMath::Square(350.f); })) Most = S;
 		FTripPush::FLater L; L.Of = "Special"; L.Wait = .45f; L.At = Most ? Most->Flat() + FVector2f(Most->Vel.X, Most->Vel.Y) * .45f : Did.C + Turn(Did.Way, Dice.FRand() * 6.28f) * 1500.f;
-		L.Metres = 7.f; L.Flat = 130.f; L.Share = .8f; L.Color = Violet; L.bFalls = true; L.Look = EFxLook::Heat; L.Sound = "CannonSplash"; Push.Laters.Add(L);
+		L.Metres = 7.f; L.Flat = 130.f; L.Share = .8f; L.Color = Violet; L.bFalls = true; L.Look = EFxLook::Heat; L.Sound = "TripStarFalls"; Push.Laters.Add(L);
 	}
 	if (bLast) Runs = FName();
 }

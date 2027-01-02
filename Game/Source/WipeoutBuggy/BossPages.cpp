@@ -3,6 +3,7 @@
 #include "BossMoves.h"
 #include "BuggyPawn.h"
 #include "GameData.h"
+#include "PhoneHeat.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "TunePanel.h"
@@ -119,6 +120,7 @@ namespace BossPages
 		Line(P, TEXT("Pause between bites"), TEXT("s"), TEXT("SharkRider_StrikeEvery"), 0.5, 0, 30, 1);
 		Line(P, TEXT("How far a bite reaches"), TEXT("m"), TEXT("SharkRider_StrikeReach"), 0.5, 3, 25, 1);
 		Line(P, TEXT("How wide a bite is"), TEXT("m"), TEXT("SharkRider_StrikeWidth"), 0.5, 1, 25, 1);
+		P.Switch(TEXT("The sand the shark bursts out of lies along the slope"), "PhoneLaySand", [] { return FPhoneLook::bLaySand; }, [](bool b) { FPhoneLook::bLaySand = b; }).Starts(1).EveryCar().Looks();
 	}, HasRound);
 
 	static FTunePageMaker King(TEXT("Surfer king"), 42, [](FTunePage& P, UTunePanel& Panel)

@@ -1,5 +1,6 @@
 // The small signs on a chest's cards: the facts behind them and how they look.
 #include "CardSigns.h"
+#include "Fingers.h"
 #include "FlyerFacts.h"
 #include "GameData.h"
 #include "Loadout.h"
@@ -164,7 +165,8 @@ void FCardSigns::Paint(const FPainter& P, const FLoadout& Load, const FOffer& O,
 {
 	const auto All = Of(Load, O);
 	if (All.IsEmpty()) return;
-	constexpr float Gap = 6.f, PictureWide = 44.f, Px = 22.f;
+	const bool bTouch = Fingers::Used(); // bigger letters on a phone, and less air around them
+	const float Gap = 6.f, PictureWide = bTouch ? 41.f : 44.f, Px = bTouch ? 25.f : 22.f, Air = bTouch ? 5.f : 16.f;
 	const float Cell = (Wide - Gap * (All.Num() - 1)) / All.Num();
 	for (int32 i = 0; i < All.Num(); ++i)
 	{
@@ -172,14 +174,14 @@ void FCardSigns::Paint(const FPainter& P, const FLoadout& Load, const FOffer& O,
 		P.Fill(A, { Cell, High }, Hex(0x0E1B28, .82f), 10);
 		FString First, Second;
 		Words(All[i], First, Second);
-		const float Text = FMath::Max(Measure(First, Font(EFont::ExtraBold, Px)).X, Measure(Second, Font(EFont::ExtraBold, Px)).X), Room = Cell - PictureWide - 16.f, Fits = FMath::Min(1.f, Room / FMath::Max(Text, 1.f));
+		const float Text = FMath::Max(Measure(First, Font(EFont::ExtraBold, Px)).X, Measure(Second, Font(EFont::ExtraBold, Px)).X), Room = Cell - PictureWide - Air, Fits = FMath::Min(1.f, Room / FMath::Max(Text, 1.f));
 		// Picture and words sit in the middle together, so two wide signs look as tidy as three.
 		const float X = A.X + (Cell - PictureWide - Text * Fits) * .5f;
 		const bool bNo = All[i] == ESays::NoFlyers || All[i] == ESays::FewFlyers;
 		const FLinearColor Color = bNo ? Hex(0xB9C4CC) : Cream;
 		Picture(P, All[i], { X + PictureWide * .5f - 3.f, A.Y + High * .5f });
-		if (Second.IsEmpty()) { P.Text(First, { X + PictureWide, A.Y + 18 }, EFont::ExtraBold, Px * Fits, Color); continue; }
-		P.Text(First, { X + PictureWide, A.Y + 6 }, EFont::ExtraBold, Px * Fits, Color);
-		P.Text(Second, { X + PictureWide, A.Y + 30 }, EFont::ExtraBold, Px * Fits, Color);
+		if (Second.IsEmpty()) { P.Text(First, { X + PictureWide, A.Y + (bTouch ? 16 : 18) }, EFont::ExtraBold, Px * Fits, Color); continue; }
+		P.Text(First, { X + PictureWide, A.Y + (bTouch ? 3 : 6) }, EFont::ExtraBold, Px * Fits, Color);
+		P.Text(Second, { X + PictureWide, A.Y + (bTouch ? 29 : 30) }, EFont::ExtraBold, Px * Fits, Color);
 	}
 }

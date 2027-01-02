@@ -495,7 +495,7 @@ struct FTripSecrets : FTripExtra
 		{
 			BellWait = 4.f;
 			Trip.Fx()->Ring(Car + FVector(0., 0., 40.), 1400.f, FLinearColor(1.f, .82f, .2f), .45f);
-			Trip.Noise2D("Trick");
+			Trip.Noise2D("TripSecretStep");
 			if (Trip.Crowd()) Trip.Blast(14.f, 45.f + 12.f * Trip.Wave());
 		}
 		bWasBoosting = State.bBoosting;
@@ -595,21 +595,21 @@ struct FTripSecrets : FTripExtra
 			if (StepIdx > 0)
 			{
 				Timer += Dt;
-				if (Timer > 45.f) { StepIdx = 0; Timer = 0.f; Trip.Noise2D("Denied"); }
+				if (Timer > 45.f) { StepIdx = 0; Timer = 0.f; Trip.Noise2D("TripSecretOff"); }
 			}
 			// Wrong buoy resets order so random wandering can't brute-force it.
 			for (int32 j = StepIdx + 1; j < Points.Num(); ++j)
 			{
 				if (Near(Points[j], 11.f))
 				{
-					if (StepIdx > 0 || WarnWait <= 0.f) { StepIdx = 0; Timer = 0.f; WarnWait = 1.5f; Trip.Noise2D("Denied"); }
+					if (StepIdx > 0 || WarnWait <= 0.f) { StepIdx = 0; Timer = 0.f; WarnWait = 1.5f; Trip.Noise2D("TripSecretOff"); }
 					break;
 				}
 			}
 			if (StepIdx < Points.Num() && Near(Points[StepIdx], 11.f))
 			{
 				if (Trip.Fx()) Trip.Fx()->Ring(Points[StepIdx], 1300.f, FLinearColor(1.f, .86f, .18f), .5f);
-				Trip.Noise2D("Trick");
+				Trip.Noise2D("TripSecretStep");
 				++StepIdx;
 				if (StepIdx == 1) Timer = 0.f;
 				if (StepIdx >= Points.Num()) Solve(Trip);
@@ -682,7 +682,7 @@ struct FTripSecrets : FTripExtra
 			if (StepIdx > 0)
 			{
 				Timer += Dt;
-				if (Timer > 60.f) { StepIdx = 0; Timer = 0.f; Trip.Noise2D("Denied"); }
+				if (Timer > 60.f) { StepIdx = 0; Timer = 0.f; Trip.Noise2D("TripSecretOff"); }
 			}
 			if (StepIdx < Points.Num() && Near(Points[StepIdx], 13.f))
 			{
@@ -714,7 +714,7 @@ struct FTripSecrets : FTripExtra
 					if (Meter >= 1.5f)
 					{
 						StepIdx = 1; Meter = 0.f; Timer = 0.f;
-						Trip.Noise2D("Trick");
+						Trip.Noise2D("TripSecretStep");
 						if (Trip.Fx()) Trip.Fx()->Ring(Points[0], 1400.f, FLinearColor(1.f, .75f, .2f), .55f);
 					}
 				}
@@ -723,7 +723,7 @@ struct FTripSecrets : FTripExtra
 			else if (StepIdx == 1)
 			{
 				Timer += Dt;
-				if (Timer > 45.f) { StepIdx = 0; Timer = 0.f; Meter = 0.f; Trip.Noise2D("Denied"); break; }
+				if (Timer > 45.f) { StepIdx = 0; Timer = 0.f; Meter = 0.f; Trip.Noise2D("TripSecretOff"); break; }
 				const double BackSpeed = FVector::DotProduct(State.Velocity, Trip.Car()->GetActorForwardVector());
 				if (Near(Points[1], 14.f) && BackSpeed < -150.)
 				{
@@ -731,7 +731,7 @@ struct FTripSecrets : FTripExtra
 					if (Meter >= .5f)
 					{
 						StepIdx = 2; Timer = 0.f; Meter = 0.f;
-						Trip.Noise2D("Trick");
+						Trip.Noise2D("TripSecretStep");
 						Trip.Car()->AddBoost(.45f);
 						if (Trip.Fx()) Trip.Fx()->Ring(Points[1], 1500.f, FLinearColor(1.f, .75f, .2f), .55f);
 					}
@@ -741,7 +741,7 @@ struct FTripSecrets : FTripExtra
 			else if (StepIdx == 2)
 			{
 				Timer += Dt;
-				if (Timer > 45.f) { StepIdx = 0; Timer = 0.f; Trip.Noise2D("Denied"); break; }
+				if (Timer > 45.f) { StepIdx = 0; Timer = 0.f; Trip.Noise2D("TripSecretOff"); break; }
 				if (Near(Points[2], 13.f) && State.bBoosting) Solve(Trip);
 			}
 			break;
@@ -778,7 +778,7 @@ struct FTripSecrets : FTripExtra
 					if (Now > Was)
 					{
 						StepIdx = Now;
-						Trip.Noise2D("Trick");
+						Trip.Noise2D("TripSecretStep");
 						if (Trip.Fx()) Trip.Fx()->Ring(Points[0], 2200.f, FLinearColor(.35f, 1.f, .35f), .5f);
 					}
 					if (FMath::Abs(Meter) >= Active->Need * 2.f * UE_PI) Solve(Trip);
@@ -803,7 +803,7 @@ struct FTripSecrets : FTripExtra
 					if (Meter >= Active->Need)
 					{
 						StepIdx = 1; Timer = 25.f; Meter = 0.f;
-						Trip.Noise2D("Trick");
+						Trip.Noise2D("TripSecretStep");
 						Trip.Car()->AddBoost(.35f);
 						if (Trip.Fx()) Trip.Fx()->Ring(Points[0], 1200.f, FLinearColor(.2f, 1.f, .45f), .55f);
 					}
@@ -814,7 +814,7 @@ struct FTripSecrets : FTripExtra
 			{
 				Timer -= Dt;
 				if (Near(Points[1], 11.f)) Solve(Trip);
-				else if (Timer <= 0.f) { StepIdx = 0; Timer = 0.f; Trip.Noise2D("Denied"); }
+				else if (Timer <= 0.f) { StepIdx = 0; Timer = 0.f; Trip.Noise2D("TripSecretOff"); }
 			}
 			break;
 		}
@@ -823,7 +823,7 @@ struct FTripSecrets : FTripExtra
 			if (StepIdx > 0)
 			{
 				Timer += Dt;
-				if (Timer > 50.f) { StepIdx = 0; Timer = 0.f; Trip.Noise2D("Denied"); }
+				if (Timer > 50.f) { StepIdx = 0; Timer = 0.f; Trip.Noise2D("TripSecretOff"); }
 			}
 			if (StepIdx < 3 && StepIdx < Points.Num() && Near(Points[StepIdx], 11.f))
 			{
@@ -836,7 +836,7 @@ struct FTripSecrets : FTripExtra
 			else if (StepIdx == 3 && Points.Num() >= 4 && Near(Points[3], 13.f))
 			{
 				if (State.bBoosting || State.GroundedWheels == 0) Solve(Trip);
-				else if (WarnWait <= 0.f) { WarnWait = 1.2f; Trip.Noise2D("Denied"); }
+				else if (WarnWait <= 0.f) { WarnWait = 1.2f; Trip.Noise2D("TripSecretOff"); }
 			}
 			break;
 		}
@@ -957,7 +957,7 @@ namespace
 
 	FTunePageMaker SecretsTunePage(TEXT("Road Trip secrets"), 47, [](FTunePage& P, UTunePanel& Panel)
 	{
-		P.Group = ETuneGroup::Rounds;
+		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
 		const auto Trip = [Me] { return ARoadTrip::In(Me->World()); };
 		P.Switch(TEXT("Secrets in every land"), "TripSecretsOn", [] { return bSecretsOn; }, [](bool b) { bSecretsOn = b; }).Starts(1).EveryCar();

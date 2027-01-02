@@ -4,6 +4,7 @@
 #include "FxField.h"
 #include "MapTables.h"
 #include "TripGround.h"
+#include "ModeMusic.h"
 #include "TripSettings.h"
 
 void ARoadTrip::Visit(int32 Zone)
@@ -103,7 +104,8 @@ void ARoadTrip::ChangeLand(float Dt)
 	SongHere = ZoneIndex == Mix.Main ? SongHere + Dt : 0.f;
 	ZoneIndex = Mix.Main;
 	if (SongVisits.IsEmpty()) { SongVisits.Init(0, Land->AllZones().Num()); SongVisits[SongZone = ZoneIndex] = 1; }
-	else if (SongZone != ZoneIndex && SongHere > 4.f && !BossId) ++SongVisits[SongZone = ZoneIndex]; // never in the middle of a boss's song
+	else if (!BossId && (SongTime += Dt) > 72.f * FModeMusic::TripRounds && SongZone == ZoneIndex) { SongTime = 0.f; ++SongVisits[SongZone]; } // the same song for a quarter of an hour is no fun
+	else if (SongZone != ZoneIndex && SongHere > 4.f && !BossId) { SongTime = 0.f; ++SongVisits[SongZone = ZoneIndex]; } // never in the middle of a boss's song
 	const int32 Stamp = 1 << ZoneIndex;
 	if (!(SeenZones & Stamp))
 	{

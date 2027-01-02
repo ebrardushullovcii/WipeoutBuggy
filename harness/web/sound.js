@@ -8,9 +8,9 @@ export class Sound {
 		const [bin, list] = await Promise.all([this.get('sounds.bin'), this.get('sounds.json', 'json')]); this.bin = bin; this.list = list;
 	}
 	loud(v) { this.level = v; if (this.ctx) this.out.gain.setTargetAtTime(v, this.ctx.currentTime, .05); }
-	/** The file's name here: the new songs are not in the repo yet, and only the first versions of a sound are in the page. */
+	/** The file's name here: two songs stand in for all others, and only the first versions of a sound are in the page. */
 	name(n) {
-		n = n.replace('_new_', '_'); if (this.list[n]) return n; const m = /^(.*)_(\d\d)$/.exec(n); if (m) for (let v = ((+m[2] - 1) % 3) + 1; v > 0; --v) { const k = `${m[1]}_${String(v).padStart(2, '0')}`; if (this.list[k]) return k; } return null;
+		if (this.list[n]) return n; const song = /^music_.*?(_last|_b)?_(\d_[a-z]+)$/.exec(n); if (song) return this.list[n = `music_trip${song[1] ? '_b' : ''}_${song[2]}`] ? n : null; const m = /^(.*)_(\d\d)$/.exec(n); if (m) for (let v = ((+m[2] - 1) % 3) + 1; v > 0; --v) { const k = `${m[1]}_${String(v).padStart(2, '0')}`; if (this.list[k]) return k; } return null;
 	}
 	load(n) { if (!this.made.has(n)) { const [at, size] = this.list[n]; this.made.set(n, this.ctx.decodeAudioData(this.bin.slice(at, at + size)).catch(() => null)); } return this.made.get(n); }
 	/** eye: where the camera is and what is right of it, in the game's own centimetres. */

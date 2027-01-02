@@ -1,4 +1,5 @@
 #include "MapGuards.h"
+#include "PhoneCpu.h"
 #include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
@@ -35,6 +36,11 @@ AMapGuards::AMapGuards()
 
 void AMapGuards::Add(UShapeComponent* Wall, const FVector& At, const FQuat& Turn)
 {
+	if (FPhoneCpu::Physics())
+	{
+		if (RootComponent) RootComponent->SetMobility(EComponentMobility::Static);
+		Wall->SetMobility(EComponentMobility::Static);
+	}
 	Wall->SetupAttachment(RootComponent);
 	Wall->SetWorldLocationAndRotation(At * 100., Turn);
 	Wall->SetCollisionObjectType(ECC_WorldStatic);

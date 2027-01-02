@@ -7,6 +7,7 @@
 #include "RoadTrip.h"
 #include "TripGround.h"
 #include "TripSettings.h"
+#include "TripSound.h"
 
 FSurfer& FTripFoes::SendBoss(ARoadTrip& Trip, float Metres, FName Want)
 {
@@ -39,7 +40,7 @@ FSurfer& FTripFoes::SendBoss(ARoadTrip& Trip, float Metres, FName Want)
 	B.Born = S.MaxHealth;
 	S.Boss.Act = EBossAct::None;
 	Trip.Say(S.Info->DisplayName + TEXT("   /   ") + (Who ? Who->Line : FString(TEXT("Watch for the charge"))), true);
-	Trip.Noise2D("LastRush");
+	TripSound::Comes(Trip, Name);
 	Trip.BossLands(S, Who ? Who->Line : FString(TEXT("Watch for the charge")));
 	return S;
 }
@@ -61,6 +62,7 @@ bool FTripFoes::StartMove(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, FName Act)
 		B.Left = B.Phase;
 		B.Way = (Soon(Trip, FMath::Min(Far / 33.f + .7f, 1.8f)) - S.Flat()).GetSafeNormal();
 		Lane(Trip, S.Flat(), B.Way, 4300.f, 280.f, .85f, By, S.Id);
+		TripSound::Warns(Trip, S, Act);
 		Trip.Effects->Ring(S.Pos, 650.f, FLinearColor(1.f, .18f, .03f), .7f);
 		return true;
 	}
@@ -69,9 +71,10 @@ bool FTripFoes::StartMove(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, FName Act)
 		if (Far > 27.f) return false;
 		B.Left = B.Phase;
 		Mark(Trip, FTripDanger::EKind::Front, S.Flat(), 2600.f, 1.1f, 13.f, By, S.Id);
+		TripSound::Warns(Trip, S, Act);
 		return true;
 	}
-	if (Act == "Rain") { B.Left = 7 + 4 * B.Phase; return true; }
+	if (Act == "Rain") { B.Left = 7 + 4 * B.Phase; TripSound::Warns(Trip, S, Act); return true; }
 	if (Act == "Leap")
 	{
 		// The car outran him, so he lands in front of it, where the player can see him.
@@ -91,16 +94,18 @@ bool FTripFoes::StartMove(ARoadTrip& Trip, FSurfer& S, FTripBoss& B, FName Act)
 		B.Way = S.Flat();
 		B.Left = B.Phase;
 		Mark(Trip, FTripDanger::EKind::Circle, B.Aim, 520.f, 1.9f, 15.f, By, S.Id).Kick = 900.f;
-		const bool bUnder = Act == "Dive";
-		Trip.Noise(bUnder ? "SharkDives" : "CaptainSwitch", S.Pos);
+		TripSound::Warns(Trip, S, Act);
 		return true;
 	}
 	if (Act == "Wave")
 	{
 		if (Far > 45.f) return false;
+		TripSound::Warns(Trip, S, Act);
 		return true;
 	}
-	return Act == "Summon" || Act == "Drop" || Act == "Arena";
+	if (Act != "Summon" && Act != "Drop" && Act != "Arena") return false;
+	TripSound::Warns(Trip, S, Act);
+	return true;
 }
 
 void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
@@ -122,10 +127,12 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 		B.Phase = Phase;
 		if (B.Acts.Num()) { B.Moves = B.Acts[FMath::Min(Phase, B.Acts.Num() - 1)]; B.Next = 0; }
 		Trip.Say(S.Info->DisplayName + (Phase == 1 ? TEXT(" is getting angry") : TEXT(" is furious")), true);
+		TripSound::Angry(Trip, S);
 		Trip.Effects->Ring(S.Pos, 1100.f, FLinearColor(1.f, .1f, .1f), .6f);
 		// A breath for the car too: every act of a fight can be survived on its own.
 		Trip.HealCar(Trip.MaxHealth * (B.Lasts > 2.f ? .35f : .15f));
 	}
+	if (FTripSecondHalf::Step(Trip, *this, S, B, Dt)) return;
 	const auto Done = [&] { B.Act = NAME_None; B.Time = 0.f; B.Rest = (2.6f - .7f * B.Phase) * TripSettings::BossRest; S.Boss.Act = EBossAct::None; S.Lift = 0.f; };
 	const auto Kids = [&](FName Who, int32 Count, float Ring)
 	{
@@ -200,7 +207,7 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 		// A show without anybody in front of it ends early: he comes after the car instead.
 		const bool bAlone = Stands(B.Act) && B.Behind > 1.f && Far > 18.f;
 		if (bAlone) Dangers.RemoveAll([Id](const FTripDanger& D) { return D.Owner == Id; });
-		if (Pattern(Trip, S, B, Dt) || bAlone) { Done(); OpenUp(); }
+		if (Pattern(Trip, S, B, Dt) || bAlone) { Done(); OpenUp(); FTripSecondHalf::AfterMove(Trip, *this, S, B); }
 	}
 	else if (B.Act == "Charge")
 	{
@@ -214,11 +221,13 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 			--B.Left; B.Time = 0.f;
 			B.Way = (Soon(Trip, FMath::Min(Far / 33.f + .7f, 1.8f)) - S.Flat()).GetSafeNormal();
 			Lane(Trip, S.Flat(), B.Way, 4300.f, 280.f, .85f, By, Id);
+			TripSound::Warns(Trip, S, B.Act, 1);
 			return;
 		}
 		// Out of breath, and open for everything you have.
 		Done();
 		OpenUp();
+		FTripSecondHalf::AfterMove(Trip, *this, S, B);
 	}
 	else if (B.Act == "Slam")
 	{
@@ -226,6 +235,7 @@ void FTripFoes::MoveBoss(ARoadTrip& Trip, FSurfer& S, float Dt)
 		C.Play(S, ESurferClip::Attack);
 		if (B.Time < 1.25f * Warn) return;
 		Trip.Splash(S.Pos, 2.2f);
+		TripSound::Near(Trip, "TripHitsBig", S.Pos);
 		if (B.Left-- > 0) { B.Time = .2f; Mark(Trip, FTripDanger::EKind::Front, S.Flat(), 2600.f, 1.05f, 13.f, By, Id); return; }
 		Done();
 	}

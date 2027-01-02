@@ -74,7 +74,7 @@ namespace
 				else if (W.IsFull()) T.What += TEXT(". You have all of it");
 				else
 				{
-					T.Note = Sign::Number(W.Price);
+					T.Note = Sign::Number(W.Price); T.bCosts = true;
 					if (W.IsEndless() && W.Level) T.What += FString::Printf(TEXT(". You have %d"), W.Level);
 					T.What += FString::Printf(TEXT(". Costs %s"), *Sign::Number(W.Price));
 					if (!W.bCanBuy) T.What += FString::Printf(TEXT(", and %s are still missing"), *Sign::Number(W.Price - Book.Money()));

@@ -33,7 +33,7 @@ bool FTripFoes::StartShow(ARoadTrip& Trip, FName What)
 	Show.Turn = Trip.Dice.FRand() < .5f ? -1.f : 1.f;
 	Show.What = What; Show.Left = Info->Beats; Show.Way = F; Show.At = Soon(Trip, 0.f); Show.Time = .4f;
 	Trip.Say(Info->Line);
-	Trip.Noise2D("LastRush");
+	Trip.Noise2D("TripSiren");
 	return true;
 }
 

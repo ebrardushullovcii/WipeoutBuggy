@@ -1,4 +1,4 @@
-# Opens this worktree to play both unfinished modes, with a save, picture settings and F1 values of its own in Game\Saved\ModesPlayer.
+# Opens this worktree to play both new modes, with a save, picture settings and F1 values of its own in Game\Saved\ModesPlayer.
 $ErrorActionPreference='Stop'
 $base=(Resolve-Path "$PSScriptRoot\..\..\..").Path
 $game=Join-Path $base 'Game'
@@ -14,7 +14,5 @@ foreach($dir in @($base,$game,"$game\Saved",$private)) {
 New-Item -ItemType Directory -Force -Path $private | Out-Null
 $tune=Join-Path $private 'DrivingTune.json'
 $values=if(Test-Path -LiteralPath $tune){Get-Content -Raw -LiteralPath $tune | ConvertFrom-Json -AsHashtable}else{@{setup=1}}
-if(!$values.other){$values.other=@{}}
-$values.other.ShowUnfinishedModes=@{value=1}
 $values | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $tune -Encoding utf8
 Start-Process -FilePath $exe -WorkingDirectory $game -ArgumentList @("$game\WipeoutBuggy.uproject",'/Game/Maps/Coast','-game','-nosplash','-windowed','-ResX=1920','-ResY=1080','-NotInstalled',"-DataDir=$base\data","-UserDir=$private","-ProfileDir=$private\Profile","-GameUserSettingsINI=$private\GameUserSettings.ini","-TuneFile=$tune")

@@ -5,7 +5,7 @@
 class FTunePage;
 
 /** The groups at the top of the F1 menu, in the order they stand there. More holds whatever fits nowhere, so no page can get lost. */
-enum class ETuneGroup : uint8 { ByItself, Driving, Cars, Weapons, Towers, Surfers, Rounds, Maps, Picture, Tests, More };
+enum class ETuneGroup : uint8 { ByItself, Driving, Cars, Weapons, Towers, Surfers, Rounds, Maps, Modes, Picture, Tests, More };
 
 /**
  * Finds the group for a page of the F1 menu, so a new page needs nothing. In this order:

@@ -27,6 +27,8 @@ struct FTripDare
 	bool bFair = false;
 	/** An ordinary trip from the start to the king with what was picked in the garage, only harder. */
 	bool bWhole = false;
+	/** One stop of a vacation, see TripVacation.h. What Count counts begins at nothing on each. */
+	bool bStop = false;
 
 	FName Key() const { return FName(*(TEXT("Dare@") + Name.ToString())); }
 };

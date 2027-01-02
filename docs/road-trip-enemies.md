@@ -64,6 +64,10 @@ The crowd also wears what people wear in that land, with the clothes the maps al
 | Worried moms | Hand out helmets, so everybody around them takes more | Get them first |
 | Cardboard boxes (`Sneak`) | Look like boxes until you're close | Shoot boxes from far away |
 | Thieves | Run off with a prize | Catch them |
+| Sandcastle builders | Dig in ahead of the car. The castle blocks the way, everybody behind it takes a third of the damage, and more people come out of it | Boost through it, and it goes flying with everybody around it. Without a boost it costs the car a little. A heap that isn't finished can just be driven over |
+| Balloon sellers | Lift a handful of others over the crowd. They come down where circles show it, one of them right where you're going | Leave the circles, or beat the seller: then the others fall out of the sky |
+| Lullaby singers | Stand still and sing. The car gets slower, and shots hardly hurt them | Follow the notes and the light, and ram them. That gives XP and boost |
+| Get-along twins | Jump at the car together. If one falls, the other wakes them up | Get both within a few seconds. A ring shows the time that's left |
 | Elites | One of eight twists: fast, giant, bursting, drumming, throwing, stomping, ticking (blows up after he's beaten) or clinging (holds the car on a rope until it boosts). Each has a light in his own colour over him | Each says what helps when it arrives |
 
 Big and dangerous kinds have a limit on how many can be around, in `FTripFoes::Most`.
@@ -89,11 +93,32 @@ The first comes after three minutes and the last one, the king, when it's time t
 | `Claw` | Rigged Rita's claw hangs over the car and then drops | Turn off when it stops following |
 | `RedLight` | Red Light Fred shows red, and whoever still drives when it ends pays for it | Brake, or be in the air |
 | `Snap` | Lefty pulls his rubber band back and a lane follows the car | Leave the lane once it stands still |
+| `Gust` | The kite captain's fan blows the car at a strip along the road | Steer against the wind |
+| `Hook` | His line flies at the car, pulls it in and lifts it | Out of the lane, or boost to tear it off |
 | `Arena` | The king's ropes | Nobody leaves until one of them has won |
 
 Every move shows on the ground before it hits. Between moves a boss stays in front of the car, and if the car passes him he leaps ahead again. Fewer people press the car during a fight.
 
 His health adjusts to what your weapons really do to him, within limits, so a weak car gets there and a strong car still sees the fight. Better weapons always win faster. Nothing beats him by itself. **The king kneels at the end and has to be finished with the car.**
+
+### The second half
+
+At half his health every boss changes the fight once, and each in his own way. The answer is always a way to drive, and it wears him out like one of his big moves. What doesn't get answered ends by itself and comes again later. [trip_second_half.csv](../data/trip_second_half.csv) has the numbers, and `TripSecondHalf.cpp` the rest.
+
+| Boss | What changes | The answer |
+|---|---|---|
+| Surf van | Opens the back doors | Drive up the ramp and onto the roof |
+| Shark rider | The sharks swim off alone | Ram them when they surface |
+| Board giant | Hides behind the board. Shots bounce off | Drive round behind him, he turns slowly |
+| Kite captain | Takes off, out of reach of most shots | Tear out the three pegs of his kite |
+| Lord Thermidor | Butter on the road, and nothing but charges | Keep a puddle between the two of you, and he slips |
+| Big Brenda | Lays three eggs along your way | Smash two of them before they hatch |
+| Excess Baggage | Drops three suitcases | Knock one back at him |
+| Cuckoo Klaus | Turns time back once, then winds himself up | Drive round him, ahead of the hand |
+| Planet Gouda | A ring around him, and two cheese pads outside | Hit a pad and land on him |
+| Surfer king | Waves from everywhere, three times | Be in the calm spot when they break, at least twice |
+
+`harness/build/play tripmore . secondhalf` drives every answer, and `secondhalf_measure` compares fights with and without (`TRIP_MEASURE_LEVEL`, `TRIP_MEASURE_SEEDS`, `TRIP_MEASURE_WHO`). `play tripmore . folk` and `captain` do the same for the four above and for the captain's own moves.
 
 `harness/build/play bosses . player 1` fights all of them and prints how long each took, how much he was in the picture, and what it cost.
 
