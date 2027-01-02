@@ -398,12 +398,12 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 		const auto On = [&](float A) { return Place({ M.X + X * A, M.Y + Y * A }, .7f); };
 		for (float A = 46.f; A < Far; A += 24.f)
 		{
-			Fx->Band(On(A), On(FMath::Min(A + 24.f, Far)), Side, Wide * 2 * Cm, FLinearColor(1.f, .72f, .2f), .42f * Beamed);
-			Fx->Band(On(A) + FVector(0, 0, 12), On(FMath::Min(A + 24.f, Far)) + FVector(0, 0, 12), Side, Wide * .9f * Cm, FLinearColor(1.f, .9f, .5f), .36f * Beamed);
+			Fx->Band(On(A), On(FMath::Min(A + 24.f, Far)), Side, Wide * 2 * Cm, FLinearColor(1.f, .7f, .14f), 1.5f * Beamed);
+			Fx->Band(On(A) + FVector(0, 0, 12), On(FMath::Min(A + 24.f, Far)) + FVector(0, 0, 12), Side, Wide * .9f * Cm, FLinearColor(1.f, .86f, .36f), 1.2f * Beamed);
 		}
 		// A fan of rays from the lamp to the far end. A cylinder would show its round lid to the camera.
 		const FVector End = Place({ M.X + X * Far * .85f, M.Y + Y * Far * .85f }, 1.f);
-		for (int32 I = -3; I <= 3; ++I) Fx->Band(Lamp, End + Side * (I / 3.5 * Wide * Cm), Side, Wide * .3f * Cm, FLinearColor(1.f, .84f, .42f), (.2f - .03f * FMath::Abs(I)) * Beamed);
+		for (int32 I = -3; I <= 3; ++I) Fx->Band(Lamp, End + Side * (I / 3.5 * Wide * Cm), Side, Wide * .3f * Cm, FLinearColor(1.f, .8f, .3f), (.9f - .12f * FMath::Abs(I)) * Beamed);
 		Fx->Puff(Lamp, 110.f, FLinearColor(1.f, .92f, .6f), .1f, .6f, 2.5f);
 		break;
 	}
