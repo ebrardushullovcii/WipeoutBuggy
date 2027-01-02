@@ -20,11 +20,11 @@ namespace
 	/** What share of the game a tower built at P sees that bit of road, with this reach on flat ground. Turntables and hills count. */
 	struct Sight
 	{
-		std::vector<Point> At; float Reach;
-		Sight(const Match& G, Point P, float R) : At(Stations(G.Map,P)), Reach(R * G.View(P)) {}
+		int Map; std::vector<Point> At; float Reach;
+		Sight(const Match& G, Point P, float R) : Map(G.Map), At(Stations(G.Map,P)), Reach(R * G.View(P)) {}
 		float Sees(Point Road, float Share = 1) const
 		{
-			if (At.size() == 1) return Distance(At[0],Road) < Reach*Share ? 1.f : 0.f;
+			if (At.size() == 1) return Distance(At[0],Road) < Reach*Share && !Hedged(Map,At[0],Road) ? 1.f : 0.f;
 			int N = 0; for (const Point& A : At) N += Distance(A,Road) < Reach*Share;
 			return float(N) / float(At.size());
 		}

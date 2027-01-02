@@ -16,8 +16,8 @@ using Tide::Quirk;
 namespace TideQuirkShowLocal
 {
 	// For F1
-	float Heap = 1.f, Cable = 1.f, Hang = 1.f, Shine = 1.f, Lines = 1.f, Clouds = 1.f, Jumps = 1.f;
-	bool bRule = true, bNext = true;
+	float Beamed = 1.f, Heap = 1.f, Cable = 1.f, Hang = 1.f, Shine = 1.f, Lines = 1.f, Clouds = 1.f, Jumps = 1.f;
+	bool bSeen = true, bRule = true, bNext = true;
 	/** How high a floe stands out of the water, in cm. */
 	constexpr float FloeHigh = 330.f;
 	/** Goes up when a model has to be made again. */
@@ -355,6 +355,43 @@ void ATideIslandShow::Quirks(FTideBoard* B, float Dt)
 		}
 		break;
 	}
+	case Quirk::Beam:
+	{
+		if (!bGame || !Fx || !B->Game.Odd.bLit || Beamed <= 0) break;
+		// From the lamp down to the road, and a path of light on the ground as wide as the rule says
+		const Tide::Match& G = B->Game; const float X = FMath::Cos(G.Odd.Ray), Y = FMath::Sin(G.Odd.Ray), Wide = Tide::BeamWide * (G.Act.On() ? 2.2f : 1.f); const Tide::Point M = C.Where[0].At;
+		const FVector Lamp = Place(M, 21.f);
+		float Far = 60.f; while (Far < 700.f && Tide::Inland(Map, { M.X + X * Far, M.Y + Y * Far }) > 10.f) Far += 20.f;
+		for (float A = 70.f; A < Far; A += Wide * .7f) Fx->Disc(Place({ M.X + X * A, M.Y + Y * A }, .45f), Wide * Cm, FLinearColor(1.f, .86f, .5f), .34f * Beamed);
+		Fx->LightBeam(Lamp, Place({ M.X + X * Far * .8f, M.Y + Y * Far * .8f }, 1.f), Wide * Cm * 1.5f, FLinearColor(1.f, .88f, .55f), 1.6f, .2f * Beamed);
+		Fx->Puff(Lamp, 420.f, FLinearColor(1.f, .92f, .6f), .12f, .9f, 2.5f);
+		break;
+	}
+	case Quirk::Sale:
+	{
+		if (!bGame) break;
+		const Tide::Match& G = B->Game; const int32 Now = G.Wave + (G.State == Tide::Phase::Ready ? 1 : 0);
+		if (Warned != Now && !G.Choosing())
+		{
+			Warned = Now;
+			B->Tell(FString::Printf(TEXT("Half price: %s!  Next time: %s"), UTF8_TO_TCHAR(Tide::Kits[G.Bargain(Now)].Name), UTF8_TO_TCHAR(Tide::Kits[G.Bargain(Now + 1)].Name))); B->Toast = 6.f; Noise("NorbertBell", .6f);
+		}
+		// Whoever is cheap today stands in gold: their upgrades cost half as well.
+		if (Fx) for (const auto& T : G.Towers) if (T.Star < 0 && G.Halved(T.Type)) { Fx->Disc(Place(T.Pos, .4f), 760.f, Gold, .5f + .2f * FMath::Sin(Clock * 4.f)); if (Dice.FRand() < Dt * 3.f) Fx->Puff(Place({ T.Pos.X + Any(-30, 30), T.Pos.Y + Any(-30, 30) }, 2.f), Any(50, 100), Yellow, .7f, .9f, 1.5f, FVector(0, 0, 300)); }
+		break;
+	}
+	case Quirk::Maze:
+	{
+		// The part of the road that a tower sees from there lights up, the rest stays dark behind the corn.
+		if (!bGame || !Fx || !bSeen) break;
+		const Tide::Match& G = B->Game; const bool bPicked = B->Tool < 0 && G.Valid(B->Selected);
+		if (!bBuilds && !bPicked) break;
+		if (bBuilds && G.Ground(Aim) != Tide::Site::Clear) break;
+		const Tide::Point From = bBuilds ? Aim : G.Towers[size_t(B->Selected)].Pos;
+		const float Reach = bBuilds ? (B->Tool < Tide::Kinds ? Tide::Kits[B->Tool].Reach : Tide::Cast[B->Tool - Tide::Kinds].Reach) : G.Towers[size_t(B->Selected)].Reach();
+		for (float A = 20; A < G.Road.Length - 50; A += 15.f) if (const Tide::Point P = G.Road.At(A); Tide::Distance(P, From) < Reach) { const bool bHid = G.Hidden(From, P); Fx->Disc(Place(P, .3f), bHid ? 300.f : 520.f, bHid ? Black : Yellow, bHid ? .5f : .6f); }
+		break;
+	}
 	default: break;
 	}
 }
@@ -421,6 +458,23 @@ void ATideIslandShow::QuirkEvent(const FTideBoard& B, float Dt)
 		for (float N = Dt * 22.f; N > Dice.FRand(); N -= 1.f) { const Tide::Point P = G.Road.At(Any(20, G.Road.Length - 80)); Fx->Puff(Place({ P.X + Any(-40, 40), P.Y + Any(-40, 40) }, .5f), Any(40, 80), FLinearColor(.9f, .97f, 1.f), .5f, .9f, 1.4f, FVector(0, 0, 120)); }
 		break;
 	}
+	case Happens::FullBeam: if (bFirst) { Noise("VanHorn", .7f); Fx->Burst(Place(C.Where[0].At, 20.f), 40, 2.4f, Yellow, Cream, 1.5f); } break;
+	case Happens::Closing:
+		if (bFirst) { Noise("KickerGold"); Noise("NorbertBell"); }
+		if (bBeat) { Beat = .3f; Fx->Confetti(Place({ Any(200, 1280), Any(230, 880) }, 9.f), 10); }
+		break;
+	case Happens::Saucer:
+	{
+		if (bFirst) Noise("LightningCloud", .7f);
+		// It flies from hedge to hedge and shines on each.
+		const int32 Many = int32(C.Where.size()) / 2; const float At = A.Age * 1.3f; const int32 I = int32(At) % Many, K = (I + 1) % Many; const float T = FMath::SmoothStep(.55f, 1.f, FMath::Frac(At));
+		const auto Mid = [&](int32 N) { return (C.Where[N * 2].At + C.Where[N * 2 + 1].At) * .5f; }; const Tide::Point P = Mid(I) + (Mid(K) - Mid(I)) * T;
+		const float Off = FMath::Max(0.f, 1.f - A.Age) + FMath::Max(0.f, A.Age - E.Lasts + 1.f); const FVector Ship = Place(P, 20.f + 50.f * Off * Off);
+		Piece("Saucer", TEXT("Maps/Corn/Meshes/UFO"), Ship, FRotator(5.f * FMath::Sin(Clock * 3.f), Clock * 90.f, 0), .32f * Big);
+		Fx->LightBeam(Ship, Place(P, .5f), 900.f, FLinearColor(.35f, 1.f, .6f), 1.6f, .35f);
+		for (int32 N = 0; N < Many; ++N) { const Tide::Point Q = C.Where[N * 2].At, D = C.Where[N * 2 + 1].At - Q; for (float S = 0; S <= 1.f; S += .34f) Fx->Disc(Place(Q + D * S, 1.f), 620.f, FLinearColor(.35f, 1.f, .6f), .4f); }
+		break;
+	}
 	case Happens::LowCloud:
 	{
 		if (bFirst) Noise("FanGust");
@@ -450,6 +504,8 @@ static FTunePageMaker TideQuirkPage(TEXT("Tower Defense: islands with a rule"), 
 	P.Number(TEXT("Extension Cord: how crooked the cables lie"), TEXT("%"), "TideCableCurl", 10, 0, 300, 0, [] { return Hang * 100.; }, [](double V) { Hang = float(V * .01); ++Edition; }).Starts(100);
 	P.Number(TEXT("Spring Cleaning: how big the junk is"), TEXT("%"), "TideHeapSize", 10, 40, 250, 0, [] { return Heap * 100.; }, [](double V) { Heap = float(V * .01); }).Starts(100);
 	P.Action(TEXT("Spring Cleaning: clear the next heap"), [] { if (auto* B = FTideBoard::Live; B && !B->bSetup) if (const Tide::Custom& C = Tide::CustomOf(B->Game.Map); C.What == Quirk::Junk) for (size_t I = 0; I < C.Where.size(); ++I) if (!(B->Game.Odd.Tidy >> I & 1)) { B->Game.Odd.Tidy |= 1u << I; break; } });
+	P.Number(TEXT("Lighthouse Point: how bright the beam is"), TEXT("%"), "TideBeamBright", 10, 0, 300, 0, [] { return Beamed * 100.; }, [](double V) { Beamed = float(V * .01); }).Starts(100);
+	P.Switch(TEXT("Lost in the Corn: lights up the road a tower sees"), "TideCornSeen", [] { return bSeen; }, [](bool V) { bSeen = V; }).Starts(1);
 	P.Number(TEXT("Lookout: lines of height while you build, 0 is none"), TEXT("%"), "TideHeightLines", 10, 0, 300, 0, [] { return Lines * 100.; }, [](double V) { Lines = float(V * .01); ++Edition; }).Starts(100);
 	P.Number(TEXT("Lookout: how thick the low clouds are"), TEXT("%"), "TideLowClouds", 10, 0, 300, 0, [] { return Clouds * 100.; }, [](double V) { Clouds = float(V * .01); }).Starts(100);
 });

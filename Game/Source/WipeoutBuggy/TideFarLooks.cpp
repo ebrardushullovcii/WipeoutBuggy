@@ -115,6 +115,49 @@ namespace TideGround
 		return T;
 	}
 
+	// A clear blue hour: dark enough for a lighthouse, and light enough to see who comes.
+	const FMood BlueHour{ 5.f, { 1, .62f, .5f }, 1.7f, { .56f, .62f, 1 }, { .24f, .22f, .34f }, { .96f, .5f, .5f }, { .34f, .3f, .66f }, { .03f, .06f, .3f }, .38f, .5f, .003f, { .5f, .4f, .66f }, .34f, 6500, .02f, 1.02f, 0, 40 };
+	static FTheme LighthousePoint()
+	{
+		FTheme T = Dusk(); T.Mood = BlueHour; T.Starts = .7f;
+		T.LawnA = 0x4f9a64; T.LawnB = 0x9ccf84; T.Shade = 0x2c7274; T.TrailA = 0xb89488; T.TrailB = 0xdcb8a4; T.MudA = 0x6a4a50; T.MudB = 0x8e6a68; T.RockA = 0x4c4a66; T.RockB = 0xb098a8;
+		T.Homes = { { { TEXT("Map/Town_house_2") }, .8f, -604, 7, 0 }, { { RED("Drum_beach_hut_1") }, 1.9f, 10, 4, 0 }, { { TEXT("Map/Town_house_0") }, .8f, -604, 7, 0 }, { { DAM("Boat_House") }, .7f, 10, 8, 180 }, { { RED("Drum_beach_hut_2") }, 1.9f, 10, 4, 0 } };
+		T.Marks = { { { TEXT("Map/Sunbreak_Light") }, { 740, 560 }, 0, .9f, 10, 8 }, { { SHIP("Wreck_2") }, { 60, 950 }, 250, .2f, 700, 12, EWhere::Water }, { { RED("Fishing_boat_Hope") }, { 1510, 560 }, 190, 1.2f, 70, 7, EWhere::Water }, { { RED("Fishing_boat_Hope") }, { -40, 420 }, 30, 1.1f, 70, 7, EWhere::Water }, { { RED("Submarine_Optimist") }, { 760, 1040 }, 80, .6f, 260, 10, EWhere::Water } };
+		T.Finds.Add({ { AIR("Lamp_float") }, 1.2f, 10, 3, EWhere::Rim }); T.Finds.Add({ { RED("Drum_buoy_#") }, 1.5f, 8, 4, EWhere::Water });
+		T.Stakes = TEXT("Map/Link_lamp"); T.StakeSize = 1.6f;
+		return T;
+	}
+	static FTheme BargainBay()
+	{
+		FTheme T = Lagoon(); T.Mood = Fairday;
+		T.LawnA = 0x6cb84c; T.LawnB = 0xc4e274; T.Shade = 0x34986c; T.TrailA = 0xd88c84; T.TrailB = 0xf4c0ac; T.MudA = 0x96564e; T.MudB = 0xc07c6c; T.RockA = 0x86706a; T.RockB = 0xf0ccb0;
+		T.Homes = { { { TEXT("Map/Town_house_0") }, .8f, -604, 7, 0 }, { { DAM("Gift_Shop") }, .6f, 10, 7, 180 }, { { TEXT("Map/Town_house_1") }, .8f, -604, 7, 0 }, { { CORN("Popcorn_kettle") }, .8f, 10, 5, 0 }, { { TEXT("Map/Town_house_2") }, .8f, -604, 7, 0 } };
+		T.Marks = { { { TEXT("Props/Popcorn_Cart") }, { 660, 290 }, 180, 4.f, 5, 5 }, { { TEXT("Props/Arcade") }, { 1360, 220 }, 200, 3.f, 10, 6 }, { { TEXT("Props/HandbagBig") }, { 120, 420 }, 160, 3.f, 5, 6 }, { { AIR("Giant_suitcase_1_float") }, { 120, 860 }, 150, .8f, 10, 5 }, { { AIR("Giant_suitcase_3_float") }, { 1370, 700 }, 200, .8f, 10, 5 }, { { RED("Express_ferry") }, { 1540, 480 }, 165, .9f, 150, 12, EWhere::Water }, { { RED("Sand_ferry") }, { -60, 620 }, 20, .8f, 60, 12, EWhere::Water } };
+		T.Finds = { { { SHIP("Drum_Parasol_a") }, 1.1f, 8, 3.4f, EWhere::Meadow }, { { SHIP("Drum_Parasol_c") }, 1.1f, 8, 3.4f, EWhere::Meadow }, { { AIR("Trolley_float") }, 1.8f, 14, 2.6f, EWhere::Rim }, { { AIR("Bags_#_float") }, 1.3f, 12, 2.4f, EWhere::Sand }, { { SHIP("Flower_box") }, 1.f, 8, 2.4f, EWhere::Rim, true }, { { SHIP("Drum_Buffet") }, 1.f, 4, 4, EWhere::Meadow, true }, { { RED("Drum_buoy_#") }, 1.3f, 5, 4, EWhere::Water } };
+		return T;
+	}
+	static FTheme LostInTheCorn()
+	{
+		FTheme T = Coast(); T.Mood = Vineyard;
+		T.LawnA = 0x8cae3c; T.LawnB = 0xdcd25c; T.Shade = 0x5c8f40; T.TrailA = 0xcc9058; T.TrailB = 0xf0c48c; T.MudA = 0x74482c; T.MudB = 0xa87444; T.RockA = 0x86603c; T.RockB = 0xdcb070;
+		T.Trees = { { TEXT("Maps/Corn/Plants/Oak_##_LOD0"), 1, .7f, 1.f, 10 }, { TEXT("Maps/Corn/Plants/Poplar_##_LOD0"), 1, .7f, 1.f, 10 } };
+		T.Bushes = { { TEXT("Maps/Corn/Plants/Hedge_##_LOD0"), 2, .7f, 1.1f, 5 } };
+		T.Dune = { { TEXT("Maps/Corn/Plants/Tuft_##_LOD0"), 3, 1.f, 1.8f, 4 } };
+		T.Cover = { { TEXT("Maps/Corn/Plants/Tuft_##_LOD0"), 3, .8f, 1.5f, 4 } };
+		T.Homes = { { { CORN("Farm_0"), CORN("Farm_0_windows") }, .7f, 10, 7, 0 }, { { CORN("Popcorn_silo") }, .6f, 10, 5, 0 }, { { CORN("Farm_1"), CORN("Farm_1_windows") }, .7f, 10, 7, 0 }, { { CORN("Wind_pump") }, .8f, 10, 4, 20 }, { { CORN("Farm_2"), CORN("Farm_2_windows") }, .7f, 10, 7, 0 } };
+		T.Marks = { { { CORN("Scarecrow") }, { 1040, 700 }, 180, .36f, 40, 4 }, { { CORN("Tractor") }, { 120, 860 }, 60, 1.5f, 10, 5 }, { { CORN("Popcorn_silo") }, { 1365, 680 }, 0, .5f, 40, 7 }, { { RED("Rowing_boat_0") }, { 1480, 300 }, 30, 2.f, 10, 5, EWhere::Water } };
+		T.Gates = { { { CORN("Gate_County_Fair") }, 0, .05f, .55f, 60 } };
+		// The hedges of the rule, thick and taller than a tower
+		const Tide::Custom C = Tide::FarCustom(int(Tide::Far::Maze));
+		for (size_t I = 0; I + 1 < C.Where.size(); I += 2)
+		{
+			const FVector2D A(C.Where[I].At.X, C.Where[I].At.Y), D = FVector2D(C.Where[I + 1].At.X, C.Where[I + 1].At.Y) - A;
+			T.Fields.Add({ { TEXT("Maps/Corn/Plants/Corn_LOD0"), 1, 1.5f, 1.9f, 5 }, A + D * .5, { D.Size() * .5 + 12, 15 }, 7, 7.5f, float(FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X))) });
+		}
+		T.Finds = { { { CORN("Drum_hay_bale") }, 1.9f, 9, 3, EWhere::Meadow }, { { CORN("Cow") }, 1.15f, 5, 4, EWhere::Meadow }, { { CORN("Drum_milk_can") }, 1.5f, 6, 2, EWhere::Rim }, { { RED("Rowing_boat_#") }, 1.5f, 5, 4, EWhere::Sand }, { { RED("Drum_buoy_#") }, 1.2f, 4, 4, EWhere::Water } };
+		return T;
+	}
+
 	FTheme FarTheme(int Slot)
 	{
 		switch (Tide::Far(Slot))
@@ -125,6 +168,9 @@ namespace TideGround
 		case Tide::Far::Cord: return ExtensionCord();
 		case Tide::Far::Spring: return SpringCleaning();
 		case Tide::Far::Iceberg: return Iceberg();
+		case Tide::Far::Beacon: return LighthousePoint();
+		case Tide::Far::Bargain: return BargainBay();
+		case Tide::Far::Maze: return LostInTheCorn();
 		default: return Lookout();
 		}
 	}

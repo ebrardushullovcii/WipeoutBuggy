@@ -7,14 +7,14 @@
 
 namespace Tide
 {
-	enum class Quirk { None, Turntable, Rocks, Gold, Cord, Lookout, Junk, Floes };
+	enum class Quirk { None, Turntable, Rocks, Gold, Cord, Lookout, Junk, Floes, Beam, Sale, Maze };
 	/** An island's rule. Every one of them works on any road: what it needs beyond that stands beside it. */
 	struct Custom
 	{
 		Quirk What = Quirk::None;
 		/** All a player has to know, in ten words at most. */
 		const char* Line = "";
-		/** Junk: the heaps. Floes: in the order they break off. Turntable: the disc, 76 or more from every road at its rim. Cord: the sockets, and how far a cable goes from each. */
+		/** Beam: the lighthouse. Maze: the hedges, each from one circle to the next. Junk: the heaps. Floes: in the order they break off. Turntable: the disc, 76 or more from every road at its rim. Cord: the sockets, and how far a cable goes from each. */
 		std::vector<Pool> Where = {};
 		/** Gold: what a surfer pays on the gold and before it. Lookout: how far the lowest and the highest tower see. */
 		float Less = 1, Much = 1;
@@ -39,6 +39,9 @@ namespace Tide
 	/** The wave after which the first floe drifts away, and how many waves later each of the others. */
 	constexpr int FloeFirst = 4, FloeEvery = 5;
 
+	/** How far to the side of its middle the lighthouse's beam still reaches. */
+	constexpr float BeamWide = 58;
+
 	/** What a match has to remember for it. */
 	struct Oddity
 	{
@@ -49,6 +52,9 @@ namespace Tide
 		float Work[8] = {};
 		/** Floes: how many have drifted away. */
 		int Broken = 0;
+		/** Beam: where the light points to, in radians on the board, and whether it shines. */
+		float Ray = 0;
+		bool bLit = false;
 		/** The island's event this has already answered to. */
 		int Seen = 0;
 		float Again = 0;
@@ -57,6 +63,8 @@ namespace Tide
 	};
 	/** How high the land is there, in metres, from a grid that is made once for each island. */
 	float HeightAt(int Map, Point P);
+	/** Maze: whether corn stands between two places. */
+	bool Hedged(int Map, Point A, Point B);
 	/** Flea market: where along the road the stalls stand, as shares of it. */
 	constexpr float Stalls[3] = { .28f, .5f, .72f };
 	/** Every place a tower that is built here will stand at during a game. One, unless it's on a turntable. */

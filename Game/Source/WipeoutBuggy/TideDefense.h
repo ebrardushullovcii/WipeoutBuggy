@@ -324,6 +324,12 @@ namespace Tide
 		bool Afloat(Point P) const;
 		/** The floe that drifts away after the wave with this number, or -1. */
 		int Breaks(int Number) const;
+		/** In the lighthouse's beam, or behind a hedge from there. Flat corn hides nobody. */
+		bool Lit(Point P) const;
+		bool Hidden(Point From, Point To) const;
+		/** The tower that is half price before and during the wave with this number, or -1. */
+		int Bargain(int Number) const;
+		bool Halved(int Type) const;
 		/** Whether a cable goes that far. */
 		bool Plugged(Point P) const;
 		/** For every tower where its power comes from: another tower, -1 and below for a socket, -1000 for nowhere. Links counts the cables to the socket. */

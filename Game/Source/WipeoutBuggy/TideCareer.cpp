@@ -107,6 +107,7 @@ namespace Tide
 	{
 		int C = Kits[Type].Cost;
 		for (int N = Times(Tune.Shop,Type,Cheap); N > 0; --N) C = C*9/10;
+		if (Halved(Type)) C /= 2;
 		return (C+2)/5*5;
 	}
 	int Spent(Work W)

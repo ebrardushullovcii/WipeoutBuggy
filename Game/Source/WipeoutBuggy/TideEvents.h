@@ -5,7 +5,7 @@
 
 namespace Tide
 {
-	enum class Happens { Nothing, BigWave, Ring, Flood, Sandstorm, Plane, Ferry, KingTide, Avalanche, Castle, DamOpens, Shortcut, Winds, Roundabout, Encore, FreeRide, Whale, HappyHour, PowerCut, LowCloud, FleaMarket, BlackIce };
+	enum class Happens { Nothing, BigWave, Ring, Flood, Sandstorm, Plane, Ferry, KingTide, Avalanche, Castle, DamOpens, Shortcut, Winds, Roundabout, Encore, FreeRide, Whale, HappyHour, PowerCut, LowCloud, FleaMarket, BlackIce, FullBeam, Closing, Saucer };
 	struct Event
 	{
 		Happens What = Happens::Nothing;

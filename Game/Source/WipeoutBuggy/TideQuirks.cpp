@@ -65,6 +65,24 @@ namespace Tide
 		const int Slot = Map - FarFirst;
 		return Slot >= 0 && Slot < FarMaps ? All[size_t(Slot)] : Nobody;
 	}
+	bool Hedged(int Map, Point A, Point B)
+	{
+		const Custom& C = CustomOf(Map);
+		if (C.What != Quirk::Maze) return false;
+		const auto Near = [](Point P, Point Q, Point S)
+		{
+			const Point D = S - Q, V = P - Q; const float T = std::clamp((D.X*V.X + D.Y*V.Y) / std::max(1.f, D.X*D.X + D.Y*D.Y), 0.f, 1.f);
+			return Distance(P, Q + D*T);
+		};
+		const auto Turn = [](Point P, Point Q, Point S) { return (Q.X-P.X)*(S.Y-P.Y) - (Q.Y-P.Y)*(S.X-P.X); };
+		for (size_t I = 0; I + 1 < C.Where.size(); I += 2)
+		{
+			const Point P = C.Where[I].At, Q = C.Where[I+1].At; const float R = C.Where[I].Radius;
+			if ((Turn(A,B,P) > 0) != (Turn(A,B,Q) > 0) && (Turn(P,Q,A) > 0) != (Turn(P,Q,B) > 0)) return true;
+			if (Near(P,A,B) < R || Near(Q,A,B) < R) return true;
+		}
+		return false;
+	}
 	float HeightAt(int Map, Point P) { return HeightsOf(Map).At(P); }
 	std::vector<Point> Stations(int Map, Point P)
 	{
@@ -88,6 +106,24 @@ namespace Tide
 		if (C.What != Quirk::Gold) return 1;
 		if (Act.On() && Events[Map].What == Happens::HappyHour) return C.Much;
 		return Along >= Roads[size_t(Way)].Length*C.From ? C.Much : C.Less;
+	}
+	bool Match::Lit(Point P) const
+	{
+		const Custom& C = CustomOf(Map);
+		if (C.What != Quirk::Beam || !Odd.bLit) return false;
+		const Point D = P - C.Where[0].At; const float X = std::cos(Odd.Ray), Y = std::sin(Odd.Ray);
+		return D.X*X + D.Y*Y > 0 && std::abs(D.X*Y - D.Y*X) < BeamWide * (Act.On() ? 2.2f : 1.f);
+	}
+	bool Match::Hidden(Point From, Point To) const { return CustomOf(Map).What == Quirk::Maze && !Act.On() && Hedged(Map, From, To); }
+	int Match::Bargain(int Number) const
+	{
+		// Through all of them in turn, and never a neighbour of the last one.
+		return CustomOf(Map).What == Quirk::Sale ? (std::max(Number,0)*4 + 3) % Kinds : -1;
+	}
+	bool Match::Halved(int Type) const
+	{
+		if (CustomOf(Map).What != Quirk::Sale) return false;
+		return Act.On() || Bargain(Wave + (State == Phase::Ready ? 1 : 0)) == Type;
 	}
 	bool Match::Afloat(Point P) const
 	{
@@ -144,6 +180,14 @@ namespace Tide
 		case Quirk::Junk:
 			for (size_t I = 0; I < C.Where.size(); ++I) if (!(Odd.Tidy >> I & 1) && Distance(P,C.Where[I].At) < C.Where[I].Radius+30) return Site::Junk;
 			return Site::Clear;
+		case Quirk::Beam: return Distance(P,C.Where[0].At) < C.Where[0].Radius ? Site::Occupied : Site::Clear;
+		case Quirk::Maze:
+			for (size_t I = 0; I + 1 < C.Where.size(); I += 2)
+			{
+				const Point A = C.Where[I].At, D = C.Where[I+1].At - A, V = P - A;
+				if (Distance(P, A + D*std::clamp((D.X*V.X + D.Y*V.Y) / std::max(1.f, D.X*D.X + D.Y*D.Y), 0.f, 1.f)) < C.Where[I].Radius + 34) return Site::Occupied;
+			}
+			return Site::Clear;
 		case Quirk::Cord:
 			for (const Pool& S : C.Where) if (Distance(P,S.At) < SocketRoom) return Site::Occupied;
 			return Plugged(P) ? Site::Clear : Site::Loose;
@@ -164,6 +208,18 @@ namespace Tide
 			if (Best < 0) return;
 			Odd.Work[Best] += Dt/TidyTakes;
 			if (Odd.Work[Best] >= 1) { Odd.Work[Best] = 1; Odd.Tidy |= 1u << Best; Coins += int(TidyPays*Pay()); }
+			return;
+		}
+		if (C.What == Quirk::Beam)
+		{
+			// It looks at whoever is nearest to the tank, and turns there as fast as a lighthouse can.
+			const Unit* First = nullptr; float Left = 1e9f;
+			for (const Unit& U : Pack) if (!U.Away()) if (const float L = Roads[size_t(U.Way)].Length - U.Along; L < Left) { Left = L; First = &U; }
+			Odd.bLit = First != nullptr;
+			if (!First) return;
+			const Point D = First->Pos - C.Where[0].At;
+			Odd.Ray += std::clamp(float(std::remainder(std::atan2(D.Y,D.X) - Odd.Ray, Full)), -1.6f*Dt, 1.6f*Dt);
+			for (auto& T : Towers) if (T.Star < 0 && Lit(T.Pos)) T.Hurry = std::max(T.Hurry, .12f);
 			return;
 		}
 		if (C.What != Quirk::Turntable || Odd.Owes <= 0) return;
@@ -204,6 +260,7 @@ namespace Tide
 	{
 		const Custom& C = CustomOf(Map);
 		if (C.What == Quirk::Turntable) Odd.Owes += Quarter;
+		Odd.bLit = false;
 		if (const int I = Breaks(Wave); I >= 0)
 		{
 			// Whoever stood on it is paid back to the last XP.
@@ -250,6 +307,7 @@ namespace Tide
 				Act.Done.push_back(U.Id); Hold(U, 1.6f);
 			}
 			break;
+		case Happens::FullBeam: case Happens::Closing: case Happens::Saucer:
 		case Happens::HappyHour: case Happens::LowCloud: break;
 		default: return false;
 		}
