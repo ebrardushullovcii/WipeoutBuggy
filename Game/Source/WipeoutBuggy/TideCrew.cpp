@@ -943,6 +943,7 @@ void ATideCrew::ShowCues(float Dt)
 		case Tide::Cue::Leak: Rumble = FMath::Max(Rumble, .35f); break;
 		case Tide::Cue::Parcel: Laters.Add({ .95f, [this, Where = At(E.To)] { Round->Effects->Burst(Where + TideUp * 60., 26, 1.4f, FLinearColor(.95f, .8f, .5f), FLinearColor::White); Rumble = FMath::Max(Rumble, .3f); } }); break;
 		case Tide::Cue::Opened:
+			if (E.Type < 0 && Match->Race.bTowed) break; // a race gate bursts by itself, and a pillar of light would hide the real car behind it
 			Beacons.Add({ At(E.To), 0.f, 1.f, 500.f, FLinearColor(1.f, .8f, .3f) });
 			Fx.Confetti(At(E.To) + TideUp * 500., 34);
 			AFxStrips::Play(this, FStrip("Spark_Burst", At(E.To) + TideUp * 300., 1.8f, "Gold"));
