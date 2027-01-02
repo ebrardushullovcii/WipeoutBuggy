@@ -902,7 +902,7 @@ namespace Tide
 			int Best = -1, Path = 0, Price = 0;
 			for (int I = 0; I < int(Towers.size()); ++I) for (int P = 0; P < 2; ++P)
 				if (const int Cost = Towers[I].Price(P); Cost > Price && Cost <= 700) { Best = I; Path = P; Price = Cost; }
-			if (Best >= 0) { Coins += Price; const int Worth = Towers[Best].Paid; Upgrade(Best,Path); Towers[Best].Paid = Worth; }
+			if (Best >= 0) { Coins += Price; const int Worth = Towers[Best].Paid; if (Upgrade(Best,Path)) Towers[Best].Paid = Worth; else Coins -= Price; }
 		}
 		return Paid;
 	}

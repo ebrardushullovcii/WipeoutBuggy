@@ -248,7 +248,16 @@ namespace Tide
 	bool Match::Sell(int Index)
 	{
 		if (Finished() || !Valid(Index) || Rule().Pure || Towers[Index].Star >= 0) return false;
-		Coins += Towers[Index].Paid * 3 / 4;
+		const int Refund = Towers[Index].Paid * 3 / 4;
+		if (Coins + Refund < 0)
+		{
+			int Left = 0;
+			for (int I = 0; I < int(Towers.size()); ++I) if (I != Index)
+				for (const Arm* W : { static_cast<const Arm*>(&Towers[I]), static_cast<const Arm*>(&Towers[I].Mate) })
+					if (W->Type == Bank) Left = std::max(Left, W->B >= 4 ? 500 : W->B >= 2 ? 150 : 0);
+			if (Coins + Refund < -Left) return false;
+		}
+		Coins += Refund;
 		const unsigned Id = Towers[Index].Id;
 		Things.erase(std::remove_if(Things.begin(), Things.end(), [Id](const Thing& X) { return X.Owner == Id; }), Things.end());
 		Towers.erase(Towers.begin()+Index);
