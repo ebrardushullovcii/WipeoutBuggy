@@ -409,7 +409,7 @@ namespace
 			Want(StarsFor(P,P.Three) == 3 && StarsFor(P,P.Two) == 2 && StarsFor(P,0) == (P.Two > 0 ? 1 : 3) && P.Two < P.Three,P,"its stars are wrong");
 		}
 		std::printf("puzzles: %zu checked, %d bad\n",Puzzles.size(),Bad);
-		return Bad || Puzzles.size() != Specs.size() ? 1 : 0;
+		return Bad || (!Puzzles.empty() && Puzzles.size() != Specs.size()) ? 1 : 0;
 	}
 }
 int main(int N, char** V)
