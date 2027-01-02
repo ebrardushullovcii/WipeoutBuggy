@@ -69,7 +69,8 @@ void FTripPages::TakeRoute(ARoadTrip& Trip)
 		return;
 	}
 	if (All[Selected].Name == Book.Route()) { Drive(Trip); return; }
-	Trip.Noise2D(Book.Pick("Route", All[Selected].Name) ? "Trick" : "Denied");
+	const bool bPicked = Book.Pick("Route", All[Selected].Name);
+	Trip.Noise2D(bPicked ? "Trick" : "Denied");
 }
 
 namespace

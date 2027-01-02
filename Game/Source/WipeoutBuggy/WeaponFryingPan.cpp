@@ -58,8 +58,7 @@ public:
 		for (int32 i = 0; i < Trail.Num() - FewestTiles; ++i)
 		{
 			if (FVector::DistSquared2D(Trail[i].At, At) > FMath::Square(Tuned(CloseTo) * 100.f) || FMath::Abs(Trail[i].At.Z - At.Z) > 300.) continue;
-			if (Close(i, W)) Trail.Reset();
-			return;
+			if (Close(i, W)) { Trail.Reset(); return; }
 		}
 	}
 

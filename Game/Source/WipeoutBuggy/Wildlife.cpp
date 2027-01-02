@@ -524,12 +524,12 @@ void AWildlife::Soar(FAnimal& A, float Dt)
 	{
 		A.Angle += A.Turn * I.Speed / A.Ring * Dt;
 		const float Lead = A.Angle + A.Turn * 0.35f;
-		const FVector Want(A.Middle.X + FMath::Cos(Lead) * A.Ring, A.Middle.Y + FMath::Sin(Lead) * A.Ring, A.Floor + A.High + 150.f * FMath::Sin(Time * 0.4f + A.Luck * 20.f));
+		const FVector Want(A.Middle.X + FMath::Cos(Lead) * A.Ring, A.Middle.Y + FMath::Sin(Lead) * A.Ring, A.Floor + A.High + 150.f * FMath::Sin(float(FMath::Fmod(Time * 0.4, UE_DOUBLE_TWO_PI)) + A.Luck * 20.f));
 		Steer(A, Want, I.Speed, 1.2f, Dt);
 		// Over a cliff that comes too soon for a gentle climb
 		A.Pos.Z += FMath::Clamp((A.Floor + 250. - A.Pos.Z) * 4., 0., 1500.) * Dt;
 		// Big slow beats on the way up, and then mostly the wind does the work.
-		const bool bBeats = Want.Z - A.Pos.Z > 250. || FMath::Sin(Time * 0.5f + A.Luck * 40.f) > 0.8f;
+		const bool bBeats = Want.Z - A.Pos.Z > 250. || FMath::Sin(float(FMath::Fmod(Time * 0.5, UE_DOUBLE_TWO_PI)) + A.Luck * 40.f) > 0.8f;
 		if (A.Pose.Time > 0.9f) A.Pose.Play(bBeats ? "Fly" : "FlyGlide", 0.3f);
 		if (A.Clock < A.Wait || !A.bSpot) break;
 		if (Danger(A.Spot, I.Notice * 1.6f, I.NoticeSeconds)) { A.bSpot = false; A.Wait = A.Clock + 3.f; break; }
@@ -613,14 +613,14 @@ void AWildlife::Bathe(FAnimal& A, float Dt)
 		const FVector Way = FRotator(0, A.Yaw, 0).Vector();
 		FHitResult Hit;
 		const bool bShallow = Ground(A.Pos.X + Way.X * 250., A.Pos.Y + Way.Y * 250., Level + 400., Hit) && Hit.ImpactPoint.Z > Level - Deep;
-		A.Turn = bShallow ? (A.Luck < 0.5f ? -70.f : 70.f) : 8.f * FMath::Sin(Time * 0.3f + A.Luck * 9.f);
+		A.Turn = bShallow ? (A.Luck < 0.5f ? -70.f : 70.f) : 8.f * FMath::Sin(float(FMath::Fmod(Time * 0.3, UE_DOUBLE_TWO_PI)) + A.Luck * 9.f);
 		// The lake has gone from under him.
 		if (Ground(A.Pos.X, A.Pos.Y, Level + 400., Hit) && Hit.ImpactPoint.Z > Level - 15.) { A.Pos.Z = Hit.ImpactPoint.Z; A.bSpot = false; A.Level = Level; A.Turn = 1.f; SetMood(A, EMood::Rest); return; }
 	}
 	A.Yaw += A.Turn * Dt;
 	A.Vel = FRotator(0, A.Yaw, 0).Vector() * I.FastSpeed;
 	A.Pos += A.Vel * Dt;
-	A.Pos.Z = FMath::FInterpTo(A.Pos.Z, Level + 4. * FMath::Sin(Time * 1.6f + A.Luck * 9.f), Dt, 6.f);
+	A.Pos.Z = FMath::FInterpTo(A.Pos.Z, Level + 4. * FMath::Sin(float(FMath::Fmod(Time * 1.6, UE_DOUBLE_TWO_PI)) + A.Luck * 9.f), Dt, 6.f);
 	StepAside(A, Dt);
 	if (Sea) Sea->Disturb(A.Pos, A.Vel, 60.f, 0.6f, Dt * 60.f);
 	if (A.Clock > A.Wait && (!Seen(A.Pos) || A.Clock > A.Wait + 60.f)) SetMood(A, EMood::Lost);
@@ -657,7 +657,7 @@ void AWildlife::Tumble(FAnimal& A, float Dt)
 		if (bCar) { A.Fright = D.At; A.Calm = 0.f; if (!A.bDash) { A.bDash = true; A.Pose.Play("DashLoop", 0.1f); } }
 		else if (A.bDash && (A.Calm += Dt) > I.CalmSeconds) { A.bDash = false; A.Pose.Play("RollLoop", 0.2f); }
 		// The wind does the steering, or the gopher.
-		const FVector Breeze = FRotator(0, WindYaw + 50.f * FMath::Sin(Time * 0.13f + A.Luck * 30.f), 0).Vector();
+		const FVector Breeze = FRotator(0, WindYaw + 50.f * FMath::Sin(float(FMath::Fmod(Time * 0.13, UE_DOUBLE_TWO_PI)) + A.Luck * 30.f), 0).Vector();
 		FVector Way = A.bDash ? (A.Pos - A.Fright).GetSafeNormal2D() : Breeze;
 		if (A.bDash && bCar && D.Vel.Size2D() > 300.)
 		{
@@ -764,8 +764,8 @@ void AWildlife::Tick(float Dt)
 		TickPrereqPawn = PlayerPawn;
 	}
 	Dt = FMath::Min(Dt, 0.05f);
-	Time += Dt;
-	WindYaw += 1.5f * Dt;
+	Time += double(Dt);
+	WindYaw = FMath::Fmod(WindYaw + 1.5f * Dt, 360.f);
 	Level = ADriveMap::WaterAt(GetWorld());
 	if (FViewCull::bCutSafe)
 	{

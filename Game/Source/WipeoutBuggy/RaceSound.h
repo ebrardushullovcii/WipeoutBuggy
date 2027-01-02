@@ -43,7 +43,7 @@ private:
 	TArray<FTone> Motor;
 	TArray<float> Passed;
 	TMap<FName, float> LoopPitch;
-	float Final = -1.f, FinalPitch = 1.f, DoneFor = -1.f;
+	float Final = -1.f, FinalPitch = 1.f, DoneFor = -1.f, LastClock = -10.f;
 	int32 LastPlace = 8;
 	float PlaceAt = -10.f, RaceFollowAccum = 0.f;
 	bool bCounted = false, bMusic = false;
