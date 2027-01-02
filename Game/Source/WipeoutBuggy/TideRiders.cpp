@@ -159,7 +159,7 @@ namespace Tide
 		U.Plan = NoMove; U.Wind = 0; U.Trick = std::max(U.Trick,5.f);
 		if (!bLoud) return;
 		U.Soft = 2.6f; U.Held = std::max(U.Held,1.8f);
-		if (Was == Strike || Was == Midnight) { U.Soft = 4; U.Held = 3; U.Throws = 0; U.Health = std::max(1.f,U.Health - U.Max*.05f); }
+		if (Was == Strike || Was == Midnight) { U.Soft = 4; U.Held = 3; U.Throws = 0; U.Health = std::max(1.f,U.Health - U.Max*.05f); if (Was == Strike) ++U.Did; }
 		if (Was == Inhale) U.Ring = 0;
 		EffectAt(Cue::Broke,U.Pos,U.Pos,U.Type,1.1f,float(Was));
 	}
@@ -476,7 +476,7 @@ namespace Tide
 			break;
 		}
 		case Baggage: U.Trick = 9*Pause; if (const Structure* T = Tower(280,false)) Brace(U,Packing,T->Pos); else U.Trick = 1.5f; break;
-		case Klaus: U.Trick = 11*Pause; Brace(U,U.Did%3 == 2 ? Midnight : Strike,U.Pos); break;
+		case Klaus: U.Trick = 8.5f*Pause; Brace(U,U.Did%3 == 2 ? Midnight : Strike,U.Pos); break;
 		case Gouda:
 			U.Trick = 8.5f*Pause;
 			if (U.Did%2 == 0 && Left > 260) Brace(U,Hop,R.At(Ahead(130)),Ahead(130));
