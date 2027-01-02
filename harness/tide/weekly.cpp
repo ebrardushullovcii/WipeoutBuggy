@@ -1,8 +1,10 @@
 // The boss of the week and the time trials: rule checks, and how far the robots of play.cpp get.
 //   weekly                         the checks, a few seconds
 //   weekly giants [games] [bot] [large]     every boss: how many get past each tier (200 games over as many weeks)
-//   weekly teams [games] [tier]    which towers and how many of them the winners had, with five random towers each
+//   weekly teams [games] [bot] [tier]    six random towers each: how much every tower helps, and how far each gets alone
+//   weekly tune [games] [bot] [tier] [aim]  finds GiantOwn, so that the bosses are about as hard as each other
 //   weekly trials [games] [bot]    every trial of half a year: times, and who gets which medal
+#include <bit>
 #define main PlayMain
 #include "play.cpp"
 #undef main
@@ -10,7 +12,6 @@
 namespace
 {
 	/** Plays one event to its end. Hurry says how many may still be on the road when the next wave is called, or -1 for never. */
-	struct Event_ { Match Game; int Broken = 0, Landed = 0; };
 	Match Run(const Contest& C, int Skill, unsigned Seed, const Rules& Tune = {}, int Hurry = -1, int Same = -1, int Row = -1, unsigned Banned = 0, int Star = -1)
 	{
 		Match Game;
@@ -97,6 +98,32 @@ static void TuneGiants(int Games, int Bot, int Tier, int Aim)
 	std::puts(" }");
 }
 
+/** Six kinds of towers out of fifteen, picked by chance, and how far that got. So nobody needs one certain tower, and none of them is enough alone. */
+static void Teams(int Games, int Bot, int Tier)
+{
+	std::vector<unsigned> Got(static_cast<size_t>(Games)); std::vector<char> Won(static_cast<size_t>(Games));
+	Share(Games,[&](int J)
+	{
+		std::mt19937 Dice(77u+unsigned(J));
+		unsigned Team = 0;
+		while (std::popcount(Team) < 6) Team |= 1u << Dice()%Kinds;
+		Got[size_t(J)] = Team;
+		Won[size_t(J)] = Run(GiantOn(J),Bot,8119u+unsigned(J),{},-1,-1,-1,((1u << Kinds)-1) & ~Team).Fair.Beaten >= Tier;
+	});
+	int All = 0; for (char W : Won) All += W;
+	std::printf("six random towers, past tier %d: %d%%\n",Tier,All*100/Games);
+	for (int K = 0; K < Kinds; ++K)
+	{
+		int With = 0, WithWon = 0, Not = 0, NotWon = 0;
+		for (int J = 0; J < Games; ++J) if (Got[size_t(J)] >> K & 1) { ++With; WithWon += Won[size_t(J)]; } else { ++Not; NotWon += Won[size_t(J)]; }
+		std::printf("%-20s with %3d%%  without %3d%%\n",Kits[K].Name,WithWon*100/std::max(With,1),NotWon*100/std::max(Not,1));
+	}
+	constexpr int Each = 10;
+	std::vector<std::atomic<int>> Past(Kinds*GiantTiers);
+	Share(Kinds*Each,[&](int J) { const int K = J/Each; const Match G = Run(GiantOn(J%Each),Bot,9119u+unsigned(J),{},-1,-1,-1,((1u << Kinds)-1) & ~(1u << K)); for (int T = 0; T < G.Fair.Beaten; ++T) ++Past[size_t(K*GiantTiers+T)]; });
+	for (int K = 0; K < Kinds; ++K) { std::printf("only %-20s past tier",Kits[K].Name); for (int T = 0; T < GiantTiers; ++T) std::printf("  %d: %3d%%",T+1,Past[size_t(K*GiantTiers+T)]*100/Each); std::puts(""); }
+}
+
 static void Trials(int Count, int Bot)
 {
 	struct Line { float Time[4][3]; bool Won[4][3]; };
@@ -121,11 +148,111 @@ static void Trials(int Count, int Bot)
 	for (int W = 0; W < 4; ++W) std::printf("calls the next wave with %2d left: wins %3d%%, %.2f times the quickest on average, none %d bronze %d silver %d gold %d\n",Ways[W],Wins[W]*100/(Count*3),Ratio[W]/std::max(1,Wins[W]),Medals[W][0],Medals[W][1],Medals[W][2],Medals[W][3]);
 }
 
+/** What has to be true of both events, whoever plays. */
+static void Checks()
+{
+	// The calendar: Monday is day 0, also before it.
+	CHECK(WeekOf(0) == 0 && WeekOf(6) == 0 && WeekOf(7) == 1 && WeekOf(-1) == -1 && WeekOf(-7) == -1 && WeekOf(-8) == -2);
+	CHECK(TrialOf(0) == 0 && TrialOf(3) == 0 && TrialOf(4) == 1 && TrialOf(6) == 1 && TrialOf(7) == 2);
+	for (int D = -20; D < 400; ++D)
+	{
+		CHECK(WeekOf(D+GiantDays(D)) == WeekOf(D)+1 && WeekOf(D+GiantDays(D)-1) == WeekOf(D));
+		CHECK(TrialOf(D+TrialDays(D)) == TrialOf(D)+1 && TrialOf(D+TrialDays(D)-1) == TrialOf(D));
+	}
+	// Ten weeks bring ten bosses, and nothing comes back too soon.
+	for (int W = -5; W < 300; ++W)
+	{
+		unsigned Seen = 0;
+		for (int I = 0; I < Giants; ++I) Seen |= 1u << (GiantOn(W+I).Boss-Van);
+		CHECK(Seen == (1u << Giants)-1);
+		const Contest C = GiantOn(W);
+		CHECK(C.Map != GiantOn(W+1).Map && Islands[C.Map].Roads.size() == 1 && C.Map != Throne);
+		CHECK(int(C.Waves->size()) == GiantWaves);
+		for (int I = 1; I <= GiantWaves; ++I)
+		{
+			int Bosses = 0; const Set& S = (*C.Waves)[size_t(I-1)];
+			for (const Group& G : S.Groups) { CHECK(G.Count > 0); if (G.Type >= Van) Bosses += G.Count; }
+			CHECK(Bosses == (I % GiantEvery == 0 ? 1 : 0) && S.Count > 0 && !S.Coming.empty());
+		}
+	}
+	for (int N = -5; N < 400; ++N)
+	{
+		const Contest C = TrialOn(N);
+		CHECK(Kinds-std::popcount(C.Banned) == TrialKinds && (C.Banned >> Bank & 1) && C.Driver >= 0 && C.Driver < Heroes && C.Map != Throne);
+		CHECK(C.Map != TrialOn(N+1).Map && C.Driver != TrialOn(N+1).Driver);
+		const auto Can = [&C](std::initializer_list<int> Any) { for (const int K : Any) if (!(C.Banned >> K & 1)) return true; return false; };
+		CHECK(Can({ Fan, Light, Zap }) && Can({ Cannon, Zap, Whirlpool, Ramp }));
+		CHECK(MedalTime(C,Medal::Gold) < MedalTime(C,Medal::Silver) && Quickest(C) > 60);
+		CHECK(MedalFor(C,MedalTime(C,Medal::Gold)) == Medal::Gold && MedalFor(C,MedalTime(C,Medal::Gold)+1) == Medal::Silver && MedalFor(C,1.e5f) == Medal::Bronze && MedalFor(C,0) == Medal::None);
+	}
+	// The same date is the same game, and the same player gets just as far.
+	{
+		const Match A = Run(GiantOn(3),0,5), B = Run(GiantOn(3),0,5);
+		CHECK(A.Fair.Beaten == B.Fair.Beaten && A.Fair.Clock == B.Fair.Clock && A.Popped == B.Popped && A.Coins == B.Coins && A.Life == B.Life);
+	}
+	for (int B = 0; B < Giants; ++B)
+	{
+		// Nobody defends: he drinks, comes round with what he has, drinks more each time, and the tank is empty in the end.
+		int W = 0; while (GiantOn(W).Boss != Van+B) ++W;
+		Match G; G.Begin(GiantOn(W).Map,1,0,1); G.Enter(GiantOn(W));
+		CHECK(G.Life == GiantLives && G.Last() == GiantWaves && !G.CanHurry());
+		G.Wave = GiantEvery-1;
+		CHECK(G.Send());
+		int Laps = 0, Life = G.Life, Least = 0;
+		for (int F = 0; F < 30*900 && !G.Finished(); ++F)
+		{
+			const int Had = G.Fair.Laps;
+			for (Unit& U : G.Pack) if (!U.Titan) U.Health = U.Lost = 0; // only he counts here
+			G.Advance(1./30.);
+			if (G.Fair.Laps > Had) { ++Laps; CHECK(G.Fair.Sip >= Least && G.Fair.Sip > 0); Least = G.Fair.Sip; CHECK(G.Life < Life); }
+			Life = G.Life;
+			CHECK(G.Wave < 2*GiantEvery);
+		}
+		CHECK(G.State == Phase::Lost && Laps >= 2 && G.Fair.Beaten == 0 && GiantMark(G.Fair) < .35f); // the island itself may help a little
+
+		// Beaten bit by bit: each ring bursts once and in order, whatever he does. Then he's gone, the tier counts, and it pays.
+		G.Begin(GiantOn(W).Map,1,0,1); G.Enter(GiantOn(W)); G.Wave = GiantEvery-1; G.Send();
+		G.Tune.Invincible = true;
+		int Rings = 0, Coins = 0; float Mark = 0;
+		for (int F = 0; F < 30*300 && !G.Fair.Beaten; ++F)
+		{
+			for (Unit& U : G.Pack) if (U.Titan)
+			{
+				CHECK(U.Stage == Rings || U.Stage == Rings+1); Rings = U.Stage;
+				CHECK(U.Max > 1000 && U.Titan == 1);
+				if (F > 90 && F % 15 == 0) U.Health -= U.Max*.01f;
+			}
+			Coins = G.Coins; G.Advance(1./30.);
+			CHECK(GiantMark(G.Fair) + .0001f >= Mark); Mark = GiantMark(G.Fair);
+		}
+		CHECK(Rings == GiantRings && G.Fair.Beaten == 1 && G.Fair.Id == 0 && G.Coins >= Coins && GiantMark(G.Fair) == 1);
+	}
+	// The clock only runs during a wave. The next one comes early only when all of the last are out, and a lost life costs seconds.
+	{
+		const Contest C = TrialOn(2);
+		Match G; G.Begin(C.Map,1,0,C.Seed); G.Enter(C);
+		CHECK(G.Life == TrialLives && G.Coins == TrialCoins && !G.Hurry());
+		G.Advance(20); CHECK(G.Fair.Clock == 0);
+		CHECK(G.Send() && !G.CanHurry() && !G.Hurry());
+		int F = 0; for (; F < 30*300 && !G.CanHurry(); ++F) G.Advance(1./30.);
+		CHECK(G.CanHurry() && G.Wave == 1 && G.Hurry() && !G.Hurry());
+		G.Advance(.2); CHECK(G.Wave == 2 && G.Fair.Splits.size() == 2 && G.Fair.Splits[1] > 5);
+		const float Clock = G.Fair.Clock; G.Book.Leaked += 2; CHECK(std::abs(G.TrialTime()-Clock-TrialFine*float(G.Book.Leaked)) < .01f);
+	}
+	// A usual game knows nothing of all this.
+	{
+		Match G; G.Begin(0,1); CHECK(!G.Fair.On() && !G.CanHurry() && G.Last() == WavesOn(0,1) && &G.Bill(7) == &WaveAt(7,0));
+	}
+	std::puts("good: the boss of the week and the time trials");
+}
+
 int main(int argc, char** argv)
 {
 	const std::string Mode = argc > 1 ? argv[1] : "";
 	if (Mode == "giants") { GiantTable(argc > 2 ? std::atoi(argv[2]) : 200,argc > 3 ? std::atoi(argv[3]) : 1,argc > 4 && std::atoi(argv[4]),argc > 5 ? std::atoi(argv[5]) : -1); return 0; }
 	if (Mode == "tune") { TuneGiants(argc > 2 ? std::atoi(argv[2]) : 60,argc > 3 ? std::atoi(argv[3]) : 1,argc > 4 ? std::atoi(argv[4]) : 3,argc > 5 ? std::atoi(argv[5]) : 50); return 0; }
 	if (Mode == "trials") { Trials(argc > 2 ? std::atoi(argv[2]) : 26,argc > 3 ? std::atoi(argv[3]) : 1); return 0; }
+	if (Mode == "teams") { Teams(argc > 2 ? std::atoi(argv[2]) : 200,argc > 3 ? std::atoi(argv[3]) : 1,argc > 4 ? std::atoi(argv[4]) : 3); return 0; }
+	Checks();
 	return 0;
 }

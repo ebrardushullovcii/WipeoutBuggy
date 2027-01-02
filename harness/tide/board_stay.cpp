@@ -9,6 +9,7 @@
 //   3. Undo through FTideBoard (Place, Buy, Sell, Merge, Seat, Strive auto-buy, Launch clear, 12-cap)
 //   4. Merging with saved goals through FTideBoard::SaveUp + Place(merge) + Keep/Resume + Update(Strive)
 //   5. Leaving and coming back mid-wave through FTideBoard::Keep + Back + destroy + Resume + TryAgain
+//   6. The boss of the week and the time trials: start, keep, records, shells, and every page painted
 #include "CoreMinimal.h"
 #include "Dom/JsonObject.h"
 #include "GameModes.h"
@@ -649,6 +650,99 @@ namespace
 			}
 		}
 	}
+
+	// =========================================================================
+	// 6. THE BOSS OF THE WEEK AND THE TIME TRIALS
+	// =========================================================================
+	void TestBoardEvents()
+	{
+		SMenuScreens M;
+		FSlateWindowElementList Out; FWebGeo Geo;
+		Sign::FPainter P(Out, Geo, 0, false);
+		const auto Ends = [&M](FTideBoard& B, bool bWon) { B.Game.State = bWon ? Tide::Phase::Won : Tide::Phase::Lost; B.Save(); B.Ended = 3; };
+		const int Week = FTideBoard::ThisWeek(), Trial = FTideBoard::ThisTrial();
+		FString Waits;
+		Storage.clear();
+		{
+			FTideBoard B;
+			Want(!B.Festive(), "events: closed before the first win");
+			B.View = FTideBoard::EView::Today; B.Paint(M, P);
+			B.Best[0][1] = 2; B.Gifted = 5;
+			Want(B.Festive(), "events: open after the first win");
+			B.Paint(M, P);
+			B.StartShow(M, Tide::GiantOn(Week));
+			Want(B.Game.Fair.Giant() && B.Game.Life == Tide::GiantLives && B.Shared() && !B.Gifts && !B.Improved() && !B.bOnlyTry, "events: the giant's game is fair for all");
+			B.Paint(M, P);
+			B.Game.Coins = 9000;
+			const auto Spots = FindSpots(B.Game, 3);
+			for (const Tide::Point& At : Spots) { B.Tool = Tide::Cannon; B.Cursor = At; B.Place(M); }
+			Want(B.Game.Built() == 3, "events: towers stand");
+			B.Game.Wave = 12; B.Game.Fair.Beaten = 2; B.Game.Fair.Clock = 321.5f; B.Game.Life = 17;
+			B.Keep(); Waits = B.Kept;
+			Want(B.Waiting().Contains(TEXT("Boss of the week")), "events: the waiting game says what it is");
+		}
+		{
+			FTideBoard B;
+			Want(B.Resume() && B.Game.Fair.Giant() && B.Game.Fair.Number == Week && B.Game.Fair.Beaten == 2 && B.Game.Wave == 12 && B.Game.Life == 17 && B.Game.Built() == 3, "events: a giant's game goes on where it was");
+			Want(std::fabs(B.Game.Fair.Clock - 321.5f) < .1f && B.Game.Last() == Tide::GiantWaves, "events: with its clock and its waves");
+			// The third tier comes with wave 18. He shows up, loses a ring, drinks, and everything about it can be painted.
+			for (int I = 0; I < 9 && B.Asks() != FTideBoard::EAsk::Nothing; ++I) { B.Dealt = 1; B.TakePrize(M, 0); }
+			B.Game.Wave = 17; B.Launch(M);
+			for (int I = 0; I < 200; ++I) B.Update(M, .05f);
+			Tide::Unit* U = nullptr; for (auto& One : B.Game.Pack) if (One.Titan) U = &One;
+			Want(U && U->Titan == 3 && B.Game.Fair.Id == U->Id, "events: tier three walks in");
+			if (U) { U->Health = U->Max * .74f; B.Paint(M, P); B.Update(M, .05f); B.Paint(M, P); Want(B.Game.Fair.Burst < 1, "events: a ring bursts"); }
+			for (auto& One : B.Game.Pack) if (One.Titan) One.Along = B.Game.Roads[size_t(One.Way)].Length + 5;
+			B.Update(M, .05f); B.Paint(M, P);
+			Want(B.Game.Finished() || B.Game.Fair.Laps == 1, "events: he drinks and comes round");
+			B.Game.Fair.Left = .4f;
+			Ends(B, false); B.Paint(M, P);
+			const auto* R = B.RecordOf(FTideBoard::Regular, Week);
+			Want(R && std::fabs(R->Mark - 2.6f) < .01f && B.EventShells == Tide::GiantShells[0] + Tide::GiantShells[1], "events: two tiers and a bit are on record, and pay");
+			Want(B.Farthest[B.Island][1] == 0 && B.Best[B.Island][1] == (B.Island == 0 ? 2 : 0) && B.Lost.IsEmpty(), "events: nothing of it counts for the island");
+		}
+		{
+			FTideBoard B;
+			const auto* R = B.RecordOf(FTideBoard::Regular, Week);
+			Want(R && std::fabs(R->Mark - 2.6f) < .01f && B.EventShells == 2 && B.Felled[0][Tide::GiantOn(Week).Boss - Tide::Van] == 2, "events: records come back from the disk");
+			B.Best[0][1] = 2;
+			// Less than before changes nothing, all five add what was missing.
+			B.StartShow(M, Tide::GiantOn(Week)); B.Game.Fair.Beaten = 1; Ends(B, false);
+			Want(B.EventShells == 2 && B.RecordOf(FTideBoard::Regular, Week)->Mark > 2.5f, "events: a worse game keeps the record");
+			B.StartShow(M, Tide::GiantOn(Week)); B.Game.Fair.Beaten = 5; B.Game.Fair.Clock = 900; Ends(B, true); B.Paint(M, P);
+			Want(B.EventShells == 9 && B.RecordOf(FTideBoard::Regular, Week)->Time == 900, "events: all five tiers pay nine shells in all");
+			B.StartShow(M, Tide::GiantOn(Week, true)); B.Game.Fair.Beaten = 1; Ends(B, false);
+			Want(B.EventShells == 10 && B.RecordOf(FTideBoard::Large, Week) && B.Felled[1][Tide::GiantOn(Week).Boss - Tide::Van] == 1, "events: extra large has a record of its own");
+			B.bSetup = true; B.View = FTideBoard::EView::Today; B.Paint(M, P);
+			// Next week's from F1 is only a try.
+			B.StartShow(M, Tide::GiantOn(Week + 1)); B.Game.Fair.Beaten = 5; Ends(B, true);
+			Want(B.EventShells == 10 && !B.RecordOf(FTideBoard::Regular, Week + 1), "events: a week ahead of its time doesn't count");
+			FTideBoard::TierFrom = 4; B.StartShow(M, Tide::GiantOn(Week)); FTideBoard::TierFrom = 1;
+			Want(B.Game.Fair.Tier() == 4 && B.Game.Wave == 18 && B.bOnlyTry, "events: F1 begins with a later tier");
+
+			B.StartShow(M, Tide::TrialOn(Trial));
+			const Tide::Contest& C = B.Game.Fair;
+			Want(C.Trial() && B.Game.Hired() >= 0 && B.Game.Towers[size_t(B.Game.Hired())].Star == C.Driver && B.Game.Coins == Tide::TrialCoins, "events: the trial brings its driver and its XP");
+			int Can = 0; for (int K = 0; K < Tide::Kinds; ++K) { B.Tool = -1; B.Pick(K); Can += B.Tool == K; }
+			Want(Can <= Tide::TrialKinds && Can > 3, "events: only the trial's towers can be picked");
+			B.Tool = -1; B.Pick(Tide::Kinds + (C.Driver + 1) % 3);
+			Want(B.Game.Towers[size_t(B.Game.Hired())].Star == C.Driver, "events: nobody else may drive");
+			B.Launch(M); B.Paint(M, P);
+			for (int I = 0; I < 4000 && !B.Game.CanHurry(); ++I) B.Update(M, .05f);
+			B.Paint(M, P);
+			Want(B.Game.CanHurry(), "events: the next wave can be called"); B.Launch(M); B.Update(M, .05f);
+			Want(B.Game.Wave == 2 && !B.bPaused, "events: and comes at once");
+			B.Game.Fair.Clock = Tide::MedalTime(C, Tide::Medal::Silver) - 1; B.Game.Book.Leaked = 0; Ends(B, true); B.Paint(M, P);
+			const auto* R2 = B.RecordOf(FTideBoard::Trials, Trial);
+			Want(R2 && R2->Medal == 2 && R2->Splits.Num() == 2 && B.EventShells == 12, "events: silver pays two shells");
+			B.StartShow(M, Tide::TrialOn(Trial)); B.Game.Fair.Clock = 100; Ends(B, true);
+			Want(B.RecordOf(FTideBoard::Trials, Trial)->Medal == 3 && B.EventShells == 13, "events: gold adds the third");
+			B.bSetup = true; B.View = FTideBoard::EView::Today; B.Paint(M, P);
+			B.View = FTideBoard::EView::Islands; B.Paint(M, P);
+			B.Day = -1; B.Begin(0, 1);
+			Want(!B.Game.Fair.On() && !B.Event.On() && !B.Shared(), "events: the next usual game is a usual one");
+		}
+	}
 }
 
 int main()
@@ -658,6 +752,7 @@ int main()
 	TestBoardUndo();
 	TestBoardMergeGoals();
 	TestBoardLeaveAndResumeMidWave();
+	TestBoardEvents();
 	std::printf("board_stay summary: %d checks passed, %d failed (%d read-only TideBoard findings logged)\n",
 		Passed, Failed, Findings);
 	return Failed == 0 ? 0 : 1;
