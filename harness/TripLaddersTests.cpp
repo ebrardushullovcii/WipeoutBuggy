@@ -54,6 +54,8 @@ static FTripMore Ladders("ladders", [](FTripCheck& Say)
 			FTripMoves Did; Did.At = T->Car()->GetActorLocation(); Did.C = FVector2f(Did.At.X, Did.At.Y); Did.Way = FVector2f(1, 0); Did.Speed = i % 600 < 60 ? 1.f : 15.f; Did.Pace = Did.Speed / 15.f;
 			Did.Rams = i % 6 == 0; Did.Shaves = i % 20 == 0; Did.Stars = i % 30 == 0; Did.Kills = i % 10 == 0; Did.Circles = i % 400 == 399; Did.Levels = i % 900 == 899; Did.bBoost = i % 300 < 100;
 			if (i % 250 == 249) { Did.bLanded = Did.bClean = true; Did.Air = .9f; Did.Flips = 1; } Did.bAir = i % 250 > 200; if (i % 280 == 279) Did.Drift = 1.2f;
+			// Ice breaker needs somebody cold in front of the car, and which weapons the cards bring is luck.
+			if (Car == "SnowCat" && i % 30 == 0) for (FSurfer* S : T->Crowd()->Gather(Did.C, 1500.f)) if (!S->bDead) T->Crowd()->Chill(*S, .2f, 1.f);
 			if (Car == "Lawnmower") { const float A = i * .02f; Did.C += FVector2f(FMath::Cos(A), FMath::Sin(A)) * 900.f; }
 			for (const auto& R : TheTripCarRules().On) if (R.Car == "LostLuggage" && !R.bBig && R.N) Did.C = R.Spots[0].At;
 			PretendTripMoves = &Did; Say.World->Step(1.f / 60.f); PretendTripMoves = nullptr;
