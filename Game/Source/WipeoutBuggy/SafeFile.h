@@ -21,6 +21,8 @@ public:
 	/** Optional field check. If every copy is damaged it can still salvage the readable fields. */
 	using FCheck = bool (*)(const TSharedPtr<FJsonObject>&);
 	TSharedRef<FJsonObject> Load(EFound& Found, FCheck Check = nullptr);
+	/** Found a file from a newer version of the game. Somebody went back to an older one. */
+	bool bFromNewer = false;
 	bool Save(const TSharedRef<FJsonObject>& Root) { return SaveText(MakeText(Root)); }
 	/** The two halves of that. A detached snapshot can do both on the writer thread, see SaveWriter.h. */
 	static FString MakeText(const TSharedRef<FJsonObject>& Root);
@@ -39,6 +41,7 @@ public:
 
 private:
 	static bool Slowly();
+	TSharedRef<FJsonObject> Find(EFound& Found, FCheck Check);
 	/** Never overwrite a rejected file before keeping its original bytes. */
 	TArray<FString> Rejected;
 	bool KeepRejected();

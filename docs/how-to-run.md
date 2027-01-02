@@ -22,6 +22,7 @@
 | Turn the view, with the free look camera | Mouse | Right stick |
 | See every sign for as long as you hold it | Tab | D-pad left |
 | Back on track | R | D-pad up |
+| Honk. N in Tower Defense, H on the title | T | D-pad right |
 | Start the next wave early | Enter | View |
 | Take the race at the open gate between waves (follow the sign if you changed the controls) | G | X |
 | Build and upgrade towers | B | Y |
@@ -53,6 +54,10 @@ Arrows, W A S D, the D-pad, the left stick and the mouse all move the duck. Ente
 - **Settings:** a click on a line shows all its choices. Screen and resolution only change when you press "Use this", and the game asks once whether you can see the new picture. If you don't answer, the old one comes back after 10 seconds. Borderless always uses your screen's own resolution, so picking another one switches to full screen.
 - **Garage** shows the parts you can upgrade for points and the hats for your tank. Choose **Change car & driver** to switch either one or buy a car. Done takes you back to the parts for that car. Changes count from the next round.
 - **All upgrades,** in the main menu and the pause menu: every merge with what it takes, and what each level of every weapon, effect, tower and car part does. In a round it marks what you have. See [upgrade-book.md](upgrade-book.md).
+- **Achievements,** on the title beside Credits: all 94 with how far you are, one tab for each kind, and your best results on the leaderboards. Hidden ones show a question mark until you have them. They count without Steam, without an iPhone and without the internet. On a phone the kinds are on the left and the list follows your finger. See [store-features.md](store-features.md).
+- **Passport,** on the title: ten stamps fill a page, and a full page is a gift you pick out of three. All four modes fill it. On the same page you choose what sits on your roof, how you honk, what happens after a win and who waits beside your car on the title. See [four-modes.md](four-modes.md).
+- **Today,** on the title: the Round of the week and everything else that is new today or this week, in all modes. The first one you finish on a day brings two stamps.
+- **Barefoot,** before every game in all four modes: everything you bought stays at home, and a win leaves a footprint there.
 - **Leave and go on later:** after the first wave, "Save and leave" in the pause menu puts the round away, and closing the game does the same. "Continue" on the title starts at the wave that was next. In the middle of a fight, that wave starts again. There is room for one round, and it's gone once the round ends.
 - **Points:** every cleared wave pays, also when you lose. A saved round pays when it ends, or when you start another one. The first win on each difficulty pays extra.
 - **Soon** or **Coming soon** means it's planned, but not in the game yet.
@@ -66,8 +71,11 @@ It's in `%LOCALAPPDATA%\WipeoutBuggy\Saved`, outside the game's folder, so a new
 | `Profile.json` | Points, garage, unlocks, records and your last picks |
 | `Settings.json` | Settings and buttons |
 | `Round.json` | The round you left, for "Continue" |
+| `Trophies.json` | Achievements, what they count, and your best scores |
+| `ThisDevice.json`, `Cloud` folder | Only with cloud saves: this computer's letter, and copies of the others |
 | `*.copy.json` | The same save once more. Used if the first one breaks |
 | `*.previous.json`, `*.older-1.json` to `*.older-3.json` | The save before, and copies from three earlier days |
+| `*.before-v*`, `*.from-newer-*` | Your save before a new version changed its shape, and one from a newer version of the game |
 | `*.before-f1-*` | Your save as it was before the F1 menu first changed points, stars, drivers or cars, one for each time you played |
 
 If a file is broken, the game goes back to the newest good one, keeps the broken one beside it, and tells you on the title.
@@ -317,6 +325,12 @@ Blue lines differ from the default.
 | Tower Defense: what the islands do | Only in that mode: whether an island's own event comes never, now and then, or in every wave, let it happen right now, how big it looks, how high water stands on flooded roads and how much foam it has, and whether a sign and a siren tell about it a wave ahead |
 | Tower Defense: view | Only in that mode: how steeply the camera looks down, how wide it sees, how near the island is, how high the sun stands, how late it gets by the last wave, where it comes from, how bright it and the shade are, the rings around towers, how much the ground shakes and the gamepad with it. How much bigger merged towers are. How big surfers, kite flyers, crowds, bosses, towers, the tank and the heroes' cars are, how strong a hero's own color on the ground is, how much more light towers with dark paint get, how far surfers spread across the road, how far away the fine models are used, whether beaten surfers fly off, and whether towers shoot in 3D. How big splashes, sparks and shots are compared to a round, and switches for surfers who flash when they're hit, for the stars and the pop of beaten ones, and for the light and rings of abilities, heroes and bosses. How many health bars show at once, the toughest first, and how much the ground shakes. At the wheel: how far behind and above the car the camera is, how wide it sees, how big surfers and effects are, and how loud the engine is |
 | Ways to play | Whether the postcard of the chosen way to play sways, how fast signs and cards arrive on the pages of Tower Defense and Survival, and a button that lets the postcard drop in again. See [mode-menus.md](mode-menus.md) |
+| Passport | The stamps of the passport for all modes and where they come from, full pages, what is counting right now, minutes played in each mode, an hour of play more, and a finished game of the day |
+| Passport gifts | Another gift to pick, what you have, any roof figure, horn, show or title guest without having it, honk, start the show, how big and how high the figure sits, how long a show lasts, and how loud horns are |
+| Barefoot | The switch, how many footprints there are, leave one everywhere, and wash them all away |
+| Round of the week | The week's map, car, driver and towers, start it, look at the rounds of later weeks, and how far you got this week |
+| Achievements | Open the page, the sign on or off and how long it stays, any achievement's sign right now, earn one or take it back, whether rounds with changed rules count, whether this round counts, which store there is and when something was last handed over. **Pretend there's a store** tries out everything without Steam, also offline. See [store-features.md](store-features.md) |
+| Cloud saves | On or off, what it's doing, this device, when it last wrote, look for news now, and pretend that another device has won a race and 500 points |
 | First hour | The switch for a gentler start for saves that begin empty, whether this save is one, playing the tutorial now, having Play offer it once more on any save, the difficulty this save proposes for the next map, the garage points for it or for skipping it, its driving tips on or off, a preview of each tip including the wave key and tank objective in any round, how many new towers come after one round, how many first rounds always bring something, and when and how often the tip about Easy comes, with a line that shows it once. Also the tip to finish one weapon first, with a line that shows it once more, how long the result waits before it takes a press, and what shows up for the first time: a line about each new enemy, the word "Chest" on the first four chests' arrows, how to win a hat, and whose the lightning is when the lightning link connects for the first time, which one line shows again. One line shows the next of those lines now, and one makes them all come again. These count for every save. See [first-hour.md](first-hour.md) |
 | Flyers | The kite symbol on towers that hit flyers, the tip before the first flyers, a line that shows the tip now, and what the table says about each tower. See [flyers.md](flyers.md) |
 | Path lines | The line beside each upgrade path's name that says what the path is for, how large these lines are, and what the table says about each path. The lines are `data/path_lines.csv` |
@@ -525,6 +539,8 @@ Every line below goes to Unreal Editor after `Game/WipeoutBuggy.uproject` and th
 | The sign at the open gate that offers the race: nothing before the win or in a wave, a closed course says why, its key saves the round and leads to driver and car, and the arrow home to the repairs waits above the sign | `/Game/Maps/Moon -MenuTest=gate -MenuTag=name`, or on any other map |
 | The result takes no press in its first 0.95 seconds, and the pause page leads to the controls and back with a gamepad, the keyboard and the mouse | `/Game/Maps/Coast -MenuTest=presses -MenuTag=name` |
 | Pictures of everything that tells somebody new how to play: menus, settings, both lists of keys with keyboard and gamepad, and the signs of waves 1 to 10. Works on every map | `/Game/Maps/Dam -Waves=Normal -MenuTest=newcomer -MenuTag=name` |
+| The passport: picking a gift, every shelf, Today, the Round of the week, figures on the roof and all eight shows | `/Game/Maps/Coast -MenuTest=passport -MenuTag=name -Waves=Normal` (and `-faketouches` for the phone), with an empty `-ProfileDir=<folder>` |
+| The achievements page with every tab and the leaderboards, the sign on the title and in a round, a lost round, and news from the cloud | `/Game/Maps/Coast -MenuTest=trophies -MenuTag=name -Waves=Normal` (and `-faketouches` for the phone), with an empty `-ProfileDir=<folder>` |
 | The tip after a lost round to finish one weapon first: only when it's true, once, and again when F1 asks for it | `/Game/Maps/Coast -MenuTest=finishtip -MenuTag=name`, with an empty `-ProfileDir=` |
 | Merged towers in normal rounds: the offer, the key, the price, no second pair, Save and Continue, and rounds with and without luck | `/Game/Maps/Coast -MenuTest=mergeonce -MenuTag=name`, with an empty `-ProfileDir=` |
 | Pan and zoom over 27 and 40 towers, checking their feet against world coordinates in every picture | `-MenuTest=anchors` on Coast. Add `-MenuVideo=anchors.mp4 -FFmpeg=ffmpeg -benchmark -UseFixedTimeStep -FPS=30` to record |

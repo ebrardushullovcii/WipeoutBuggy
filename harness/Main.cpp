@@ -18,6 +18,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 int TestClockReset(const std::string& Repo, const std::string& Maps, bool bDisable367);
 int TestMechanics(const std::string& Repo, const std::string& Maps, const std::string& OnlyCase);
 int TestFirstHour(const std::string& Repo, const std::string& Maps);
+int TestTrophies(const std::string& Repo, const std::string& Only);
 int TestProblemZip(const std::string& Place);
 int TestRaceClub(const std::string& Repo, const std::string& Maps, const std::string& Out);
 int DriveRaceClub(const std::string& Repo, const std::string& Maps, const std::string& Player, int Times, const std::vector<std::string>& Setups);
@@ -166,6 +167,7 @@ int main(int N, char** A)
 	if (N == 5 && std::string(A[1]) == "raceclub") return TestRaceClub(A[2], A[3], A[4]);
 	if (N >= 7 && std::string(A[1]) == "raceclubdrives") return DriveRaceClub(A[2], A[3], A[4], std::atoi(A[5]), std::vector<std::string>(A + 6, A + N));
 	if (N == 3 && std::string(A[1]) == "problemzip") return TestProblemZip(A[2]);
+	if ((N == 3 || (N == 4 && std::string(A[3]).rfind("--case=", 0) == 0)) && std::string(A[1]) == "trophies") return TestTrophies(A[2], N == 4 ? std::string(A[3]).substr(7) : std::string());
 	if (N == 4 && std::string(A[1]) == "firsthour") return TestFirstHour(A[2], A[3]);
 	if (N >= 4 && std::string(A[1]) == "risk")
 	{

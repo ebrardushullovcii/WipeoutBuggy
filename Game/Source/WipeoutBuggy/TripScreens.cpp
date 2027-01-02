@@ -1,4 +1,5 @@
 #include "TripScreens.h"
+#include "Barefoot.h"
 #include "DriverVoice.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
@@ -78,7 +79,7 @@ int32 FTripPages::Many() const
 	if (const FTripTilePage* Tiles = TilesOf(Page)) return Tiles->Tiles(Filter).Num();
 	switch (Page)
 	{
-	case Routes: return TripRoutes::All().Num() + 2 + TripRoutes::Levels().Num();
+	case Routes: return TripRoutes::All().Num() + 3 + TripRoutes::Levels().Num(); // and the own one, "Surprise me" and the barefoot switch
 	case Cars: return Book.Cars().Num();
 	case Drivers: return Book.Drivers().Num();
 	case Weapons: return Book.Weapons().Num();
@@ -156,8 +157,10 @@ void FTripPages::Drive(ARoadTrip& Trip)
 {
 	const FTripBook& Book = FTripBook::Get();
 	bOpen = false;
-	if (!TripDares::Running().IsNone()) { TripDares::Want(NAME_None); Trip.bGivesUp = true; Trip.bStopping = ARoadTrip::StartTrip(Trip.GetWorld()); return; } // an ordinary trip again
-	TripDares::Want(NAME_None);
+	// An ordinary trip, or the same with nothing bought.
+	const FName How = Barefoot::bOn ? FName("Barefoot") : FName();
+	if (TripDares::Running() != How) { TripDares::Want(How); Trip.bGivesUp = true; Trip.bStopping = ARoadTrip::StartTrip(Trip.GetWorld()); return; }
+	TripDares::Want(How);
 	const FName Gun = Book.Weapon();
 	// The trip behind the garage hasn't begun and is the right one already.
 	if (Trip.News.RoundSeconds <= 0.f && Trip.Setup.Car == Book.Car() && Trip.Setup.Driver == Book.Driver() && Trip.Journey.Route.Name == Book.Route() && Trip.Journey.Level.Name == Book.Hardness() && Gun == Trip.Meta.FirstGun()) { UGameplayStatics::SetGamePaused(&Trip, false); return; }
@@ -196,8 +199,10 @@ bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 	{
 		// Rows of routes, and below them one of levels that are wider.
 		const bool bUp = Key == EKeys::Up || Key == EKeys::W || Key == EKeys::Gamepad_DPad_Up;
-		const int32 Levels = FMath::Max(TripRoutes::Levels().Num(), 1), Tiles = N - Levels, Last = (Tiles - 1) / Wide;
-		if (Selected >= Tiles) { if (bUp) Selected = FMath::Min(Last * Wide + FMath::FloorToInt((Selected - Tiles + .5f) * Wide / Levels), Tiles - 1); }
+		const int32 Levels = FMath::Max(TripRoutes::Levels().Num(), 1), Tiles = N - Levels - 1, Last = (Tiles - 1) / Wide, Bare = N - 1; // the switch lies between both, on the right
+		if (Selected == Bare) Selected = bUp ? Tiles - 1 : Bare - 1;
+		else if (bUp && Selected == Bare - 1) Selected = Bare;
+		else if (Selected >= Tiles) { if (bUp) Selected = FMath::Min(Last * Wide + FMath::FloorToInt((Selected - Tiles + .5f) * Wide / Levels), Tiles - 1); }
 		else if (bUp) Selected -= Selected >= Wide ? Wide : 0;
 		else Selected = Selected / Wide < Last ? FMath::Min(Selected + Wide, Tiles - 1) : Tiles + FMath::Min(FMath::FloorToInt((Selected % Wide + .5f) * Levels / Wide), Levels - 1);
 	}
