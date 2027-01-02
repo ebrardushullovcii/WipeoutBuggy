@@ -11,6 +11,7 @@
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "ProceduralMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "TripFar.h"
 #include "TripLight.h"
 #include "TripSettings.h"
 
@@ -144,6 +145,7 @@ namespace TripGround
 		TStrongObjectPtr<UMaterialInstanceDynamic> Own, Water;
 		FVector SunWas = FVector::ZeroVector;
 		FTripLight Light;
+		FTripFar Distant;
 		float Belts = -1.f, Detail = -1.f, Roads = -1.f, Lamps = -1.f;
 		FString PaintName;
 		bool bWasWater = true;
@@ -296,7 +298,7 @@ namespace TripGround
 				C->SetGenerateOverlapEvents(false);
 				// A field's lightest shape is a plain box, made for rows without a gap. With gaps it looks like bricks.
 				if (M.Kind == FLandModel::EKind::Field) C->SetForcedLodModel(1);
-				if (M.Kind == FLandModel::EKind::Field || M.Kind == FLandModel::EKind::Tuft) { C->SetCastShadow(false); C->SetCullDistances(9000, 14000); }
+				if (M.Kind == FLandModel::EKind::Field || M.Kind == FLandModel::EKind::Tuft || M.Kind == FLandModel::EKind::Bed) { C->SetCastShadow(false); C->SetCullDistances(9000, 14000); }
 				else if (M.Kind == FLandModel::EKind::Small) C->SetCullDistances(15000, 26000);
 				C->RegisterComponent();
 				G.Parts.Add(C);
@@ -721,7 +723,7 @@ namespace TripGround
 		}
 	public:
 		FStream(AActor& Actor, TSharedPtr<const FEndlessLand> Source) : Owner(Actor), Land(Source),
-			Light(Actor, Source), Things(MakeShared<FLandScenery>(Source))
+			Light(Actor, Source), Distant(Actor), Things(MakeShared<FLandScenery>(Source))
 		{
 			WearPaint();
 			Skins[0].Reset(Load(TEXT("MI_TripSkin"))); Skins[1].Reset(Load(TEXT("MI_TripIce"))); Water.Reset(UMaterialInstanceDynamic::Create(Load(TEXT("MI_TripWater")), &Owner));
@@ -794,6 +796,7 @@ namespace TripGround
 				Harden();
 				Wanted.Sort([Here](FIntPoint A, FIntPoint B) { return Distance(A, Here) > Distance(B, Here); });
 			}
+			Distant.Follow(Land, FVector2D((Here.X + .5) * Width, (Here.Y + .5) * Width), Radius, Paint.Get());
 			for (auto It = Jobs.CreateIterator(); It; ++It) if (It.Value().IsReady())
 			{
 				if (Distance(It.Key(), Here) <= Radius) { auto Tile = It.Value().Get(); Place(It.Key(), MoveTemp(Tile), true); }
@@ -849,6 +852,7 @@ namespace TripGround
 			WearPaint();
 			Things = MakeShared<FLandScenery>(To); // the same tables, so its models have the same numbers
 			Light.Change(To);
+			Distant.Drop();
 			Center = PatchNow = SquareNow = FIntPoint(MAX_int32, MAX_int32);
 			WasAt = To->Start().GetLocation();
 			PrepareLanding(WasAt);

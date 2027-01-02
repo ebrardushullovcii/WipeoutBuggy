@@ -46,6 +46,11 @@ TSharedPtr<FTripFilm> FTripFilm::Begin(ARoadTrip& Trip)
 		Film->Sight = 0;
 		FParse::Value(Line, TEXT("PlacesOf="), Film->PlacesOf);
 		Film->bPostcards = FParse::Param(Line, TEXT("Postcards"));
+		FParse::Value(Line, TEXT("Spots="), Film->Spots);
+		FParse::Value(Line, TEXT("Try="), Film->TryOut, false);
+		if ((Film->bSightShots = FParse::Param(Line, TEXT("Sights")))) Film->Spots = 8;
+		FParse::Value(Line, TEXT("SightFrom="), Film->SightFrom); FParse::Value(Line, TEXT("SightBack="), Film->SightBack);
+		if (FParse::Param(Line, TEXT("LandShots"))) Film->bLandShots = Film->bPostcards = true;
 		FTripTips::bOn = false;
 		return Film;
 	}
@@ -207,10 +212,68 @@ void FTripFilm::Step(ARoadTrip& Trip, float Dt)
 	Driver.Drive(Trip, Dt);
 }
 
+void FTripFilm::AlongRoads(ARoadTrip& Trip)
+{
+	// Spots of each land after the other, along its roads where it has any. Main maps have the same with -MapShots.
+	const auto& Zones = Trip.Land->AllZones();
+	while (Zones.IsValidIndex(Sight / Spots) && !PlacesOf.IsEmpty() && !(TEXT("+") + PlacesOf + TEXT("+")).Contains(TEXT("+") + Zones[Sight / Spots].Name.ToString() + TEXT("+"))) Sight += Spots;
+	const int32 Zone = Sight / Spots, Spot = Sight % Spots;
+	if (!Zones.IsValidIndex(Zone)) { if (!bDone) FPlatformMisc::RequestExit(false); bDone = true; return; }
+	if (Warmed == 0)
+	{
+		if (Spot == 0) Trip.Visit(Zone);
+		const FEndlessLand& Land = *Trip.Land;
+		// The first spot is the start. The others lie around it, each about 300 m from the last.
+		FVector2D P(Land.Start().GetLocation());
+		float Yaw = float(Land.Start().Rotator().Yaw);
+		for (int32 Try = 0; Spot > 0 && Try < 40; ++Try)
+		{
+			P = FVector2D(Land.Start().GetLocation()) + FVector2D(30000. * FMath::Sqrt(double(Spot)) + Try * 2500., 0.).GetRotated(Spot * 137.5 + Try * 11.);
+			if (Land.MixAt(P).Main != Zone || Land.MixAt(P).ShareOf(Zone) < .9f) continue;
+			Yaw = Spot * 75.f;
+			if (!FEndlessLand::HasRoad(Land.AllZones()[Zone]) || Land.ToRoad(P, 0., Yaw)) break;
+		}
+		FString Name = FString::FromInt(Spot);
+		if (bSightShots)
+		{
+			// The land's big sights one after the other, each from the way that leads to it.
+			const FLandScenery& Scene = Trip.Ground->Scenery();
+			TArray<int32> Own;
+			for (int32 i = 0; i < Scene.Models().Num(); ++i) if (Scene.Models()[i].Zone == Zone && Scene.Models()[i].Kind == FLandModel::EKind::Sight) Own.Add(i);
+			if (!Own.IsValidIndex(Spot)) { Sight = (Zone + 1) * Spots; return; }
+			Name = Scene.Models()[Own[Spot]].Name.ToString();
+			for (int32 R = 1; R <= 24; ++R) for (int32 Y = -R; Y <= R; ++Y) for (int32 X = -R; X <= R; ++X)
+			{
+				FLandThing One;
+				if (FMath::Max(FMath::Abs(X), FMath::Abs(Y)) != R || !Scene.Sight({ X, Y }, One) || One.Model != Own[Spot]) continue;
+				const FVector2D Out = FVector2D(0., 1.).GetRotated(One.Yaw + SightFrom) * (Scene.YardOf(Scene.Models()[One.Model]) + 3200. + SightBack * 100.);
+				P = FVector2D(One.At) + Out;
+				Yaw = float(FMath::RadiansToDegrees(FMath::Atan2(-Out.Y, -Out.X)));
+				R = 99; Y = X = 99;
+			}
+		}
+		ShotName = Name;
+		const FVector Where(P.X, P.Y, Trip.Land->Height(P) + 120.f);
+		Trip.Ground->PrepareLanding(Where);
+		Trip.Car()->PlaceAt(Where, FRotator(0., Yaw, 0.).Vector());
+	}
+	// Each console command of -Try=A|B gets a picture of its own, one on top of the other, to find out what makes a colour what it is.
+	TArray<FString> Tries;
+	TryOut.ParseIntoArray(Tries, TEXT("|"));
+	// Nothing is drawn until all the land is there, and then it gets a few pictures to settle in.
+	if (Warmed != 12 || Trip.Ground->IsWhole()) ++Warmed;
+	if (UGameViewportClient* View = Trip.GetWorld()->GetGameViewport()) View->bDisableWorldRendering = Warmed < 13;
+	const int32 Since = Warmed - 24, One = Since / 8;
+	if (Since >= 0 && Since % 8 == 0) FScreenshotRequest::RequestScreenshot(Folder / (FString::Printf(TEXT("%s-%s"), *Zones[Zone].Name.ToString(), *ShotName) + (One ? FString::Printf(TEXT("-%d.png"), One) : FString(TEXT(".png")))), false, false);
+	if (Since >= 0 && Since % 8 == 2 && Tries.IsValidIndex(One) && GEngine) GEngine->Exec(Trip.GetWorld(), *Tries[One]);
+	if (Since > 1 + 8 * Tries.Num()) { Warmed = 0; ++Sight; }
+}
+
 void FTripFilm::Places(ARoadTrip& Trip)
 {
 	Trip.HealCar(Trip.CarMax());
 	if (Trip.Loot()->IsPicking()) { Trip.Choose(0); return; }
+	if (bLandShots) { AlongRoads(Trip); return; }
 	const auto All = Trip.Ground->Scenery().Places(); // a copy: going to another land makes new ones
 	// The land comes in and the picture settles over several frames.
 	if (Warmed == 0)

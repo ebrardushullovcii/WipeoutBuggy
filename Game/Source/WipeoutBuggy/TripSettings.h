@@ -99,7 +99,7 @@ namespace TripSettings
 	// The land. Scenery is how much stands around, Belts how fast they run in m/s, Knock how much boost a tree gives.
 	inline float Scenery = 1.f, Belts = 9.f, Knock = .03f, Hold = 4.f;
 	/** How the land looks: each with its own map's light, clouds and water, how strong the sun is, how thick the haze, and how much is drawn on the ground besides its paint. */
-	inline bool bOwnLight = true, bClouds = true, bWater = true, bClearView = true;
+	inline bool bOwnLight = true, bClouds = true, bWater = true, bClearView = true, bHorizon = true;
 	/** What is in the way turns see-through instead of small, and how much of it is still seen. */
 	inline bool bSeeThrough = true;
 	inline float SeenThrough = .2f;

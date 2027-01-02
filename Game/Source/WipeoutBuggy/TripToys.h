@@ -81,7 +81,7 @@ private:
 	TArray<TArray<int32>> Of;
 	TArray<FLive> Live;
 	TSet<FName> Told;
-	const void* Land = nullptr;
+	uint32 Land = 0;
 	float Look = 0.f, Puffs = 0.f;
 	double Clock = 0.;
 	int32 Seen = -1;

@@ -69,6 +69,15 @@ private:
 	FString PlacesOf;
 	/** -Postcards: without anything over the picture. */
 	bool bPostcards = false;
+	/** -LandShots: so many pictures of each land along its roads instead, to lay beside the main maps' (MapShots.h). */
+	bool bLandShots = false;
+	/** -Sights: seen from another side, in degrees, and from farther away, in metres. */
+	float SightFrom = 0.f, SightBack = 0.f;
+	/** -Sights: its big sights instead of its roads. -Try: console commands, each with a picture of its own. */
+	bool bSightShots = false;
+	FString TryOut, ShotName;
+	int32 Spots = 4;
+	void AlongRoads(ARoadTrip& Trip);
 	// ---- -TripShows
 	int32 Act = INDEX_NONE, ActShots = 0, ShotAt = 0;
 	float ActTime = 0.f;

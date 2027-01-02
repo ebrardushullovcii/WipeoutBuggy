@@ -1,6 +1,7 @@
 // F1: the endless land of Road Trip.
 #include "RoadTrip.h"
 #include "BuggyPawn.h"
+#include "TripDrive.h"
 #include "TripGround.h"
 #include "TripScenery.h"
 #include "TripSettings.h"
@@ -24,7 +25,7 @@ namespace
 			[] { return FLandScenery::PlaceShare; }, [Again](double V) { FLandScenery::PlaceShare = float(V); Again(); }).Starts(55).EveryCar();
 		P.Action(TEXT("Go to the next kind of small place"), [Me] { if (ARoadTrip* R = ARoadTrip::In(Me->World())) R->NextPlace(); },
 			[Me] { const ARoadTrip* R = ARoadTrip::In(Me->World()); return R ? R->PlaceName() : FString(); }).Live();
-		P.Number(TEXT("Dirt roads show"), TEXT("%"), "TripRoads", 10, 0, 100, 0,
+		P.Number(TEXT("Roads show"), TEXT("%"), "TripRoads", 10, 0, 100, 0,
 			[] { return TripSettings::Roads * 100.; }, [](double V) { TripSettings::Roads = float(V) / 100.f; }).Starts(100).EveryCar();
 		P.Number(TEXT("Lamps along the park's paths"), TEXT("x"), "TripLamps", .1, 0, 4, 1,
 			[] { return TripSettings::Lamps; }, [](double V) { TripSettings::Lamps = float(V); }).Starts(1).EveryCar();
@@ -36,6 +37,7 @@ namespace
 			[] { return Knock * 100.; }, [](double V) { Knock = float(V) / 100.f; }).Starts(3).EveryCar();
 		P.Switch(TEXT("Every land has its own map's light"), "TripLight", [] { return bOwnLight; }, [](bool b) { bOwnLight = b; }).Starts(1).EveryCar();
 		P.Switch(TEXT("Clouds"), "TripClouds", [] { return bClouds; }, [](bool b) { bClouds = b; }).Starts(1).EveryCar();
+		P.Switch(TEXT("Land, mountains and sea in the distance"), "TripHorizon", [] { return bHorizon; }, [](bool b) { bHorizon = b; }).Starts(1).EveryCar();
 		P.Switch(TEXT("Things make room for the camera"), "TripClearView", [] { return bClearView; }, [](bool b) { bClearView = b; }).Starts(1).EveryCar();
 		P.Switch(TEXT("They turn see-through instead of small"), "TripSeeThrough", [] { return bSeeThrough; }, [](bool b) { bSeeThrough = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("Things in the way stay visible"), TEXT("%"), "TripSeen", 5, 0, 100, 0,
@@ -49,6 +51,12 @@ namespace
 			[] { return GroundDetail; }, [](double V) { GroundDetail = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("Airport belts run at"), TEXT("m/s"), "TripBelts", 1, -30, 30, 0,
 			[] { return Belts; }, [](double V) { Belts = float(V); }).Starts(9).EveryCar();
+		P.Number(TEXT("Every land has its own grip, like loose sand and powder"), TEXT("x"), "TripLandGrip", .1, 0, 1.5, 1,
+			[] { return TripDrive::Ground; }, [](double V) { TripDrive::Ground = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("Driving on a road fills the boost"), TEXT("x"), "TripRoadBoost", .5, 0, 10, 1,
+			[] { return TripDrive::Roads; }, [](double V) { TripDrive::Roads = float(V); }).Starts(1).EveryCar();
+		P.Number(TEXT("Rivers carry the car at"), TEXT("m/s"), "TripRiver", 1, 0, 25, 0,
+			[] { return TripDrive::River; }, [](double V) { TripDrive::River = float(V); }).Starts(8).EveryCar();
 		P.Number(TEXT("The land's own events, like an avalanche, every"), TEXT("s"), "TripShows", 5, 0, 300, 0,
 			[] { return ShowEvery; }, [](double V) { ShowEvery = float(V); }).Starts(55).EveryCar();
 		P.Number(TEXT("They hit the crowd"), TEXT("x"), "TripShowCrowd", .1, 0, 5, 1,
