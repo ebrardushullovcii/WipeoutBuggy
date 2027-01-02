@@ -95,6 +95,7 @@ int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::st
 	for (int i = 0; i < 7; ++i) { B.Best[i][0] = 3; B.Best[i][1] = i % 3 + 1; B.Farthest[i][1] = 20; } B.Best[0][2] = 2; B.Gifted = 30; B.JobsDone[1] = 5; B.Medals[0] = 22; B.Toll[0] = 400; B.Toll[1] = 90; B.Toll[3] = 20; B.Crew = Tide::Kinds;
 	B.Island = 1; B.Level = 1;
 	Sizes("tide-islands");
+	Menu->Spots.Focus("StartTide"); B.Island = 3; Save("tide-islands-cactus"); B.Island = 1; // a description over two lines leaves the jobs the least room
 	Menu->PageAt = Menu->Now; Save("tide-islands-arriving", .2f);
 	using EView = FTideBoard::EView;
 	for (const auto& [View, Name] : { std::pair<EView, const char*>{ EView::Workshop, "tide-workshop" }, { EView::Souvenirs, "tide-souvenirs" }, { EView::Today, "tide-today" }, { EView::Book, "tide-book" } }) { B.View = View; Menu->PageAt = Menu->Now; Save(Name); }

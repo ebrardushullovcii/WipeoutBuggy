@@ -56,9 +56,9 @@ TripKills10M,Traffic Report,RoadTrip,Roads,TripKills,10000000,10,False,ghost-arm
 TripFar,Are We Still in the Same Country?,RoadTrip,Roads,TripKilometres,1000,5,False,part-suspension,"Drive 1,000 km on road trips"
 TripBossOne,Roadblock Removed,RoadTrip,Roads,TripBosses,1,5,False,enemy-boss-van,Beat a boss on the road
 TripBosses100,Hundred-Boss Pileup,RoadTrip,Roads,TripBosses,100,10,False,enemy-boss-big-brenda,Beat 100 bosses on the road
-Challenges25,Bucket List,RoadTrip,Roads,TripChallenges,25,5,False,water-balloon,Complete 25 challenges in Road Trip
-Challenges100,Bigger Bucket,RoadTrip,Roads,TripChallenges,100,5,False,big-tank,Complete 100 challenges in Road Trip
-ChallengesAll,Nothing Left to Tow,RoadTrip,Roads,TripChallenges,All,20,False,car-runaway-piano,Complete every challenge in Road Trip
+Challenges25,Bucket List,RoadTrip,Roads,TripChallenges,25,5,False,water-balloon,Complete 25 challenges in Survival
+Challenges100,Bigger Bucket,RoadTrip,Roads,TripChallenges,100,5,False,big-tank,Complete 100 challenges in Survival
+ChallengesAll,Nothing Left to Tow,RoadTrip,Roads,TripChallenges,All,20,False,car-runaway-piano,Complete every challenge in Survival
 DareOne,Hold My Popsicle,RoadTrip,Roads,TripDares,1,5,False,boomerang-surfboard,Win a dare
 DaresAll,Insurance Hung Up,RoadTrip,Roads,TripDares,All,15,False,chain-reaction,Win every dare
 AlbumAll,Wish You Were Here,RoadTrip,Roads,TripAlbum,All,10,False,show-off,Fill the whole album
