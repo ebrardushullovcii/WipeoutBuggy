@@ -6176,6 +6176,7 @@ namespace
 		D->Clock = 100.f;
 		D->DoneAge = 1.0f;
 		D->Runs = 1;
+		PC->Panel->Owner = PC;
 		PC->Panel->Race = D;
 		PC->Panel->Me = &D->Racers[0];
 
@@ -6190,13 +6191,15 @@ namespace
 		Expect(FGameSettings::Get().Num("cam") == CamBefore, "Camera key changed camera setting after race finished");
 
 		// 2. Once result screen is modal (> 2.3 s), unhandled keys like BackSpace / R must be consumed and not leak to PlayerInput or PlayerKeys.
+		D->Phase = ERacePhase::Done;
 		D->DoneAge = 3.0f;
+		const int32 RunsBeforeModal = D->Runs;
 		PC->Fresh_.Reset(); PC->Down_.Reset();
 		Expect(PC->Panel->IsModal(), "Result screen should be modal at DoneAge=3.0s");
 		PressKey(EKeys::BackSpace);
 		Expect(!PC->WasInputKeyJustPressed(EKeys::BackSpace), "Modal result screen leaked BackSpace to Super::InputKey");
 		D->PlayerKeys(1.f / 60.f);
-		Expect(D->Phase == ERacePhase::Done && D->Runs == 1, "BackSpace on modal result screen restarted the race");
+		Expect(D->Phase == ERacePhase::Done && D->Runs == RunsBeforeModal, "BackSpace on modal result screen restarted the race");
 
 		// 3. While paused (modal pause menu), unhandled driving keys must not leak to Super::InputKey.
 		D->Phase = ERacePhase::Race;
@@ -6233,8 +6236,8 @@ namespace
 		const auto RunAtFps = [&](int32 Fps, int32 WarmupSeconds)
 		{
 			URaceSound* Sound = NewObject<URaceSound>(D);
-			Sound->Race = D;
-			Sound->All.Add("race_final");
+			Sound->Begin(D);
+			if (Sound->All.IsEmpty()) Sound->All.Add("race_final");
 			Sound->Rewind();
 			// Advance the 60 Hz race clock the exact same way ARaceDirector::StepRace does from -3.7 s.
 			D->Clock = -3.7f;

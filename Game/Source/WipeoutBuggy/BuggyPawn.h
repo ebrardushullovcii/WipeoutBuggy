@@ -201,6 +201,8 @@ public:
 		In.bDrift |= StillHeld.bDrift;
 		return In;
 	}
+	/** What actually drives the car after automatic gas and boost toggle. */
+	const FBuggyInput& AppliedInput() const { return Used; }
 	/** From keys that were held through a page. The controller says it again every frame, see HeldKeys.h. */
 	void KeepHolding(const FBuggyInput& In) { StillHeld = In; StillHeldAt = GFrameCounter; }
 	UPuffField* GetPuffs() const { return Puffs; }
