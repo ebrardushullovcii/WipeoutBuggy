@@ -68,7 +68,9 @@ void ARoadTrip::Breathe()
 		Surfers->KnockDown(*S, FVector(Out.X, Out.Y, 420.));
 		++Many;
 	}
-	if (Many) Effects->Ring(FVector(At.X, At.Y, FloorAt(C) + 50.f), 800.f, FLinearColor(1.f, .75f, .1f), .35f);
+	if (!Many) return;
+	Effects->Ring(FVector(At.X, At.Y, FloorAt(C) + 50.f), 800.f, FLinearColor(1.f, .75f, .1f), .35f);
+	Noise2D("TripPush");
 }
 
 void ARoadTrip::CarLightDraw(float Dt)
