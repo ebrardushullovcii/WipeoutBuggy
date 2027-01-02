@@ -304,7 +304,7 @@ namespace Tide
 		const Point From = Towers[size_t(H)].Pos;
 		const auto Lucky = [this] { Fortune = Fortune*1664525u + 1013904223u; return float(Fortune >> 8) / 16777216.f; };
 		thread_local std::vector<char> Open, Seen;
-		thread_local std::vector<int> Queue;
+		thread_local std::vector<int> Visited;
 		bool bBuilt = false;
 		int First = -1;
 		const auto Reaches = [&](Point P)
@@ -317,19 +317,19 @@ namespace Tide
 				if (First >= 0)
 				{
 					Seen.assign(RouteW * RouteH, 0);
-					Queue.clear();
+					Visited.clear();
 					Seen[size_t(First)] = 1;
-					Queue.push_back(First);
-					for (size_t Q = 0; Q < Queue.size(); ++Q)
+					Visited.push_back(First);
+					for (size_t Q = 0; Q < Visited.size(); ++Q)
 					{
-						const int Cur = Queue[Q], CX = Cur % RouteW, CY = Cur / RouteW;
+						const int Cur = Visited[Q], CX = Cur % RouteW, CY = Cur / RouteW;
 						for (int Y = -1; Y <= 1; ++Y) for (int X = -1; X <= 1; ++X)
 						{
 							const int A = CX + X, B = CY + Y, J = B * RouteW + A;
 							if ((!X && !Y) || A < 0 || B < 0 || A >= RouteW || B >= RouteH || !Open[size_t(J)] || Seen[size_t(J)]) continue;
 							if (X && Y && (!Open[size_t(Cur + X)] || !Open[size_t(Cur + Y * RouteW)])) continue;
 							Seen[size_t(J)] = 1;
-							Queue.push_back(J);
+							Visited.push_back(J);
 						}
 					}
 				}
