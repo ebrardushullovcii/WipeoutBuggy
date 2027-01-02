@@ -7,6 +7,8 @@
 #include "TripBot.h"
 #include "TripPerson.h"
 #include "TripDares.h"
+#include "TripRecipes.h"
+#include "TripScrapbook.h"
 #include "TripSettings.h"
 #include "TripTables.h"
 #include <cstdio>
@@ -93,7 +95,7 @@ namespace
 			while (T->News.RoundSeconds < 1500 && !T->IsOver() && !T->bAtFinish) { if (bPerson) Person.Drive(*T, 1.f / 60.f); else { Bot.Drive(*T, 1.f / 60.f); Runner.Style(*T, 1.f / 60.f); } W->Step(1.f / 60.f); }
 			if (!T->IsOver()) T->SaveTrip();
 			TripDares::FOver Over; const bool bMet = !Dare.IsNone() && TripDares::Is(Over) && Over.bMet; if (Dare.IsNone()) { Wrecks = T->bWonTrip ? 0 : Wrecks + 1; Step = T->bWonTrip ? FMath::Min(Level + 1, 2) : Level > 0 ? Level - 1 : Wrecks >= 3 ? -1 : Level; }
-			std::string Line = std::to_string(Seed) + " trip " + std::to_string(i) + "  " + ToUtf8(*Bot.Who.ToString()) + "-" + Plan.Name + ", " + ToUtf8(*T->Setup.Car.ToString()) + ", " + (Dare.IsNone() ? ToUtf8(*Road.ToString()) + (Level == 2 ? " wipeout" : Level == 1 ? " hard" : Level < 0 ? " easy" : "") : ToUtf8(*Dare.ToString()) + " dare") + "  " + ToUtf8(*FString::Printf(TEXT("%.1f min%s"), T->News.RoundSeconds / 60.f, (Dare.IsNone() ? T->bWonTrip : bMet) ? TEXT(" WON") : TEXT(""))) + ", level " + std::to_string(T->Rank) + ", earned " + std::to_string(Book.Earned()) + "  opened: ";
+			std::string Line = std::to_string(Seed) + " trip " + std::to_string(i) + "  " + ToUtf8(*Bot.Who.ToString()) + "-" + Plan.Name + ", " + ToUtf8(*T->Setup.Car.ToString()) + ", " + (Dare.IsNone() ? ToUtf8(*Road.ToString()) + (Level == 2 ? " wipeout" : Level == 1 ? " hard" : Level < 0 ? " easy" : "") : ToUtf8(*Dare.ToString()) + " dare") + "  " + ToUtf8(*FString::Printf(TEXT("%.1f min%s"), T->News.RoundSeconds / 60.f, (Dare.IsNone() ? T->bWonTrip : bMet) ? TEXT(" WON") : TEXT(""))) + ", level " + std::to_string(T->Rank) + ", earned " + std::to_string(Book.Earned()) + ", scrapbook " + std::to_string(TripScrapbook::LettersAnswered()) + "/" + std::to_string(TripScrapbook::PlatesFound()) + "/" + std::to_string(TripRecipes::Found()) + "  opened: ";
 			std::string Bags; for (bool bMore = true; bMore;) { bMore = false; TArray<FTripWare> Can; for (const FTripWare& W : Book.Shop()) if (W.bCanBuy) Can.Add(W); if (Can.Num()) { const FTripWare W = Can[Dice.RandHelper(Can.Num())]; bMore = Book.Buy(W.Key); Bags += ToUtf8(*W.Key.ToString()) + " "; } }
 			for (const FTripGoal& G : Book.Fresh()) Line += ToUtf8(*G.Name.ToString()) + " "; Line += " bought: " + Bags + "\n"; std::fwrite(Line.data(), 1, Line.size(), stdout); std::fflush(stdout);
 		}
