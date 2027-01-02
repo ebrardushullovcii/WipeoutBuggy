@@ -195,7 +195,7 @@ def balance(x):
     return lv - want - np.median(lv - want)
 
 
-def in_tune(x, events, beat):
+def in_tune(x, events, beat, octaves=(0,)):
     """Share of the written notes that are really the strongest pitch class at their moment."""
     m, ok, n = x.mean(axis=1), 0, 0
     for e in events:
@@ -207,8 +207,7 @@ def in_tune(x, events, beat):
         def power(note):
             h = 440 * 2 ** ((note - 69) / 12)
             return sum(s[np.abs(f - h * k) < h * k * .012].max() for k in (1, 2, 3))
-        c = [power(e["n"] + d) for d in range(-5, 7)]
-        ok += int(np.argmax(c)) == 5
+        ok += any(int(np.argmax([power(e["n"] + o + d) for d in range(-5, 7)])) == 5 for o in octaves)
         n += 1
     return ok / max(n, 1), n
 
@@ -300,13 +299,13 @@ def music_report(names):
         "dam_3_tune": (160, lambda: _dam_tune(), .85),
         **{f"{w}_b_3_tune": (160, lambda w=w: _second_tune(w), .85) for w in ("battle", "redwater", "dam")},
         **{f"{w}_3_tune": (160, lambda w=w: _place_tune(w), .85) for w in PLACES},
-        **{f"{w}_3_tune": (160, lambda w=w: _own_tune(w), .8 if w == "ship_own" else .85) for w in OWN},                    # a steel drum rings loudest above its note
+        **{f"{w}_3_tune": (160, lambda w=w: _own_tune(w), .85) for w in OWN},
         "title_own": (128, lambda: _own_tune("title_own"), .75),
         "title": (128, lambda: music.tune(music.TITLE_TUNE), .75),          # other instruments play at the same time
         "race": (180, lambda: music.tune(music.RACE["A"]), .75)}
     for t, (bpm, notes, least) in tunes.items():
         if t in x:
-            ok, n = in_tune(x[t], notes(), 60 / bpm)
+            ok, n = in_tune(x[t], notes(), 60 / bpm, (0, -12) if "_own" in t else (0,))            # in the own songs a low instrument often has the tune
             print(f"{t}: {ok:.0%} of {n} notes measured where they are written")
             if ok < least: bad.append(f"{t}: the tune is not what was written")
     for t in ("title", "race"):

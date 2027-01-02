@@ -2214,80 +2214,80 @@ The speeds and distances are proposals.
 | `music_win` | All waves cleared. | no | 8.0 s | -17.0 | 160, G major | Then beach_loop, or music_build after 2 s |
 | `music_lose` | Tank burst or buggy wrecked. | no | 5.3 s | -19.0 | 100, E minor | After tank_burst or car_wrecked, see there |
 | `music_battle_own_1_groove` | The coast's own song, layer 1: a surf band with twanging guitars. Bass and the first drums. | yes | 72.0 s | -25.0 | 160, E minor | Made with own_songs.py, with recorded instruments. Plays instead of music_battle_new_1_groove and music_battle_1_groove |
-| `music_battle_own_2_drive` | The coast's own song, layer 2: the full drums and the chords. | yes | 72.0 s | -23.0 | 160, E minor | Like music_battle_2_drive |
-| `music_battle_own_3_tune` | The coast's own song, layer 3: the tune. | yes | 72.0 s | -23.5 | 160, E minor | Like music_battle_3_tune |
-| `music_battle_own_4_wild` | The coast's own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_4_wild |
-| `music_battle_own_5_boss` | The coast's own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -24.0 | 160, E minor | Like music_battle_5_boss |
+| `music_battle_own_2_drive` | The coast's own song, layer 2: the full drums and the chords. | yes | 72.0 s | -24.5 | 160, E minor | Like music_battle_2_drive |
+| `music_battle_own_3_tune` | The coast's own song, layer 3: the tune. | yes | 72.0 s | -21.5 | 160, E minor | Like music_battle_3_tune |
+| `music_battle_own_4_wild` | The coast's own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -27.0 | 160, E minor | Like music_battle_4_wild |
+| `music_battle_own_5_boss` | The coast's own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_5_boss |
 | `music_battle_b_own_1_groove` | The coast's second own song, layer 1: a twist at a beach party, with a saxophone. Bass and the first drums. | yes | 72.0 s | -25.0 | 160, G major | Made with own_songs.py, with recorded instruments. Plays instead of music_battle_b_new_1_groove and music_battle_b_1_groove |
-| `music_battle_b_own_2_drive` | The coast's second own song, layer 2: the full drums and the chords. | yes | 72.0 s | -23.0 | 160, G major | Like music_battle_2_drive |
-| `music_battle_b_own_3_tune` | The coast's second own song, layer 3: the tune. | yes | 72.0 s | -23.5 | 160, G major | Like music_battle_3_tune |
-| `music_battle_b_own_4_wild` | The coast's second own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -25.5 | 160, G major | Like music_battle_4_wild |
-| `music_battle_b_own_5_boss` | The coast's second own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -24.0 | 160, G major | Like music_battle_5_boss |
+| `music_battle_b_own_2_drive` | The coast's second own song, layer 2: the full drums and the chords. | yes | 72.0 s | -24.5 | 160, G major | Like music_battle_2_drive |
+| `music_battle_b_own_3_tune` | The coast's second own song, layer 3: the tune. | yes | 72.0 s | -21.5 | 160, G major | Like music_battle_3_tune |
+| `music_battle_b_own_4_wild` | The coast's second own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -27.0 | 160, G major | Like music_battle_4_wild |
+| `music_battle_b_own_5_boss` | The coast's second own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -25.5 | 160, G major | Like music_battle_5_boss |
 | `music_redwater_own_1_groove` | Redwater's own song, layer 1: a western with a trumpet and a whistler. Bass and the first drums. | yes | 72.0 s | -25.0 | 160, E minor, with an F natural | Made with own_songs.py, with recorded instruments. Plays instead of music_redwater_new_1_groove and music_redwater_1_groove |
-| `music_redwater_own_2_drive` | Redwater's own song, layer 2: the full drums and the chords. | yes | 72.0 s | -23.0 | 160, E minor, with an F natural | Like music_battle_2_drive |
-| `music_redwater_own_3_tune` | Redwater's own song, layer 3: the tune. | yes | 72.0 s | -23.5 | 160, E minor, with an F natural | Like music_battle_3_tune |
-| `music_redwater_own_4_wild` | Redwater's own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -25.5 | 160, E minor, with an F natural | Like music_battle_4_wild |
-| `music_redwater_own_5_boss` | Redwater's own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -24.0 | 160, E minor, with an F natural | Like music_battle_5_boss |
+| `music_redwater_own_2_drive` | Redwater's own song, layer 2: the full drums and the chords. | yes | 72.0 s | -24.5 | 160, E minor, with an F natural | Like music_battle_2_drive |
+| `music_redwater_own_3_tune` | Redwater's own song, layer 3: the tune. | yes | 72.0 s | -21.5 | 160, E minor, with an F natural | Like music_battle_3_tune |
+| `music_redwater_own_4_wild` | Redwater's own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -27.0 | 160, E minor, with an F natural | Like music_battle_4_wild |
+| `music_redwater_own_5_boss` | Redwater's own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -25.5 | 160, E minor, with an F natural | Like music_battle_5_boss |
 | `music_redwater_b_own_1_groove` | Redwater's second own song, layer 1: outlaws in the desert, with a muted trumpet. Bass and the first drums. | yes | 72.0 s | -25.0 | 160, E minor, with an F natural | Made with own_songs.py, with recorded instruments. Plays instead of music_redwater_b_new_1_groove and music_redwater_b_1_groove |
-| `music_redwater_b_own_2_drive` | Redwater's second own song, layer 2: the full drums and the chords. | yes | 72.0 s | -23.0 | 160, E minor, with an F natural | Like music_battle_2_drive |
-| `music_redwater_b_own_3_tune` | Redwater's second own song, layer 3: the tune. | yes | 72.0 s | -23.5 | 160, E minor, with an F natural | Like music_battle_3_tune |
-| `music_redwater_b_own_4_wild` | Redwater's second own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -25.5 | 160, E minor, with an F natural | Like music_battle_4_wild |
-| `music_redwater_b_own_5_boss` | Redwater's second own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -24.0 | 160, E minor, with an F natural | Like music_battle_5_boss |
+| `music_redwater_b_own_2_drive` | Redwater's second own song, layer 2: the full drums and the chords. | yes | 72.0 s | -24.5 | 160, E minor, with an F natural | Like music_battle_2_drive |
+| `music_redwater_b_own_3_tune` | Redwater's second own song, layer 3: the tune. | yes | 72.0 s | -21.5 | 160, E minor, with an F natural | Like music_battle_3_tune |
+| `music_redwater_b_own_4_wild` | Redwater's second own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -27.0 | 160, E minor, with an F natural | Like music_battle_4_wild |
+| `music_redwater_b_own_5_boss` | Redwater's second own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -25.5 | 160, E minor, with an F natural | Like music_battle_5_boss |
 | `music_dam_own_1_groove` | The giant dam's own song, layer 1: a big band after a spy. Bass and the first drums. | yes | 72.0 s | -25.0 | 160, E minor | Made with own_songs.py, with recorded instruments. Plays instead of music_dam_new_1_groove and music_dam_1_groove |
-| `music_dam_own_2_drive` | The giant dam's own song, layer 2: the full drums and the chords. | yes | 72.0 s | -23.0 | 160, E minor | Like music_battle_2_drive |
-| `music_dam_own_3_tune` | The giant dam's own song, layer 3: the tune. | yes | 72.0 s | -23.5 | 160, E minor | Like music_battle_3_tune |
-| `music_dam_own_4_wild` | The giant dam's own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_4_wild |
-| `music_dam_own_5_boss` | The giant dam's own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -24.0 | 160, E minor | Like music_battle_5_boss |
+| `music_dam_own_2_drive` | The giant dam's own song, layer 2: the full drums and the chords. | yes | 72.0 s | -24.5 | 160, E minor | Like music_battle_2_drive |
+| `music_dam_own_3_tune` | The giant dam's own song, layer 3: the tune. | yes | 72.0 s | -21.5 | 160, E minor | Like music_battle_3_tune |
+| `music_dam_own_4_wild` | The giant dam's own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -27.0 | 160, E minor | Like music_battle_4_wild |
+| `music_dam_own_5_boss` | The giant dam's own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_5_boss |
 | `music_dam_b_own_1_groove` | The giant dam's second own song, layer 1: a court orchestra that owns a drum kit. Bass and the first drums. | yes | 72.0 s | -25.0 | 160, E minor | Made with own_songs.py, with recorded instruments. Plays instead of music_dam_b_new_1_groove and music_dam_b_1_groove |
-| `music_dam_b_own_2_drive` | The giant dam's second own song, layer 2: the full drums and the chords. | yes | 72.0 s | -23.0 | 160, E minor | Like music_battle_2_drive |
-| `music_dam_b_own_3_tune` | The giant dam's second own song, layer 3: the tune. | yes | 72.0 s | -23.5 | 160, E minor | Like music_battle_3_tune |
-| `music_dam_b_own_4_wild` | The giant dam's second own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_4_wild |
-| `music_dam_b_own_5_boss` | The giant dam's second own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -24.0 | 160, E minor | Like music_battle_5_boss |
+| `music_dam_b_own_2_drive` | The giant dam's second own song, layer 2: the full drums and the chords. | yes | 72.0 s | -24.5 | 160, E minor | Like music_battle_2_drive |
+| `music_dam_b_own_3_tune` | The giant dam's second own song, layer 3: the tune. | yes | 72.0 s | -21.5 | 160, E minor | Like music_battle_3_tune |
+| `music_dam_b_own_4_wild` | The giant dam's second own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -27.0 | 160, E minor | Like music_battle_4_wild |
+| `music_dam_b_own_5_boss` | The giant dam's second own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_5_boss |
 | `music_ship_own_1_groove` | The cruise ship's own song, layer 1: a calypso with steel drums. Bass and the first drums. | yes | 72.0 s | -25.0 | 160, G major | Made with own_songs.py, with recorded instruments. Plays instead of music_ship_new_1_groove and music_ship_1_groove |
-| `music_ship_own_2_drive` | The cruise ship's own song, layer 2: the full drums and the chords. | yes | 72.0 s | -23.0 | 160, G major | Like music_battle_2_drive |
-| `music_ship_own_3_tune` | The cruise ship's own song, layer 3: the tune. | yes | 72.0 s | -23.5 | 160, G major | Like music_battle_3_tune |
-| `music_ship_own_4_wild` | The cruise ship's own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -25.5 | 160, G major | Like music_battle_4_wild |
-| `music_ship_own_5_boss` | The cruise ship's own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -24.0 | 160, G major | Like music_battle_5_boss |
+| `music_ship_own_2_drive` | The cruise ship's own song, layer 2: the full drums and the chords. | yes | 72.0 s | -24.5 | 160, G major | Like music_battle_2_drive |
+| `music_ship_own_3_tune` | The cruise ship's own song, layer 3: the tune. | yes | 72.0 s | -21.5 | 160, G major | Like music_battle_3_tune |
+| `music_ship_own_4_wild` | The cruise ship's own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -27.0 | 160, G major | Like music_battle_4_wild |
+| `music_ship_own_5_boss` | The cruise ship's own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -25.5 | 160, G major | Like music_battle_5_boss |
 | `music_ship_b_own_1_groove` | The cruise ship's second own song, layer 1: a mambo in the ballroom. Bass and the first drums. | yes | 72.0 s | -25.0 | 160, E minor | Made with own_songs.py, with recorded instruments. Plays instead of music_ship_b_new_1_groove and music_ship_b_1_groove |
-| `music_ship_b_own_2_drive` | The cruise ship's second own song, layer 2: the full drums and the chords. | yes | 72.0 s | -23.0 | 160, E minor | Like music_battle_2_drive |
-| `music_ship_b_own_3_tune` | The cruise ship's second own song, layer 3: the tune. | yes | 72.0 s | -23.5 | 160, E minor | Like music_battle_3_tune |
-| `music_ship_b_own_4_wild` | The cruise ship's second own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_4_wild |
-| `music_ship_b_own_5_boss` | The cruise ship's second own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -24.0 | 160, E minor | Like music_battle_5_boss |
+| `music_ship_b_own_2_drive` | The cruise ship's second own song, layer 2: the full drums and the chords. | yes | 72.0 s | -24.5 | 160, E minor | Like music_battle_2_drive |
+| `music_ship_b_own_3_tune` | The cruise ship's second own song, layer 3: the tune. | yes | 72.0 s | -21.5 | 160, E minor | Like music_battle_3_tune |
+| `music_ship_b_own_4_wild` | The cruise ship's second own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -27.0 | 160, E minor | Like music_battle_4_wild |
+| `music_ship_b_own_5_boss` | The cruise ship's second own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_5_boss |
 | `music_corn_own_1_groove` | The corn field's own song, layer 1: a barn dance with banjo and fiddle. Bass and the first drums. | yes | 72.0 s | -25.0 | 160, G major | Made with own_songs.py, with recorded instruments. Plays instead of music_corn_new_1_groove and music_corn_1_groove |
-| `music_corn_own_2_drive` | The corn field's own song, layer 2: the full drums and the chords. | yes | 72.0 s | -23.0 | 160, G major | Like music_battle_2_drive |
-| `music_corn_own_3_tune` | The corn field's own song, layer 3: the tune. | yes | 72.0 s | -23.5 | 160, G major | Like music_battle_3_tune |
-| `music_corn_own_4_wild` | The corn field's own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -25.5 | 160, G major | Like music_battle_4_wild |
-| `music_corn_own_5_boss` | The corn field's own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -24.0 | 160, G major | Like music_battle_5_boss |
+| `music_corn_own_2_drive` | The corn field's own song, layer 2: the full drums and the chords. | yes | 72.0 s | -24.5 | 160, G major | Like music_battle_2_drive |
+| `music_corn_own_3_tune` | The corn field's own song, layer 3: the tune. | yes | 72.0 s | -21.5 | 160, G major | Like music_battle_3_tune |
+| `music_corn_own_4_wild` | The corn field's own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -27.0 | 160, G major | Like music_battle_4_wild |
+| `music_corn_own_5_boss` | The corn field's own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -25.5 | 160, G major | Like music_battle_5_boss |
 | `music_corn_b_own_1_groove` | The corn field's second own song, layer 1: a stomp with a harmonica. Bass and the first drums. | yes | 72.0 s | -25.0 | 160, E minor | Made with own_songs.py, with recorded instruments. Plays instead of music_corn_b_new_1_groove and music_corn_b_1_groove |
-| `music_corn_b_own_2_drive` | The corn field's second own song, layer 2: the full drums and the chords. | yes | 72.0 s | -23.0 | 160, E minor | Like music_battle_2_drive |
-| `music_corn_b_own_3_tune` | The corn field's second own song, layer 3: the tune. | yes | 72.0 s | -23.5 | 160, E minor | Like music_battle_3_tune |
-| `music_corn_b_own_4_wild` | The corn field's second own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_4_wild |
-| `music_corn_b_own_5_boss` | The corn field's second own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -24.0 | 160, E minor | Like music_battle_5_boss |
+| `music_corn_b_own_2_drive` | The corn field's second own song, layer 2: the full drums and the chords. | yes | 72.0 s | -24.5 | 160, E minor | Like music_battle_2_drive |
+| `music_corn_b_own_3_tune` | The corn field's second own song, layer 3: the tune. | yes | 72.0 s | -21.5 | 160, E minor | Like music_battle_3_tune |
+| `music_corn_b_own_4_wild` | The corn field's second own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -27.0 | 160, E minor | Like music_battle_4_wild |
+| `music_corn_b_own_5_boss` | The corn field's second own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_5_boss |
 | `music_airport_own_1_groove` | The airport's own song, layer 1: a bossa nova in the lounge. Bass and the first drums. | yes | 72.0 s | -25.0 | 160, G major | Made with own_songs.py, with recorded instruments. Plays instead of music_airport_new_1_groove and music_airport_1_groove |
-| `music_airport_own_2_drive` | The airport's own song, layer 2: the full drums and the chords. | yes | 72.0 s | -23.0 | 160, G major | Like music_battle_2_drive |
-| `music_airport_own_3_tune` | The airport's own song, layer 3: the tune. | yes | 72.0 s | -23.5 | 160, G major | Like music_battle_3_tune |
-| `music_airport_own_4_wild` | The airport's own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -25.5 | 160, G major | Like music_battle_4_wild |
-| `music_airport_own_5_boss` | The airport's own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -24.0 | 160, G major | Like music_battle_5_boss |
+| `music_airport_own_2_drive` | The airport's own song, layer 2: the full drums and the chords. | yes | 72.0 s | -24.5 | 160, G major | Like music_battle_2_drive |
+| `music_airport_own_3_tune` | The airport's own song, layer 3: the tune. | yes | 72.0 s | -21.5 | 160, G major | Like music_battle_3_tune |
+| `music_airport_own_4_wild` | The airport's own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -27.0 | 160, G major | Like music_battle_4_wild |
+| `music_airport_own_5_boss` | The airport's own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -25.5 | 160, G major | Like music_battle_5_boss |
 | `music_airport_b_own_1_groove` | The airport's second own song, layer 1: a samba for everybody who's late. Bass and the first drums. | yes | 72.0 s | -25.0 | 160, E minor | Made with own_songs.py, with recorded instruments. Plays instead of music_airport_b_new_1_groove and music_airport_b_1_groove |
-| `music_airport_b_own_2_drive` | The airport's second own song, layer 2: the full drums and the chords. | yes | 72.0 s | -23.0 | 160, E minor | Like music_battle_2_drive |
-| `music_airport_b_own_3_tune` | The airport's second own song, layer 3: the tune. | yes | 72.0 s | -23.5 | 160, E minor | Like music_battle_3_tune |
-| `music_airport_b_own_4_wild` | The airport's second own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_4_wild |
-| `music_airport_b_own_5_boss` | The airport's second own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -24.0 | 160, E minor | Like music_battle_5_boss |
+| `music_airport_b_own_2_drive` | The airport's second own song, layer 2: the full drums and the chords. | yes | 72.0 s | -24.5 | 160, E minor | Like music_battle_2_drive |
+| `music_airport_b_own_3_tune` | The airport's second own song, layer 3: the tune. | yes | 72.0 s | -21.5 | 160, E minor | Like music_battle_3_tune |
+| `music_airport_b_own_4_wild` | The airport's second own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -27.0 | 160, E minor | Like music_battle_4_wild |
+| `music_airport_b_own_5_boss` | The airport's second own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_5_boss |
 | `music_ski_own_1_groove` | The ski valley's own song, layer 1: a polka with an accordion. Bass and the first drums. | yes | 72.0 s | -25.0 | 160, G major | Made with own_songs.py, with recorded instruments. Plays instead of music_ski_new_1_groove and music_ski_1_groove |
-| `music_ski_own_2_drive` | The ski valley's own song, layer 2: the full drums and the chords. | yes | 72.0 s | -23.0 | 160, G major | Like music_battle_2_drive |
-| `music_ski_own_3_tune` | The ski valley's own song, layer 3: the tune. | yes | 72.0 s | -23.5 | 160, G major | Like music_battle_3_tune |
-| `music_ski_own_4_wild` | The ski valley's own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -25.5 | 160, G major | Like music_battle_4_wild |
-| `music_ski_own_5_boss` | The ski valley's own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -24.0 | 160, G major | Like music_battle_5_boss |
+| `music_ski_own_2_drive` | The ski valley's own song, layer 2: the full drums and the chords. | yes | 72.0 s | -24.5 | 160, G major | Like music_battle_2_drive |
+| `music_ski_own_3_tune` | The ski valley's own song, layer 3: the tune. | yes | 72.0 s | -21.5 | 160, G major | Like music_battle_3_tune |
+| `music_ski_own_4_wild` | The ski valley's own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -27.0 | 160, G major | Like music_battle_4_wild |
+| `music_ski_own_5_boss` | The ski valley's own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -25.5 | 160, G major | Like music_battle_5_boss |
 | `music_ski_b_own_1_groove` | The ski valley's second own song, layer 1: a gallop with sleigh bells. Bass and the first drums. | yes | 72.0 s | -25.0 | 160, E minor | Made with own_songs.py, with recorded instruments. Plays instead of music_ski_b_new_1_groove and music_ski_b_1_groove |
-| `music_ski_b_own_2_drive` | The ski valley's second own song, layer 2: the full drums and the chords. | yes | 72.0 s | -23.0 | 160, E minor | Like music_battle_2_drive |
-| `music_ski_b_own_3_tune` | The ski valley's second own song, layer 3: the tune. | yes | 72.0 s | -23.5 | 160, E minor | Like music_battle_3_tune |
-| `music_ski_b_own_4_wild` | The ski valley's second own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_4_wild |
-| `music_ski_b_own_5_boss` | The ski valley's second own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -24.0 | 160, E minor | Like music_battle_5_boss |
+| `music_ski_b_own_2_drive` | The ski valley's second own song, layer 2: the full drums and the chords. | yes | 72.0 s | -24.5 | 160, E minor | Like music_battle_2_drive |
+| `music_ski_b_own_3_tune` | The ski valley's second own song, layer 3: the tune. | yes | 72.0 s | -21.5 | 160, E minor | Like music_battle_3_tune |
+| `music_ski_b_own_4_wild` | The ski valley's second own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -27.0 | 160, E minor | Like music_battle_4_wild |
+| `music_ski_b_own_5_boss` | The ski valley's second own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_5_boss |
 | `music_moon_b_own_1_groove` | The moon's second own song, layer 1: a disco without much gravity. Bass and the first drums. | yes | 72.0 s | -25.0 | 160, E minor | Made with own_songs.py, with recorded instruments. Plays instead of music_moon_b_new_1_groove and music_moon_b_1_groove |
-| `music_moon_b_own_2_drive` | The moon's second own song, layer 2: the full drums and the chords. | yes | 72.0 s | -23.0 | 160, E minor | Like music_battle_2_drive |
-| `music_moon_b_own_3_tune` | The moon's second own song, layer 3: the tune. | yes | 72.0 s | -23.5 | 160, E minor | Like music_battle_3_tune |
-| `music_moon_b_own_4_wild` | The moon's second own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_4_wild |
-| `music_moon_b_own_5_boss` | The moon's second own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -24.0 | 160, E minor | Like music_battle_5_boss |
+| `music_moon_b_own_2_drive` | The moon's second own song, layer 2: the full drums and the chords. | yes | 72.0 s | -24.5 | 160, E minor | Like music_battle_2_drive |
+| `music_moon_b_own_3_tune` | The moon's second own song, layer 3: the tune. | yes | 72.0 s | -21.5 | 160, E minor | Like music_battle_3_tune |
+| `music_moon_b_own_4_wild` | The moon's second own song, layer 4: faster parts, for the wildest part. | yes | 72.0 s | -27.0 | 160, E minor | Like music_battle_4_wild |
+| `music_moon_b_own_5_boss` | The moon's second own song, extra layer while a boss is there: low brass and big drums. | yes | 72.0 s | -25.5 | 160, E minor | Like music_battle_5_boss |
 | `music_title_own` | The game's own song for the title screen, the garage and picking a map: a whistler, a ukulele and a saxophone. | yes | 60.0 s | -19.0 | 128, G major | Made with own_songs.py, with recorded instruments. 32 bars. Plays instead of music_title_new and music_title |
 
 ## Make them again

@@ -1408,78 +1408,78 @@ music_ride,music,1,False,34.0,-16.5,1,0,0,True,Music,"The last ride on the golde
 music_win,music,1,False,8.01,-17.0,1,0,0,True,Music,All waves cleared.,"Then beach_loop, or music_build after 2 s",,0
 music_lose,music,1,False,5.35,-19.0,1,0,0,True,Music,Tank burst or buggy wrecked.,"After tank_burst or car_wrecked, see there",,0
 music_battle_own_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"The coast's own song, layer 1: a surf band with twanging guitars. Bass and the first drums.","Made with own_songs.py, with recorded instruments. Plays instead of music_battle_new_1_groove and music_battle_1_groove",,0
-music_battle_own_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"The coast's own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
-music_battle_own_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"The coast's own song, layer 3: the tune.",Like music_battle_3_tune,,0
-music_battle_own_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"The coast's own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
-music_battle_own_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"The coast's own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
+music_battle_own_2_drive,music,1,True,72.0,-24.5,1,0,0,True,Music,"The coast's own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
+music_battle_own_3_tune,music,1,True,72.0,-21.5,1,0,0,True,Music,"The coast's own song, layer 3: the tune.",Like music_battle_3_tune,,0
+music_battle_own_4_wild,music,1,True,72.0,-27.0,1,0,0,True,Music,"The coast's own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
+music_battle_own_5_boss,music,1,True,72.0,-25.5,1,0,0,True,Music,"The coast's own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
 music_battle_b_own_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"The coast's second own song, layer 1: a twist at a beach party, with a saxophone. Bass and the first drums.","Made with own_songs.py, with recorded instruments. Plays instead of music_battle_b_new_1_groove and music_battle_b_1_groove",,0
-music_battle_b_own_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"The coast's second own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
-music_battle_b_own_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"The coast's second own song, layer 3: the tune.",Like music_battle_3_tune,,0
-music_battle_b_own_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"The coast's second own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
-music_battle_b_own_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"The coast's second own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
+music_battle_b_own_2_drive,music,1,True,72.0,-24.5,1,0,0,True,Music,"The coast's second own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
+music_battle_b_own_3_tune,music,1,True,72.0,-21.5,1,0,0,True,Music,"The coast's second own song, layer 3: the tune.",Like music_battle_3_tune,,0
+music_battle_b_own_4_wild,music,1,True,72.0,-27.0,1,0,0,True,Music,"The coast's second own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
+music_battle_b_own_5_boss,music,1,True,72.0,-25.5,1,0,0,True,Music,"The coast's second own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
 music_redwater_own_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Redwater's own song, layer 1: a western with a trumpet and a whistler. Bass and the first drums.","Made with own_songs.py, with recorded instruments. Plays instead of music_redwater_new_1_groove and music_redwater_1_groove",,0
-music_redwater_own_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Redwater's own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
-music_redwater_own_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Redwater's own song, layer 3: the tune.",Like music_battle_3_tune,,0
-music_redwater_own_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Redwater's own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
-music_redwater_own_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Redwater's own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
+music_redwater_own_2_drive,music,1,True,72.0,-24.5,1,0,0,True,Music,"Redwater's own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
+music_redwater_own_3_tune,music,1,True,72.0,-21.5,1,0,0,True,Music,"Redwater's own song, layer 3: the tune.",Like music_battle_3_tune,,0
+music_redwater_own_4_wild,music,1,True,72.0,-27.0,1,0,0,True,Music,"Redwater's own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
+music_redwater_own_5_boss,music,1,True,72.0,-25.5,1,0,0,True,Music,"Redwater's own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
 music_redwater_b_own_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"Redwater's second own song, layer 1: outlaws in the desert, with a muted trumpet. Bass and the first drums.","Made with own_songs.py, with recorded instruments. Plays instead of music_redwater_b_new_1_groove and music_redwater_b_1_groove",,0
-music_redwater_b_own_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"Redwater's second own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
-music_redwater_b_own_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"Redwater's second own song, layer 3: the tune.",Like music_battle_3_tune,,0
-music_redwater_b_own_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"Redwater's second own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
-music_redwater_b_own_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"Redwater's second own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
+music_redwater_b_own_2_drive,music,1,True,72.0,-24.5,1,0,0,True,Music,"Redwater's second own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
+music_redwater_b_own_3_tune,music,1,True,72.0,-21.5,1,0,0,True,Music,"Redwater's second own song, layer 3: the tune.",Like music_battle_3_tune,,0
+music_redwater_b_own_4_wild,music,1,True,72.0,-27.0,1,0,0,True,Music,"Redwater's second own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
+music_redwater_b_own_5_boss,music,1,True,72.0,-25.5,1,0,0,True,Music,"Redwater's second own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
 music_dam_own_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"The giant dam's own song, layer 1: a big band after a spy. Bass and the first drums.","Made with own_songs.py, with recorded instruments. Plays instead of music_dam_new_1_groove and music_dam_1_groove",,0
-music_dam_own_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"The giant dam's own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
-music_dam_own_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"The giant dam's own song, layer 3: the tune.",Like music_battle_3_tune,,0
-music_dam_own_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"The giant dam's own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
-music_dam_own_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"The giant dam's own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
+music_dam_own_2_drive,music,1,True,72.0,-24.5,1,0,0,True,Music,"The giant dam's own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
+music_dam_own_3_tune,music,1,True,72.0,-21.5,1,0,0,True,Music,"The giant dam's own song, layer 3: the tune.",Like music_battle_3_tune,,0
+music_dam_own_4_wild,music,1,True,72.0,-27.0,1,0,0,True,Music,"The giant dam's own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
+music_dam_own_5_boss,music,1,True,72.0,-25.5,1,0,0,True,Music,"The giant dam's own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
 music_dam_b_own_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"The giant dam's second own song, layer 1: a court orchestra that owns a drum kit. Bass and the first drums.","Made with own_songs.py, with recorded instruments. Plays instead of music_dam_b_new_1_groove and music_dam_b_1_groove",,0
-music_dam_b_own_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"The giant dam's second own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
-music_dam_b_own_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"The giant dam's second own song, layer 3: the tune.",Like music_battle_3_tune,,0
-music_dam_b_own_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"The giant dam's second own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
-music_dam_b_own_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"The giant dam's second own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
+music_dam_b_own_2_drive,music,1,True,72.0,-24.5,1,0,0,True,Music,"The giant dam's second own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
+music_dam_b_own_3_tune,music,1,True,72.0,-21.5,1,0,0,True,Music,"The giant dam's second own song, layer 3: the tune.",Like music_battle_3_tune,,0
+music_dam_b_own_4_wild,music,1,True,72.0,-27.0,1,0,0,True,Music,"The giant dam's second own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
+music_dam_b_own_5_boss,music,1,True,72.0,-25.5,1,0,0,True,Music,"The giant dam's second own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
 music_ship_own_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"The cruise ship's own song, layer 1: a calypso with steel drums. Bass and the first drums.","Made with own_songs.py, with recorded instruments. Plays instead of music_ship_new_1_groove and music_ship_1_groove",,0
-music_ship_own_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"The cruise ship's own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
-music_ship_own_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"The cruise ship's own song, layer 3: the tune.",Like music_battle_3_tune,,0
-music_ship_own_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"The cruise ship's own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
-music_ship_own_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"The cruise ship's own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
+music_ship_own_2_drive,music,1,True,72.0,-24.5,1,0,0,True,Music,"The cruise ship's own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
+music_ship_own_3_tune,music,1,True,72.0,-21.5,1,0,0,True,Music,"The cruise ship's own song, layer 3: the tune.",Like music_battle_3_tune,,0
+music_ship_own_4_wild,music,1,True,72.0,-27.0,1,0,0,True,Music,"The cruise ship's own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
+music_ship_own_5_boss,music,1,True,72.0,-25.5,1,0,0,True,Music,"The cruise ship's own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
 music_ship_b_own_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"The cruise ship's second own song, layer 1: a mambo in the ballroom. Bass and the first drums.","Made with own_songs.py, with recorded instruments. Plays instead of music_ship_b_new_1_groove and music_ship_b_1_groove",,0
-music_ship_b_own_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"The cruise ship's second own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
-music_ship_b_own_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"The cruise ship's second own song, layer 3: the tune.",Like music_battle_3_tune,,0
-music_ship_b_own_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"The cruise ship's second own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
-music_ship_b_own_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"The cruise ship's second own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
+music_ship_b_own_2_drive,music,1,True,72.0,-24.5,1,0,0,True,Music,"The cruise ship's second own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
+music_ship_b_own_3_tune,music,1,True,72.0,-21.5,1,0,0,True,Music,"The cruise ship's second own song, layer 3: the tune.",Like music_battle_3_tune,,0
+music_ship_b_own_4_wild,music,1,True,72.0,-27.0,1,0,0,True,Music,"The cruise ship's second own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
+music_ship_b_own_5_boss,music,1,True,72.0,-25.5,1,0,0,True,Music,"The cruise ship's second own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
 music_corn_own_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"The corn field's own song, layer 1: a barn dance with banjo and fiddle. Bass and the first drums.","Made with own_songs.py, with recorded instruments. Plays instead of music_corn_new_1_groove and music_corn_1_groove",,0
-music_corn_own_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"The corn field's own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
-music_corn_own_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"The corn field's own song, layer 3: the tune.",Like music_battle_3_tune,,0
-music_corn_own_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"The corn field's own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
-music_corn_own_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"The corn field's own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
+music_corn_own_2_drive,music,1,True,72.0,-24.5,1,0,0,True,Music,"The corn field's own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
+music_corn_own_3_tune,music,1,True,72.0,-21.5,1,0,0,True,Music,"The corn field's own song, layer 3: the tune.",Like music_battle_3_tune,,0
+music_corn_own_4_wild,music,1,True,72.0,-27.0,1,0,0,True,Music,"The corn field's own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
+music_corn_own_5_boss,music,1,True,72.0,-25.5,1,0,0,True,Music,"The corn field's own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
 music_corn_b_own_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"The corn field's second own song, layer 1: a stomp with a harmonica. Bass and the first drums.","Made with own_songs.py, with recorded instruments. Plays instead of music_corn_b_new_1_groove and music_corn_b_1_groove",,0
-music_corn_b_own_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"The corn field's second own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
-music_corn_b_own_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"The corn field's second own song, layer 3: the tune.",Like music_battle_3_tune,,0
-music_corn_b_own_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"The corn field's second own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
-music_corn_b_own_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"The corn field's second own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
+music_corn_b_own_2_drive,music,1,True,72.0,-24.5,1,0,0,True,Music,"The corn field's second own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
+music_corn_b_own_3_tune,music,1,True,72.0,-21.5,1,0,0,True,Music,"The corn field's second own song, layer 3: the tune.",Like music_battle_3_tune,,0
+music_corn_b_own_4_wild,music,1,True,72.0,-27.0,1,0,0,True,Music,"The corn field's second own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
+music_corn_b_own_5_boss,music,1,True,72.0,-25.5,1,0,0,True,Music,"The corn field's second own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
 music_airport_own_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"The airport's own song, layer 1: a bossa nova in the lounge. Bass and the first drums.","Made with own_songs.py, with recorded instruments. Plays instead of music_airport_new_1_groove and music_airport_1_groove",,0
-music_airport_own_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"The airport's own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
-music_airport_own_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"The airport's own song, layer 3: the tune.",Like music_battle_3_tune,,0
-music_airport_own_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"The airport's own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
-music_airport_own_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"The airport's own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
+music_airport_own_2_drive,music,1,True,72.0,-24.5,1,0,0,True,Music,"The airport's own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
+music_airport_own_3_tune,music,1,True,72.0,-21.5,1,0,0,True,Music,"The airport's own song, layer 3: the tune.",Like music_battle_3_tune,,0
+music_airport_own_4_wild,music,1,True,72.0,-27.0,1,0,0,True,Music,"The airport's own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
+music_airport_own_5_boss,music,1,True,72.0,-25.5,1,0,0,True,Music,"The airport's own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
 music_airport_b_own_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"The airport's second own song, layer 1: a samba for everybody who's late. Bass and the first drums.","Made with own_songs.py, with recorded instruments. Plays instead of music_airport_b_new_1_groove and music_airport_b_1_groove",,0
-music_airport_b_own_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"The airport's second own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
-music_airport_b_own_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"The airport's second own song, layer 3: the tune.",Like music_battle_3_tune,,0
-music_airport_b_own_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"The airport's second own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
-music_airport_b_own_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"The airport's second own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
+music_airport_b_own_2_drive,music,1,True,72.0,-24.5,1,0,0,True,Music,"The airport's second own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
+music_airport_b_own_3_tune,music,1,True,72.0,-21.5,1,0,0,True,Music,"The airport's second own song, layer 3: the tune.",Like music_battle_3_tune,,0
+music_airport_b_own_4_wild,music,1,True,72.0,-27.0,1,0,0,True,Music,"The airport's second own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
+music_airport_b_own_5_boss,music,1,True,72.0,-25.5,1,0,0,True,Music,"The airport's second own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
 music_ski_own_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"The ski valley's own song, layer 1: a polka with an accordion. Bass and the first drums.","Made with own_songs.py, with recorded instruments. Plays instead of music_ski_new_1_groove and music_ski_1_groove",,0
-music_ski_own_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"The ski valley's own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
-music_ski_own_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"The ski valley's own song, layer 3: the tune.",Like music_battle_3_tune,,0
-music_ski_own_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"The ski valley's own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
-music_ski_own_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"The ski valley's own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
+music_ski_own_2_drive,music,1,True,72.0,-24.5,1,0,0,True,Music,"The ski valley's own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
+music_ski_own_3_tune,music,1,True,72.0,-21.5,1,0,0,True,Music,"The ski valley's own song, layer 3: the tune.",Like music_battle_3_tune,,0
+music_ski_own_4_wild,music,1,True,72.0,-27.0,1,0,0,True,Music,"The ski valley's own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
+music_ski_own_5_boss,music,1,True,72.0,-25.5,1,0,0,True,Music,"The ski valley's own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
 music_ski_b_own_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"The ski valley's second own song, layer 1: a gallop with sleigh bells. Bass and the first drums.","Made with own_songs.py, with recorded instruments. Plays instead of music_ski_b_new_1_groove and music_ski_b_1_groove",,0
-music_ski_b_own_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"The ski valley's second own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
-music_ski_b_own_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"The ski valley's second own song, layer 3: the tune.",Like music_battle_3_tune,,0
-music_ski_b_own_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"The ski valley's second own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
-music_ski_b_own_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"The ski valley's second own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
+music_ski_b_own_2_drive,music,1,True,72.0,-24.5,1,0,0,True,Music,"The ski valley's second own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
+music_ski_b_own_3_tune,music,1,True,72.0,-21.5,1,0,0,True,Music,"The ski valley's second own song, layer 3: the tune.",Like music_battle_3_tune,,0
+music_ski_b_own_4_wild,music,1,True,72.0,-27.0,1,0,0,True,Music,"The ski valley's second own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
+music_ski_b_own_5_boss,music,1,True,72.0,-25.5,1,0,0,True,Music,"The ski valley's second own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
 music_moon_b_own_1_groove,music,1,True,72.0,-25.0,1,0,0,True,Music,"The moon's second own song, layer 1: a disco without much gravity. Bass and the first drums.","Made with own_songs.py, with recorded instruments. Plays instead of music_moon_b_new_1_groove and music_moon_b_1_groove",,0
-music_moon_b_own_2_drive,music,1,True,72.0,-23.0,1,0,0,True,Music,"The moon's second own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
-music_moon_b_own_3_tune,music,1,True,72.0,-23.5,1,0,0,True,Music,"The moon's second own song, layer 3: the tune.",Like music_battle_3_tune,,0
-music_moon_b_own_4_wild,music,1,True,72.0,-25.5,1,0,0,True,Music,"The moon's second own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
-music_moon_b_own_5_boss,music,1,True,72.0,-24.0,1,0,0,True,Music,"The moon's second own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
+music_moon_b_own_2_drive,music,1,True,72.0,-24.5,1,0,0,True,Music,"The moon's second own song, layer 2: the full drums and the chords.",Like music_battle_2_drive,,0
+music_moon_b_own_3_tune,music,1,True,72.0,-21.5,1,0,0,True,Music,"The moon's second own song, layer 3: the tune.",Like music_battle_3_tune,,0
+music_moon_b_own_4_wild,music,1,True,72.0,-27.0,1,0,0,True,Music,"The moon's second own song, layer 4: faster parts, for the wildest part.",Like music_battle_4_wild,,0
+music_moon_b_own_5_boss,music,1,True,72.0,-25.5,1,0,0,True,Music,"The moon's second own song, extra layer while a boss is there: low brass and big drums.",Like music_battle_5_boss,,0
 music_title_own,music,1,True,60.0,-19.0,1,0,0,True,Music,"The game's own song for the title screen, the garage and picking a map: a whistler, a ukulele and a saxophone.","Made with own_songs.py, with recorded instruments. 32 bars. Plays instead of music_title_new and music_title",,0
