@@ -1,4 +1,5 @@
 #include "TideArt.h"
+#include "TideMakerShow.h"
 #include "GameSettings.h"
 #include "TowerSigns.h"
 
@@ -371,6 +372,14 @@ void FTideBoard::Flying(const FPainter& P, bool bLow, bool bHigh) const
 void FTideBoard::Things(const FPainter& P) const
 {
 	const float T = Game.Time;
+	if (const Tide::Course* C = Game.Race.Driving() ? &Game.Race.Track : Shown())
+		for (int I = 0; I < int(C->Gates.size()); ++I)
+		{
+			const FVector2f A = V(C->Gates[I].Post(0)), B = V(C->Gates[I].Post(1));
+			const FLinearColor Paint = !Game.Race.Driving() || I > Game.Race.Next ? Cream : I == Game.Race.Next ? Mustard : Green;
+			P.Line({ A, B },Ink,13); P.Line({ A, B },Paint,7); P.Circle(A,11,Paint,4,Ink); P.Circle(B,11,Paint,4,Ink);
+		}
+	if (Game.Hoop.Lit()) P.Circle(V(Game.Hoop.Pos),40+4*FMath::Sin(T*5),Teal.CopyWithNewOpacity(.35f),6,Teal);
 	for (const Tide::Parcel& X : Game.Parcels) if (X.Landed()) { P.Circle(V(X.Pos),34+3*FMath::Sin(T*5),Mustard,5,Ink); P.Star(V(X.Pos),20,Cream); }
 	for (const Tide::Thing& X : Game.Things)
 	{
@@ -486,8 +495,25 @@ void FTideBoard::Riders(const FPainter& Sheet) const
 	}
 }
 
+void FTideBoard::Little(const FPainter& P, int Which, FVector2f At, float Size)
+{
+	const Tide::Island& Isle = Tide::Islands[Which];
+	P.Fill(At,FVector2f(318,226)*Size,Hex(Isle.Paint.Sea),16);
+	std::vector<Tide::Trail> Paths(Isle.Roads.size());
+	for (int R = 0; R < int(Paths.size()); ++R) Paths[R].Layout(Which,R);
+	const float Z = .215f*Size;
+	const FVector2f Move = At+FVector2f(7,41-.215f*177)*Size;
+	Ground(P,Isle,6,Hex(Isle.Paint.Sand),Z,Move); Ground(P,Isle,-22,Hex(Isle.Paint.Lawn),Z,Move);
+	for (const Tide::Pool& W : Isle.Pools) P.Circle(Move+V(W.At)*Z,W.Radius*Z,Hex(Isle.Paint.Shore));
+	Ways(P,Paths,18*Size,[](int) { return Ink; },Z,Move);
+	Ways(P,Paths,12*Size,[&](int) { return Hex(Isle.Paint.Sand); },Z,Move);
+	P.Circle(Move+V(Paths[0].Nodes.back())*Z,13*Size,Teal,3,Ink);
+}
+
 void FTideBoard::Choose(SMenuScreens& M, FPainter& P, float X)
 {
+	if (Drawn() && View == EView::Islands) View = EView::Maker; // back from a game there
+	if (View == EView::Maker) { MakerPage(M,P,X); return; }
 	if (bRules) { Rules(M,P,X); return; }
 	if (View == EView::Souvenirs) { ShowShelf(M,P,X); return; }
 	if (View == EView::Book) { ShowBook(M,P,X); return; }
@@ -578,7 +604,9 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	}
 	SheetWide = M.W;
 	Over3D = Eye && !bWheel && Tool < 0 && !bStick && !P.bPad && !Game.Finished() && M.MouseAt.Y > 112 && M.MouseAt.Y < Rim-10 ? Towering(M.MouseAt) : -1;
-	if (Eye) { Eye->Over(*this,P); ++P.Layer; }
+	const bool bRaces = Game.Race.Driving() || (RaceOver > 0 && Game.State == Tide::Phase::Ready);
+	if (Eye && bRaces && !bThrough) {} // the real car is down there, and everything written over the island would be in its way
+	else if (Eye) { Eye->Over(*this,P); ++P.Layer; }
 	else
 	{
 		P.Fill({0,0},{M.W,M.H},Navy);
@@ -587,6 +615,8 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		P.Layer = Scene.Layer;
 	}
 	if (const EAsk Now = Asks(); Now != EAsk::Nothing) { if (Now == EAsk::Prize) Prizes(M,P); else if (Now == EAsk::Bargain) Bargains(M,P); else Talents(M,P); return; }
+	if (bRaces) { RaceHud(M,P); return; }
+	if (bCourses) { RaceCards(M,P); return; }
 	const bool Over = Game.Finished() && Ended >= 0;
 	const bool bLow = Below();
 	bCovered = false;
@@ -623,6 +653,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	if (!bWheel || Ready || bPaused) Bar("Send",bLow ? End-352 : 1030,bLow ? 352 : 419,EPlate::Mustard,Go,[this,&M] { Launch(M); });
 	if (bLow && !Over && !bWheel) Tray(M,P);
 	if (bWheel && !Over) WheelHud(M,P);
+	if (!Over) RaceDoor(M,P);
 	// In the real level this line only comes when there is something to say, just above the towers.
 	bool bBoss = false;
 	for (const auto& U : Game.Pack) bBoss |= U.Boss() && U.Health > 0;

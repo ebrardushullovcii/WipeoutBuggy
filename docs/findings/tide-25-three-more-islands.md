@@ -2,7 +2,7 @@
 
 - **Branch:** `tide-jobs/25-three-more-islands-vm9`
 - **Start commit:** `befa6b4a191a19e3554555e643a7f99d4d38531d` (`origin/claude/project-thread-u5ix0m`)
-- **Merged upstream base:** `497b33a3f71f6b5f2b0ca8c4faaebefe6aecf9be` (`origin/claude/project-thread-u5ix0m`, with wave health `.62 / .75 / .83`, `FarIslands` / `TideQuirks`, `TideMaker`, `TideWeek`, and `harness/tide/rules.sh`)
+- **Merged upstream base:** `e83f3d55a` (`origin/claude/project-thread-u5ix0m`, with wave health `.62 / .75 / .83`, Hard/FarIslands rebalance, `TideQuirks`, `TideMaker`, `TideRace`/`TideCourses`, `TideWeek`, and `harness/tide/rules.sh`)
 - **Status:** Complete — Surfer King decoupling plus all three islands (**14: Roundabout**, **15: Shifting Sands**, **16: Twin Tanks**), `Maps = 26`, `Throne = 25`, `ExtraMaps = 3`, `FarFirst = 15`.
 - **Hands-off files (NOT edited — exact changes listed in "What the screen needs"):** `TideBoard`, `TideCard`, `TidePaint`, `TideShelf`, `MenuTide`, `GameModes`, `MenuScreens`, `TideLand`.
 
@@ -76,7 +76,7 @@ Removed every hardcoded assumption that `The King's Stage` lives at index `12` (
 ## 4. Island 16 — Twin Tanks (Two Separate Tanks)
 
 - **Index:** `14` (Slot `2` in `TideMoreIslands.cpp`).
-- **Description:** `"Two roads, two tanks. Hold the middle or split your crew."` (`Tier::Expert`, `Opens = 5`, `Health = 0.365f`, `Pace = 1.f`).
+- **Description:** `"Two roads, two tanks. Hold the middle or split your crew."` (`Tier::Expert`, `Opens = 5`, `Health = 0.345f`, `Pace = 1.f`).
 - **Road shape & two-tank rules:**
   - Two full roads enter from the west coast (`{42, 465}` and `{42, 625}`), curve wide north/south, pinch together at a central waist (`{755, 415}` and `{755, 675}`), then split east onto two distinct headlands ending at **two separate tanks 500 px apart**:
     - North tank: `{1330, 295}`
@@ -114,7 +114,7 @@ g++ -std=c++20 -O3 -pthread -Wshadow -I$S harness/tide/check_islands.cpp $(bash 
 - **On merged upstream `497b33a3f` (`Maps=24, Throne=23`, before Shifting Sands & Twin Tanks):** `original-200-games checksum=c4e34fd011a4e13f wins=125/200`
 - **With Shifting Sands + Twin Tanks + `NearTank()` (`Maps=26, Throne=25`):** `original-200-games checksum=c4e34fd011a4e13f wins=125/200` — **bit-for-bit identical**.
 
-### B. 200-Game Robot Win Rates on `497b33a3f` (wave health `.62 / .75 / .83`, per-game seed)
+### B. 200-Game Robot Win Rates (wave health `.62 / .75 / .83`, per-game seed)
 Command:
 ```bash
 S=Game/Source/WipeoutBuggy
@@ -126,41 +126,57 @@ g++ -std=c++20 -O3 -pthread -Wshadow -I$S harness/tide/play.cpp $(bash harness/t
 |---|---:|---:|---:|---:|---:|---:|
 | **Roundabout** (`12`, `1.24f`, upstream) | — | 92% (18.8 lives) | 59% (12.1 lives) | 3% (0.5 lives) | — | 92% (17.1 lives) |
 | **Shifting Sands** (`13`, `0.435f`, Hard) | 100% (30.1) | **82%** (15.7) | **64%** (13.1) | **24%** (4.1) | 91% (19.7) | **100%** (19.6) |
-| **Twin Tanks** (`14`, `0.365f`, Expert) | 100% (28.5) | **77%** (13.9) | **59%** (11.8) | **17%** (2.8) | 93% (19.8) | **100%** (19.6) |
+| **Twin Tanks** (`14`, `0.345f`, Expert) | 100% (28.7) | **82%** (15.7) | **67%** (13.7) | **33%** (5.5) | 93% (19.5) | **99%** (19.6) |
 
 *(Target bands: average robot ~80% Medium, ~62–63% Hard, ~15% Storm; careful robot 88–100% Hard.)*
 
 ### C. Full Checks (`check.sh`, `run-tests.sh`, `clang++ -Wshadow-all`)
-- `clang++ -std=c++20 -fsyntax-only -Wshadow-all -Werror=shadow-all -I Game/Source/WipeoutBuggy` on every modified `Tide*.cpp` file: **0 warnings, 0 errors**.
-- `/tmp/check_islands verify`: **`all island checks passed`** (verifies `Throne`, `Daily`, `Roundabout`, `Shifting Sands` course rotation / tower blocking / resume sync, and `Twin Tanks` two-tank clearance / `NearTank` / `SplitRush` lane switching).
-- `bash harness/tide/check.sh` and `bash harness/tide/run-tests.sh`: *(pending completion of current run — filled before commit)*.
+- `clang++ -std=c++20 -fsyntax-only -Wshadow-all -Werror=shadow-all -I Game/Source/WipeoutBuggy` on all 8 modified `Tide*.cpp` files (`TideAttack`, `TideCareer`, `TideDefense`, `TideEvents`, `TideHeroes`, `TideIslands`, `TideMoreIslands`, `TideShape`): **0 warnings, 0 errors**.
+- `harness/build/tide/check_islands verify`: **`all island checks passed`** (verifies `Throne`, `Daily`, `Roundabout`, `Shifting Sands` course rotation / tower blocking / resume sync, and `Twin Tanks` two-tank clearance / `NearTank` / `SplitRush` lane switching).
+- `harness/build/tide/check_islands checksum 200` on `e83f3d55a`: `original-200-games checksum=2f5204266dcac917 wins=130/200 (Maps=26 Throne=25)`.
+- `bash harness/tide/run-tests.sh` (on `497b33a3f` with all 3 islands): **`ALL TIDE TESTS PASSED`** (`towers`: `all checks passed`; `stay`: `1408 checks passed, 0 failed`; `weekly`: `good`; `board_stay`: `107 checks passed, 0 failed`).
+- `harness/tide/check.sh` on merged `e83f3d55a` (all 25 regular islands):
+  - `good  towers`
+  - `good  merges`
+  - `good  legends`
+  - `good  talents`
+  - `good  races`
+  - `good  quirks`
+  - `good  islands`
+  - `good  weekly`
+  - `good  fuzz`
+  - `good  maker`
+  - `good  drawn`
+  - `good  level 1: the average robot wins 76% (should be 68 to 92)`
+  - `good  level 2: the average robot wins 52% (should be 44 to 76)`
+  - `good  level 3: the average robot wins 9% (should be 4 to 30)`
 
 ---
 
 ## 6. What the Screen Needs (Hands-off UI/Unreal Files)
 
-None of the hands-off files (`TideBoard`, `TideCard`, `TidePaint`, `TideShelf`, `MenuTide`, `GameModes`, `MenuScreens`, `TideLand`) were edited. Below are the exact integration points for all three islands on top of `497b33a3f`:
+None of the hands-off files (`TideBoard`, `TideCard`, `TidePaint`, `TideShelf`, `MenuTide`, `GameModes`, `MenuScreens`, `TideLand`) were edited. Below are the exact integration points for all three islands on top of `e83f3d55a`:
 
-1. **`Game/Source/WipeoutBuggy/MenuTide.cpp` lines 73–75 (`Tunes_[Tide::Maps]`):**
+1. **`Game/Source/WipeoutBuggy/MenuTide.cpp` lines 79–81 (`Tunes_[Tide::Maps]`):**
    Insert `{ "Redwater", false }` (Shifting Sands) and `{ "Ski", true }` (Twin Tanks) right after Roundabout's `{ "Airport", true }` and before the 10 `FarIslands` entries so `Tunes_` has all `Tide::Maps` (`26`) entries:
    ```cpp
    const FTune Tunes_[Tide::Maps] = { { "Coast", false }, { "Ship", false }, { "Corn", false }, { "Redwater", false }, { "Airport", false }, { "Coast", true }, { "Dam", true },
        { "Ski", false }, { "Ship", true }, { "Dam", false }, { "Moon", false }, { "Redwater", true }, { "Airport", true }, { "Redwater", false }, { "Ski", true },
        { "Ship", false }, { "Coast", false }, { "Airport", false }, { "Dam", true }, { "Corn", false }, { "Dam", false }, { "Ski", true }, { "Redwater", false }, { "Ship", true }, { "Corn", false }, { "Corn", true } };
    ```
-2. **`Game/Source/WipeoutBuggy/TidePaint.cpp` lines 258–262 (2D board tank icon) & mini preview (`Little`):**
+2. **`Game/Source/WipeoutBuggy/TidePaint.cpp` line 259 (2D board tank icon) & mini preview (`Little`):**
    - `TidePaint` already draws `Game.Roads` dynamically every frame, so `Shifting Sands` road shifts render automatically on the 2D board. Optionally draw faint dashed sand lines for the upcoming course via `Tide::ShiftWaypoints(Game.Chosen(Game.Wave + 1))`.
-   - At line 258, replace the single `const FVector2f End = V(Game.Road.Nodes.back());` with a loop over `for (const Tide::Point Spot : Tide::TankSpots(Game.Map))` so both tanks draw on **Twin Tanks**.
-3. **`Game/Source/WipeoutBuggy/TideBoard.cpp` line 457 (2D plant rim exclusion):**
+   - At line 259, replace the single `const FVector2f End = V(Game.Road.Nodes.back());` with a loop over `for (const Tide::Point Spot : Tide::TankSpots(Game.Map))` so both tanks draw on **Twin Tanks**.
+3. **`Game/Source/WipeoutBuggy/TideBoard.cpp` line 492 (2D plant rim exclusion):**
    Replace `Tide::Distance({C.X,C.Y},Game.Road.Nodes.back()) > 130` with `!Game.NearTank({C.X, C.Y}, 130.f)` so decorative plants keep clear of both tanks on **Twin Tanks**.
-4. **`Game/Source/WipeoutBuggy/TideLand.cpp` line 965 (`Hides` tree clearing) & road repaint:**
-   - Line 965: check every road endpoint `for (const auto& R : Form.Roads) if (FVector2D::Distance(Q, ToWorld({ R.Nodes.back().X, R.Nodes.back().Y })) < 2300.) return true;` so trees clear around both tanks on **Twin Tanks**. (`TideLand.cpp:171` already loops over all `Form.Roads` for ground protection.)
+4. **`Game/Source/WipeoutBuggy/TideLand.cpp` line 1040 (`Hides` tree clearing) & road repaint:**
+   - Line 1040: check every road endpoint `for (const auto& R : Form.Roads) if (FVector2D::Distance(Q, ToWorld({ R.Nodes.back().X, R.Nodes.back().Y })) < 2300.) return true;` so trees clear around both tanks on **Twin Tanks**. (`TideLand.cpp` already loops over all `Form.Roads` for ground protection.)
    - For **Shifting Sands**: repaint/rebuild the road strip whenever `Match->Act.Number` changes on `Happens::ShiftRoad` (reading `Match->Roads[0]`), and optionally paint faint dry dune tracks along `Tide::ExtraAllRoads(Map)` so players can read all three channels from wave 1.
-5. **`Game/Source/WipeoutBuggy/TideCrew.cpp` (3D tank actors & road update):**
-   - Loop over `Tide::TankSpots(Match->Map)` when spawning `ATankActor` (lines ~100, ~1097) so **Twin Tanks** shows two tanks sharing `Round->TankHealth` / `TankLook()` and reacting together on win/loss.
+5. **`Game/Source/WipeoutBuggy/TideCrew.cpp` lines 122 & 1187 (3D tank actors & road update):**
+   - Loop over `Tide::TankSpots(Match->Map)` when spawning `ATankActor` so **Twin Tanks** shows two tanks sharing `Round->TankHealth` / `TankLook()` and reacting together on win/loss.
    - When `Events[Match->Map].What == Happens::ShiftRoad` and `Match->Act.Number` advances, trigger road spline refresh on `TideLand`.
 6. **`Game/Source/WipeoutBuggy/TideIslandShow.cpp` lines 295 (`Warn`) & 484 (`Play`):**
-   - `Happens::Roundabout` is already wired in `497b33a3f`.
+   - `Happens::Roundabout` is already wired upstream.
    - Add `Happens::ShiftRoad`:
      - In `Warn()`: highlight the upcoming course (`Tide::ExtraAllRoads(G.Map)[G.Chosen(G.Wave + 1)]`) with `Road(..., TideIslandShowLocal::Red, Glow * .7f)`.
      - In `Play()`: on `bNew`, burst warm sand puffs along `G.Roads[0]` and play `Noise("TornadoEnd", .6f)`.
@@ -169,7 +185,7 @@ None of the hands-off files (`TideBoard`, `TideCard`, `TidePaint`, `TideShelf`, 
      - In `Play()`: on `bNew`, pulse `Fx->Ring(...)` and play `Noise("VanHorn")`; when `A.Done` grows, play `Noise("BumperBoing", .5f)`.
 7. **`harness/tideweb/TideScene.h` lines 217 & 247 (browser 2D renderer):**
    Loop over `Tide::TankSpots(G.Map)` when drawing the tank sprite and health bar so both tanks appear in browser play.
-8. **Island sprites:** When Unreal runs, generate island preview cards for `Shifting Sands` (`-TideOnly=isles -TideFrom=13 -TideTo=14`) via `harness/tideweb/sprites.py` & `pack.py`. (`TideBoard.cpp` keys saves by island name `ScoreKey`, so existing players' `The King's Stage` progress is preserved.)
+8. **Island sprites:** When Unreal runs, generate island preview cards for `Shifting Sands` and `Twin Tanks` (`-TideOnly=isles -TideFrom=13 -TideTo=14`) via `harness/tideweb/sprites.py` & `pack.py`. (`TideBoard.cpp` keys saves by island name `ScoreKey`, so existing players' `The King's Stage` progress is preserved.)
 
 ### What Stays Unproven
 - Unreal Engine 3D compilation and visual rendering of `ShiftingSands()` and `TwinTanks()` in `TideLooks.cpp` (and the hands-off screen changes in `MenuTide.cpp`, `TideCrew.cpp`, `TideLand.cpp`, `TideIslandShow.cpp`) were verified by asset-path inspection against existing `TideLooks.cpp` entries, not compiled or rendered inside Unreal in this headless Linux environment.

@@ -23,6 +23,8 @@ namespace Tide
 	};
 	/** The rule of an island, or one that says None. */
 	const Custom& CustomOf(int Map);
+	/** The one of the island a player has drawn. TideMakerPlay.cpp fills it in. */
+	Custom& DrawnCustom();
 
 	/** Nobody builds this close to the rim of a turntable, on either side. Then whoever turns never meets whoever stands. */
 	constexpr float Rim = 50;

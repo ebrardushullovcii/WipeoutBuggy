@@ -58,6 +58,8 @@ struct FTideSound
 	// ---- F1
 	/** The menus the board is open in, to play something from there. Only good while FTideBoard::Live is. */
 	static inline SMenuScreens* Menu = nullptr;
+	/** How much quieter a sound gets that was heard again and again in the last minute. 0 is not at all. */
+	static inline float Tired = .5f;
 	static inline float Islands = 1, Below = 1, Alerts = 1, Voices = 1, Loops = 1, Ducks = .3f, Again = 14, Gone = .35f;
 	/** Single moments to try. */
 	struct FMoment { const TCHAR* Label; const TCHAR* Name; int32 Versions; float Volume; };

@@ -2,10 +2,9 @@
 #include "TideStones.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
-#include "MeshDescription.h"
+#include "PlainMesh.h"
 #include "PhysicsEngine/BodySetup.h"
 #include "PhysicsEngine/ConvexElem.h"
-#include "StaticMeshAttributes.h"
 #include "StaticMeshResources.h"
 
 namespace TideStonesLocal
@@ -38,20 +37,26 @@ namespace TideStonesLocal
 		return Out;
 	}
 
+	/** The same stone twice: with worn edges from close up, and only its big faces from far away. */
+	struct FPicture
+	{
+		FPlainMesh Mesh;
+		FPicture() { Mesh.Triangles.SetNum(1); }
+
+		uint32 Corner(const FVector& P, const FVector& N, FLinearColor C)
+		{
+			const FVector T = (FMath::Abs(N.X) < .9 ? N ^ FVector::ForwardVector : N ^ FVector::RightVector).GetSafeNormal();
+			FStaticMeshBuildVertex& V = Mesh.Corners.AddDefaulted_GetRef();
+			V.Position = FVector3f(P); V.TangentX = FVector3f(T); V.TangentZ = FVector3f(N); V.TangentY = FVector3f::CrossProduct(V.TangentZ, V.TangentX).GetSafeNormal();
+			C.A = 1.f; V.Color = C.ToFColor(true); V.UVs[0] = FVector2f(P.X * .01f, P.Y * .01f + P.Z * .013f);
+			return Mesh.Corners.Num() - 1;
+		}
+	};
+
 	struct FBuild
 	{
-		FMeshDescription Mesh; FStaticMeshAttributes Looks{ Mesh }; FPolygonGroupID Group; TArray<TArray<FVector>> Hulls;
+		FPicture Close, Away; TArray<TArray<FVector>> Hulls;
 		FLinearColor Low, High, Cap; bool bCap = false; FRandomStream Dice;
-		FBuild() { Looks.Register(); Looks.GetVertexInstanceUVs().SetNumChannels(1); Group = Mesh.CreatePolygonGroup(); Looks.GetPolygonGroupMaterialSlotNames()[Group] = "Stone"; }
-
-		FVertexInstanceID Corner(const FVector& P, const FVector& N, FLinearColor C)
-		{
-			const FVertexID V = Mesh.CreateVertex(); Looks.GetVertexPositions()[V] = FVector3f(P);
-			const FVertexInstanceID I = Mesh.CreateVertexInstance(V); const FVector T = (FMath::Abs(N.X) < .9 ? N ^ FVector::ForwardVector : N ^ FVector::RightVector).GetSafeNormal();
-			Looks.GetVertexInstanceNormals()[I] = FVector3f(N); Looks.GetVertexInstanceTangents()[I] = FVector3f(T); Looks.GetVertexInstanceBinormalSigns()[I] = 1.f;
-			C.A = 1.f; Looks.GetVertexInstanceColors()[I] = FVector4f(C); Looks.GetVertexInstanceUVs().Set(I, 0, FVector2f(P.X * .01f, P.Y * .01f + P.Z * .013f));
-			return I;
-		}
 
 		/** One block. Soft is how wide its edges are cut, in cm. */
 		void Block(const TArray<FCut>& Rough, double Soft, const FVector& Foot, const FQuat& Lean, double Tall)
@@ -67,7 +72,7 @@ namespace TideStonesLocal
 				Cuts.Add({ (Ca.N + Cb.N).GetSafeNormal(), Reach - Soft * (1. - (Ca.N | Cb.N)) * .6, true });
 			}
 			TArray<FVector>& Hull = Hulls.AddDefaulted_GetRef();
-			for (const FFace& F : Faces(Cuts))
+			const auto Show = [&](FPicture& On, const FFace& F, bool bFar)
 			{
 				const FCut& Cut = Cuts[F.Cut]; const FVector N = Lean.RotateVector(Cut.N);
 				const float Own = Dice.FRandRange(-.16f, .16f), Flat = bCap ? FMath::SmoothStep(.5, .8, N.Z) : 0.f;
@@ -81,31 +86,66 @@ namespace TideStonesLocal
 					return FLinearColor(C.GetClamped().ToFColor(false)); // one step deeper than written, like the ground
 				};
 				FVector Mid = FVector::ZeroVector; for (const FVector& P : F.Round) Mid += P / F.Round.Num();
-				TArray<FVertexInstanceID> Ring;
+				TArray<uint32> Ring;
 				for (const FVector& P : F.Round)
 				{
 					FVector Bend = Cut.N;
 					// The narrow faces turn from one neighbour to the other, so that an edge looks worn and not cut.
 					if (Cut.bEdge) for (const FCut& Near : Rough) if (FMath::Abs((P | Near.N) - Near.D) < .05) { Bend = (Cut.N + Near.N * 1.5).GetSafeNormal(); break; }
-					const FVector Q = Foot + Lean.RotateVector(P); Ring.Add(Corner(Q, Lean.RotateVector(Bend), Dye(Q, 0.f))); Hull.Add(Q);
+					const FVector Q = Foot + Lean.RotateVector(P); Ring.Add(On.Corner(Q, Lean.RotateVector(Bend), Dye(Q, 0.f))); if (!bFar) Hull.Add(Q);
 				}
-				if (Cut.bEdge) { for (int32 K = 1; K + 1 < Ring.Num(); ++K) Mesh.CreateTriangle(Group, { Ring[0], Ring[K + 1], Ring[K] }); continue; }
-				const FVector Q = Foot + Lean.RotateVector(Mid); const FVertexInstanceID M = Corner(Q, N, Dye(Q, Dice.FRandRange(-.14f, .1f)));
-				for (int32 K = 0; K < Ring.Num(); ++K) Mesh.CreateTriangle(Group, { M, Ring[(K + 1) % Ring.Num()], Ring[K] });
-			}
+				if (Cut.bEdge || bFar) { for (int32 K = 1; K + 1 < Ring.Num(); ++K) On.Mesh.Triangles[0].Append({ Ring[0], Ring[K + 1], Ring[K] }); return; }
+				const FVector Q = Foot + Lean.RotateVector(Mid); const uint32 M = On.Corner(Q, N, Dye(Q, Dice.FRandRange(-.14f, .1f)));
+				for (int32 K = 0; K < Ring.Num(); ++K) On.Mesh.Triangles[0].Append({ M, Ring[(K + 1) % Ring.Num()], Ring[K] });
+			};
+			for (const FFace& F : Faces(Cuts)) Show(Close, F, false);
+			for (const FFace& F : Plain) Show(Away, F, true);
 		}
 	};
 }
 using namespace TideStonesLocal;
 
-UStaticMesh* TideGround::CutStone(UObject* Owner, EStone Kind, int32 Which, uint32 Low, uint32 High, uint32 Cap)
+UStaticMesh* TideGround::CutStone(UObject* Owner, EStone Kind, int32 Which, uint32 Low, uint32 High, uint32 Cap, bool bWall)
 {
 	const auto Hex = [](uint32 C) { return FLinearColor(FColor((C >> 16) & 255, (C >> 8) & 255, C & 255)); };
 	FBuild B; B.Low = Hex(Low); B.High = Hex(High); B.Cap = Hex(Cap); B.bCap = Cap != 0; B.Dice.Initialize(7700 + 31 * int32(Kind) + Which);
 	FRandomStream& Dice = B.Dice; const auto Any = [&Dice](double A, double C) { return double(Dice.FRandRange(float(A), float(C))); };
 	const auto Around = [](double Degrees, double Up) { const double A = FMath::DegreesToRadians(Degrees); return FVector(FMath::Cos(A), FMath::Sin(A), Up).GetSafeNormal(); };
 	TArray<FCut> Cuts;
-	switch (Kind)
+	// A piece of cliff, three metres wide, that looks towards +X and leans back with the slope behind it
+	if (bWall)
+	{
+		if (Kind == EStone::Slab)
+			for (int32 I = 0; I < 3; ++I) for (int32 K = 0; K < 2; ++K)
+			{
+				B.bCap = Cap != 0 && I == 2; // what grows or lies on the rock only covers its top layer
+				const double Thick = Any(31, 37), Half = Any(88, 112), Front = Any(52, 84);
+				Cuts = { { FVector(Any(-.05, .08), Any(-.05, .05), 1).GetSafeNormal(), Thick, false }, { FVector::DownVector, I ? Thick : 190., false }, { FVector(-1, 0, 0), I == 2 ? 62. : 150., false }, // the lowest one reaches deep into the slope
+					{ Around(Any(-14, 14), Any(-.1, .12)), Front, false }, { Around(Any(38, 62), 0), Half * .98, false }, { Around(Any(-62, -38), 0), Half * .98, false }, { FVector(0, 1, 0), Half, false }, { FVector(0, -1, 0), Half, false } };
+				B.Block(Cuts, 10, FVector(-34. * I, (K ? 84. : -84.) + Any(-10, 10) + (I % 2 ? 30. : -14.), -48. + I * 62. + Any(-4, 4)), FQuat::Identity, 120);
+			}
+		else if (Kind == EStone::Column)
+			for (int32 Row = 0; Row < 2; ++Row) for (int32 K = 0; K < 5 - Row; ++K)
+			{
+				const double Tall = (Row ? 118. : 52.) + Any(-34, 46), Wide = Any(33, 38);
+				Cuts = { { FVector(Any(-.16, .2), Any(-.16, .16), 1).GetSafeNormal(), Tall, false }, { FVector::DownVector, 200, false } };
+				for (int32 E = 0; E < 6; ++E) Cuts.Add({ Around(E * 60., 0), Wide, false });
+				B.Block(Cuts, 5, FVector(Row ? -58. : Any(-8, 8), (K - (Row ? 1.5 : 2.)) * 68., 0), FQuat::Identity, 120);
+			}
+		else
+			// Three big ones in front, two behind and above them, and three at the foot that go down into the ground
+			for (int32 K = 0; K < 8; ++K)
+			{
+				const int32 Row = K < 3 ? 0 : K < 5 ? 1 : 2, Many = Kind == EStone::Ice ? 9 : 12; const double Big = Any(.92, 1.16);
+				Cuts.Reset();
+				for (int32 E = 0; E < Many; ++E) { const double Z = 1. - 2. * (E + .5) / Many; Cuts.Add({ (Around(E * 137.5 + Any(-24, 24), 0) * FMath::Sqrt(1. - Z * Z) + FVector(0, 0, Z * 1.1 + Any(-.15, .15))).GetSafeNormal(), Any(66, 86) * Big, false }); }
+				Cuts.Add({ FVector::UpVector, Any(46, 62) * Big, false }); Cuts.Add({ FVector::DownVector, 66 * Big, false });
+				for (int32 E = 0; E < 4; ++E) Cuts.Add({ Around(E * 90. + Any(-20, 20), Any(-.1, .2)), Any(64, 82) * Big, false });
+				const FVector At = Row == 0 ? FVector(Any(-14, 8), (K - 1.) * 100., -6.) : Row == 1 ? FVector(-58, (K - 3.5) * 108., 68.) : FVector(Any(14, 32), (K - 6.) * 102. + 40., -88.);
+				B.Block(Cuts, 11, At + FVector(0, Any(-10, 10), 0), FQuat::Identity, 100);
+			}
+	}
+	else switch (Kind)
 	{
 	case EStone::Slab:
 		// Layers that the wind has pushed a little to the side, each smaller than the one below
@@ -136,6 +176,21 @@ UStaticMesh* TideGround::CutStone(UObject* Owner, EStone Kind, int32 Which, uint
 			B.Block(Cuts, 3, I ? Around(Turn, 0) * 38. : FVector::ZeroVector, FQuat(Around(Turn + 90., 0), FMath::DegreesToRadians(I ? Any(22, 42) : Any(0, 8))), 140);
 		}
 		break;
+	case EStone::Plinth:
+	{
+		// A lid, and below it either columns side by side or rows of big stones that get wider towards the foot
+		const bool bColumns = Which % 2 != 0; const int32 Rows = bColumns ? 1 : 6, Many = bColumns ? 13 : 8;
+		Cuts = { { FVector::UpVector, 0, false }, { FVector::DownVector, 120, false } }; for (int32 K = 0; K < 10; ++K) Cuts.Add({ Around(K * 36., 0), 345, false });
+		B.Block(Cuts, 8, FVector(0, 0, -3), FQuat::Identity, 900);
+		for (int32 Row = 0; Row < Rows; ++Row) for (int32 K = 0; K < Many; ++K)
+		{
+			const double Turn = (K + Row * .5 + Any(-.08, .08)) * 360. / Many, Half = PI * 345. / Many * 1.12 + Row * 9.; B.bCap = Cap != 0 && Row == 0;
+			Cuts = { { FVector(Any(0, .12), Any(-.06, .06), 1).GetSafeNormal(), bColumns ? Any(0, 70) : 118., false }, { FVector::DownVector, bColumns ? 1400. : 124., false }, { FVector(-1, 0, 0), 150, false },
+				{ Around(Any(-9, 9), bColumns ? 0. : Any(-.12, .16)), Any(72, 104), false }, { Around(Any(40, 58), 0), Half * .98, false }, { Around(Any(-58, -40), 0), Half * .98, false }, { FVector(0, 1, 0), Half, false }, { FVector(0, -1, 0), Half, false } };
+			B.Block(Cuts, bColumns ? 9 : 16, FVector(Around(Turn, 0)) * (325. + Row * 16.) - FVector(0, 0, bColumns ? 74. : 124. + Row * 226.), FQuat(FVector::UpVector, FMath::DegreesToRadians(Turn)), 900);
+		}
+		break;
+	}
 	case EStone::Floe:
 		// A wide flat plate with a thinner one on it, which lies low in the water
 		for (int32 I = 0; I < 2; ++I)
@@ -176,8 +231,9 @@ UStaticMesh* TideGround::CutStone(UObject* Owner, EStone Kind, int32 Which, uint
 #else
 	Made->GetStaticMaterials().Add(FStaticMaterial(Paint, "Stone"));
 #endif
-	UStaticMesh::FBuildMeshDescriptionsParams How; How.bFastBuild = true; How.bCommitMeshDescription = false; How.bMarkPackageDirty = false; How.bAllowCpuAccess = true; Made->bAllowCPUAccess = true;
-	if (!Made->BuildFromMeshDescriptions({ &B.Mesh }, How) || !Made->GetRenderData()) return nullptr;
+	Made->bAllowCPUAccess = true;
+	if (!FPlainMesh::Make(*Made, { &B.Close.Mesh, &B.Away.Mesh })) return nullptr;
+	Made->GetRenderData()->ScreenSize[0] = 1.f; Made->GetRenderData()->ScreenSize[1] = .045f; // about as far away as the camera above the island
 	for (FStaticMaterial& Worn : Made->GetStaticMaterials()) if (!Worn.UVChannelData.bInitialized) Worn.UVChannelData = FMeshUVChannelInfo(1.f);
 	// A car can climb on it.
 	if (!Made->GetBodySetup()) Made->CreateBodySetup();
@@ -186,7 +242,7 @@ UStaticMesh* TideGround::CutStone(UObject* Owner, EStone Kind, int32 Which, uint
 		Body->InvalidatePhysicsData(); Body->BodySetupGuid = FGuid::NewGuid(); // or Unreal takes another stone's shape from its cache
 		Body->AggGeom.EmptyElements();
 		for (const TArray<FVector>& Hull : B.Hulls) { FKConvexElem E; E.VertexData = Hull; E.UpdateElemBox(); Body->AggGeom.ConvexElems.Add(E); }
-		Body->CollisionTraceFlag = CTF_UseSimpleAsComplex; Body->InvalidatePhysicsData(); Body->CreatePhysicsMeshes();
+		Body->CollisionTraceFlag = CTF_UseSimpleAsComplex; Body->InvalidatePhysicsData(); // the island cooks it
 	}
 	return Made;
 }

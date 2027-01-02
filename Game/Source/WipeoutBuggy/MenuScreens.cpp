@@ -1,4 +1,5 @@
 #include "MenuScreens.h"
+#include "PaceTest.h"
 #include "PhoneApp.h"
 #include "PhoneHeat.h"
 #include "PhoneQuickStart.h"
@@ -167,7 +168,7 @@ void SMenuScreens::Watch(float RealDt)
 	FNonstop::bOn = FGameSettings::Live.bNonstop;
 	if (Round->IsPaused() != (Mood > 0)) Round->SetPaused(Mood > 0);
 	Round->Mood = Mood;
-	if (UGameViewportClient* V = World->GetGameViewport()) V->bDisableWorldRendering = CoversWorld() || bBlind || (FPhoneHeat::On() && (Page == EMenu::Settings || Page == EMenu::Book) && !ShowsPicture()); // a phone draws nothing behind a full page
+	if (UGameViewportClient* V = World->GetGameViewport()) V->bDisableWorldRendering = CoversWorld() || bBlind || FPaceTest::bBlind || (FPhoneHeat::On() && (Page == EMenu::Settings || Page == EMenu::Book) && !ShowsPicture()); // a phone draws nothing behind a full page
 
 	const bool bWorld = !CoversWorld();
 	if (bWorld && !bWorldShown) { bWorldShown = true; Settle.Begin(true); }
@@ -246,6 +247,7 @@ bool SMenuScreens::Press(const FKey& Raw, bool bRepeat)
 	// The reconnect prompt owns every fresh gamepad button, including directions that normally move the duck.
 	if (bAsking && Asked.bPad && Raw.IsGamepadKey()) { if (!bRepeat) Answer(false); return true; }
 	if (AtWheel() && !bAsking && Defense->WheelKey(*this,Raw)) return true;
+	if (Page == EMenu::Defense && Defense && !bAsking && Defense->Makes(*this,Raw,bRepeat)) return true;
 	const FVector2f Way = K == EKeys::Up || K == EKeys::W || K == EKeys::Gamepad_DPad_Up ? FVector2f(0, -1) : K == EKeys::Down || K == EKeys::S || K == EKeys::Gamepad_DPad_Down ? FVector2f(0, 1)
 		: K == EKeys::Left || K == EKeys::A || K == EKeys::Gamepad_DPad_Left ? FVector2f(-1, 0) : K == EKeys::Right || K == EKeys::D || K == EKeys::Gamepad_DPad_Right ? FVector2f(1, 0) : FVector2f::ZeroVector;
 	// A key that is held repeats, and only walks the duck when it was pressed on this page. A steering key held since the round must not.
@@ -317,6 +319,7 @@ bool SMenuScreens::Press(const FKey& Raw, bool bRepeat)
 void SMenuScreens::Step(FVector2f D)
 {
 	if (bListening || bGoing) return;
+	if (Page == EMenu::Defense && Defense && !bAsking && Defense->Makes(*this, D)) return;
 	if (Page == EMenu::Defense && Defense && !Defense->bSetup && !Defense->Game.Finished() && !bAsking) { Defense->Step(D); return; }
 	if (Page == EMenu::Hard && !bAsking) { if (D.X != 0.f) StepHard(D.X > 0.f ? 1 : -1); return; }
 	if (Page == EMenu::Map && !bAsking)

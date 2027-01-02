@@ -61,7 +61,7 @@ void ATideCrew::DrawLegend(const Tide::Structure& S, FTowerShown& Shown, const F
 	const float Sways = 12.f * FMath::Sin(T * 1.1f + S.Id);
 	if (S.Type != Tide::Light) Plays.Put(M.Piece, Stands + Up * (Hop + (bFlies ? 160.f + 60.f * FMath::Sin(T * 1.9f) : 0.f)), South + Sways + (S.Type == Tide::Signpost || S.Type == Tide::Ramp ? -45.f : 0.f), Tall, bTrick ? M.Trick : M.Idle, bTrick ? Since : Runs, &Shown.Top);
 	if (S.Type == Tide::Cannon) Plays.Put("GoldCrown", Stands + Up * (Hop + Tall * .92f), South, Tall * .5f, "GC_Kick", 0.f);
-	if (S.Type == Tide::Light && Asleep <= 0.f) Marks.Sun(Stands + Up * (520. + Hop), 620.f * LegendMascot * (1.f + .5f * Pops + (bTrick ? .35f : 0.f)), T);
+	if (S.Type == Tide::Light && (Asleep <= 0.f || bTrick)) Marks.Sun(Stands + Up * (520. + Hop), 620.f * LegendMascot * (1.f + .5f * Pops + (bTrick ? .35f : 0.f)), T);
 	if (S.Type == Tide::Volume) Plays.Put("DiscoBall", Stands + Up * (Tall + 250.f), South, 620.f, "Disco_Party", Runs);
 }
 
@@ -73,7 +73,7 @@ void ATideCrew::LegendTrick(const Tide::Structure& S, FTowerShown& Shown)
 	if (!bLegendShow || !bTricksShow) return;
 	AFxField& Fx = *Round->Effects;
 	const FVector Foot = At(S.Pos);
-	const FLinearColor C = FTideMarks::Towers[S.Type];
+	const FLinearColor C = FTideMarks::Glow(FTideMarks::Towers[S.Type]);
 	Beacons.Add({ Foot, 0.f, 1.f, 620.f, C });
 	AFxStrips::Play(this, FStrip("Shock_Ring", Foot + Up * 40., 1.1f).Tinted(C));
 	Rumble = FMath::Max(Rumble, .4f);
@@ -95,7 +95,7 @@ void ATideCrew::LegendTrick(const Tide::Structure& S, FTowerShown& Shown)
 		{
 			const float Wait = .02f * i++;
 			const FVector Sun(Foot.X, Foot.Y, Shown.Stand.Z > 0. ? Shown.Stand.Z : Foot.Z + 2700.);
-			Plays.Add(FTideRay{ Sun, V + Up * 150., FLinearColor(1.f, .62f, .12f), Wait, .4f, 150.f });
+			Plays.Add(FTideRay{ Sun, V + Up * 150., FLinearColor(1.f, .5f, .08f), Wait, .28f, 62.f });
 			if (i % 2) AFxStrips::Play(this, FStrip("Flame", V, 1.6f).Lasting(.7f).Later(Wait));
 		}
 		for (int32 i = 0; i < 3; ++i) Laters.Add({ i * .1f, [this, Foot, i] { Round->Effects->Ring(Foot + TideLegendLocal::Up * 50., 7000.f - i * 1500.f, FLinearColor(1.f, .75f, .25f), .8f); } });
@@ -121,7 +121,7 @@ bool ATideCrew::LegendCue(const Tide::Effect& E, const Tide::Structure& S, FTowe
 	AFxField& Fx = *Round->Effects;
 	const FVector Where = At(E.To), Foot = At(E.From), Head = At(S.Pos) + Up * 2600.;
 	const float Wide = E.Size * Unit, Wait = .045f * Shown.Hits++;
-	const FLinearColor C = FTideMarks::Towers[S.Type];
+	const FLinearColor C = FTideMarks::Glow(FTideMarks::Towers[S.Type]);
 	if (E.What == Tide::Cue::Horn) return true; // LegendTrick has shown that
 	const auto Flies = [&](const TCHAR* Piece, const TCHAR* Clip, float Tall, float Flight, float High) { FTidePlay P; P.Piece = Piece; P.Clip = Clip; P.Tall = Tall; P.From = Head; P.To = Where; P.Flight = Flight; P.High = High; P.Wait = Wait; return P; };
 	switch (S.Type)
@@ -181,9 +181,15 @@ bool ATideCrew::LegendCue(const Tide::Effect& E, const Tide::Structure& S, FTowe
 	}
 	case Tide::Guard:
 	{
-		// The cutter comes down from the sea side with all its water.
-		const FVector Sea = Where + FVector(-3200., 0., 1800.);
-		FTidePlay P; P.Piece = "/Game/Art/Props/Show_Boat1.Show_Boat1"; P.Wide = 1500.f; P.From = Sea; P.To = Where; P.Flight = .42f; P.High = 500.f; P.Stay = .5f; P.Trail = "Water_Spray"; P.TrailSize = 2.4f;
+		// The whole team jumps off the tower and lands between them: one in the middle and three around.
+		static const TCHAR* const Team[] = { TEXT("GuardMuscle"), TEXT("GuardCap"), TEXT("Guard") };
+		for (int32 i = 0; i < 3; ++i)
+		{
+			FTidePlay Q; Q.Piece = Team[i]; Q.Clip = "Arrive"; Q.Then = "Flex"; Q.Tall = 950.f; Q.From = Head; Q.To = Where + TideLegendLocal::Around(i * 120.f + 60.f) * Wide * .55; Q.Flight = .5f + .07f * i; Q.High = 900.f; Q.Stay = 1.1f; Q.Yaw = South;
+			Q.Lands = [this](const FVector& V) { AFxStrips::Play(this, FStrip("Water_Splash", V, 1.8f)); AFxStrips::Play(this, FStrip("Shock_Ring", V + TideLegendLocal::Up * 30., .5f)); };
+			Plays.Add(MoveTemp(Q));
+		}
+		FTidePlay P; P.Piece = "GuardHunk"; P.Clip = "Arrive"; P.Then = "Flex"; P.Tall = 1400.f; P.From = Head; P.To = Where; P.Flight = .42f; P.High = 1100.f; P.Stay = 1.2f; P.Yaw = South; P.Trail = "Water_Spray"; P.TrailSize = 1.4f;
 		P.Lands = [this, Wide](const FVector& V)
 		{
 			for (int32 i = 0; i < 9; ++i) AFxStrips::Play(this, FStrip("Water_Splash", V + TideLegendLocal::Around(i * 45.f) * (i < 8 ? Wide * .5 : 0.), i < 8 ? 1.7f : 3.4f).Later(i * .02f));
@@ -216,7 +222,7 @@ bool ATideCrew::LegendCue(const Tide::Effect& E, const Tide::Structure& S, FTowe
 	{
 		// Everybody gets a ball in the face. A boss gets the big one.
 		const bool bBoss = E.What == Tide::Cue::Blast;
-		FTidePlay P = Flies(TEXT("BeachBall"), TEXT("Still"), bBoss ? 1100.f : 480.f, .34f, 700.f); P.Tumble = 900.f;
+		FTidePlay P = Flies(TEXT("BeachBall"), TEXT("Still"), bBoss ? 1300.f : 760.f, .34f, 700.f); P.Tumble = 900.f;
 		P.Lands = [this, bBoss](const FVector& V) { AFxStrips::Play(this, FStrip("Spark_Burst", V + TideLegendLocal::Up * 250., bBoss ? 3.4f : 1.7f).Tinted(bBoss ? FLinearColor(1.f, .05f, .03f) : FLinearColor(.3f, 1.f, .4f))); AFxStrips::Play(this, FStrip("Foam_Pop", V, bBoss ? 2.f : 1.f)); if (bBoss) Rumble = FMath::Max(Rumble, .6f); };
 		Plays.Add(MoveTemp(P));
 		return true;

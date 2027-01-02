@@ -1237,6 +1237,7 @@ namespace
 		{
 			static const bool bNoTalents = std::getenv("TIDE_NO_TALENTS") != nullptr;
 			if (bNoTalents) return;
+			if (Do.Tier <= -10) { Game.PickTalent(-10-Do.Tier, Do.Gift); return; }
 			for (int Tier = Game.TalentWaiting(); Tier >= 0; Tier = Game.TalentWaiting())
 				if (Do.Tier == -2 || !Game.PickTalent(Tier, Do.Tier == Tier ? Do.Gift : ChooseTalent(Tier))) break;
 		}
@@ -1259,7 +1260,9 @@ namespace
 				if (Next >= 0) return Abilities();
 			}
 			// Skill 2 drives aggressively unless it took a parked-aura talent.
-			if (const int H = Game.Hired(); Skill == 2 && H >= 0 && !Game.Towers[H].bDrives)
+			static const bool bRings = std::getenv("TIDE_RINGS") != nullptr; // drives to every ring
+			if (bRings && Game.Hoop.Lit()) { if (const int H = Game.Hired(); H >= 0 && Distance(Game.Towers[size_t(H)].Goto,Game.Hoop.Pos) > 60) Game.Go(Game.Hoop.Pos); }
+			else if (const int H = Game.Hired(); Skill == 2 && H >= 0 && !Game.Towers[H].bDrives)
 			{
 				const Structure& Car = Game.Towers[size_t(H)];
 				const bool bParkTalent = (Car.Star != 2 && Car.Talent[0] == 1);
@@ -1315,6 +1318,23 @@ namespace
 				else if (Skill == 4) At = P.PickPrize4();
 				if (At >= 0) Game.Take(At); else for (int& I : Game.Three) I = -1;
 			}
+			// TIDE_RACES=3 wins every race between the waves with that medal: how much is being good at the wheel worth?
+			static const int Medals = std::getenv("TIDE_RACES") ? std::atoi(std::getenv("TIDE_RACES")) : 0;
+			if (Medals > 0 && Game.Race.Waits())
+				for (int K = 0; K < CoursesEach && Game.Race.Best == Medal::None; ++K)
+				{
+					if (!Game.LineUp((Game.Wave/Derby::Every+K)%CoursesEach)) continue;
+					while (Game.Race.Now == Derby::Stage::Ready) Game.Advance(.1f);
+					const auto Gates = Game.Race.Track.Gates;
+					for (size_t I = 1; I < Gates.size(); ++I)
+					{
+						Game.Tow(Gates[I].At-Gates[I].Ahead()*20,0,0); Game.Advance(.02f);
+						if (I+1 == Gates.size()) Game.Race.Clock = Medals > 2 ? Game.Race.Par[0]*.9f : Game.Race.Par[3-Medals]*.99f;
+						Game.Tow(Gates[I].At+Gates[I].Ahead()*20,0,0); Game.Advance(.02f);
+					}
+					assert(int(Game.Race.Best) == Medals);
+					if (std::getenv("TIDE_DBG")) { const auto& T = Game.Towers[size_t(Game.Hired())]; std::printf("wave %d home %.0f %.0f at %.0f %.0f goes %.0f %.0f %d prize %d coins %d left %d\n",Game.Wave,Game.Race.Home.X,Game.Race.Home.Y,T.Pos.X,T.Pos.Y,T.Goto.X,T.Goto.Y,int(T.bDrives),int(Game.Race.Power),Game.Coins,Game.Race.Left); }
+				}
 			const bool bSent = Game.Send();
 			assert(bSent); (void)bSent;
 			int Frames = 0;
@@ -1515,6 +1535,8 @@ int main(int argc, char** argv)
 		{
 			D = {}; D.Star = K; D.Tier = -2; All.emplace_back(std::string(Cast[K].Name) + ", no talents", D);
 			for (int I = 0; I < TalentTiers*TalentChoices; ++I) { D.Tier = I/TalentChoices; D.Gift = I%TalentChoices; All.emplace_back(std::string(Cast[K].Name) + " " + std::to_string(TalentLevels[D.Tier]) + " " + Talents[K][D.Tier][D.Gift].Name, D); }
+			// Each talent alone, with none at the other levels: says which one makes a hero too strong.
+			if (Has("alone")) for (int I = 0; I < TalentTiers*TalentChoices; ++I) { D.Tier = -10-I/TalentChoices; D.Gift = I%TalentChoices; All.emplace_back(std::string(Cast[K].Name) + " only " + Talents[K][I/TalentChoices][D.Gift].Name, D); }
 		}
 		if (Has("gnome")) { D = {}; D.bGnome = true; All.emplace_back("Gnorman", D); }
 		// Any words after that take only what has one of them in its name, next to the plain game.
