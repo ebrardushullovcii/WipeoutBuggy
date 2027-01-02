@@ -119,10 +119,10 @@ void ATideLand::Clear()
 
 void ATideLand::Show(int32 Which)
 {
-	if (Which != Map) Rooms.Reset();
+	if (Which != Map || Which == Tide::Homemade) Rooms.Reset(); // a drawn island has new ground every time
 	Clear();
 	const double Start = FPlatformTime::Seconds();
-	Map = FMath::Clamp(Which, 0, Tide::Maps - 1);
+	Map = FMath::Clamp(Which, 0, Tide::Places - 1);
 	Dice.Initialize(8100 + Map);
 	if (!Events) { FActorSpawnParameters How; How.Owner = this; Events = GetWorld()->SpawnActor<ATideIslandShow>(How); }
 	Form.Lay(Map);

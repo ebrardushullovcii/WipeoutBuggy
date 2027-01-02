@@ -3,6 +3,7 @@
 // Islands that players make themselves: what they drew, whether it can work, and the code a friend pastes in.
 // Plain C++, no Unreal in here. A code may come from anybody, so nothing gets out of ReadCode that hasn't been checked.
 #include "TideDefense.h"
+#include "TideQuirks.h"
 #include "TideShape.h"
 #include <string>
 
@@ -52,6 +53,17 @@ namespace Tide
 	struct Draft;
 	/** High water needs a bridge, and the wind two roads. What doesn't fit just never happens. */
 	bool HappeningFits(const Draft& D, int Which);
+	/** Rules that some of the game's own islands have and that work on any drawing. Gold needs a single road, and a view needs hills. */
+	struct Habit
+	{
+		const char* Name;
+		/** How much more the surfers need to be as hard as without it, from the robots on six islands (harness/tide/fair.cpp, LAW=). */
+		float Worth;
+		Custom Rule;
+	};
+	extern const int HabitKinds;
+	const Habit& HabitOf(int Which);
+	bool HabitFits(const Draft& D, int Which);
 
 	struct Draft
 	{
@@ -63,6 +75,8 @@ namespace Tide
 		/** Flat, soft, as on most islands, steep. */
 		int Hills = 2;
 		int Happens = 0;
+		/** Its own rule, by its number in HabitOf. */
+		int Law = 0;
 		/** The first corner lies in the sea and the last one is the tank, the same for all of them. */
 		std::vector<std::vector<Point>> Roads;
 		/** Every wave takes another road, instead of everybody in turns. */
@@ -116,15 +130,21 @@ namespace Tide
 	struct Ready { const char *Name, *Line; };
 	extern const Ready PatternNames[Patterns];
 	Draft Pattern(int Which);
+	/** One of the game's own islands to change, by its number in Dresses. No roads when it has more than a drawing can hold. */
+	Draft Known(int Dress);
 	/** A new one every time, and always one that works. */
 	Draft Surprise(unsigned Seed);
 	std::string RandomName(unsigned Seed);
+	/** Takes only the shape of another one: its roads, water, squares and looks. Who comes and what the rules are stays. */
+	void Reshape(Draft& D, const Draft& Like);
+	/** That wave as the game would make it, as something to change by hand. */
+	HandWave AsMade(const Draft& D, int Number);
 
 	// ---- the code
 	std::string WriteCode(const Draft& D);
 	enum class Reading { Good, NoCode, Broken, Newer, Unplayable };
-	/** Looks for a code anywhere in the text. Out changes only when the answer is Good. */
-	Reading ReadCode(const std::string& Text, Draft& Out);
+	/** Looks for a code anywhere in the text. Out changes only when the answer is Good. Unfinished ones come back only for whoever made them. */
+	Reading ReadCode(const std::string& Text, Draft& Out, bool bUnfinished = false);
 	/** Letters, digits and signs that names may have. Leaves everything else out and cuts what is too long. */
 	std::string CleanName(const std::string& Text, int Most = Draft::MostLetters);
 
@@ -134,12 +154,16 @@ namespace Tide
 	/** The one that is there, and a number that changes whenever it does. */
 	const Draft& Installed();
 	extern int Drawings;
+	/** The same for the ground alone: it stays when only the name, the waves or a rule changes, and the island in the world with it. */
+	extern int Grounds;
 	/** How much health surfers need here so that it's about as hard as on the other islands. */
 	float FairHealth(const Draft& D);
 	/** The land it stands on. Nothing in it is the usual round island. */
 	std::vector<Strip> LandOf(const Draft& D);
 	/** How many different places there are for a tower, each with room for itself. */
 	int RoomFor(const Draft& D);
+	/** How much road a tower sees from the best places: that decides how easy an island is, far more than how long its roads are. */
+	float SeenFrom(const Draft& D);
 	/** What everybody starts with, when the maker hasn't said anything else. */
 	int UsualCoins(const Draft& D);
 }

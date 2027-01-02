@@ -23,6 +23,7 @@ pass islands "$O/check_islands" verify
 pass weekly "$O/weekly"
 pass fuzz "$O/fuzz" 40 "${SEED:-1}"
 pass maker "$O/maker" 4000 60
+pass drawn "$O/fuzz" drawn 300 "${SEED:-1}"
 # Level, and the share of games the average robot should win there. Few games are off by about 8 points either way, so the limits are wide.
 MAPS=$(grep -oE 'Maps = [0-9]+' "$S/TideIslands.h" | grep -oE '[0-9]+')
 THRONE=$((MAPS - 1))
