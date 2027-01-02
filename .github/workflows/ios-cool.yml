@@ -211,6 +211,7 @@ jobs:
           HARNESS_SWITCHES="${{ env.COOL_SWITCHES }}" python3 harness/harness.py mechanics
           HARNESS_SWITCHES="${{ env.COOL_SWITCHES }}" python3 harness/harness.py saves
           HARNESS_SWITCHES="${{ env.COOL_SWITCHES }}" python3 harness/harness.py risk
+          python3 harness/test_thumb_driver.py
 
   exactness-and-bench:
     needs: build
@@ -443,6 +444,7 @@ jobs:
           python3 harness/harness.py risk
           python3 harness/test_no_weapon.py
           python3 harness/test_player_change.py
+          python3 harness/test_thumb_driver.py
           python3 harness/smoke_check.py
           python3 harness/flyer_check.py
           python3 harness/card_signs_check.py

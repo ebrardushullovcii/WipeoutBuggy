@@ -10,6 +10,7 @@
 #include "EngineUtils.h"
 #include "MapActors.h"
 #include "Materials/Material.h"
+#include "PhysicsEngine/BodySetup.h"
 #include "RoundGame.h"
 #include "TowerAct.h"
 #include "TowerActor.h"
@@ -155,6 +156,25 @@ void UInTheWay::Mark()
 void UInTheWay::Apply()
 {
 	for (TObjectIterator<UInTheWay> It; It; ++It) if (It->GetWorld() && It->GetWorld()->IsGameWorld()) It->Mark();
+}
+
+bool UInTheWay::CountFindable(const UWorld* World, int32& OutTotal, int32& OutFindable)
+{
+	OutTotal = OutFindable = 0;
+	const UInTheWay* Me = bPieces && World ? World->GetSubsystem<UInTheWay>() : nullptr;
+	if (!Me) return false;
+	for (const TWeakObjectPtr<UInstancedStaticMeshComponent>& Held : Me->Pieces)
+	{
+		const UInstancedStaticMeshComponent* C = Held.Get();
+		if (!C || !C->GetStaticMesh()) continue;
+		++OutTotal;
+		const UBodySetup* Setup = C->GetBodySetup();
+		const FBodyInstance* Body = C->GetBodyInstance(NAME_None, true, 0);
+		if (!C->bDisableCollision && C->GetCollisionEnabled() == ECollisionEnabled::QueryOnly && C->IsPhysicsStateCreated()
+			&& Setup && !Setup->bNeverNeedsCookedCollisionData && Body && Body->IsValidBodyInstance() && Body->GetResponseToChannel(ECC_Camera) == ECR_Block)
+			++OutFindable;
+	}
+	return true;
 }
 
 void UInTheWay::LookPast(const UWorld* World, FCollisionQueryParams& Q)
