@@ -41,10 +41,6 @@ public:
 	/** bAskAgain opens the pause with the question whether to start over. */
 	void Stop(bool bOn, bool bAskAgain = false);
 	void Again();
-	/** After a win: straight into the map it opened, or to the menus if that map isn't in the game yet. */
-	void GoOn();
-	/** Straight to another race. */
-	void GoRace(FName Race);
 	/** Another race of the race club, from the sign at the end. */
 	void GoClub(const struct FRaceStart& Race);
 	/** In a cup only some races may be driven again, and then it says so with -1 when there are none left. Anywhere else it is always 99. */

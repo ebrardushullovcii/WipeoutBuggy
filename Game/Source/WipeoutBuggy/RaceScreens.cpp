@@ -685,7 +685,7 @@ void SRaceScreens::Pause(const FPainter& P) const
 		P.Text(bLeave ? TEXT("Leave the race?") : TEXT("Restart the race?"), At + FVector2f(380, 32), EFont::Sign, 44, Cream, EAlign::Center);
 		const int32 Again = C ? C->AgainLeft() : 99;
 		P.Text(Again == 99 || Race->GetPhase() == ERacePhase::Count ? FString(TEXT("This race won't count.")) : bLeave ? FString(TEXT("The cup waits for you at the club.")) : Again < 0 ? FString(TEXT("No second tries left in this cup.")) : FString::Printf(TEXT("That's one of your %d second tries in this cup."), Again), At + FVector2f(380, 108), EFont::Bold, 31, Cream, EAlign::Center);
-		Buttons = { { "Resume", TEXT("Cancel"), EPlate::Mustard, [Self] { Self->PausePage(EAsk::Nothing); } }, bLeave ? FButton{ "Leave", FRaceClub::IsOn() ? TEXT("Back to the club") : TEXT("Back to maps"), EPlate::Red, [C] { C->Leave(); } } : FButton{ "Leave", TEXT("Race again"), EPlate::Red, [C] { C->Again(); } } };
+		Buttons = { { "Resume", TEXT("Cancel"), EPlate::Mustard, [Self] { Self->PausePage(EAsk::Nothing); } }, bLeave ? FButton{ "Leave", TEXT("Back to the club"), EPlate::Red, [C] { C->Leave(); } } : FButton{ "Leave", TEXT("Race again"), EPlate::Red, [C] { C->Again(); } } };
 	}
 	else Buttons = { { "Resume", TEXT("Keep racing"), EPlate::Mustard, [C] { C->Stop(false); } }, { "Settings", TEXT("Settings"), EPlate::Navy, [Self, C] { Self->Settings.Open(C); } }, { "Again", TEXT("Race again"), EPlate::Teal, [Self] { Self->PausePage(EAsk::Again); } }, { "Leave", TEXT("Leave race"), EPlate::Navy, [Self] { Self->PausePage(EAsk::Leave); } } };
 	const bool bTouch = Fingers::Used();
@@ -784,7 +784,7 @@ void SRaceScreens::Result(const FPainter& P) const
 	const bool bNobody = !Me->bFinished && !Race->IsMissed() && !Race->GetRacers().ContainsByPredicate([](const FRacer& X) { return X.bFinished; });
 	const bool bAlone = Order.Num() < 2;
 	const FString Words = bClub ? ClubWords() : Race->FromMoment() ? FString(TEXT("Practice from a report. Your garage and records are unchanged.")) : Race->IsMissed() ? FString(TEXT("No points for a missed flight. Boost to the door before it shuts."))
-		: bWon ? Race->Course().Won : FString(bNobody ? TEXT("Time ran out. ") : TEXT("Finish first. ")) + SMenuScreens::RaceTip(Race->Course().OpensMap);
+		: bWon ? Race->Course().Won : FString(bNobody ? TEXT("Time ran out. ") : TEXT("Finish first. ")) + SMenuScreens::RaceTip(Race->Course().Name);
 	const float Rest = (bAlone ? 0 : 150) + P.Faded(0.f).Wrapped(Words, { 0, 0 }, 756, EFont::Sign, 38, Cream, 1.15f) + 34 + 150 + 104 + FCalmScreen::DuckRoom + 92 + 40;
 	// A first win that also opens something has so many lines that they move closer together.
 	const int32 Lines = Race->GetResultLines().Num();
@@ -826,18 +826,12 @@ void SRaceScreens::Result(const FPainter& P) const
 	S.Piece(TEXT("garage-bolt"), { 52 + 756 - 58, L + 14 }, { 58, 53 });
 	L += 104 + FCalmScreen::DuckRoom; // the duck sits 66 px above the chosen button, and used to sit on these words
 	ARaceController* C = Owner.Get();
-	// Onward first, then once more, then the menus. The winner goes to the map they just opened. Later wins lead to the next race, if it's open.
-	const FName To = Race->Course().OpensMap;
-	const UProfile* Mine = UProfile::Get(C);
-	const bool bMap = bWon && !Race->FromMoment() && Mine && Mine->CanUse("Map", To);
-	const FName Next = bWon && !Race->FromMoment() && Mine && !Race->HasOpenedMap() ? SMenuScreens::NextRace(*Mine, To) : NAME_None;
+	// Onward first, then once more, then the menus.
 	TArray<FResultButton> Buttons;
 	if (bClub) Buttons = ClubButtons();
-	else if (!Next.IsNone()) Buttons.Add({ "Onward", TEXT("Next: ") + FRaceData::Get().Track(Next).Title, [C, Next] { C->GoRace(Next); } });
-	else if (bMap) Buttons.Add({ "Onward", TEXT("Defend ") + SMenuScreens::MapInWords(To), [C] { C->GoOn(); } });
 	if (!bClub) Buttons.Add({ "Again", TEXT("Race again"), [C] { C->Again(); } });
 	if (!bClub && Buttons.Num() < 2) Buttons.Add({ "Garage", TEXT("Garage"), [C] { C->Leave(true); } });
-	if (!bClub) Buttons.Add({ "Menu", TEXT("Maps"), [C] { C->Leave(); } });
+	if (!bClub) Buttons.Add({ "Menu", TEXT("Club"), [C] { C->Leave(); } });
 	const float Wides[3] = { 316, 230, 178 };
 	for (int32 i = 0; i < Buttons.Num(); ++i)
 	{

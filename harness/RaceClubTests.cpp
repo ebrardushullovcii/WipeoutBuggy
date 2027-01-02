@@ -114,9 +114,10 @@ int TestRaceClub(const std::string& Repo, const std::string& Maps, const std::st
 	}
 
 	UProfile* Me = UProfile::Get(W);
-	Me->FinishRace("SaltRush", "Redwater", true, 3, "SaltRushFast", 123.4f);
+	Me->WinMap("Coast", "Easy"); Me->Unlock("Map", "Dam"); // Dam: a map that somebody opened with a race, before races left the main game
+	Me->FinishRace("SaltRush", true, 3, "SaltRushFast", 123.4f);
 	const int32 HadPoints = Me->Points(); const float HadTime = Me->RaceTime("SaltRushFast");
-	Check(Me->HasWonRace("SaltRush") && Me->Owns("Map", "Redwater"), TEXT("the old save has a won race and the map behind it"));
+	Check(Me->HasWonRace("SaltRush") && Me->Owns("Map", "Redwater") && Me->Owns("Map", "Dam"), TEXT("the old save has a won race, and maps from a win and from a race"));
 	M->Open(EMenu::Title); Save(*M, "01-title"); Look(*M);
 	M->Spots.Focus("Races"); M->Spots.Act(); Look(*M);
 	Check(M->Current() == EMenu::Races, TEXT("the title's sign leads to the club"));

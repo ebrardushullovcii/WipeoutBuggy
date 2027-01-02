@@ -99,13 +99,9 @@ void ARaceDirector::EndSetup()
 	Total += Club.Points;
 	if (!bHome && !Me.bGone) { Mine->Keep(); GaragePoints = Total; return; }
 
-	// It only opens a map, and only is the first win here, where the race between the maps would have counted as well. Somebody who hasn't come that far yet still has that race in front of them.
-	const FName Opens = Course().OpensMap;
-	const bool bStory = Setup.IsPlain() && Mine->CanRace(Opens), bHadMap = Mine->Owns("Map", Opens), bBeat = bWon && Setup.Rivals > 0;
-	const FPay Paid = Mine->FinishRace(Course2, Opens, bBeat, StyleHits, bNewBest && !bTrial ? Record : NAME_None, BestTime, bStory);
+	const bool bBeat = bWon && Setup.Rivals > 0;
+	const FPay Paid = Mine->FinishRace(Course2, bBeat, StyleHits, bNewBest && !bTrial ? Record : NAME_None, BestTime, Setup.IsPlain());
 	const auto Pay = [](const TCHAR* Name) { return FMath::RoundToInt(FGameData::Get().Table("garage_points").Get(Name).Num("Points")); };
-	bOpenedMap = bStory && !bHadMap && Mine->Owns("Map", Opens);
-	if (bOpenedMap) ResultLines.Add({ FGameData::Get().Table("maps").Get(Opens).Text("DisplayName"), 0, TEXT("Unlocked!") });
 	if (Paid.bFirstWin) Line(TEXT("First win here"), Pay(TEXT("RaceFirstWin")));
 	if (bBeat) Line(TEXT("Winning and finishing"), Pay(TEXT("RaceWin")) + Pay(TEXT("RaceFinish"))); else Line(Me.bGone ? TEXT("Getting wet") : TEXT("Finishing at all"), Pay(TEXT("RaceFinish")));
 	if (Setup.Rivals > 0) Line(FString::Printf(TEXT("Style hits: %d of %d"), FMath::Min(StyleHits, Pay(TEXT("RaceMostStyleHits"))), Pay(TEXT("RaceMostStyleHits"))), Score);

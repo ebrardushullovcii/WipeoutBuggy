@@ -284,7 +284,7 @@ Surfers who were made angry by a hit attack as usual once they stop following.
 | `Stars` | All stars together |
 | `Stars`, with the kind `TowerSpot` | One more kind of tower to bring. `Unlocks` is the number of the spot, counted from 1. A spot without a row is open from the start, and the rule `TowerKinds` in `rules` is the most there can be |
 | `Stars`, for a new start | With the rule `FirstHour` on, a save that began empty gets its towers and spots handed over after a round, in the order of their stars and `FirstHourMostPerRound` at a time. See [first-hour.md](../docs/first-hour.md) |
-| `StarsForRace` | Only for races, and the same for all of them: the rule `StarsForRace` in `rules` says how many stars you need on the map in `OpensWith`. `Amount` stays 0 |
+| `StarsForMap` | Only for maps, and the same for all of them: the rule `StarsForMap` in `rules` says how many stars you need on the map in `OpensWith`. `Amount` stays 0 |
 | `SeaDives`, `DriftSeconds`, `KnightsRammed`, `BossLandings` | Over all rounds. Knights beaten by the car's weapons count too |
 | `DropsInOneRound`, `PlacesInOneRound` | In one round |
 | `JumpsInARow` | Jumps lasting at least 0.45 seconds with under 4 seconds on the ground between them |

@@ -66,7 +66,7 @@ struct FRaceStart { ERaceFor For = ERaceFor::Nothing; FName Name; FRaceSetup Set
 
 /**
  * The race club: races as a game of their own, next to defending the tank. Cups, time trials, duels with the seven Tank Chasers, a race for every day, and any race you like.
- * What somebody has done there stands in the player's save under "raceClub". Nothing here changes what the races between the maps are or pay.
+ * What somebody has done there stands in the player's save under "raceClub". Maps open without any race.
  * docs/race-club.md has the whole of it.
  */
 struct FRaceClub
@@ -74,7 +74,7 @@ struct FRaceClub
 	using FStart = FRaceStart;
 	/** From the menus to the race's level. The level takes it when it opens. */
 	static inline TOptional<FStart> Next;
-	/** The race that is loaded. Nothing for a race between two maps. */
+	/** The race that is loaded. Nothing for a test's own race or one from a report. */
 	static inline FStart Now;
 	static bool IsOn() { return Now.For != ERaceFor::Nothing; }
 
@@ -102,7 +102,7 @@ struct FRaceClub
 	// ---- what is open
 	static bool IsCupOpen(const UProfile& P, const FRaceCupRow& Cup);
 	static bool IsDuelOpen(const UProfile& P, int32 Row);
-	/** Time trials and free races are open where somebody has raced before, in a cup or on the way to a map. */
+	/** Time trials and free races are open where somebody has raced before, and on the road to every map they have. */
 	static bool IsCourseOpen(const UProfile& P, FName Course);
 
 	// ---- cups

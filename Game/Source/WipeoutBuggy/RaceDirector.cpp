@@ -1,4 +1,5 @@
 #include "RaceDirector.h"
+#include "RaceClub.h"
 #include "GameSettings.h"
 #include "RaceCartWheel.h"
 #include "RaceMarks.h"
@@ -348,7 +349,7 @@ void ARaceDirector::Restart()
 		if (const UProfile* Mine = UProfile::Get(this))
 		{
 			// Only a course and grid available through the player's own race menu can start paying.
-			bKeepPractice = !Mine->CanRace(Course().OpensMap) || Racers.Num() != 1 + FMath::Min(RivalCount, FRaceData::Get().Rivals.Num());
+			bKeepPractice = !FRaceClub::IsCourseOpen(*Mine, Course().Name) || Racers.Num() != 1 + FMath::Min(RivalCount, FRaceData::Get().Rivals.Num());
 			Driver = Mine->Loadout().Driver;
 			Racers[PlayerId].Car->DriveThis(Mine->Loadout().Car);
 			Racers[PlayerId].Car->SetDriver(Driver);
@@ -365,7 +366,7 @@ void ARaceDirector::Restart()
 	bBeatStarted = false;
 	Score = StyleHits = GaragePoints = 0;
 	ScoreAge = CallAge = PlaceAge = HurtAge = UsedAge = 99.f;
-	bNewBest = bTried = bMissed = bOpenedMap = bFoundCart = bOtherNumbers = false;
+	bNewBest = bTried = bMissed = bFoundCart = bOtherNumbers = false;
 	Final.Reset();
 	if (Sound) Sound->Rewind();
 	Wipe = WrongWay = DoneAge = 0.f;
@@ -856,16 +857,9 @@ void ARaceDirector::EndRace()
 		if (bNewBest) BestTime = Me.Time;
 	}
 	const bool bWon = Place == 1 && !bMissed;
-	// Paid into the garage, and the first win opens the next map.
-	const bool bHadMap = Mine && Mine->Owns("Map", Course().OpensMap);
-	const FPay Paid = Mine ? Mine->FinishRace(Track->TrackName, Course().OpensMap, bWon, StyleHits,
+	const FPay Paid = Mine ? Mine->FinishRace(Track->TrackName, bWon, StyleHits,
 		bNewBest ? FRaceFeel::RecordNow(Track->TrackName) : NAME_None, BestTime) : FPay();
-	if (Paid.bFirstWin)
-	{
-		bOpenedMap = !bHadMap && !Course().OpensMap.IsNone();
-		if (bOpenedMap) ResultLines.Add({ FGameData::Get().Table("maps").Get(Course().OpensMap).Text("DisplayName"), 0, TEXT("Unlocked!") });
-		Line(TEXT("First win here"), Pay("RaceFirstWin"));
-	}
+	if (Paid.bFirstWin) Line(TEXT("First win here"), Pay("RaceFirstWin"));
 	if (bWon) Line(TEXT("Winning and finishing"), Pay("RaceWin") + Pay("RaceFinish")); else Line(TEXT("Finishing at all"), Pay("RaceFinish"));
 	Line(FString::Printf(TEXT("Style hits: %d of %d"), FMath::Min(StyleHits, FMath::RoundToInt(Pay("RaceMostStyleHits"))), FMath::RoundToInt(Pay("RaceMostStyleHits"))), Score);
 	GaragePoints = Total;

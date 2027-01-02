@@ -219,31 +219,10 @@ void ARaceController::Again()
 	if (ARaceDirector* Race = GetRace()) { if (Race->GetSound()) Race->GetSound()->Hold(false); Race->Restart(); }
 }
 
-void ARaceController::GoOn()
+void ARaceController::GoClub(const FRaceStart& Race)
 {
 	PadRumble::Stop(this);
 	FRaceResume::Get().Clear();
-	const FName To = GetRace() ? GetRace()->Course().OpensMap : NAME_None;
-	SetPause(false);
-	if (UProfile* Mine = UProfile::Get(this); Mine && Mine->CanUse("Map", To))
-	{
-		// Arrival picks this map. Only remember it once the player accepts replacing any waiting round.
-		if (ADriveMap::Travel(GetWorld(), To, true)) return;
-	}
-	Leave();
-}
-
-void ARaceController::GoRace(FName Race)
-{
-	PadRumble::Stop(this);
-	if (!FApp::IsUnattended()) FRaceResume::Get().Keep(Race);
-	SetPause(false);
-	FRaceClub::Next.Reset();
-	UGameplayStatics::OpenLevel(this, FName(*FRaceData::Get().Track(Race).Level()));
-}
-
-void ARaceController::GoClub(const FRaceStart& Race)
-{
 	SetPause(false);
 	FRaceClub::Next = Race;
 	UGameplayStatics::OpenLevel(this, FName(*Race.Setup.Level()));
@@ -253,9 +232,7 @@ void ARaceController::Leave(bool bGarage)
 {
 	PadRumble::Stop(this);
 	FRaceResume::Get().Clear();
-	if (GetRace()) SMenuScreens::LastRace = GetRace()->Course().Name;
-	SMenuScreens::FirstPage = bGarage ? EMenu::Garage : FRaceClub::IsOn() ? EMenu::Races : EMenu::Map;
-	if (FRaceClub::IsOn()) SMenuScreens::LastRace = NAME_None;
+	SMenuScreens::FirstPage = bGarage ? EMenu::Garage : EMenu::Races;
 	SetPause(false);
 	UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/Coast"));
 }

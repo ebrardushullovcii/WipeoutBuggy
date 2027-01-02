@@ -49,8 +49,6 @@ public:
 	static inline EMenu FirstPage = EMenu::Title;
 	/** For tests on a computer without a graphics card: only the menus are drawn. */
 	static inline bool bBlind = false;
-	/** The race somebody just came from, so its card is up when the map page opens. */
-	static inline FName LastRace;
 	/** How long the result is up before it takes a press, as long as a chest: somebody still boosting must not skip it. F1, First hour. */
 	static inline float ResultWait = .95f;
 
@@ -104,13 +102,15 @@ public:
 	void Arrive();
 	/** A map by the name on its card. */
 	static FString MapTitle(FName Map);
+	/** The race that leads to this map. */
+	static FName RaceTo(FName Map);
+	/** Its big picture, or the one of any late wave. */
+	static const TCHAR* MapPicture(FName Map);
 	/** The same inside a sentence: "the giant dam". */
 	static FString MapInWords(FName Map);
 	/** Whether this race's level is in the game yet. */
 	static bool IsRaceThere(FName Race);
-	/** The race that starts on this map, if this player may drive it already. */
-	static FName NextRace(const UProfile& Who, FName Map);
-	static const TCHAR* RaceTip(FName Destination);
+	static const TCHAR* RaceTip(FName Course);
 	/** The race at this map's gate: the one that starts here. Nothing starts on the last map, so there it's the one that arrives. */
 	static FName RaceAtGate(FName Map);
 	/** What the sign at the open gate says: the race and what happens to the round, or why there is no race. */
@@ -191,8 +191,6 @@ private:
 	bool bFinger = false, bFingerMoved = false;
 	/** What had the ring before the finger came down. Scrolling gives it back. */
 	FName FingerFocus, FingerSlider;
-	/** How far the cards of the map page are pushed to the left. */
-	float MapScroll = 0.f;
 	/** The same for the settings, upwards. */
 	float RowScroll = 0.f;
 
@@ -234,6 +232,7 @@ private:
 	void DriverBadge(Sign::FPainter& P);
 	bool IsNew() const;
 	FString UpNext() const;
+	FName NextMap(FName Map) const;
 
 	// ---- before a round
 	bool IsPrep() const { return Page == EMenu::Map || Page == EMenu::Hard || Page == EMenu::Ride || Page == EMenu::Towers || Page == EMenu::Garage; }
@@ -381,29 +380,12 @@ private:
 	bool bArriving = false;
 	void ShowMap(FName Map);
 
-	// races, in MenuRaces.cpp. They come from data/race_tracks.csv, and the Race rows of data/unlocks.csv say where each one starts
-	/** The race whose card is up instead of a map, and the one somebody is picking a car for. */
-	FName ShownRace, Racing;
-	TMap<FName, float> RaceTimes;
-	/** The columns of the map page, by the names of their cards. Five fit next to each other. */
-	struct FColumn { FName Map, Race; };
-	TArray<FColumn> MapRow;
-	static constexpr int32 MostColumns = 5;
-	/** How wide a name may be on those cards. They are 240 wide and tilted, and their frame takes 12 on each side. */
+	// races, in MenuRaces.cpp. The courses come from data/race_tracks.csv
+	/** The course that somebody is picking a car for. */
+	FName Racing;
+	/** How wide a name may be on the map cards. They are 240 wide and tilted, and their frame takes 12 on each side. */
 	static constexpr float CardWords = 192.f;
-	int32 FirstColumn = 0;
-	/** Brings the card that's up back into view. */
-	bool bFollow = true;
-	static FName RaceSpot(FName Race);
-	static FName RaceTo(FName Map);
-	static TArray<FName> RacesUnder(const TArray<FName>& Maps);
-	void RaceBackdrop(Sign::FPainter& P) const;
-	void RaceCard(Sign::FPainter& P, FName Race, FVector2f At, float Turn);
-	void RaceInfo(Sign::FPainter& P);
-	bool StepColumn(int32 Way);
 	void PickRace(FName Race);
-	/** Why nobody can drive this race yet, or nothing when they can. */
-	FString WhyClosed(FName Race) const;
 	/** Whether this round is kept for later when somebody leaves right now. */
 	bool KeepsRound() const;
 	void GoRace();

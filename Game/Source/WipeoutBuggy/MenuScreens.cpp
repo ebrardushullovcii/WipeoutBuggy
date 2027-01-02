@@ -45,7 +45,6 @@ void SMenuScreens::Construct(const FArguments&, ARoundController* InOwner)
 	Owner = InOwner;
 	Newest = Profile = UProfile::Get(InOwner);
 	Pick = Me().Loadout();
-	ShownRace = LastRace; LastRace = NAME_None;
 	ShownPoints = Me().Points();
 	Now = Sign::Clock(FSlateApplication::Get().GetCurrentTime());
 	SetCanTick(true);
@@ -203,12 +202,10 @@ void SMenuScreens::Open(EMenu To)
 	Sliders.Reset(); Arrows.Reset();
 	const EMenu Was = Page;
 	if (bAsking && Asked.Seconds > 0.f) Answer(false);
-	// Garage from the results goes back to this race. A practice report may have taken us to a locked course.
-	if (Was == EMenu::None && To == EMenu::Garage && !ShownRace.IsNone() && WhyClosed(ShownRace).IsEmpty()) Racing = ShownRace;
 	// Somebody new goes first.
 	if ((To == EMenu::Result || To == EMenu::Map || To == EMenu::Ride || To == EMenu::Garage || To == EMenu::Races) && Me().NewDrivers().Num()) { AfterMeet = To; To = EMenu::Meet; }
 	if (To == EMenu::Garage && Was != EMenu::Ride && Was != EMenu::Meet && Was != EMenu::Garage)
-		GarageFrom = Was == EMenu::Towers ? EMenu::Towers : Was == EMenu::Map || (Was == EMenu::None && !ShownRace.IsNone()) ? EMenu::Map : EMenu::Title;
+		GarageFrom = Was == EMenu::Towers ? EMenu::Towers : Was == EMenu::Map ? EMenu::Map : EMenu::Title;
 	if (To == EMenu::Defense && !Defense) Defense = MakeShared<FTideBoard>();
 	if (To != EMenu::Defense && Defense) Defense.Reset();
 	Page = To; PageAt = Now; StepKey = FKey();
@@ -224,13 +221,13 @@ void SMenuScreens::Open(EMenu To)
 	if (To == EMenu::Garage && Was != EMenu::Garage) FPhoneQuickStart::NoteGarageOpenBegin();
 	else if (Was == EMenu::Garage && To != EMenu::Garage && To != EMenu::Ride) FPhoneQuickStart::NoteGarageBackBegin();
 	if (To == EMenu::Map || To == EMenu::Title || To == EMenu::Races) ClubRace.Reset();
-	if (To == EMenu::Races) { ShownRace = Racing = NAME_None; OpenRaceClub(); }
-	if (To == EMenu::Map) { bPointing = false; Racing = NAME_None; RaceTimes.Reset(); bFollow = true; Spots.Focus(ShownRace.IsNone() ? FName(*FString::Printf(TEXT("Map%d"), ShownMap)) : RaceSpot(ShownRace)); FPhoneQuickStart::PrewarmMap(Pick.Map, Pick.Car, Pick.Towers); }
+	if (To == EMenu::Races) { Racing = NAME_None; OpenRaceClub(); }
+	if (To == EMenu::Map) { bPointing = false; Racing = NAME_None; Spots.Focus(FName(*FString::Printf(TEXT("Map%d"), ShownMap))); FPhoneQuickStart::PrewarmMap(Pick.Map, Pick.Car, Pick.Towers); }
 	else if (To == EMenu::Hard) Spots.Focus(LastLevel());
 	else if (To == EMenu::Ride) { bCarInfo = false; ShownDriver = FMath::Max(FChallenges::Everyone().Find(Pick.Driver), 0); Spots.Focus(FName(*FString::Printf(TEXT("Driver%d"), ShownDriver))); }
 	else if (To == EMenu::Towers) Spots.Focus("Go");
 	else if (To == EMenu::Garage) { const FGarageOffer O = Me().Cheapest(Pick.Car); Spots.Focus(O.Level ? O.Part : FName("Engine")); }
-	else if (To == EMenu::Title) { ShownRace = Racing = NAME_None; Pick = Me().Loadout(); ShowMap(Pick.Map); Spots.Focus(HasContinue() ? FName("Continue") : FName("Play")); if (!bSeen) { Sound(TEXT("title_logo")); BlinkAt = Now + 3.0; } }
+	else if (To == EMenu::Title) { Racing = NAME_None; Pick = Me().Loadout(); ShowMap(Pick.Map); Spots.Focus(HasContinue() ? FName("Continue") : FName("Play")); if (!bSeen) { Sound(TEXT("title_logo")); BlinkAt = Now + 3.0; } }
 	else if (To == EMenu::Pause) Spots.Focus("Resume");
 	else if (To == EMenu::Result) Spots.Focus("First");
 	if (Was == EMenu::Title && To != EMenu::Title) bSeen = true;
@@ -282,7 +279,7 @@ bool SMenuScreens::Press(const FKey& Raw, bool bRepeat)
 		// The Menu button takes the main action, even when the duck is on a tile.
 		if (K == EKeys::Gamepad_Special_Right)
 		{
-			if (Page == EMenu::Map && ShownRace.IsNone() && Spots.MiddleOf("Hard0").X >= 0.f) Spots.Focus(LastLevel());
+			if (Page == EMenu::Map && Spots.MiddleOf("Hard0").X >= 0.f) Spots.Focus(LastLevel());
 			Next(); return true;
 		}
 		break;
@@ -329,10 +326,9 @@ void SMenuScreens::Step(FVector2f D)
 	if (Page == EMenu::Map && !bAsking)
 	{
 		bPointing = false;
-		if (D.X != 0.f && StepColumn(D.X > 0.f ? 1 : -1)) return;
 		if (D.X < 0.f && (On("Hard0") || On("Hard1") || On("Hard2") || On("Compare")))
 		{
-			Spots.Focus(FName(*FString::Printf(TEXT("Map%d"), ShownMap))); bFollow = true; Hop(); return;
+			Spots.Focus(FName(*FString::Printf(TEXT("Map%d"), ShownMap))); Hop(); return;
 		}
 	}
 	if (Page == EMenu::Settings && !bAsking && D.X != 0.f) if (const FSettingRow* R = RowHere()) { Change(*R, D.X > 0 ? 1 : -1); return; }
@@ -668,16 +664,18 @@ UWorld* SMenuScreens::World() const { return Owner.IsValid() ? Owner->GetWorld()
 
 bool SMenuScreens::IsNew() const { return Me().Rounds() == 0 && Me().Points() == 0; }
 
-/** Play opens on the last map. Point to its race if the next map is still locked. */
+/** The map that the last one has opened, while nobody has won there yet. */
+FName SMenuScreens::NextMap(FName Map) const
+{
+	for (const FDataRow& R : FGameData::Get().Table("unlocks").Rows)
+		if (const FName To = R.Name("Unlocks"); R.Name("Kind") == "Map" && R.Name("OpensWith") == Map && Me().CanUse("Map", To) && !Me().HasWon(To)) return To;
+	return NAME_None;
+}
+
+/** Play opens on the last map. Once that is won, the sign names the new one. */
 FString SMenuScreens::UpNext() const
 {
-	for (const FDataRow& Unlock : FGameData::Get().Table("unlocks").Rows)
-	{
-		if (Unlock.Name("Kind") != "Race" || Unlock.Name("OpensWith") != Pick.Map) continue;
-		const FName To = Unlock.Name("Unlocks");
-		if (!Me().Owns("Map", To) && Me().IsRaceOpen(To) && FMenuHooks::Races(To))
-			return TEXT("Races: ") + FRaceData::Get().Track(RaceTo(To)).Title;
-	}
+	if (const FName To = NextMap(Pick.Map); !To.IsNone()) return TEXT("New: ") + MapTitle(To);
 	const FDifficultyInfo* D = FGameData::Get().Difficulties.Find(Pick.Difficulty);
 	return TEXT("Last: ") + MapTitle(Pick.Map) + (D ? TEXT(", ") + D->DisplayName : FString());
 }

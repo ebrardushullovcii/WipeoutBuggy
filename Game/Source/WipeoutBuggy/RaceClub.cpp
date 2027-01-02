@@ -59,7 +59,7 @@ const TArray<FRaceDuelRow>& FRaceDuelRow::All()
 	static const TArray<FRaceDuelRow> Rows = []
 	{
 		TArray<FRaceDuelRow> Out;
-		for (const FDataRow& R : FGameData::Get().Table("race_duels").Rows) Out.Add({ R.Name("Rival"), R.Name("Course"), R.Name("Class"), R.Int("Stake"), R.Text("Dare"), R.Text("Won") });
+		for (const FDataRow& R : FGameData::Get().Table("race_duels").Rows) Out.Add({ R.Name("Name"), R.Name("Course"), R.Name("Class"), R.Int("Stake"), R.Text("Dare"), R.Text("Won") });
 		return Out;
 	}();
 	return Rows;
@@ -134,13 +134,11 @@ void FRaceClub::PayRank(UProfile& P, FRaceClubPay& Pay)
 
 // ---------------------------------------------------------------- what is open
 
-static bool WonOnTheWay(const UProfile& P, FName Course) { return P.HasWonRace(Course) || P.Owns("Map", FRaceData::Get().Track(Course).OpensMap); }
-
 bool FRaceClub::IsCupOpen(const UProfile& P, const FRaceCupRow& C)
 {
 	if (bAllOpen || C.Needs.IsNone() || Trophy(P, C.Name) || Trophy(P, C.Needs)) return true;
-	// Whoever has been through all of its courses on the way to the maps doesn't have to start small.
-	return !C.Legs.ContainsByPredicate([&](const FRaceCupRow::FLeg& L) { return !WonOnTheWay(P, L.Course); });
+	// Whoever has won on all of its courses already doesn't have to start small.
+	return !C.Legs.ContainsByPredicate([&](const FRaceCupRow::FLeg& L) { return !P.HasWonRace(L.Course); });
 }
 
 bool FRaceClub::IsDuelOpen(const UProfile& P, int32 Row)
@@ -152,7 +150,7 @@ bool FRaceClub::IsDuelOpen(const UProfile& P, int32 Row)
 bool FRaceClub::IsCourseOpen(const UProfile& P, FName Course)
 {
 	const FRaceTrackRow& T = FRaceData::Get().Track(Course);
-	return bAllOpen || Course == FRaceData::Get().Tracks[0].Name || Mark(P, TEXT("seen.") + Course.ToString()) || P.CanRace(T.OpensMap) || WonOnTheWay(P, Course);
+	return bAllOpen || Course == FRaceData::Get().Tracks[0].Name || Mark(P, TEXT("seen.") + Course.ToString()) || P.Owns("Map", T.OpensMap) || P.HasWonRace(Course);
 }
 
 // ---------------------------------------------------------------- cups

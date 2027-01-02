@@ -162,8 +162,6 @@ public:
 	/** The best time on any course, 0 when there is none. For the menus. */
 	static float BestOn(FName Course);
 	static bool WriteBest(FName Course, float SecondsTaken);
-	/** This win opened the next map just now. */
-	bool HasOpenedMap() const { return bOpenedMap; }
 	bool IsNewBest() const { return bNewBest; }
 	float GetScoreAge() const { return ScoreAge; }
 	const TArray<FRaceFeed>& GetFeed() const { return Feed; }
@@ -346,7 +344,7 @@ private:
 	bool bFirstHitTaken = false;
 	int32 PlayerId = -1, Score = 0, StyleHits = 0, GaragePoints = 0, Runs = 0;
 	float PlaceAge = 99.f, HurtAge = 99.f, UsedAge = 99.f, BestTime = 0.f;
-	bool bNewBest = false, bTried = false, bMissed = false, bOpenedMap = false;
+	bool bNewBest = false, bTried = false, bMissed = false;
 	/** Other numbers than a race comes with were used at some point of this one, so its time is no record, even if they were set back before the finish. */
 	bool bOtherNumbers = false;
 	TArray<int32> Final;
