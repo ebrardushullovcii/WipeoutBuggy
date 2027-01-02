@@ -252,10 +252,10 @@ void FTideBoard::ShowHud(SMenuScreens& M, FPainter& P, float X)
 	if (!U)
 	{
 		if (C.Beaten >= Tide::GiantTiers || Game.Finished()) return;
-		const int In = FMath::Max((C.Beaten+1)*Tide::GiantEvery-Game.Wave,1);
+		const int In = (C.Beaten+1)*Tide::GiantEvery-Game.Wave; // none: this very wave, but he isn't out of the sea yet
 		P.Plate(EPlate::Navy,At,{450,58});
 		P.Image(RiderArt(C.Boss),At+FVector2f(10,4),{50,50});
-		Fitted(P,Game.State == Tide::Phase::Ready && In == 1 ? FString::Printf(TEXT("Tier %d is next"),C.Tier()) : FString::Printf(TEXT("Tier %d in %d %s"),C.Tier(),In,In == 1 ? TEXT("wave") : TEXT("waves")),At+FVector2f(70,13),222,EFont::Sign,27,Mustard,EAlign::Left);
+		Fitted(P,In < 1 ? FString::Printf(TEXT("Tier %d is coming"),C.Tier()) : In == 1 ? FString::Printf(TEXT("Tier %d is next"),C.Tier()) : FString::Printf(TEXT("Tier %d in %d waves"),C.Tier(),In),At+FVector2f(70,13),222,EFont::Sign,27,Mustard,EAlign::Left);
 		for (int I = 0; I < Tide::GiantTiers; ++I) P.Circle(At+FVector2f(312+I*29,29),10,I < C.Beaten ? Mustard : Hex(0x0E1B28),3,I < C.Beaten ? Ink : Hex(0x5B7288));
 		return;
 	}
@@ -423,10 +423,10 @@ void FTideBoard::ShowEvents(SMenuScreens& M, FPainter& P, float X)
 	P.Wrapped(TEXT("Giants you have beaten"),{X+86,930},210,EFont::Sign,30,Mustard,1.1f);
 	for (int I = 0; I < Tide::Giants; ++I)
 	{
-		const FVector2f A(X+312+float(I)*153,904);
+		const FVector2f A(X+312+float(I)*153,900);
 		const int Most = FMath::Max(Felled[0][I],Felled[1][I]);
-		P.Standing(RiderArt(Tide::Van+I),A,{136,116},Most ? FLinearColor::White : FLinearColor(.07f,.11f,.17f));
-		for (int T = 0; T < Tide::GiantTiers; ++T) P.Circle(A+FVector2f(16+float(T)*26,136),9,T < Felled[1][I] ? Red : T < Felled[0][I] ? Mustard : Hex(0x0E1B28),3,T < Most ? Ink : Hex(0x5B7288));
+		P.Standing(RiderArt(Tide::Van+I),A,{136,112},Most ? FLinearColor::White : FLinearColor(.07f,.11f,.17f));
+		for (int T = 0; T < Tide::GiantTiers; ++T) P.Circle(A+FVector2f(16+float(T)*26,128),9,T < Felled[1][I] ? Red : T < Felled[0][I] ? Mustard : Hex(0x0E1B28),3,T < Most ? Ink : Hex(0x5B7288));
 	}
 	if (!Waiting().IsEmpty()) P.Text(TEXT("A new game replaces the one you could continue."),{M.W-40-(M.W-1920)*.5f,60},EFont::Bold,22,Cream,EAlign::Right,3);
 	M.Button(P,"Back",EPlate::Cream,{X+33,28},{200,71},TEXT("Back"),30,[this,&M] { Back(M); },nullptr,true);
