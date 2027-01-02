@@ -600,7 +600,7 @@ void FTideBoard::Place(SMenuScreens& M)
 	if (Game.Gnome.Is == Tide::Angler::InHand)
 	{
 		const Tide::Match Was = Game;
-		if (!Game.Seat(Cursor)) { Tell(TEXT("Pick open ground beside the path")); return; }
+		if (!Game.Seat(Cursor)) { Tell(TEXT("Pick open ground beside the road")); return; }
 		Remember(Was); Undone.Last().Gnome = Tide::Angler();
 		Play(M,TEXT("tower_build"),3,.7f); Tell(TEXT("He sits. He does nothing. Nothing whatsoever")); Keep();
 		return;
@@ -620,7 +620,7 @@ void FTideBoard::Place(SMenuScreens& M)
 	{
 		const Tide::Match Was = Game;
 		const int I = Game.Build(Tool,Cursor);
-		if (I < 0) { Tell(!Game.Afford(Price(Tool)) ? TEXT("Need more XP") : TEXT("Pick open ground beside the path")); return; }
+		if (I < 0) { Tell(!Game.Afford(Price(Tool)) ? TEXT("Need more XP") : TEXT("Pick open ground beside the road")); return; }
 		Remember(Was);
 		Tool = -1; Play(M,TEXT("tower_build"),3,.7f); Keep();
 	}

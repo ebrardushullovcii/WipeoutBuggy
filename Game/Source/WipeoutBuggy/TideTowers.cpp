@@ -16,10 +16,10 @@ namespace Tide
 		{ "Lighthouse", "lighthouse", "Searchlight", "Lookout", "Burns from far away and sees what others can't.", 110, 290, 1.5f, 14, Heat, true },
 		{ "Lifeguard", "lifeguard", "Patrol", "Rescue", "Tackles runners one by one and patches up the tank.", 95, 190, 1.4f, 13, Blow, false },
 		{ "Max Volume", "max", "Big talk", "Audiobook", "Never shoots. Towers around him hit harder and stay awake.", 120, 200, 1, 0, 0, false },
-		{ "Auntie Ouch", "ouch", "Playtime", "Sharp lessons", "Puts sleeping urchins on the path. Armour doesn't help.", 75, 170, 1.6f, 18, Spine, false },
+		{ "Auntie Ouch", "ouch", "Playtime", "Sharp lessons", "Puts sleeping urchins on the road. Armour doesn't help.", 75, 170, 1.6f, 18, Spine, false },
 		{ "Sublet", "sublet", "Property", "Always moving", "Pinches whoever has the most health.", 115, 210, 1.4f, 36, Blow, false, Aim::Strong },
 		{ "Tank Topps", "topps", "Team spirit", "Star signing", "Whoever gets a free shirt fights for you.", 100, 210, 2.5f, 11, Blow, false },
-		{ "Norbert", "norbert", "Scenic route", "Rush hour", "Sends a surfer a long way back down the path.", 100, 185, 2.5f, 14, Blow, false },
+		{ "Norbert", "norbert", "Scenic route", "Rush hour", "Sends a surfer a long way back down the road.", 100, 185, 2.5f, 14, Blow, false },
 		{ "Clamantha", "clamantha", "Savings", "Loan shark", "Pays a bonus after every wave.", 165, 170, 2.4f, 0, Blow, true, Aim::Strong },
 		{ "Hero", "hero", "", "", "Gets better by itself after every wave.", 0, 200, 1, 10, 0, true }
 	};
@@ -27,22 +27,22 @@ namespace Tide
 	const Rung Rungs[Kinds][2][Steps] = {
 		{ // Water cannon
 			{ { "Wide spray", "Each blast hits a wider area" }, { "Soapy water", "Surfers slide back a little" }, { "Twin barrels", "Two barrels, each at its own group" },
-			  { "Rolling waves", "Every blast rolls up the path as a wave" }, { "Monster waves", "Bigger waves that carry the big ones too" }, { "Tsunami Machine", "Ability: flood every path from end to end", 40 } },
+			  { "Rolling waves", "Every blast rolls up the road as a wave" }, { "Monster waves", "Bigger waves that carry the big ones too" }, { "Tsunami Machine", "Ability: flood every road from end to end", 40 } },
 			{ { "Long lance", "Reaches farther" }, { "High pressure", "Hits much harder" }, { "Cutting jet", "Cuts through everyone in a line" },
 			  { "Boiling water", "Hit surfers keep burning" }, { "Sharpshooter", "Far reach, and huge hits on the strongest" }, { "Boss Melter", "A constant beam that grows hotter on one target" } } },
 		{ // Freezer
 			{ { "Deep chill", "Slows more" }, { "Icy roads", "Everyone in reach is always a bit slower" }, { "Giant snowballs", "Big snowballs that really hurt" },
-			  { "Snowmen", "Snowmen block the path" }, { "Snowstorm", "Everyone in reach is slowed and hurt all the time" }, { "Ice Age", "Ability: freeze the whole island", 45 } },
+			  { "Snowmen", "Snowmen block the road" }, { "Snowstorm", "Everyone in reach is slowed and hurt all the time" }, { "Ice Age", "Ability: freeze the whole island", 45 } },
 			{ { "Spyglass", "Reaches farther" }, { "Longer freeze", "Frozen for longer" }, { "Constant beam", "Holds one surfer frozen and hurts it" },
 			  { "Double damage", "Frozen surfers take double damage from everything" }, { "Ice burst", "Frozen surfers explode into ice" }, { "Absolute Zero", "Ability: freeze the strongest, even a boss, and shatter it", 35 } } },
 		{ // Giant fan
 			{ { "Longer reach", "Reaches farther" }, { "Stronger push", "Pushes farther" }, { "Lift off", "Lifts small surfers and drops them" },
-			  { "Tornado", "Sends a tornado up the path" }, { "Twin tornadoes", "Two at a time, and they carry the big ones" }, { "Category 6", "Ability: blow everyone in reach far back", 40 } },
+			  { "Tornado", "Sends a tornado up the road" }, { "Twin tornadoes", "Two at a time, and they carry the big ones" }, { "Category 6", "Ability: blow everyone in reach far back", 40 } },
 			{ { "Fresh breeze", "Towers nearby work a bit faster" }, { "Updraft", "Towers nearby can hit flyers" }, { "Flyer catcher", "Pulls flyers down from far away" },
 			  { "Wind tunnel", "Lands every gust as a heavy blast" }, { "Long arms", "Towers nearby reach farther" }, { "Flying Circus", "Ability: towers nearby work twice as fast", 40 } } },
 		{ // Lightning
 			{ { "Bigger zap", "Hits harder" }, { "Jumping sparks", "Jumps to twice as many" }, { "Wet and wild", "Wet surfers shock everyone near them" },
-			  { "Storm cloud", "A storm cloud hangs over the path" }, { "Cloudy day", "Three clouds at once" }, { "Big Bang", "Ability: one strike hits everyone on the island", 40 } },
+			  { "Storm cloud", "A storm cloud hangs over the road" }, { "Cloudy day", "Three clouds at once" }, { "Big Bang", "Ability: one strike hits everyone on the island", 40 } },
 			{ { "Quick charge", "Fires faster" }, { "Stunner", "Hits stop surfers for a moment" }, { "One huge bolt", "Stops jumping and hits one with a huge bolt" },
 			  { "Power lines", "Towers nearby work faster" }, { "Overload", "The bolt goes for the strongest and hits bosses harder" }, { "Mega Battery", "Ability: let out all the power saved since last time", 25 } } },
 		{ // Decoy
@@ -57,9 +57,9 @@ namespace Tide
 			  { "Big gulp", "Takes a big bite out of the strongest" }, { "Blocked pipes", "Whoever goes down comes up as a geyser" }, { "Royal Flush", "Ability: flush everyone in reach to the start, bosses halfway", 45 } } },
 		{ // Ramp
 			{ { "Springy ramp", "Knocks them farther" }, { "Score cards", "Every wipeout makes it shoot faster for a while" }, { "Ring of fire", "Burning coconuts burst" },
-			  { "Ooooh!", "Every fifth shot makes everyone stop and stare" }, { "Stunt team", "Three shots at once" }, { "Perfect Ten", "Ability: ten stunt buggies land on the path", 30 } },
+			  { "Ooooh!", "Every fifth shot makes everyone stop and stare" }, { "Stunt team", "Three shots at once" }, { "Perfect Ten", "Ability: ten stunt buggies land on the road", 30 } },
 			{ { "Better aim", "Shoots farther" }, { "Heavy coconuts", "Hits harder" }, { "Bowling kick", "Kicks a surfer into everyone behind" },
-			  { "One-two", "Two kicks at once" }, { "Heavy bowling", "Kicks the big ones too, and they hit twice as hard" }, { "Golden Boot", "Ability: kick the strongest up the entire path", 30 } } },
+			  { "One-two", "Two kicks at once" }, { "Heavy bowling", "Kicks the big ones too, and they hit twice as hard" }, { "Golden Boot", "Ability: kick the strongest up the entire road", 30 } } },
 		{ // Lighthouse
 			{ { "Brighter bulb", "Burns hotter" }, { "Follow spot", "A second beam" }, { "Magnifying glass", "Gets hotter the longer it stays on one" },
 			  { "Sunburn", "Burning surfers set fire to each other" }, { "Second eye", "Four beams" }, { "High Noon", "A small sun. Everyone in reach burns" } },
@@ -77,7 +77,7 @@ namespace Tide
 			  { "Podcast", "45% faster, and they hit 20% harder" }, { "Mail order", "Now for the best five, anywhere on the island" }, { "Live on Air", "60% faster, and every tower on the island hits harder" } } },
 		{ // Auntie Ouch
 			{ { "Bigger class", "More urchins" }, { "Field trip", "They walk farther before their nap" }, { "Hopscotch", "Whoever hops lands on the next one" },
-			  { "Recess", "Urchins also roll straight at surfers" }, { "Sleepover", "A second class naps right by the tank" }, { "School's Out", "Ability: the whole school rolls up every path", 35 } },
+			  { "Recess", "Urchins also roll straight at surfers" }, { "Sleepover", "A second class naps right by the tank" }, { "School's Out", "Ability: the whole school rolls up every road", 35 } },
 			{ { "Extra pointy", "Steps hurt more" }, { "Splinters", "Whoever stepped on one limps" }, { "Big Sister", "Giant urchins that last for many steps" },
 			  { "Growing pains", "Big Sister hurts more with every step" }, { "Steel toecaps", "Takes the armour off and hits the big ones harder" }, { "Please Sit Down", "Ability: a giant beanbag on the strongest. Not a beanbag", 25 } } },
 		{ // Sublet
@@ -93,8 +93,8 @@ namespace Tide
 		{ // Norbert
 			{ { "Group ticket", "Two at a time" }, { "Scenic view", "The detour gets longer" }, { "Roundabout", "They walk round in a circle first" },
 			  { "Guided tour", "Five at a time, too busy looking to protect themselves" }, { "Coach parties", "Eight at a time, and the big ones follow too" }, { "Spaghetti Junction", "Ability: everyone in reach goes round in circles", 40 } },
-			{ { "Heavy signs", "Falling signs hurt" }, { "Wet paint", "They slip on the line and slow down" }, { "The Number 9", "A bus drives up the path and takes nobody along" },
-			  { "Request stop", "They wait for the bus in one neat heap" }, { "Double-decker", "A wider bus that flattens the big ones" }, { "Rush Hour", "Ability: buses on every path", 35 } } },
+			{ { "Heavy signs", "Falling signs hurt" }, { "Wet paint", "They slip on the line and slow down" }, { "The Number 9", "A bus drives up the road and takes nobody along" },
+			  { "Request stop", "They wait for the bus in one neat heap" }, { "Double-decker", "A wider bus that flattens the big ones" }, { "Rush Hour", "Ability: buses on every road", 35 } } },
 		{ // Clamantha
 			{ { "Long gloves", "Pays 26 XP after every wave" }, { "Bigger vault", "Pays 30 XP, plus up to 45 the later it gets" }, { "Gold card", "Pays 44 XP plus the extra" },
 			  { "Coupons", "Upgrades near her cost 15% less" }, { "Rainy day fund", "Pays double while the tank is under half" }, { "Dividend Day", "Every wave one upgrade up to 700 XP is free" } },
@@ -104,7 +104,7 @@ namespace Tide
 	const Guide Guides[Kinds] = {
 		{ "Sprays a small group. Wet surfers take double damage from lightning.", { "Wider blasts and waves", "One long, hard jet" }, { ForCrowds, ForStrong }, { NoSign, ForFar } },
 		{ "Slows everyone it hits and freezes the one in front.", { "Slows everyone in reach", "Freezes one, and that one takes more damage" }, { ForSlow, ForStrong }, { ForCrowds, NoSign } },
-		{ "Blows a group back down the path, and flyers to the ground.", { "Pushes farther, then tornadoes", "Helps towers nearby, also against flyers" }, { ForCrowds, ForHelp }, { NoSign, ForFlyers } },
+		{ "Blows a group back down the road, and flyers to the ground.", { "Pushes farther, then tornadoes", "Helps towers nearby, also against flyers" }, { ForCrowds, ForHelp }, { NoSign, ForFlyers } },
 		{ "Jumps from surfer to surfer. Best against kites and wet surfers.", { "Jumps to more and more surfers", "One huge bolt" }, { ForCrowds, ForStrong }, { NoSign, ForHelp } },
 		{ "Surfers stop here to fight over a handbag, while other towers shoot.", { "Stops more of them, for longer", "Punches back and falls on them" }, { ForSlow, ForCrowds }, { NoSign, NoSign } },
 		{ "Pulls a group into one wet heap. Splashes then hit all of them.", { "Bigger pools, and more of them", "Pulls the weakened down the drain" }, { ForCrowds, ForStrong }, { NoSign, NoSign } },
@@ -112,10 +112,10 @@ namespace Tide
 		{ "Burns from far away, kites even more. Sees the ones who hide.", { "Hotter light and more beams", "Helps towers nearby see and reach farther" }, { ForCrowds, ForHelp }, { ForFar, ForFar } },
 		{ "Tackles runners one by one, and repairs the tank after each wave.", { "More and stronger lifeguards", "Stops groups and saves the tank" }, { ForCrowds, ForSlow }, { NoSign, ForHelp } },
 		{ "Doesn't attack. Towers near him hit 15% harder and never fall asleep.", { "Towers nearby hit harder", "The best towers nearby work faster" }, { ForHelp, ForHelp }, { NoSign, NoSign } },
-		{ "Puts spiny urchins on the path. They hurt, armour or not.", { "More urchins in more places", "Bigger urchins that hurt more" }, { ForCrowds, ForStrong }, { NoSign, ForCrowds } },
+		{ "Puts spiny urchins on the road. They hurt, armour or not.", { "More urchins in more places", "Bigger urchins that hurt more" }, { ForCrowds, ForStrong }, { NoSign, ForCrowds } },
 		{ "Pinches the surfer with the most health.", { "Hits harder and wider", "Faster, and walks anywhere" }, { ForStrong, ForStrong }, { ForCrowds, ForFar } },
 		{ "Throws a free shirt. Whoever wears it fights for you for a while.", { "More surfers on your team", "Fewer players, but stronger ones" }, { ForCrowds, ForStrong }, { NoSign, NoSign } },
-		{ "Sends one surfer a long way back down the path.", { "Sends back more, and farther", "A bus runs them over" }, { ForSlow, ForCrowds }, { NoSign, NoSign } },
+		{ "Sends one surfer a long way back down the road.", { "Sends back more, and farther", "A bus runs them over" }, { ForSlow, ForCrowds }, { NoSign, NoSign } },
 		{ "Doesn't attack. Pays you 20 XP after every wave.", { "Pays more and more", "Lends you XP and starts to bite" }, { ForXp, ForStrong }, { NoSign, ForXp } }
 	};
 	const int Arrives[Kinds] = { Cannon, Ice, Zap, Fan, Decoy, Ramp, Whirlpool, Light, Guard, Urchin, Volume, Crab, Shirt, Signpost, Bank };
@@ -126,15 +126,15 @@ namespace Tide
 	int Rent(int Step) { constexpr int Each[Steps+1] = { 20, 26, 30, 44, 56, 72, 92 }; return Each[Step]; }
 
 	const Recipe Recipes[Merges] = {
-		{ Cannon, Ice, "Slushie Machine", "slushie-machine", "Blue slush floods the path. Everyone is stuck in it.", 8, 0, 100, 1.2f, 0, .5f },
-		{ Cannon, Fan, "Car Wash", "car-wash", "Giant brushes sweep the path back and scrub off armour.", 5.5f, 0, 170, 0, 170, 0 },
+		{ Cannon, Ice, "Slushie Machine", "slushie-machine", "Blue slush floods the road. Everyone is stuck in it.", 8, 0, 100, 1.2f, 0, .5f },
+		{ Cannon, Fan, "Car Wash", "car-wash", "Giant brushes sweep the road back and scrub off armour.", 5.5f, 0, 170, 0, 170, 0 },
 		{ Cannon, Zap, "Eel of Fortune", "eel-of-fortune", "Spins its wheel and shocks every wet surfer on the island.", 7, Anywhere, 75, .3f, 0, 0 },
 		{ Cannon, Decoy, "Dunk Tank", "dunk-tank", "They line up to dunk it and get dunked themselves.", 5.5f, 120, 105, 1.6f, 0, 0 },
 		{ Ice, Fan, "Snow Globe", "snow-globe", "Traps a group in a giant snow globe and shakes it.", 6, 110, 110, 2.4f, 0, 0 },
-		{ Ice, Zap, "Frankenfridge", "frankenfridge", "Its snowmen come alive and march up the path hugging surfers.", 6.5f, 0, 20, .7f, 0, 0 },
+		{ Ice, Zap, "Frankenfridge", "frankenfridge", "Its snowmen come alive and march up the road hugging surfers.", 6.5f, 0, 20, .7f, 0, 0 },
 		{ Ice, Decoy, "Free Samples", "free-samples", "Stuck to a giant ice cream by their tongues. They take more damage.", 7, 125, 40, 3, 0, 0 },
 		{ Fan, Zap, "Bad Hair Day", "bad-hair-day", "Charges everyone up until they stick together. Flyers fall down.", 5.5f, 150, 85, .6f, 0, 0 },
-		{ Fan, Decoy, "Wacky Walter", "wacky-walter", "Nobody can look away until he slaps them back up the path.", 5, 130, 150, .6f, 280, 0 },
+		{ Fan, Decoy, "Wacky Walter", "wacky-walter", "Nobody can look away until he slaps them back up the road.", 5, 130, 150, .6f, 280, 0 },
 		{ Zap, Decoy, "Bug Zapper", "bug-zapper", "Can't resist the pretty light. Bzzt! One XP extra for each.", 6, 140, 105, .4f, 0, 0 },
 		{ Whirlpool, Ramp, "Flume of Doom", "flume-of-doom", "In at the bottom of the slide, out at the top. Even the big ones.", 4.6f, 120, 215, .5f, 300, 0 },
 		{ Light, Guard, "Speed Trap", "speed-trap", "NO RUNNING! Everyone stops and pays a fine.", 5.5f, 0, 100, 1.8f, 0, 0 },

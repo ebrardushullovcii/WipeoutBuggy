@@ -181,7 +181,7 @@ void FTideBoard::Tray(SMenuScreens& M, FPainter& P)
 			Game.Gnome = Tide::Angler();
 			if (bPut) return;
 			Game.Gnome.Is = Tide::Angler::InHand; Game.Gnome.Pos = Cursor;
-			Tell(TEXT("Put him beside the path. He does nothing at all"));
+			Tell(TEXT("Put him beside the road. He does nothing at all"));
 		},true);
 	}
 	if (bMore)
