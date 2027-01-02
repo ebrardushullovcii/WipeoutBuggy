@@ -9,7 +9,7 @@
 // Plain C++20, no Unreal needed:
 //   S=Game/Source/WipeoutBuggy
 //   g++ -std=c++20 -O2 -pthread -I$S harness/tide/stay.cpp \
-//       $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape,Legends,Talents,MoreIslands,Bag,Week}.cpp -o /tmp/stay
+//       $(bash harness/tide/rules.sh) -o /tmp/stay
 #include "TideCareer.h"
 #include "TideDefense.h"
 #include <algorithm>
@@ -465,7 +465,7 @@ namespace
 			Match A = BaseMatch(), B = BaseMatch();
 			GivePrize(B, Prize::Crates);
 			A.Life = A.Full = 1000; B.Life = B.Full = 1000;
-			A.Skip(3); B.Skip(3); // Wave 3: normal wave >= 2 so crates fall
+			A.Skip(4); B.Skip(4); // every second wave brings two
 			A.Send(); B.Send();
 			int SeenA = 0, SeenB = 0;
 			for (int S = 0; S < 450 && (A.State == Phase::Running || B.State == Phase::Running); ++S)
@@ -475,7 +475,7 @@ namespace
 				SeenA = std::max(SeenA, int(A.Parcels.size()));
 				SeenB = std::max(SeenB, int(B.Parcels.size()));
 			}
-			Want(SeenA == 1 && SeenB == 2, "prize Crates: spawns 2 crates per wave instead of 1");
+			Want(SeenA == 1 && SeenB == 2, "prize Crates: 2 crates in every second wave instead of 1");
 		}
 
 		// Bosses: +25% damage vs bosses/big ones.
@@ -529,7 +529,7 @@ namespace
 			const float S0 = N.Towers[size_t(Center)].Strong;
 			N.Build(Cannon, { 618.f, 350.f });
 			const float S1 = N.Towers[size_t(Center)].Strong;
-			Want(S0 < 1.01f && S1 > 1.045f && S1 < 1.055f, "prize Neighbours: +5% per adjacent tower");
+			Want(S0 < 1.01f && S1 > 1.075f && S1 < 1.085f, "prize Neighbours: +8% per adjacent tower");
 		}
 
 		// Starter: new tower starts with A=1, B=1.
@@ -541,7 +541,7 @@ namespace
 				"prize Starter: new tower comes with A=1, B=1");
 		}
 
-		// Piggy: +6% of Coins capped at 80 after wave.
+		// Piggy: +15% of Coins capped at 120 after wave.
 		{
 			Match A = BaseMatch(), B = BaseMatch();
 			GivePrize(B, Prize::Piggy);
@@ -550,13 +550,13 @@ namespace
 			A.Advance(0.1); B.Advance(0.1);
 			A.Pack.clear(); B.Pack.clear();
 			A.Advance(0.1); B.Advance(0.1);
-			Want(B.Saved == A.Saved + 30, "prize Piggy: +6% of 500 XP = +30");
+			Want(B.Saved == A.Saved + 75, "prize Piggy: +15% of 500 XP = +75");
 			A.Coins = 5000; B.Coins = 5000;
 			A.Only(Surfer, 1); B.Only(Surfer, 1);
 			A.Advance(0.1); B.Advance(0.1);
 			A.Pack.clear(); B.Pack.clear();
 			A.Advance(0.1); B.Advance(0.1);
-			Want(B.Saved == A.Saved + 80, "prize Piggy: capped at +80 XP");
+			Want(B.Saved == A.Saved + 120, "prize Piggy: capped at +120 XP");
 		}
 
 		// Breath: +1 life on clean wave, none if leaked.
@@ -660,7 +660,7 @@ namespace
 			Want(Rises == 1 && G.bEchoed, "prize Echo: second Backwash wave triggers automatically");
 		}
 
-		// Wanted: beating a boss pays +120 XP extra.
+		// Wanted: beating a boss pays +300 XP extra.
 		{
 			Match A = BaseMatch(), B = BaseMatch();
 			GivePrize(B, Prize::Wanted);
@@ -670,7 +670,7 @@ namespace
 			A.Pack[0].Health = 0.f; B.Pack[0].Health = 0.f;
 			A.Advance(0.1); B.Advance(0.1);
 			const int GainA = A.Coins - CA, GainB = B.Coins - CB;
-			Want(GainB == GainA + 120, "prize Wanted: beating a boss pays +120 XP");
+			Want(GainB == GainA + 300, "prize Wanted: beating a boss pays +300 XP");
 		}
 	}
 

@@ -133,10 +133,6 @@ namespace Tide
 		if (Fair.Giant()) Life = Full = GiantLives;
 		if (Fair.Trial()) { Life = Full = TrialLives; Coins = TrialCoins; }
 	}
-	const Set& Match::Bill(int Number) const
-	{
-		return Fair.Waves && !Fair.Waves->empty() ? (*Fair.Waves)[size_t(std::clamp(Number,1,int(Fair.Waves->size()))-1)] : WaveAt(Number,Map);
-	}
 	float Match::Follows() const
 	{
 		if (Wave >= Last() || Special.Count) return -1;

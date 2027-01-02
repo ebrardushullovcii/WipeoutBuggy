@@ -1,7 +1,7 @@
 // Verifies Surfer King island decoupling, bit-for-bit 200-game invariance on original islands, and new island rules.
 // Build:
 //   S=Game/Source/WipeoutBuggy
-//   g++ -std=c++20 -O3 -pthread -Wshadow -I$S harness/tide/check_islands.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,MoreIslands,Career,Waves,Events,Shape,Legends,Talents,Bag,Week}.cpp -o /tmp/check_islands
+//   g++ -std=c++20 -O3 -pthread -Wshadow -I$S harness/tide/check_islands.cpp $(bash harness/tide/rules.sh) -o /tmp/check_islands
 // Usage:
 //   /tmp/check_islands checksum [runs=200]
 //   /tmp/check_islands verify

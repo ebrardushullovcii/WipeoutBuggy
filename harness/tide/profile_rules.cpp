@@ -2,7 +2,7 @@
 // Build:
 //   S=Game/Source/WipeoutBuggy
 //   g++ -std=c++20 -O3 -march=native -pthread -Werror=shadow -I$S harness/tide/profile_rules.cpp \
-//     $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape,Legends,Talents,MoreIslands,Bag,Week}.cpp -o /tmp/profile_rules
+//     $(bash harness/tide/rules.sh) -o /tmp/profile_rules
 // Usage:
 //   /tmp/profile_rules check       500-game bit-exact checksum across all maps, levels, twists, heroes
 //   /tmp/profile_rules bench [N]   worst late waves with 20 towers (median of N repeats, default 5)

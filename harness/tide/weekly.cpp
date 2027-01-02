@@ -241,7 +241,7 @@ static void Checks()
 	}
 	// A usual game knows nothing of all this.
 	{
-		Match G; G.Begin(0,1); CHECK(!G.Fair.On() && !G.CanHurry() && G.Last() == WavesOn(0,1) && &G.Bill(7) == &WaveAt(7,0));
+		Match G; G.Begin(0,1); CHECK(!G.Fair.On() && !G.CanHurry() && G.Last() == WavesOn(0,1) && &G.Ordered(7) == &WaveAt(7,0));
 	}
 	std::puts("good: the boss of the week and the time trials");
 }

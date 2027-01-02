@@ -51,8 +51,12 @@ UObject* FindAsset_(const FString& Path, UClass* Want)
 	return Out = M;
 }
 
+/** A test that listens: the sounds count as imported. Nobody else needs them, and without them a round is quicker. */
+bool bSoundsThere_ = false;
+
 bool HasAsset_(const FString& Path)
 {
+	if (bSoundsThere_ && Path.StartsWith(TEXT("/Game/Art/Sound/"))) return true;
 	// Cars, drivers, maps, tower parts, and crowd LOD0 meshes exist in the harness even without imported .uasset files so
 	// FCarModel::Ready(), UProfile::InGame("Driver", ...), ADriveMap::Exists(), Bump() solids, FTowerAct::Copy(), and ACrowd::Setup() (Kinds) match the real game.
 	if (Path.StartsWith(TEXT("/Game/Art/Towers/")) && !Path.StartsWith(TEXT("/Game/Art/Towers/Bases/"))) return true;

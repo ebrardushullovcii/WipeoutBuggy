@@ -5,7 +5,7 @@
 // Build with ASan + UBSan:
 //   S=Game/Source/WipeoutBuggy
 //   g++ -std=c++20 -O2 -g -fsanitize=address,undefined -fno-omit-frame-pointer -pthread \
-//       -I$S harness/tide/fuzz.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape,Legends,Talents,MoreIslands,Bag,Week}.cpp -o /tmp/fuzz
+//       -I$S harness/tide/fuzz.cpp $(bash harness/tide/rules.sh) -o /tmp/fuzz
 // Usage:
 //   /tmp/fuzz [games=2000] [base_seed=1] [--det-all]
 //   /tmp/fuzz one <seed>
@@ -234,7 +234,7 @@ namespace
 		}
 
 		// 6. Wave timeout (nobody stuck)
-		if (G.State == Phase::Running && G.WaveAge > (G.Fair.Id ? 480.f : 300.f))
+		if (G.State == Phase::Running && G.WaveAge > (G.Fair.Giant() ? 480.f : 300.f))
 			return Bad("wave stuck past 300s (pack=" + std::to_string(G.Pack.size()) + " sent=" + std::to_string(G.Sent) + "/" + std::to_string(G.Total()) + ")");
 
 		return { false, {} };
@@ -559,7 +559,7 @@ namespace
 			int LastWave = G.Wave;
 			size_t LastParcels = 0, LastTowers = G.Towers.size();
 			Point LastCheckedCar = { -1e9f, -1e9f };
-			while (G.State == Phase::Running && ++Chunks <= 1300)
+			while (G.State == Phase::Running && ++Chunks <= (G.Fair.Giant() ? 2100 : 1300)) // a giant goes round until he is beaten or the tank is empty
 			{
 				if (G.Wave != LastWave)
 				{
@@ -593,7 +593,7 @@ namespace
 					return { true, F.Why, 0, G.Wave, G.State };
 			}
 			if (G.State == Phase::Running)
-				return { true, "wave exceeded 1300 chunks without finishing", 0, G.Wave, G.State };
+				return { true, "wave takes too long", 0, G.Wave, G.State };
 		}
 
 		// After game ends, try illegal actions (must be rejected cleanly and keep invariants).

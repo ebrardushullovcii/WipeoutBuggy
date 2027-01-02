@@ -25,7 +25,8 @@ namespace Tide
 	}
 
 	// Corners in 1920 by 1080 design pixels. Between two roads there must be 152 for a tower to fit.
-	const Island Islands[Maps] = {
+	// The last one is only a stand-in for the island a player draws.
+	static Island EveryIsland[Places] = {
 		{ "Sunscreen Bay", "Wide bends and one very popular beach.", Tier::Easy, 0, Coast,
 			{ { {42,340}, {284,340}, {284,210}, {881,210}, {881,511}, {401,511}, {401,829}, {1180,829}, {1180,356}, {1370,356} } },
 			{}, Split::Turns, {}, 1.04f, 1, {},
@@ -109,17 +110,20 @@ namespace Tide
 			{}, Split::Turns, {}, 1.01f, 1,
 			{ { {500,545}, {980,545}, 428 } },
 			{ { { 628, 574 }, 0 }, { { 700, 502 }, 0 }, { { 1100, 214 }, 1 }, { { 780, 198 }, 3 }, { { 308, 494 }, 5 }, { { 260, 326 }, 4 }, { { 1340, 510 }, 6 }, { { 1012, 702 }, 2 } },
-			{ { {412,640}, 52 }, { {520,640}, 52 }, { {506,755}, 9 }, { {490,859}, 9 }, { {688,917}, 9 }, { {792,917}, 9 }, { {993,858}, 9 }, { {975,756}, 9 }, { {1330,344}, 27 }, { {1303,335}, 27 }, { {1277,325}, 27 }, { {1250,316}, 27 }, { {205,361}, 27 }, { {178,370}, 27 }, { {152,380}, 27 }, { {125,389}, 27 }, { {940,665}, 42 }, { {700,200}, 42 }, { {340,628}, 37 }, { {592,638}, 35 } } }
+			{ { {412,640}, 52 }, { {520,640}, 52 }, { {506,755}, 9 }, { {490,859}, 9 }, { {688,917}, 9 }, { {792,917}, 9 }, { {993,858}, 9 }, { {975,756}, 9 }, { {1330,344}, 27 }, { {1303,335}, 27 }, { {1277,325}, 27 }, { {1250,316}, 27 }, { {205,361}, 27 }, { {178,370}, 27 }, { {152,380}, 27 }, { {125,389}, 27 }, { {940,665}, 42 }, { {700,200}, 42 }, { {340,628}, 37 }, { {592,638}, 35 } } },
+		{ "Your island", "Nobody has drawn it yet.", Tier::Easy, 0, Coast, { { {42,340}, {400,340}, {740,545} } } }
 	};
+	const Island (&Islands)[Places] = EveryIsland;
+	Island& Drawn() { return EveryIsland[Homemade]; }
 
 	static float Segment(Point P, Point A, Point B)
 	{
 		const Point D = B-A, E = P-A;
 		return Distance(P, A + D * std::clamp((D.X*E.X + D.Y*E.Y) / std::max(.01f, D.X*D.X+D.Y*D.Y), 0.f, 1.f));
 	}
-	float Inland(int Map, Point P)
+	float Inland(int Map, Point P) { return InlandOf(Islands[Map].Land, P); }
+	float InlandOf(const std::vector<Strip>& Land, Point P)
 	{
-		const auto& Land = Islands[Map].Land;
 		if (Land.empty())
 		{
 			// The rounded rectangle, as the board draws it.
@@ -131,10 +135,10 @@ namespace Tide
 		for (const Strip& S : Land) In = std::max(In, S.Radius - Segment(P, S.A, S.B));
 		return In;
 	}
-	void Trail::Layout(int Map, int Road)
+	void Trail::Layout(int Map, int Road) { Lay(Islands[Map].Roads[size_t(Road)]); }
+	void Trail::Lay(const std::vector<Point>& Turns)
 	{
-		const auto& Turns = Islands[Map].Roads[Road];
-		Length = 0; Nodes.clear(); Lengths.clear(); SegDelta.clear(); SegLenSq.clear(); BucketStep = 0;
+		Length = 0; Nodes.clear(); Lengths.clear(); SegDelta.clear(); SegLenSq.clear(); Spots.clear(); BucketStep = 0;
 		const auto Add = [this](Point P)
 		{
 			if (!Nodes.empty()) Length += Distance(P, Nodes.back());
@@ -171,6 +175,7 @@ namespace Tide
 				while (Pos + 1 < Lengths.size() && Lengths[Pos + 1] <= Target) ++Pos;
 				Bucket[B] = uint16_t(Pos);
 			}
+			for (float S = 30; S < Length - 40; S += 27) Spots.push_back(At(S));
 		}
 	}
 	Point Trail::At(float Along) const
@@ -230,6 +235,6 @@ namespace Tide
 	float Match::PaceAt(float Along, int Which) const
 	{
 		const Island& I = Islands[Map];
-		return Gust(Along,Which) * I.Pace * (Along > Roads[Which].Length * I.Fast.From ? I.Fast.Pace : 1.f);
+		return Gust(Along,Which) * I.Pace * (Along > Roads[Which].Length * I.Fast.From ? I.Fast.Pace : 1.f) * (More.Rank(Curse::Downhill) && Along > Roads[Which].Length * .7f ? 1 + .35f*float(More.Rank(Curse::Downhill)) : 1.f);
 	}
 }

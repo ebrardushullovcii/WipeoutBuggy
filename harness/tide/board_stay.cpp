@@ -88,6 +88,8 @@ FTideBoard::~FTideBoard() { if (Live == this) Live = nullptr; }
 void Ribbon(const Sign::FPainter&, const TArray<FVector2f>&, float, const FLinearColor&) {}
 void FTideBoard::Band() {}
 void FTideBoard::Play(SMenuScreens&, const TCHAR*, int32, float) {}
+void FTideSound::Hum(const TCHAR*, float, float) {}
+float FTideSound::Talk() { return 1; }
 
 TSharedRef<FJsonObject> FSafeFile::Load(EFound& Found)
 {
