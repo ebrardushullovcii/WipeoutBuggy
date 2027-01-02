@@ -513,7 +513,7 @@ namespace
 	bool OnRoad(UWorld* World) { return ARoadTrip::In(World) != nullptr; }
 	bool ShowTrimsPage(UWorld* World) { return FGameModes::InMenu("RoadTrip") || OnRoad(World); }
 
-	FTunePageMaker TrimsTunePage(TEXT("Road Trip car stuff"), 52, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker TrimsTunePage(TEXT("Survival car stuff"), 52, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;

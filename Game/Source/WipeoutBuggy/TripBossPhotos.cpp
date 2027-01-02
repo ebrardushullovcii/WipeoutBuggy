@@ -162,7 +162,7 @@ namespace
 	bool OnRoad(UWorld* World) { return ARoadTrip::In(World) != nullptr; }
 	bool ShowPhotoPage(UWorld* World) { return FGameModes::InMenu("RoadTrip") || OnRoad(World); }
 
-	FTunePageMaker PhotoTunePage(TEXT("Road Trip boss photos"), 53, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker PhotoTunePage(TEXT("Survival boss photos"), 53, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		P.Switch(TEXT("Photos of beaten bosses"), "TripPhotos", [] { return bPhotos; }, [](bool b) { bPhotos = b; }).Starts(1).EveryCar();
