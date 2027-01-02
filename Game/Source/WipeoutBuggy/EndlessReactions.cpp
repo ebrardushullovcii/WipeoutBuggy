@@ -756,6 +756,8 @@ bool AEndless::Step(FShow& A, float Dt)
 void AEndless::Draw(FPropArt& Art, float Dt)
 {
 	if (!Round) return;
+	if (Crowns.Num() > Round->AllTowers().Num())
+		for (auto It = Crowns.CreateIterator(); It; ++It) if (!It.Key().IsValid()) It.RemoveCurrent();
 	for (const ATowerActor* T : Round->AllTowers())
 	{
 		if (!T || T->IsVisualHidden() || T->bTowed || T->IsMergedTower()) continue;
@@ -865,9 +867,9 @@ bool AEndless::DrawRealCrown(const ATowerActor& T, FPropArt& Art, float Dt)
 	const bool bLands = C.T < CrownLands;
 	if (!bLands && (!Place || Place->bHovers))
 	{
-		const float H = float(Now()) + T.GetActorLocation().X * 0.01f;
-		At.AddToTranslation(FVector(0, 0, (Place ? 25.f : 60.f) + 18.f * FMath::Sin(H * 1.7f)) * Size);
-		At.SetRotation(At.GetRotation() * FQuat(FVector::ForwardVector, 0.05f * FMath::Sin(H * 1.1f)));
+		const double H = Now() + T.GetActorLocation().X * 0.01;
+		At.AddToTranslation(FVector(0, 0, (Place ? 25.f : 60.f) + 18.f * float(FMath::Sin(H * 1.7))) * Size);
+		At.SetRotation(At.GetRotation() * FQuat(FVector::ForwardVector, 0.05f * float(FMath::Sin(H * 1.1))));
 	}
 	if (bLands && !C.bHit && C.T >= CrownHits)
 	{

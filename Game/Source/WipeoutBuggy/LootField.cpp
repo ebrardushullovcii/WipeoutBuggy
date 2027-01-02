@@ -517,7 +517,8 @@ void ALootField::Draw(FPropArt& Art, float Dt)
 			if (Left < 10.f)
 			{
 				// About to leave: it hops on the spot, faster and faster.
-				const float Pace = Left < 4.f ? 11.f : 7.f, H = FMath::Abs(FMath::Sin(float(T) * Pace));
+				const double Pace = Left < 4.f ? 11.0 : 7.0;
+				const float H = float(FMath::Abs(FMath::Sin(T * Pace)));
 				Z = 45.f * H; High *= 0.9f + 0.18f * H; Time *= 2.5f;
 			}
 		}
@@ -526,10 +527,10 @@ void ALootField::Draw(FPropArt& Art, float Dt)
 		if (B.bLanded && !B.bLeaving) Round->Arms()->RestOnSlope(Pose, B.At, 5.f);
 		Pose.AddToTranslation(FVector(0, 0, Z));
 		Art.Put("LootBox", Pose, Clip, Time, &B.Memo, 1.f, Left < 4.f && !B.bLeaving && FMath::Frac(T * 4.) > 0.5 ? 0.35f : 0.f);
-		if (!Art.Has("LootBox")) Fx->Star(B.At + FVector(0, 0, 120.f + Z), float(T) * 90.f, 3.f, true);
+		if (!Art.Has("LootBox")) Fx->Star(B.At + FVector(0, 0, 120.f + Z), float(FMath::Fmod(T * 90.0, 360.0)), 3.f, true);
 		if (B.bLeaving) continue;
 		// A column of light, so you find it from across the gorge. Thin enough not to hide anything.
-		const float Pulse = 1.f + 0.18f * FMath::Sin(float(T) * 3.f), Fade = FMath::Clamp(FMath::Min(Age * 2.f, Left), 0.f, 1.f);
+		const float Pulse = 1.f + 0.18f * float(FMath::Sin(T * 3.0)), Fade = FMath::Clamp(FMath::Min(Age * 2.f, Left), 0.f, 1.f);
 		// It burns down like a candle: the shorter it is, the less time is left.
 		const FLinearColor Light = (FCalmScreen::bGoldChests || B.bGold) ? LootGold : LootPurple;
 		const float High2 = (B.bGold ? 6200.f : 4200.f) * (0.12f + 0.88f * FMath::Clamp(Left / FMath::Max(B.Stay, 1.f), 0.f, 1.f));
@@ -537,10 +538,10 @@ void ALootField::Draw(FPropArt& Art, float Dt)
 		const double Eye = Round->Car() ? FVector::Dist2D(B.At, Round->Car()->GetActorLocation()) : 0.;
 		const float Wide2 = FMath::Clamp(float(Eye) / 90.f, 34.f, 230.f) * Pulse * Fade * (B.bGold ? 1.25f : 1.f); // stays easy to see from the other end of the map
 		Fx->Beam(Low, Top, Wide2, Light, B.bGold ? 2.6f : 2.f);
-		Fx->Star(Top + FVector(0, 0, 60), float(T) * 120.f, FMath::Clamp(Wide2 / 22.f, 1.6f, 9.f), B.bGold);
+		Fx->Star(Top + FVector(0, 0, 60), float(FMath::Fmod(T * 120.0, 360.0)), FMath::Clamp(Wide2 / 22.f, 1.6f, 9.f), B.bGold);
 		for (int32 k = 0; k < 3; ++k)
 		{
-			const float H = FMath::Frac(float(T) * 0.35f + k / 3.f);
+			const float H = float(FMath::Frac(T * 0.35 + k / 3.0));
 			Fx->Disc(B.At + FVector(0, 0, 30.f + H * 600.f), (260.f - 150.f * H) * Fade, Light, 0.5f * (1.f - H));
 		}
 	}

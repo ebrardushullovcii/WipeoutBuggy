@@ -1606,7 +1606,7 @@ void ARoundGame::DrawWater()
 		for (const FTornado& T : Tornadoes)
 		{
 			const float Fade = FMath::Clamp(float(T.Until - Now) * 2.f, 0.f, 1.f);
-			FWeaponStage::Funnel(*Effects, FVector(T.At.X, T.At.Y, Surfers->GroundHere(T.At)), T.Radius * (0.35f + 0.65f * Fade), 1500.f * Fade, float(Now) * 7.f);
+			FWeaponStage::Funnel(*Effects, FVector(T.At.X, T.At.Y, Surfers->GroundHere(T.At)), T.Radius * (0.35f + 0.65f * Fade), 1500.f * Fade, float(FMath::Fmod(Now * 7.0, 10.0 * PI)));
 		}
 	}
 	for (const FRollingWave& W : Waters)
@@ -1638,12 +1638,13 @@ void ARoundGame::DrawWater()
 			Effects->Snowman(P, S.Yaw + 180.f, Pop * (1.f + 0.12f * (i % 2)));
 		}
 	}
-	const float Clock = Surfers->Clock(), Lies = Rule("XpDropSeconds");
+	const double StarNow = Surfers->Clock();
+	const float StarPhase = float(FMath::Fmod(StarNow * 3.0, 2.0 * PI)), StarYaw = float(FMath::Fmod(StarNow * 150.0, 360.0)), Lies = Rule("XpDropSeconds");
 	for (const FXpDrop& D : Drops)
 	{
 		const float Left = Lies - D.Age;
 		if (Left < 4.f && FMath::Fmod(Left, 0.5f) < 0.2f && D.Fly < 0.f) continue;
-		Effects->Star(D.At + FVector(0, 0, 70.f + 14.f * FMath::Sin(Clock * 3.f + D.FlyFrom.X)), Clock * 150.f + D.FlyFrom.Y, D.Fly >= 0.f ? 1.6f - D.Fly * 2.f : 1.6f, false);
+		Effects->Star(D.At + FVector(0, 0, 70.f + 14.f * FMath::Sin(StarPhase + D.FlyFrom.X)), StarYaw + D.FlyFrom.Y, D.Fly >= 0.f ? FMath::Max(1.6f * (1.f - D.Fly), 0.05f) : 1.6f, false);
 	}
 }
 

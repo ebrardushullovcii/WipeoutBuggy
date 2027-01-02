@@ -251,7 +251,7 @@ namespace
 			// The level is gone, and its pools with it. What it held stays until the next round has its own. A race lets go of all of it.
 			Pools.Reset(); Sooner.Reset(); Later.Reset();
 			const UWorld* World = GWorld;
-			if ((Mine.Num() || Last.Num()) && World && World->IsGameWorld() && World->HasBegunPlay() && World->GetAuthGameMode<ARaceGameMode>()) { Mine.Reset(); Told = 0; Last.Reset(); Crowd.Reset(); ForgetSounds(); Sign::LetGo(); }
+			if ((Mine.Num() || Last.Num() || Crowd.IsValid() || Heard.Num()) && World && World->IsGameWorld() && World->HasBegunPlay() && World->GetAuthGameMode<ARaceGameMode>()) { Mine.Reset(); Told = 0; Last.Reset(); Crowd.Reset(); ForgetSounds(); Sign::LetGo(); }
 			return true;
 		}
 		AskSounds(FPlatformTime::Seconds() + FRoundArt::PoolMs / 1000.0);

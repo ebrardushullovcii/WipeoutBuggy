@@ -79,6 +79,7 @@ void FNewerEnemies::Advance(float Dt)
 	if (Now < NextLook) return;
 	NextLook = Now + 0.25;
 	Dress.Tidy(Now);
+	for (auto It = Robbed.CreateIterator(); It; ++It) if (!Crowd->Find(*It)) It.RemoveCurrent();
 	// Reuse the leader check. Never keep a surfer pointer beyond this pass.
 	USoundBoard* Board = Round->GetSounds();
 	const bool bListen = Board && USoundBoard::bDetails && !FSpeedLab::bNoSounds && Round->Car() && Round->GetPhase() == ERoundPhase::Fighting;

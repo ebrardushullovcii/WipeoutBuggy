@@ -995,7 +995,7 @@ void ACrowd::Advance(float Dt)
 		{ const FWeaponShow::FScope Fall(NAME_None, FWeaponShow::Falls); Round->FoamPuff(S.Pos, 1.f); }
 		const int32 LastIdx = Surfers.Num() - 1;
 		IdIndex.Remove(S.Id);
-		if (S.Info->bBoss) Bosses.RemoveSwap(i, EAllowShrinking::No);
+		if (S.Info->bBoss) { Bosses.RemoveSwap(i, EAllowShrinking::No); Pieces.Remove(S.Id); }
 		Surfers.RemoveAtSwap(i, EAllowShrinking::No);
 		if (i < Surfers.Num())
 		{
