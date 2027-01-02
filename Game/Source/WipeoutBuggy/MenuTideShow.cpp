@@ -246,6 +246,37 @@ namespace MenuTideShowLocal
 			Add(TEXT("settle"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true);
 			for (int I = 0; I < 3; ++I) Add(FString::Printf(TEXT("heroshots_%c"), TCHAR('a' + I)), .4f, nullptr, Yes);
 		}
+		for (int Set = 0; Set < 6; ++Set) if (const FString Name = FString::Printf(TEXT("talent%d%c"), Tide::TalentLevels[Set / 2], TCHAR('a' + Set % 2)); Picked(Name))
+		{
+			// Every driver with one and the same of their six talents, at the moment it works: on the way, landed, and the big ones landed.
+			Add(TEXT("put"), .5f, [Board, Alone, Set]
+			{
+				Alone(0, -1, false)();
+				FTideBoard* D = Board();
+				if (!D) return;
+				auto& All = D->Game.Towers; All.assign(Tide::Heroes + 4, All[0]);
+				for (int K = 0; K < int(All.size()); ++K)
+				{
+					Tide::Structure& T = All[K]; T.Id = 9700 + K; T.A = T.B = 0;
+					if (K >= Tide::Heroes) { T.Type = K - Tide::Heroes; T.A = 2; T.Wait = 99; T.Pos = { 455.f + (K - Tide::Heroes) * 250.f, 535.f }; continue; }
+					T.Type = Tide::Kinds; T.Star = T.Role = K; T.Level = 9; T.Wait = 0; T.Ready = T.Again = 0; T.Pos = { 330.f + K % 5 * 250.f, K < 5 ? 430.f : 640.f };
+					T.Talent[Set / 2] = Set % 2;
+				}
+			}, Yes, false);
+			Add(TEXT("settle"), 900.f, [Calm] { *Calm = 0; }, Ready, false, true);
+			Add(Name + TEXT("_way"), .22f, [Board]
+			{
+				FTideBoard* D = Board();
+				if (!D) return;
+				++D->Game.Book.Crates;
+				for (Tide::Structure& T : D->Game.Towers) if (T.Star >= 0)
+				{
+					T.Shots += 12; T.TalentClock = 3.f; T.Ready = T.Again = 40.f;
+					D->Game.Effects.push_back({ Tide::Cue::Ram, T.Pos, T.Pos, 0, .42f, .4f, 1.f });
+				}
+			}, Yes);
+			Add(Name + TEXT("_there"), .2f, nullptr, Yes); Add(Name + TEXT("_big"), .7f, nullptr, Yes);
+		}
 		if (Picked(TEXT("ranks")))
 		{
 			// From left to right at level 5, 6, 12, and again. Then the first ones get their sixth and twelfth while somebody looks.
@@ -321,7 +352,7 @@ namespace MenuTideShowLocal
 		FFileHelper::LoadFileToStringArray(Lines, *File);
 		TArray<TArray<FString>> Blocks;
 		for (const FString& Line : Lines) { if (Line.StartsWith(TEXT("wave"))) Blocks.AddDefaulted(); if (Blocks.Num() && !Line.IsEmpty()) Blocks.Last().Add(Line); }
-		const auto Put = [Board](const TArray<FString>& Block, float Share) { return TFunction<void()>([Board, Block, Share]
+		const auto Put = [Board](const TArray<FString>& Block, float Share, bool bFight = false) { return TFunction<void()>([Board, Block, Share, bFight]
 		{
 			FTideBoard* D = Board();
 			if (!D) return;
@@ -354,7 +385,11 @@ namespace MenuTideShowLocal
 			// Where the wave is at its thickest, found out on a copy.
 			G.Send();
 			Tide::Match Copy = G; float Most = 0, When = 0;
-			for (float S = 0; S < 120 && Copy.State == Tide::Phase::Running; S += .5f) { Copy.Advance(.5); if (const float Here = float(Copy.Pack.size()); Here > Most) { Most = Here; When = S; } }
+			for (float S = 0; S < 120 && Copy.State == Tide::Phase::Running; S += .5f) { Copy.Advance(.5); 
+				// Or at its busiest: as many as possible near a tower.
+				float Here = float(Copy.Pack.size());
+				if (bFight) { Here = 0; for (const Tide::Unit& U : Copy.Pack) for (const Tide::Structure& T : Copy.Towers) if (Tide::Distance(U.Pos, T.Pos) < 150.f) { ++Here; break; } }
+				if (Here > Most) { Most = Here; When = S; } }
 			for (float S = 0; S < When * Share; S += .1f) G.Advance(.1);
 		}); };
 		for (const TArray<FString>& Block : Blocks)
@@ -363,6 +398,8 @@ namespace MenuTideShowLocal
 			if (!Picked(W[1])) continue;
 			Add(FString::Printf(TEXT("wave%s_early"), *W[1]), 1.5f, Put(Block, .35f), Yes);
 			Add(FString::Printf(TEXT("wave%s_thick"), *W[1]), 1.5f, Put(Block, 1.f), Yes);
+			Add(FString::Printf(TEXT("wave%s_fight"), *W[1]), 1.5f, Put(Block, 1.f, true), Yes);
+			Add(FString::Printf(TEXT("wave%s_fight2"), *W[1]), 1.f, nullptr, Yes);
 		}
 	}
 }

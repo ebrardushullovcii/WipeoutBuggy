@@ -79,6 +79,8 @@ public:
 	static inline bool bWipeouts = true, bTowerShots = true;
 	/** What level 6 and the top level look like on a driver's car. */
 	static inline bool bRanks = true;
+	/** A talent's thing flies, slams or grows when the talent works. */
+	static inline bool bTalentWork = true;
 	/** Wide towers stand a little back from the road. */
 	static inline bool bStepAside = true;
 	/** One small thing for each path, until the tower itself shows it. See TideKeepsake.cpp. */
@@ -101,6 +103,9 @@ public:
 	static inline TArray<TPair<FName, FName>> Parade;
 
 private:
+	/** A talent at work: how long already, or below 0 for not at all. Share is for the ones that help the towers around. */
+	struct FTalentWork { float Age = -1.f, Wait = 0.f, Share = 0.f; bool bLanded = false; unsigned Whom = 0; FVector From = FVector::ZeroVector, To = FVector::ZeroVector; };
+	struct FTalentsSeen { int32 Shots = 0, Role = -2, Crates = 0; float Clock = 0.f, Ready = 0.f, Again = 0.f; };
 	struct FTowerShown
 	{
 		/** Where a merged one stands so that its one big thing is in the middle of its stage. */
@@ -137,7 +142,12 @@ private:
 		/** What a hero has learned, and where the thing behind the car is. */
 		FPropMemo Carried[3];
 		FVector Tail = FVector::ZeroVector;
+		/** What its talents are doing right now, and the numbers of the last picture. See TideTalentWork.cpp. */
+		FTalentWork Work[3];
+		FTalentsSeen Talents;
 	};
+	/** What stands for a talent, out of the things in props.json. */
+	struct FTalentThing { FName Piece, Idle, Busy; float Tall = 400.f; };
 	struct FRiderShown
 	{
 		int32 Id = 0;
@@ -197,6 +207,9 @@ private:
 	void DrawParade();
 	/** See TideTalentShow.cpp. */
 	void DrawTalents(const Tide::Structure& S, FTowerShown& Shown);
+	static FTalentThing TalentThing(int32 Driver, int32 Tier, int32 Choice);
+	void WorkTalents(const Tide::Structure& S, FTowerShown& Shown, float Dt);
+	bool Helped(const Tide::Structure& Driver, const Tide::Structure& Tower) const;
 	void Feel(const Tide::Effect& E);
 	void NeedAftermath();
 	void Aftermath(FRiderShown& R, FSurfer& S, float Dt);

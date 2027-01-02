@@ -50,7 +50,7 @@ public:
 	/** A driver from level 6 on: a ring of lamps around the car, one for each level, all of them gold at the top one. */
 	void Rank(const FVector& Middle, int32 Level, const FLinearColor& Color, float Clock, float Size, float Pop);
 	/** A red and white lifebuoy that stands on a stage. */
-	void Buoy(const FVector& Foot, float Size, float Turn);
+	void Buoy(const FVector& Foot, float Size, float Turn, float Lean = -35.f);
 	/** Something is about to land: a red exclamation mark as high as a tower, and a ring that closes until it does. Left is 1 at first and 0 when it lands. */
 	void Bang(const FVector& Over, float Size, float Left, float Clock);
 	/** What a tower throws, in its color, with a short tail. */
