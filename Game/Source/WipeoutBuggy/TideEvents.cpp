@@ -50,7 +50,7 @@ namespace Tide
 	bool Match::Stirs(int Number) const
 	{
 		const Event& E = Events[Map];
-		if (E.What == Happens::Nothing || Tune.Events <= 0 || Special.Count) return false;
+		if (E.What == Happens::Nothing || Tune.Events <= 0 || More.bNoEvents || Special.Count) return false;
 		return Tune.Events >= 2 || (Number >= E.First && (Number - E.First) % E.Every == 0);
 	}
 	float Match::Until() const { return State == Phase::Running && !bActed && Stirs(Wave) ? std::max(0.f, Events[Map].At - WaveAge) : -1; }

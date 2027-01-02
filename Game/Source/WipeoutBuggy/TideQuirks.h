@@ -28,6 +28,8 @@ namespace Tide
 	constexpr float Rim = 50;
 	/** From one tower to the next, as far as a cable goes. */
 	constexpr float CableLong = 200;
+	/** The socket itself stands here. */
+	constexpr float SocketRoom = 70;
 	/** Towers with more cables than this between them and the socket go out when the power does. */
 	constexpr int SafeLinks = 2;
 

@@ -60,14 +60,14 @@ namespace
 
 bool FTideBoard::Open(int Type) const
 {
-	if (bAll || Game.Play || Day >= 0 || Type >= Tide::Kinds) return true;
+	if (bAll || bPlayful || Game.Play || Day >= 0 || Type >= Tide::Kinds) return true;
 	for (int I = 0; I < Tide::Kinds; ++I) if (Tide::Arrives[I] == Type) return I < Crew;
 	return true;
 }
 
 void FTideBoard::Meet()
 {
-	if (bAll || Game.Play || Day >= 0 || Crew >= Tide::Kinds) return;
+	if (bAll || bPlayful || Game.Play || Day >= 0 || Crew >= Tide::Kinds) return;
 	Fresh = Tide::Arrives[Crew++]; FreshFor = 14;
 	Write();
 }

@@ -126,7 +126,9 @@ namespace Tide
 		switch (C.What)
 		{
 		case Quirk::Turntable: return std::abs(Distance(P,C.Where[0].At) - C.Where[0].Radius) < Rim ? Site::Occupied : Site::Clear;
-		case Quirk::Cord: return Plugged(P) ? Site::Clear : Site::Loose;
+		case Quirk::Cord:
+			for (const Pool& S : C.Where) if (Distance(P,S.At) < SocketRoom) return Site::Occupied;
+			return Plugged(P) ? Site::Clear : Site::Loose;
 		default: return Site::Clear;
 		}
 	}
