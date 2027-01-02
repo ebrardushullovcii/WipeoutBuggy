@@ -36,7 +36,6 @@ void FTripFolk::Step(ARoadTrip& Trip, FTripFoes& Foes, float Dt)
 {
 	ACrowd& C = *Trip.Crowd();
 	AFxField& Fx = *Trip.Fx();
-	const double Clock = C.Clock();
 	ABuggyPawn& Car = *Trip.Car();
 	const FVector2f Here = Flat(Car.GetActorLocation());
 	// One song or three, the car only gets so tired.

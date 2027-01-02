@@ -142,7 +142,6 @@ struct FTripDares : FTripExtra
 
 	void Take(const FDare* D)
 	{
-		const FName Was = Mine;
 		*this = FTripDares();
 		const FTripBook& Book = FTripBook::Get();
 		if (!D || !D->bFair) for (const FDare& One : Dares()) if (IsMet(One)) Won.FindOrAdd(One.Prize) += One.Value;

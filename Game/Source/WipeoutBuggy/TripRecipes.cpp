@@ -385,7 +385,6 @@ namespace
 	{
 		using namespace TripRecipes;
 		P.Group = ETuneGroup::Modes;
-		UTunePanel* Me = &Panel;
 		P.Switch(TEXT("Recipes: two things that do something together"), "TripRecipes", [] { return bOn; }, [](bool b) { bOn = b; }).Starts(1).EveryCar();
 		P.Number(TEXT("How hard recipes hit"), TEXT("x"), "TripRecipePower", .1, 0, 5, 1, [] { return Power; }, [](double V) { Power = float(V); }).Starts(1).EveryCar();
 		P.Number(TEXT("How often recipes come"), TEXT("x"), "TripRecipePace", .1, .2, 5, 1, [] { return Pace; }, [](double V) { Pace = float(V); }).Starts(1).EveryCar();
