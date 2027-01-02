@@ -351,7 +351,7 @@ public:
 		{
 			if (FSurfer* Victim = T.First(InRange))
 			{
-				T.Cooldown = T.Stat("Interval", 1.4f) / T.Rate;
+				T.Cooldown = T.Stat("Interval", 1.4f);
 				TomatoTargetId = Victim->Id;
 				TomatoTargetPos = Victim->Pos;
 				const bool bHandsFree = BagPhase == EBagPhase::Waiting && Playing("Punch") < 0.f;
@@ -975,7 +975,7 @@ private:
 			{
 				RocketState = ERocketState::None;
 				RocketTime = 0.f;
-				RocketCooldown = T.Stat("RocketEvery", 14.f) / T.Rate;
+				RocketCooldown = T.Stat("RocketEvery", 14.f);
 				if (bBagInterrupted) { BagCooldown = 0.f; bBagInterrupted = false; }
 				OpenLure();
 			}
@@ -1081,7 +1081,7 @@ private:
 		// Wait until his current bag on the map is gone. The throw itself still ends.
 		if (BagPhase != EBagPhase::Throwing && FHandbags::HasActiveBag(R, &T))
 		{
-			BagCooldown = EffectiveBagEvery() / T.Rate;
+			BagCooldown = EffectiveBagEvery();
 			return;
 		}
 		if (BagCooldown > 0.f && BagPhase == EBagPhase::Waiting)
@@ -1178,7 +1178,7 @@ private:
 			{
 				BagPhase = EBagPhase::Waiting;
 				BagPhaseTime = 0.f;
-				BagCooldown = EffectiveBagEvery() / T.Rate;
+				BagCooldown = EffectiveBagEvery();
 			}
 		}
 	}
@@ -1233,7 +1233,7 @@ private:
 		Spec.bHunters = BagAcceptsHunters(bBagForCar);
 		Spec.OnDone = [this, WeakMe]()
 		{
-			if (WeakMe.IsValid()) BagCooldown = EffectiveBagEvery() / T.Rate;
+			if (WeakMe.IsValid()) BagCooldown = EffectiveBagEvery();
 		};
 		FHandbags::Launch(R, MoveTemp(Spec));
 	}
@@ -1418,7 +1418,7 @@ void FPhony::MergedTick(FMergedAct& Merged, float Dt)
 
 	if (FHandbags::HasActiveBag(Round, &Tower))
 	{
-		St.Cooldown = FPhony::BagEvery / FMath::Max(Tower.Rate, 0.2f);
+		St.Cooldown = FPhony::BagEvery;
 		return;
 	}
 
@@ -1489,7 +1489,7 @@ void FPhony::MergedTick(FMergedAct& Merged, float Dt)
 		if (St.ThrowTime >= Prof.ClipEndSec)
 		{
 			St.Phase = EMergedBagPhase::Cooldown;
-			St.Cooldown = FPhony::BagEvery / FMath::Max(Tower.Rate, 0.2f);
+			St.Cooldown = FPhony::BagEvery;
 		}
 	}
 }

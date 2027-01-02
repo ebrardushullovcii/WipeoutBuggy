@@ -18,6 +18,7 @@
 #include "ShoreKit.h"
 #include "Arsenal.h"
 #include "BuggyPawn.h"
+#include "BuildUndo.h"
 #include "Components/BoxComponent.h"
 #include "CarTrick.h"
 #include "Crowd.h"
@@ -55,6 +56,8 @@
 #include "TownGuards.h"
 #include "CreekGuards.h"
 #include "TowerActor.h"
+#include "TowerSale.h"
+#include "TowTower.h"
 #include "RoundClock.h"
 #include "Trucks.h"
 #include "WhistlerAct.h"
@@ -62,6 +65,7 @@
 #include "WeaponMapShow.h"
 #include "WeaponMerge.h"
 #include "WeaponTells.h"
+#include "WeaponTrick.h"
 #include "RaceBonuses.h"
 #include "MenuRaceCar.h"
 #include "BuggyTuning.h"
@@ -4749,6 +4753,385 @@ namespace
 		CheckAll(TEXT("BuggyPawn"), Car->Tuning());
 	}
 
+	static bool BuildLinkedPair(ARoundGame& Round, FName KindA, FName KindB, ATowerActor*& OutA, ATowerActor*& OutB)
+	{
+		OutA = OutB = nullptr;
+		const auto& Sites = Round.Map().Sites;
+		for (int32 i = 0; i < Sites.Num(); ++i)
+		{
+			for (int32 j = i + 1; j < Sites.Num(); ++j)
+			{
+				if (!Sites[i].Group || Sites[i].Group != Sites[j].Group || FVector::Dist2D(Sites[i].Where, Sites[j].Where) > 2236. || Round.TowerAt(i) || Round.TowerAt(j)) continue;
+				if (!TowerFit::Fits(Round, Sites[i], KindA) || !TowerFit::Fits(Round, Sites[j], KindB)) continue;
+				Round.Xp = 100000;
+				ATowerActor* A = Round.Build(i, KindA);
+				ATowerActor* B = Round.Build(j, KindB);
+				if (A && B) { OutA = A; OutB = B; return true; }
+			}
+		}
+		return false;
+	}
+
+	static void TestMergedEnchantKeepsLureOnRefusal()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 931);
+		if (!Round || !Car) return;
+		const TGuardValue<float> Chance(FMerged::RoundChance, 100.f);
+		ATowerActor* Water = nullptr; ATowerActor* Decoy = nullptr;
+		Expect(BuildLinkedPair(*Round, "WaterCannon", "Decoy", Water, Decoy), "Enchant: could not build linked WaterCannon + Decoy pair");
+		if (!Water || !Decoy) return;
+		for (ATowerActor* T : { Water, Decoy }) while (T->Tier[0] < 6 && T->CanUpgrade(0)) T->Upgrade(0);
+		ATowerActor* Whole = MergedTowers::Merge(*Round, *Water, *Decoy);
+		Expect(Whole != nullptr && Whole->Character() != nullptr, "Enchant: failed to merge DunkTank");
+		if (!Whole || !Whole->Character()) return;
+
+		ACrowd* C = Round->Crowd();
+		FSurfer& Hunter = C->Spawn("CarHunter", 0, 20.f, 0.f, 1.f, 0.f);
+		Hunter.Pos = Hunter.Was = Whole->GetActorLocation() + FVector(300., 0., 0.);
+		FAttraction PartLure;
+		PartLure.Kind = "Fooled"; PartLure.At = Decoy->GetActorLocation(); PartLure.bHunters = true;
+		PartLure.Holds = 8; PartLure.Stay = 5.f; PartLure.Walk = 5.f; PartLure.Seconds = 6.f; PartLure.Tower = Decoy->Index;
+		const int32 OldLure = C->Attract(MoveTemp(PartLure));
+		Expect(C->Lure(Hunter, OldLure) && Hunter.Lure == OldLure, "Enchant: setup failed to lure CarHunter onto Decoy half");
+		Hunter.Mood = ESurferMood::Gather;
+
+		TArray<FSurfer*> List = { &Hunter };
+		static_cast<FMergedAct*>(Whole->Character())->Enchant(List, Whole->GetActorLocation(), 3.f, ESurferClip::Cheer);
+		Expect(!(Hunter.Mood == ESurferMood::Gather && Hunter.Lure == 0), "Enchant: refused lure stranded CarHunter in Gather mood with Lure == 0");
+		Expect(Hunter.Lure == OldLure, "Enchant: refused lure should restore original attraction");
+		C->StopAttracting(OldLure);
+	}
+
+	static void TestBuildUndoSubletHomeSquare()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 932);
+		if (!Round || !Car) return;
+		int32 SiteIdx = INDEX_NONE;
+		for (int32 i = 0; i < Round->Map().Sites.Num(); ++i)
+			if (!Round->TowerAt(i) && TowerFit::Fits(*Round, Round->Map().Sites[i], "HermitCrab")) { SiteIdx = i; break; }
+		Expect(SiteIdx != INDEX_NONE, "BuildUndo Sublet: no valid site");
+		if (SiteIdx == INDEX_NONE) return;
+
+		ATowerActor* Crab = Round->Build(SiteIdx, "HermitCrab");
+		Expect(Crab != nullptr, "BuildUndo Sublet: build failed");
+		if (!Crab) return;
+		const FTransform HomeStand = Round->Stand(SiteIdx, "HermitCrab");
+		Crab->SetActorLocation(HomeStand.GetLocation() + FVector(800., 0., 0.));
+
+		Round->bBuilding = true;
+		Round->Phase = ERoundPhase::Ready;
+		FBuildUndo Undo;
+		auto Snap = Undo.Before(*Round, FBuildUndo::EAction::Sell, *Crab);
+		const FTowerSale Sale = FTowerSale::Quote(*Round, *Crab);
+		Expect(Sale.First == Crab && AEndless::Of(Round)->SellInBuild(*Crab, Sale.Refund), "BuildUndo Sublet: SellInBuild failed");
+		Undo.Done(MoveTemp(Snap));
+
+		ATowerActor* Restored = nullptr;
+		Expect(Undo.Restore(*Round, Restored) && Restored != nullptr, "BuildUndo Sublet: Restore failed");
+		if (Restored)
+			Expect(FVector::Dist2D(Restored->GetActorLocation(), HomeStand.GetLocation()) < 5.f, "BuildUndo Sublet: restored Sublet stranded off its home square");
+	}
+
+	static void TestPhonyRateAppliesOnce()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 933);
+		if (!Round || !Car) return;
+		int32 SiteIdx = INDEX_NONE;
+		for (int32 i = 0; i < Round->Map().Sites.Num(); ++i)
+			if (!Round->TowerAt(i) && TowerFit::Fits(*Round, Round->Map().Sites[i], "Decoy")) { SiteIdx = i; break; }
+		ATowerActor* Phony = SiteIdx != INDEX_NONE ? Round->Build(SiteIdx, "Decoy") : nullptr;
+		Expect(Phony != nullptr, "Phony rate: failed to build Decoy");
+		if (!Phony) return;
+
+		Round->Phase = ERoundPhase::Fighting;
+		FSurfer& S = Round->Crowd()->Spawn("SurferNoodles", 0, 20.f, 0.f, 1.f, 0.f);
+		S.Pos = S.Was = Phony->GetActorLocation() + FVector(800., 0., 0.);
+		Round->Crowd()->FillCells();
+		Phony->Rate = 2.f;
+		Phony->Cooldown = 0.f;
+		Phony->Think(1.f / 60.f);
+		const float Interval = Phony->Stat("Interval", 1.4f);
+		Expect(Phony->Cooldown > Interval * 0.85f, "Phony rate: tomato Cooldown divided by Rate on top of Dt * Rate decrement (Rate^2)");
+	}
+
+	static void TestMergedRepairPriceAndLimoVip()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 934);
+		if (!Round || !Car) return;
+		const TGuardValue<float> Chance(FMerged::RoundChance, 100.f);
+		ATowerActor* Water = nullptr; ATowerActor* Freezer = nullptr;
+		Expect(BuildLinkedPair(*Round, "WaterCannon", "Freezer", Water, Freezer), "Merged repair/VIP: could not build linked WaterCannon + Freezer pair");
+		if (!Water || !Freezer) return;
+		for (ATowerActor* T : { Water, Freezer }) while (T->Tier[0] < 6 && T->CanUpgrade(0)) T->Upgrade(0);
+		ATowerActor* Whole = MergedTowers::Merge(*Round, *Water, *Freezer);
+		Expect(Whole != nullptr, "Merged repair/VIP: failed to merge SlushieMachine");
+		if (!Whole) return;
+
+		// Broken merged tower repair price must match Whole regardless of which half is queried.
+		Whole->HurtTower(100000.f);
+		Expect(Whole->IsBroken() && Water->IsBroken() && Freezer->IsBroken(), "Merged repair/VIP: merged tower did not break cleanly");
+		const int32 WholePrice = Round->RepairPrice(*Whole);
+		Expect(WholePrice == Round->RepairPrice(*Water) && WholePrice == Round->RepairPrice(*Freezer), "Merged repair/VIP: half repair prices disagree with Whole");
+		Round->Xp = WholePrice - 1;
+		Expect(!Round->PayRepair(*Water) && !Round->HasAffordable(), "Merged repair/VIP: allowed repair below Whole repair price");
+		Round->Xp = WholePrice;
+		Expect(Round->HasAffordable() && Round->PayRepair(*Water) && !Whole->IsBroken() && Round->Xp == 0, "Merged repair/VIP: repair at Whole price failed");
+
+		// Stretch Limo VIP must pick the merged whole and boost kills from both halves and the whole.
+		Car->DriveThis("StretchLimo");
+		FNewCars::Reset(*Round);
+		Car->PlaceAt(Water->GetActorLocation() + FVector(300., 0., 100.), FVector::ForwardVector, 0.f);
+		FNewCars::Advance(*Round, 1.f / 60.f);
+		Expect(FNewCars::Worth(*Round, FDamageFrom{ Whole->Index }) > 1.4f, "Merged repair/VIP: Limo VIP missed Whole merged tower");
+		Expect(FNewCars::Worth(*Round, FDamageFrom{ Water->Index }) > 1.4f, "Merged repair/VIP: Limo VIP missed first half of merged tower");
+		Expect(FNewCars::Worth(*Round, FDamageFrom{ Freezer->Index }) > 1.4f, "Merged repair/VIP: Limo VIP missed second half of merged tower");
+	}
+
+	static void TestEndlessBlocksTowedSellAndMove()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 935);
+		if (!Round || !Car) return;
+		Round->bEndless = true;
+		Round->Phase = ERoundPhase::Ready;
+		Car->DriveThis("TowTruck");
+		FNewCars::Reset(*Round);
+
+		Round->Xp = 10000;
+		int32 SiteA = INDEX_NONE, SiteB = INDEX_NONE, SiteC = INDEX_NONE;
+		for (int32 i = 0; i < Round->Map().Sites.Num(); ++i)
+		{
+			if (Round->TowerAt(i) || !TowerFit::Fits(*Round, Round->Map().Sites[i], "WaterCannon")) continue;
+			if (SiteA == INDEX_NONE) SiteA = i;
+			else if (SiteB == INDEX_NONE && FVector::Dist2D(Round->Map().Sites[i].Where, Round->Map().Sites[SiteA].Where) > 2500.) SiteB = i;
+			else if (SiteB != INDEX_NONE && FVector::Dist2D(Round->Map().Sites[i].Where, Round->Map().Sites[SiteA].Where) > 2500. && FVector::Dist2D(Round->Map().Sites[i].Where, Round->Map().Sites[SiteB].Where) > 2500.) { SiteC = i; break; }
+		}
+		ATowerActor* TowerA = SiteA != INDEX_NONE ? Round->Build(SiteA, "WaterCannon") : nullptr;
+		ATowerActor* TowerB = SiteC != INDEX_NONE ? Round->Build(SiteC, "WaterCannon") : nullptr;
+		AEndless* Endless = AEndless::Of(Round);
+		Expect(TowerA != nullptr && TowerB != nullptr && SiteB != INDEX_NONE && Endless != nullptr, "Endless tow guard: setup failed");
+		if (!TowerA || !TowerB || SiteB == INDEX_NONE || !Endless) return;
+
+		Expect(FTow::Hook(*Round, *TowerA), "Endless tow guard: failed to hook first tower");
+		ATowerActor* TowedA = FTow::Load();
+		Expect(TowedA != nullptr && TowedA->bTowed, "Endless tow guard: first towed load missing");
+		if (TowedA)
+		{
+			Expect(!Endless->Move(*TowedA, SiteB), "Endless tow guard: allowed moving a towed tower");
+			Expect(FTow::Load() == TowedA && Round->AllTowers().Contains(TowedA), "Endless tow guard: moving towed tower orphaned TowTruck load");
+		}
+		FTow::PutBack(*Round);
+
+		Expect(FTow::Hook(*Round, *TowerB), "Endless tow guard: failed to hook second tower");
+		ATowerActor* TowedB = FTow::Load();
+		Expect(TowedB != nullptr && TowedB->bTowed, "Endless tow guard: second towed load missing");
+		if (TowedB)
+		{
+			Expect(!Endless->Sell(*TowedB), "Endless tow guard: allowed selling a towed tower");
+			Expect(FTow::Load() == TowedB && Round->AllTowers().Contains(TowedB), "Endless tow guard: selling towed tower vanished TowTruck load");
+		}
+		FTow::PutBack(*Round);
+	}
+
+	static void TestBabysitterFiresGroundWeapons()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 936);
+		if (!Round || !Car) return;
+		Round->Phase = ERoundPhase::Fighting;
+		FVector CrowdCenter = FVector::ZeroVector;
+		PlaceCarAndCrowd(W, Round, Car, 40.f, 0.f, 0.f, 0, false, false, CrowdCenter);
+
+		AArsenal* Arms = Round->Arms();
+		Arms->Load.Give("SeagullSwarm", 1);
+		Arms->Load.Give("PopcornCannon", 5);
+		Arms->Load.Give("ChainReaction", 1);
+		Arms->Refresh();
+		Expect(Arms->MakeShot("PopcornCannon").bEvolved, "Babysitter: PopcornCannon did not evolve to Movie Night");
+		StepWorld(W, 1.2f);
+		// Populate tough ground surfers right under the Babysitter (9 m up).
+		TArray<int32> Ids;
+		for (int32 i = 0; i < 10; ++i)
+		{
+			FSurfer& S = Round->Crowd()->Spawn("SurferNoodles", 0, 40.f, 0.f, 1.f, 0.f);
+			S.MaxHealth = S.Health = 5000.f;
+			const float A = (2.f * PI * i) / 10.f;
+			const FVector2f P(CrowdCenter.X + FMath::Cos(A) * 140.f, CrowdCenter.Y + FMath::Sin(A) * 140.f);
+			S.Pos = S.Was = FVector(P.X, P.Y, Round->Crowd()->Ground(P, CrowdCenter.Z));
+			Ids.Add(S.Id);
+		}
+		Round->Crowd()->FillCells();
+		Arms->Elsewhere = FTransform(FRotator::ZeroRotator, CrowdCenter + FVector(0., 0., 900.));
+		const bool bGulls = Arms->Fire("SeagullSwarm", Arms->MakeShot("SeagullSwarm"));
+		const bool bCorn = Arms->Fire("PopcornCannon", Arms->MakeShot("PopcornCannon"));
+		Arms->Elsewhere.Reset();
+		Expect(bGulls, "Babysitter: SeagullSwarm failed to target ground surfers from +9 m sleeve height");
+		Expect(bCorn, "Babysitter: PopcornCannon failed to fire from Babysitter");
+		// Move the car far away so only the tub dropped from Babysitter height can seat these surfers.
+		Car->PlaceAt(CrowdCenter + FVector(10000., 0., 0.), FVector::ForwardVector, 0.f);
+		StepWorld(W, 0.7f);
+		int32 Seated = 0;
+		for (const int32 Id : Ids)
+		{
+			const FSurfer* S = Round->Crowd()->Find(Id);
+			if (S && S->Mood == ESurferMood::Held && (S->HoldClip == ESurferClip::LunchSit || S->HoldClip == ESurferClip::LunchChew || S->HoldClip == ESurferClip::LunchChewFast)) ++Seated;
+		}
+		Expect(Seated > 0, "Babysitter: evolved PopcornCannon Movie Night dropped no tub onto ground surfers");
+	}
+
+	static void TestFryingPanFigureEightAndBurnRest()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 937);
+		if (!Round || !Car) return;
+		Round->Phase = ERoundPhase::Fighting;
+		FVector Origin = FVector::ZeroVector;
+		PlaceCarAndCrowd(W, Round, Car, 40.f, 0.f, 0.f, 0, false, false, Origin);
+
+		AArsenal* Arms = Round->Arms();
+		Arms->Load.Give("FireTrail", 5);
+		Arms->Load.Give("LongerLasting", 1);
+		Arms->Refresh();
+		FLateAct* Pan = Arms->Late("FireTrail");
+		Expect(Pan != nullptr, "FryingPan: missing evolved FireTrail act");
+		if (!Pan) return;
+
+		const float R1 = 500.f, R2 = 700.f;
+		const FVector LobeB = Origin + FVector(0., -R2, 0.);
+		FSurfer& Victim = Round->Crowd()->Spawn("SurferNoodles", 0, 40.f, 0.f, 1.f, 0.f);
+		Victim.Pos = Victim.Was = FVector(LobeB.X, LobeB.Y, Round->Crowd()->Ground(FVector2f(LobeB.X, LobeB.Y), Origin.Z));
+		Round->Crowd()->FillCells();
+		const float StartHp = Victim.Health;
+
+		const FShot Shot = Arms->MakeShot("FireTrail");
+		// First lobe CCW around (0, +500) (area +73.5 m^2 < 95 m^2); second lobe CW around (0, -700) (area -147 m^2).
+		// At closure, i=0 cancels to -73.5 m^2 (< 95 m^2), while i=9/10 closes the -147 m^2 inner loop.
+		for (int32 i = 0; i < 10; ++i)
+		{
+			const float A = -HALF_PI + (2.f * PI * i) / 10.f;
+			const FVector P(Origin.X + FMath::Cos(A) * R1, Origin.Y + R1 + FMath::Sin(A) * R1, Origin.Z);
+			Pan->LandedAt(P, Shot);
+		}
+		for (int32 i = 0; i <= 12; ++i)
+		{
+			const float A = HALF_PI - (2.f * PI * i) / 12.f;
+			const FVector P(Origin.X + FMath::Cos(A) * R2, Origin.Y - R2 + FMath::Sin(A) * R2, Origin.Z);
+			Pan->LandedAt(P, Shot);
+		}
+		StepWorld(W, 1.2f);
+		Expect(Victim.Health < StartHp, "FryingPan: figure-8 crossing aborted loop detection before inner valid loop");
+
+		// BurnRest must prune expired entries even while active FireTrail tiles remain.
+		const double Now = Arms->Now();
+		AArsenal::FFire Tile;
+		Tile.W = Shot; Tile.At = Origin; Tile.Radius = 300.f; Tile.Until = Now + 5.0; Tile.Next = Now + 5.0;
+		Arms->Fires.Add(Tile);
+		Arms->BurnRest.Reset();
+		for (int32 i = 1; i <= 600; ++i) Arms->BurnRest.Add(i, Now - 1.0);
+		Arms->MoveFire(1.f / 60.f);
+		Expect(Arms->BurnRest.Num() == 0, "FireTrail: BurnRest was not pruned while Fires remained non-empty");
+	}
+
+	static void TestSunscreenEvolvedFallbackStops()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		UWorld* W = OpenCleanCoast(Round, Car, 938);
+		if (!Round || !Car) return;
+		Round->Phase = ERoundPhase::Fighting;
+		FVector CrowdCenter = FVector::ZeroVector;
+		PlaceCarAndCrowd(W, Round, Car, 40.f, 7.f, 0.f, 0, false, false, CrowdCenter);
+
+		AArsenal* Arms = Round->Arms();
+		Arms->Load.Give("SunscreenSlick", 5);
+		Arms->Load.Give("SpeedIsPower", 1);
+		Arms->Refresh();
+		Expect(Arms->MakeShot("SunscreenSlick").bEvolved, "Sunscreen Strike!: SunscreenSlick did not evolve to Strike!");
+		// Drive briefly to pour slick patches along the road, then place 16 tough surfers on the car's wake.
+		const FVector StartAt = Car->GetActorLocation();
+		Car->bAutoDrive = true; Car->AutoInput = FBuggyInput(); Car->AutoInput.Throttle = 0.6f;
+		StepWorld(W, 1.2f);
+		Car->bAutoDrive = false;
+		const FVector PatchAt = FMath::Lerp(StartAt, Car->GetActorLocation(), 0.4);
+
+		TArray<int32> Ids;
+		for (int32 i = 0; i < 16; ++i)
+		{
+			FSurfer& S = Round->Crowd()->Spawn("SurferNoodles", 0, 40.f, 0.f, 1.f, 0.f);
+			S.MaxHealth = S.Health = 5000.f;
+			const float A = (2.f * PI * i) / 16.f;
+			const FVector2f P(PatchAt.X + FMath::Cos(A) * 120.f, PatchAt.Y + FMath::Sin(A) * 120.f);
+			S.Pos = S.Was = FVector(P.X, P.Y, Round->Crowd()->Ground(P, PatchAt.Z));
+			Ids.Add(S.Id);
+		}
+		Round->Crowd()->FillCells();
+		StepWorld(W, 0.4f);
+		int32 StoppedFallback = 0, NonHeldHit = 0, Held = 0;
+		const double Now = Round->Crowd()->Clock();
+		for (const int32 Id : Ids)
+		{
+			const FSurfer* S = Round->Crowd()->Find(Id);
+			if (!S) continue;
+			if (S->Mood == ESurferMood::Held) { ++Held; continue; }
+			if (S->Health >= S->MaxHealth) continue;
+			++NonHeldHit;
+			if (S->StopUntil > Now) ++StoppedFallback;
+		}
+		ExpectText(Held > 0 && NonHeldHit > 0 && StoppedFallback > 0, FString::Printf(TEXT("Sunscreen Strike!: overflow surfers skipped by bowling-ball cap lost slick stop effect (Held=%d NonHeldHit=%d Stopped=%d)"), Held, NonHeldHit, StoppedFallback));
+	}
+
+	static void TestKickerFlipsResetOnTakeoff()
+	{
+		ARoundGame* Round = nullptr; ABuggyPawn* Car = nullptr;
+		OpenCleanCoast(Round, Car, 939);
+		if (!Round || !Car) return;
+		int32 SiteIdx = INDEX_NONE;
+		for (int32 i = 0; i < Round->Map().Sites.Num(); ++i)
+			if (!Round->TowerAt(i) && TowerFit::Fits(*Round, Round->Map().Sites[i], "RampTower")) { SiteIdx = i; break; }
+		ATowerActor* Ramp = SiteIdx != INDEX_NONE ? Round->Build(SiteIdx, "RampTower") : nullptr;
+		Expect(Ramp != nullptr && Ramp->Character() != nullptr, "Kicker FlipsNow: failed to build RampTower");
+		if (!Ramp || !Ramp->Character()) return;
+		while (Ramp->Tier[0] < 6 && Ramp->CanUpgrade(0)) Ramp->Upgrade(0);
+
+		const auto Launch = [&]
+		{
+			const FVector OnDeck = Ramp->GetActorTransform().TransformPosition(FVector(0., 0., 150.));
+			Car->SetActorLocation(OnDeck);
+			Car->State.GroundedWheels = 4;
+			Car->State.Velocity = FVector(1000., 0., 0.);
+			Ramp->Character()->MeetCar(1.f / 60.f, *Car);
+			Car->State.GroundedWheels = 0;
+			Car->State.Velocity = FVector(1000., 0., 200.);
+			Ramp->Character()->MeetCar(1.f / 60.f, *Car);
+		};
+		const auto StuntDamage = [&]
+		{
+			FSurfer& Target = Round->Crowd()->Spawn("SurferNoodles", 0, 20.f, 0.f, 1.f, 0.f);
+			Target.MaxHealth = Target.Health = 50000.f;
+			Target.Pos = Target.Was = Ramp->GetActorLocation() + FVector(1200., 0., 0.);
+			Round->Crowd()->FillCells();
+			Ramp->Timers.Reset();
+			Launch();
+			TArray<FSurfer*> Empty;
+			for (int32 i = 0; i < 180; ++i) Ramp->Character()->Think(1.f / 60.f, Empty);
+			const float Lost = Target.MaxHealth - Target.Health;
+			Target.bDead = true;
+			return Lost;
+		};
+
+		// Baseline jump with 0 prior flips.
+		const float Baseline = StuntDamage();
+		// Land with 4 clean flips (sets FlipsNow = 4), then launch a fresh jump without landing yet.
+		FBuggyLanding Land; Land.bClean = true; Land.AirTime = 1.5f;
+		Ramp->Character()->CarLanded(Land, 4);
+		const float AfterPriorFlips = StuntDamage();
+		Expect(Baseline > 10.f, "Kicker FlipsNow: stunt cars dealt no damage on baseline takeoff");
+		Expect(FMath::IsNearlyEqual(AfterPriorFlips, Baseline, 1.f), "Kicker FlipsNow: fresh takeoff inherited stale flip count from previous jump");
+	}
+
 	static bool RunInChild(const FCase& C)
 	{
 		std::fflush(stdout);
@@ -4874,6 +5257,15 @@ int TestMechanics(const std::string& Repo, const std::string& Maps, const std::s
 		{ "crowd_second_jobs_apart", TestCrowdSecondJobsApart },
 		{ "crowd_cell_order", TestCrowdCellOrder },
 		{ "prepare_crowd", TestPreparedCrowd },
+		{ "merged_enchant_keeps_lure_on_refusal", TestMergedEnchantKeepsLureOnRefusal },
+		{ "build_undo_sublet_home_square", TestBuildUndoSubletHomeSquare },
+		{ "phony_rate_applies_once", TestPhonyRateAppliesOnce },
+		{ "merged_repair_price_and_limo_vip", TestMergedRepairPriceAndLimoVip },
+		{ "endless_blocks_towed_sell_and_move", TestEndlessBlocksTowedSellAndMove },
+		{ "babysitter_fires_ground_weapons", TestBabysitterFiresGroundWeapons },
+		{ "frying_pan_figure_eight_and_burn_rest", TestFryingPanFigureEightAndBurnRest },
+		{ "sunscreen_evolved_fallback_stops", TestSunscreenEvolvedFallbackStops },
+		{ "kicker_flips_reset_on_takeoff", TestKickerFlipsResetOnTakeoff },
 	};
 
 	// With --case=<name> only that one runs, for the time while it is being repaired.

@@ -1949,7 +1949,11 @@ bool ARoundGame::FreeUpgrade(ATowerActor& T, int32 Path)
 	return true;
 }
 
-int32 ARoundGame::RepairPrice(const ATowerActor& T) const { return FMath::RoundToInt(T.Info->BuildXp * Rule("RepairCostShare")); }
+int32 ARoundGame::RepairPrice(const ATowerActor& T) const
+{
+	const ATowerActor* Whole = MergedTowers::Whole(*this, T);
+	return FMath::RoundToInt((Whole ? Whole : &T)->Info->BuildXp * Rule("RepairCostShare"));
+}
 
 bool ARoundGame::PayRepair(ATowerActor& T)
 {
