@@ -46,7 +46,11 @@ Answer for the whole game: cartoon or fantasy violence is frequent and mild. Eve
 - `bEnableAdvertisingIdentifier=False` in `IOSEngine.ini` is right, but it may do less than it says: Epic delivers `Core` ready-made, and Epic's own default is True. Even then the ID would be [all zeros](https://developer.apple.com/documentation/adsupport/asidentifiermanager/advertisingidentifier), because the game never asks for permission to track.
 - Once per finished app, on the Mac: `strings -a <app>/WipeoutBuggy | grep -i advertisingIdentifier`. No line means that not even the unused function is left. A line changes no answer, but explains a question from Apple.
 
-Apple also wants a privacy manifest (`PrivacyInfo.xcprivacy`) in the app, naming why it uses things like file times, free disk space and saved settings. None was found in the iPhone branch on 2 January. Unreal packs `Game/Build/IOS/Resources/PrivacyInfo.xcprivacy` by itself as soon as that file exists. Look inside the finished app.
+Apple also wants a privacy manifest in the app, naming why it uses things like file times, free disk space and saved settings. Ours is `Game/Build/IOS/Resources/PrivacyInfo.xcprivacy`: no tracking, no collected data, and the same reasons for those functions as in Unreal's own file.
+
+- Unreal packs it by itself (`AdditionalPrivacyInfoIOS` in `BaseEngine.ini`, `XcodeProject.cs`). It should end up at the top of the app, which is [where Apple looks for it](https://developer.apple.com/documentation/bundleresources/adding-a-privacy-manifest-to-your-app-or-third-party-sdk).
+- **It doesn't replace Unreal's file.** That one is copied with its folder, so it should be in `UEMetadata`. It says that Unreal collects how the game is used, gameplay content linked to the person, and crashes. That describes what Unreal can do, not what this game does. Apple's page doesn't say how it treats such a second file, only that every one has to be valid. So if Apple's privacy report or a reviewer names those three, that's where they come from.
+- On the Mac, once per package: `find <app> -name PrivacyInfo.xcprivacy` has to show ours at the top, and `plutil -lint` has to accept each one.
 
 ## License agreement
 
