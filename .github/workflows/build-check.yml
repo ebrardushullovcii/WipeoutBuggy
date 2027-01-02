@@ -6,7 +6,7 @@ on:
     # Check the second batch against its release base before either lands on next.
     branches: [next, main, play/everything-after-137]
   push:
-    branches: [next, main, fix/eyes-menus]
+    branches: [next, main]
 
 permissions:
   contents: read
