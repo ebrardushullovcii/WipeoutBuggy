@@ -132,6 +132,11 @@ struct FTideBoard
 	/** Says why not, and it sounds like that. */
 	void Refuse(const FString& Words) { Tell(Words); FTideSound::Did = FTideSound::EDid::Refused; }
 	void Backwash();
+	/** A crowd is getting through: how many lives there were when the wave began, and the wave that was called out. While it lasts, whatever could still help flashes. */
+	int LifeWas = 0, Breached = 0;
+	static inline float BreachAt = .2f;
+	void Breaking();
+	bool Flashing(float Seconds) const { return Breached == Game.Wave && Breached > 0 && Game.State == Tide::Phase::Running && FMath::Fmod(Seconds,.5f) < .28f; }
 	/** The riders this player has met, one bit each, and whose card is up. */
 	uint32 Met = 0;
 	int Card = -1;

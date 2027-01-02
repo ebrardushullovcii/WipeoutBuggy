@@ -733,7 +733,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 			const FVector2f At(bLow ? 20.f+Shown/5*104 : X+36+Shown*104,bLow ? Rim-108-Shown%5*100 : 871.f), Size(96,92);
 			const FName Id(*FString::Printf(TEXT("Ability%d"),Shown++));
 			const auto& A = Game.Towers[Pick_];
-			if (M.On(Id)) P.FocusRing(At,Size);
+			if (M.On(Id) || (Can && Flashing(float(M.Now)))) P.FocusRing(At,Size);
 			P.Plate(Can ? EPlate::Mustard : EPlate::Off,At,Size);
 			// A hero's second trick has a picture of its own, or there would be the same face twice.
 			static const TCHAR* Seconds[] = { TEXT("home-run"), TEXT("loud-speakers"), TEXT("seagull-swarm"), TEXT("personal-wave"), TEXT("crab-crew"), TEXT("snow-globe"), TEXT("ghost-army"), TEXT("tsunami") };
@@ -759,6 +759,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		const FVector2f Sea(bLow ? M.W-320.f : X+1060,bLow ? Rim-86.f : 973.f), SeaBox(bLow ? 300.f : 389.f,bLow ? 72.f : 88.f);
 		if (Game.Rule().Pure) P.Plate(EPlate::Navy,Sea,SeaBox), P.Text(TEXT("One life!"),Sea+FVector2f(SeaBox.X*.5f,SeaBox.Y*.5f-22),EFont::Sign,32,Red,EAlign::Center);
 		else M.Button(P,"Horn",Game.Charge>=Game.SeaAt()?EPlate::Mustard:EPlate::Teal,Sea,SeaBox,Game.Charge>=Game.SeaAt()?TEXT("Backwash!"):FString::Printf(TEXT("Backwash  %d/%d"),Game.Charge,Game.SeaAt()),bLow ? 25 : 29,[this] { Backwash(); },nullptr,true);
+		if (!Game.Rule().Pure && Game.Charge >= Game.SeaAt() && Flashing(float(M.Now))) P.FocusRing(Sea,SeaBox);
 		if (bLow && Game.Hired() >= 0) WheelButton(M,P,Sea-FVector2f(0,84),SeaBox);
 		// What was won so far. Pointing at one says what it does.
 		for (int I = 0, N = 0; I < Tide::Prizes; ++I) if (Game.Taken >> I & 1)

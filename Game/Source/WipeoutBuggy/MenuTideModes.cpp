@@ -1,4 +1,4 @@
-// Tests and pictures of the bigger ways to play: -MenuTest=tidecurses, tidepuzzles and tidejourney. Like tideisles they need the real level: open /Game/Maps/Tide.
+// Tests and pictures of the bigger ways to play: -MenuTest=tidecurses, tidebreach, tidepuzzles and tidejourney. Like tideisles they need the real level: open /Game/Maps/Tide.
 #include "MenuTest.h"
 #include "RoundController.h"
 #include "TideBoard.h"
@@ -28,6 +28,20 @@ bool AMenuTest::FillTideModes()
 			{ TEXT("many"), 60.f, [Board] { if (auto* D = Board()) { for (const auto& C : { TPair<Tide::Curse, int>(Tide::Curse::Union, 3), TPair<Tide::Curse, int>(Tide::Curse::Kites, 2), TPair<Tide::Curse, int>(Tide::Curse::Boxes, 1), TPair<Tide::Curse, int>(Tide::Curse::Rings, 2) }) D->Game.Hex(C.Key, C.Value); D->Game.Wave += 23; if (const int H = D->Game.Hired(); H >= 0) for (int& One : D->Game.Towers[H].Talent) One = 0; D->Game.More.Carried = 90; D->Game.More.Bargains = 5; } }, Yes },
 			{ TEXT("fight"), 900.f, [this] { Press(EKeys::SpaceBar); }, [Board] { return Board() && Board()->Game.WaveAge > 7.f; }, true, true },
 			{ TEXT("over"), 200.f, [Board] { if (auto* D = Board()) { D->Game.Life = 0; D->Game.State = Tide::Phase::Lost; } }, [Board] { return Board() && Board()->Ended > 1.6f; }, true, true }
+		};
+		return true;
+	}
+	if (Name == TEXT("tidebreach"))
+	{
+		// A crowd gets through while the Backwash is full. Then the page with all islands while that game waits: on its own island, and with another one picked.
+		const auto Big = [this, Board](bool bElsewhere) { return [this, Board, bElsewhere] { return Board() && Board()->bSetup && !Board()->Waiting().IsEmpty() && (Board()->PickedOver == Board()->Kept) == bElsewhere; }; };
+		Stops = {
+			{ TEXT("start"), 1.f, [this, Board] { Menu->Spots.Focus("StartTide"); FTideBoard::bAll = true; if (auto* D = Board()) D->Settings.Events = 0; Point("StartTide"); Press(EKeys::Enter); }, Yes, false },
+			{ TEXT("crew"), 1.f, [Board] { TideTeam(Board(), 11, 0, 24, 3.f); if (auto* D = Board()) if (const int H = D->Game.Hired(); H >= 0) for (int& One : D->Game.Towers[H].Talent) One = 0; }, Yes, false },
+			{ TEXT("send"), 900.f, [this] { Press(EKeys::SpaceBar); }, [Board] { return Board() && Board()->Game.WaveAge > 9.f; }, false, true },
+			{ TEXT("breach"), .8f, [Board] { if (auto* D = Board()) { D->Game.Charge = D->Game.SeaAt(); D->Game.Life -= D->Game.Full / 3; } }, [Board] { return Board() && Board()->Breached == Board()->Game.Wave; } },
+			{ TEXT("waits"), 3.f, [this, Board] { if (auto* D = Board()) D->bSetup = true; Menu->Spots.Focus("Continue"); }, Big(false) },
+			{ TEXT("elsewhere"), 3.f, [this] { Point("Island1"); Press(EKeys::LeftMouseButton); }, Big(true) }
 		};
 		return true;
 	}
