@@ -11,7 +11,7 @@ Players draw an island, choose who comes and by which rules, play it right away,
 - **Looks:** whose ground and plants, how much land, how high the hills, and what the island does by itself.
 - **Surfers:** ready-made crowds, or everybody one by one, and which bosses. Any wave can be made by hand, with up to four groups.
 - **Towers:** which ones may be built, how many, and how far they may be upgraded.
-- **Rules:** how hard, how many waves and from which one on, lives, XP, surfers' health, size and pace, no breaks, and no crates.
+- **Rules:** how hard, how many waves and from which one on, lives, XP, surfers' health, size and pace, no breaks, and no crates. An island may also have **its own rule**, as some of the game's islands do: a stretch of gold road, a tower at half price every wave, or hills with a good view.
 - **Start with** one of eight ready-made islands, one of the game's own to change as you like, or a surprise.
 - **When a road can't work,** a line says what is wrong, and a ring shows where. Nothing else is in the way: an unfinished island can be kept, only not played or shared.
 - **Robots try it out** while you draw, a few games at a time, and say how hard it is. They play about as well as somebody who knows the game a little.
@@ -27,7 +27,7 @@ It starts with the number of its version, so that old ones still load after upda
 
 ## How tough its surfers are
 
-A drawn island gets a fair start by itself (`FairHealth`). What counts is how much road a tower sees from the twenty best places, far more than how long the roads are, and then how short the shortest way in is. This was fitted to 81 islands in which a robot played hundreds of games each, so that it wins about 60 to 90 of 100 on Medium. `harness/tide/fair.cpp` says for any island what would be fair.
+A drawn island gets a fair start by itself (`FairHealth`). What counts is how much road a tower sees from the twenty best places, far more than how long the roads are, and then how short the shortest way in is. This was fitted to 81 islands in which a robot played hundreds of games each, so that it wins about 60 to 90 of 100 on Medium. `harness/tide/fair.cpp` says for any island what would be fair, and with `LAW=1` to `3` what its own rule changes: gold makes it harder for the robots, the other two easier, and the surfers' health makes up for it.
 
 ## Where it is
 

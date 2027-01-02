@@ -3,6 +3,7 @@
 // Islands that players make themselves: what they drew, whether it can work, and the code a friend pastes in.
 // Plain C++, no Unreal in here. A code may come from anybody, so nothing gets out of ReadCode that hasn't been checked.
 #include "TideDefense.h"
+#include "TideQuirks.h"
 #include "TideShape.h"
 #include <string>
 
@@ -52,6 +53,17 @@ namespace Tide
 	struct Draft;
 	/** High water needs a bridge, and the wind two roads. What doesn't fit just never happens. */
 	bool HappeningFits(const Draft& D, int Which);
+	/** Rules that some of the game's own islands have and that work on any drawing. Gold needs a single road, and a view needs hills. */
+	struct Habit
+	{
+		const char* Name;
+		/** How much more the surfers need to be as hard as without it, from the robots on six islands (harness/tide/fair.cpp, LAW=). */
+		float Worth;
+		Custom Rule;
+	};
+	extern const int HabitKinds;
+	const Habit& HabitOf(int Which);
+	bool HabitFits(const Draft& D, int Which);
 
 	struct Draft
 	{
@@ -63,6 +75,8 @@ namespace Tide
 		/** Flat, soft, as on most islands, steep. */
 		int Hills = 2;
 		int Happens = 0;
+		/** Its own rule, by its number in HabitOf. */
+		int Law = 0;
 		/** The first corner lies in the sea and the last one is the tank, the same for all of them. */
 		std::vector<std::vector<Point>> Roads;
 		/** Every wave takes another road, instead of everybody in turns. */

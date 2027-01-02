@@ -133,6 +133,19 @@ int main(int N, char** Args)
 		Must(D.Name == Who, Who + ": its name"); Must(HappeningFits(D, D.Happens), Who + ": its event"); Must(WriteCode(D).size() < 220, Who + ": a long code"); Sound(D, Who); Quick(D, unsigned(I), Who, 6000);
 		std::printf("     %-18s road %5.0f  room %2d  squares %d  code %3d letters\n", Who.c_str(), double([&] { Trail T; T.Lay(D.Roads[0]); return T.Length; }()), RoomFor(D), int(Islands[Homemade].Squares.size()), int(WriteCode(D).size()));
 	}
+	// Every rule and every event, where they fit and where they don't
+	for (int L = 0; L < HabitKinds; ++L) for (int E = 0; E < HappeningKinds; ++E) for (const int I : { 0, 2 })
+	{
+		Draft D = Pattern(I); D.Law = L; D.Happens = E; const std::string Who = std::string(HabitOf(L).Name) + " with " + HappeningOf(E).Name + " on " + PatternNames[I].Name;
+		Draft Back; Must(ReadCode(WriteCode(D), Back) == Reading::Good && Back == D, Who + ": its code"); Install(D);
+		Must(CustomOf(Homemade).What == (HabitFits(D, L) ? HabitOf(L).Rule.What : Quirk::None), Who + ": the rule holds"); Must(Events[Homemade].What == (HappeningFits(D, E) ? HappeningOf(E).What : Happens::Nothing), Who + ": the event comes");
+		if (E % 3 == 0) Quick(D, unsigned(L * 100 + E), Who, 4000);
+	}
+	{
+		// The view goes with the hills of this drawing, not of the one before.
+		Draft D = Pattern(0); D.Law = 3; D.Hills = 3; Install(D); const float High = HeightAt(Homemade, { 700, 200 }); D.Hills = 1; Install(D);
+		Must(HeightAt(Homemade, { 700, 200 }) < High - .5f, "the view keeps old hills");
+	}
 	int Plain = 0; for (unsigned S = 1; S <= 80; ++S) { const Draft D = Surprise(S); Must(Playable(D), "a surprise that can't be played"); Plain += D.Roads[0].size() == Pattern(0).Roads[0].size() && D.Name == Pattern(0).Name; if (S < 25) Sound(D, "surprise " + std::to_string(S)); }
 	Must(!Plain, "surprises gave up " + std::to_string(Plain) + " times");
 

@@ -119,7 +119,8 @@ namespace Tide
 		if (D.Roads.empty()) return 1;
 		const float Seen = std::max(100.f, SeenFrom(D));
 		const float More = D.Roads.size() > 1 ? -.4819f - (D.bTide ? .5615f : 0) : 0;
-		return std::clamp(std::exp(-6.5321f + .6356f * std::log(Seen) + .3312f * std::log(std::max(100.f, Shortest)) + More), .25f, 2.2f);
+		const float Rule = HabitFits(D, D.Law) ? HabitOf(D.Law).Worth : 1;
+		return std::clamp(Rule * std::exp(-6.5321f + .6356f * std::log(Seen) + .3312f * std::log(std::max(100.f, Shortest)) + More), .25f, 2.2f);
 	}
 	int UsualCoins(const Draft& D)
 	{
@@ -172,7 +173,7 @@ namespace Tide
 			const auto SamePools = [](const std::vector<Pool>& A, const std::vector<Pool>& B) { return std::equal(A.begin(), A.end(), B.begin(), B.end(), [](const Pool& P, const Pool& Q) { return P.At.X == Q.At.X && P.At.Y == Q.At.Y && P.Radius == Q.Radius; }); };
 			const auto SameSquares = [](const std::vector<Square>& A, const std::vector<Square>& B) { return std::equal(A.begin(), A.end(), B.begin(), B.end(), [](const Square& P, const Square& Q) { return P.At.X == Q.At.X && P.At.Y == Q.At.Y && P.Kind == Q.Kind; }); };
 			const auto SameRoads = [](const std::vector<std::vector<Point>>& A, const std::vector<std::vector<Point>>& B) { return std::equal(A.begin(), A.end(), B.begin(), B.end(), [](const std::vector<Point>& V, const std::vector<Point>& W) { return std::equal(V.begin(), V.end(), W.begin(), W.end(), [](Point P, Point Q) { return P.X == Q.X && P.Y == Q.Y; }); }); };
-			if (!Drawings || Old.Look != D.Look || Old.Shore != D.Shore || Old.Hills != D.Hills || Old.Happens != D.Happens || Old.bTide != D.bTide || Old.bSquares != D.bSquares
+			if (!Drawings || Old.Look != D.Look || Old.Shore != D.Shore || Old.Hills != D.Hills || Old.Happens != D.Happens || Old.Law != D.Law || Old.bTide != D.bTide || Old.bSquares != D.bSquares
 				|| !SameRoads(Old.Roads, D.Roads) || !SamePools(Old.Water, D.Water) || !SameSquares(Old.Squares, D.Squares)) ++Grounds;
 			MadeWaves().clear(); Here() = D; ++Drawings;
 		}
@@ -186,6 +187,7 @@ namespace Tide
 		I.Land = LandOf(Now); I.Squares = Now.bSquares ? Now.Squares : GoodSquares(Now); I.Stands.clear();
 		DrawnRelief() = HillsOf(Now, I.Land);
 		Event& E = DrawnEvent(); E = HappeningFits(Now, Now.Happens) ? HappeningOf(Now.Happens) : Event();
+		DrawnCustom() = HabitFits(Now, Now.Law) ? HabitOf(Now.Law).Rule : Custom();
 		OwnFirst = Now.Get(Dial::First); OwnWaves = OwnFirst + Now.Get(Dial::Waves) - 1;
 		if (E.What != Happens::Nothing) E.First += OwnFirst - 1;
 		Twist& T = DrawnRule();

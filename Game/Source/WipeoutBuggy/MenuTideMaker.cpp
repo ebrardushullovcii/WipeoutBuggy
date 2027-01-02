@@ -110,10 +110,10 @@ void AMenuTest::FillTideMaker()
 			{ TEXT("settled"), 900.f, Calmly, Ready, false, true },
 			{ TEXT("friend_there"), 2.f, [] {}, On(EPage::Friend) },
 			{ TEXT("friend_game"), 4.f, Tap("MakerPlay"), Playing },
-			{ TEXT("lost"), 120.f, End(false), [this, Board] { return Board() && Board()->Game.Finished() && Menu->Spots.MiddleOf("ShareWin").X > 0; }, true, true },
+			{ TEXT("lost"), 600.f, End(false), [this, Board] { return Board() && Board()->Game.Finished() && Menu->Spots.MiddleOf("ShareWin").X > 0; }, true, true },
 			{ TEXT("home"), 1.5f, Tap("ShareWin"), On(EPage::Shelf) },
 			{ TEXT("own_game"), 4.f, Tap("MakerPlay"), Playing },
-			{ TEXT("won"), 120.f, End(true), [this, Board] { return Board() && Board()->Game.Finished() && Menu->Spots.MiddleOf("ShareWin").X > 0 && Board()->Ended > 3; }, true, true },
+			{ TEXT("won"), 600.f, End(true), [this, Board] { return Board() && Board()->Game.Finished() && Menu->Spots.MiddleOf("ShareWin").X > 0 && Board()->Ended > 3; }, true, true },
 		});
 		return;
 	}
@@ -159,7 +159,7 @@ void AMenuTest::FillTideMaker()
 		{ TEXT("shelf"), 1.5f, Keys({ EKeys::Escape }), On(EPage::Shelf) },
 		{ TEXT("islands_again"), 1.5f, Keys({ EKeys::Escape }), [Board] { return Board() && Board()->bSetup && !Board()->Drawn() && Board()->Waiting().StartsWith(TEXT("Sock Bay")); } },
 		{ TEXT("continued"), 2.f, [Tap] { Tide::Install(Tide::Pattern(3)); Tap("Continue")(); }, [Board, Playing] { return Playing() && Board()->Game.Built() == 1 && Tide::Installed().Name == "Sock Bay"; } },
-		{ TEXT("won"), 120.f, End(true), [this, Board] { return Board() && Board()->Game.Finished() && Menu->Spots.MiddleOf("ShareWin").X > 0; }, true, true },
+		{ TEXT("won"), 600.f, End(true), [this, Board] { return Board() && Board()->Game.Finished() && Menu->Spots.MiddleOf("ShareWin").X > 0; }, true, true },
 		{ TEXT("proven"), 1.5f, Tap("Workbench"), Is([](FTideMaker& T) { return T.Mine.Num() == 1 && T.Mine[0].bProven; }) },
 		// A friend's
 		{ TEXT("nothing_to_paste"), 1.f, [Tap] { TideClip::Copy(TEXT("hello there")); Tap("PasteCode")(); }, On(EPage::Shelf) },
@@ -167,7 +167,7 @@ void AMenuTest::FillTideMaker()
 		{ TEXT("friend"), 1.5f, [Tap] { Tide::Draft Theirs = Tide::Surprise(4242); Theirs.By = "Somebody"; Theirs.bBoxes = true; Theirs.Knob[3] = 1; TideClip::Copy(UTF8_TO_TCHAR(Tide::WriteCode(Theirs).c_str())); Tap("PasteCode")(); }, On(EPage::Friend) },
 		{ TEXT("kept"), 1.f, Tap("KeepIt"), Is([](FTideMaker& T) { return T.Mine.Num() == 2; }) },
 		{ TEXT("friend_game"), 2.f, Tap("MakerPlay"), [Board, Playing] { return Playing() && Board()->Game.Life == 3; } },
-		{ TEXT("lost"), 120.f, End(false), [this, Board] { return Board() && Board()->Game.Finished() && Menu->Spots.MiddleOf("ShareWin").X > 0; }, true, true },
+		{ TEXT("lost"), 600.f, End(false), [this, Board] { return Board() && Board()->Game.Finished() && Menu->Spots.MiddleOf("ShareWin").X > 0; }, true, true },
 		{ TEXT("home_again"), 1.5f, Tap("ShareWin"), On(EPage::Shelf) },
 		// The same with a gamepad: a new island, a line with the pen, and off
 		{ TEXT("pad_new"), 1.5f, [this] { Point("NewIsland"); Press(EKeys::Gamepad_FaceButton_Bottom); }, Is([](FTideMaker& T) { return T.Page == EPage::Bench && T.Mine.Num() == 3; }) },

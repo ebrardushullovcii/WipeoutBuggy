@@ -7,6 +7,7 @@
 #include "play.cpp"
 #undef main
 #include "TideMaker.h"
+#include <cstdlib>
 #include <cstring>
 
 static Draft Which(int Seed)
@@ -18,6 +19,7 @@ static Draft Which(int Seed)
 		const auto R = D.Roads[0]; const size_t Into = std::clamp<size_t>(R.size() * size_t(1 + Seed / 1000) / 5, 1, R.size() - 2); const float Side = R[0].X == WestSea ? EastSea : WestSea;
 		std::vector<Point> More{ { Side, R[Into].Y }, { (Side + R[Into].X) / 2, R[Into].Y + (Seed % 2 ? 80.f : -80.f) } }; More.insert(More.end(), R.begin() + std::ptrdiff_t(Into), R.end()); D.Roads.push_back(More); Mend(D);
 	}
+	if (const char* Law = std::getenv("LAW")) D.Law = std::atoi(Law); // one of the rules from HabitOf
 	D.Invited = (1u << GuestKinds) - 1; D.Knob[int(Dial::Waves)] = 6; return D;
 }
 static int Wins(int Level, int Games, float Health)

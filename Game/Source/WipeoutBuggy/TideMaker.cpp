@@ -55,12 +55,35 @@ namespace Tide
 			{ Happens::KingTide, "King tide", "King tide! The road goes under, and surfers are fast on water.", "Wet surfers take twice as much from Lightning.", 4, 4, 9, 13, {}, 0, 0, 0, false, 0, 0, 0, 1.3f, 1 },
 			{ Happens::Encore, "Encore", "The king wants an encore. Everybody sings along!", "They walk in time with the music: fast, then not at all.", 4, 4, 10, 20, {}, 0, 0, 0, false, 0, 0, 0 },
 			{ Happens::Flood, "High water", "The water is rising. Every bridge will be under it!", "Nobody is fast on a wet bridge. Aim there.", 3, 4, 10, 18, {}, 0, 0, 0, false, 0, 0, 0, .42f, 1 },
-			{ Happens::Winds, "The wind turns", "The wind turns with every wave. Whoever has it behind them runs!", "Surfers into the wind crawl, so that road can wait.", 2, 1, 0, 1.e6f }
+			{ Happens::Winds, "The wind turns", "The wind turns with every wave. Whoever has it behind them runs!", "Surfers into the wind crawl, so that road can wait.", 2, 1, 0, 1.e6f },
+			{ Happens::FleaMarket, "Flea market", "Flea market tomorrow! Everybody will stop at every stall.", "Three stalls, three stops. Aim there.", 3, 4, 10, 15 },
+			{ Happens::BlackIce, "Black ice", "The road will freeze! They slide, but one push and they fall.", "Slow them down and they land on their nose.", 3, 4, 10, 12, {}, 0, 0, 0, false, 0, 0, 0, 1.3f },
+			{ Happens::HappyHour, "Happy hour", "Happy hour! Surfers pay the gold price everywhere.", "Keep your abilities for it.", 3, 4, 10, 14 },
+			{ Happens::Closing, "Closing sale", "Closing sale! For a few seconds everything is half price.", "Buy now, while they walk.", 3, 4, 14, 12 },
+			{ Happens::LowCloud, "Low clouds", "Clouds are coming in. Up there nobody will see far!", "The towers at the bottom don't mind.", 3, 4, 9, 15 }
 		};
 		return All;
 	}
-	const int HappeningKinds = 9;
+	const int HappeningKinds = 14;
 	const Event& HappeningOf(int Which) { const auto& All = EveryHappening(); return All[size_t(std::clamp(Which, 0, int(All.size())-1))]; }
+
+	static const std::vector<Habit>& EveryHabit()
+	{
+		static const std::vector<Habit> All = {
+			{ "None", 1, {} },
+			{ "Gold road", .86f, { Quirk::Gold, "On gold, surfers pay triple. Before it, only half.", {}, .5f, 3, .76f } },
+			{ "Half price", 1.16f, { Quirk::Sale, "Every wave another tower is half price, upgrades too." } },
+			{ "Good view", 1.22f, { Quirk::Lookout, "The higher a tower stands, the farther it sees.", {}, .84f, 1.36f } }
+		};
+		return All;
+	}
+	const int HabitKinds = 4;
+	const Habit& HabitOf(int Which) { const auto& All = EveryHabit(); return All[size_t(std::clamp(Which, 0, int(All.size())-1))]; }
+	bool HabitFits(const Draft& D, int Which)
+	{
+		const Quirk W = HabitOf(Which).Rule.What;
+		return W == Quirk::Gold ? D.Roads.size() == 1 : W == Quirk::Lookout ? D.Hills > 0 : true;
+	}
 
 	Draft::Draft()
 	{
@@ -73,7 +96,7 @@ namespace Tide
 	/** Whether two drawings play the same. Who has won one of them doesn't matter. */
 	bool Draft::operator==(const Draft& B) const
 	{
-		if (Name != B.Name || By != B.By || Look != B.Look || Shore != B.Shore || Hills != B.Hills || Happens != B.Happens || bTide != B.bTide || bSquares != B.bSquares) return false;
+		if (Name != B.Name || By != B.By || Look != B.Look || Shore != B.Shore || Hills != B.Hills || Happens != B.Happens || Law != B.Law || bTide != B.bTide || bSquares != B.bSquares) return false;
 		if (bNonstop != B.bNonstop || bBoxes != B.bBoxes || bPure != B.bPure || bApart != B.bApart || Towers != B.Towers || Invited != B.Invited || Kings != B.Kings) return false;
 		if (Roads.size() != B.Roads.size() || Water.size() != B.Water.size() || ByHand.size() != B.ByHand.size()) return false;
 		for (size_t I = 0; I < Roads.size(); ++I) if (!Same(Roads[I], B.Roads[I])) return false;
@@ -110,7 +133,7 @@ namespace Tide
 	{
 		D.Name = CleanName(D.Name); D.By = CleanName(D.By, 16);
 		if (D.Name.empty()) D.Name = "My island";
-		D.Look = std::clamp(D.Look, 0, DressKinds-1); D.Shore = std::clamp(D.Shore, 0, ShoreKinds-1); D.Hills = std::clamp(D.Hills, 0, HillKinds-1); D.Happens = std::clamp(D.Happens, 0, HappeningKinds-1);
+		D.Look = std::clamp(D.Look, 0, DressKinds-1); D.Shore = std::clamp(D.Shore, 0, ShoreKinds-1); D.Hills = std::clamp(D.Hills, 0, HillKinds-1); D.Happens = std::clamp(D.Happens, 0, HappeningKinds-1); D.Law = std::clamp(D.Law, 0, HabitKinds-1);
 		for (int I = 0; I < Dials; ++I) D.Knob[I] = std::clamp(D.Knob[I], 0, int(DialOf(Dial(I)).Values.size())-1);
 		D.Towers &= (1u << Kinds) - 1; D.Invited &= (1u << GuestKinds) - 1; D.Kings &= (1u << ChiefKinds) - 1;
 		if (!D.Invited && !D.Kings) D.Invited = 1;
@@ -485,6 +508,9 @@ namespace Tide
 	{
 		const Happens W = HappeningOf(Which).What;
 		if (W == Happens::Winds) return D.Roads.size() > 1;
+		// Some only mean something where that rule holds.
+		const Quirk Needs = W == Happens::HappyHour ? Quirk::Gold : W == Happens::Closing ? Quirk::Sale : W == Happens::LowCloud ? Quirk::Lookout : Quirk::None;
+		if (Needs != Quirk::None) return HabitOf(D.Law).Rule.What == Needs && HabitFits(D, D.Law);
 		if (W != Happens::Flood) return true;
 		for (const Trail& R : Laid(D)) for (float A = 60; A < R.Length; A += 30) for (const Pool& P : D.Water) if (Distance(R.At(A), P.At) < P.Radius) return true;
 		return false;
@@ -504,7 +530,14 @@ namespace Tide
 		if (int(I.Roads.size()) > Draft::MostRoads) return D;
 		D.Roads = I.Roads; D.Water = I.Pools; D.bTide = I.Rule == Split::Tide;
 		D.Squares = I.Squares; D.bSquares = !I.Squares.empty();
-		Mend(D); return D;
+		// What it does by itself and its own rule come along where a drawing can have them.
+		const int Map = DressOf(Dress);
+		for (int K = 1; K < HabitKinds; ++K) if (HabitOf(K).Rule.What == CustomOf(Map).What) D.Law = K;
+		for (int K = 1; K < HappeningKinds; ++K) if (HappeningOf(K).What == Events[Map].What) D.Happens = K;
+		Mend(D);
+		if (!HabitFits(D, D.Law)) D.Law = 0;
+		if (!HappeningFits(D, D.Happens)) D.Happens = 0;
+		return D;
 	}
 	Draft Pattern(int Which)
 	{
@@ -566,7 +599,7 @@ namespace Tide
 	}
 	void Reshape(Draft& D, const Draft& Like)
 	{
-		D.Look = Like.Look; D.Shore = Like.Shore; D.Hills = Like.Hills; D.Happens = Like.Happens;
+		D.Look = Like.Look; D.Shore = Like.Shore; D.Hills = Like.Hills; D.Happens = Like.Happens; D.Law = Like.Law;
 		D.Roads = Like.Roads; D.bTide = Like.bTide; D.Water = Like.Water; D.bSquares = Like.bSquares; D.Squares = Like.Squares;
 	}
 	Draft Surprise(unsigned Seed)
@@ -619,6 +652,7 @@ namespace Tide
 				D.Water.push_back({ P, WaterSizes[Size] }); if (Dice() % 2) D.Water.push_back({ P + Point{ 64, 24 }, WaterSizes[Size] });
 			}
 			D.Name = RandomName(unsigned(Dice())); D.Look = int(Dice() % unsigned(DressKinds)); D.Hills = 1 + int(Dice() % 3); D.Shore = Dice() % 3 ? 0 : 1;
+			if (Dice() % 4 == 0) { D.Law = 1 + int(Dice() % unsigned(HabitKinds - 1)); if (!HabitFits(D, D.Law)) D.Law = 2; }
 			D.Happens = int(Dice() % unsigned(HappeningKinds)); if (!HappeningFits(D, D.Happens)) D.Happens = int(Dice() % 7);
 			if (Dice() % 3 == 0) D.Invited = Crowds[1 + Dice() % unsigned(CrowdKinds - 2)].Guests | 1;
 			Mend(D);

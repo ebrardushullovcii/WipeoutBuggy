@@ -117,7 +117,7 @@ namespace Tide
 		{
 			Draft D;
 			D.Name = GetName(R, Draft::MostLetters); D.By = GetName(R, 16);
-			D.Look = R.Upto(6, DressKinds-1); D.Shore = R.Upto(2, ShoreKinds-1); D.Hills = R.Upto(2, HillKinds-1); D.Happens = R.Upto(5, HappeningKinds-1);
+			D.Look = R.Upto(6, DressKinds-1); D.Shore = R.Upto(2, ShoreKinds-1); D.Hills = R.Upto(2, HillKinds-1); D.Happens = R.Upto(5, HappeningKinds-1); D.Law = R.Upto(4, HabitKinds-1);
 			const int Roads = R.Upto(2, Draft::MostRoads);
 			if (!Roads) R.bBad = true;
 			for (int I = 0; I < Roads && !R.bBad; ++I)
@@ -178,7 +178,7 @@ namespace Tide
 		if (D.Roads.empty()) return {};
 		Writer W;
 		PutName(W, D.Name); PutName(W, D.By);
-		W.Put(unsigned(D.Look), 6); W.Put(unsigned(D.Shore), 2); W.Put(unsigned(D.Hills), 2); W.Put(unsigned(D.Happens), 5);
+		W.Put(unsigned(D.Look), 6); W.Put(unsigned(D.Shore), 2); W.Put(unsigned(D.Hills), 2); W.Put(unsigned(D.Happens), 5); W.Put(unsigned(D.Law), 4);
 		W.Put(unsigned(D.Roads.size()), 2);
 		for (size_t I = 0; I < D.Roads.size(); ++I)
 		{

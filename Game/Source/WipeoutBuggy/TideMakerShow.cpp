@@ -636,6 +636,7 @@ TArray<FString> FTideMaker::Special(const Tide::Draft& What)
 	else if (const int N = Ones(What.Invited); N < Tide::GuestKinds) All.Add(FString::Printf(TEXT("%d %s of surfers"), N, N == 1 ? TEXT("kind") : TEXT("kinds")));
 	if (const int N = int(What.ByHand.size())) All.Add(FString::Printf(TEXT("%d %s made by hand"), N, N == 1 ? TEXT("wave") : TEXT("waves")));
 	if (What.bTide && What.Roads.size() > 1) All.Add(TEXT("The tide picks the road"));
+	if (What.Law && Tide::HabitFits(What, What.Law)) All.Insert(Uni(Tide::HabitOf(What.Law).Rule.Line), 0);
 	if (What.Happens && Tide::HappeningFits(What, What.Happens)) All.Add(Uni(Tide::HappeningOf(What.Happens).Name));
 	return All;
 }
@@ -934,7 +935,7 @@ void FTideMaker::TabLooks(SMenuScreens& M, FPainter& P, FVector2f At)
 		const FVector2f C(At.X + I % 2 * 206.f, Y + 34 + I / 2 * 47.f);
 		const FPainter Q = bFits ? P : P.Faded(.45f);
 		if (Chip(M, Q, Id, C, { 198, 43 }, I ? Uni(E.Name) : FString(TEXT("Nothing")), D.Happens == I, [this, &M, I, bFits, Id] { if (!bFits) { M.Shake(Id); return; } Change([I](Tide::Draft& N) { N.Happens = I; }); }, 22))
-			Hint = !bFits ? FString(E.What == Tide::Happens::Winds ? TEXT("The wind needs two roads.") : TEXT("High water needs a bridge.")) : I ? Uni(E.Tip) : FString(TEXT("A quiet day at the sea."));
+			Hint = !bFits ? FString(E.What == Tide::Happens::Winds ? TEXT("The wind needs two roads.") : E.What == Tide::Happens::Flood ? TEXT("High water needs a bridge.") : TEXT("This one needs a rule to go with it, on the page with the rules.")) : I ? Uni(E.Tip) : FString(TEXT("A quiet day at the sea."));
 	}
 }
 
@@ -1066,6 +1067,15 @@ void FTideMaker::TabRules(SMenuScreens& M, FPainter& P, FVector2f At)
 	constexpr Tide::Dial Order[] = { Tide::Dial::Hard, Tide::Dial::Waves, Tide::Dial::First, Tide::Dial::Lives, Tide::Dial::Coins, Tide::Dial::Pay, Tide::Dial::Health, Tide::Dial::Large, Tide::Dial::Pace };
 	float Y = At.Y;
 	for (const Tide::Dial Which : Order) { DialRow(M, P, Which, { At.X, Y }, 404); Y += 53; }
+	const Tide::Habit& Law_ = Tide::HabitOf(D.Law);
+	const bool bFits = Tide::HabitFits(D, D.Law);
+	RowOf(M, P, "Law", { At.X, Y }, 404, TEXT("Its own rule"), Uni(Law_.Name), [this, &M](int Way)
+	{
+		M.Sound(TEXT("ui_click"), 3);
+		Change([Way](Tide::Draft& N) { do N.Law = (N.Law + Way + Tide::HabitKinds) % Tide::HabitKinds; while (!Tide::HabitFits(N, N.Law)); });
+	}, !D.Law || !bFits);
+	if (M.On("Law")) Hint = !D.Law ? FString(TEXT("Rules that some of the other islands have.")) : bFits ? Uni(Law_.Rule.Line) : FString(TEXT("Gold needs a single road, and a view needs hills."));
+	Y += 53;
 	Y += 8;
 	struct FFlag { const TCHAR *Id, *Name, *Does; bool Tide::Draft::*Is; };
 	static const FFlag Flags[] = {
@@ -1080,7 +1090,7 @@ void FTideMaker::TabRules(SMenuScreens& M, FPainter& P, FVector2f At)
 	Y += 8;
 	Chip(M, P, "UsualRules", { At.X, Y }, { 404, 50 }, TEXT("Everything as usual"), false, [this]
 	{
-		Change([](Tide::Draft& N) { const Tide::Draft Plain_; for (int I = 0; I < Tide::Dials; ++I) N.Knob[I] = Plain_.Knob[I]; N.bNonstop = N.bBoxes = N.bPure = N.bApart = false; });
+		Change([](Tide::Draft& N) { const Tide::Draft Plain_; for (int I = 0; I < Tide::Dials; ++I) N.Knob[I] = Plain_.Knob[I]; N.Law = 0; N.bNonstop = N.bBoxes = N.bPure = N.bApart = false; });
 	}, 23);
 	Y += 66;
 	P.Text(FString::Printf(TEXT("Starts with %s XP"), *FText::AsNumber(D.Get(Tide::Dial::Coins) ? D.Get(Tide::Dial::Coins) : Tide::UsualCoins(D)).ToString()), { At.X + 202, Y }, EFont::ExtraBold, 24, Cream, EAlign::Center);
