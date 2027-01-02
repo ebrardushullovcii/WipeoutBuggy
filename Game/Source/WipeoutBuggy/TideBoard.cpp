@@ -184,6 +184,12 @@ FString FTideBoard::Waiting() const
 	return Bits.Num() < 10 ? FString() : FString::Printf(TEXT("%s, wave %d"),*Bits[0],FCString::Atoi(*Bits[2])+1);
 }
 
+FString FTideBoard::DayWaits() const
+{
+	const int Now = Today();
+	return FirstTime() || Beaten(Now) ? FString() : FString(UTF8_TO_TCHAR(Tide::Islands[Tide::Daily(Now).Map].Name));
+}
+
 bool FTideBoard::Resume()
 {
 	TArray<FString> Bits;

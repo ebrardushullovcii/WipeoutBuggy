@@ -14,6 +14,7 @@ struct FRaceClubPage
 
 	/** What waits at the club, in a few words. */
 	static FString News(const UProfile& P);
+	static FString DayWaits(const UProfile& P);
 	void Show(int32 Part);
 	void Paint(Sign::FPainter& P);
 	/** True when the page has used this key: back, or to the next part. */

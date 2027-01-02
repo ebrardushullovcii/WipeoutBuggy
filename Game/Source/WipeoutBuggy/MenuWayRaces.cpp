@@ -12,6 +12,7 @@ namespace MenuWayRaces
 	static FMenuWay::FMake Races({ "Races", 30, TEXT("race-start"), {},
 		[] { const UProfile* P = Mine(); return P ? FString::Printf(TEXT("%d of %d stamps"), FRaceClub::Stamps(*P), FRaceClub::MostStamps()) : FString(); },
 		[] { const UProfile* P = Mine(); return P && FRaceClub::Run(*P).IsOn() ? FRaceClubPage::News(*P) : FString(); },
-		[](SMenuScreens& M) { M.Open(EMenu::Races); return true; } });
+		[](SMenuScreens& M) { M.Open(EMenu::Races); return true; }, {}, 1,
+		[] { const UProfile* P = Mine(); return P ? FRaceClubPage::DayWaits(*P) : FString(); } });
 }
 #endif

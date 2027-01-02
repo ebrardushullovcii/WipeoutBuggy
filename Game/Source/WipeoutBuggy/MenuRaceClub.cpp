@@ -639,10 +639,13 @@ void SMenuScreens::OpenRaceClub()
 }
 void SMenuScreens::RaceClub(FPainter& P) { if (ClubPage) ClubPage->Paint(P); }
 
+/** The course of the race of the day, as long as nobody has driven it and the club isn't new. */
+FString FRaceClubPage::DayWaits(const UProfile& P) { return FRaceClub::Mark(P, TEXT("met")) && !FRaceClub::DroveToday(P) ? CourseTitle(FRaceClub::DailyRace(FRaceClub::Today() + FRaceClub::DayOff).Setup.Course) : FString(); }
+
 FString FRaceClubPage::News(const UProfile& P)
 {
 	const FRaceCupRun Run = FRaceClub::Run(P);
 	if (Run.IsOn()) return FRaceCupRow::Of(Run.Cup)->Title + (Run.IsOver() ? FString(TEXT(": your prize waits")) : FString::Printf(TEXT(": race %d of %d"), Run.Done + 1, FRaceCupRow::Of(Run.Cup)->Legs.Num()));
-	if (FRaceClub::Mark(P, TEXT("met")) && !FRaceClub::DroveToday(P)) return TEXT("Today: ") + CourseTitle(FRaceClub::DailyRace(FRaceClub::Today() + FRaceClub::DayOff).Setup.Course);
+	if (const FString Day = DayWaits(P); !Day.IsEmpty()) return TEXT("Today: ") + Day;
 	return TEXT("Cups, time trials and duels");
 }
