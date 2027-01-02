@@ -244,7 +244,7 @@ namespace
 		{
 			ATowerActor* M = K.Who.Get();
 			if (!M || M->IsKnockedOut()) continue;
-			FTalkerSnap Snap;
+			FStage::FTalkerSnap Snap;
 			Snap.Who = M;
 			Snap.Loc = M->GetActorLocation();
 			Snap.ReachCm = M->Stat(PepRadiusName) * FMax::Far * TowerSquares::Farther(*M);
