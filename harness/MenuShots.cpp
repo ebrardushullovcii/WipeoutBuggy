@@ -68,7 +68,7 @@ int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::st
 	for (const auto& [View, Name] : { std::pair<EView, const char*>{ EView::Workshop, "tide-workshop" }, { EView::Souvenirs, "tide-souvenirs" }, { EView::Today, "tide-today" }, { EView::Book, "tide-book" } }) { B.View = View; Menu->PageAt = Menu->Now; Save(Name); }
 	for (int i = 1; i < 5; ++i) { B.View = EView::Book; B.Chapter = i; B.Entry = 1; Save("tide-book-" + std::to_string(i)); }
 	B.View = EView::Islands; B.Island = 0; B.bRules = true; Save("tide-rules"); B.bRules = false;
-	B.bPretend = true; B.Begin(0, 1); Save("tide-game"); B.Game.Wave = 20; B.Game.Popped = 1480; B.Game.State = Tide::Phase::Won; B.Ended = 0; Save("tide-won", 3.f);
+	B.bPretend = true; B.Begin(0, 1); Save("tide-game"); B.Game.Coins = 90000; for (const auto& [K, At, N] : { std::tuple<int, Tide::Point, int>{ 0, { 700, 330 }, 812 }, { 1, { 520, 620 }, 377 }, { 3, { 940, 560 }, 291 } }) if (B.Game.Build(K, At)) B.Game.Towers.back().Kills = N; B.NewJobs = 5; B.ShellsBefore = B.ShellsEarned() - 4; B.Game.Wave = 20; B.Game.Popped = 1480; B.Game.State = Tide::Phase::Won; B.Ended = 0; Save("tide-won", 3.f);
 	B.Begin(0, 1); B.Game.Wave = 13; B.Game.Popped = 801; B.Game.Life = 0; B.Game.State = Tide::Phase::Lost; B.Ended = 0; Save("tide-lost", 3.f);
 	return 0;
 }
