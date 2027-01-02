@@ -13,7 +13,6 @@
 #include "Misc/Paths.h"
 #include "RenderTimer.h"
 #include "SafeFile.h"
-#include "PaceTest.h"
 #include "TripGround.h"
 
 TSharedPtr<FTripTest> FTripTest::Begin(ARoadTrip& Trip)
@@ -28,8 +27,6 @@ TSharedPtr<FTripTest> FTripTest::Begin(ARoadTrip& Trip)
 	// The weapons of a late trip, and a boss for the second half.
 	FParse::Value(Line, TEXT("TripLevels="), Trial->Levels);
 	Trial->bBoss = FParse::Param(Line, TEXT("TripBoss"));
-	FParse::Value(Line, TEXT("PacePictures="), Trial->Pace);
-	if (Trial->Pace > 0) FPaceTest::Hide(Trip.GetWorld(), true);
 	Trial->LastAt = Trip.Car()->GetActorLocation();
 	Trip.Car()->bAutoDrive = true;
 	FString Video, Encoder;
@@ -61,20 +58,6 @@ void FTripTest::Drive(ARoadTrip& Trip)
 		Times.Add(Ms);
 		if (bUploaded || LastBuilt != Built) WithTile.Add(Ms);
 		if (Ms > 33.333f) ++Stalls;
-	}
-	// -PacePictures=300 counts that many pictures of the full crowd and as many with the boss, see PaceTest.h, and then it's over.
-	if (Pace > 0 && Trip.Rank >= Levels && Ready > 5.f && !FPaceTest::IsRunning())
-	{
-		if (FPaceTest::Clocks.IsEmpty())
-		{
-			const TCHAR* const Names[] = { TEXT("trip_people"), TEXT("trip_weapons"), TEXT("trip_ground"), TEXT("trip_shows"), TEXT("trip_rest"), TEXT("trip_all") };
-			static_assert(UE_ARRAY_COUNT(Names) == Count);
-			for (int32 i = 0; i < Count; ++i) FPaceTest::Clocks.Add({ Names[i], &Ever[i] });
-		}
-		if (PaceStep == 0) { PaceStep = 1; FPaceTest::Start(Trip.GetWorld(), TEXT("trip-crowd"), Pace); }
-		else if (PaceStep == 1) { PaceStep = 2; bSent = true; PaceWait = T; if (!Trip.BossId) Trip.CallBoss("LordThermidor"); FPaceTest::Hide(Trip.GetWorld(), true); }
-		else if (PaceStep == 2 && T > PaceWait + 6.f) { PaceStep = 3; FPaceTest::Start(Trip.GetWorld(), TEXT("trip-boss"), Pace); }
-		else if (PaceStep == 3) { Finish(Trip); return; }
 	}
 	C.MoveMs = C.DrawMs = 0;
 	for (double& Ms : Took) Ms = 0.;
