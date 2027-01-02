@@ -32,11 +32,12 @@ namespace LegacyPad
 		FState Previous;
 		double Repeat[FState::Count] = {};
 		bool bZ = false, bRz = false, bRx = false, bRy = false;
-		bool bScan = true, bFocused = false, bNative = false, bAnnounced = false;
+		bool bDeviceChanged = true, bFocused = false, bNative = false, bAnnounced = false;
+		FScanRetry Retry;
 
 		virtual bool ProcessMessage(HWND, uint32 Msg, WPARAM, LPARAM, int32&) override
 		{
-			if (Msg == WM_DEVICECHANGE) bScan = true;
+			if (Msg == WM_DEVICECHANGE) bDeviceChanged = true;
 			return false;
 		}
 
@@ -139,7 +140,8 @@ namespace LegacyPad
 			Device->Unacquire();
 			Device->Release();
 			Device = nullptr;
-			FGameSettings::ActiveStyle = EPadStyle::Xbox;
+			// Keep ActiveStyle so the disconnect prompt keeps showing PlayStation or Switch symbols;
+			// attaching any XInput or DirectInput pad overwrites ActiveStyle in Read().
 		}
 
 	public:
@@ -169,43 +171,56 @@ namespace LegacyPad
 				bFocused = false;
 				return;
 			}
+			const double Now = FPlatformTime::Seconds();
 			const bool Native = Platform->IsGamepadAttached();
-			bScan |= !bFocused || bNative != Native;
+			if (bDeviceChanged || !bFocused || bNative != Native)
+			{
+				bDeviceChanged = false;
+				Retry.Arm(Now);
+			}
 			bFocused = true;
 			bNative = Native;
 			if (Native)
 			{
 				Close(&App);
-				if (bScan)
+				if (Retry.Consume(Now))
 				{
-					bScan = false;
 					EPadStyle Style = EPadStyle::Xbox;
 					Api->EnumDevices(DI8DEVCLASS_GAMECTRL, PeekStyle, &Style, DIEDFL_ATTACHEDONLY);
 					FGameSettings::ActiveStyle = Style;
+					if (Style != EPadStyle::Xbox) Retry.Clear();
 				}
 				return;
 			}
-			if (!Device && bScan)
+			if (!Device && Retry.Pending())
 			{
 				Window = ::GetActiveWindow();
 				if (!Window) return;
-				bScan = false;
-				Api->EnumDevices(DI8DEVCLASS_GAMECTRL, Found, this, DIEDFL_ATTACHEDONLY);
+				if (Retry.Consume(Now))
+				{
+					Api->EnumDevices(DI8DEVCLASS_GAMECTRL, Found, this, DIEDFL_ATTACHEDONLY);
+					if (Device) Retry.Clear();
+				}
 			}
 			if (!Device) return;
-			if (FAILED(Device->Poll()) && (FAILED(Device->Acquire()) || FAILED(Device->Poll()))) { Close(&App); bScan = true; return; }
+			if (FAILED(Device->Poll()) && (FAILED(Device->Acquire()) || FAILED(Device->Poll()))) { Close(&App); Retry.Arm(Now); return; }
 			DIJOYSTATE2 Joystick{};
 			// The default DirectInput range is 0..65535. Only use axes reported by the device.
 			Joystick.lX = Joystick.lY = 32768;
 			Joystick.lZ = Joystick.lRz = Joystick.lRx = Joystick.lRy = -1;
 			Joystick.rgdwPOV[0] = 0xffffffff;
-			if (FAILED(Device->GetDeviceState(sizeof(Joystick), &Joystick))) { Close(&App); bScan = true; return; }
+			if (FAILED(Device->GetDeviceState(sizeof(Joystick), &Joystick))) { Close(&App); Retry.Arm(Now); return; }
 			if (!bAnnounced)
 			{
 				auto& Mapper = IPlatformInputDeviceMapper::Get();
 				if (!Id.IsValid()) Id = Mapper.AllocateNewInputDeviceId();
 				User = Mapper.GetPrimaryPlatformUser();
-				if (!Mapper.Internal_MapInputDeviceToUser(Id, User, EInputDeviceConnectionState::Connected)) return;
+				// UE 5.9's GenericPlatformInputDeviceMapper returns true when re-mapping an existing Id,
+				// but fall back to updating/verifying connection state so a reconnect can never wedge input.
+				const bool bMapped = Mapper.Internal_MapInputDeviceToUser(Id, User, EInputDeviceConnectionState::Connected)
+					|| Mapper.Internal_SetInputDeviceConnectionState(Id, EInputDeviceConnectionState::Connected)
+					|| (Mapper.GetUserForInputDevice(Id) == User && Mapper.GetInputDeviceConnectionState(Id) == EInputDeviceConnectionState::Connected);
+				if (!bMapped) return;
 				bAnnounced = true;
 				FGameSettings::ActiveStyle = Kind;
 			}

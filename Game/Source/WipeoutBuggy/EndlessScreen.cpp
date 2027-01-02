@@ -97,7 +97,7 @@ void SEndlessScreen::Open(bool bOn)
 	if (bOn == bOpen || (bOn && (!E || !E->CanSwap()))) return;
 	Spots.ForgetButtons();
 	bOpen = bOn;
-	bMoving = bSure = false; Lean = FVector2f::ZeroVector; Chosen = nullptr;
+	bMoving = bSure = bStickFree = false; StepWait = 0.f; Lean = FVector2f::ZeroVector; Chosen = nullptr;
 	if (!Owner.IsValid() || !Owner->GetRound()) return;
 	ARoundGame* G = Owner->GetRound();
 	if (bOn)
@@ -179,7 +179,8 @@ void SEndlessScreen::Point(const FVector2D& Screen)
 bool SEndlessScreen::Stick(const FKey& K, float Value)
 {
 	if (!Listens()) return false;
-	if (K == EKeys::Gamepad_LeftX) Lean.X = Value; else if (K == EKeys::Gamepad_LeftY) Lean.Y = -Value;
+	if (K != EKeys::Gamepad_LeftX && K != EKeys::Gamepad_LeftY) return false;
+	if (K == EKeys::Gamepad_LeftX) Lean.X = Value; else Lean.Y = -Value;
 	if (FMath::Abs(Value) > .5f) bPad = true;
 	return true;
 }
@@ -199,8 +200,9 @@ void SEndlessScreen::Tick(const FGeometry& Geo, const double Time, const float I
 		// The pause menu lets the world go when it closes, but this one is still open.
 		if (!Round->GetWorld()->IsPaused()) UGameplayStatics::SetGamePaused(Round, true);
 		// The stick steps from choice to choice, faster while it is held.
-		if (Lean.Size() < .45f) StepWait = 0.f;
-		else
+		// What the stick still holds from driving must not walk the duck: it steps once it was let go.
+		if (Lean.Size() < .45f) { StepWait = 0.f; bStickFree = true; }
+		else if (bStickFree)
 		{
 			if (StepWait <= 0.f)
 			{
