@@ -27,13 +27,14 @@
 #include "TripFilm.h"
 #include "TripSave.h"
 #include "TripTables.h"
+#include "TripDares.h"
 #include "TripTest.h"
 #include "TripWalk.h"
 #include "TunePanel.h"
 
 namespace
 {
-	FGameModes::FStarter RegisterTrip("RoadTrip", [](UWorld* World) { return FTripPages::bFirst = ARoadTrip::StartTrip(World); });
+	FGameModes::FStarter RegisterTrip("RoadTrip", [](UWorld* World) { TripDares::Want(NAME_None); return FTripPages::bFirst = ARoadTrip::StartTrip(World); });
 }
 
 ARoadTrip* ARoadTrip::In(UWorld* World)

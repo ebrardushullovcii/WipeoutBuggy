@@ -177,6 +177,8 @@ private:
 	friend struct FTripSecrets;
 	friend struct FTripDeals;
 	friend struct FTripCurios;
+	friend struct FTripCurios2;
+	friend struct FTripDriverRanks;
 	/** Enemies and bosses, and what stays between trips. Whatever they need to remember goes into their own headers, not in here. */
 	FTripFoes Foes;
 	FTripMeta Meta;

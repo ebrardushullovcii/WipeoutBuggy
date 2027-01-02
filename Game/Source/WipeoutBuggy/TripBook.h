@@ -109,6 +109,10 @@ public:
 	/** What the next trip starts with. */
 	FName Weapon() const;
 
+	/** A dare brings its own car, driver and way. As long as one is set here, it counts instead of what was picked. */
+	struct FLoan { FName Dare, Car, Driver, Route, Level; };
+	FLoan Loan;
+
 	// ---- the shop. Its code is in TripShop.cpp
 	/** Gas money, picked up on the road. */
 	int32 Money() const { return FMath::FloorToInt(Purse); }

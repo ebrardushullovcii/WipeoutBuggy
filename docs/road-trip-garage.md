@@ -72,3 +72,9 @@ What stays between trips goes into the book: `FTripBook::Get().Note("Ladder.Bugg
 - `play tripmore ..` runs the tests of all pieces, and `play tripmore .. dares` one of them. A piece has its own in `harness/Trip<Piece>Tests.cpp`, and `harness/TripMore.h` shows how. No shared file needs a line for it.
 - `python3 harness/trip_screens.py /tmp/out` makes a picture of every page without Unreal.
 - `play builds .. career 4 10` drives four players who start with nothing through ten trips each.
+
+## Dares and extra luggage
+
+`data/trip_dares.csv` has 40 odd trips, each with its own car, driver, route, level and rules. Whoever does what one asks for gets its trophy, and a trophy makes every later trip a little easier. `data/trip_luggage.csv` has things to switch on before an ordinary trip that make it harder and pay more. Both are made of the same rules, explained at the top of `TripDares.cpp`, so a new dare is a new line.
+
+A dare doesn't count as a win, and it doesn't change what was picked in the garage: `FTripBook::Loan` lends its car, driver and route for that trip only.

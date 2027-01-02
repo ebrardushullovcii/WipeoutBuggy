@@ -159,3 +159,13 @@ LocalMoon,Man in the moon,Kills@Moon,Total,60000,Local,Moon,None,False,False,"Be
 ChoosyPacker,Choosy packer,Souvenirs,Total,40,Feature,Home,None,False,False,Collect 40 souvenirs in total
 SightSeer,Seen it,Sights,Total,10,Card,SnowGlobe,None,False,True,Hold your ground at 10 sights
 KiteSeason,Kite season,Beat@KiteSurfer,Total,500,Card,Sunroof,None,False,True,Beat 500 kite surfers
+ThrillSeeker,Thrill seeker,Bosses,Total,2,Feature,Dares,None,False,False,Beat 2 bosses in total
+SeasonedTraveler,Seasoned traveler,Bosses,Trip,4,Feature,Luggage,None,False,False,Beat 4 bosses in one trip
+Dares3,Who dares,Dares,Total,3,Money,150,None,False,False,Win 3 dares
+Dares7,No fear,Dares,Total,7,Money,300,None,False,False,Win 7 dares
+Dares12,Nothing is too silly,Dares,Total,12,Money,500,None,False,False,Win 12 dares
+Dares18,Somebody stop you,Dares,Total,18,Money,800,None,False,False,Win 18 dares
+Dares30,Your mother is worried,Dares,Total,30,Money,1200,None,False,False,Win 30 dares
+Dares40,Nobody left to dare you,Dares,Total,40,Money,2500,Dares30,False,False,Win all 40 dares
+HeavyLoad,Heavy load,LuggageWin,Trip,50,Money,400,None,False,False,Win a trip with extra luggage for 50% more pay
+WholeHouse,The whole house on the roof,LuggageWin,Trip,120,Money,1000,HeavyLoad,False,False,Win a trip with extra luggage for 120% more pay

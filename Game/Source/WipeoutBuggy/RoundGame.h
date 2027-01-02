@@ -495,6 +495,16 @@ private:
 	friend struct FTripMoney;
 	friend struct FTripSave;
 	friend struct FTripPages;
+	friend struct FTripLadders;
+	friend struct FTripDriverRanks;
+	friend struct FTripDares;
+	friend struct FTripDaily;
+	friend struct FTripDetours;
+	friend struct FTripLaps;
+	friend struct FTripSecrets;
+	friend struct FTripDeals;
+	friend struct FTripCurios;
+	friend struct FTripCurios2;
 	friend struct FBuildUndo;
 	friend class AEndless; // sells and moves towers
 	friend class ATideCrew; // the stage of the tower defense mode

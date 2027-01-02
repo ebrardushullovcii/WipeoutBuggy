@@ -11,6 +11,7 @@
 #include "TripSave.h"
 #include "RoundScreens.h"
 #include "TripBook.h"
+#include "TripDares.h"
 #include "TripSettings.h"
 #include "TripSigns.h"
 
@@ -47,7 +48,7 @@ void FTripPages::GoOn(ARoadTrip& Trip)
 		UGameplayStatics::SetGamePaused(&Trip, false);
 }
 
-void FTripPages::Again(ARoadTrip& Trip) { Trip.bGivesUp = true; Trip.bStopping = ARoadTrip::StartTrip(Trip.GetWorld()); }
+void FTripPages::Again(ARoadTrip& Trip) { if (FTripBook::Get().Loan.Dare.IsNone()) TripDares::SameAgain(); Trip.bGivesUp = true; Trip.bStopping = ARoadTrip::StartTrip(Trip.GetWorld()); }
 
 void FTripPages::Leave(ARoadTrip& Trip)
 {
@@ -90,7 +91,7 @@ bool FTripPages::PressStop(ARoadTrip& Trip, const FKey& Key)
 	if (!Way.IsZero()) { const FName Last = Spots.Current; Spots.Step(Way); if (Last != Spots.Current) Say(&Trip, TEXT("ui_hop"), 6); return true; }
 	const bool bBack = Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right || Key == EKeys::RightMouseButton, bGo = Key == EKeys::Enter || Key == EKeys::SpaceBar || Key == EKeys::Gamepad_FaceButton_Bottom;
 	if (Asked.Yes) { if (bBack) { Asked = FAsk(); Spots.Focus(Before); Say(&Trip, TEXT("ui_back"), 2); } else if (bGo) Spots.Act(); return true; }
-	if (bGo) { if (Spots.Get()) Spots.Act(); else if (Trip.IsOver()) Again(Trip); else GoOn(Trip); return true; }
+	if (bGo) { if (Spots.Get()) Spots.Act(); else if (TripDares::FOver Dare; Trip.IsOver() || (!Trip.bPauseTrip && TripDares::Is(Dare))) Again(Trip); else GoOn(Trip); return true; }
 	if (Trip.bPauseTrip) { if (bBack || Key == EKeys::Gamepad_Special_Right) { Say(&Trip, TEXT("ui_back"), 2); GoOn(Trip); return true; } }
 	else if (bBack) { Leave(Trip); return true; }
 	// As after a round, 1, 2 and 3 are the buttons that are there, from left to right.
@@ -276,8 +277,11 @@ void FTripPages::Won(const FPainter& P, ARoadTrip& R, float W, float H)
 	float Y, An; Drop(T / .75f, Y, An);
 	const FPainter S = P.Group({ W * .5f - 488, -14 + Y }, { 976, 206 }, 1, An, { .5f, -1.1f });
 	S.Rope(120, 0); S.Rope(838, 0); S.Plate(EPlate::Rivets, { 0, 0 }, { 976, 206 });
-	S.Text(TEXT("WHAT A ROAD TRIP!"), { 488, 28 }, EFont::Sign, Fit(TEXT("WHAT A ROAD TRIP!"), EFont::Sign, 92, 880.f), Mustard, EAlign::Center);
-	const FString Line = FString::Printf(TEXT("You made it. %s went home soaking wet"), *Few(R.BossCount, TEXT("boss"), TEXT("bosses")));
+	TripDares::FOver Dare;
+	const bool bDare = TripDares::Is(Dare);
+	const FString Head = !bDare ? FString(TEXT("WHAT A ROAD TRIP!")) : Dare.bMet ? FString(TEXT("DARE WON!")) : FString(TEXT("TIME IS UP!"));
+	S.Text(Head, { 488, 28 }, EFont::Sign, Fit(Head, EFont::Sign, 92, 880.f), Mustard, EAlign::Center);
+	const FString Line = bDare ? Dare.Title + TEXT(". ") + (Dare.bMet ? Dare.Line : FString(TEXT("So close. Or maybe not"))) : FString::Printf(TEXT("You made it. %s went home soaking wet"), *Few(R.BossCount, TEXT("boss"), TEXT("bosses")));
 	S.Text(Line, { 488, 138 }, EFont::Bold, Fit(Line, EFont::Bold, 34, 880.f), Cream, EAlign::Center);
 	P.Layer = S.Layer;
 
@@ -311,12 +315,13 @@ void FTripPages::Won(const FPainter& P, ARoadTrip& R, float W, float H)
 	if (T > 1.1f)
 	{
 		const FKeyName KeyAgain = FGameSettings::Get().Hint(EAct::Result3);
-		Button(P, Spots, "Third", EPlate::Cream, { W - 556, 560 }, { 516, 92 }, TEXT("Start a new trip"), 32, [this, Trip] { Again(*Trip); }, &KeyAgain);
+		Button(P, Spots, "Third", EPlate::Cream, { W - 556, 560 }, { 516, 92 }, bDare ? TEXT("Once more") : TEXT("Start a new trip"), 32, [this, Trip] { Again(*Trip); }, &KeyAgain);
 	}
 	struct FCard { EPlate Kind; const TCHAR* Shot; FString Title, What, Go; FKeyName K; TFunction<void()> Act; };
-	const FCard Cards[2] = {
+	FCard Cards[2] = {
 		{ EPlate::Red, TEXT("drive-open"), TEXT("Drive on forever"), TEXT("Your win is safe. You keep everything on the car, and it gets harder until somebody stops you."), TEXT("Keep going"), FGameSettings::Get().Hint(EAct::Accept), [this, Trip] { GoOn(*Trip); } },
 		{ EPlate::Teal, TEXT("buggy-side"), TEXT("Pack for the next one"), FString::Printf(TEXT("%s gas money to spend on cars and upgrades."), *Number(Book.Money() + 0)), TEXT("To the garage"), FGameSettings::Get().Hint(EAct::Result2), [this, Trip] { Open(*Trip, Shop); } } };
+	if (bDare) { Cards[0].Title = TEXT("More dares"); Cards[0].What = TEXT("Every one has a trophy for the shelf, and each makes all your trips a little easier."); Cards[0].Go = TEXT("I dare"); Cards[0].Act = [this, Trip] { Open(*Trip, Dares); }; }
 	const float Cw = (W - 80 - 32) * .5f;
 	for (int32 i = 0; i < 2; ++i)
 	{

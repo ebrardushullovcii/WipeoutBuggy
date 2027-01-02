@@ -115,6 +115,16 @@ struct FTripMeta
 
 private:
 	friend struct FTripSave;
+	friend struct FTripLadders;
+	friend struct FTripDriverRanks;
+	friend struct FTripDares;
+	friend struct FTripDaily;
+	friend struct FTripDetours;
+	friend struct FTripLaps;
+	friend struct FTripSecrets;
+	friend struct FTripDeals;
+	friend struct FTripCurios;
+	friend struct FTripCurios2;
 	void AddUp(ARoadTrip& Trip);
 	void TuneCar(ARoadTrip& Trip);
 	void DealLevel(ARoadTrip& Trip, TConstArrayView<FName> NotThese);

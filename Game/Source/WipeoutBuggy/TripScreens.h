@@ -14,6 +14,7 @@ struct FTripTilePage;
 /** The pages of Road Trip besides driving: the garage before a trip, the cards, the pause and the end. ARoadTrip holds one as Pages. The garage is in TripScreens.cpp, the pause and the end in TripStop.cpp and the cards in TripDeck.cpp. */
 struct FTripPages
 {
+	friend struct FTripDares;
 	/** In the order of the garage: drive, grow, collect. Those from Dares on are made of tiles, see TripExtras.h. */
 	enum EPage : uint8 { Routes, Cars, Drivers, Weapons, Badges, Dares, Daily, Shop, Ranks, Home, Goals, Album, Secrets, Records, Count };
 

@@ -63,9 +63,6 @@ void FTripMeta::Start(ARoadTrip& Trip)
 	GunRank = FMath::Min(GunRank + FMath::RoundToInt(Shop.FindRef("GunLevel")), 4);
 	if (const TArray<FCarried>& Has = Trip.Weapons->Load.Weapons; Has.Num()) GunRank = FMath::Min(GunRank + Skills.FindRef(Has[0].Name), 4);
 	if (Trip.Weapons->Load.Weapons.Num()) Trip.Weapons->Load.Weapons[0].Level = GunRank; // some cars have a first weapon that needs a hand to be any good
-	// What needs towers never comes, and neither does what is still locked.
-	for (const FName W : Trip.Weapons->Load.WeaponNames()) if (!Allowed(W)) Trip.Weapons->Load.ThrownOut.Add(W);
-	for (const FName E : Trip.Weapons->Load.EffectNames()) if (!Allowed(E)) Trip.Weapons->Load.ThrownOut.Add(E);
 	if (const FTripPart* P = TripCards::Find(FirstStunt)) Add(Stunted, P->Name, FMath::Min(1 + FMath::RoundToInt(Shop.FindRef("StuntLevel")), StuntLevels));
 	Line(TEXT("trip_drivers.csv"), Trip.DriverName(), [&](const FDataRow& R) { if (const FTripPart* P = TripCards::Find(R.Name("Souvenir"))) Add(Souvenirs, P->Name, 1); });
 	if (const int32 Spares = FMath::Max(FMath::RoundToInt(Shop.FindRef("SecondSpare")), int32(TripSettings::bFirstSpare && Book.IsBeginner()))) Add(Souvenirs, "SecondSpare", Spares);
@@ -77,6 +74,9 @@ void FTripMeta::Start(ARoadTrip& Trip)
 	HealthWas = Trip.Health; LastAt = Trip.Buggy->GetActorLocation();
 	Special.Start(Trip.DriverName());
 	TripExtras::Start(Trip);
+	// What needs towers never comes, and neither does what is still locked.
+	for (const FName W : Trip.Weapons->Load.WeaponNames()) if (!Allowed(W)) Trip.Weapons->Load.ThrownOut.Add(W);
+	for (const FName E : Trip.Weapons->Load.EffectNames()) if (!Allowed(E)) Trip.Weapons->Load.ThrownOut.Add(E);
 	for (const FCarried& C : Trip.Weapons->Load.Weapons) Have(C.Name);
 	for (const TArray<FTripHas>* List : { &Stunted, &Souvenirs }) for (const FTripHas& H : *List) Have(H.Name);
 	Sets.Recount(Trip, *this);

@@ -8,6 +8,7 @@
 #include "RoundScreens.h"
 #include "TripBook.h"
 #include "TripCards.h"
+#include "TripDares.h"
 #include "TripSettings.h"
 #include "TripTables.h"
 
@@ -165,6 +166,7 @@ FTripTile TripAlbum::TileOf(FName Kind, FName Name)
 		return T;
 	}
 	if (Kind == "Feature") { TripTables::Read(TEXT("trip_features.csv"), [&](const FDataRow& R) { if (FName(*R.Cells[0]) == Name) T.What = R.Text("What"); }); T.Color = Sign::Hex(0x2F7DB8); return T; }
+	if (Kind == "Trophy") { TripDares::Trophy(Name, T.Title, T.What); T.Color = Sign::Hex(0xB8860B); return T; }
 	if (Kind == "Ware") { TripTables::Read(TEXT("trip_shop.csv"), [&](const FDataRow& R) { if (FName(*R.Cells[0]) == Name) T.What = R.Text("What"); }); T.Icon = TEXT("shop-") + FLootScreen::Icon(Name); T.Color = Sign::Hex(0x2E8B57); return T; }
 	if (Kind == "Target") { T.Icon = SRoundScreens::EnemyIcon(Name); T.What = FString::Printf(TEXT("You know this one. Everything hits %d%% harder"), FMath::RoundToInt(FTripBook::TargetMore * 100.f)); return T; }
 	if (Kind == "Local") { T.Icon = TEXT("trip-") + Name.ToString().ToLower(); T.What = FString::Printf(TEXT("You know your way around. %d%% more XP and money here"), FMath::RoundToInt(FTripBook::LocalMore * 100.f)); return T; }

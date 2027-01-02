@@ -31,7 +31,7 @@ lands = {r['Name'] for r in T.get('trip_zones', [])} or {n for r in T['trip_rout
 levels = {'Easy', 'Medium', 'Hard', 'Wipeout'}
 code = '\n'.join(p.read_text(encoding='utf-8-sig') for p in (DATA.parent / 'Game/Source/WipeoutBuggy').glob('*Trip*.cpp'))
 counted = set(re.findall(r'(?:Count|Best)\((?:Trip, )?"(\w+)"', code)) | set(re.findall(r'FindOrAdd\("(\w+)"\)|Counted\.Add\("(\w+)"', code) and [a or b for a, b in re.findall(r'FindOrAdd\("(\w+)"\)|Counted\.Add\("(\w+)"', code)])
-opens = {'Card': cards, 'Car': cars, 'Driver': drivers, 'Badge': sets, 'Feature': names(T['trip_features']), 'Dare': names(T['trip_dares']) if 'trip_dares' in T else None, 'Ware': names(T['trip_shop']), 'Skill': names(weapons), 'Skill3': names(weapons), 'Target': names(enemies), 'Local': lands, 'Look': None, 'Money': None, 'Route': routes}
+opens = {'Card': cards, 'Car': cars, 'Driver': drivers, 'Badge': sets, 'Feature': names(T['trip_features']), 'Trophy': names(T['trip_dares']), 'Ware': names(T['trip_shop']), 'Skill': names(weapons), 'Skill3': names(weapons), 'Target': names(enemies), 'Local': lands, 'Look': None, 'Money': None, 'Route': routes}
 of = {'Beat': names(enemies), 'With': names(weapons), 'Trick': names(weapons), 'Super': names(weapons), 'Had': cards, 'Set': sets, 'Sight': names(T.get('trip_scenery', [])) or None, 'Land': lands, 'Route': routes, 'Car': cars}
 
 goals = T['trip_challenges'] + T['trip_goals']

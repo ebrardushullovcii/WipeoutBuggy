@@ -7,6 +7,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "TripCards.h"
+#include "TripDares.h"
 #include "TripRoute.h"
 #include "TripShop.h"
 #include "TripSets.h"
@@ -67,6 +68,15 @@ namespace
 			}
 		});
 		for (FTripGoalInfo& G : Infos) G.Says = SaysOf(G.Kind, G.Opens);
+		// Every dare has a trophy.
+		TripTables::Read(TEXT("trip_dares.csv"), [](const FDataRow& R)
+		{
+			FTripGoalInfo G;
+			G.Name = G.Count = FName(*(TEXT("Dare@") + R.Cells[0])); G.Kind = "Trophy"; G.Opens = FName(*R.Cells[0]);
+			G.Title = TEXT("Dare: ") + R.Text("DisplayName"); G.What = R.Text("What");
+			if (R.Int("Needs") > 0) G.After = FName(*FString::Printf(TEXT("Dares%d"), R.Int("Needs")));
+			Infos.Add(G);
+		});
 		bInfos = Infos.Num() > 0;
 		return Infos;
 	}
@@ -82,6 +92,7 @@ namespace
 	FString NameOf(FName Kind, FName Name)
 	{
 		if (Kind == "Feature") return TripFeature(Name, false);
+		if (FString Title, What; Kind == "Trophy" && TripDares::Trophy(Name, Title, What)) return Title;
 		if (Kind == "Target") { const FDataRow* R = FGameData::Get().Table(TEXT("enemies")).Find(Name); return R ? R->Text("DisplayName") : Name.ToString(); }
 		if (Kind == "Local" || Kind == "Ware")
 		{
@@ -106,6 +117,7 @@ namespace
 		if (Kind == "Driver") return TEXT("Driver");
 		if (Kind == "Badge") return TEXT("Badge");
 		if (Kind == "Feature") return TEXT("Garage");
+		if (Kind == "Trophy") return TEXT("Trophy");
 		if (Kind == "Dare") return TEXT("Dare");
 		if (Kind == "Look") return TEXT("Look");
 		if (const FTripPart* P = TripCards::Find(Name)) return TripCards::KindName(P->Kind);
@@ -277,6 +289,7 @@ TArray<FTripGoal> FTripBook::Next(int32 Many) const
 	for (const FTripGoal& G : Goals())
 	{
 		if (G.bDone || G.bSecret || Out.Num() >= Many) break;
+		if (G.Kind == "Trophy") continue; // they have a page of their own
 		// Something new comes before money, so only one of them pays.
 		const FTripGoalInfo* Info = All().FindByPredicate([&G](const FTripGoalInfo& X) { return X.Name == G.Name; });
 		if (Info && Info->Kind == "Money") { if (bMoney) continue; bMoney = true; }
@@ -499,7 +512,7 @@ TArray<FTripChoice> FTripBook::Badges() const
 	return Out;
 }
 
-FName FTripBook::Badge() const { return PickedBadge.IsNone() || PickedBadge == "None" || !IsOpen("Badge", PickedBadge) ? FName() : PickedBadge; }
+FName FTripBook::Badge() const { return !Loan.Dare.IsNone() || PickedBadge.IsNone() || PickedBadge == "None" || !IsOpen("Badge", PickedBadge) ? FName() : PickedBadge; }
 
 bool FTripBook::Pick(FName Kind, FName Name)
 {
@@ -528,9 +541,9 @@ bool FTripBook::Pick(FName Kind, FName Name)
 	return true;
 }
 
-FName FTripBook::Car() const { return PickedCar.IsNone() || PickedCar == "None" || !IsOpen("Car", PickedCar) ? FName("Buggy") : PickedCar; }
-FName FTripBook::Driver() const { return PickedDriver.IsNone() || PickedDriver == "None" || !IsOpen("Driver", PickedDriver) ? FName("NanaNitro") : PickedDriver; }
-FName FTripBook::Weapon() const { return PickedWeapon == "None" || (TripSettings::bChallenges && !Tricks.Contains(PickedWeapon)) ? FName() : PickedWeapon; }
+FName FTripBook::Car() const { if (!Loan.Car.IsNone()) return Loan.Car; return PickedCar.IsNone() || PickedCar == "None" || !IsOpen("Car", PickedCar) ? FName("Buggy") : PickedCar; }
+FName FTripBook::Driver() const { if (!Loan.Driver.IsNone()) return Loan.Driver; return PickedDriver.IsNone() || PickedDriver == "None" || !IsOpen("Driver", PickedDriver) ? FName("NanaNitro") : PickedDriver; }
+FName FTripBook::Weapon() const { return !Loan.Dare.IsNone() || PickedWeapon == "None" || (TripSettings::bChallenges && !Tricks.Contains(PickedWeapon)) ? FName() : PickedWeapon; }
 
 // ---------------------------------------------------------------- routes
 
@@ -575,8 +588,8 @@ TArray<FTripChoice> FTripBook::Routes() const
 	return Out;
 }
 
-FName FTripBook::Route() const { return PickedRoute.IsNone() || PickedRoute == "None" || !IsRouteOpen(PickedRoute) ? TripRoutes::All()[0].Name : PickedRoute; }
-FName FTripBook::Hardness() const { return TripRoutes::Level(PickedLevel.IsNone() ? FName("Medium") : PickedLevel).Name; }
+FName FTripBook::Route() const { if (!Loan.Route.IsNone()) return Loan.Route; return PickedRoute.IsNone() || PickedRoute == "None" || !IsRouteOpen(PickedRoute) ? TripRoutes::All()[0].Name : PickedRoute; }
+FName FTripBook::Hardness() const { if (!Loan.Level.IsNone()) return Loan.Level; return TripRoutes::Level(PickedLevel.IsNone() ? FName("Medium") : PickedLevel).Name; }
 bool FTripBook::Finished(FName OfRoute, FName OnLevel) const { return Totals.FindRef(FName(*FString::Printf(TEXT("Route@%s@%s"), *OfRoute.ToString(), *OnLevel.ToString()))) > 0.f; }
 int32 FTripBook::BossesOn(FName OfRoute, FName OnLevel) const { return FMath::RoundToInt(Bests.FindRef(FName(*FString::Printf(TEXT("Bosses@%s@%s"), *OfRoute.ToString(), *OnLevel.ToString())))); }
 

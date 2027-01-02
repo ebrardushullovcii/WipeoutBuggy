@@ -9,6 +9,7 @@
 #include "TripSave.h"
 #include "TripBook.h"
 #include "TripAlbum.h"
+#include "TripDares.h"
 #include "TripExtras.h"
 #include "TripSets.h"
 #include "TripSettings.h"
@@ -53,6 +54,7 @@ namespace
 void FTripPages::Open(ARoadTrip& Trip, EPage At)
 {
 	bOpen = true; Page = At; Selected = 0; Filter = 0;
+	TripDares::Want(NAME_None); // the garage shows what was picked, and "once more" remembers the dare by itself
 	bWaiting = At == Routes && Trip.News.RoundSeconds <= 0.f && FTripSave::Has();
 	if (bWaiting) Spots.Focus("GoOn");
 	Turn(0);
@@ -132,6 +134,8 @@ void FTripPages::Drive(ARoadTrip& Trip)
 {
 	const FTripBook& Book = FTripBook::Get();
 	bOpen = false;
+	if (TripDares::FOver Dare; TripDares::Is(Dare)) { TripDares::Want(NAME_None); Trip.bGivesUp = true; Trip.bStopping = ARoadTrip::StartTrip(Trip.GetWorld()); return; } // an ordinary trip again
+	TripDares::Want(NAME_None);
 	const FName Gun = Book.Weapon();
 	// The trip behind the garage hasn't begun and is the right one already.
 	if (Trip.News.RoundSeconds <= 0.f && Trip.Setup.Car == Book.Car() && Trip.Setup.Driver == Book.Driver() && Trip.Journey.Route.Name == Book.Route() && Trip.Journey.Level.Name == Book.Hardness() && Gun == Trip.Meta.FirstGun()) { UGameplayStatics::SetGamePaused(&Trip, false); return; }
