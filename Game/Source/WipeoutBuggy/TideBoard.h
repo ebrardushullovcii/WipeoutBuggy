@@ -97,6 +97,12 @@ struct FTideBoard
 	void Place(SMenuScreens& M);
 	void Buy(SMenuScreens& M, int Path);
 	void Merge();
+	static inline int MostTags = 10;
+	/** What the first picture of a game needs. It is loaded before the game begins, or the first lesson would have holes. */
+	void Fetch() const;
+	/** The towers it can merge with, the closest of each kind. */
+	TArray<int> Partners() const;
+	void FuseWith(int Partner);
 	/** Makes the chosen tower a legend, for two others of its kind. */
 	void Ascend(SMenuScreens& M);
 	/** The mouse is on that button, so the two that would go are marked. */
@@ -214,6 +220,7 @@ struct FTideBoard
 	void Tags(const Sign::FPainter& P) const;
 	static FLinearColor Shade(int Merge);
 	void Compare(SMenuScreens& M, Sign::FPainter& P, float Low, float Right);
+	void MergeSheet(SMenuScreens& M, Sign::FPainter& P, float Low, float Right);
 	void Wave(SMenuScreens& M, Sign::FPainter& P, FVector2f At, FVector2f Size);
 	/** Where the tray begins, whether its card covers what is said there, and which tower the card beside it belongs to. */
 	float Rim = 842;
@@ -297,6 +304,7 @@ struct FTideBoard
 	float Breath = 0, Lasts[16] = {};
 	Tide::Point Good;
 	void Learn(float Dt);
+	bool Hushed() const;
 	bool Teach(SMenuScreens& M, Sign::FPainter& P, FVector2f At);
 	static void SchoolTuning(class FTunePage& P);
 	/** The tower the mouse is over: it says its name and what it does. */
