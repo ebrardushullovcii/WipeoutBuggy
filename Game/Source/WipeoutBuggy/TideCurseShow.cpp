@@ -88,12 +88,28 @@ void FTideBoard::CurseHud(SMenuScreens& M, FPainter& P, float X)
 	if (Game.Endless) P.Text(FString::Printf(TEXT("Score  %s"),*Number(Game.Score())),{Start+4+float(N)*58,Top+8},EFont::Sign,29,Mustard,EAlign::Left,5);
 }
 
-bool FTideBoard::EndScore(FPainter& P, float X) const
+/** What an endless game was worth, and everything it had to carry by then. */
+void FTideBoard::EndScore(const FPainter& P, FVector2f At, float Wide) const
 {
-	if (!Game.Endless) return false;
-	P.Text(FString::Printf(TEXT("Score  %s"),*Number(Game.Score())),{X+960,478},EFont::Sign,48,Mustard,EAlign::Center);
-	P.Text(bNewScore ? FString(TEXT("Nobody has held out this well here before!")) : FString::Printf(TEXT("The best one here is %s"),*Number(FMath::Max(HighScore[Island],Game.Score()))),{X+960,544},EFont::Bold,29,Cream,EAlign::Center);
-	return true;
+	const float Mid = At.X+Wide*.5f;
+	P.Plate(EPlate::Navy,At,{Wide,498});
+	P.Text(TEXT("Your score"),{Mid,At.Y+34},EFont::Sign,36,Cream,EAlign::Center);
+	P.Text(Number(Game.Score()),{Mid,At.Y+84},EFont::Black,112,Mustard,EAlign::Center);
+	P.Text(bNewScore ? FString(TEXT("The best score on this island!")) : FString::Printf(TEXT("The best one here is %s"),*Number(FMath::Max(HighScore[Island],Game.Score()))),{Mid,At.Y+222},EFont::ExtraBold,32,bNewScore ? Green : Cream,EAlign::Center);
+	P.Fill({At.X+40,At.Y+286},{Wide-80,4},Hex(0x0E1B28,.6f));
+	int Has = 0, N = 0;
+	for (const int Rank : Game.More.Ranks) Has += Rank > 0;
+	P.Text(Has ? TEXT("In spite of all this") : TEXT("And no curse yet"),{Mid,At.Y+308},EFont::ExtraBold,28,Cream,EAlign::Center);
+	const float Apart = FMath::Min(104.f,(Wide-80)/FMath::Max(Has,1)), R = FMath::Min(42.f,Apart*.44f);
+	for (int I = 0; I < Tide::Curses; ++I)
+	{
+		const int Rank = Game.More.Ranks[I];
+		if (!Rank) continue;
+		const FVector2f C(Mid+(float(N++)-float(Has-1)*.5f)*Apart,At.Y+402);
+		P.Circle(C,R,Red,3,Cream);
+		P.Image(UTF8_TO_TCHAR(Tide::Hexes[I].Art),C-FVector2f(R,R)*.78f,FVector2f(R,R)*1.56f);
+		P.Text(UTF8_TO_TCHAR(Tide::Roman(Rank)),C+FVector2f(0,R*.55f),EFont::Black,R*.72f,Cream,EAlign::Center,5);
+	}
 }
 
 void FTideBoard::KeepCurses()

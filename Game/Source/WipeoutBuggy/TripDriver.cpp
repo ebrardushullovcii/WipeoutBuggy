@@ -50,7 +50,7 @@ void FTripDriver::Drive(ARoadTrip& Trip, float Dt)
 			{
 				const float Near = 10.f / (M + 3.f);
 				int32 Small = 0, Big = 0;
-				Trip.Crowd()->Near(P + F * (M * 100.f), 420.f, [&](const FSurfer& X) { ++(X.Info->bBoss || X.MaxHealth > 150.f ? Big : Small); });
+				Trip.Crowd()->Near(P + F * (M * 100.f), 420.f, [&](const FSurfer& X) { if (!(X.Info->bBoss && Trip.Enemies().OpenBoss())) ++(X.Info->bBoss || X.MaxHealth > 150.f ? Big : Small); });
 				// A few are prey. A wall of them stops the car.
 				Worth += Near * (.3f * FMath::Min(Small, 5) - .35f * FMath::Max(Small - 7, 0) - 3.f * Big);
 			}
@@ -69,7 +69,8 @@ void FTripDriver::Drive(ARoadTrip& Trip, float Dt)
 			{
 				const FVector2f To = Boss->Flat() - P;
 				const float L = To.Size() * .01f, Toward = FVector2f::DotProduct(To.GetSafeNormal(), F);
-				Worth += L > 16.f ? 4.f * Toward : -5.f * FMath::Abs(Toward - .45f);
+				if (Trip.Enemies().OpenBoss()) Worth += 24.f * Toward;
+				else Worth += L > 16.f ? 4.f * Toward : -5.f * FMath::Abs(Toward - .45f);
 			}
 			// Trees, huts and rocks, as high as the bonnet. What lies flat is a hill, and hills are fun.
 			// The look follows the ground, so it also counts where the car comes down after a jump.

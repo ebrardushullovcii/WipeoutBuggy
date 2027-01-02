@@ -114,7 +114,7 @@ namespace
 		if (G.Full <= 0 || G.Life > G.Full) return Bad("lives out of bounds: " + std::to_string(G.Life) + "/" + std::to_string(G.Full));
 		if (G.Coins < -G.Credit()) return Bad("XP below allowed credit: coins=" + std::to_string(G.Coins) + " credit=" + std::to_string(G.Credit()));
 		if (G.Charge < 0 || G.Charge > G.SeaAt()) return Bad("Backwash charge out of range: " + std::to_string(G.Charge) + "/" + std::to_string(G.SeaAt()));
-		if (G.Saved < 0) return Bad("negative Saved wave reward: " + std::to_string(G.Saved));
+		if (G.Saved < 0 && !(G.More.bCursed && G.More.Rank(Curse::Rent) > 0)) return Bad("negative Saved wave reward: " + std::to_string(G.Saved));
 
 		// 2. Tower invariants
 		int HeroCount = 0;
@@ -184,7 +184,7 @@ namespace
 				return Bad("non-finite unit field on type " + std::to_string(U.Type));
 			if (U.Along < 0.f) return Bad("negative unit Along: " + std::to_string(U.Along));
 			if (U.Max <= 0.f) return Bad("non-positive unit Max HP");
-			if (U.Age > 240.f) return Bad("stuck unit (Age=" + std::to_string(U.Age) + " type=" + Visitors[U.Type].Name + " along=" + std::to_string(U.Along) + "/" + std::to_string(G.Roads[U.Way].Length) + ")");
+			if (U.Age > 240.f && !U.Titan) return Bad("stuck unit (Age=" + std::to_string(U.Age) + " type=" + Visitors[U.Type].Name + " along=" + std::to_string(U.Along) + "/" + std::to_string(G.Roads[U.Way].Length) + ")");
 		}
 
 		// 4. Things & Effects
@@ -234,7 +234,7 @@ namespace
 		}
 
 		// 6. Wave timeout (nobody stuck)
-		if (G.State == Phase::Running && G.WaveAge > 300.f)
+		if (G.State == Phase::Running && G.WaveAge > (G.Fair.Giant() ? 480.f : 300.f))
 			return Bad("wave stuck past 300s (pack=" + std::to_string(G.Pack.size()) + " sent=" + std::to_string(G.Sent) + "/" + std::to_string(G.Total()) + ")");
 
 		return { false, {} };
@@ -509,7 +509,10 @@ namespace
 			for (int B = 0; B < Benches; ++B) W = With(W, B, int(Rng() % 4));
 			G.Tune.Shop = W;
 		}
-		G.Begin(Map, Level, Play, Seed);
+		// Every fifth game is a boss of the week or a time trial.
+		const Contest Event = Seed % 10 == 3 ? GiantOn(int(Seed / 10 % 500), Seed % 20 == 3) : Seed % 10 == 8 ? TrialOn(int(Seed / 10 % 500)) : Contest();
+		if (Event.On()) { G.Begin(Event.Map, 1, 0, Event.Seed); G.Enter(Event); }
+		else G.Begin(Map, Level, Play, Seed);
 
 		// Usually hire a hero (testing all 9 heroes) and sometimes test starting without one briefly.
 		if (Rng() % 10 != 0) G.Hire(int(Rng() % Heroes), G.Door());
@@ -520,7 +523,16 @@ namespace
 		// Play through the entire game (all waves until Won or Lost, or +3 endless waves on 10% of seeds).
 		const bool GoEndless = (Rng() % 10 == 0);
 		int MaxWaves = G.Last() + (GoEndless ? 3 : 0);
-		if (GoEndless) G.Endless = true;
+		if (GoEndless && Rng() % 2 && !Event.On())
+		{
+			// Far behind the last wave, where nobody may pass or get stuck, with a handful of curses and a choice on the way.
+			G.Tune.Invincible = true; G.Coins = 60000;
+			G.Skip(G.Last()+1); G.Wave = G.Last(); G.State = Phase::Won; G.GoOn();
+			for (int K = int(Rng() % 7); K > 0; --K) G.Hex(Curse(Rng() % Curses), 1 + int(Rng() % CurseTop));
+			G.Wave += 5 * int(Rng() % 12);
+			MaxWaves = G.Wave + 6;
+		}
+		else if (GoEndless) G.Endless = true;
 
 		int SafetyWaves = 0;
 		while (!G.Finished() && G.Wave < MaxWaves && ++SafetyWaves <= MaxWaves + 5)
@@ -556,7 +568,7 @@ namespace
 			int LastWave = G.Wave;
 			size_t LastParcels = 0, LastTowers = G.Towers.size();
 			Point LastCheckedCar = { -1e9f, -1e9f };
-			while (G.State == Phase::Running && ++Chunks <= 1300)
+			while (G.State == Phase::Running && ++Chunks <= (G.Fair.Giant() ? 2100 : 1300)) // a giant goes round until he is beaten or the tank is empty
 			{
 				if (G.Wave != LastWave)
 				{
@@ -589,8 +601,9 @@ namespace
 				if (auto F = CheckInvariants(G, "mid-wave step", CheckC); F.Failed)
 					return { true, F.Why, 0, G.Wave, G.State };
 			}
-			if (G.State == Phase::Running)
-				return { true, "wave exceeded 1300 chunks without finishing", 0, G.Wave, G.State };
+			// In a game whose waves come by themselves, the last endless wave is left while it still runs.
+			if (G.State == Phase::Running && Chunks > (G.Fair.Giant() ? 2100 : 1300))
+				return { true, "wave takes too long", 0, G.Wave, G.State };
 		}
 
 		// After game ends, try illegal actions (must be rejected cleanly and keep invariants).

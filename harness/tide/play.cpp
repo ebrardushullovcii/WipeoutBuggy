@@ -997,17 +997,20 @@ namespace
 			// The driver is one of the towers, so the first four are the second to the fifth.
 			if (const int Own = Count - 1; Do.Must >= 0 && Own == 4) return Do.Must;
 			else if (Do.Pair >= 0 && (Own == 4 || Own == 5)) return Own == 4 ? Recipes[Do.Pair].A : Recipes[Do.Pair].B;
-			if ((Skill >= 2 ? Count < 4 : Count < 2) && First[Count] != Do.Never) return First[Count];
+			if ((Skill >= 2 ? Count < 4 : Count < 2) && First[Count] != Do.Never && Game.Allows(First[Count])) return First[Count];
 			for (int I = 0; I < 9; ++I)
 			{
 				const int Type = int(Dice()%Kinds);
-				if (Type == Do.Never) continue;
+				if (Type == Do.Never || !Game.Allows(Type)) continue;
 				int Alike = 0;
 				for (const auto& T : Game.Towers) Alike += T.Has(Type);
 				if (Alike >= (Skill >= 2 && (Type == Bank || Type == Volume) ? 1 : 2) || (Type == Bank && (Skill < 2 || Game.Wave > Game.Last()/2)) || (Type == Volume && Count < 5)) continue;
 				return Type;
 			}
-			return Do.Never == Cannon ? Zap : Cannon;
+			const int Plain = Do.Never == Cannon ? Zap : Cannon;
+			if (Game.Allows(Plain)) return Plain;
+			for (int K = 0; K < Kinds; ++K) if (K != Bank && K != Volume && Game.Allows(K)) return K;
+			return Plain;
 		}
 		bool Fuses(int A, int B) const
 		{

@@ -100,7 +100,7 @@ namespace TideSoundLocal
 	const FLine Caught(TEXT("bag_lands"), 3, .9f);
 	const FLine Strikes(TEXT("tire_rammed"), 5, .6f), Cheers(TEXT("surfer_voice_cheer"), 6, .8f);
 	/** Played by the board itself: the beginning and the end of a wave and of the game. */
-	const FLine Board[] = { { TEXT("wave_start"), 1, 1 }, { TEXT("wave_clear"), 1, 1 }, { TEXT("tank_burst"), 1, 1 }, { TEXT("music_win"), 1, 1 }, { TEXT("music_lose"), 1, 1 }, { TEXT("decoy_fireworks"), 4, 1 }, { TEXT("race_crowd_cheer"), 3, 1 }, { TEXT("loot_choose"), 3, 1 }, { TEXT("strike_sign"), 4, 1 }, { TEXT("unlock_new"), 1, 1 } };
+	const FLine Board[] = { { TEXT("wave_start"), 1, 1 }, { TEXT("wave_clear"), 1, 1 }, { TEXT("tank_burst"), 1, 1 }, { TEXT("music_tide_win"), 1, 1 }, { TEXT("music_tide_lose"), 1, 1 }, { TEXT("decoy_fireworks"), 4, 1 }, { TEXT("race_crowd_cheer"), 3, 1 }, { TEXT("loot_choose"), 3, 1 }, { TEXT("strike_sign"), 4, 1 }, { TEXT("unlock_new"), 1, 1 } };
 
 	/** The drivers' voices, and how many times each line was spoken. */
 	const TCHAR* const People[Heroes] = { TEXT("nana_nitro"), TEXT("dj_coconut"), TEXT("captain_crumbs"), TEXT("professor_puddle"), TEXT("pinchy"), TEXT("brrnard"), TEXT("scaredy_crow"), TEXT("auntie_gravity"), TEXT("kevin") };
@@ -397,7 +397,7 @@ const TArray<FTideSound::FMoment>& FTideSound::Moments()
 
 static FTunePageMaker TideSoundPage(TEXT("Tower Defense: sound"), 74, [](FTunePage& P, UTunePanel& Panel)
 {
-	P.Group = ETuneGroup::Rounds;
+	P.Group = ETuneGroup::Modes;
 	const auto Percent = [&P](const TCHAR* Title, FName Id, float& Number, int Usual = 100, int Most = 300)
 	{
 		P.Number(Title, TEXT("%"), Id, 5, 0, Most, 0, [&Number] { return Number * 100.; }, [&Number](double V) { Number = float(V * .01); }).Starts(Usual);

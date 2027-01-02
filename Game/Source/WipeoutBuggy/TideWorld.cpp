@@ -13,6 +13,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "MapActors.h"
 #include "Materials/MaterialInterface.h"
+#include "PadRumble.h"
 #include "RoundController.h"
 #include "RoundGame.h"
 #include "SignKit.h"
@@ -113,13 +114,18 @@ struct FTideSight : FTideEye
 			const FLinearColor Color = !bHold ? Mustard : G.Ground(C) == Tide::Site::Clear ? Sign::Hex(0x53FFCE) : Sign::Red;
 			TArray<FVector2f> Rim;
 			for (int I = 0; I <= 96; ++I) { const float A = I * PI / 48; Rim.Add(Spot({ Mid.X + FMath::Cos(A) * R, Mid.Y + FMath::Sin(A) * R }, 40)); }
-			if (R < 1500) { P.Line(Rim, Ink.CopyWithNewOpacity(.7f), 8); P.Line(Rim, Color, 4); }
+			const bool bBad = bHold && G.Ground(C) != Tide::Site::Clear;
+			// Where nothing can stand the ring is broken, so that it isn't only the colour that tells.
+			if (R < 1500 && !bBad) { P.Line(Rim, Ink.CopyWithNewOpacity(.7f), 8); P.Line(Rim, Color, 4); }
+			if (R < 1500 && bBad) for (int I = 0; I + 4 < Rim.Num(); I += 8) { const TArray<FVector2f> Dash(Rim.GetData() + I, 5); P.Line(Dash, Ink.CopyWithNewOpacity(.7f), 8); P.Line(Dash, Color, 4); }
 		}
 		// The tank's lives, right where they are lost.
 		const Tide::Point End = G.Road.Nodes.back();
 		const FVector2f Tank = Spot(End, 0);
-		P.Bar(Tank + FVector2f(-59, 30), { 118, 18 }, G.Life / float(G.Full), Green);
-		B.Tags(P);
+		const float Left = G.Life / float(FMath::Max(G.Full, 1));
+		P.Fill(Tank + FVector2f(-69, 21), { 138, 36 }, Ink, 11);
+		P.Fill(Tank + FVector2f(-65, 25), { 130, 28 }, Cream, 8);
+		P.Bar(Tank + FVector2f(-61, 29), { 122, 20 }, Left, Left > .5f ? Green : Left > .25f ? Mustard : Hex(0xE8472B), 5);
 		// In a thick wave the bars would hide everybody, so only the toughest keep theirs.
 		TArray<const Tide::Unit*, TInlineAllocator<128>> Hurt;
 		for (const auto& U : G.Pack) if (!U.Boss() && U.Under <= 0 && U.Down <= 0 && U.Health > 0 && U.Health < U.Max) Hurt.Add(&U);
@@ -134,7 +140,9 @@ struct FTideSight : FTideEye
 			const FVector2f At = Spot(U.Pos, U.Is(Tide::Large) ? 900 : 620);
 			const float Wide = U.Is(Tide::Large) ? 40 : 28;
 			P.Bar(At - FVector2f(Wide * .5f, 3), { Wide, 6 }, U.Health / U.Max, U.Slow > 0 ? WaterLight : Green, 3, false);
+			if (U.Slow > 0) P.Shape({ At + FVector2f(Wide * .5f + 2, 0), At + FVector2f(Wide * .5f + 7, -5), At + FVector2f(Wide * .5f + 12, 0), At + FVector2f(Wide * .5f + 7, 5) }, Cream);
 		}
+		B.Tags(P);
 		// Where a boss is about to hit, over everything: the circle inside grows until it does.
 		if (ATideWorld::bFaces) for (const auto& U : G.Pack) if (U.Boss() && U.Plan && U.MarkWide > 0 && U.Health > 0)
 		{
@@ -143,7 +151,8 @@ struct FTideSight : FTideEye
 			const TArray<FVector2f> Edge = Round(U.MarkWide);
 			P.Shape(Edge, Sign::Red.CopyWithNewOpacity(.16f));
 			P.Shape(Round(U.MarkWide * Share), Sign::Red.CopyWithNewOpacity(.3f));
-			P.Line(Edge, Ink.CopyWithNewOpacity(.7f), 10); P.Line(Edge, Sign::Red, 6);
+			// Cream around it, because red on grass is hard to see for some.
+			P.Line(Edge, Ink.CopyWithNewOpacity(.7f), 15); P.Line(Edge, Cream, 11); P.Line(Edge, Sign::Red, 6);
 		}
 		// Who to beat first is hard to see in a crowd. One face for several of a kind who walk together.
 		if (ATideWorld::bTrouble)
@@ -315,14 +324,14 @@ void ATideWorld::Tick(float Dt)
 		// Nothing grows through a tower.
 		int32 Count = 0;
 		bool bSame = true;
-		if (!B->bSetup) for (const auto& T : B->Game.Towers) if (T.Star < 0) { ++Count; if (!Stood.Contains(T.Id)) bSame = false; }
+		if (!B->bSetup) for (const auto& T : B->Game.Towers) if (T.Star < 0) { ++Count; if (const FVector2D* Was = Stood.Find(T.Id); !Was || !Was->Equals(FVector2D(T.Pos.X, T.Pos.Y))) bSame = false; } // a new game counts from the start again
 		if (!bSame || Count != Stood.Num())
 		{
 			TMap<unsigned, FVector2D> Now;
 			Now.Reserve(Count);
 			if (!B->bSetup) for (const auto& T : B->Game.Towers) if (T.Star < 0) Now.Add(T.Id, FVector2D(T.Pos.X, T.Pos.Y)); // a car needs no foundation
-			for (const auto& Was : Stood) if (!Now.Contains(Was.Key)) L->MakeRoom(Was.Value, 500, false);
-			for (const auto& Is : Now) if (!Stood.Contains(Is.Key)) L->MakeRoom(Is.Value, 500, true);
+			for (const auto& Was : Stood) if (const FVector2D* Is = Now.Find(Was.Key); !Is || !Is->Equals(Was.Value)) L->MakeRoom(Was.Value, 500, false);
+			for (const auto& Is : Now) if (const FVector2D* Was = Stood.Find(Is.Key); !Was || !Was->Equals(Is.Value)) L->MakeRoom(Is.Value, 500, true);
 			Stood = MoveTemp(Now);
 		}
 	}
@@ -350,6 +359,11 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 		const FRotator Turn(-Pitch, 0, 0);
 		const FVector Ahead = Turn.Vector(), Right = FRotationMatrix(Turn).GetScaledAxis(EAxis::Y), Up = FRotationMatrix(Turn).GetScaledAxis(EAxis::Z);
 		FVector At = -Ahead * 45000;
+		// A tower on a hill at the back has to stay below the bar as well.
+		TArray<FVector, TInlineAllocator<64>> Tops;
+		if (const FTideBoard* Its = FTideBoard::Live; Its && !bPicking)
+			for (float Y = 170.f; Y < 500.f; Y += 60.f) for (float X = 130.f; X < 1400.f; X += 90.f)
+				if (Its->Game.Ground({ X, Y }) != Tide::Site::Water && Tide::Inland(Its->Game.Map, { X, Y }) > 20.f) Tops.Add(Tide::Place({ X, Y }, FMath::Max(0., Height({ X, Y })) + 1900.));
 		for (int I = 0; I < 40; ++I)
 		{
 			FVector2D Min(1e9, 1e9), Max(-1e9, -1e9);
@@ -361,6 +375,7 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 				Min = FVector2D::Min(Min, S); Max = FVector2D::Max(Max, S);
 				Deep += (D | Ahead) * .25;
 			}
+			for (const FVector& Top : Tops) { const FVector D = Top - At; Max.Y = FMath::Max(Max.Y, (D | Up) / (D | Ahead) / V); }
 			// First sideways and up until it sits in the middle of the room, then nearer or farther until it fills it.
 			const FVector2D Off = (Min + Max) * .5 - (Low + High) * .5;
 			At += Right * Off.X * H * Deep + Up * Off.Y * V * Deep;
@@ -394,9 +409,14 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 	FVector Off = FVector::ZeroVector;
 #if TIDE_CREW
 	// Big things shake the ground: a boss who comes or falls, and the strongest abilities.
-	if (const ATideCrew* Hands = Cast<ATideCrew>(Crew); Hands && Hands->Rumble > 0.f && !bPicking)
+	const ATideCrew* Hands = Cast<ATideCrew>(Crew);
+	if (!Hands || Hands->Rumble <= 0.f) Felt = 0.f;
+	else if (!bPicking)
 	{
-		const float T = float(GetWorld()->GetTimeSeconds()), R = Hands->Rumble * Hands->Rumble * Shakes * 190.f;
+		const float T = float(GetWorld()->GetTimeSeconds()), R = Hands->Rumble * Hands->Rumble * Shakes * FGameSettings::Live.Shake * 190.f;
+		// The pad feels the big ones once, as they begin.
+		if (Hands->Rumble > Felt + .05f && Hands->Rumble >= .35f) if (ARoundController* Pad = Cast<ARoundController>(C)) PadRumble::Pulse(Pad, Pad->UsingGamepad(), PadRumble::EKind::Hit, Hands->Rumble * PadShakes);
+		Felt = Hands->Rumble;
 		Off = Eye->GetActorRightVector() * (FMath::Sin(T * 47.f) * R) + Eye->GetActorUpVector() * (FMath::Sin(T * 61.f + 1.f) * R);
 	}
 #endif
@@ -534,7 +554,7 @@ void ATideWorld::Rings(const FTideBoard& B)
 
 static FTunePageMaker TideWorldPage(TEXT("Tower Defense: view"), 73, [](FTunePage& P, UTunePanel&)
 {
-	P.Group = ETuneGroup::Rounds;
+	P.Group = ETuneGroup::Modes;
 	P.Number(TEXT("How steeply the camera looks down"), TEXT("degrees"), "TidePitch", 1, 30, 85, 0, [] { return double(ATideWorld::Pitch); }, [](double V) { ATideWorld::Pitch = float(V); }).Starts(40);
 	P.Number(TEXT("How wide the camera sees"), TEXT("degrees"), "TideFov", 1, 8, 70, 0, [] { return double(ATideWorld::Fov); }, [](double V) { ATideWorld::Fov = float(V); }).Starts(36);
 	P.Number(TEXT("How near the island is"), TEXT("%"), "TideNear", 5, 40, 250, 0, [] { return ATideWorld::Near * 100.; }, [](double V) { ATideWorld::Near = float(V * .01); }).Starts(100);
@@ -545,11 +565,13 @@ static FTunePageMaker TideWorldPage(TEXT("Tower Defense: view"), 73, [](FTunePag
 	P.Number(TEXT("How bright the shade is"), TEXT("%"), "TideSkyPart", 5, 0, 200, 0, [] { return ATideWorld::SkyPart * 100.; }, [](double V) { ATideWorld::SkyPart = float(V * .01); }).Starts(70);
 	P.Switch(TEXT("Rings show how far a tower reaches"), "TideRings", [] { return ATideWorld::bRings; }, [](bool b) { ATideWorld::bRings = b; }).Starts(1);
 	P.Number(TEXT("Health bars at once, the toughest first"), TEXT(""), "TideBars", 1, 0, 100, 0, [] { return double(ATideWorld::MostBars); }, [](double V) { ATideWorld::MostBars = int32(V); }).Starts(8);
+	P.Number(TEXT("With more towers than this, their small signs hide during a wave"), TEXT(""), "TideTags", 1, 0, 40, 0, [] { return double(FTideBoard::MostTags); }, [](double V) { FTideBoard::MostTags = int(V); }).Starts(10);
 	P.Switch(TEXT("Small faces over troublemakers"), "TideTrouble", [] { return ATideWorld::bTrouble; }, [](bool b) { ATideWorld::bTrouble = b; }).Starts(1);
 	P.Switch(TEXT("Faces over the bosses"), "TideFaces", [] { return ATideWorld::bFaces; }, [](bool b) { ATideWorld::bFaces = b; }).Starts(1);
 	P.Number(TEXT("At the wheel: metres behind the car"), TEXT("m"), "TideBehind", 1, 8, 50, 0, [] { return double(ATideWorld::BehindBy); }, [](double V) { ATideWorld::BehindBy = float(V); }).Starts(29);
 	P.Number(TEXT("At the wheel: metres above the car"), TEXT("m"), "TideAbove", 1, 3, 30, 0, [] { return double(ATideWorld::AboveBy); }, [](double V) { ATideWorld::AboveBy = float(V); }).Starts(18);
 	P.Number(TEXT("At the wheel: how wide you see"), TEXT("°"), "TideWheelFov", 2, 50, 110, 0, [] { return double(ATideWorld::WheelFov); }, [](double V) { ATideWorld::WheelFov = float(V); }).Starts(74);
+	P.Number(TEXT("The gamepad shakes along"), TEXT("%"), "TidePadShake", 10, 0, 100, 0, [] { return ATideWorld::PadShakes * 100.; }, [](double V) { ATideWorld::PadShakes = float(V * .01); }).Starts(100).EveryCar();
 	P.Number(TEXT("The ground shakes"), TEXT("%"), "TideShake", 10, 0, 300, 0, [] { return ATideWorld::Shakes * 100.; }, [](double V) { ATideWorld::Shakes = float(V * .01); }).Starts(100);
 #if TIDE_CREW
 	ATideCrew::Tuning(P);

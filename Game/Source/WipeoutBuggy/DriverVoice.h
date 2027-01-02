@@ -64,7 +64,7 @@ private:
 	TWeakObjectPtr<USoundBoard> Asked;
 	FName AskedFor;
 	EDriverLine Next = EDriverLine::Num;
-	float Wait = 0.f, Left = 0.f, SinceOuch = 100.f, SinceBoost = 100.f, SinceStart = 0.f, HealthWas = 0.f;
+	float Wait = 0.f, Left = 0.f, SinceOuch = 100.f, SinceBoost = 100.f, SinceStart = 0.f, HealthWas = 0.f, SleepAccum = 0.f;
 	double BeganWas = -1.0;
 	int32 RunWas = -1;
 	bool bOverWas = false, bJumpSeen = false;

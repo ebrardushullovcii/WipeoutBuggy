@@ -43,6 +43,7 @@
 #include "Moments.h"
 #include "MovingWater.h"
 #include "Nonstop.h"
+#include "PhoneApp.h"
 #include "Profile.h"
 #include "PipeDreamShows.h"
 #include "RaceCartWheel.h"
@@ -6249,6 +6250,56 @@ namespace
 #include "ContinueMinute.inl"
 #include "CheckpointWork.inl"
 #include "ExchangeRound.inl"
+
+	static void TestPhoneGoodApp(const std::string& Repo)
+	{
+		const std::string Dir = TempDir("phone_good_app");
+		UProfile* P = NewProfile(Repo, Dir);
+		Expect(P != nullptr, "profile missing");
+
+		// 1. FRaceResume persists to Race.json, survives reload (Jetsam kill), clears cleanly, and respects StartFresh.
+		FRaceResume::Get().Reset();
+		Expect(FRaceResume::Get().Pending().IsNone(), "fresh profile should have no pending race");
+		FRaceResume::Get().Keep(FName("SaltRush"));
+		Expect(FRaceResume::Get().Pending() == FName("SaltRush"), "kept race missing in memory");
+		FRaceResume::Get().Reset();
+		Expect(FRaceResume::Get().Pending() == FName("SaltRush"), "kept race did not survive reload from Race.json");
+		FRaceResume::Get().Clear();
+		FRaceResume::Get().Reset();
+		Expect(FRaceResume::Get().Pending().IsNone(), "cleared race resurrected from backup");
+		FRaceResume::Get().Keep(FName("SaltRush"));
+		P->StartFresh();
+		FRaceResume::Get().Reset();
+		Expect(FRaceResume::Get().Pending().IsNone(), "StartFresh did not clear pending race");
+
+		// 2. Other-app music ducks game music cleanly to 0 while leaving effects untouched.
+		FPhoneApp::bPretendOtherMusic = false;
+		Expect(FPhoneApp::MusicScale() == 1.f, "music scale should be 1 normally");
+		FPhoneApp::bPretendOtherMusic = true;
+		Expect(FPhoneApp::MusicScale() == 0.f && FPhoneApp::IsOtherMusicPlaying(), "other-app music should mute game music");
+		FPhoneApp::bPretendOtherMusic = false;
+		Expect(FPhoneApp::MusicScale() == 1.f, "music scale should return to 1");
+
+		// 3. Low-memory warning proactively invokes save hook and increments warning counter.
+		bool bSaved = false;
+		const int32 WarnBefore = FPhoneApp::MemoryWarningCount();
+		FPhoneApp::SetSaveHook([&bSaved] { bSaved = true; });
+		FPhoneApp::HandleMemoryWarning(nullptr);
+		FPhoneApp::SetSaveHook(nullptr);
+		Expect(bSaved && FPhoneApp::MemoryWarningCount() == WarnBefore + 1, "memory warning did not save and record warning");
+
+		// 4. Orientation flip epoch advances and PS5 pretend toggle switches pad state & PlayStation style.
+		const int32 OrientBefore = FPhoneApp::OrientationEpoch();
+		FPhoneApp::NoteOrientationChanged();
+		Expect(FPhoneApp::OrientationEpoch() == OrientBefore + 1, "orientation epoch did not advance");
+		FPhoneApp::PretendPad = 1;
+		FPhoneApp::SyncPadStyle();
+		Expect(FPhoneApp::HasPad() && FGameSettings::ActiveStyle == EPadStyle::PlayStation, "PS5 pretend did not set pad & PlayStation style");
+		Expect(!FGameSettings::HiddenOnPhone("vib"), "Vibration row shows on phone when a controller is connected");
+		FPhoneApp::PretendPad = 0;
+		Expect(!FPhoneApp::HasPad() && FGameSettings::HiddenOnPhone("vib"), "pad disconnect pretend clears HasPad and hides Vibration row");
+		FPhoneApp::PretendPad = -1;
+	}
 }
 
 int TestSaves(const std::string& Repo, const std::string& Maps, const std::string& OnlyCase)
@@ -6503,6 +6554,7 @@ int TestSaves(const std::string& Repo, const std::string& Maps, const std::strin
 		{ "random_building_more", true, [](const std::string&) { const char *Many = std::getenv("HARNESS_BUILDING_SEEDS"), *From = std::getenv("HARNESS_BUILDING_FROM"); const int32 First = From ? std::atoi(From) : 100; for (int32 i = 0; Many && i < std::atoi(Many) && Failures.empty(); ++i) for (const char* Map : { "Coast", "Redwater", "Dam", "Airport", "Corn", "Moon", "Ship", "Ski" }) if (Failures.empty() && fs::exists(MapsFolder + "/" + Map + ".bin")) PlayRandomBuilding(Map, First + i); } },
 		{ "continue_towers_multiwave_exact_match", true, TestContinueTowersMultiWaveExactMatch },
 		{ "start_fresh_clears_pending_times_and_waiting_round", true, TestStartFreshClearsPendingTimesAndWaitingRound },
+		{ "phone_good_app", false, TestPhoneGoodApp },
 	};
 
 	int32 Passed = 0, Failed = 0, Skipped = 0, Elsewhere = 0;
