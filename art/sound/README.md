@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-1323 effects in 4386 files and 238 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
+1340 effects in 4452 files and 238 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -2122,7 +2122,7 @@ The speeds and distances are proposals.
 | `tide_level` **!** | Your hired driver reaches a new level, or somebody new sits down in the workshop. | 5 | no | 1.2 s | -18.5 | 1 | 1000 ms | - | Instead of loot_rare |
 | `tide_bargain` **!** | Three prizes and three curses are on the table: a paper, three notes that promise a lot, and then a key turns or somebody says aha. | 4 | no | 1.6 s | -19 | 1 | 1500 ms | - | When the bargains after the last wave open |
 | `tide_curse` **!** | You take a prize, and the curse that comes with it says what it is. One for each of the fifteen, in the order of Tide::Hexes. | 15 | no | 1.1 s | -18.5 | 1 | 1500 ms | - | Union rules, sea fog, raincoats, rubber boots, helmets, strong coffee, beach rent, good glue, prima donna, kite fever, cardboard season, tin hats, lazy day, stowaways, downhill |
-| `tide_far` **!** | Something happens on one of the ten newer islands. One for each, in the order of Tide::Happens from FreeRide on. | 10 | no | 1.7 s | -18 | 1 | 1500 ms | - | Free rides, the whale, happy hour, power cut, low clouds, flea market, black ice, full beam, closing sale, crop circles |
+| `tide_far` **!** | Something happens on one of the eleven newer islands. One for each, in the order of Tide::Happens from FreeRide on. | 11 | no | 1.7 s | -18 | 1 | 1500 ms | - | Free rides, the whale, happy hour, power cut, low clouds, flea market, black ice, full beam, closing sale, crop circles, lemonade |
 | `tide_turn_go` | The turntable under your towers starts to turn: a lever, old gears, and a bit of barrel organ. | 3 | no | 1.1 s | -20 | 1 | 600 ms | - | Instead of TireTank, once a turn |
 | `tide_turn_stop` | The turntable stops, a bit too far, and a bit back. | 3 | no | 0.7 s | -20.5 | 1 | 600 ms | - | Instead of CastleBoing, once a turn |
 | `tide_tidy` | The junk is gone and the place is yours: a broom, a last tin, and two notes that are proud of it. | 4 | no | 1.6 s | -19 | 1 | 1000 ms | - | Instead of KickerGold |
@@ -2130,11 +2130,28 @@ The speeds and distances are proposals.
 | `tide_floe_crack` **!** | The red floe has a crack. It won't be here tomorrow. | 3 | no | 1.5 s | -18.5 | 1 | 1500 ms | - | Instead of TowerAlarm, one wave ahead |
 | `tide_floe_off` **!** | The floe breaks off and sails away with everything you built. It waves, in its way. | 3 | no | 2.1 s | -18 | 1 | 1500 ms | - | Instead of WhaleFall and KingWaveBreaks |
 | `tide_half_price` | One kind of tower is half price this wave: a price tag, a stamp, and a small till. | 5 | no | 0.7 s | -20.5 | 1 | 1500 ms | - | Instead of NorbertBell, once a wave on that island. Five versions, since it comes so often |
-| `tide_ring_bursts` **!** | One of the rubber rings around the giant bursts. It was under a lot of pressure. | 6 | no | 0.9 s | -17 | 1 | 200 ms | ±3% | Instead of balloon_pops and strike_sign. Many times a game |
+| `tide_ring_bursts` **!** | One of the rubber rings around the giant bursts. It was under a lot of pressure. | 6 | no | 0.8 s | -17 | 1 | 200 ms | ±3% | Instead of balloon_pops and strike_sign. Many times a game |
 | `tide_giant_drinks` **!** | The giant puts his mouth to your tank and drinks. He doesn't use a straw. | 4 | no | 1.8 s | -18 | 1 | 500 ms | - | Instead of whirlpool_gulp |
 | `tide_tier` **!** | A tier of the giant is done, and the next one is bigger. Each of the five is one step higher. | 5 | no | 1.8 s | -17 | 1 | 2000 ms | - | Version 1 is the first tier, version 5 the last one |
 | `tide_medal` **!** | A medal for the time trial: it is put around your neck, and it is heavier than it looks. | 3 | no | 1.8 s | -17.5 | 1 | 3000 ms | - | Version 1 is bronze, 2 silver, 3 gold |
 | `tide_pair` | These two towers would fit together: two looks, and a hum that can't wait. | 4 | no | 1.0 s | -21 | 1 | 300 ms | - | When the merge page opens and there is somebody to merge with |
+| `tide_journey_go` **!** | The journey begins: the ferry blows its horn, the engine wakes up, and a gull comes along without a ticket. | 3 | no | 2.4 s | -18 | 1 | 1500 ms | - | Once a journey, instead of ui_select |
+| `tide_ashore` | The ferry lands: the engine slows down, it bumps into the jetty, and the ramp falls. | 4 | no | 1.5 s | -19 | 1 | 1000 ms | - | Every time an island of the journey begins, instead of ui_select |
+| `tide_shop` | A shop on the way: the bell over the door, and somebody behind the counter who was asleep until now. | 3 | no | 1.0 s | -19.5 | 1 | 800 ms | - | When the road leads to the corner shop, instead of ui_select |
+| `tide_garage` | The garage on the way: a shutter rattles up, and a wrench falls down. | 3 | no | 1.1 s | -19.5 | 1 | 800 ms | - | When the road leads to the garage, instead of ui_select |
+| `tide_event` | Something happens on the way: a card turns over, and it asks you something. | 4 | no | 1.2 s | -19.5 | 1 | 800 ms | - | When the road leads to an event, instead of ui_select |
+| `tide_luck` | Your answer went well: it falls into place, and somebody is glad for you. | 4 | no | 1.5 s | -18.5 | 1 | 800 ms | - | A good end of an event, instead of unlock_new |
+| `tide_mishap` | Your answer went badly: it slides, it falls over, and it says so. | 4 | no | 1.1 s | -18.5 | 1 | 800 ms | - | A bad end of an event, instead of ui_denied |
+| `tide_buys` | Something from the shop is yours: a till, a paper bag, and no returns. | 4 | no | 0.6 s | -20 | 1 | 250 ms | - | In the corner shop of the journey, instead of loot_open |
+| `tide_mends` | The garage is done with it. Version 1 is for the tank: tape and a fresh bucket of water. Version 2 is for the driver: a whistle and two laps. | 2, Mend | no | 1.4 s | -19 | 1 | 500 ms | - | In the garage of the journey, instead of loot_open |
+| `tide_journey_won` **!** | The whole journey is won: the king bows, a brass band that missed every rehearsal plays, and all islands cheer. | 1 | no | 4.3 s | -16.5 | 1 | 4000 ms | - | Once a journey at most, instead of unlock_new |
+| `tide_fork` | Twin Tanks: now the other tank is the fuller one. Water slops from side to side, and the big arrow swings round. | 4 | no | 0.9 s | -21 | 1 | 2500 ms | - | When the crowd changes its mind, at most every 2.5 seconds |
+| `tide_talent_throw` | A talent flies at a surfer: a small spinning whoosh. | 6 | no | 0.3 s | -25 | 1 | 220 ms | ±5% | Under the driver's shot |
+| `tide_talent_slam` | A talent slams down where the car has rammed somebody: a heavy bag with something in it. | 6 | no | 0.3 s | -24 | 1 | 250 ms | ±5% | Under the ram |
+| `tide_talent_crate` | A talent jumps out of a crate: a lid, a spring, and two notes. | 4 | no | 0.6 s | -22.5 | 1 | 400 ms | ±3% | Under the crate |
+| `tide_talent_grow` | A talent grows huge above the car and drops: air goes in, and the ground says ouch a second later. | 4 | no | 1.6 s | -20.5 | 1 | 800 ms | ±3% | Under the driver's trick. The hit is 1.05 s in, like the picture |
+| `tide_talent_help` | The parked car helps the towers around it: two soft notes, like a hand on a shoulder. | 4 | no | 0.7 s | -25 | 1 | 1500 ms | ±2% | When the car stands still next to a tower |
+| `tide_talent_pays` | A talent pays extra: a few coins on a saucer. | 5 | no | 0.3 s | -23.5 | 1 | 400 ms | ±3% | When Kevin's coffee run gets something out of a crate |
 
 ## Music
 

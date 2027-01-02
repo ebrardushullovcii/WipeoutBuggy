@@ -84,6 +84,8 @@ private:
 	float Drift[8] = {};
 	/** How far the corn has been pressed down. */
 	float Pressed = 0.f;
+	/** Where the arrow at the fork points, in degrees, and how far the straw with the lemon has come down. */
+	float Points = 0.f, Straw = 0.f;
 	int32 Broke = 0, Warned = 0;
 	uint32 Cleared = 0;
 	bool bWas = false, bHeard = false, bTurned = false;
