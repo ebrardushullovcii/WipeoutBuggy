@@ -130,7 +130,7 @@ canvas.addEventListener('pointerup', e => {
 	if (touch) T.move(-500, -500);
 });
 canvas.addEventListener('pointercancel', () => { held = null; }); canvas.addEventListener('contextmenu', e => e.preventDefault());
-const KEYS = { Escape: 'Escape', Enter: 'Enter', ' ': 'SpaceBar', ArrowLeft: 'Left', ArrowRight: 'Right', ArrowUp: 'Up', ArrowDown: 'Down', Tab: 'Tab', Delete: 'Delete', Backspace: 'Delete', 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four' };
+const KEYS = { Escape: 'Escape', Enter: 'Enter', ' ': 'SpaceBar', ArrowLeft: 'Left', ArrowRight: 'Right', ArrowUp: 'Up', ArrowDown: 'Down', Tab: 'Tab', Delete: 'Delete', Backspace: 'Delete', 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine', 0: 'Zero' };
 addEventListener('keydown', e => {
 	if (e.key === 'F1' || e.key === '`') { e.preventDefault(); show($('try').hidden); return; }
 	if (e.ctrlKey || e.metaKey || e.altKey) return; wake(); const k = KEYS[e.key] || (/^[a-z]$/i.test(e.key) ? e.key.toUpperCase() : ''); if (!k) return; e.preventDefault(); T.key(k);
