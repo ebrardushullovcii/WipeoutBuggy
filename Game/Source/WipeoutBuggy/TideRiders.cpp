@@ -52,7 +52,7 @@ namespace Tide
 		{ "Snip", "Hit him hard before the claw closes", 2.2f, 130 },
 		{ "Butter", "Push them while they slip", 1.3f, 70 },
 		{ "Wings", "Hit her hard, or she clears traps and slows", 1.9f, 250 },
-		{ "Packing", "Drive there to free the tower", 1.9f, 60 },
+		{ "Packing", "Hit him hard, or drive there to free it", 1.9f, 60 },
 		{ "On the hour", "Hit him hard now, and his clock backfires", 3.f, 0 },
 		{ "Midnight", "Hit him hard now, and his clock backfires", 3.f, 210 },
 		{ "Belly flop", "Hit her hard before she jumps", 1.8f, 140 },
