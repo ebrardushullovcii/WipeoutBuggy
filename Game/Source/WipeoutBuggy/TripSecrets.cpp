@@ -499,7 +499,7 @@ struct FTripSecrets : FTripExtra
 		if (Book.Note(NoteLook("RunwayLights")) > .5f && (float(State.Velocity.Size2D()) > 1800.f || State.GroundedWheels == 0))
 			Trip.Fx()->Disc(Car + FVector(0., 0., 20.), 520.f, FLinearColor(1.f, .58f, .08f), .24f);
 		if (Book.IsOpen("Look", "GrandExplorer") && float(State.Velocity.Size2D()) > 400.f)
-			Trip.Fx()->Disc(Car + FVector(0., 0., 20.), 320.f, FLinearColor(1.f, .92f, .4f), .22f);
+			Trip.Fx()->Burst(Car - State.Velocity.GetSafeNormal2D() * 260. + FVector(0., 0., 50.), 3, .55f, FLinearColor(1.f, .86f, .2f), FLinearColor::White, .35f);
 		if (Book.IsOpen("Look", "BrassCompass") && Active && !bSolvedHere && Points.Num() > 0)
 		{
 			const FVector Goal = TargetPoint();

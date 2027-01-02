@@ -132,7 +132,8 @@ struct FTripCurios : FTripExtra
 	void Note(FName Which, const FString& Line, const FLinearColor& Color)
 	{
 		++TripCurios::Went.FindOrAdd(Which);
-		if (!Line.IsEmpty())
+		// The first times say what it was. After that you know it, and the screen stays quiet. The crystal ball asks for something, so it always speaks.
+		if (!Line.IsEmpty() && (TripCurios::Went.FindRef(Which) <= 3 || Which == "CrystalBall"))
 		{
 			CallText = Line;
 			CallColor = Color;
