@@ -64,6 +64,8 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp Game/Sourc
 
 **What tells the player what a tower does** is in `TideCard.cpp`, made like build mode in the rounds and with the same signs. Pointing at a tower in the tray shows one sentence, four bars and what both sides become. Choosing one that stands shows both next steps side by side: cream is what it has, gold what comes on top, red what gets lost. Point at a number below to look further ahead. The wave board puts the sign that beats them under everybody who comes.
 
+**One command checks the rules:** `bash harness/tide/check.sh` takes about a minute and says whether the rules, the merges and the car's ways still work, and how often an average robot wins on each level (about 80% on Medium, 60% on Hard and 18% on Storm). Run it after every change to the rules. Each counted game needs its own seed in `Game.Begin`, or all of them get the same prizes and look easier than they are.
+
 **The bars are measured, not guessed.** `harness/tide/towers.cpp strength 6` puts every tower at every step into the same small team and finds how much more health crowds, a strong one and flyers may have. It prints `TideStrength.inl`. Run it again after every change to what towers do.
 
 **New players meet the towers one at a time:** the water cannon first and another after every wave of a usual game. Whoever has played before has them all, and F1 can start that over.

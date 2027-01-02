@@ -319,7 +319,7 @@ void FTideBoard::SaveUp(SMenuScreens& M)
 	if (!T.Next(Path).Price) Path = 1 - Path;
 	const int Step = FMath::Max(T.Goal[Path],T.Next(Path).Tier) + 1;
 	if (!T.Next(Path).Price || !Game.Plan(Selected,Path,Step)) return;
-	if (T.Goal[Path]) Tell(FString::Printf(TEXT("Saves up for step %d"),T.Goal[Path])); else Tell(TEXT("Saves up for nothing now"));
+	if (T.Goal[Path]) Tell(FString::Printf(TEXT("Saves up for step %d"),T.Goal[Path])); else Tell(TEXT("No longer saving up"));
 	M.Sound(TEXT("ui_click"),3); Keep();
 }
 
