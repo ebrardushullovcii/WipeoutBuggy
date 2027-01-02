@@ -129,17 +129,17 @@ namespace Tide
 		{ Cannon, Ice, "Slushie Machine", "slushie-machine", "Blue slush floods the road. Everyone is stuck in it.", 8, 0, 100, 1.2f, 0, .5f },
 		{ Cannon, Fan, "Car Wash", "car-wash", "Giant brushes sweep the road back and scrub off armour.", 5.5f, 0, 170, 0, 170, 0 },
 		{ Cannon, Zap, "Eel of Fortune", "eel-of-fortune", "Spins its wheel and shocks every wet surfer on the island.", 7, Anywhere, 75, .3f, 0, 0 },
-		{ Cannon, Decoy, "Dunk Tank", "dunk-tank", "They line up to dunk it and get dunked themselves.", 5.5f, 120, 105, 1.6f, 0, 0 },
+		{ Cannon, Decoy, "Dunk Tank", "dunk-tank", "They line up to dunk it and get dunked themselves.", 4.5f, 155, 175, 2.2f, 0, 0 },
 		{ Ice, Fan, "Snow Globe", "snow-globe", "Traps a group in a giant snow globe and shakes it.", 6, 110, 110, 2.4f, 0, 0 },
 		{ Ice, Zap, "Frankenfridge", "frankenfridge", "Its snowmen come alive and march up the road hugging surfers.", 6.5f, 0, 20, .7f, 0, 0 },
 		{ Ice, Decoy, "Free Samples", "free-samples", "Stuck to a giant ice cream by their tongues. They take more damage.", 7, 125, 40, 3, 0, 0 },
 		{ Fan, Zap, "Bad Hair Day", "bad-hair-day", "Charges everyone up until they stick together. Flyers fall down.", 5.5f, 150, 85, .6f, 0, 0 },
-		{ Fan, Decoy, "Wacky Walter", "wacky-walter", "Nobody can look away until he slaps them back up the road.", 5, 130, 150, .6f, 280, 0 },
+		{ Fan, Decoy, "Wacky Walter", "wacky-walter", "Nobody can look away until he slaps them back up the road.", 4.2f, 155, 210, .8f, 340, 0 },
 		{ Zap, Decoy, "Bug Zapper", "bug-zapper", "Can't resist the pretty light. Bzzt! One XP extra for each.", 6, 140, 105, .4f, 0, 0 },
 		{ Whirlpool, Ramp, "Flume of Doom", "flume-of-doom", "In at the bottom of the slide, out at the top. Even the big ones.", 3.6f, 165, 330, .9f, 420, 0 },
 		{ Light, Guard, "Speed Trap", "speed-trap", "NO RUNNING! Everyone stops and pays a fine.", 5.5f, 0, 100, 1.8f, 0, 0 },
-		{ Volume, Whirlpool, "Go With the Flow", "go-with-the-flow", "They drift in a giant pool with their eyes closed.", 7, 170, 60, 2.2f, 0, .4f },
-		{ Volume, Ramp, "Good Coach, Bad Coach", "good-coach-bad-coach", "Half of them run back. The towers around get motivated.", 5.5f, 160, 130, 0, 240, 0 }
+		{ Volume, Whirlpool, "Go With the Flow", "go-with-the-flow", "They drift in a giant pool with their eyes closed.", 5.5f, 185, 130, 2.6f, 0, .5f },
+		{ Volume, Ramp, "Good Coach, Bad Coach", "good-coach-bad-coach", "Half of them run back. The towers around get motivated.", 4.5f, 180, 190, 0, 310, 0 }
 	};
 
 	static float Extra(const Arm& W)
