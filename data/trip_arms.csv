@@ -1,7 +1,7 @@
 Name,DisplayName,Kind,Ready,Pattern,Trigger,FlyerDamage,LongerLastingStat,LongerLastingShare,MoreAtOnceDamage,What
 CouchSurfing,Couch surfing,Weapon,True,Trail,Always,0.3,Damage,0.3,0,A couch on a rope swings out behind you. Steer it through the crowd
 HoldTheLine,Hold the line,Weapon,True,Trail,Always,0.3,Seconds,1,0,A phone box stays behind and its cord mows down whoever is in between
-LoanShark,Loan shark,Weapon,True,Pick,Always,1,Reach,0.2,0,"The toughest one signs. Everything that hits them is collected again, with interest"
+LoanShark,Loan shark,Weapon,True,Pick,Always,1,Reach,0.2,0,The toughest one signs. Half of everything that hits them is collected once more
 MovingDay,Moving day,Weapon,True,Bomb,Always,0.3,Damage,0.25,0,Furniture falls on the strongest surfer around
 AngryGoose,Angry goose,Weapon,True,Storm,Always,0.5,Damage,0.35,0,"A goose guards your car. Every peck makes her angrier, until she honks"
 LostProperty,Lost property,Weapon,True,Bomb,Always,0.6,Damage,0.3,0,"Throws whatever it finds. Everything does something else, and luck helps"

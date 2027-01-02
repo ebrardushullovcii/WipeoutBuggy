@@ -13,6 +13,7 @@
 #include "LootScreen.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "RoadTrip.h"
+#include "TripSave.h"
 #include "SignKit.h"
 #include "TripBook.h"
 #include "TripBossPhotos.h"
@@ -230,6 +231,7 @@ struct FTripScrapbook : FTripExtra
 		Book().SetNote("Scrap.News", float(News() + 1));
 		Book().Pay(L.Money);
 		Trip.Upgrades().Count("Letters", 1.f);
+		FTripSave::Soon();
 		const FString From = FTripBook::TitleOf("Driver", L.Driver);
 		Trip.Say(L.Number < PerDriver ? FString::Printf(TEXT("%s says thank you and sends %d in gas money"), *From, L.Money) : From + TEXT(" is a friend now and sends parcels"), true);
 		Trip.Noise2D("LootEpic");
@@ -269,7 +271,7 @@ struct FTripScrapbook : FTripExtra
 		const TArray<FName> All = Friends();
 		// One parcel, and a second one later for somebody with many friends.
 		const int32 Due = !All.Num() || Minute < ParcelMinute ? 0 : All.Num() >= 8 && Minute >= ParcelMinute * 3.f ? 2 : 1;
-		if (Sent < Due) { ++Sent; Parcel(Trip, All[(Trip.Seed() * 7 + Sent * 5) % All.Num()]); }
+		if (Sent < Due) { ++Sent; Parcel(Trip, All[int32((uint32(Trip.Seed()) * 7u + uint32(Sent) * 5u) % uint32(All.Num()))]); }
 	}
 
 	virtual void End(ARoadTrip& Trip) override
@@ -286,6 +288,8 @@ struct FTripScrapbook : FTripExtra
 
 	virtual void Keep(FJsonObject& Out) const override
 	{
+		// A trip that waits may be paid out without going on, and then the letter keeps what it has.
+		if (Road.IsValid()) const_cast<FTripScrapbook*>(this)->Commit(*Road);
 		Out.SetBoolField(TEXT("answered"), bAnswered);
 		Out.SetNumberField(TEXT("sent"), Sent);
 	}

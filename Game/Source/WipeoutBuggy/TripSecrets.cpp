@@ -8,6 +8,7 @@
 #include "GameModes.h"
 #include "LootField.h"
 #include "RoadTrip.h"
+#include "TripSave.h"
 #include "SignKit.h"
 #include "TripBook.h"
 #include "TripExtras.h"
@@ -274,6 +275,7 @@ struct FTripSecrets : FTripExtra
 
 	virtual FName Name() const override { return "Secrets"; }
 
+	TSharedPtr<const FEndlessLand> BuiltFor; // held, so that a new land never gets the same address
 	void ResetActive()
 	{
 		Zone = NAME_None; ZoneIdx = INDEX_NONE; Active = nullptr;
@@ -451,8 +453,9 @@ struct FTripSecrets : FTripExtra
 			FTripBook& Book = FTripBook::Get();
 			Book.SetNote(NoteVisits(NewZone), Book.Note(NoteVisits(NewZone)) + 1.f);
 		}
-		if (Zone == NewZone && Active != nullptr) return;
+		if (Zone == NewZone && Active != nullptr && BuiltFor == Trip.Land) return; // the next stretch may be the same kind of land, but it is another one
 		ResetActive();
+		BuiltFor = Trip.Land;
 		Zone = NewZone;
 		ZoneIdx = Main;
 		Active = FindDef(Zone);
@@ -473,6 +476,7 @@ struct FTripSecrets : FTripExtra
 		{
 			Book.SetNote(NoteSolved(D.Zone), 1.f);
 			Trip.Upgrades().Count("Secrets", 1.f);
+			FTripSave::Soon();
 		}
 		CountZoneGoal(Trip, D.Zone);
 
@@ -891,6 +895,7 @@ struct FTripSecrets : FTripExtra
 		FString SavedZone;
 		if (!From.TryGetStringField(TEXT("zone"), SavedZone) || SavedZone.IsEmpty()) return;
 		SetupForCurrentLand(Trip, false);
+		SeenThisTrip.Add(Zone); // this visit was counted before the break
 		if (Zone != FName(*SavedZone) || !Active) return;
 		double V = 0.;
 		if (From.TryGetNumberField(TEXT("step"), V)) StepIdx = int32(V);

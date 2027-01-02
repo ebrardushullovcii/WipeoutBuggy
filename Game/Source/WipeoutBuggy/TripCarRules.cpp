@@ -118,9 +118,10 @@ void FTripPush::Step(ARoadTrip& Trip, float Dt)
 			for (FSurfer* S : Crowd.Gather(P.At, P.Wide)) if (!S->bDead)
 			{
 				Hit(Trip, *S, P.Flat, P.Share, FVector::ZeroVector);
+				if (!S->bDead && P.Burn > 0.f) { S->Burn = FMath::Max(S->Burn, P.Burn); S->BurnUntil = FMath::Max(S->BurnUntil, Crowd.Clock() + 2.5); S->BurnBy = INDEX_NONE; }
 				if (!S->bDead && P.Chill > 0.f) { Crowd.Chill(*S, S->Info->bBoss ? P.Chill * .4f : P.Chill, 1.f); S->WetUntil = FMath::Max(S->WetUntil, Crowd.Clock() + 2.); }
 			}
-			if (FVector2f::Distance(P.At, FVector2f(Me.X, Me.Y)) < P.Wide) Trip.Car()->AddBoost(.06f);
+			if (P.Burn <= 0.f && FVector2f::Distance(P.At, FVector2f(Me.X, Me.Y)) < P.Wide) Trip.Car()->AddBoost(.06f);
 		}
 		if ((P.Left -= Dt) <= 0.f) Pools.RemoveAt(i);
 	}
@@ -582,7 +583,7 @@ void FTripCarRules::Stats(const ARoadTrip& Trip, TFunctionRef<void(FName, float)
 		if (!R.bBig) { if (R.Car == "Dragster" && R.C > 0.f) Put("Damage", .35f * P); continue; }
 		if (R.Car == "Buggy" && R.N) Put("FireRate", .8f * P);
 		else if (R.Car == "Motorcycle" && R.N) Put("DamageTaken", -.3f * FMath::Min(P, 2.f));
-		else if (R.Car == "MonsterTruck" && R.N) { Put("CarSize", const_cast<ARoadTrip&>(Trip).Upgrades().Rule("WideLoad") ? .06f * R.N : 1.f + .09f * R.N); Put("Ram", .16f * R.N * P); Put("DamageTaken", -.025f * R.N); }
+		else if (R.Car == "MonsterTruck" && R.N) { Put("CarSize", const_cast<ARoadTrip&>(Trip).Upgrades().Rule("WideLoad") ? .06f * R.N : .09f * R.N); Put("Ram", .16f * R.N * P); Put("DamageTaken", -.025f * R.N); }
 		else if (R.Car == "IceCreamTruck" && R.N == 0) Put("Area", .35f * P);
 		else if (R.Car == "Dragster" && R.N) Put("FireRate", .05f * R.N * P);
 		else if (R.Car == "StretchLimo" && R.N) { Put("Damage", .035f * R.N * P); Put("XpGain", .015f * R.N * P); }

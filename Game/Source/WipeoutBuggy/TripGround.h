@@ -55,7 +55,7 @@ public:
 	/** How many trees and signs the car has knocked over since the last time somebody asked. Corn doesn't count. */
 	virtual int32 TakeKnocked() = 0;
 	/** The nearest sight to a place. */
-	virtual bool NearestSight(const FVector& At, FIntPoint& Patch, FLandThing& Thing) const = 0;
+	virtual bool NearestSight(const FVector& At, FIntPoint& Patch, FLandThing& Thing, const TSet<FIntPoint>* Not = nullptr) const = 0;
 	/** Everything that can be seen from here. */
 	virtual void AllSights(TArray<TPair<FIntPoint, FLandThing>>& Out) const = 0;
 	/** Nothing stands in these circles, whose Z is their radius in cm, until the next call or the next land. */

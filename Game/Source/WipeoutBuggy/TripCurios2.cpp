@@ -107,7 +107,7 @@ struct FTripCurios2 : FTripExtra
 	{
 		++TripCurios2::Bad.FindOrAdd(N.Who);
 		const float Most = N.Trip.CarHealth() - N.Trip.CarMax() * .05f, Want = Share * TripCurios2::Price * N.Trip.CarMax() / FMath::Max(N.Trip.Journey.Level.Hits, .1f);
-		if (Most > 0.f && Want > 0.f) N.Trip.HurtCar(FMath::Min(Want, Most * .5f / FMath::Max(N.Trip.Journey.Level.Hits, .1f)), N.Who.ToString());
+		if (Most > 0.f && Want > 0.f) N.Trip.HurtCar(FMath::Min(Want, Most * .5f / FMath::Max(N.Trip.Journey.Level.Hits, .1f) / FMath::Max(1.f + N.Trip.Arms()->Power().DamageTaken, 1.f)), N.Who.ToString());
 		if (Line) { Call = Line; CallOf = N.Who; CallColor = Stop; CallLeft = 2.4f; }
 	}
 	static void Stun(FNow& N, FSurfer& S, float Seconds, ESurferClip Clip)

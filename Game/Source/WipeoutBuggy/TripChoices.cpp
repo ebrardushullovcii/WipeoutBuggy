@@ -14,14 +14,14 @@ int32 ARoadTrip::Need() const
 	// Four picks in the first minute. Then they come less often: about 17 in five minutes and 32 in a whole trip, and most of them are worth two or three (TripSettings::CardLuck).
 	const float Cost = Rank <= 4 ? 18.f + (Rank - 1) * 24.f : 150.f * FMath::Pow(TripSettings::LevelGrowth, float(FMath::Min(Rank, 22) - 5)) * FMath::Pow(1.1f, float(FMath::Max(Rank - 22, 0)));
 	if (TripSettings::XpRate <= 0.f) return MAX_int32 / 2; // no more levels, where dividing would have made every one of them free
-	return FMath::Max(1, FMath::RoundToInt(Cost / TripSettings::XpRate));
+	return FMath::Max(1, FMath::RoundToInt(FMath::Min(Cost / TripSettings::XpRate, 1e9f)));
 }
 
 void ARoadTrip::GiveLevel() { Xp = FMath::Max(Xp, Need()); }
 
 void ARoadTrip::OfferLevel()
 {
-	Xp -= Need(); ++Rank;
+	Xp -= LevelCost = Need(); ++Rank;
 	if (FirstPick < 0.f) FirstPick = News.RoundSeconds;
 	bLevelPick = true;
 	HealCar(MaxHealth * (TripSettings::LevelHeal + Meta.Sum("LevelHeal"))); // a level is also a breather

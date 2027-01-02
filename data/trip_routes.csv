@@ -5,7 +5,7 @@ Sluice,Down the drain,Wet roads and weapons that fire twice as fast while you dr
 Harvest,Harvest time,A third more surfers and much more XP,Corn,Redwater|Dam|Airport|Ski|Park|Nap,Corn,WildAnimals,1,1.1,1.25,Corn,map-corn
 Cruise,All at sea,Two more of everything you throw and every hit hurts more,Ship,Coast|Moon|Dam|Airport|City,Ship,Passengers,1.05,1.1,1.3,Ship,map-ship
 LastCall,Last call,Your weapons fire almost half again as fast but reach less far,Airport,Moon|Corn|Ship|Redwater|Park,Airport,ExpressLane,1.1,1.1,1.35,Airport,map-airport
-SnowChains,Snow chains,Hills and snow and everything you throw covers more ground,Ski,Moon|Dam|Corn|Redwater|City,Ski,RoadWorks,1.2,1.6,1.4,Ski,map-ski
+SnowChains,Snow chains,Hills and snow and everything you throw covers more ground but comes slower,Ski,Moon|Dam|Corn|Redwater|City,Ski,RoadWorks,1.2,1.6,1.4,Ski,map-ski
 MoonShot,Over the moon,Long jumps and weapons that hit three times as hard in the air,Moon,Ski|Redwater|Airport|Ship|Park|Nap,Moon,LowGravity,1.15,1.3,1.5,Moon,map-moon
 WorldTour,Around the world,Six different lands and a bonus for every one of them,Coast,Redwater|Dam|Corn|Ship|Airport|Ski,Moon,ScenicRoute,1.2,1.35,1.75,All,title
 NightShift,Night shift,Every chest holds one more prize and the lights never go out,Park,Moon|Corn|Ship|Coast|Nap,Park,TollRoad,1.15,1.25,1.4,Park,trip-park

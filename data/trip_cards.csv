@@ -34,7 +34,7 @@ SecondSpare,Souvenir,Second spare tire,2,None,0,0,0,None,0,True,Saves you once w
 Trophy,Souvenir,Bowling trophy,2,None,0,0,0,None,0,True,Weapons hit 12% harder for every boss you have beaten
 NoSpeedLimit,Rule,No speed limit,1,TopSpeed,0.2,0,0,DamageAtTopSpeed,0.8,True,The car is 20% faster and hits up to 80% harder at top speed
 LowGravity,Rule,Low gravity,1,AirDamage,2,0,0,None,0,True,Jumps go much farther and weapons hit three times as hard in the air
-WideLoad,Rule,Wide load,1,CarSize,1.45,0,0,CrushDamage,90,True,A much bigger car that flattens the small ones and takes 35% more hits
+WideLoad,Rule,Wide load,1,CarSize,0.45,0,0,CrushDamage,90,True,A much bigger car that flattens the small ones and takes 35% more hits
 RoadWorks,Rule,Road works,1,Area,0.5,0,0,FireRate,-0.15,True,Weapons cover 50% more ground but fire 15% slower
 ExpressLane,Rule,Express lane,1,FireRate,0.45,0,0,Area,-0.15,True,Weapons fire 45% faster but cover 15% less ground
 WildAnimals,Rule,Wild animals,1,XpGain,0.35,0,0,None,0,True,A third more surfers come and all XP counts 35% more
@@ -42,7 +42,7 @@ FreeParking,Rule,Free parking,1,None,0,0,0,None,0,True,Stand still and the car r
 Passengers,Rule,Passengers,1,ExtraCount,2,0,0,DamageTaken,0.2,True,Two more of everything your weapons throw but the car takes 20% more damage
 SlipperyRoad,Rule,Slippery road,1,None,0,0,0,None,0,True,Weapons fire twice as fast while you drift
 DeadEnd,Rule,Dead end,1,LowHealthDamage,1.6,0,0,None,0,True,The closer you are to a wreck the harder you hit
-TollRoad,Rule,Toll road,1,None,0,0,0,None,0,True,Every chest holds one more prize
+TollRoad,Rule,Toll road,1,None,0,0,0,None,0,True,"Every chest holds one more prize, up to five"
 ScenicRoute,Rule,Scenic route,1,None,0,0,0,None,0,True,Weapons hit 10% harder for every kind of land you have seen
 TuneDamage,TuneUp,New spark plugs,0,Damage,0.06,0,0,None,0,True,Weapons hit 6% harder
 TuneRate,TuneUp,Oil change,0,FireRate,0.05,0,0,None,0,True,Weapons fire 5% faster

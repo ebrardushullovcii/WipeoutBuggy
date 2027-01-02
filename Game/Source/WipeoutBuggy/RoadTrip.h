@@ -46,12 +46,13 @@ public:
 	/** Also while the trip stands still. */
 	virtual void PlayerTick(float Dt) override;
 	bool UsingGamepad() const { return bPadNow; }
+	/** Nobody is there to drive: the window or the pad went away. */
+	void PauseAway();
 private:
 	FMenuPointer Pointer;
 	FHeldKeys Held;
 	FDelegateHandle WindowFocus, Pads;
-	/** Nobody is there to drive: the window or the pad went away. */
-	void PauseAway();
+	bool bWatchesWindow = false;
 	FVector2f Looked = FVector2f::ZeroVector;
 	bool bPadNow = false, bMouseFree = false, bPageWas = false, bStickFree = false, bBoostWas = false;
 	float StepWait = 0.f, BoostRest = 0.f, SeenSpeed = -1.f;
@@ -276,6 +277,7 @@ private:
 	FString Forecast;
 	bool bWasBoosting = false;
 	FName Pocket;
+	int32 LevelCost = 0; // of the level whose cards are up, for a trip that is left in front of them
 	int32 Need() const;
 	/** How much more the big ones take by now. */
 	float ToughNow() const;

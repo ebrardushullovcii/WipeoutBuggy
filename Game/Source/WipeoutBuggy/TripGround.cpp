@@ -799,7 +799,7 @@ namespace TripGround
 			Distant.Follow(Land, FVector2D((Here.X + .5) * Width, (Here.Y + .5) * Width), Radius, Paint.Get());
 			for (auto It = Jobs.CreateIterator(); It; ++It) if (It.Value().IsReady())
 			{
-				if (Distance(It.Key(), Here) <= Radius) { auto Tile = It.Value().Get(); Place(It.Key(), MoveTemp(Tile), true); }
+				if (Distance(It.Key(), Here) <= Radius) { auto Tile = It.Value().Get(); Place(It.Key(), MoveTemp(Tile), true); if (Distance(It.Key(), Center) <= 1) Harden(); } // the car may be next to it already
 				It.RemoveCurrent();
 				break; // at most one render upload and collision cook per picture
 			}
@@ -844,6 +844,8 @@ namespace TripGround
 			Shy.Reset();
 			for (auto& Pair : Live) Store(Pair.Value);
 			Live.Reset();
+			// Most of what grows here grows nowhere else, and a long trip would take all of it along.
+			for (auto& Pair : Spare) while (Pair.Value.Num() > 4) for (UInstancedStaticMeshComponent* C : Pair.Value.Pop(EAllowShrinking::No).Parts) C->DestroyComponent();
 			for (auto* Of : { &Sights, &Giants }) { for (auto& Pair : *Of) Raze(Pair.Value); Of->Reset(); }
 			Hard.Reset();
 			Rooms.Reset();
@@ -921,11 +923,12 @@ namespace TripGround
 			return bAny;
 		}
 
-		bool NearestSight(const FVector& At, FIntPoint& Patch, FLandThing& Thing) const override
+		bool NearestSight(const FVector& At, FIntPoint& Patch, FLandThing& Thing, const TSet<FIntPoint>* Not) const override
 		{
 			double Best = TNumericLimits<double>::Max();
 			for (const auto& Pair : Sights)
 			{
+				if (Not && Not->Contains(Pair.Key)) continue;
 				const double D = FVector::DistSquared2D(Pair.Value.Thing.At, At);
 				if (D < Best) { Best = D; Patch = Pair.Key; Thing = Pair.Value.Thing; }
 			}

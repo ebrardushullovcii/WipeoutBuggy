@@ -320,7 +320,7 @@ struct FTripDeals : FTripExtra
 		const float PaidStake = FMath::Min(PurseNow, Stake);
 		PurseNow = FMath::Max(PurseNow - PaidStake, 0.f);
 
-		BetStake = Stake;
+		BetStake = PaidStake;
 		BetFull = BetLeft = FMath::Max(Info.Duration + (bGrace ? 6.f : 0.f), 10.f);
 		SpawnBetElite(Trip, Info.ParamC * FMath::Max(TripDeals::RiskScale, .5f));
 		Trip.Effects->Ring(Trip.Buggy->GetActorLocation(), 1400.f, Info.Color, .6f);
@@ -346,7 +346,7 @@ struct FTripDeals : FTripExtra
 		++Swaps;
 		Trip.Meta.Count("DealSwaps", 1.f);
 		Trip.Meta.Refresh(Trip);
-		const int32 NeedNow = FMath::Max(Trip.Need() - Trip.Xp, 1);
+		const int32 NeedNow = Trip.Need();
 		Trip.TakeStars(float(NeedNow) * FMath::Max(TripDeals::RewardScale, .5f), 0);
 		Trip.Effects->Confetti(Trip.Buggy->GetActorLocation() + FVector(0., 0., 180.), 36);
 		Trip.Effects->Ring(Trip.Buggy->GetActorLocation(), 1400.f, Info.Color, .6f);

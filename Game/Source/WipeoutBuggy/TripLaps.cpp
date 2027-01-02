@@ -10,6 +10,7 @@
 #include "GameModes.h"
 #include "LootField.h"
 #include "RoadTrip.h"
+#include "TripSave.h"
 #include "TripBook.h"
 #include "TripCards.h"
 #include "TripExtras.h"
@@ -215,6 +216,7 @@ struct FTripLaps : FTripExtra
 		{
 			FTripBook::Get().SetNote(RKey, 1.f);
 			Trip.Meta.Count("LapRoutes", 1.f);
+			FTripSave::Soon();
 		}
 		if (HasLapFeature(TEXT("LapSpare")))
 		{
@@ -386,7 +388,7 @@ struct FTripLaps : FTripExtra
 
 		const FBuggyState& Car = Trip.Buggy->GetState();
 		const float RateMult = HasTwist("FinalStorm") ? 2.f : 1.f;
-		const float WarnScale = HasTwist("QuickWarn") ? .8f : 1.f;
+		// Shorter warnings (QuickWarn) come to all of them at one place below.
 		const float LapPressure = 1.f + .24f * float(FMath::Max(CurrentLap - 1, 0)) * TripLaps::LapBite;
 
 		// ---- Active lap-only prizes
@@ -445,7 +447,7 @@ struct FTripLaps : FTripExtra
 			{
 				NextBurn = Time + 1.6f / RateMult;
 				const FVector CarAt = Trip.Buggy->GetActorLocation();
-				Trip.Foes.Mark(Trip, FTripDanger::EKind::Circle, FVector2f(float(CarAt.X), float(CarAt.Y)), 380.f * (HasTwist("QuickWarn") ? 1.12f : 1.f), 1.05f * WarnScale, 11.f * LapPressure, "HotTail", 0);
+				Trip.Foes.Mark(Trip, FTripDanger::EKind::Circle, FVector2f(float(CarAt.X), float(CarAt.Y)), 380.f, 1.05f, 11.f * LapPressure, "HotTail", 0);
 			}
 		}
 
@@ -527,7 +529,7 @@ struct FTripLaps : FTripExtra
 				Wave.Pos = FVector(Origin.X, Origin.Y, Trip.FloorAt(Origin));
 				Wave.CarDamage = 11.f * TripSettings::Danger * (.72f + .078f * Trip.Heat()) * Trip.Foes.LateHits(Trip) * LapPressure;
 				Trip.Surfers->SendWave(Wave);
-				Trip.Foes.Lane(Trip, Origin, Across, 9500.f, 1200.f, 1.4f * WarnScale, "RedTide", 0);
+				Trip.Foes.Lane(Trip, Origin, Across, 9500.f, 1200.f, 1.4f, "RedTide", 0);
 			}
 		}
 
@@ -549,7 +551,7 @@ struct FTripLaps : FTripExtra
 			if (Time >= NextRing)
 			{
 				NextRing = Time + 9.5f / RateMult;
-				const float Flight = 1.35f * WarnScale;
+				const float Flight = 1.35f;
 				const FVector2f Mid = Trip.Foes.Soon(Trip, Flight);
 				const int32 GapSlot = Trip.Dice.RandHelper(7);
 				const float BaseAng = Trip.Dice.FRand() * UE_TWO_PI;
@@ -601,7 +603,7 @@ struct FTripLaps : FTripExtra
 		if (From.TryGetNumberField(TEXT("completed"), V)) Completed = int32(V);
 		if (From.TryGetNumberField(TEXT("owed"), V)) PrizesOwed = int32(V);
 		if (From.TryGetNumberField(TEXT("startAt"), V)) StartAt = float(V);
-		if (From.TryGetNumberField(TEXT("pairFor"), V)) PairForBoss = int32(V);
+		if (From.TryGetNumberField(TEXT("pairFor"), V)) PairForBoss = 0; // the bosses have other numbers now, and who came back is counted
 		if (From.TryGetNumberField(TEXT("pairCount"), V)) PairBossCount = int32(V);
 		if (From.TryGetNumberField(TEXT("freeBoost"), V)) FreeBoostLeft = float(V);
 		if (From.TryGetNumberField(TEXT("prevBest"), V)) PreviousBest = int32(V);
@@ -771,7 +773,8 @@ struct FTripLaps : FTripExtra
 			Card.From = HasPrize(Chosen->Name) ? 1 : 0;
 			Deck.Add(MoveTemp(Card));
 		}
-		PrizesOwed = FMath::Max(PrizesOwed - 1, 0);
+		// Owed until one is taken, so whoever leaves in front of the cards gets them again.
+		if (Deck.IsEmpty()) PrizesOwed = FMath::Max(PrizesOwed - 1, 0);
 	}
 
 	void ApplyLapPrize(ARoadTrip& Trip, const FTripCard& Card)
@@ -840,6 +843,7 @@ float TripLaps::SecondsLeft(const ARoadTrip& Trip)
 }
 
 void TripLaps::Deal(ARoadTrip& Trip, TArray<FTripCard>& Deck) { OnlyLaps().DealLapPrizes(Trip, Deck); }
+void TripLaps::Paid() { int32& N = OnlyLaps().PrizesOwed; N = FMath::Max(N - 1, 0); }
 void TripLaps::Take(ARoadTrip& Trip, const FTripCard& Card) { OnlyLaps().ApplyLapPrize(Trip, Card); }
 
 FString TripLaps::Heading()
@@ -857,10 +861,12 @@ void TripLaps::PaintBoard(const Sign::FPainter& P, const ARoadTrip& Trip, float 
 float TripLaps::HitScale(float LateMin)
 {
 	if (LateMin <= 0.f) return 1.f;
-	if (!bEnabled) return FMath::Pow(1.15f, LateMin);
+	// After some hours it would be more than a number can hold, and then a touch takes everything from every car.
+	constexpr float Most = 1e20f;
+	if (!bEnabled) return FMath::Min(FMath::Pow(1.15f, LateMin), Most);
 	const float LapF = LateMin / FMath::Max(LapMinutes, .5f);
 	const float LateF = FMath::Max(0.f, LapF - 3.f);
-	return FMath::Pow(1.f + .24f * LapBite, LapF) * FMath::Pow(1.f + .08f * LapBite, LateF * LateF * .35f);
+	return FMath::Min(FMath::Pow(1.f + .24f * LapBite, LapF) * FMath::Pow(1.f + .08f * LapBite, LateF * LateF * .35f), Most);
 }
 
 void TripLaps::JumpToLap(ARoadTrip& Trip, int32 TargetLap) { OnlyLaps().JumpTo(Trip, TargetLap); }

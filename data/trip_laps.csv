@@ -2,7 +2,7 @@ Name,Kind,Number,DisplayName,Icon,Stat,Value,Stat2,Value2,Trophy,Twist,What
 Overtime,Lap,1,Overtime,speed-ticket,None,0,None,0,Tin stopwatch,HotTail,Stay above 40 km/h or the ground beneath you burns
 DoubleShift,Lap,2,Double shift,enemy-boss,None,0,None,0,Two cold coffees,TwinBoss,Bosses arrive in pairs from now on
 ShortFuse,Lap,3,Short fuse,hot-potato,None,0,None,0,Singed map,QuickWarn,Ground warnings fill up a fifth faster
-Side gust,Lap,4,Side gust,tornado-drift,None,0,None,0,Bent umbrella,Gusts,Sudden gusts shove the car sideways every few seconds
+Crosswind,Lap,4,Side gust,tornado-drift,None,0,None,0,Bent umbrella,Gusts,Sudden gusts shove the car sideways every few seconds
 NoFreeLunch,Lap,5,No free lunch,repair,None,0,None,0,Empty toolbox,ThinRepairs,Repairs heal a third less from here on
 RedTide,Lap,6,Red tide,tsunami,None,0,None,0,Soggy towel,WaveWall,Tall waves sweep across your path from alternating sides
 HeavyTraffic,Lap,7,Elite rush,road-works,None,0,None,0,Crushed horn,EliteSurge,Angry elites join the chase without growing the crowd

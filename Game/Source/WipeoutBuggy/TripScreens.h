@@ -111,6 +111,7 @@ private:
 	int32 Many() const;
 	int32 Columns() const;
 	void Drive(ARoadTrip& Trip);
+	void DriveOff(ARoadTrip& Trip);
 	void PaintRoutes(const Sign::FPainter& P, ARoadTrip& Trip, float W, float H);
 	void TakeRoute(ARoadTrip& Trip);
 	/** Off on the own route that lies on the desk. */

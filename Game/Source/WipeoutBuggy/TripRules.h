@@ -13,7 +13,7 @@ struct FTripRule
 /** A trip with rules of its own. Those of data/trip_dares.csv are there from the start. A name with an @ is made when somebody asks for it: a trip of the day (TripDaily.cpp) or a step of a detour (TripDetours.cpp). */
 struct FTripDare
 {
-	FName Name, Route, Level, Car, Driver, Count, Prize;
+	FName Name, Route, Level, Car, Driver, Count, Prize, Land;
 	FString Title, What, Trophy, PrizeWhat, Icon;
 	int32 Needs = 0;
 	float Amount = 1.f, Limit = 0.f, Value = 0.f;

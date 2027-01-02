@@ -330,10 +330,9 @@ struct FTripCurios : FTripExtra
 			for (FSurfer* S : Crowd.Gather(C, Radius))
 			{
 				if (S->bDead || S->Info->bBoss) continue;
-				S->StopUntil = FMath::Max(S->StopUntil, Until);
-				S->StopClip = ESurferClip::Cheer;
 				const FVector2f PushOut = (S->Flat() - C).GetSafeNormal() * 780.f;
 				CurioHit(Trip, *S, 18.f * StackScale(N), .24f * StackScale(N), FVector(PushOut.X, PushOut.Y, 360.f), "RubberChicken");
+				if (!S->bDead) { S->StopUntil = FMath::Max(S->StopUntil, Until); S->StopClip = ESurferClip::Cheer; } // the push has a picture of its own
 			}
 			Trip.HealCar(Trip.CarMax() * FMath::Min(.025f * StackScale(N, .4f, 2.f), .05f) * TripCurios::Power);
 			Fx.Ring(At + FVector(0., 0., 40.), Radius, CurioGold, .45f);
@@ -352,6 +351,7 @@ struct FTripCurios : FTripExtra
 			P.Flat = 18.f * StackScale(N) * TripCurios::Power;
 			P.Share = .17f * StackScale(N) * TripCurios::Power;
 			P.Chill = 0.f;
+			P.Burn = 14.f * StackScale(N) * TripCurios::Power;
 			P.Color = CurioFire;
 			Push.Pools.Add(P);
 			for (FSurfer* S : Crowd.Gather(P.At, P.Wide))

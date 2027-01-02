@@ -32,7 +32,7 @@ GoldPaint,Gold paint,Cards,All,GoldShare,0.04,4,140,1.8,trophy,Full weapons go o
 HouseRules,House rules,Cards,All,FirstRule,1,1,1200,1,road-works,Every trip starts with a rule of your choice
 RoofBox,Roof box,Cards,All,WeaponPlace,1,1,3000,1,roof-tower,Room for a seventh weapon
 BackSeat,Folding back seat,Cards,All,EffectPlace,1,1,2600,1,passengers,Room for a seventh effect
-Magnet,Bigger magnet,Road,All,PickupRadius,0.8,5,60,1.7,shop-magnet,Picks up stars and money almost a metre farther away with every level
+Magnet,Bigger magnet,Road,All,PickupRadius,0.8,5,60,1.7,shop-magnet,Picks up stars and money from farther away with every level
 Guidebook,Travel guide,Road,All,XpGain,0.03,6,90,1.7,shop-guidebook,3% more XP with every level
 PiggyBank,Piggy bank,Road,All,Money,0.1,8,80,1.6,shop-piggy-bank,10% more gas money with every level
 TipJar,Tip jar,Road,All,BossMoney,0.25,4,120,1.8,lucky-penny,Bosses drop a quarter more coins with every level

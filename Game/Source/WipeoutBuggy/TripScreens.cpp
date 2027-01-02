@@ -187,6 +187,21 @@ void FTripPages::TurnTo(EPage To)
 
 void FTripPages::Drive(ARoadTrip& Trip)
 {
+	// From the pause there is a trip that would end, and nobody should lose it to one key.
+	if (Trip.bPauseTrip && !Trip.IsOver() && !Trip.bAtFinish && Trip.News.RoundSeconds > 0.f)
+	{
+		bOpen = false; Was = 1; PageAt = Now;
+		const FTripBook::FLoan Wish = FTripBook::Get().Loan;
+		TripDares::Restore();
+		Spots.Focus("First");
+		Ask(TEXT("Start a new trip?"), TEXT("Start over"), [this, Wish, T = &Trip] { FTripBook::Get().Loan = Wish; DriveOff(*T); });
+		return;
+	}
+	DriveOff(Trip);
+}
+
+void FTripPages::DriveOff(ARoadTrip& Trip)
+{
 	const FTripBook& Book = FTripBook::Get();
 	bOpen = false;
 	// An ordinary trip, or the same with nothing bought.
@@ -243,12 +258,12 @@ bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 	else if ((Key == EKeys::F || Key == EKeys::Gamepad_FaceButton_Left) && (Page == Goals || TilesOf(Page)))
 	{
 		const int32 Many = Page == Goals ? int32(UE_ARRAY_COUNT(TripGarage::GoalFilters)) : TilesOf(Page)->Filters().Num();
-		if (Many > 1) { Filter = (Filter + 1) % Many; Selected = 0; Trip.Noise2D("Click"); }
+		if (Many > 1) { Filter = (Filter + 1) % Many; Selected = FirstRow = 0; Trip.Noise2D("Click"); }
 	}
 	else if (Key == EKeys::MouseScrollUp || Key == EKeys::MouseScrollDown)
 	{
 		// A row further, and the same place in it.
-		if (Key == EKeys::MouseScrollUp ? Selected >= Wide : Selected + Wide < N) { const int32 By = Key == EKeys::MouseScrollUp ? -1 : 1; Selected += By * Wide; FirstRow = FMath::Max(FirstRow + By, 0); }
+		if (Key == EKeys::MouseScrollUp ? Selected >= Wide : Selected / Wide < (N - 1) / Wide) { const int32 By = Key == EKeys::MouseScrollUp ? -1 : 1; Selected = FMath::Min(Selected + By * Wide, N - 1); FirstRow = FMath::Max(FirstRow + By, 0); }
 	}
 	else if (Key == EKeys::Enter || Key == EKeys::Gamepad_FaceButton_Bottom)
 	{

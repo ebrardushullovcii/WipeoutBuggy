@@ -41,9 +41,10 @@ struct FTripMeta
 	ETripPick About() const { return Now; }
 	/** Everything in the chest is yours already: one key goes on, whatever it points at. */
 	bool TakesAll() const { return Now == ETripPick::Chest; }
-	int32 RollsLeft() const { return Rolls; }
-	int32 ThrowsLeft() const { return Throws; }
-	bool CanRoll() const { return Now == ETripPick::Level && Rolls > 0; }
+	FName FromPocket; // the card that was put aside, while the cards it came back with are shown
+	int32 RollsLeft() const;
+	int32 ThrowsLeft() const;
+	bool CanRoll() const;
 	bool CanThrow(int32 Index) const;
 	/** For the slots: the weapon or effect under the selection, or null. */
 	const FOffer* OfferAt(int32 Index) const { return Deck.IsValidIndex(Index) && (Deck[Index].Kind == ETripCard::Weapon || Deck[Index].Kind == ETripCard::Effect) ? &Deck[Index].Offer : nullptr; }
@@ -64,6 +65,9 @@ struct FTripMeta
 	void Strip(ARoadTrip& Trip) { Stunted.Reset(); Souvenirs.Reset(); Rules.Reset(); TuneUps.Reset(); AddUp(Trip); }
 	/** The first weapon that was picked for this trip. None is the car's own. */
 	FName FirstGun() const { return PickedGun; }
+	/** How good a first weapon is from the start: with what was bought for it, and how often it was used. */
+	int32 FirstLevel(FName Gun, int32 Rank) const;
+	int32 GunRankHere = 1; // what this car gives its own first weapon
 
 	// ---- what the car has
 	TArray<FTripHas> Stunted, Souvenirs, Rules, TuneUps;

@@ -445,7 +445,13 @@ void FTripBook::Finish(const TMap<FName, float>& Trip, FName Car, FName Driver, 
 	Save();
 }
 
-void FTripBook::LearnedTrick(FName Weapon) { Tricks.Add(Weapon); }
+void FTripBook::LearnedTrick(FName Weapon)
+{
+	// At once: a trip that is left and goes on later doesn't learn it a second time.
+	if (Tricks.Contains(Weapon)) return;
+	Tricks.Add(Weapon);
+	Save();
+}
 
 // ---------------------------------------------------------------- before a trip
 

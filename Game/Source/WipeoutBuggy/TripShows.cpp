@@ -40,6 +40,8 @@ void FTripShows::NewLand()
 {
 	for (FLive& L : Live) Remove(L);
 	Live.Reset(); Bits.Reset();
+	for (FDrop& D : Drops) for (UStaticMeshComponent* C : { D.Open, D.Shut }) if (IsValid(C)) C->DestroyComponent();
+	Drops.Reset();
 	Next = FMath::Min(TripSettings::ShowEvery * .4f, 30.f);
 	Turn = 0;
 }

@@ -169,6 +169,7 @@ namespace
 			const TSharedPtr<FJsonObject>* Has = nullptr; if (O->TryGetObjectField(TEXT("car"), Has)) Car = *Has;
 			// A car that has driven is kept with the stop. Without it there's nothing to go on with.
 			if ((Row >= 0) != Car.IsValid() || (Phase == EPhase::Meet && !Named(Meetings(), Met))) Clear();
+			if (Phase == EPhase::Prize && Offer.IsEmpty()) Phase = EPhase::Way; // nothing left to pick, so the road goes on
 		}
 	};
 	FTour& Tour() { return FTour::Get(); }
@@ -345,7 +346,7 @@ bool TripVacation::Make(FName Name, FTripDare& Out)
 	if (!K || (K->Kind != "Drive" && K->Kind != "King")) return false;
 	const int32 Row = N[2];
 	Out.bFair = Out.bStop = true;
-	Out.Route = V->Route; Out.Level = LevelNames[N[0]]; Out.Car = V->Car; Out.Driver = V->Driver; Out.Seed = 1 + (N[1] * 31 + Row * 7 + N[3]) % 1000003;
+	Out.Route = V->Route; Out.Land = S.Land; Out.Level = LevelNames[N[0]]; Out.Car = V->Car; Out.Driver = V->Driver; Out.Seed = 1 + (N[1] * 31 + Row * 7 + N[3]) % 1000003;
 	Out.Title = K->Title; Out.What = GoalOf(*K, Row); Out.Icon = K->Icon;
 	Out.Count = K->Count; Out.Amount = K->Amount + K->PerRow * Row;
 	// Somewhere in the seven stops is a trip of twenty minutes, so the crowd of each row is that of its time.
@@ -379,6 +380,13 @@ void TripVacation::Arrive(ARoadTrip& Trip, const FTripDare& D, bool bWon)
 	T.Offer = Deal(Has("SideTrip") ? 4 : 3);
 	T.Phase = T.Offer.Num() ? EPhase::Prize : EPhase::Way;
 	T.Write();
+}
+
+void TripVacation::LeaveWaiting(ARoadTrip& Trip)
+{
+	FTripDare D;
+	D.Name = FTripSave::WaitingDare();
+	if (Make(D.Name, D)) Arrive(Trip, D, false);
 }
 
 void TripVacation::Words(bool bWon, FString& Head, FString& Line)
@@ -456,6 +464,7 @@ namespace
 			double From = 0.; if (Counted) (*Counted)->TryGetNumberField(D.Count.ToString(), From);
 			O->SetStringField(TEXT("land"), S.Land.ToString()); O->SetStringField(TEXT("level"), D.Level.ToString());
 			O->SetNumberField(TEXT("moves"), Num(TEXT("moves")) + 1.); O->SetBoolField(TEXT("exits"), false); O->SetBoolField(TEXT("won"), false);
+			O->RemoveField(TEXT("secondHalfBosses")); // nobody follows the car to the next stop
 			const double Goal = FMath::Max(double(TripSettings::GoalSeconds), 60.), Starts = Goal * (Row == Rows - 1 ? .87 : .13 * Row);
 			const double Seconds = FMath::Max(Num(TEXT("seconds")), Starts);
 			if (D.Count == "Minutes") From = Seconds / 60.; // the clock jumps ahead between two stops
@@ -615,6 +624,13 @@ bool FTripVacation::Choose(ARoadTrip& Trip, int32 i)
 		const int32 Lane = NextLanes()[i], Spare = T.Spare;
 		// Somebody who goes somewhere else in the middle of a stop has given it up.
 		if (TripDares::GiveUpStop(Trip) && (T.Phase != EPhase::Way || T.Spare < Spare)) { if (T.Phase != EPhase::Way) return true; }
+		// The same for a stop that was left and still waits to be continued.
+		if (Trip.News.RoundSeconds < 1.f && TripVacation::IsStop(FTripSave::WaitingDare()))
+		{
+			TripVacation::LeaveWaiting(Trip);
+			FTripSave::PayOut();
+			if (T.Phase != EPhase::Way) return true;
+		}
 		return GoTo(Trip, Lane);
 	}
 	case EPhase::Prize: T.Keeps.AddUnique(T.Offer[i]); T.News.Reset(); return OnTheRoad();
@@ -622,7 +638,7 @@ bool FTripVacation::Choose(ARoadTrip& Trip, int32 i)
 	{
 		const FMeeting* M = Named(Meetings(), T.Met);
 		if (!M || CostOf(M->Get[i]) > T.Cash) return false;
-		if (GiveAll(M->Get[i])) { T.Offer = Deal(3); T.Phase = EPhase::Prize; T.Met = NAME_None; T.Write(); return true; }
+		if (GiveAll(M->Get[i])) { T.Offer = Deal(3); T.Phase = T.Offer.Num() ? EPhase::Prize : EPhase::Way; T.Met = NAME_None; T.Write(); return true; }
 		const FString News = T.News; OnTheRoad(); T.News = News; T.Write();
 		return true;
 	}

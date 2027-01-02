@@ -94,7 +94,7 @@ namespace
 	FTripBook::FLoan LoanOf(const FDare* D)
 	{
 		FTripBook::FLoan L;
-		if (D) { L.Dare = D->Name; L.Car = D->Car; L.Driver = D->Driver; L.Route = D->Route; L.Level = D->Level; L.Gun = D->Gun; L.Seed = D->Seed; L.bFair = D->bFair; L.bOwn = D->bWhole; }
+		if (D) { L.Dare = D->Name; L.Car = D->Car; L.Driver = D->Driver; L.Route = D->Route; L.Level = D->Level; L.Gun = D->Gun; L.Land = D->Land; L.Seed = D->Seed; L.bFair = D->bFair; L.bOwn = D->bWhole; }
 		return L;
 	}
 
@@ -138,14 +138,16 @@ struct FTripDares : FTripExtra
 	bool bMet = false, bLate = false, bPaid = false;
 	int32 Medal = 0, LandsWas = 1;
 	float NextElite = 0.f, From = 0.f, Began = 0.f;
-	float SlowFor = 0.f, GroundFor = 0.f, StraightFor = 0.f, Fuel = 0.f, FuelMost = 0.f, NextSwap = 0.f, Hurt = 0.f, NextHurt = 0.f, GrownAt = 0.f, NextBoss = 0.f;
+	TArray<FName> With; // the bags on this trip
+	float SlowFor = 0.f, HopFor = 0.f, GroundFor = 0.f, StraightFor = 0.f, Fuel = 0.f, FuelMost = 0.f, NextSwap = 0.f, Hurt = 0.f, NextHurt = 0.f, GrownAt = 0.f, NextBoss = 0.f;
 	int32 RammedWas = 0, KillsWas = 0, PairFor = 0, LevelsLeft = 0;
 	bool bCalled = false;
 	FString Shout;
 
 	const FTripRule* Rule(FName What) const { return Rules.FindByPredicate([What](const FTripRule& R) { return R.What == What; }); }
 
-	void Take(const FDare* D, FName Route)
+	/** With the bags that are packed, or those a trip that goes on had with it. */
+	void Take(const FDare* D, FName Route, const TArray<FName>* Had = nullptr)
 	{
 		*this = FTripDares();
 		const FTripBook& Book = FTripBook::Get();
@@ -155,8 +157,8 @@ struct FTripDares : FTripExtra
 		// An own route brings one along, and the route itself pays for it.
 		const FName Trouble = D ? FName() : TripOwnRoute::Trouble(Route);
 		if (!Trouble.IsNone()) for (const FBag& B : Bags()) if (B.Name == Trouble) { Rules.Append(B.Rules); Extra.Append(B.Stats); }
-		if (!Book.IsOpen("Feature", "Luggage")) return;
-		for (const FBag& B : Bags()) if (B.Name != Trouble && IsPacked(B)) { Rules.Append(B.Rules); Extra.Append(B.Stats); Pay += B.Pay; }
+		if (!Had && !Book.IsOpen("Feature", "Luggage")) return;
+		for (const FBag& B : Bags()) if (B.Name != Trouble && (Had ? Had->Contains(B.Name) : IsPacked(B))) { With.Add(B.Name); Rules.Append(B.Rules); Extra.Append(B.Stats); Pay += B.Pay; }
 	}
 
 	virtual void Leave() override { *this = FTripDares(); }
@@ -225,8 +227,8 @@ struct FTripDares : FTripExtra
 		}
 		if (const FTripRule* R = Rule("Hops"))
 		{
-			GroundFor = Time < 4.f || Car.GroundedWheels < 3 || Trip.Moment.HoldLeft > 0.f ? 0.f : GroundFor + Dt;
-			if (GroundFor > R->Num(0)) { GroundFor = 0.f; Trip.Car()->Hop(900.f); Trip.Noise("TripWhoosh", Trip.Car()->GetActorLocation(), .6f, 1.7f); }
+			HopFor = Time < 4.f || Car.GroundedWheels < 3 || Trip.Moment.HoldLeft > 0.f ? 0.f : HopFor + Dt;
+			if (HopFor > R->Num(0)) { HopFor = 0.f; Trip.Car()->Hop(900.f); Trip.Noise("TripWhoosh", Trip.Car()->GetActorLocation(), .6f, 1.7f); }
 		}
 		if (const FTripRule* R = Rule("Drift"))
 		{
@@ -260,7 +262,7 @@ struct FTripDares : FTripExtra
 		if (const FTripRule* R = Rule("Boss"); R && !bCalled && R->Args.Num() && Time >= R->Num(1) && !Trip.BossId) { bCalled = true; Trip.CallBoss(FName(*R->Args[0])); }
 		if (Rule("Pairs"))
 		{
-			if (Trip.BossId && PairFor != Trip.BossId) { PairFor = Trip.BossId; Trip.Foes.SendBoss(Trip, 70.f); }
+			if (Trip.BossId && PairFor != Trip.BossId) { PairFor = Trip.BossId; if (Trip.Foes.BossesAlive() < 2) Trip.Foes.SendBoss(Trip, 70.f); } // after a break both may be there already
 		}
 		if (const FTripRule* R = Rule("Elites"))
 		{
@@ -312,10 +314,10 @@ struct FTripDares : FTripExtra
 		for (const FDataRow& R : FGameData::Get().TripTable(TEXT("weapons")).Rows)
 			if (const FName N(*R.Cells[0]); R.Text("Kind") != TEXT("Super") && R.Flag("Ready") && !TripCards::NeedsTowers(N) && !Load.WeaponLevel(N) && Allows(N)) Can.Add(N);
 		const TArray<FCarried> Were = Load.Weapons;
-		for (const FCarried& C : Were) Load.Give(C.Name, 0);
 		for (const FCarried& C : Were)
 		{
-			if (Can.IsEmpty()) break;
+			if (Can.IsEmpty()) break; // what has nothing to turn into stays
+			Load.Give(C.Name, 0);
 			const int32 i = Trip.Meta.Dice.RandHelper(Can.Num());
 			Load.Give(Can[i], FMath::Clamp(C.Level, 1, FLoadout::MostWeaponLevel(Can[i]))); Can.RemoveAtSwap(i);
 		}
@@ -339,6 +341,8 @@ struct FTripDares : FTripExtra
 	virtual void Keep(FJsonObject& Out) const override
 	{
 		Out.SetStringField(TEXT("dare"), Mine.ToString());
+		TArray<TSharedPtr<FJsonValue>> Packs; for (const FName B : With) Packs.Add(MakeShared<FJsonValueString>(B.ToString()));
+		Out.SetArrayField(TEXT("dareBags"), Packs);
 		Out.SetNumberField(TEXT("dareFuel"), Fuel); Out.SetNumberField(TEXT("dareLevels"), LevelsLeft); Out.SetBoolField(TEXT("dareCalled"), bCalled); Out.SetNumberField(TEXT("dareBoss"), NextBoss); Out.SetNumberField(TEXT("dareSwap"), NextSwap); Out.SetNumberField(TEXT("dareGrown"), GrownAt); Out.SetBoolField(TEXT("dareMet"), bMet);
 		Out.SetNumberField(TEXT("dareMedal"), Medal); Out.SetNumberField(TEXT("dareElite"), NextElite); Out.SetBoolField(TEXT("darePaid"), bPaid); Out.SetNumberField(TEXT("dareFrom"), From);
 	}
@@ -347,7 +351,9 @@ struct FTripDares : FTripExtra
 	{
 		FString Which; From_.TryGetStringField(TEXT("dare"), Which);
 		const FDare* D = Find(FName(*Which));
-		Take(D, Trip.Journey.Route.Name);
+		TArray<FName> Had; FString Bag;
+		if (const TArray<TSharedPtr<FJsonValue>>* Packs = nullptr; From_.TryGetArrayField(TEXT("dareBags"), Packs)) for (const auto& V : *Packs) if (V->TryGetString(Bag)) Had.Add(FName(*Bag));
+		Take(D, Trip.Journey.Route.Name, &Had);
 		FTripBook::Get().Loan = LoanOf(D);
 		const auto Num = [&From_](const TCHAR* Of) { double V = 0.; From_.TryGetNumberField(Of, V); return float(V); };
 		if (const FTripRule* R = Rule("Fuel")) FuelMost = R->Num(0, 30.f);
