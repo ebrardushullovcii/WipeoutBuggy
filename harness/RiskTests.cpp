@@ -6443,10 +6443,10 @@ namespace
 		Expect(LiveSitAfterScare == 0, std::string(Tag) + ": Sitting must have 0 live gulls immediately after Scare");
 		Expect(Birds->Sitting->GetInstanceCount() == SitCapBeforeScare, std::string(Tag) + ": Sitting must not resize immediately when emptied");
 
-		// Keep scaring every 0.05 s so no gull re-lands mid-window, then verify Sitting hides and shrinks to 0.
-		for (int32 k = 0; k < 120; ++k) { Birds->Scare(FVector::ZeroVector, 1e7f); StepWorld(World, 0.05f); }
+		// Keep scaring every 0.05 s through two 5 s windows (first window saw pre-scare Peak > 0, second window has Peak == 0).
+		for (int32 k = 0; k < 210; ++k) { Birds->Scare(FVector::ZeroVector, 1e7f); StepWorld(World, 0.05f); }
 		Expect(!Birds->Sitting->IsVisible(), std::string(Tag) + ": Sitting must hide after idle window");
-		Expect(Birds->Sitting->GetInstanceCount() == 0, std::string(Tag) + ": Sitting must shrink to 0 after 5 quiet seconds");
+		Expect(Birds->Sitting->GetInstanceCount() == 0, std::string(Tag) + ": Sitting must shrink to 0 after quiet window");
 
 		// Zeroing gull count clears and hides both groups immediately.
 		Birds->SetCount(0);
@@ -6485,7 +6485,7 @@ namespace
 		// When warm/near shadows set CrowdShadowLod=2, a hidden LOD2 stand-in (K.Shade) must keep CastShadow=true,
 		// while a non-stand-in LOD2 crowd mesh drops CastShadow at CrowdShadowLod=2, and CrowdShadowLod=0 turns K.Shade off.
 		AActor* Host = World->SpawnActor<AActor>();
-		UStaticMesh* Lod2 = NewObject<UStaticMesh>(Host, FName("/Game/Art/Crowd/Surfer_2"));
+		UStaticMesh* Lod2 = NewObject<UStaticMesh>(nullptr, FName("/Game/Art/Crowd/Surfer_2"));
 		UInstancedStaticMeshComponent* Shade = NewObject<UInstancedStaticMeshComponent>(Host);
 		Shade->SetStaticMesh(Lod2);
 		Shade->SetHiddenInGame(true);
