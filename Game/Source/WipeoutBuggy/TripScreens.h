@@ -19,6 +19,7 @@ struct FTripPages
 {
 	friend struct FTripDares;
 	friend struct FTripDaily;
+	friend class FTripWalk;
 	/** In the order of the garage: drive, grow, collect. Those from Dares on are made of tiles, see TripExtras.h. */
 	enum EPage : uint8 { Routes, Cars, Drivers, Weapons, Badges, Dares, Daily, Vacation, Shop, Trims, Ranks, Home, Goals, Album, Secrets, Scrapbook, Records, Count };
 

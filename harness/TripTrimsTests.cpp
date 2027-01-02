@@ -103,5 +103,15 @@ static FTripMore Trims("trims", [](FTripCheck& Say)
 	const auto Without = Ride(false); Say(Drawn == 0, "the switch in F1 takes all of it off"); const auto With = Ride(true);
 	Say(Drawn > 0 && With == Without, "a trip with all of it is exactly the trip without it");
 
+	// The walk for a look on a real graphics card: each thing on the car in the garage, and then on the road with three of them.
+	{
+		T = Say.Open(5, TEXT(" -MenuTest=trip -TripStuff -TripLands=0 -ProfileDir=/tmp/trip-walk "));
+		TSet<FName> Seen;
+		for (int32 i = 0; i < 1200 && !(Try[0] == FName("TopCob")); ++i) { Say.Drive(T, 1.f / 61.f); T->Pages.Tick(*T, i / 60.); if (T->Pages.bModel) Seen.Add(T->Pages.ModelOf); }
+		printf("  %d looks in the garage\n", Seen.Num());
+		Say(Seen.Num() >= 4 && Try[int32(EKind::Air)] == FName("AirGull") && Try[int32(EKind::Tow)] == FName("TowDucklings"), "the walk for a real graphics card shows four of them in the garage and then drives with three");
+		for (FName& X : Try) X = NAME_None;
+	}
+
 	Book.Read(Was); bTrims = true;
 });
