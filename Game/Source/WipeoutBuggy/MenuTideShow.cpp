@@ -382,6 +382,15 @@ namespace MenuTideShowLocal
 			G.Skip(Num(1)); G.Life = Num(2); G.Coins = Num(3);
 			D->Met = ~0u; D->Card = -1; D->Greeted = ~0u; D->Newcomer = ~0u; D->Entering = 0; D->Selected = -1;
 			for (int& One : G.Three) One = -1;
+			// -TideRank=9 -TideTook=1: a driver of that level, with the second of every two talents.
+			int Rank = 0, Took = 0;
+			FParse::Value(FCommandLine::Get(), TEXT("TideRank="), Rank);
+			FParse::Value(FCommandLine::Get(), TEXT("TideTook="), Took);
+			if (const int H = G.Hired(); H >= 0 && Rank > 0)
+			{
+				G.Towers[H].Level = FMath::Max(G.Towers[H].Level, Rank);
+				for (int Tier = 0; Tier < Tide::TalentTiers; ++Tier) G.PickTalent(Tier, Took);
+			}
 			// Where the wave is at its thickest, found out on a copy.
 			G.Send();
 			Tide::Match Copy = G; float Most = 0, When = 0;
@@ -400,6 +409,14 @@ namespace MenuTideShowLocal
 			Add(FString::Printf(TEXT("wave%s_thick"), *W[1]), 1.5f, Put(Block, 1.f), Yes);
 			Add(FString::Printf(TEXT("wave%s_fight"), *W[1]), 1.5f, Put(Block, 1.f, true), Yes);
 			Add(FString::Printf(TEXT("wave%s_fight2"), *W[1]), 1.f, nullptr, Yes);
+			// With -TideRank: the next few times a talent of the driver works.
+			int Rank = 0;
+			FParse::Value(FCommandLine::Get(), TEXT("TideRank="), Rank);
+			if (Rank > 0) for (int I = 0; I < 4; ++I)
+			{
+				Add(FString::Printf(TEXT("wave%s_talent%d"), *W[1], I), 20.f, nullptr, [Yes] { return Yes() && ATideCrew::TalentsLanded > 0; }, true, true);
+				Add(TEXT("on"), 1.2f, nullptr, Yes, false);
+			}
 		}
 	}
 }
