@@ -17,7 +17,7 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp $(bash har
 **What makes an island full:** all of it is in the same table.
 
 - `Scenes` are small groups of models, such as a sunbed with a towel and a parasol. `TideLand` looks for the widest open places and puts one there. They're soft and disappear as soon as a tower is built on them or something else needs the room.
-- `Stone` says how the island's rocks are cut (boulders, slabs, columns, crystals or ice) and `StoneTop` what lies on them. `TideStones.cpp` cuts them when the island is built, so they need no model files. `Rubble` and `Chunk` are how many and how big.
+- `Stone` says how the island's rocks are cut (boulders, slabs, columns, crystals or ice) and `StoneTop` what lies on them. `TideStones.cpp` cuts them when the island is built, so they need no model files. `Rubble` and `Chunk` are how many and how big. Cliffs and steep banks are built from pieces of wall of the same kind, side by side and looking downhill, and every stone has a simpler version for the camera above the island.
 - `Drawn` are big patterns in the grass or snow, such as a target or a crown. They have a fixed place, so an island that gets another shape has to clear them.
 - `Hamlet` are the small houses around the big ones behind the island.
 - `Movers` go around the island. Without a `Reach` they're boats that keep off the shore by themselves. `Flocks` is how many groups of gulls fly along the shore. `TideLife.cpp` moves them.

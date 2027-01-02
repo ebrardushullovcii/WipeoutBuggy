@@ -147,7 +147,7 @@ namespace TideGround
 	static FNook PoolParty() { return { 4.4f, { { { SHIP("Drum_Blown_palm") }, -1.9f, 1.f, 1.3f }, { { TEXT("Props/PoolDuckling") }, 1.9f, .2f, 1.3f, 200 }, { { SHIP("Drum_Lounger_b") }, 0, -2.4f, 1.6f, 10 } }, 2 }; }
 	static FNook Bikes() { return { 3.8f, { { { DAM("Drum_lost_bicycle") }, -1.3f, .6f, 1.8f, 20 }, { { DAM("Drum_lost_bicycle") }, 1.6f, -.4f, 1.8f, 40 }, { { MOON("Parking_meter_stake") }, .2f, 1.8f, 1.4f, 180 } }, 2 }; }
 
-	FTheme SunscreenBay() { FTheme T = Coast(); T.Hamlet = { { { RED("Drum_beach_hut_0") }, 1.7f, 10, 3, 0 }, { { TEXT("Map/Town_house_2") }, .5f, -604, 4.5f, 0 }, { { RED("Drum_beach_hut_2") }, 1.7f, 10, 3, 0 }, { { RED("Drum_beach_hut_1") }, 2.f, 10, 3.4f, 0 }, { { TEXT("Map/Town_house_1") }, .5f, -604, 4.5f, 0 } }; T.Drawn = { { EDraw::Sun, { 1060, 255 }, 22, 0xf2d23c, .6f } }; T.Movers = { { RED("Fishing_boat_Hope"), 1, 3.2f, 1.3f, 180 }, { SHIP("Duck_boat"), 2, 1.8f, 1.5f, 0 }, { RED("Regatta_boat_1"), 2, 2.4f, 1.6f, 180 } }; T.Scenes = { Sunbath(), Towel(), DeckChairs(), Sandpit(), Buffet(), FlowerBoat(), Bed(TEXT("Plants/Poppy_02_LOD0"), 2.6f, 12, 1.5f, { { { RED("Bathtub") }, 0, 0, 1.2f, 10 } }, 1) }; return T; }
+	FTheme SunscreenBay() { FTheme T = Coast(); T.Hamlet = { { { RED("Drum_beach_hut_0") }, 1.7f, 10, 3, 0 }, { { TEXT("Map/Town_house_2") }, .5f, -604, 4.5f, 0 }, { { RED("Drum_beach_hut_2") }, 1.7f, 10, 3, 0 }, { { RED("Drum_beach_hut_1") }, 2.f, 10, 3.4f, 0 }, { { TEXT("Map/Town_house_1") }, .5f, -604, 4.5f, 0 } }; T.Drawn = { { EDraw::Sun, { 1060, 255 }, 22, 0xf2d23c, .6f } }; T.Movers = { { RED("Fishing_boat_Hope"), 1, 3.2f, 1.3f, 180 }, { SHIP("Duck_boat"), 2, 1.8f, 1.5f, 0 }, { RED("Regatta_boat_1"), 2, 2.4f, 1.6f, 180 } }; T.Scenes = { Sunbath(), Towel(), DeckChairs(), Sandpit(), Buffet(), FlowerBoat(), Bed(TEXT("Plants/Poppy_02_LOD0"), 2.6f, 12, 1.5f, { { { RED("Bathtub") }, 0, 0, 1.2f, 10 } }, 1) }; T.Stone = EStone::Boulder; T.RockA = 0x8a4a34; T.RockB = 0xe0a070; return T; }
 	FTheme RubberRing()
 	{
 		FTheme T = Lagoon();
@@ -251,12 +251,12 @@ namespace TideGround
 		T.Movers = { { MOON("Swan_rocket"), 1, 12, .5f, 90, 55, { 740, 560 }, { 860, 720 }, .5f } }; T.Flocks = 0; T.Scenes = { Cheese(), Landed(), MoonBeach() }; 
 		T.Ship = { { { TEXT("Maps/Moon/Meshes/Swan_rocket") }, 0, 0, 1.2f, 0 } }; return T;
 	}
-	FTheme FourWinds() { FTheme T = Canyon(); T.Starts = .25f; T.Mood = Storm; T.RockA = 0x6c2c30; T.RockB = 0xf0b07c; T.Homes = { { { TEXT("Map/Wind_pump") }, 1.3f, 10, 5, 20 }, { { RED("Mining_house_0") }, .72f, -672, 7, 0 }, { { TEXT("Map/Wind_pump") }, 1.3f, 10, 5, 60 }, { { RED("Mining_house_2") }, .72f, -672, 7, 0 }, { { TEXT("Map/Wind_pump") }, 1.3f, 10, 5, -20 } };
+	FTheme FourWinds() { FTheme T = Canyon(); T.Starts = .25f; T.Mood = Storm; T.RockA = 0x6a3040; T.RockB = 0xd89078; T.Homes = { { { TEXT("Map/Wind_pump") }, 1.3f, 10, 5, 20 }, { { RED("Mining_house_0") }, .72f, -672, 7, 0 }, { { TEXT("Map/Wind_pump") }, 1.3f, 10, 5, 60 }, { { RED("Mining_house_2") }, .72f, -672, 7, 0 }, { { TEXT("Map/Wind_pump") }, 1.3f, 10, 5, -20 } };
 		T.Marks = { { { TEXT("Map/Wind_pump") }, { 180, 180 }, 30, 1.2f, 10, 5 }, { { TEXT("Map/Wind_pump") }, { 1300, 660 }, -30, 1.1f, 10, 5 }, { { TEXT("Map/Wind_pump") }, { 600, 860 }, 10, 1.f, 10, 5 }, { { RED("Red_butte_1") }, { 1560, 60 }, 0, .5f, 300, 22, EWhere::Water }, { { RED("Red_butte_0") }, { -120, 560 }, 90, .36f, 250, 20, EWhere::Water }, { { RED("Red_butte_2") }, { 760, -70 }, 40, .24f, 250, 20, EWhere::Water }, { { RED("Red_rock_balanced_2") }, { 875, 360 }, 0, 1.f, 30, 4 } };
 		T.Gates = { { { RED("Water_mine_portal") }, 1, .4f, .6f, 150 } };
 		T.Finds.Add({ { AIR("Windsock_float") }, .8f, 8, 4, EWhere::Rim });
 		T.Hamlet = { { { RED("Mining_house_1") }, .46f, -672, 4.5f, 0 }, { { RED("Rain_barrels") }, 2.2f, 5, 3, 0 } }; T.Drawn = { { EDraw::Compass, { 363, 885 }, 17, 0xf8d79c, .7f }, { EDraw::Compass, { 1286, 455 }, 15, 0xf8d79c, .7f }, { EDraw::Compass, { 857, 300 }, 15, 0xf8d79c, .7f } }; T.Rubble = .7f; T.Chunk = 1.2f; T.LawnA = 0xd8916c; T.LawnB = 0xf0c09a; T.Shade = 0xc47e62; T.Movers = { { RED("Fishing_boat_Hope"), 1, 3.2f, 1.3f, 180 }, { RED("Regatta_boat_1"), 3, 3.4f, 1.6f, 180 } }; T.Scenes = { Camp(), Bath(), Towel(), Chest(), Bikes(), Bed(TEXT("Maps/Redwater/Plants/Marigold_01_LOD0"), 2.4f, 10, .8f, { { { RED("Red_rock_balanced_0") }, 0, 0, .55f } }, 2) }; T.Stone = EStone::Column; 
-		T.Ship = { { { RED("Sand_ferry"), RED("Sand_ferry_trim") }, 0, 0, 1.8f, 0 } }; return T; }
+		T.Ship = { { { RED("Sand_ferry"), RED("Sand_ferry_trim") }, 0, 0, 1.3f, 0 } }; return T; }
 
 	FTheme KingsStage()
 	{

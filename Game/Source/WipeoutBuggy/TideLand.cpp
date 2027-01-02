@@ -809,12 +809,15 @@ void ATideLand::Furnish()
 	const bool bWalls = Hilly() && Walls > 0.f && L.Stone != EStone::Model && L.Stone != EStone::Crystal;
 	if (bWalls)
 	{
+		// Every steep place gets its turn, in no order one could see.
+		TArray<FVector2D> Steeps; for (float X = South + 1500.f; X < North - 1500.f; X += 75.f) for (float Y = West + 1500.f; Y < East - 1500.f; Y += 75.f) if (const FVector2D Here(X, Y); Slope(Here) >= .75f) Steeps.Add(Here);
+		for (int32 I = Steeps.Num() - 1; I > 0; --I) Steeps.Swap(I, Dice.RandHelper(I + 1));
 		TArray<FVector4> Built;
-		for (int32 Try = 0; Try < 45000; ++Try)
+		for (const FVector2D& Here : Steeps)
 		{
-			P = Where(); S = Look(P);
+			P = Here + FVector2D(Any(-30, 30), Any(-30, 30)); S = Look(P);
 			if (S.In < -5.f || S.Road < 7.2f) continue;
-			const float Steep = Slope(P); if (Steep < .75f) continue;
+			const float Steep = Slope(P);
 			const auto At = [&](double X, double Y) { return double(Height(ToBoard(P + FVector2D(X, Y)))); };
 			const FVector2D Down = FVector2D(At(-120, 0) - At(120, 0), At(0, -120) - At(0, 120)).GetSafeNormal(); if (Down.IsNearlyZero()) continue;
 			const float Size = Any(1.f, FMath::Clamp(.8f + Steep * .5f, 1.15f, 2.f)) * FMath::Lerp(1.f, L.Chunk, .5f) * Walls, Z = Height(ToBoard(P));
@@ -823,13 +826,13 @@ void ATideLand::Furnish()
 			{
 				const FVector2D D = P - FVector2D(Near.X, Near.Y); if (D.SizeSquared() > 640000.) continue;
 				const double Both = .5 * (Size + Near.W);
-				if (FMath::Abs(D.X * -Down.Y + D.Y * Down.X) < 232. * Both && FMath::Abs(Z - Near.Z) < 118. * Both && FMath::Abs(D | Down) < 260. * Both) { bFree = false; break; }
+				if (FMath::Abs(D.X * -Down.Y + D.Y * Down.X) < 236. * Both && FMath::Abs(Z - Near.Z) < 108. * Both && FMath::Abs(D | Down) < 260. * Both) { bFree = false; break; }
 			}
 			if (!bFree) continue;
 			Built.Emplace(P.X, P.Y, Z, Size);
 			Put(FString::Printf(TEXT("Wall/%d"), Dice.RandHelper(StoneCuts)), P, FMath::RadiansToDegrees(FMath::Atan2(Down.Y, Down.X)) + Any(-9, 9), Size, 26.f * Size);
 		}
-		UE_LOG(LogTemp, Display, TEXT("Tide: %d pieces of cliff"), Built.Num());
+		if (const UStaticMesh* One = Model(TEXT("Wall/0"))) UE_LOG(LogTemp, Display, TEXT("Tide: %d pieces of cliff, %d triangles each, %d from far away"), Built.Num(), One->GetNumTriangles(0), One->GetNumLODs() > 1 ? One->GetNumTriangles(1) : 0);
 	}
 	// Rocks break out of the cliffs and the steep banks between the terraces.
 	if (Hilly())

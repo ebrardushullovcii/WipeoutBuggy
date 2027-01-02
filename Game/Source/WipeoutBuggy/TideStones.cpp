@@ -38,11 +38,11 @@ namespace TideStonesLocal
 		return Out;
 	}
 
-	struct FBuild
+	/** The same stone twice: with worn edges from close up, and only its big faces from far away. */
+	struct FPicture
 	{
-		FMeshDescription Mesh; FStaticMeshAttributes Looks{ Mesh }; FPolygonGroupID Group; TArray<TArray<FVector>> Hulls;
-		FLinearColor Low, High, Cap; bool bCap = false; FRandomStream Dice;
-		FBuild() { Looks.Register(); Looks.GetVertexInstanceUVs().SetNumChannels(1); Group = Mesh.CreatePolygonGroup(); Looks.GetPolygonGroupMaterialSlotNames()[Group] = "Stone"; }
+		FMeshDescription Mesh; FStaticMeshAttributes Looks{ Mesh }; FPolygonGroupID Group;
+		FPicture() { Looks.Register(); Looks.GetVertexInstanceUVs().SetNumChannels(1); Group = Mesh.CreatePolygonGroup(); Looks.GetPolygonGroupMaterialSlotNames()[Group] = "Stone"; }
 
 		FVertexInstanceID Corner(const FVector& P, const FVector& N, FLinearColor C)
 		{
@@ -52,6 +52,12 @@ namespace TideStonesLocal
 			C.A = 1.f; Looks.GetVertexInstanceColors()[I] = FVector4f(C); Looks.GetVertexInstanceUVs().Set(I, 0, FVector2f(P.X * .01f, P.Y * .01f + P.Z * .013f));
 			return I;
 		}
+	};
+
+	struct FBuild
+	{
+		FPicture Close, Away; TArray<TArray<FVector>> Hulls;
+		FLinearColor Low, High, Cap; bool bCap = false; FRandomStream Dice;
 
 		/** One block. Soft is how wide its edges are cut, in cm. */
 		void Block(const TArray<FCut>& Rough, double Soft, const FVector& Foot, const FQuat& Lean, double Tall)
@@ -67,7 +73,7 @@ namespace TideStonesLocal
 				Cuts.Add({ (Ca.N + Cb.N).GetSafeNormal(), Reach - Soft * (1. - (Ca.N | Cb.N)) * .6, true });
 			}
 			TArray<FVector>& Hull = Hulls.AddDefaulted_GetRef();
-			for (const FFace& F : Faces(Cuts))
+			const auto Show = [&](FPicture& On, const FFace& F, bool bFar)
 			{
 				const FCut& Cut = Cuts[F.Cut]; const FVector N = Lean.RotateVector(Cut.N);
 				const float Own = Dice.FRandRange(-.16f, .16f), Flat = bCap ? FMath::SmoothStep(.5, .8, N.Z) : 0.f;
@@ -87,12 +93,14 @@ namespace TideStonesLocal
 					FVector Bend = Cut.N;
 					// The narrow faces turn from one neighbour to the other, so that an edge looks worn and not cut.
 					if (Cut.bEdge) for (const FCut& Near : Rough) if (FMath::Abs((P | Near.N) - Near.D) < .05) { Bend = (Cut.N + Near.N * 1.5).GetSafeNormal(); break; }
-					const FVector Q = Foot + Lean.RotateVector(P); Ring.Add(Corner(Q, Lean.RotateVector(Bend), Dye(Q, 0.f))); Hull.Add(Q);
+					const FVector Q = Foot + Lean.RotateVector(P); Ring.Add(On.Corner(Q, Lean.RotateVector(Bend), Dye(Q, 0.f))); if (!bFar) Hull.Add(Q);
 				}
-				if (Cut.bEdge) { for (int32 K = 1; K + 1 < Ring.Num(); ++K) Mesh.CreateTriangle(Group, { Ring[0], Ring[K + 1], Ring[K] }); continue; }
-				const FVector Q = Foot + Lean.RotateVector(Mid); const FVertexInstanceID M = Corner(Q, N, Dye(Q, Dice.FRandRange(-.14f, .1f)));
-				for (int32 K = 0; K < Ring.Num(); ++K) Mesh.CreateTriangle(Group, { M, Ring[(K + 1) % Ring.Num()], Ring[K] });
-			}
+				if (Cut.bEdge || bFar) { for (int32 K = 1; K + 1 < Ring.Num(); ++K) On.Mesh.CreateTriangle(On.Group, { Ring[0], Ring[K + 1], Ring[K] }); return; }
+				const FVector Q = Foot + Lean.RotateVector(Mid); const FVertexInstanceID M = On.Corner(Q, N, Dye(Q, Dice.FRandRange(-.14f, .1f)));
+				for (int32 K = 0; K < Ring.Num(); ++K) On.Mesh.CreateTriangle(On.Group, { M, Ring[(K + 1) % Ring.Num()], Ring[K] });
+			};
+			for (const FFace& F : Faces(Cuts)) Show(Close, F, false);
+			for (const FFace& F : Plain) Show(Away, F, true);
 		}
 	};
 }
@@ -119,7 +127,7 @@ UStaticMesh* TideGround::CutStone(UObject* Owner, EStone Kind, int32 Which, uint
 		else if (Kind == EStone::Column)
 			for (int32 Row = 0; Row < 2; ++Row) for (int32 K = 0; K < 5 - Row; ++K)
 			{
-				const double Tall = (Row ? 62. : 8.) + Any(-34, 46), Wide = Any(33, 38);
+				const double Tall = (Row ? 118. : 52.) + Any(-34, 46), Wide = Any(33, 38);
 				Cuts = { { FVector(Any(-.16, .2), Any(-.16, .16), 1).GetSafeNormal(), Tall, false }, { FVector::DownVector, 90, false } };
 				for (int32 E = 0; E < 6; ++E) Cuts.Add({ Around(E * 60., 0), Wide, false });
 				B.Block(Cuts, 5, FVector(Row ? -58. : Any(-8, 8), (K - (Row ? 1.5 : 2.)) * 68., 0), FQuat::Identity, 120);
@@ -207,7 +215,8 @@ UStaticMesh* TideGround::CutStone(UObject* Owner, EStone Kind, int32 Which, uint
 	Made->GetStaticMaterials().Add(FStaticMaterial(Paint, "Stone"));
 #endif
 	UStaticMesh::FBuildMeshDescriptionsParams How; How.bFastBuild = true; How.bCommitMeshDescription = false; How.bMarkPackageDirty = false; How.bAllowCpuAccess = true; Made->bAllowCPUAccess = true;
-	if (!Made->BuildFromMeshDescriptions({ &B.Mesh }, How) || !Made->GetRenderData()) return nullptr;
+	if (!Made->BuildFromMeshDescriptions({ &B.Close.Mesh, &B.Away.Mesh }, How) || !Made->GetRenderData()) return nullptr;
+	Made->GetRenderData()->ScreenSize[0] = 1.f; Made->GetRenderData()->ScreenSize[1] = .045f; // about as far away as the camera above the island
 	for (FStaticMaterial& Worn : Made->GetStaticMaterials()) if (!Worn.UVChannelData.bInitialized) Worn.UVChannelData = FMeshUVChannelInfo(1.f);
 	// A car can climb on it.
 	if (!Made->GetBodySetup()) Made->CreateBodySetup();
