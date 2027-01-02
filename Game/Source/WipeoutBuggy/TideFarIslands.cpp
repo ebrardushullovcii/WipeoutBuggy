@@ -48,7 +48,7 @@ namespace Tide
 		case Far::Cord:
 			return { "Extension Cord", "Two sockets for a whole island. Somebody has to start.", Tier::Hard, 8, Works,
 				{ { {42,800}, {220,810}, {270,640}, {250,420}, {330,250}, {500,240}, {560,420}, {540,650}, {620,830}, {800,850}, {860,660}, {840,420}, {920,250}, {1110,235}, {1190,400}, {1170,600}, {1240,760} } },
-				{}, Split::Turns, {}, 1.14f, 1, {},
+				{}, Split::Turns, {}, 1.12f, 1, {},
 				{ { {400,400}, 0 }, { {400,720}, 6 }, { {700,300}, 4 }, { {700,700}, 1 }, { {1010,420}, 3 }, { {1020,760}, 2 }, { {1310,330}, 0 } },
 				{} };
 		case Far::Spring:
@@ -73,7 +73,7 @@ namespace Tide
 		case Far::Bargain:
 			return { "Bargain Bay", "Today only! And tomorrow something else, today only.", Tier::Medium, 5, Bay,
 				{ { {42,250}, {260,235}, {440,300}, {480,480}, {400,660}, {470,830}, {680,870}, {840,770}, {820,570}, {800,370}, {930,235}, {1150,230}, {1290,350}, {1270,540}, {1120,640}, {1130,790}, {1290,860} } },
-				{}, Split::Turns, {}, 1.18f, 1, {},
+				{}, Split::Turns, {}, 1.11f, 1, {},
 				{ { {300,420}, 1 }, { {250,700}, 4 }, { {640,420}, 2 }, { {650,680}, 0 }, { {1000,440}, 3 }, { {980,720}, 1 }, { {1120,370}, 6 } }, {} };
 		case Far::Maze:
 			return { "Lost in the Corn", "Nobody can see over it. Not even the scarecrow.", Tier::Expert, 11, Fields,
