@@ -402,7 +402,7 @@ jobs:
           set -o pipefail
           python3 harness/ios_paired.py --summarize /tmp/ios-cool-paired-all | tee -a "$GITHUB_STEP_SUMMARY"
 
-  pc-vs-base:
+  pc-checks:
     needs: build
     if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.compare_base != '' }}
     runs-on: ubuntu-latest
@@ -426,7 +426,6 @@ jobs:
           chmod +x harness/build/play
           compiler=$(command -v clang++-21 || command -v clang++ || true)
           if [ -z "$compiler" ]; then sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends clang zlib1g-dev; compiler=$(command -v clang++); fi
-          echo "REAL_CXX=$compiler" >> "$GITHUB_ENV"
           make -C harness CXX="$compiler" MARCH=x86-64-v2 arrows
           node sim/check-data.mjs
           python3 harness/path_lines_check.py
@@ -451,14 +450,60 @@ jobs:
           python3 harness/harness.py specials
           python3 harness/harness.py heights
 
+  pc-exactness:
+    needs: build
+    if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.compare_base != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Fetch code and tables
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: ${{ env.CODE }}
+
+      - name: Download harness
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ios-cool-harness
+          path: harness
+
+      - name: Restore base ccache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ccache
+          key: harness-ccache-v2-${{ runner.os }}-base
+          restore-keys: |
+            harness-ccache-v2-${{ runner.os }}-
+            ios-cool-ccache-v1-
+
       - name: Build base branch (${{ github.event.inputs.compare_base }}) and compare PC checksums bit-for-bit
         run: |
           set -o pipefail
+          chmod +x harness/build/play
+          packages=()
+          compiler=$(command -v clang++-21 || command -v clang++ || true)
+          [ -n "$compiler" ] || packages+=(clang)
+          command -v ccache || packages+=(ccache)
+          [ -f /usr/include/zlib.h ] || packages+=(zlib1g-dev)
+          if (( ${#packages[@]} )); then sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends "${packages[@]}"; fi
+          compiler=${compiler:-$(command -v clang++)}
+          mkdir -p "$HOME/.cache/ccache" /tmp/ccache-bin
+          cat > /tmp/ccache-bin/clang++ <<SH
+          #!/bin/sh
+          case " \$* " in
+            *" -c "*|*" -x c++-header "*) exec ccache "$compiler" -Xclang -fno-pch-timestamp "\$@" ;;
+            *) exec "$compiler" "\$@" ;;
+          esac
+          SH
+          chmod +x /tmp/ccache-bin/clang++
+          export PATH="/tmp/ccache-bin:$PATH" CCACHE_DIR="$HOME/.cache/ccache" CCACHE_NOHASHDIR=true CCACHE_COMPRESS=true CCACHE_SLOPPINESS=pch_defines,time_macros,include_file_mtime,include_file_ctime
           BASE="${{ github.event.inputs.compare_base }}"
           git fetch --depth=1 origin "$BASE"
           git worktree add /tmp/base-repo FETCH_HEAD
-          make -C /tmp/base-repo/harness CXX="$REAL_CXX" MARCH=x86-64-v2 -j"$(nproc)"
-          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          make -C /tmp/base-repo/harness CXX=clang++ MARCH=x86-64-v2 -j"$(nproc)"
+          python3 -u - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
           import json, os, subprocess, sys
           from pathlib import Path
           sys.path.insert(0, "harness")
@@ -490,9 +535,9 @@ jobs:
               ("promises-towers", "harness/scenarios/promises-towers.txt", [1]),
           ]
 
-          print("## PC Baseline Exactness: `join/ios-into-next` vs `origin/next`\n")
-          print("| Scenario | Job | Seed | Kills | Tank | Checksums | First diff |")
-          print("|---|---|---:|---:|---:|---|---|")
+          print("## PC Baseline Exactness: `join/ios-into-next` vs `origin/next`\n", flush=True)
+          print("| Scenario | Job | Seed | Kills | Tank | Checksums | First diff |", flush=True)
+          print("|---|---|---:|---:|---:|---|---|", flush=True)
 
           mismatches = []
           total = 0
@@ -508,7 +553,7 @@ jobs:
                       hc = [row[2:7] for row in h.get("checksums", [])]
                       ok = (bc == hc) and len(bc) > 0 and b.get("kills") == h.get("kills") and b.get("tank") == h.get("tank") and b.get("result") == h.get("result")
                       if ok:
-                          print(f"| {label} | {job['name']} | {seed} | {b['kills']}=={h['kills']} | {b['tank']:.1f}=={h['tank']:.1f} | EXACT ({len(bc)}/{len(bc)}) | - |")
+                          print(f"| {label} | {job['name']} | {seed} | {b['kills']}=={h['kills']} | {b['tank']:.1f}=={h['tank']:.1f} | EXACT ({len(bc)}/{len(bc)}) | - |", flush=True)
                       else:
                           idx = next((i for i, (x, y) in enumerate(zip(bc, hc)) if x != y), min(len(bc), len(hc)))
                           detail = ""
@@ -519,9 +564,9 @@ jobs:
                           else:
                               detail = f"len {len(bc)} vs {len(hc)}"
                           mismatches.append((label, job["name"], seed, b.get("kills"), h.get("kills"), b.get("tank"), h.get("tank"), detail))
-                          print(f"| {label} | {job['name']} | {seed} | {b.get('kills')} vs {h.get('kills')} | {b.get('tank',0):.1f} vs {h.get('tank',0):.1f} | **DIFF** | {detail} |")
+                          print(f"| {label} | {job['name']} | {seed} | {b.get('kills')} vs {h.get('kills')} | {b.get('tank',0):.1f} vs {h.get('tank',0):.1f} | **DIFF** | {detail} |", flush=True)
 
-          print(f"\nSummary: {total - len(mismatches)}/{total} exact, {len(mismatches)} diffs.")
+          print(f"\nSummary: {total - len(mismatches)}/{total} exact, {len(mismatches)} diffs.", flush=True)
           if mismatches:
               sys.exit(1)
           PY
