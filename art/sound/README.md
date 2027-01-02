@@ -1,6 +1,6 @@
 # Wipeout Buggy sound
 
-1265 effects in 4176 files and 238 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
+1281 effects in 4237 files and 238 music files, made with code in `source`, without samples, libraries or existing melodies. **The exception is the new songs,** `music_…_new_…`: they come from Google's Flow Music, see [New songs](#new-songs).
 
 **Listen:** open `index.html`, it works without a server. `demo/demo_wave.wav` is one minute of an early wave, `demo/demo_late_wave.wav` a late one with six weapons, four towers and a boss, and `demo/demo_late_wave_2.wav` the same wave with tower breakers. `demo/demo_race_start.wav` is the start of a race.
 
@@ -2067,6 +2067,22 @@ The speeds and distances are proposals.
 | `tide_tier` **!** | A tier of the giant is done, and the next one is bigger. Each of the five is one step higher. | 5 | no | 1.8 s | -17 | 1 | 2000 ms | - | Version 1 is the first tier, version 5 the last one |
 | `tide_medal` **!** | A medal for the time trial: it is put around your neck, and it is heavier than it looks. | 3 | no | 1.8 s | -17.5 | 1 | 3000 ms | - | Version 1 is bronze, 2 silver, 3 gold |
 | `tide_pair` | These two towers would fit together: two looks, and a hum that can't wait. | 4 | no | 1.0 s | -21 | 1 | 300 ms | - | When the merge page opens and there is somebody to merge with |
+| `tide_journey_go` **!** | The journey begins: the ferry blows its horn, the engine wakes up, and a gull comes along without a ticket. | 3 | no | 2.4 s | -18 | 1 | 1500 ms | - | Once a journey, instead of ui_select |
+| `tide_ashore` | The ferry lands: the engine slows down, it bumps into the jetty, and the ramp falls. | 4 | no | 1.5 s | -19 | 1 | 1000 ms | - | Every time an island of the journey begins, instead of ui_select |
+| `tide_shop` | A shop on the way: the bell over the door, and somebody behind the counter who was asleep until now. | 3 | no | 1.0 s | -19.5 | 1 | 800 ms | - | When the road leads to the corner shop, instead of ui_select |
+| `tide_garage` | The garage on the way: a shutter rattles up, and a wrench falls down. | 3 | no | 1.1 s | -19.5 | 1 | 800 ms | - | When the road leads to the garage, instead of ui_select |
+| `tide_event` | Something happens on the way: a card turns over, and it asks you something. | 4 | no | 1.2 s | -19.5 | 1 | 800 ms | - | When the road leads to an event, instead of ui_select |
+| `tide_luck` | Your answer went well: it falls into place, and somebody is glad for you. | 4 | no | 1.5 s | -18.5 | 1 | 800 ms | - | A good end of an event, instead of unlock_new |
+| `tide_mishap` | Your answer went badly: it slides, it falls over, and it says so. | 4 | no | 1.1 s | -18.5 | 1 | 800 ms | - | A bad end of an event, instead of ui_denied |
+| `tide_buys` | Something from the shop is yours: a till, a paper bag, and no returns. | 4 | no | 0.6 s | -20 | 1 | 250 ms | - | In the corner shop of the journey, instead of loot_open |
+| `tide_mends` | The garage is done with it. Version 1 is for the tank: tape and a fresh bucket of water. Version 2 is for the driver: a whistle and two laps. | 2, Mend | no | 1.4 s | -19 | 1 | 500 ms | - | In the garage of the journey, instead of loot_open |
+| `tide_journey_won` **!** | The whole journey is won: the king bows, a brass band that missed every rehearsal plays, and all islands cheer. | 1 | no | 4.3 s | -16.5 | 1 | 4000 ms | - | Once a journey at most, instead of unlock_new |
+| `tide_talent_throw` | A talent flies at a surfer: a small spinning whoosh. | 6 | no | 0.3 s | -25 | 1 | 220 ms | ±5% | Under the driver's shot |
+| `tide_talent_slam` | A talent slams down where the car has rammed somebody: a heavy bag with something in it. | 6 | no | 0.3 s | -24 | 1 | 250 ms | ±5% | Under the ram |
+| `tide_talent_crate` | A talent jumps out of a crate: a lid, a spring, and two notes. | 4 | no | 0.6 s | -22.5 | 1 | 400 ms | ±3% | Under the crate |
+| `tide_talent_grow` | A talent grows huge above the car and drops: air goes in, and the ground says ouch a second later. | 4 | no | 1.6 s | -20.5 | 1 | 800 ms | ±3% | Under the driver's trick. The hit is 1.05 s in, like the picture |
+| `tide_talent_help` | The parked car helps the towers around it: two soft notes, like a hand on a shoulder. | 4 | no | 0.7 s | -25 | 1 | 1500 ms | ±2% | When the car stands still next to a tower |
+| `tide_talent_pays` | A talent pays extra: a few coins on a saucer. | 5 | no | 0.3 s | -23.5 | 1 | 400 ms | ±3% | When Kevin's coffee run gets something out of a crate |
 
 ## Music
 

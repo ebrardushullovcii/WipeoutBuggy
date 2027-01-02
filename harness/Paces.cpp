@@ -4,3 +4,4 @@
 void FPaceTest::Start(UWorld*, const FString&, int32) {}
 bool FPaceTest::IsRunning() { return false; }
 void FPaceTest::Hide(UWorld*, bool) {}
+void FPaceTest::Look(UWorld*, const FString&) {}

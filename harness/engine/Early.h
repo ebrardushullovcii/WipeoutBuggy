@@ -12,6 +12,7 @@ using FStaticMeshSectionArray = TArray<FStaticMeshSection>;
 struct FPositionVertexBuffer { bool GetAllowCPUAccess() const { return false; } const void* GetVertexData() const { return nullptr; } uint32 GetNumVertices() const { return 0; } FVector3f VertexPosition(uint32) const { return FVector3f(); } };
 struct FStaticMeshVertexBuffers { FPositionVertexBuffer PositionVertexBuffer; };
 struct FStaticMeshLODResources { FStaticMeshSectionArray Sections; FStaticMeshVertexBuffers VertexBuffers; int32 GetNumVertices() const { return 0; } int32 GetNumTriangles() const { return 0; } };
+struct FStaticMeshBuildVertex { FVector3f Position, TangentX, TangentY, TangentZ; FVector2f UVs[8]; FColor Color; };
 struct FPerPlatformFloat { FPerPlatformFloat() {} FPerPlatformFloat(float F) : Default(F) {} float Default = 0; float GetValue() const { return Default; } };
 struct FStaticMeshRenderData { FBoxSphereBounds Bounds; TArray<FStaticMeshLODResources> LODResources; FPerPlatformFloat ScreenSize[8]; };
 struct FMeshDescription; struct FPerLODOverride_ { bool bUseFullPrecisionUVs = false; }; struct FBuildMeshDescriptionsParams { TArray<FPerLODOverride_> PerLODOverrides; bool bBuildSimpleCollision = false, bFastBuild = false, bAllowCpuAccess = false, bCommitMeshDescription = true, bMarkPackageDirty = true, bUseHashAsGuid = false; };
