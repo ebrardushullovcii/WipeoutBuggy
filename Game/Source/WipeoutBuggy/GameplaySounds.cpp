@@ -1,5 +1,6 @@
 // Small details share two moving voices, irrespective of the size of the wave.
 #include "SoundBoard.h"
+#include "PhoneUnseen.h"
 #include "BuggyPawn.h"
 #include "Components/AudioComponent.h"
 #include "Crowd.h"
@@ -27,7 +28,8 @@ bool USoundBoard::Detail(FName Family, const FVector* At, float Gap, bool bVoice
 	const double Now = Round->Crowd()->Clock();
 	// Even simultaneous hits from many towers only make one request. The file's own gap still applies.
 	if (Now < NextDetail.FindRef(Family) || (bVoice && Now < NextVoice)) return true;
-	if (At && (!Round->Car() || FVector::DistSquared2D(*At, Round->Car()->GetActorLocation()) > 6000. * 6000.)) return true;
+	const double MaxDetailSq = FPhoneUnseen::SoundCull() ? (4500.0 * 4500.0) : (6000.0 * 6000.0);
+	if (At && (!Round->Car() || FVector::DistSquared2D(*At, Round->Car()->GetActorLocation()) > MaxDetailSq)) return true;
 	if (bVoice) NextVoice = Now + 4.;
 	// Heavy waves can produce hundreds of gear hits and pecks together. Leave space for the alarms.
 	if (At && (Family == "tough_hit" || Family == "flamingo_peck" || Family == "breaker_step" || Family == "bolt_jump"))

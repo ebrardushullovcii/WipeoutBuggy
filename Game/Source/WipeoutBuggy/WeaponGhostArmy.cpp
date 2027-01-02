@@ -194,7 +194,7 @@ private:
 	bool Cry(const FBoo& B)
 	{
 		const FVector At = Prams[B.Pram].At;
-		const TArray<FSurfer*> Heard = Near(At, B.W.Radius, B.W);
+		const AArsenal::FNearList Heard = Near(At, B.W.Radius, B.W);
 		if (const FSurfer* S = Any(Heard); S && Dummies.Num() < 8) { FDummy D; D.From = At + Skyward(150.f * Size); D.To = S->Pos + Skyward(110); Dummies.Add(MoveTemp(D)); }
 		if (Now() >= NextWord)
 		{

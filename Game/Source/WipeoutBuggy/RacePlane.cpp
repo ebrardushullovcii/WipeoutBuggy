@@ -78,6 +78,7 @@ ARacePlane::ARacePlane()
 		C->SetBoxExtent(FVector(B.HalfX, B.HalfY, B.HalfZ) * 100.);
 		C->SetRelativeLocationAndRotation(FVector(B.X, B.Y, B.Z) * 100., FRotator(FMath::RadiansToDegrees(B.Pitch), FMath::RadiansToDegrees(B.Yaw), 0));
 		C->SetCollisionProfileName("BlockAll");
+		C->SetGenerateOverlapEvents(false);
 		C->SetCanEverAffectNavigation(false);
 		if (B.Part == RacePlane::EPart::Unseen)
 		{
@@ -91,6 +92,8 @@ ARacePlane::ARacePlane()
 	Door->SetupAttachment(RootComponent);
 	Door->SetMobility(EComponentMobility::Movable);
 	Door->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Door->SetGenerateOverlapEvents(false);
+	Door->SetCanEverAffectNavigation(false);
 }
 
 void ARacePlane::BeginPlay()

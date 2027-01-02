@@ -3,6 +3,7 @@
 #include "RaceFeel.h"
 #include "GameData.h"
 #include "Misc/FileHelper.h"
+#include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "Serialization/Csv/CsvParser.h"
 
@@ -147,4 +148,10 @@ void FRaceData::Load()
 }
 
 FString FRaceTrackRow::Level() const { return LevelOf(FRaceFeel::bFast && FRaceFeel::HasLong(Name)); }
-FString FRaceTrackRow::LevelOf(bool bLong) const { return TEXT("/Game/Maps/") + Name.ToString() + (bLong ? TEXT("Long") : TEXT("")); }
+FString FRaceTrackRow::LevelOf(bool bLong) const
+{
+	const FString Base = TEXT("/Game/Maps/") + Name.ToString();
+	// Phone builds omit the 7 legacy short race maps; fall back to the long track so nothing can open a missing map.
+	if (!bLong && !FPackageName::DoesPackageExist(Base) && FRaceFeel::HasLong(Name)) return Base + TEXT("Long");
+	return bLong ? Base + TEXT("Long") : Base;
+}
