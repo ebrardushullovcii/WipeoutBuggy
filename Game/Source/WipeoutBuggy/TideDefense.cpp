@@ -321,7 +321,7 @@ namespace Tide
 		if (!Pack.empty() && !bOn) return;
 		Saved = int((62 + Wave*5) * Pay());
 		if (Owns(Gift::HotDog)) Saved += int(5 * Pay());
-		if (Won(Prize::Piggy) && Pay() > 0) Saved += std::min(80, Coins*6/100);
+		if (Won(Prize::Piggy) && Pay() > 0 && Coins > 0) Saved += std::min(80, Coins*6/100);
 		if (Won(Prize::Breath) && Book.Leaked == LostBefore) Life = std::min(Full, Life+1);
 		Saved += Evening();
 		Coins += Saved;
