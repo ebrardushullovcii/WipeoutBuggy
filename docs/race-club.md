@@ -54,5 +54,5 @@ The save has one new part, `raceClub`: `marks` (trophies as `cup.<Cup>.<Class>`,
 
 ## Open
 
-- Nobody has driven it in Unreal yet: the ghost's look and the swim need a look there.
+- Robots have driven a time trial and Last One Swims in Unreal on Salt Rush, with pictures of the ghost, the swim and a phone's signs. No person has played it yet, and the other six courses were only driven outside Unreal.
 - The gates on the maps still offer the course behind them between waves. They save the round first.

@@ -27,11 +27,11 @@ void SRaceScreens::ClubHud(const FPainter& P) const
 	{
 		const bool bMe = Me->Place == Race->GetRacers().Num() - Race->GetRacers().FilterByPredicate([](const FRacer& X) { return X.bGone; }).Num(), bSoon = Out < 6.f;
 		const FString Line = bMe ? TEXT("You're last. Overtake somebody!") : TEXT("Last one swims in");
-		const float Wide = FMath::Max(Measure(Line, Font(EFont::ExtraBold, 28)).X + 150.f, 380.f);
+		const float Px = bTouch ? 38.f : 28.f, Wide = FMath::Max(Measure(Line, Font(EFont::ExtraBold, Px)).X + 150.f, 380.f);
 		const float Jump = bSoon && !FGameSettings::Live.bCalm ? 1.f + .05f * FMath::Max(FMath::Sin(Out * 2.f * PI), 0.f) : 1.f;
 		const FPainter Q = P.Group({ (W - Wide) * .5f, Top }, { Wide, 92 }, Jump * MidSize, 0.f, { .5f, 0.f });
 		Q.Plate(bMe ? EPlate::Red : EPlate::Navy, { 0, 0 }, { Wide, 92 });
-		Q.Text(Line, { 26, 29 }, EFont::ExtraBold, 28);
+		Q.Text(Line, { 26, 46.f - Px * .61f }, EFont::ExtraBold, Px);
 		Q.Text(FString::FromInt(FMath::CeilToInt(Out)), { Wide - 24, 12 }, EFont::Sign, 48, Mustard, EAlign::Right);
 		P.Layer = Q.Layer;
 	}
