@@ -90,7 +90,10 @@ Ranked all Road Trip functions by both Clang AST node / nested-lambda counts and
 - **`./build/play tripkeys ..`:** `0 failed`.
 - **`./build/play foes ..`:** `0 failed`.
 - **`./build/play tripmore .. winread`:** `4 failed` before fixes → `0 failed` (4/4 passing) after fixes.
-- **Other `tripmore` suites:** `garage`, `folk`, `arms`, `dares` all `0 failed` *(remaining modified-module suites and `trip_count.py player 24 Medium route=WorldTour` pending below)*.
+- **Modified-module `tripmore` suites (`dares`, `secrets`, `ladders`, `curios`, `recipes`, `scrapbook`, `garage`, `folk`, `arms`):** all 9 passed with `0 failed` (10/10 including `winread`).
+- **`python3 trip_count.py player 24 Medium route=WorldTour`** (seeds `1..24`, run in 3 batches of 8 via `TRIP_FIRST_SEED=1/9/17`):
+  - `player 24 Medium route=WorldTour: won 21 of 24, wrecked 3, 1259 s, level 47, 6.2 bosses`
+  - `health by minute [100, 98, 98, 92, 97, 91, 86, 94, 91, 85, 91, 98, 95, 97, 93, 91, 89, 93, 91, 91, 92, 89]` (0 crashes, 0 hangs).
 
 ## What stays unproven
 - **Real Windows MSVC + UE5.9 UBT Shipping build (`bUseUnity = false`, `/W4 /WX`):** This Linux VM has Clang 18 and `harness/engine/` stubs, not MSVC or full UE5 headers. One real Windows Shipping build on the PC is still needed to verify:
