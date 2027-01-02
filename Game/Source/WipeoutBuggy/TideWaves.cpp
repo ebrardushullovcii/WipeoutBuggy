@@ -1,5 +1,6 @@
 // Who comes, wave by wave: the forty everybody meets, ten more for Storm, each island's own six, and the Surfer king's court.
 #include "TideDefense.h"
+#include "TideMoreIslands.h"
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -200,12 +201,13 @@ namespace Tide
 		{ Captain, Giant, Gouda },
 		{ Van, Captain, Baggage }
 	};
+	static_assert(sizeof(Bosses) / sizeof(Bosses[0]) + ExtraMaps == Throne, "Bosses plus ExtraMaps must cover every regular island before Throne");
 	const Set& WaveAt(int Number, int Map)
 	{
 		static const std::vector<std::vector<Set>> All = []
 		{
 			std::vector<std::vector<Set>> Every;
-			for (const auto& Three : Bosses)
+			const auto BuildIsland = [&](const int (&Three)[3], const std::vector<Set>& OwnSet)
 			{
 				auto T = Tables();
 				for (int W = 0; W < int(T.size()); ++W)
@@ -213,9 +215,20 @@ namespace Tide
 					for (Group& G : T[W].Groups) if (G.Type == Local) G.Type = W/10 < 3 ? Three[W/10] : King;
 					Close(T[W]);
 				}
-				const size_t Map_ = Every.size();
-				for (int N = 0; N < Parties && Map_ < Own().size(); ++N) if (Own()[Map_].size() > size_t(N)) { T[size_t(When[N]-1)] = Fair(Own()[Map_][size_t(N)], T[size_t(When[N]-1)]); Close(T[size_t(When[N]-1)]); }
+				for (int N = 0; N < Parties && size_t(N) < OwnSet.size(); ++N)
+				{
+					T[size_t(When[N]-1)] = Fair(OwnSet[size_t(N)], T[size_t(When[N]-1)]);
+					Close(T[size_t(When[N]-1)]);
+				}
 				Every.push_back(std::move(T));
+			};
+			for (size_t M = 0; M < sizeof(Bosses) / sizeof(Bosses[0]); ++M)
+				BuildIsland(Bosses[M], M < Own().size() ? Own()[M] : std::vector<Set>{});
+			for (int Slot = 0; Slot < ExtraMaps; ++Slot)
+			{
+				int Three[3] = {};
+				ExtraBosses(Slot, Three);
+				BuildIsland(Three, ExtraOwnWaves(Slot));
 			}
 			auto Last = Court();
 			for (Set& S : Last) Close(S);

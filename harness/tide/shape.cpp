@@ -11,8 +11,9 @@ using namespace Tide;
 int main(int argc, char** argv)
 {
 	const std::string Out = argc > 1 ? argv[1] : ".";
+	const int Only = argc > 2 ? std::atoi(argv[2]) : -1;
 	constexpr int W = 760, H = 560; // two board units for each dot
-	for (int M = 0; M < Maps; ++M)
+	for (int M = 0; M < Maps; ++M) if (Only < 0 || Only == M)
 	{
 		Shape S; S.Lay(M);
 		Match G; G.Begin(M, 1);

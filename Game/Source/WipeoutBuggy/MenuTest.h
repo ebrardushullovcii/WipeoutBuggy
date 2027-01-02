@@ -87,6 +87,7 @@ private:
 	void FillTideGame(bool bWin);
 	void FillTideFilm();
 	bool FillTideMoments();
+	bool FillTideLegends();
 	/** In MenuTideShow.cpp. */
 	void FillTideShow();
 	void FillTideTrip();

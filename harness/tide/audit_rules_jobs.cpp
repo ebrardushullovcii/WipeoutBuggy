@@ -2,7 +2,7 @@
 // Build:
 //   S=Game/Source/WipeoutBuggy
 //   g++ -std=c++20 -O3 -march=native -pthread -I$S harness/tide/audit_rules_jobs.cpp \
-//       $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape}.cpp -o /tmp/audit_rules_jobs
+//       $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape,Legends,Talents,MoreIslands}.cpp -o /tmp/audit_rules_jobs
 #include "TideCareer.h"
 #include <algorithm>
 #include <array>
@@ -535,7 +535,7 @@ namespace
 		const int R1 = OnlyRule >= 0 ? OnlyRule : Twisted - 1;
 		for (int Skill = S0; Skill <= S1; ++Skill)
 		{
-			std::printf("\n=== SPECIAL RULES (bot %d, %d games per rule/level across all 13 islands) ===\n", Skill, Games);
+			std::printf("\n=== SPECIAL RULES (bot %d, %d games per rule/level across all %d islands) ===\n", Skill, Games, Maps);
 			for (int L = L0; L <= L1; ++L)
 			{
 				std::printf("\n-- Level %d (%d waves) --\n", L, Grades[L].Waves);

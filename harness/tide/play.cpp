@@ -1,5 +1,8 @@
 // Standalone harness for the overhead mode. Build with the game's TideDefense, TideTowers, TideRiders and TideIslands.cpp, no Unreal headers needed.
 #include "TideCareer.h"
+#include "TideLegends.h"
+#include "TideTalents.h"
+#include "TideMoreIslands.h"
 #include <algorithm>
 #include <cassert>
 #include <cstdio>
@@ -264,12 +267,15 @@ namespace
 				{
 					const Trail& R = Game.Roads[I];
 					float One = 0.f;
+					const bool bRing = Events[Game.Map].What == Happens::Roundabout;
+					const LoopSpan Span = bRing ? RingSpan(R) : LoopSpan{};
 					for (float S = 0.f; S < R.Length; S += 40.f)
 					{
 						if (Distance(P, R.At(S)) >= EffReach * .94f) continue;
 						const float Share = S / std::max(1.f, R.Length);
 						float Zone = Share < .27f ? .28f : Share < .33f ? 1.15f : Share <= .84f ? 1.75f : Share <= .95f ? 1.25f : .75f;
 						if (Isl.Fast.Pace > 1.05f && Share >= Isl.Fast.From - .15f && Share <= Isl.Fast.From + .12f) Zone *= 1.22f;
+						if (bRing && std::abs(S - Span.Exit) < 180.f) Zone *= 1.15f;
 						One += Zone;
 					}
 					if (One > 0.f) { ++RoadsSeen; RoadScore += One * Need[I]; }
@@ -411,10 +417,35 @@ namespace
 				if (T.Type == Bank) Inc += float(Rent(T.A)) + (T.A >= 2 ? std::min(45.f, float(W) * 1.1f) : 0.f);
 			return Inc * std::max(.2f, Game.Pay());
 		}
+		bool UseLegends() const
+		{
+			static const bool bDisabled = std::getenv("TIDE_NO_LEGENDS") != nullptr;
+			return !bDisabled && (Game.Level >= 3 || Game.Endless);
+		}
+		int LegendTarget4() const
+		{
+			if (!UseLegends() || (Game.Wave < 28 && !Game.Endless)) return -1;
+			static constexpr int Order[Kinds] = { Cannon, Zap, Ice, Volume, Light, Urchin, Whirlpool, Crab, Ramp, Guard, Signpost, Shirt, Fan, Decoy, Bank };
+			// Prefer an existing unmerged step-6 tower, then step-5.
+			for (int MinStep = Steps; MinStep >= Steps - 1; --MinStep)
+			{
+				for (int KindIdx : Order)
+				{
+					if ((Game.Legends >> KindIdx & 1u) != 0) continue;
+					for (int I = 0; I < int(Game.Towers.size()); ++I)
+					{
+						const Structure& T = Game.Towers[size_t(I)];
+						if (T.Star < 0 && T.Merge < 0 && !T.bLegend && T.Type == KindIdx && T.Top() >= MinStep) return I;
+					}
+				}
+			}
+			return -1;
+		}
 		void Shop4()
 		{
 			const int RoadExtra = Game.Roads.size() >= 4 ? 2 : 0;
-			const int MostLimit = Game.Rule().Most ? Game.Rule().Most : (Cap ? Cap : (Game.Level >= 3 ? 9 : Game.Level >= 2 ? 8 : 7) + RoadExtra);
+			const int LegendExtra = (UseLegends() && (Game.Wave >= 28 || Game.Endless)) ? 2 : 0;
+			const int MostLimit = Game.Rule().Most ? Game.Rule().Most : (Cap ? Cap : (Game.Level >= 3 ? 9 : Game.Level >= 2 ? 8 : 7) + RoadExtra + LegendExtra);
 			for (int Iter = 0; Iter < 60; ++Iter)
 			{
 				// 1. Hire a hero at wave 0: plays whichever hero this seed draws (like bots 0-2), using each hero's strengths.
@@ -429,14 +460,14 @@ namespace
 				const bool bPanic = Game.Life * 3 <= Game.Full || Game.Life <= 4;
 				const int MaxSave = bPanic ? Game.Coins : Game.Coins + int(WaveIncome4() * 2.3f) + 120;
 
-				enum class ActKind { None, Build, Fuse, Upgrade };
+				enum class ActKind { None, Build, Fuse, Upgrade, Ascend };
 				ActKind Pick = ActKind::None;
 				int Arg1 = -1, Arg2 = 0, Cost = 0;
 				float BestScore = -1e9f;
 
-				const auto OfferAct = [&](ActKind K, int A1, int A2, int Prc, float Sc)
+				const auto OfferAct = [&](ActKind K, int A1, int A2, int Prc, float Sc, bool bAllowBigSave = false)
 				{
-					if (Prc > MaxSave && !Game.Afford(Prc)) return;
+					if (!bAllowBigSave && Prc > MaxSave && !Game.Afford(Prc)) return;
 					if (Sc > BestScore) { BestScore = Sc; Pick = K; Arg1 = A1; Arg2 = A2; Cost = Prc; }
 				};
 
@@ -513,10 +544,40 @@ namespace
 				if (nRamp == 0 && nWhirl >= 1 && Game.Wave >= 24)
 					WantBuild(Ramp, 0, 1800.f);
 
+				// 2b. Legend staging & ascension on Storm / Endless.
+				const int LegHost = LegendTarget4();
+				const int LegKind = LegHost >= 0 ? Game.Towers[size_t(LegHost)].Type : -1;
+				const int LegOtherSide = LegHost >= 0 ? (Game.Towers[size_t(LegHost)].A >= Game.Towers[size_t(LegHost)].B ? 1 : 0) : -1;
+				if (LegHost >= 0 && !bPanic)
+				{
+					const Structure& Host = Game.Towers[size_t(LegHost)];
+					if (Host.Top() >= Steps && Game.LegendSacrifices(LegHost).size() == size_t(LegendSacrificeCount))
+					{
+						const int LegFee = Game.LegendCost(LegKind);
+						const bool bWorthSaving = Game.Afford(LegFee) || (Game.Coins + int(WaveIncome4() * 4.5f) >= LegFee);
+						if (bWorthSaving) OfferAct(ActKind::Ascend, LegHost, 0, LegFee, 5150.f, true);
+					}
+					else
+					{
+						int PeerCount = 0;
+						for (int J = 0; J < int(Game.Towers.size()); ++J)
+						{
+							if (J == LegHost) continue;
+							const Structure& Peer = Game.Towers[size_t(J)];
+							if (Peer.Star < 0 && Peer.Merge < 0 && !Peer.bLegend && Peer.Type == LegKind && PathOf4(Peer) == LegOtherSide) ++PeerCount;
+						}
+						if (PeerCount < LegendSacrificeCount)
+						{
+							WantBuild(LegKind, LegOtherSide, 3650.f);
+						}
+					}
+				}
+
 				// 3. High-value merges (save 250 XP for +15% Might + merge trick + freed slot + combined squares).
 				for (int A = 0; A < int(Game.Towers.size()); ++A)
 					for (int B = A + 1; B < int(Game.Towers.size()); ++B)
 					{
+						if (LegKind >= 0 && (Game.Towers[size_t(A)].Type == LegKind || Game.Towers[size_t(B)].Type == LegKind)) continue;
 						const int M = Game.RecipeFor(A, B);
 						if (M < 0 || !Fuses(A, B)) continue;
 						float MScore = 3450.f;
@@ -541,7 +602,7 @@ namespace
 						const int NextTier = O.Tier + 1; // 1..6
 
 						// Don't waste XP on Bank late in the game, or over-greed Bank A3/A4 on Storm before core is T3+.
-						if (W.Type == Bank)
+						if (W.Type == Bank && !(LegKind == Bank && Way == LegOtherSide && NextTier <= LegendSacrificeStep))
 						{
 							if (Way != 0) continue;
 							const int WavesLeft = Game.Endless ? 50 : (Game.Last() - Game.Wave);
@@ -577,6 +638,14 @@ namespace
 						else
 						{
 							Score = NextTier == 1 ? 1600.f : 1450.f;
+						}
+
+						// Push Legend host to step 6 and opposite-side sacrifices to step 5.
+						if (LegHost >= 0 && bMain)
+						{
+							if (J == LegHost && NextTier == Steps) Score += 1200.f;
+							else if (J != LegHost && T.Merge < 0 && !T.bLegend && T.Type == LegKind && Way == LegOtherSide && NextTier <= LegendSacrificeStep)
+								Score += 1350.f;
 						}
 
 						// Special high-impact milestones.
@@ -673,6 +742,12 @@ namespace
 					if (!Game.Upgrade(Arg1, Arg2)) return;
 					SetAim4(Game.Towers[size_t(Arg1)]);
 				}
+				else if (Pick == ActKind::Ascend)
+				{
+					const int Idx = Game.Ascend(Arg1);
+					if (Idx < 0) return;
+					SetAim4(Game.Towers[size_t(Idx)]);
+				}
 			}
 		}
 		void Act4()
@@ -762,28 +837,39 @@ namespace
 						}
 				}
 
+				const bool bWantPark =
+					(Car.Star == 0 && Car.Talent[0] == 1) || (Car.Star == 1 && Car.Talent[0] == 1) ||
+					(Car.Star == 3 && Car.Talent[0] == 1) || (Car.Star == 4 && Car.Talent[0] == 1) ||
+					(Car.Star == 5 && Car.Talent[0] == 1) || (Car.Star == 6 && Car.Talent[0] == 1) ||
+					(Car.Star == 7 && Car.Talent[0] == 1) || (Car.Star == 8 && Car.Talent[0] == 1);
+				const bool bWantDrive =
+					(Car.Star == 0 && Car.Talent[0] == 0) || (Car.Star == 1 && Car.Talent[1] == 1) ||
+					(Car.Star == 2 && Car.Talent[0] == 1) || (Car.Star == 3 && Car.Talent[0] == 0) ||
+					(Car.Star == 4 && Car.Talent[0] == 0) || (Car.Star == 5 && Car.Talent[0] == 0) ||
+					(Car.Star == 6 && Car.Talent[0] == 0) || (Car.Star == 7 && Car.Talent[0] == 0) ||
+					(Car.Star == 8 && (Car.Talent[0] == 0 || Car.Talent[1] == 1));
 				// Priority 5: Reveal unrevealed Sneak or ram furthest ground threat / strip swim rings.
 				if (Pri > 5 && UnseenU)
 				{
 					Pri = 5; Target = UnseenU->Pos; bOvershoot = true;
 				}
-				else if (Pri > 6 && FrontGround && GroundShare >= .34f)
+				else if (Pri > 6 && FrontGround && (bWantDrive ? GroundShare >= .22f : !bWantPark && GroundShare >= .34f))
 				{
 					Pri = 6; Target = FrontGround->Pos; bOvershoot = true;
 				}
-				else if (Pri > 7 && FloatFront && AshoreN >= 4)
+				else if (Pri > 7 && FloatFront && AshoreN >= (bWantDrive ? 2 : 4) && !bWantPark)
 				{
 					Pri = 7; Target = FloatFront->Pos; bOvershoot = true;
 				}
-				else if (Pri > 8 && (Car.Role == 0 || Car.Role == 1 || Car.Role == 7 || Game.Won(Prize::Pit)))
+				else if (Pri > 8 && (bWantPark || Car.Role == 0 || Car.Role == 1 || Car.Role == 7 || Game.Won(Prize::Pit)))
 				{
-					// Park beside our core cluster so hero aura / Pit crew buffs towers!
+					// Park beside our core cluster so hero aura / Pit crew / parked talent buffs towers!
 					Point Sum{ 0.f, 0.f }; int N = 0;
 					for (const auto& T : Game.Towers) if (T.Star < 0 && T.Type != Bank && T.Type != Volume) { Sum = Sum + T.Pos; ++N; }
 					if (N > 0)
 					{
 						const Point Mid = Sum * (1.f / float(N));
-						if (Distance(Car.Pos, Mid) > 155.f) { Pri = 8; Target = Mid; bOvershoot = false; }
+						if (Distance(Car.Pos, Mid) > (bWantPark ? 95.f : 155.f)) { Pri = 8; Target = Mid; bOvershoot = false; }
 					}
 				}
 
@@ -951,6 +1037,68 @@ namespace
 					if (Game.Build(Type,Place(Kits[Type].Reach)) < 0) return;
 					continue;
 				}
+				if (Skill == 2 && UseLegends() && (Game.Wave >= 32 || Game.Endless))
+				{
+					// Ascend any ready Legend immediately; otherwise stage two opposite-side step-5 peers for a step-6 host.
+					bool bDidLegend = false;
+					int WaitHost = -1;
+					for (int A = 0; A < Count && !bDidLegend; ++A)
+					{
+						const Structure& T = Game.Towers[size_t(A)];
+						if (T.Star >= 0 || T.Merge >= 0 || T.bLegend || (Game.Legends >> T.Type & 1u) != 0 || T.Top() < Steps) continue;
+						if (Game.LegendSacrifices(A).size() == size_t(LegendSacrificeCount))
+						{
+							if (Game.CanLegend(A) && Game.Ascend(A) >= 0) { bDidLegend = true; break; }
+							WaitHost = A;
+						}
+					}
+					if (bDidLegend) continue;
+					if (WaitHost >= 0) return; // save up XP for the Legend ceremony
+					// Find a step-6 unmerged non-Legend host needing opposite-side peers.
+					int StageHost = -1;
+					for (int A = 0; A < Count; ++A)
+					{
+						const Structure& T = Game.Towers[size_t(A)];
+						if (T.Star < 0 && T.Merge < 0 && !T.bLegend && (Game.Legends >> T.Type & 1u) == 0 && T.Top() >= Steps) { StageHost = A; break; }
+					}
+					if (StageHost >= 0)
+					{
+						const Structure& H = Game.Towers[size_t(StageHost)];
+						const int Other = H.A >= Steps ? 1 : 0;
+						int Peers = 0, NeedUp = -1;
+						for (int J = 0; J < Count; ++J)
+						{
+							if (J == StageHost) continue;
+							const Structure& P = Game.Towers[size_t(J)];
+							if (P.Star < 0 && P.Merge < 0 && !P.bLegend && P.Type == H.Type && Main(P) == Other)
+							{
+								++Peers;
+								if ((Other ? P.B : P.A) < LegendSacrificeStep && NeedUp < 0) NeedUp = J;
+							}
+						}
+						if (NeedUp >= 0)
+						{
+							const Offer O = Game.Towers[size_t(NeedUp)].Next(Other);
+							if (O.Price && !O.Locked)
+							{
+								if (!Game.Afford(O.Price)) return;
+								if (Game.Upgrade(NeedUp, Other)) continue;
+							}
+						}
+						else if (Peers < LegendSacrificeCount && !Game.Crowded())
+						{
+							if (!Game.Afford(Game.Cost(H.Type))) return;
+							const int BuiltIdx = Game.Build(H.Type, Place(Kits[H.Type].Reach));
+							if (BuiltIdx >= 0)
+							{
+								const unsigned NewId = Game.Towers[size_t(BuiltIdx)].Id;
+								while (Path.size() <= NewId) Path.push_back(Row >= 0 ? Row : int(Dice() % 2));
+								Path[NewId] = Other;
+								continue;
+							}
+						}
+					}
+				}
 				if (Skill == 2 && Game.Afford(MergeCost + 400))
 				{
 					bool bMade = false;
@@ -979,17 +1127,110 @@ namespace
 				if (!Game.Upgrade(Best,Way)) return;
 			}
 		}
+		int ChooseTalent(int Tier)
+		{
+			const int H = Game.Hired();
+			if (H < 0) return 0;
+			const Structure& Car = Game.Towers[size_t(H)];
+			if (Skill == 0) return int(Dice() % TalentChoices);
+
+			// Playstyle tilt per tier so robots explore both sides of each choice rather than locking onto one.
+			float Bias0 = (float(int(Dice() % 101)) - 50.f) * .02f; // [-1, +1]
+			int NearTowers = 0, AirTowers = 0, SlowTowers = 0, ZapTowers = 0;
+			for (const auto& T : Game.Towers)
+			{
+				if (T.Star >= 0) continue;
+				if (Distance(T.Pos, Car.Pos) <= PitReach + 40.f) ++NearTowers;
+				if (T.High || Kits[T.Type].Air) ++AirTowers;
+				if (T.Has(Ice) || T.Has(Whirlpool)) ++SlowTowers;
+				if (T.Has(Zap)) ++ZapTowers;
+			}
+			const Forecast F = ReadAhead();
+			const bool bMultiRoad = Game.Roads.size() > 1;
+			const bool bActiveL3 = (Car.Star == 2) ? (Car.Talent[0] == 1) : (Car.Talent[0] == 0);
+
+			if (Tier == 0)
+			{
+				// Choice 0 = driving / crates (Crumbs: crates); Choice 1 = parked aura (Crumbs: ramming).
+				if (Car.Star == 2)
+				{
+					Bias0 += bMultiRoad ? .25f : -.10f;
+					Bias0 += (Skill == 1) ? .15f : -.15f;
+				}
+				else
+				{
+					Bias0 += (Skill == 2 ? .22f : Skill == 1 ? -.18f : 0.f);
+					Bias0 += bMultiRoad ? .20f : -.10f;
+					Bias0 += (NearTowers >= 3) ? -.25f : .15f;
+					if (Car.Star == 3 && ZapTowers > 0) Bias0 -= .20f; // Lab assistant wets for Zap
+					if (Car.Star == 5 && SlowTowers > 0) Bias0 -= .20f; // Cool head amps Ice
+					if (Car.Star == 7 && F.FlySoon && AirTowers < 2) Bias0 += .20f; // Orbit drive grounds flyers
+				}
+			}
+			else if (Tier == 1)
+			{
+				switch (Car.Star)
+				{
+				case 0: Bias0 += F.ArmourSoon ? .25f : -.20f; break;
+				case 1: Bias0 += bActiveL3 ? -.30f : .25f; break;
+				case 2: Bias0 += F.FlySoon ? -.30f : .25f; break;
+				case 3: Bias0 += F.ArmourSoon ? -.25f : .20f; break;
+				case 4: Bias0 += (F.BossSoon || Game.Level >= 2) ? .20f : -.20f; break;
+				case 5: Bias0 += F.ArmourSoon ? -.25f : .20f; break;
+				case 6: Bias0 += F.FlySoon ? -.30f : .25f; break;
+				case 7: Bias0 += (F.BossSoon || F.FlySoon) ? .20f : -.20f; break;
+				case 8: Bias0 += bActiveL3 ? -.25f : .25f; break;
+				default: break;
+				}
+			}
+			else
+			{
+				switch (Car.Star)
+				{
+				case 0: Bias0 += bActiveL3 ? -.25f : .25f; break;
+				case 1: Bias0 += (NearTowers >= 4) ? -.20f : .20f; break;
+				case 2: Bias0 += F.FlySoon ? -.25f : .20f; break;
+				case 3: Bias0 += bMultiRoad ? -.20f : .20f; break;
+				case 4: Bias0 += F.BossSoon ? .25f : -.20f; break;
+				case 5: Bias0 += bMultiRoad ? -.25f : .20f; break;
+				case 6: Bias0 += F.BossSoon ? .25f : -.20f; break;
+				case 7: Bias0 += F.BossSoon ? -.20f : .20f; break;
+				case 8: Bias0 += bMultiRoad ? -.15f : .15f; break;
+				default: break;
+				}
+			}
+			return Bias0 >= 0.f ? 0 : 1;
+		}
+		void PickWaitingTalents()
+		{
+			static const bool bNoTalents = std::getenv("TIDE_NO_TALENTS") != nullptr;
+			if (bNoTalents) return;
+			for (int Tier = Game.TalentWaiting(); Tier >= 0; Tier = Game.TalentWaiting())
+				if (!Game.PickTalent(Tier, ChooseTalent(Tier))) break;
+		}
 		void Act()
 		{
+			PickWaitingTalents();
 			if (Skill == 4) { Act4(); return; }
 			if (Skill == 0) return;
 			if (Game.Pack.size() >= 8 && Game.Charge == 30) Game.Ring();
-			// The best bot drives at whoever has come farthest, and turns round once it's through.
+			// Skill 2 drives aggressively unless it took a parked-aura talent.
 			if (const int H = Game.Hired(); Skill == 2 && H >= 0 && !Game.Towers[H].bDrives)
 			{
-				const Unit* First = nullptr;
-				for (const Unit& U : Game.Pack) if (!U.Away() && !U.Aloft() && (!First || U.Along > First->Along)) First = &U;
-				if (First) { const Point To = First->Pos, From = Game.Towers[H].Pos; const float D = std::max(1.f,Distance(To,From)); if (!Game.Go(To + (To-From)*(80/D))) Game.Go(To); }
+				const Structure& Car = Game.Towers[size_t(H)];
+				const bool bParkTalent = (Car.Star != 2 && Car.Talent[0] == 1);
+				if (!bParkTalent)
+				{
+					const Unit* First = nullptr;
+					for (const Unit& U : Game.Pack) if (!U.Away() && !U.Aloft() && (!First || U.Along > First->Along)) First = &U;
+					if (First) { const Point To = First->Pos, From = Car.Pos; const float D = std::max(1.f,Distance(To,From)); if (!Game.Go(To + (To-From)*(80/D))) Game.Go(To); }
+				}
+				else
+				{
+					Point Sum{ 0.f, 0.f }; int N = 0;
+					for (const auto& T : Game.Towers) if (T.Star < 0 && T.Type != Bank && T.Type != Volume) { Sum = Sum + T.Pos; ++N; }
+					if (N > 0) { const Point Mid = Sum * (1.f / float(N)); if (Distance(Car.Pos, Mid) > 105.f) Game.Go(Mid); }
+				}
 			}
 			for (int I = 0; I < int(Game.Towers.size()); ++I) for (int Slot = 0; Slot < 2; ++Slot)
 			{
@@ -1012,6 +1253,7 @@ namespace
 		while (!Game.Finished() && (!Until || Game.Wave < Until))
 		{
 			P.Shop();
+			P.PickWaitingTalents();
 			if (Game.Choosing())
 			{
 				// The two simple ones take what comes, the one who plans what helps towers most. TIDE_PRIZE makes everybody take one kind first, or none with -1.

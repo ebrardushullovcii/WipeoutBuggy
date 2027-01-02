@@ -1,6 +1,6 @@
 // Job 7 audit tool: all 24 prizes, all 17 workshop benches (51 steps), and shells economy.
 // Build:
-//   S=Game/Source/WipeoutBuggy; g++ -std=c++20 -O3 -march=native -pthread -I$S harness/tide/audit_prizes_workshop.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape}.cpp -o /tmp/audit_prizes_workshop
+//   S=Game/Source/WipeoutBuggy; g++ -std=c++20 -O3 -march=native -pthread -I$S harness/tide/audit_prizes_workshop.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape,Legends,Talents,MoreIslands}.cpp -o /tmp/audit_prizes_workshop
 #include "TideCareer.h"
 #include <algorithm>
 #include <atomic>
@@ -406,7 +406,7 @@ namespace
 
 		if (!bSummary) return;
 		// Full workshop vs empty across all 13 islands on Hard & Storm
-		std::printf("\n=== FULL WORKSHOP IMPACT ACROSS ALL 13 ISLANDS (%d games each, bot 1 & bot 2) ===\n", Games);
+		std::printf("\n=== FULL WORKSHOP IMPACT ACROSS ALL %d ISLANDS (%d games each, bot 1 & bot 2) ===\n", Maps, Games);
 		for (int L : { 2, 3 })
 		{
 			for (int Skill : { 1, 2 })

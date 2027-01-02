@@ -221,9 +221,25 @@ namespace TideGround
 		return T;
 	}
 
+	FTheme Roundabout()
+	{
+		FTheme T = Lagoon();
+		T.RockA = 0x7e7264; T.RockB = 0xdecbb0;
+		T.Marks = {
+			{ { DAM("Town_fountain"), DAM("Town_fountain_fish"), DAM("Town_fountain_steps") }, { 725, 545 }, 180, 1.5f, 60, 6, EWhere::Water },
+			{ { TEXT("Map/Sunbreak_Light") }, { 1225, 295 }, 0, .62f, 10, 5 },
+			{ { DAM("Drum_sign_shortcut") }, { 1240, 465 }, 90, .8f, 10, 3 },
+			{ { RED("Regatta_boat_3") }, { 1510, 310 }, 200, 1.3f, 20, 6, EWhere::Water },
+			{ { RED("Fishing_boat_Hope") }, { 1480, 810 }, 140, 1.f, 70, 7, EWhere::Water },
+			{ { SHIP("Duck_boat") }, { 30, 860 }, 40, 1.3f, 20, 6, EWhere::Water }
+		};
+		T.Finds.Add({ { DAM("Drum_lost_cone") }, 1.6f, 10, 1.6f, EWhere::Rim });
+		return T;
+	}
+
 	const FTheme& Theme(int32 Map)
 	{
-		static const FTheme All[] = { Coast(), RubberRing(), LazyRiver(), CactusCrossing(), FlipFlop(), TwinPiers(), LowTide(), SlipperySlope(), Sandcastle(), RushHour(), ShortCut(), FourWinds(), KingsStage() };
+		static const FTheme All[] = { Coast(), RubberRing(), LazyRiver(), CactusCrossing(), FlipFlop(), TwinPiers(), LowTide(), SlipperySlope(), Sandcastle(), RushHour(), ShortCut(), FourWinds(), Roundabout(), KingsStage() };
 		static_assert(UE_ARRAY_COUNT(All) == Tide::Maps);
 		return All[FMath::Clamp(Map, 0, Tide::Maps - 1)];
 	}

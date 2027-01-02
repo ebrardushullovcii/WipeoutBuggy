@@ -9,6 +9,7 @@
 //   towers merges       the same for merged pairs against the same two towers side by side
 #include "TideCareer.h"
 #include "TideDefense.h"
+#include "TideLegends.h"
 #include <random>
 #include <algorithm>
 #include <atomic>
@@ -93,6 +94,12 @@ namespace
 		int Cheaper = 0;
 		for (int K = 0; K < Kinds; ++K) { Want(Rich.Cost(K) <= Plain.Cost(K) && Rich.Cost(K) > 0, "no tower gets dearer"); Cheaper += Rich.Cost(K) < Plain.Cost(K); }
 		Want(Cheaper > 0, "some tower gets cheaper");
+		{
+			Match S1, S2; S1.Tune.Shop = With(0ull,Bank,1); S2.Tune.Shop = With(0ull,Bank,2);
+			S1.Begin(0,1); S2.Begin(0,1); S1.Coins = S2.Coins = 10000;
+			const int I1 = S1.Build(Bank,{ 500,360 }), I2 = S2.Build(Bank,{ 500,360 });
+			Want(I1 >= 0 && I2 >= 0 && S2.Towers[size_t(I2)].Price(0) < S1.Towers[size_t(I1)].Price(0), "Bank second Cheap discounts upgrades");
+		}
 		for (int I = 0; I < Maps; ++I) for (const Job& J : Jobs[I])
 		{
 			const std::string Who = std::string(Islands[I].Name) + ", " + J.Name;
@@ -110,13 +117,13 @@ namespace
 		Early.Wave = 5; Want(Early.Ahead() == 10, "the first boss is announced");
 		Early.Wave = 25; Want(Early.Ahead() == 29, "the big kite wave is announced");
 		Early.Wave = 29; Want(Early.Ahead() == 0, "nothing is announced after the last wave");
-		for (int I = 0; I <= Throne; ++I) for (int N = 1; N <= WavesOn(I,Levels-1)+25; ++N)
+		for (int I = 0; I < Maps; ++I) for (int N = 1; N <= WavesOn(I,Levels-1)+25; ++N)
 		{
 			const Set& S = WaveAt(N,I);
 			const std::string Who = "island " + std::to_string(I) + ", wave " + std::to_string(N);
 			Want(*S.Name && S.Count > 0 && S.Count <= 260 && !S.Groups.empty(), Who + " brings somebody");
 			for (const Group& G : S.Groups) Want(G.Type >= 0 && G.Type < Riders && G.Count > 0 && G.Gap > .2f, Who + " knows who comes");
-			if (I < Throne && N%10 == 0 && N <= Written) Want(S.Boss >= Van, Who + " has a boss");
+			if (!IsThrone(I) && N%10 == 0 && N <= Written) Want(S.Boss >= Van, Who + " has a boss");
 		}
 		Want(WaveAt(WavesOn(Throne,0),Throne).Boss == King, "the king comes last on his own island");
 	}
@@ -292,7 +299,7 @@ namespace
 		for (int D = 0; D < 400; ++D)
 		{
 			const Dare X = Daily(D), Y = Daily(D+1);
-			Want(X.Map != Y.Map && X.Play != Y.Play && X.Play > 0 && X.Play < Twisted && X.Map >= 0 && X.Map < Maps, "every day is another game");
+			Want(X.Map != Y.Map && X.Play != Y.Play && X.Play > 0 && X.Play < Twisted && X.Map >= 0 && X.Map < Throne, "every day is another game");
 		}
 		for (int K = 0; K < Kinds; ++K) for (int R : { int(Kite), int(Sneak) })
 		{
@@ -468,6 +475,16 @@ namespace
 			Want(Open >= All*.95f, Who + " keeps its best place for the first tower");
 			Want(Places > 150, Who + " has room for towers");
 			Want(!Far, Who + ": the driver gets to all places but " + std::to_string(Far));
+		}
+		// Legends: step 6 + two step 5 opposite-side of same kind, one per kind per game.
+		{
+			Match G; G.Begin(0,3); G.Coins = 100000; unsigned D = 901;
+			const int H = Put(G,Cannon,6,0,D), S1 = Put(G,Cannon,0,5,D), S2 = Put(G,Cannon,0,5,D);
+			Want(H >= 0 && S1 >= 0 && S2 >= 0 && G.CanLegend(H), "a step 6 tower with two step 5 opposite-side peers can become a legend");
+			const int L = G.Ascend(H);
+			Want(L >= 0 && G.Towers[size_t(L)].bLegend && G.LegendCount() == 1, "ascending creates a legend and sacrifices two peers");
+			const int H2 = Put(G,Cannon,0,6,D); Put(G,Cannon,5,0,D); Put(G,Cannon,5,0,D);
+			Want(!G.CanLegend(H2), "only one legend per kind and game");
 		}
 		std::puts(Failed ? "some checks failed" : "all checks passed");
 	}

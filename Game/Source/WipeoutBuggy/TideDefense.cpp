@@ -143,7 +143,9 @@ namespace Tide
 			if (ToDoor.empty() || Distance(ToDoor.back(), Home) > DriveWide + 24)
 			{
 				const auto Escape = Route(Home, CarPos);
-				Towers.back().Pos = (!Escape.empty() && Rolls(Escape.back())) ? Escape.back() : Home;
+				bool bEscaped = !Escape.empty() && Rolls(Escape.back());
+				if (bEscaped) { const auto Back = Route(Escape.back(), Home); bEscaped = !Back.empty() && Distance(Back.back(), Home) <= DriveWide + 24; }
+				Towers.back().Pos = bEscaped ? Escape.back() : Home;
 				Towers.back().Goto = Towers.back().Pos;
 				Towers.back().bDrives = false;
 				Towers.back().Turns.clear();

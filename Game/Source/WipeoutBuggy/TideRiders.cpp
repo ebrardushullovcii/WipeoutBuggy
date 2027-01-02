@@ -7,7 +7,7 @@ namespace Tide
 {
 	const Visitor Visitors[Riders] = {
 		// Name, picture, health, pace, pay, lives lost, traits, weak to, tough against, armour, tip
-		{ "Surfer", "surfer", 36, 93, 3, 1, 0, 0, 0, 0, "Just a lot of them. While somebody still wears a swim ring, most hits bounce off." },
+		{ "Surfer", "surfer", 36, 93, 3, 1, 0, 0, 0, 0, "Hits bounce off the swim rings. They slip off a third of the way along, or when the car hits." },
 		{ "Nipper", "small", 24, 144, 2, 1, 0, 0, 0, 0, "Quick but weak." },
 		{ "Breaker", "breaker", 99, 68, 5, 2, Armoured|Large, Heat, 0, 5, "Armour shrinks small hits, and he knocks towers out. Use big hits, spines or fire." },
 		{ "Kite", "flyer", 52, 121, 4, 2, Flies, Wind|Shock|Heat, 0, 0, "Flies over most towers. Fans blow him down; lightning and lighthouses hit him too." },

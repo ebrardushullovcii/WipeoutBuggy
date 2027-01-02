@@ -67,19 +67,20 @@ struct FTideScene : FTideEye
 		}
 	};
 	mutable FHills Hills;
+	mutable float Drop = 0;
 
-	virtual FVector2f Spot(Tide::Point At, float Up = 0) const override { const auto S = Lens.Project(At, Up + Hills.At(At)); return FVector2f(float(S.X) + Wide * .5f, float(S.Y) + 540); }
+	virtual FVector2f Spot(Tide::Point At, float Up = 0) const override { const auto S = Lens.Project(At, Up + Hills.At(At)); return FVector2f(float(S.X) + Wide * .5f, float(S.Y) + 540 + Drop); }
 	virtual Tide::Point Under(FVector2f At) const override
 	{
 		// Down from above the highest hill until the ground is there, then halves of that step.
-		const double X = At.X - Wide * .5f, Y = At.Y - 540; double Above = 4000, Below = -400;
+		const double X = At.X - Wide * .5f, Y = At.Y - 540 - Drop; double Above = 4000, Below = -400;
 		const auto In = [&](double Z) { return Hills.At(Lens.Under(X, Y, Z)) >= Z; };
 		for (double Z = Above; Z > -400; Z -= 200) { if (In(Z)) { Below = Z; break; } Above = Z; }
 		for (int I = 0; I < 8; ++I) { const double Z = (Above + Below) * .5; (In(Z) ? Below : Above) = Z; }
 		return Lens.Under(X, Y, Below);
 	}
 	/** A place on a level sheet this high, so that circles stay round beside a cliff. */
-	FVector2f Flat(Tide::Point At, float Up) const { const auto S = Lens.Project(At, Up); return FVector2f(float(S.X) + Wide * .5f, float(S.Y) + 540); }
+	FVector2f Flat(Tide::Point At, float Up) const { const auto S = Lens.Project(At, Up); return FVector2f(float(S.X) + Wide * .5f, float(S.Y) + 540 + Drop); }
 	/** How big things are there. */
 	float Big(Tide::Point At) const { return float(Lens.Scale(Lens.Project(At, Hills.At(At)).Deep) / Middle); }
 
@@ -184,8 +185,10 @@ struct FTideScene : FTideEye
 		const bool bHere = bReal && js_isle(B.bSetup ? B.Island : G.Map);
 		FTideBoard::Eye = bHere ? this : nullptr; FTideBoard::bThrough = bHere;
 		if (!bHere) return;
+		Drop = 0;
+		if (!B.bSetup) for (const auto& Q : Tide::Islands[G.Map].Squares) Drop = FMath::Max(Drop, FMath::Min(64.f, float(148. - (Lens.Project(Q.At, Hills.At(Q.At)).Y + 540.))));
 		P.Fill({ 0, 0 }, { M.W, 1080 }, Hex(0x2B66A8));
-		P.Image(FString::Printf(TEXT("isle%d-%s"), B.bSetup ? B.Island : G.Map, B.bSetup ? TEXT("pick") : TEXT("play")), { Wide * .5f - 1170, 0 }, { 2340, 1080 });
+		P.Image(FString::Printf(TEXT("isle%d-%s"), B.bSetup ? B.Island : G.Map, B.bSetup ? TEXT("pick") : TEXT("play")), { Wide * .5f - 1170, Drop }, { 2340, 1080 });
 		if (B.bSetup) return;
 		const Tide::Point C = B.Aimed();
 		const bool bPlaces = B.Tool >= 0 && !G.Finished() && C.X >= 64 && C.X < 1430 && C.Y > 116 && C.Y < 969, bYes = bPlaces && G.Ground(C) == Tide::Site::Clear;

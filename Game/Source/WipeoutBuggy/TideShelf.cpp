@@ -1,6 +1,7 @@
 // Around the islands: souvenirs earned with stars, the game of the day, and what the board says about the next wave.
 #include "TideBoard.h"
 #include "GameSettings.h"
+#include "TideTalents.h"
 #include "TunePanel.h"
 
 using namespace Sign;
@@ -226,9 +227,24 @@ void FTideBoard::Billboard(const FPainter& P, float Mid, float Floor) const
 
 void FTideBoard::TakePrize(SMenuScreens& M, int Which)
 {
-	if (!Game.Choosing() || Which < 0 || Which > 2 || Dealt < .35f) return; // no accident with a key still held from the fight
+	if (Dealt < .35f) return; // no accident with a key still held from the fight
+	if (Asks() == EAsk::Talent)
+	{
+		const int Tier = Game.TalentWaiting(), Star = Game.Towers[Game.Hired()].Star;
+		if (!Game.PickTalent(Tier,Which)) return;
+		Dealt = 0;
+		Undone.Reset();
+		Play(M,TEXT("loot_choose"),3,.8f);
+		Say(M,Star,TEXT("boost"));
+		Tell(FString::Printf(TEXT("%s learned: %s"),UTF8_TO_TCHAR(Tide::Cast[Star].Name),UTF8_TO_TCHAR(Tide::TalentOf(Star,Tier,Which).Name)));
+		Delay = FMath::Max(Delay,2.f);
+		Keep();
+		return;
+	}
+	if (!Game.Choosing() || Which < 0 || Which > 2) return;
 	const Tide::Reward& R = Tide::Rewards[Game.Three[Which]];
 	if (!Game.Take(Which)) return;
+	Dealt = 0;
 	Undone.Reset();
 	Play(M,TEXT("loot_choose"),3,.8f);
 	Tell(FString::Printf(TEXT("%s is yours!"),UTF8_TO_TCHAR(R.Name)));
@@ -239,26 +255,55 @@ void FTideBoard::TakePrize(SMenuScreens& M, int Which)
 /** Five waves held: one of three things that stay for the rest of the game. */
 void FTideBoard::Prizes(SMenuScreens& M, FPainter& P)
 {
+	TArray<FOffer> Offers;
+	for (int I = 0; I < 3; ++I) { const Tide::Reward& R = Tide::Rewards[Game.Three[I]]; Offers.Add({ UTF8_TO_TCHAR(R.Art), UTF8_TO_TCHAR(R.Name), UTF8_TO_TCHAR(R.Line), FString() }); }
+	Hand(M,P,FString::Printf(TEXT("%d waves held!"),Game.State == Tide::Phase::Running ? Game.Wave-1 : Game.Wave),TEXT("Pick a prize. It stays with you for the rest of this game."),Offers,Dealt,[this,&M](int I) { TakePrize(M,I); });
+}
+
+/** The driver has reached level 3, 6 or 9: one of two ways to go on. */
+void FTideBoard::Talents(SMenuScreens& M, FPainter& P)
+{
+	const Tide::Structure& T = Game.Towers[Game.Hired()];
+	const int Tier = Game.TalentWaiting();
+	TArray<FOffer> Offers;
+	for (int I = 0; I < Tide::TalentChoices; ++I) { const Tide::TalentInfo& A = Tide::TalentOf(T.Star,Tier,I); Offers.Add({ UTF8_TO_TCHAR(A.Art), UTF8_TO_TCHAR(A.Name), UTF8_TO_TCHAR(A.Line), FString() }); }
+	Hand(M,P,FString::Printf(TEXT("%s is level %d!"),UTF8_TO_TCHAR(Tide::Cast[T.Star].Name),Tide::TalentTierLevel(Tier)),TEXT("Pick a talent. The other one is gone for this game."),Offers,Dealt,[this,&M](int I) { TakePrize(M,I); });
+	// Whoever is learning stands beside the cards.
+	const float In = FMath::Clamp(Dealt*3,0.f,1.f), Tall = 430;
+	P.Standing(UTF8_TO_TCHAR(Tide::Cast[T.Star].Art),{M.W*.5f-910-260*(1-In),500+6*FMath::Sin(Dealt*2.2f)},{Tall,Tall});
+}
+
+void FTideBoard::Hand(SMenuScreens& M, FPainter& P, const FString& Head, const FString& Under, const TArray<FOffer>& Offers, float Age, TFunction<void(int)> Take)
+{
 	const float Mid = M.W*.5f;
-	P.Fill({0,0},{M.W,M.H},Hex(0x0A1E33,.62f*FMath::Min(1.f,Dealt*4)));
-	P.Text(FString::Printf(TEXT("%d waves held!"),Game.State == Tide::Phase::Running ? Game.Wave-1 : Game.Wave),{Mid,150},EFont::Black,86,Mustard,EAlign::Center,9);
-	P.Text(TEXT("Pick a prize. It stays with you for the rest of this game."),{Mid,262},EFont::ExtraBold,34,Cream,EAlign::Center,5);
-	for (int I = 0; I < 3; ++I)
+	const int Many = Offers.Num();
+	const FVector2f Size(Many > 3 ? 400.f : 440.f,520);
+	const float Apart = Size.X+30, Left = Mid-(Apart*float(Many)-30)*.5f;
+	P.Fill({0,0},{M.W,M.H},Hex(0x0A1E33,.62f*FMath::Min(1.f,Age*4)));
+	P.Text(Head,{Mid,150},EFont::Black,86,Mustard,EAlign::Center,9);
+	P.Text(Under,{Mid,262},EFont::ExtraBold,34,Cream,EAlign::Center,5);
+	const EAct Slots[] = { EAct::Slot1, EAct::Slot2, EAct::Slot3, EAct::Slot4 };
+	for (int I = 0; I < Many; ++I)
 	{
 		// They come up one after the other, a little too far first.
-		const float U = FMath::Clamp((Dealt-.1f*I)*3.6f,0.f,1.f), Up = 1-FMath::Pow(1-U,3.f)*(1+2.2f*U);
+		const float U = FMath::Clamp((Age-.1f*float(I))*3.6f,0.f,1.f), Up = 1-FMath::Pow(1-U,3.f)*(1+2.2f*U);
 		if (U <= 0) continue;
-		const Tide::Reward& R = Tide::Rewards[Game.Three[I]];
+		const FOffer& Offer = Offers[I];
 		const FName Id(*FString::Printf(TEXT("Prize%d"),I));
-		const FVector2f Size(440,520), At(Mid-690+I*470,350+420*(1-Up));
-		const FKeyName Keys[] = { { FGameSettings::Get().Hint(EAct::Slot1).Key, TEXT("") }, { FGameSettings::Get().Hint(EAct::Slot2).Key, TEXT("") }, { FGameSettings::Get().Hint(EAct::Slot3).Key, TEXT("") } };
-		M.Button(P,Id,EPlate::Navy,At,Size,FString(),30,[this,&M,I] { TakePrize(M,I); },nullptr,true);
+		const FVector2f At(Left+float(I)*Apart,350+420*(1-Up));
+		M.Button(P,Id,EPlate::Navy,At,Size,FString(),30,[Take,I] { Take(I); },nullptr,true);
+		const FPainter F = Offer.bCan ? P : P.Faded(.45f);
 		const FVector2f C = At+FVector2f(Size.X*.5f,150);
-		P.Circle(C,104,Teal,6,Ink);
-		P.Image(UTF8_TO_TCHAR(R.Art),C-FVector2f(88,88+5*FMath::Sin(Dealt*2.4f+I)),{176,176});
-		Snug(P,UTF8_TO_TCHAR(R.Name),At+FVector2f(Size.X*.5f,276),Size.X-50,EFont::Sign,46,Mustard,EAlign::Center);
-		P.Wrapped(UTF8_TO_TCHAR(R.Line),At+FVector2f(36,350),Size.X-72,EFont::Bold,31,Cream,1.1f,EAlign::Center);
-		if (!bTouch && !P.bPad) P.Text(Keys[I].Key,At+FVector2f(34,22),EFont::Black,38,Cream);
+		F.Circle(C,104,Teal,6,Ink);
+		F.Image(Offer.Art,C-FVector2f(88,88+5*FMath::Sin(Age*2.4f+float(I))),{176,176});
+		Snug(F,Offer.Name,At+FVector2f(Size.X*.5f,276),Size.X-50,EFont::Sign,46,Mustard,EAlign::Center);
+		F.Wrapped(Offer.Line,At+FVector2f(36,350),Size.X-72,EFont::Bold,31,Cream,1.1f,EAlign::Center);
+		if (!Offer.Tag.IsEmpty())
+		{
+			P.Plate(EPlate::Red,At+FVector2f(Size.X*.5f-110,Size.Y-40),{220,66});
+			Snug(P,Offer.Tag,At+FVector2f(Size.X*.5f,Size.Y-27),196,EFont::Black,32,Cream,EAlign::Center);
+		}
+		if (!bTouch && !P.bPad && I < 4) P.Text(FGameSettings::Get().Hint(Slots[I]).Key,At+FVector2f(34,22),EFont::Black,38,Cream);
 	}
 }
 

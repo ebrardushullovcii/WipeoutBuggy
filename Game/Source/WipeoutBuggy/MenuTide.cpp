@@ -60,7 +60,7 @@ namespace
 	/** Each island sounds like the map it looks like. Turned ones start with that map's second song, so no two sound the same. */
 	struct FTune { FName Place; bool bTurned; };
 	const FTune Tunes_[Tide::Maps] = { { "Coast", false }, { "Ship", false }, { "Corn", false }, { "Redwater", false }, { "Airport", false }, { "Coast", true }, { "Dam", true },
-		{ "Ski", false }, { "Ship", true }, { "Dam", false }, { "Moon", false }, { "Redwater", true }, { "Corn", true } };
+		{ "Ski", false }, { "Ship", true }, { "Dam", false }, { "Moon", false }, { "Redwater", true }, { "Airport", true }, { "Corn", true } };
 	USoundWave* Tone(FName Name) { return LoadObject<USoundWave>(nullptr, *FString::Printf(TEXT("/Game/Art/Sound/%s.%s"), *Name.ToString(), *Name.ToString()), nullptr, LOAD_NoWarn | LOAD_Quiet); }
 	void Silence() { for (auto& C : Band_) if (C) { C->Stop(); C.Reset(); } if (Sea_) { Sea_->Stop(); Sea_.Reset(); } }
 }
@@ -266,7 +266,7 @@ void AMenuTest::FillTideGame(bool bWin)
 		FTideBoard* D = Board();
 		if (!D || D->bSetup || D->Game.Finished() || Typing.Num()) return;
 		const Tide::Match& G = D->Game;
-		if (G.Choosing()) { if (D->Dealt > .6f) Press(G.Wave % 2 ? EKeys::Two : EKeys::Enter); return; } // with a digit, or the card that has the focus
+		if (D->Asks() != FTideBoard::EAsk::Nothing) { if (D->Dealt > .6f) Press(G.Wave % 2 ? EKeys::Two : EKeys::Enter); return; } // with a digit, or the card that has the focus
 		if (D->Speed < 3) { Press(EKeys::Tab); return; }
 		if (D->bPaused) { Press(EKeys::SpaceBar); return; } // a second space stopped the clock
 		const int Now = G.Built(), Want = !bWin ? 1 : G.Wave < 3 ? 3 : G.Wave < 6 ? 5 : G.Wave < 10 ? 7 : 10;
@@ -416,6 +416,65 @@ static bool TideStill(int32& Calm)
 #else
 	return ++Calm > 60;
 #endif
+}
+
+/** -TideLegends: the button that makes a legend, its card, a fight with five of them, and their chapter in the book. */
+bool AMenuTest::FillTideLegends()
+{
+	const auto Board = [this]() -> FTideBoard* { return Menu->Current() == EMenu::Defense ? Menu->Defense.Get() : nullptr; };
+	const auto Go = [this](FName Id) { return TFunction<void()>([this, Id] { Point(Id); Press(EKeys::Enter); }); };
+	const auto Yes = [Board] { return Board() != nullptr; };
+	const TSharedRef<int32> Calm = MakeShared<int32>(0);
+	const auto Ready = [Calm] { return TideStill(*Calm); };
+	FTideBoard::bAll = true;
+	const auto Three = [Board]
+	{
+		FTideBoard* D = Board();
+		if (!D) return;
+		Tide::Match& G = D->Game;
+		G.Coins = 1000000;
+		const Tide::Point Spots[] = { { 560, 366 }, { 420, 350 }, { 760, 372 } };
+		for (int I = 0; I < 3; ++I) if (const int T = G.Build(Tide::Zap, Spots[I]); T >= 0) { G.Towers[T].A = I ? 0 : 6; G.Towers[T].B = I ? 5 : 0; if (!I) D->Selected = T; }
+		G.Skip(42); G.Coins = 5000; G.Effects.clear(); D->Met = ~0u; D->Card = -1;
+	};
+	const auto Five = [Board]
+	{
+		FTideBoard* D = Board();
+		if (!D) return;
+		Tide::Match& G = D->Game;
+		G.Coins = 1000000;
+		const Tide::Point Spots[] = { { 420, 350 }, { 760, 372 }, { 480, 660 }, { 380, 560 } };
+		const int Kinds[] = { Tide::Cannon, Tide::Volume, Tide::Ramp, Tide::Light };
+		for (int I = 0; I < 4; ++I) if (const int T = G.Build(Kinds[I], Spots[I]); T >= 0) { G.Towers[T].A = 6; G.Towers[T].bLegend = true; G.Legends |= 1u << Kinds[I]; }
+		for (int& One : G.Three) One = -1; // no prizes now
+		G.Support(); D->Settings.Health = 6; D->Settings.Invincible = true; D->Selected = -1;
+	};
+	const auto Chosen = [Board] { const FTideBoard* D = Board(); return D && D->Game.Valid(D->Selected) ? &D->Game.Towers[D->Selected] : nullptr; };
+	Stops = {
+		{ TEXT("start"), 1.5f, Go("StartTide"), Yes, false },
+		{ TEXT("three"), 1.5f, Three, Yes, false },
+		{ TEXT("ready"), 600.f, [Calm] { *Calm = 0; }, Ready, false, true },
+		{ TEXT("button"), 1.5f, [this] { Point("Ascend"); }, [Board] { return Board() && Board()->bGives && Board()->Game.CanLegend(Board()->Selected); } },
+		{ TEXT("legend"), 1.5f, [this] { const FVector2f At = Menu->Spots.MiddleOf("Ascend"); Then([this, At] { Menu->MouseMoved(At * Player->ViewScale() * Menu->Fit); }); Press(EKeys::LeftMouseButton); }, [Chosen] { return Chosen() && Chosen()->bLegend; } },
+		{ TEXT("undone"), 1.f, [this, Board] { if (auto* D = Board()) D->Undo(*Menu); }, [Board] { return Board() && Board()->Game.Towers.size() >= 3 && Board()->Game.LegendCount() == 0; } },
+		{ TEXT("again"), 1.f, [this, Board] { if (auto* D = Board()) { for (int I = 0; I < int(D->Game.Towers.size()); ++I) if (D->Game.Towers[I].A == 6) D->Selected = I; D->Ascend(*Menu); } }, [Chosen] { return Chosen() && Chosen()->bLegend; }, false },
+		{ TEXT("kept"), 1.f, [Board] { if (auto* D = Board()) { D->Keep(); D->Resume(); } }, [Board] { return Board() && Board()->Game.LegendCount() == 1 && Board()->Game.Towers.size() <= 2 && (Board()->Game.Towers[0].bLegend || Board()->Game.Towers.back().bLegend); } },
+		{ TEXT("five"), 1.f, Five, Yes, false },
+		{ TEXT("load"), 600.f, [Calm] { *Calm = 0; }, Ready, false, true },
+		{ TEXT("island"), 1.5f, [this] { Point("Send"); }, Yes },
+		{ TEXT("send"), 1.f, [this] { Press(EKeys::SpaceBar); }, Yes, false },
+		{ TEXT("fight"), 400.f, [] {}, [Board] { return Board() && Board()->Game.WaveAge > 9.f; }, true, true },
+		{ TEXT("trick"), 400.f, [] {}, [Board] { return Board() && Board()->Game.WaveAge > 11.f; }, true, true },
+		{ TEXT("book"), 2.f, [Board] { if (auto* D = Board()) { D->bSetup = true; D->View = FTideBoard::EView::Book; D->Chapter = 3; D->Entry = Tide::Zap; } }, [Board] { return Board() && (Board()->Crowned >> Tide::Zap & 1) != 0; } },
+		{ TEXT("drivers"), 90.f, [Board, Calm] { if (auto* D = Board()) { D->bSetup = true; D->View = FTideBoard::EView::Book; D->Chapter = 4; D->Entry = 5; } *Calm = 0; }, Ready, true, true },
+		{ TEXT("learns"), 30.f, [Board] { if (auto* D = Board()) { D->bSetup = false; D->Begin(0, 0); D->Game.Hire(1, D->Game.Door()); D->Game.Towers[D->Game.Hired()].Level = 6; } }, [Board] { return Board() && Board()->Asks() == FTideBoard::EAsk::Talent && Board()->Dealt > 1; }, true, true },
+		{ TEXT("learned"), 2.f, [this] { Press(EKeys::Two); }, [Board] { return Board() && Board()->Game.TalentChoice(0) == 1 && Board()->Game.TalentWaiting() == 1; } },
+		{ TEXT("driver"), 2.f, [this, Board] { Press(EKeys::One); Then([Board] { if (auto* D = Board()) D->Selected = D->Game.Hired(); }); }, [Board] { return Board() && Board()->Asks() == FTideBoard::EAsk::Nothing && Board()->Selected >= 0; } },
+		{ TEXT("unknown"), 1.f, [Board] { FTideBoard::bAll = false; if (auto* D = Board()) { D->bSetup = true; D->View = FTideBoard::EView::Book; D->Chapter = 3; D->Entry = Tide::Bank; } }, Yes }
+	};
+	// -TideLate: only the drivers and their talents, without the legends.
+	if (FParse::Param(FCommandLine::Get(), TEXT("TideLate"))) Stops.RemoveAt(2, 13);
+	return true;
 }
 
 /** The parts of -MenuTest=tideisles that are about one thing each. A function of its own, because Windows gives up on very big ones. */
@@ -687,6 +746,7 @@ void AMenuTest::FillTideFilm()
 			Stops.Add({ TEXT("opens"), 200.f, [Calm] { *Calm = 0; }, [Board] { return Board() && Board()->bUnpacked; }, true, true });
 			return;
 		}
+		if (Name == TEXT("tideisles") && FParse::Param(FCommandLine::Get(), TEXT("TideLegends")) && FillTideLegends()) return;
 		if (Name == TEXT("tideisles") && FillTideMoments()) return;
 		if (Name == TEXT("tideisles"))
 		{

@@ -90,6 +90,15 @@ struct FTideBoard
 	void Place(SMenuScreens& M);
 	void Buy(SMenuScreens& M, int Path);
 	void Merge();
+	/** Makes the chosen tower a legend, for two others of its kind. */
+	void Ascend(SMenuScreens& M);
+	/** The mouse is on that button, so the two that would go are marked. */
+	bool bGives = false;
+	/** When a legend was heard last. */
+	TMap<unsigned, FVector2f> Acts;
+	static FString NameOf(const Tide::Structure& T);
+	static FString DoesOf(const Tide::Structure& T);
+	void Legend(const Sign::FPainter& P, FVector2f At, FVector2f Size) const;
 	void Sell();
 	void Launch(SMenuScreens& M);
 	void Back(SMenuScreens& M);
@@ -135,8 +144,17 @@ struct FTideBoard
 	bool bUnpacked = false;
 	/** The three prizes after every fifth wave, and how long they have been on the table. */
 	void Prizes(SMenuScreens& M, Sign::FPainter& P);
+	/** One card of two to four to choose from. Tag is a small red label at the bottom, such as a price. */
+	struct FOffer { FString Art, Name, Line, Tag; bool bCan = true; };
+	/** Dims the island and deals the cards. Each is a button called Prize0, Prize1 and so on. */
+	void Hand(SMenuScreens& M, Sign::FPainter& P, const FString& Head, const FString& Under, const TArray<FOffer>& Offers, float Age, TFunction<void(int)> Take);
 	void TakePrize(SMenuScreens& M, int Which);
 	float Dealt = 0;
+	/** What lies on the table now. The driver's talents wait until the wave is over and the prize is taken. */
+	enum class EAsk : uint8 { Nothing, Prize, Talent };
+	EAsk Asks() const { return bSetup || Game.Finished() ? EAsk::Nothing : Game.Choosing() ? EAsk::Prize : Game.State == Tide::Phase::Ready && Game.TalentWaiting() >= 0 ? EAsk::Talent : EAsk::Nothing; }
+	EAsk Asked = EAsk::Nothing;
+	void Talents(SMenuScreens& M, Sign::FPainter& P);
 	/** A boss walks in: their own sound, their name on a big sign, and the camera leans towards them. Then the same for the moment they fall. */
 	void Bosses(SMenuScreens& M, float Dt);
 	void Billboard(const Sign::FPainter& P, float Mid, float Floor) const;
@@ -258,9 +276,12 @@ struct FTideBoard
 	int Over3D = -1;
 	float SheetWide = 1920;
 	int Towering(FVector2f Mouse) const;
+	/** The small label with the steps under each tower, where it was drawn last. It can be seen when the tower behind it cannot, so a click on it counts for that tower. */
+	mutable TMap<int,FBox2f> Labels;
+	int Labelled(FVector2f Mouse) const { for (const auto& L : Labels) if (L.Value.IsInsideOrOn(Mouse)) return Game.Valid(L.Key) ? L.Key : -1; return -1; }
 	// TideBook.cpp: who came and how often they were beaten, and which towers were merged.
 	int Toll[Tide::Riders] = {}, Chapter = 0, Entry = 0;
-	uint32 Glued = 0;
+	uint32 Glued = 0, Crowned = 0;
 	/** Gnorman was found on his island, and may be placed once in every game. */
 	bool bGnorman = false;
 	void Meet(SMenuScreens& M);

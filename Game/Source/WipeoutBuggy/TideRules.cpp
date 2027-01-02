@@ -1,6 +1,7 @@
 // Special rules that change a whole game.
 #include "TideDefense.h"
 #include <algorithm>
+#include <numeric>
 
 namespace Tide
 {
@@ -50,7 +51,7 @@ namespace Tide
 		{ "Cold feet", "frost-exhaust", "Whoever is slowed stays slow half as long again." },
 		{ "Spring tide", "tsunami", "The Backwash is ready after 20 surfers instead of 30." },
 		{ "Air mail", "chest", "Two crates in every wave instead of one." },
-		{ "Giant slayer", "crown", "Every tower hits bosses and big ones 25% harder." },
+		{ "Giant slayer", "giant-mode", "Every tower hits bosses and big ones 25% harder." },
 		{ "Super glue", "magnetic-personality", "Merging costs half as much." },
 		{ "Summer sale", "magnet", "Every upgrade costs 10% less." },
 		{ "Domino day", "chain-reaction", "Whoever is washed out knocks over those beside them." },
@@ -64,7 +65,7 @@ namespace Tide
 		{ "Pit crew", "repair", "Towers near your car work 30% faster." },
 		{ "Applause", "loud-speakers", "Every ability makes all towers twice as fast for 4 seconds." },
 		{ "Second helping", "personal-wave", "The Backwash comes back a second time." },
-		{ "Wanted poster", "cowboy-hat", "Every boss pays 120 XP more." }
+		{ "Wanted poster", "enemy-boss", "Every boss pays 120 XP more." }
 	};
 	bool Match::Deal(bool bGift)
 	{
@@ -109,10 +110,13 @@ namespace Tide
 	Dare Daily(int Day)
 	{
 		// Islands and rules each go through their own order, so that neither comes twice in a row.
-		const int D = ((Day % 1000000) + 1000000) % 1000000;
-		constexpr int Order[Throne] = { 2, 7, 0, 5, 10, 3, 8, 1, 6, 11, 4, 9 };
+		constexpr int Round = 5000 * (Throne > 0 ? Throne : 1) * (Twisted-1); // whole turns of both, so that the days before the first follow on as well
+		const int D = ((Day % Round) + Round) % Round;
+		int Step = 5;
+		while (Throne > 1 && std::gcd(Step, Throne) != 1) ++Step;
+		const int Pick = Throne > 0 ? (2 + Step * (D % Throne)) % Throne : 0;
 		const int Rules = Twisted-1;
-		return { Order[D % Throne], D%7 == 6 ? 2 : D%7 < 2 ? 0 : 1, 1 + (D*5 + D/Throne) % Rules, unsigned(D)*2654435761u + 1 };
+		return { Pick, D%7 == 6 ? 2 : D%7 < 2 ? 0 : 1, 1 + (D*5 + D/Throne) % Rules, unsigned(D)*2654435761u + 1 };
 	}
 	int Match::Blind() const
 	{

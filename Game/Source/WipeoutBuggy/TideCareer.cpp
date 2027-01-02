@@ -1,5 +1,6 @@
 // Jobs, shells and the workshop of the tower defense. See TideCareer.h.
 #include "TideCareer.h"
+#include "TideMoreIslands.h"
 #include <algorithm>
 
 namespace Tide
@@ -17,6 +18,7 @@ namespace Tide
 		/* Rush Hour */       { { "Traffic warden", Task::Ram, 200, 1 }, { "No tide today", Task::NoSea, 0, 2 }, { "Green wave", Task::Quick, 12, 1 }, { "All day long", Task::Wave, 50, 1 } },
 		/* Short Cut */       { { "Small is beautiful", Task::Small, 0, 2 }, { "Boss bumper", Task::Topple, 3, 2 }, { "Not a drop", Task::Dry, 0, 2 }, { "Glue factory", Task::Merge, 4, 1 } },
 		/* Four Winds */      { { "Specialists", Task::Kinds, 3, 2 }, { "Hands off the wheel", Task::Hands, 0, 2 }, { "No tide today", Task::NoSea, 0, 2 }, { "The perfect storm", Task::Dry, 0, 3 } },
+		/* Roundabout */      { ExtraJob(0, 0), ExtraJob(0, 1), ExtraJob(0, 2), ExtraJob(0, 3) },
 		/* Surfer king's */   { { "Crown jewels", Task::Merge, 4 }, { "Tip the crown", Task::Topple, 4, 1 }, { "Court of six", Task::Few, 6, 2 }, { "Royal flush", Task::Dry, 0, 2 } }
 	};
 	static const char* const Hard[] = { "", " on Medium or up", " on Hard or in a Storm", " in a Storm" };

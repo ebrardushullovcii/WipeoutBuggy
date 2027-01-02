@@ -9,7 +9,7 @@
 **What is solid:** everything bigger than the car that stands on the land has circles in its island's `Stands`, where nobody builds or drives. Starting the game with `-TideSizes` and `-TideLand=0+1+2…` writes the place and size of every big thing into the log. Add the circles when you add or move a landmark, and `harness/tide/towers.cpp` checks that they leave the roads, the special squares and the best place for the first tower free, and that the driver gets everywhere. Plants, animals, hay bales and rocks in the cliffs stay soft.
 
 ```
-c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp Game/Source/WipeoutBuggy/Tide{Defense,Islands,Events,Shape,Towers,Riders,Attack,Rules,Heroes,Career,Waves}.cpp -o /tmp/shape && /tmp/shape /tmp
+c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp Game/Source/WipeoutBuggy/Tide{Defense,Islands,Events,Shape,Towers,Riders,Attack,Rules,Heroes,Career,Waves,Legends,Talents,MoreIslands}.cpp -o /tmp/shape && /tmp/shape /tmp
 ```
 
 **Looks:** every island has its own table in `TideLooks.cpp`: light and sky, colours of meadow, sand, road and cliffs, plants, houses, landmarks, gates across the road, fields, what lies around, and the wood of its bridges. Changing one changes nothing in the rules. `-TideLand=0 -TideShots=view` takes a picture from the game's camera, `-TideHour=1` shows the last wave's light, and `-TideModels=Props/TireLoose+Props/DiscoBall` puts any models side by side with their sizes.
@@ -64,6 +64,8 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp Game/Sourc
 
 **What tells the player what a tower does** is in `TideCard.cpp`, made like build mode in the rounds and with the same signs. Pointing at a tower in the tray shows one sentence, four bars and what both sides become. Choosing one that stands shows both next steps side by side: cream is what it has, gold what comes on top, red what gets lost. Point at a number below to look further ahead. The wave board puts the sign that beats them under everybody who comes.
 
+**One command checks the rules:** `bash harness/tide/check.sh` takes about a minute and says whether the rules, the merges and the car's ways still work, and how often an average robot wins on each level (about 80% on Medium, 60% on Hard and 18% on Storm). Run it after every change to the rules. Each counted game needs its own seed in `Game.Begin`, or all of them get the same prizes and look easier than they are.
+
 **The bars are measured, not guessed.** `harness/tide/towers.cpp strength 6` puts every tower at every step into the same small team and finds how much more health crowds, a strong one and flyers may have. It prints `TideStrength.inl`. Run it again after every change to what towers do.
 
 **New players meet the towers one at a time:** the water cannon first and another after every wave of a usual game. Whoever has played before has them all, and F1 can start that over.
@@ -99,6 +101,8 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp Game/Sourc
 - **How many surfers one can still tell apart:** about 35 to 45 at 1080p. It isn't the number that hides them, it's the pile: where towers hold a crowd, only a third of 45 kites could be seen well. So surfers push apart, whoever is held in one place for long gets stubborn, and waves are spread out so that few have more on the road at once.
 - **Fifteen towers with two paths of six.** One path goes to 6, the other stops at 2, so a tower is one thing or the other. The steps have the names the game already uses. What a step did for the car now does something for the towers around. The last steps are mostly abilities the player sets off.
 - **Merging** needs three upgrades on each of two neighbours and 250 XP. The merged tower keeps both weapons with their own steps, frees a place, and has one trick of its own every few seconds.
+- **Talents:** at levels 3, 6 and 9 the driver picks one of two (`TideTalents.cpp`, 54 in all). The cards come up when the wave is over and the prize is taken. Without a pick nothing of it runs. What was picked stands on the driver's card, and the book has a chapter for all drivers.
+- **Legends** are for the very end: Storm and endless games. A tower with six steps on one path takes in two more of its kind with five steps on the other, for about 3,900 XP, and both are gone. There is one for each kind of tower and only one of a kind in a game. Each does one great trick every five seconds by itself. `TideLegends.cpp` has them all, and `harness/tide/legends.cpp` weighs each against the three towers it was made from. They stand in a chapter of their own in the book. To see them: `-MenuTest=tideisles -TideLegends`.
 - **Twenty-one kinds of surfers, ten bosses.** Hits are made of water, cold, wind, lightning, blows, spines or heat, and every surfer is weak or tough against some of it. Armour takes a fixed bite out of every hit, so it's bad news for many small ones. Flyers need a tower that reaches up. Against the plain Kite there are three good answers, so nobody has to buy the Giant fan: the fan blows him down, lightning strikes him, and the lighthouse burns holes in his kite. The one in the box has to be found first, and some put towers to sleep, which Max Volume prevents. Holding or pushing the same surfer again works less each time.
 - **Heroes** are the drivers, one per game and free. They get better after every wave, learn a trick at level 4 and one at 8, and can't be bought better. Kevin copies another one, a different one each time.
 - **Twelve special rules** for a whole game: less pay, all XP at the start, no breaks, bigger big ones, faster surfers, boxes, more bosses, six towers at most, only some towers (three kinds), and one life.
@@ -122,7 +126,7 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp Game/Sourc
 - **Counting without Unreal:** `harness/tide/play.cpp` plays it with three bots: one builds anywhere, one looks for good places, one also plans and merges. Its first number is the games for each island, level and bot, then come other values for health, damage and XP, 0.8 for 80%, and a single island. `tune` finds how much health an island needs, so that the middle bot wins 60 of 100 on Medium. `spots` says how much room each island has, `reach` how far each wave comes along the road (its last number 3 is a bot with only four towers at the entrance), `few` how often so many towers win, `same` how often one kind of tower wins alone, `waves` how strong each wave is, and `scene` prints one moment for `harness/tide/draw.py`, which draws it with the game's pictures.
 
 ```sh
-c++ -std=c++20 -O2 -pthread -I Game/Source/WipeoutBuggy harness/tide/play.cpp Game/Source/WipeoutBuggy/Tide{Defense,Islands,Events,Shape,Towers,Riders,Attack,Rules,Heroes,Career,Waves}.cpp -o /tmp/tide
+c++ -std=c++20 -O2 -pthread -I Game/Source/WipeoutBuggy harness/tide/play.cpp Game/Source/WipeoutBuggy/Tide{Defense,Islands,Events,Shape,Towers,Riders,Attack,Rules,Heroes,Career,Waves,Legends,Talents,MoreIslands}.cpp -o /tmp/tide
 /tmp/tide 40
 /tmp/tide scene 4 1 20 12 8119 | python3 harness/tide/draw.py island.png
 ```

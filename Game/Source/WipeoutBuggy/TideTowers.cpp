@@ -1,5 +1,6 @@
 // Towers: what they cost, their upgrade paths, merges and selling. What they do is in TideAttack.cpp.
 #include "TideDefense.h"
+#include "TideLegends.h"
 #include <algorithm>
 #include <cmath>
 
@@ -169,13 +170,13 @@ namespace Tide
 		const float V = float(Of[Side][W.Top()][What] + std::max(0, Of[1-Side][Low][What] - Of[0][0][What]));
 		return V < 11 ? 0.f : std::min(10.f, 1.15f*std::log2(V/7));
 	}
-	float Structure::Reach(const Arm& W) const { return Star >= 0 ? (Cast[Role >= 0 ? Role : Star].Reach + float(Level)*5) * Far : (Kits[W.Type].Reach + Extra(W) + W.Top()*5.f) * Far; }
+	float Structure::Reach(const Arm& W) const { return Star >= 0 ? (Cast[Role >= 0 ? Role : Star].Reach + float(Level)*5) * Far : (Kits[W.Type].Reach + Extra(W) + W.Top()*5.f + (bLegend ? LegendExtraReach(W.Type) : 0.f)) * Far; }
 	float Structure::Reach() const { return Merge < 0 ? Reach(*this) : std::max(Reach(*this), Reach(Mate)); }
 
 	Offer Structure::Next(int Path) const
 	{
 		Offer O;
-		if (Path < 0 || Path > 1 || Star >= 0) return O;
+		if (Path < 0 || Path > 1 || Star >= 0 || bLegend) return O;
 		// In a merged tower each button belongs to one half and follows the path that half has gone farthest on.
 		const Arm& W = Merge >= 0 && Path == 1 ? Mate : *this;
 		const int Way = Merge >= 0 ? W.Lead() : Path;
@@ -198,12 +199,12 @@ namespace Tide
 	{
 		int Most = 0;
 		for (const auto& T : Towers) for (const Arm* W : { static_cast<const Arm*>(&T), &T.Mate })
-			if (W->Type == Bank) Most = std::max(Most, W->B >= 4 ? 700 : W->B >= 2 ? 150 : 0);
+			if (W->Type == Bank) Most = std::max(Most, (T.bLegend || W->B >= 4) ? 700 : W->B >= 2 ? 150 : 0);
 		return Most;
 	}
 	bool Match::Plan(int Index, int Path, int Step)
 	{
-		if (!Valid(Index) || Path < 0 || Path > 1 || Towers[size_t(Index)].Star >= 0) return false;
+		if (!Valid(Index) || Path < 0 || Path > 1 || Towers[size_t(Index)].Star >= 0 || Towers[size_t(Index)].bLegend) return false;
 		Structure& T = Towers[size_t(Index)];
 		const Offer Mine = T.Next(Path), Other = T.Next(1-Path);
 		if (Step <= Mine.Tier || Step > Steps || T.Goal[Path] == Step) { T.Goal[Path] = 0; return true; }
@@ -254,7 +255,7 @@ namespace Tide
 			int Left = 0;
 			for (int I = 0; I < int(Towers.size()); ++I) if (I != Index)
 				for (const Arm* W : { static_cast<const Arm*>(&Towers[I]), static_cast<const Arm*>(&Towers[I].Mate) })
-					if (W->Type == Bank) Left = std::max(Left, W->B >= 4 ? 500 : W->B >= 2 ? 150 : 0);
+					if (W->Type == Bank) Left = std::max(Left, (Towers[I].bLegend || W->B >= 4) ? 500 : W->B >= 2 ? 150 : 0);
 			if (Coins + Refund < -Left) return false;
 		}
 		Coins += Refund;
@@ -269,7 +270,7 @@ namespace Tide
 		if (!Valid(First) || !Valid(Second) || First == Second) return -1;
 		const auto& L = Towers[First];
 		const auto& R = Towers[Second];
-		if (L.Merge >= 0 || R.Merge >= 0 || L.Star >= 0 || R.Star >= 0 || Distance(L.Pos,R.Pos) > 280 || L.A+L.B < MergeNeeds || R.A+R.B < MergeNeeds) return -1;
+		if (L.Merge >= 0 || R.Merge >= 0 || L.bLegend || R.bLegend || L.Star >= 0 || R.Star >= 0 || Distance(L.Pos,R.Pos) > 280 || L.A+L.B < MergeNeeds || R.A+R.B < MergeNeeds) return -1;
 		for (int I = 0; I < Merges; ++I)
 		{
 			const auto& M = Recipes[I];

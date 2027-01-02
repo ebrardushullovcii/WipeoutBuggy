@@ -294,6 +294,11 @@ void ATideCrew::SetTowers()
 			Round->Effects->Confetti(T->GetActorLocation() + FVector(0, 0, 1500), 14);
 		}
 		if (!T) continue;
+		if (S.bLegend != Shown.bLegend)
+		{
+			Shown.bLegend = S.bLegend; Shown.Pop = 1.f;
+			if (S.bLegend) { Round->Effects->Confetti(T->GetActorLocation() + FVector(0, 0, 1800), 60); Beacons.Add({ Where, 0.f, 2.2f, 1100.f, FLinearColor(1.f, .75f, .2f) }); Rumble = FMath::Max(Rumble, .6f); }
+		}
 		// Its own numbers say what a shot looks like. How far and how often it shoots comes from the match.
 		if (S.Merge < 0) T->Reach = T->CachedRangeBase > 0.f ? S.Reach() * Unit / T->CachedRangeBase : 1.f;
 		T->Rate = S.Fast * (S.Hurry > 0 ? 2.f : 1.f);
@@ -407,7 +412,7 @@ void ATideCrew::Veil(const FVector* From, float Dt)
 			const Tide::Structure* Who = Match ? Match->Towers.data() : nullptr;
 			const Tide::Structure* const Last = Who ? Who + Match->Towers.size() : nullptr;
 			while (Who != Last && Who->Id != Pair.Key) ++Who;
-			const bool bBig = Who != Last && (Who->Merge >= 0 || FMath::Max(Who->A, Who->B) > 4);
+			const bool bBig = Who != Last && (Who->Merge >= 0 || Who->bLegend || FMath::Max(Who->A, Who->B) > 4);
 			const double Wide = bBig ? 1000. : 700.;
 			const FVector Foot(FVector2D(T->GetActorLocation()), 0), A(FVector2D(*From), 0), B(FVector2D(To), 0);
 			if (FVector::Dist(Foot, A) < Wide * 1.35) Want = .03f;
@@ -445,6 +450,11 @@ void ATideCrew::Fight(float Dt)
 			T->Cooldown = 1.e6f;
 			T->Think(Dt);
 			continue;
+		}
+		if (S.bLegend)
+		{
+			if (S.Special > Shown->Special + 1.f) Shown->Recoil = Shown->Pop = 1.f;
+			Shown->Special = S.Special;
 		}
 		const bool bFired = S.Kick > Shown->Kick + .001f;
 		if (bFired && Shown->Recoil < .4f) Shown->Recoil = 1.f;
@@ -941,6 +951,15 @@ void ATideCrew::ShowTrick(const Tide::Effect& E, const Tide::Structure* By)
 	}
 	case Tide::Whirlpool:
 		for (int32 i = 0; i < 9; ++i) { const float A = i * .7f; AFxStrips::Play(this, FStrip("Water_Splash", Where + FVector(FMath::Cos(A), FMath::Sin(A), 0) * Wide * .6, 1.4f).Later(i * .07f)); }
+		break;
+	// What only legends throw there.
+	case Tide::Guard:
+		for (int32 i = 0; i < 7; ++i) { const float A = i * .9f; AFxStrips::Play(this, FStrip("Water_Splash", Where + FVector(FMath::Cos(A), FMath::Sin(A), 0) * Wide * (i ? .45 : 0.), i ? 1.3f : 2.6f).Later(i * .05f)); }
+		Fx.Ring(Where + TideUp * 40., Wide, FLinearColor(1.f, .3f, .05f), .5f); Rumble = FMath::Max(Rumble, .4f);
+		break;
+	case Tide::Volume:
+		for (int32 i = 0; i < 4; ++i) Laters.Add({ i * .12f, [this, Where, Wide, i] { Round->Effects->Ring(Where + TideUp * 60., Wide * (1.f - i * .15f), i % 2 ? FLinearColor(.1f, .7f, 1.f) : FLinearColor(1.f, .05f, .8f), .55f); } });
+		Rumble = FMath::Max(Rumble, .5f);
 		break;
 	case Tide::Urchin: AFxStrips::Play(this, FStrip("Spark_Burst", Where + TideUp * 200., 2.4f, "Red")); Fx.Burst(Where + TideUp * 150., 12, 1.2f, FLinearColor(.12f, .02f, .2f), FLinearColor(.5f, .1f, .7f)); break;
 	case Tide::Bank: AFxStrips::Play(this, FStrip("Spark_Burst", Where + TideUp * 200., 2.6f, "Gold")); StripFx::Burn(this, Where, 1.4f, 1.2f); break;
@@ -1439,7 +1458,7 @@ void ATideCrew::Draw(float Dt)
 	{
 		const FTowerShown* Shown = Known.FindRef(T);
 		const FTideMarks::FBig* Big = Shown && Shown->Merge >= 0 ? &FTideMarks::BigOf(Shown->Merge) : nullptr;
-		Enlarge(*T, Shown ? Shown->Recoil : 0.f, Big ? Big->Size : 1.f);
+		Enlarge(*T, Shown ? Shown->Recoil : 0.f, Big ? Big->Size : Shown && Shown->bLegend ? LegendSize : 1.f);
 		if (Big)
 		{
 			// The big thing may stand beside the middle of its model.
@@ -1476,6 +1495,7 @@ void ATideCrew::Tuning(FTunePage& P)
 	P.Number(TEXT("Gnorman, times his real size"), TEXT("x"), "TideGnomeSize", .1, .5, 15, 1, [] { return double(GnomeSize); }, [](double V) { GnomeSize = float(V); }).Starts(8);
 	P.Number(TEXT("Bosses, times their real size"), TEXT("x"), "TideBossSize", .1, .5, 5, 1, [] { return double(BossSize); }, [](double V) { BossSize = float(V); }).Starts(1.5);
 	P.Number(TEXT("Merged towers, times the size of the others"), TEXT("x"), "TideMergedSize", .05, .5, 2.5, 2, [] { return double(MergedSize); }, [](double V) { MergedSize = float(V); }).Starts(.95);
+	P.Number(TEXT("Legendary towers, times the size of the others"), TEXT("x"), "TideLegendSize", .05, .5, 2.5, 2, [] { return double(LegendSize); }, [](double V) { LegendSize = float(V); }).Starts(1.28);
 	P.Number(TEXT("Towers, times their real size"), TEXT("x"), "TideTowerSize", .05, .5, 2.5, 2, [] { return double(TowerSize); }, [](double V) { TowerSize = float(V); }).Starts(1.38);
 	FTideMarks::Tuning(P);
 	P.Number(TEXT("Water tank, times its real size"), TEXT("x"), "TideTankSize", .05, .2, 1.5, 2, [] { return double(TankSize); }, [](double V) { TankSize = float(V); }).Starts(.55);

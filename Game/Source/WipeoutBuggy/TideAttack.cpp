@@ -1,5 +1,6 @@
 // What towers do: aiming, attacks, what they give each other, things on the path, abilities and what merges do together.
 #include "TideCareer.h"
+#include "TideLegends.h"
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -32,6 +33,7 @@ namespace Tide
 			case Crab: if (W.B >= 1) I *= .8f; break;
 			default: break;
 			}
+			if (T.bLegend) I *= LegendPace(W.Type);
 			return I / (T.Fast * (T.Hurry > 0 ? 2.f : 1.f));
 		}
 		inline float DistSq(Point A, Point B)
@@ -57,7 +59,9 @@ namespace Tide
 		};
 		constexpr float M[Steps+1] = { 1, 1.2f, 1.5f, 2.1f, 2.8f, 3.7f, 5.f };
 		if (T.Star >= 0) return std::pow(1.22f, float(T.Level-1)) * T.Strong * Tune.Damage;
-		return M[W.Top()] * (W.Top() >= 3 ? PathEdge[W.Type][W.Lead()] : 1.f) * T.Strong * Tune.Damage * (T.Merge >= 0 ? 1.15f : 1.f);
+		float V = M[W.Top()] * (W.Top() >= 3 ? PathEdge[W.Type][W.Lead()] : 1.f) * T.Strong * Tune.Damage * (T.Merge >= 0 ? 1.15f : 1.f);
+		if (T.bLegend) V *= LegendPower(W.Type);
+		return V;
 	}
 	Structure* Match::Owner(unsigned Id)
 	{
@@ -143,6 +147,7 @@ namespace Tide
 			if (T->On(ForFlyers) && bHigh) Power *= 1 + Bonus[ForFlyers]*Tune.Squares;
 			if (T->On(ForSlow)) Chill(U,1.5f,Bonus[ForSlow]*Tune.Squares);
 		}
+		if (bAnyTalent && T && T->Star < 0) TalentHurt(T,U,What,Power);
 		if ((What & Shock) && U.Wet > 0) Power *= 2;
 		if (U.Weak > 0) Power *= 1 + U.WeakBy;
 		if (U.Iced > 0 && U.Held > 0) Power *= 2;
@@ -243,7 +248,8 @@ namespace Tide
 			if (BoughtGain(Gain::Far)) T.Far *= 1.08f;
 			if (BoughtGain(Gain::Strong)) T.Strong *= 1.08f;
 			if (BoughtGain(Gain::Fast)) T.Fast *= 1.08f;
-			if (BoughtGain(Gain::Cheap)) T.Cheap *= .9f;
+			const int Cheaper = std::max(Times(Tune.Shop,T.Type,Gain::Cheap), T.Merge >= 0 ? Times(Tune.Shop,T.Mate.Type,Gain::Cheap) : 0);
+			for (int N = 0; N < Cheaper; ++N) T.Cheap *= .9f;
 		}
 		if (Won(Prize::Lonely) || Won(Prize::Neighbours)) for (auto& T : Towers) if (T.Star < 0)
 		{
@@ -308,6 +314,8 @@ namespace Tide
 			const size_t At = size_t(K)*Count + I;
 			Towers[I].Fast *= 1 + FastBuf[At]; Towers[I].Strong *= 1 + StrongBuf[At]; Towers[I].Far *= 1 + FarBuf[At];
 		}
+		if (Legends) SupportLegends();
+		if (bAnyTalent) TalentSupport();
 	}
 
 	void Match::Work(Structure& T, float Dt)
@@ -335,6 +343,7 @@ namespace Tide
 			else W->Wait = .06f;
 		}
 		if (T.Merge >= 0 && T.Special <= 0) Perform(T);
+		if (T.bLegend && T.Special <= 0) PerformLegend(T);
 	}
 
 	bool Match::Fire(Structure& T, Arm& W)
@@ -932,7 +941,7 @@ namespace Tide
 					bGift |= W->A >= 6;
 				}
 			}
-			if (T.Star >= 0) { Teach(T,40+5*Wave); if (T.Role == 2) Paid += int(float(3+T.Level/2)*Pay()); }
+			if (T.Star >= 0) { Teach(T,40+5*Wave); if (T.Role == 2) Paid += int(float(3+T.Level/2)*Pay()); if (bAnyTalent) TalentEvening(T); }
 			if (bQuiet) { T.Special = T.Asleep = T.Hurry = T.Loud = 0; T.bPacked = false; T.Caught = 0; }
 		}
 		if (bGift)
@@ -942,6 +951,7 @@ namespace Tide
 				if (const int Cost = Towers[I].Price(P); Cost > Price && Cost <= 700) { Best = I; Path = P; Price = Cost; }
 			if (Best >= 0) { Coins += Price; const int Worth = Towers[Best].Paid; if (Upgrade(Best,Path)) Towers[Best].Paid = Worth; else Coins -= Price; }
 		}
+		if (Legends) Paid += EveningLegends();
 		return Paid;
 	}
 }

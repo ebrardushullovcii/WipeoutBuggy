@@ -747,7 +747,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		Board(Scene);
 		P.Layer = Scene.Layer;
 	}
-	if (Game.Choosing() && !Game.Finished()) { Prizes(M,P); return; }
+	if (const EAsk Now = Asks(); Now != EAsk::Nothing) { if (Now == EAsk::Prize) Prizes(M,P); else Talents(M,P); return; }
 	const bool Over = Game.Finished() && Ended >= 0;
 	const bool bLow = Below();
 	bCovered = false;
@@ -800,7 +800,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 		Fitted(P,Message,{M.W*.5f,News+18},Wide-50,EFont::Sign,36,Mustard,EAlign::Center);
 	}
 	const bool bTaught = bLow && !bWheel && !bCovered && !Over && !First && Teach(M,P,{LX,LY});
-	const bool bSays = bWheel || bTaught ? false : !bLow || (!bCovered && Entering <= 0 && !Over && (First || Toast > 0 || Tool >= 0 || bCardUp));
+	const bool bSays = bWheel || bTaught ? false : !bLow || (!bCovered && Entering <= 0 && Falling <= 0 && !Over && (First || Toast > 0 || Tool >= 0 || bCardUp));
 	if (bSays) P.Plate(EPlate::Navy,{LX,LY},{1018,88});
 	const auto& Set = Game.Next();
 	const FString Words = First == 1 ? FString(bLow ? TEXT("Pick a tower below") : TEXT("Pick a tower on the right")) : First == 2 ? FString(TEXT("Now start the wave")) : Toast > 0 ? Message : Tool >= 0 ? FString(TEXT("Place ")) + Called(Tool) :
@@ -858,7 +858,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 			if (M.On(Id)) P.FocusRing(At,Size);
 			P.Plate(Can ? EPlate::Mustard : EPlate::Off,At,Size);
 			// A hero's second trick has a picture of its own, or there would be the same face twice.
-			static const TCHAR* Seconds[] = { TEXT("home-run"), TEXT("loud-speakers"), TEXT("seagull-swarm"), TEXT("personal-wave"), TEXT("crab-crew"), TEXT("ski-snowman-head"), TEXT("ghost-army"), TEXT("tsunami") };
+			static const TCHAR* Seconds[] = { TEXT("home-run"), TEXT("loud-speakers"), TEXT("seagull-swarm"), TEXT("personal-wave"), TEXT("crab-crew"), TEXT("snow-globe"), TEXT("ghost-army"), TEXT("tsunami") };
 			P.Standing(Slot && A.Star >= 0 && A.Role >= 0 && A.Role < 8 ? FString(Seconds[A.Role]) : FString(ArtOf(A)),At+FVector2f(10,6),{76,74},Can ? FLinearColor::White : FLinearColor(.5f,.5f,.6f));
 			if (!Can) P.Text(FString::FromInt(FMath::CeilToInt(Wait(Pick_))),At+FVector2f(48,26),EFont::Black,36,Cream,EAlign::Center,5);
 			else if (A.Star >= 0) P.Star(At+FVector2f(80,20),10,Cream);

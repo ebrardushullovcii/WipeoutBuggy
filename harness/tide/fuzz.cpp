@@ -5,12 +5,13 @@
 // Build with ASan + UBSan:
 //   S=Game/Source/WipeoutBuggy
 //   g++ -std=c++20 -O2 -g -fsanitize=address,undefined -fno-omit-frame-pointer -pthread \
-//       -I$S harness/tide/fuzz.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape}.cpp -o /tmp/fuzz
+//       -I$S harness/tide/fuzz.cpp $S/Tide{Defense,Towers,Rules,Attack,Riders,Heroes,Islands,Career,Waves,Events,Shape,Legends,Talents,MoreIslands}.cpp -o /tmp/fuzz
 // Usage:
 //   /tmp/fuzz [games=2000] [base_seed=1] [--det-all]
 //   /tmp/fuzz one <seed>
 //   /tmp/fuzz regress
 #include "TideCareer.h"
+#include "TideTalents.h"
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -73,6 +74,7 @@ namespace
 			H.Int(T.bPacked ? 1 : 0); H.Int(T.bDrives ? 1 : 0); H.Int(T.bWheel ? 1 : 0);
 			H.Pt(T.Pos); H.Pt(T.Goto); H.Flt(T.Heading); H.Flt(T.Pace); H.Flt(T.Fuel);
 			H.Flt(T.Ready); H.Flt(T.Again); H.Flt(T.Asleep); H.Flt(T.Dealt);
+			H.Int(T.Talent[0]); H.Int(T.Talent[1]); H.Int(T.Talent[2]); H.Flt(T.TalentClock);
 		}
 		H.Int(int(G.Pack.size()));
 		for (const Unit& U : G.Pack)
@@ -116,6 +118,7 @@ namespace
 
 		// 2. Tower invariants
 		int HeroCount = 0;
+		unsigned LiveLegends = 0;
 		for (size_t I = 0; I < G.Towers.size(); ++I)
 		{
 			const Structure& T = G.Towers[I];
@@ -127,18 +130,34 @@ namespace
 				return Bad("non-finite tower field at idx " + std::to_string(I));
 			for (const Point& Tp : T.Turns) if (!OkP(Tp)) return Bad("non-finite Turn point on hero");
 			if (T.Paid < 0) return Bad("negative Paid on tower " + std::to_string(I));
+			if (!OkF(T.TalentClock)) return Bad("non-finite TalentClock on tower " + std::to_string(I));
 			if (T.Star >= 0)
 			{
 				++HeroCount;
 				if (I + 1 != G.Towers.size()) return Bad("hero is not last in Towers list");
 				if (T.Star >= Heroes || T.Role < 0 || T.Role >= Heroes - 1) return Bad("invalid hero Star/Role");
 				if (T.Level < 1 || T.Level > TopLevel) return Bad("invalid hero level: " + std::to_string(T.Level));
+				if (T.bLegend) return Bad("hero marked as legend");
+				for (int K = 0; K < TalentTiers; ++K)
+				{
+					if (T.Talent[K] < -1 || T.Talent[K] >= TalentChoices) return Bad("invalid hero talent choice");
+					if (T.Talent[K] >= 0 && T.Level < TalentLevels[K]) return Bad("talent picked below required level");
+				}
 			}
 			else
 			{
+				for (int K = 0; K < TalentTiers; ++K) if (T.Talent[K] != -1) return Bad("non-hero tower has talent");
 				if (T.Type < 0 || T.Type >= Kinds) return Bad("invalid tower Type: " + std::to_string(T.Type));
 				if (T.A < 0 || T.A > Steps || T.B < 0 || T.B > Steps) return Bad("tower tier out of bounds");
 				if (T.Merge < 0 && T.A > SideSteps && T.B > SideSteps) return Bad("plain tower broke 6/2 path limit");
+				if (T.bLegend)
+				{
+					if (T.Merge >= 0) return Bad("legend tower also merged");
+					if (T.A < Steps && T.B < Steps) return Bad("legend tower below step 6");
+					if (!(G.Legends >> T.Type & 1u)) return Bad("legend tower missing from Match::Legends bitmask");
+					if (LiveLegends >> T.Type & 1u) return Bad("duplicate live legend of same kind");
+					LiveLegends |= 1u << T.Type;
+				}
 				if (T.Merge >= 0)
 				{
 					if (T.Merge >= Merges || T.Mate.Type < 0 || T.Mate.Type >= Kinds) return Bad("invalid merged tower");
@@ -418,7 +437,21 @@ namespace
 			}
 			return;
 		}
-		if (Roll < 92) // Backwash & Crates
+		if (Roll < 90) // Hero talents (legal & illegal)
+		{
+			const int Wait = G.TalentWaiting();
+			if (Wait >= 0)
+			{
+				if (Rng() % 5 == 0) G.PickTalent(Wait, (Rng() % 2 == 0) ? -1 : TalentChoices);
+				G.PickTalent(Wait, int(Rng() % TalentChoices));
+			}
+			else
+			{
+				G.PickTalent(int(Rng() % 5) - 1, int(Rng() % 4) - 1);
+			}
+			return;
+		}
+		if (Roll < 94) // Backwash & Crates
 		{
 			if (Rng() % 2 == 0) G.Ring();
 			else if (G.Parcels.size() < 2 && (Rng() % 8 == 0)) G.Drop();
@@ -437,7 +470,10 @@ namespace
 			}
 			return;
 		}
-		// Misc read/query probes (Blind, Find, Snap, Square, Judge, Aim changes)
+		// Misc read/query probes (Blind, Find, Snap, Square, Judge, Ascend, Aim changes)
+		for (int I = 0; I < G.Built(); ++I) if (G.CanLegend(I)) { G.Ascend(I); break; }
+		G.Ascend((Rng() % 2 == 0) ? -1 : int(G.Towers.size()));
+		(void)G.LegendSacrifices(G.Towers.empty() ? -1 : int(Rng() % G.Towers.size()));
 		(void)G.Blind();
 		(void)G.Find(RandomWildPoint(Rng));
 		(void)G.Snap(RandomWildPoint(Rng));
@@ -496,6 +532,12 @@ namespace
 				G.Take(3);  // illegal
 				G.Take(int(Rng() % 3));
 			}
+			for (int Wait = G.TalentWaiting(); Wait >= 0; Wait = G.TalentWaiting())
+			{
+				G.PickTalent(Wait, -1); // illegal
+				G.PickTalent(Wait, TalentChoices); // illegal
+				if (!G.PickTalent(Wait, int(Rng() % TalentChoices))) break;
+			}
 			const int Between = 8 + int(Rng() % 13);
 			for (int K = 0; K < Between && !G.Finished(); ++K)
 			{
@@ -523,6 +565,7 @@ namespace
 					if (G.Wave >= MaxWaves && GoEndless) break;
 				}
 				if (G.Choosing()) G.Take(int(Rng() % 3));
+				if (const int Wait = G.TalentWaiting(); Wait >= 0) G.PickTalent(Wait, int(Rng() % TalentChoices));
 				if (Chunks % 6 == 0) RandomAction(G, Rng, (Chunks % 24 == 0));
 				// Occasionally try illegal Send() while Running.
 				if (Chunks % 23 == 0) G.Send();
@@ -728,8 +771,8 @@ namespace
 				"Coins=" + std::to_string(G.Coins) + " Credit=" + std::to_string(G.Credit()));
 		}
 
-		// 6. Car driving near shore/towers via Steer/Rolls must still route to crates (seeds 3, 4, 6, 8, 9, 15, 16, 24, 509, 1488)
-		for (unsigned S : { 3u, 4u, 6u, 8u, 9u, 15u, 16u, 24u, 509u, 1488u })
+		// 6. Car driving near shore/towers via Steer/Rolls must still route to crates
+		for (unsigned S : { 3u, 4u, 6u, 8u, 9u, 15u, 16u, 24u, 31u, 509u, 1075u, 1458u, 1462u, 1488u, 5053u })
 		{
 			const GameOutcome R = RunOneGame(S, true);
 			const std::string Name = "car_route_crate_seed" + std::to_string(S);
@@ -770,6 +813,38 @@ namespace
 				"DealtCount=" + std::to_string(DealtCount));
 		}
 
+		// 9. All 15 Legends: ascend each kind on Storm, test hostile Ascend, and run live combat under CheckInvariants
+		{
+			bool AllOk = true;
+			std::string FirstErr;
+			for (int K = 0; K < Kinds && AllOk; ++K)
+			{
+				Match G;
+				G.Begin(K % Maps, 3, 0, 700u + unsigned(K));
+				G.Coins = 100000;
+				G.Hire(K % Heroes, G.Door());
+				std::mt19937 LocalRng(900u + unsigned(K));
+				const int Side = K % 2;
+				int Host = G.Build(K, FindClearSpot(G, LocalRng));
+				int S1 = G.Build(K, FindClearSpot(G, LocalRng));
+				int S2 = G.Build(K, FindClearSpot(G, LocalRng));
+				for (int Step = 0; Step < Steps; ++Step) G.Upgrade(Host, Side);
+				for (int Step = 0; Step < Steps - 1; ++Step) { G.Upgrade(S1, 1 - Side); G.Upgrade(S2, 1 - Side); }
+				const int L = G.Ascend(Host);
+				if (L < 0 || !G.Towers[size_t(L)].bLegend) { AllOk = false; FirstErr = "Ascend failed for kind " + std::to_string(K); break; }
+				// Hostile Ascend calls after ascending.
+				if (G.Ascend(L) >= 0 || G.Ascend(-1) >= 0 || G.Ascend(999) >= 0) { AllOk = false; FirstErr = "Illegal Ascend accepted"; break; }
+				G.Skip(38);
+				G.Send();
+				for (int Step = 0; Step < 40 && G.State == Phase::Running; ++Step)
+				{
+					G.Advance(0.25);
+					if (const FailInfo F = CheckInvariants(G, "legend combat", false); F.Failed) { AllOk = false; FirstErr = F.Why; break; }
+				}
+			}
+			Check("all_15_legends_combat_invariants", AllOk, FirstErr);
+		}
+
 		std::printf("Regression summary: %d failures\n", Fails);
 		return Fails == 0 ? 0 : 1;
 	}
@@ -786,7 +861,7 @@ int main(int Argc, char** Argv)
 	{
 		const FailInfo F = ProbeHostileInputs();
 		if (F.Failed) { std::fprintf(stderr, "FAIL hostile: %s\n", F.Why.c_str()); return 1; }
-		std::puts("PASS hostile API sweep (all 13 islands)");
+		std::printf("PASS hostile API sweep (all %d islands)\n", Maps);
 		return 0;
 	}
 	if (Argc >= 2 && std::string(Argv[1]) == "regress")

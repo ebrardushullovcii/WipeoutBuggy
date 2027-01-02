@@ -1,6 +1,8 @@
 // The book of the islands: everybody who came, every tower with all its steps, and everything two towers can become.
 #include "TideBoard.h"
 #include "TideArt.h"
+#include "TideLegends.h"
+#include "TideTalents.h"
 #include "TowerSigns.h"
 
 namespace TideBookLocal
@@ -36,15 +38,15 @@ void FTideBoard::ShowBook(SMenuScreens& M, Sign::FPainter& P, float X)
 {
 	using namespace Sign;
 	using namespace TideArt;
-	static const TCHAR* const Names[] = { TEXT("Surfers"), TEXT("Towers"), TEXT("Merged towers") };
+	static const TCHAR* const Names[] = { TEXT("Surfers"), TEXT("Towers"), TEXT("Merged"), TEXT("Legends"), TEXT("Drivers") };
 	P.Text(TEXT("The book"), { X + 960, 24 }, EFont::Sign, 72, Mustard, EAlign::Center, 6, 5);
-	for (int I = 0; I < 3; ++I)
-		M.Button(P, FName(*FString::Printf(TEXT("Chapter%d"), I)), I == Chapter ? EPlate::Teal : EPlate::Navy, { X + 60 + I * 300, 126 }, { 288, 66 }, Names[I], 27, [this, I, &M] { Chapter = I; Entry = 0; M.Sound(TEXT("ui_click"), 3); }, nullptr, true);
+	for (int I = 0; I < 5; ++I)
+		M.Button(P, FName(*FString::Printf(TEXT("Chapter%d"), I)), I == Chapter ? EPlate::Teal : EPlate::Navy, { X + 60 + I * 180, 126 }, { 170, 66 }, Names[I], 25, [this, I, &M] { Chapter = I; Entry = 0; M.Sound(TEXT("ui_click"), 3); }, nullptr, true);
 	const TArray<int>& All = TideBookLocal::Folk();
-	const int Many = Chapter == 0 ? All.Num() : Chapter == 1 ? int(Tide::Kinds) + 1 : int(Tide::Merges), Row = Chapter == 0 ? 6 : Chapter == 1 ? 4 : 4;
+	const int Many = Chapter == 0 ? All.Num() : Chapter == 1 ? int(Tide::Kinds) + 1 : Chapter == 2 ? int(Tide::Merges) : Chapter == 3 ? int(Tide::Kinds) : int(Tide::Heroes), Row = Chapter == 0 ? 6 : Chapter == 4 ? 3 : 4;
 	const float Cell = 888.f / Row, Tall = FMath::Min(Cell, 830.f / ((Many + Row - 1) / Row));
-	const auto Knows = [&](int I) { return bAll || (Chapter == 0 ? Toll[All[I]] > 0 || (Met >> All[I] & 1) : Chapter == 1 ? (I == Tide::Kinds ? bGnorman : Open(I)) : (Glued >> I & 1) != 0); };
-	const auto Picture = [&](int I) { return Chapter == 0 ? RiderArt(All[I]) : Chapter == 1 ? (I == Tide::Kinds ? FString(TEXT("tower-gnorman")) : Art(I, 3)) : Art(0, 0, 0, I); };
+	const auto Knows = [&](int I) { return bAll || (Chapter == 0 ? Toll[All[I]] > 0 || (Met >> All[I] & 1) : Chapter == 1 ? (I == Tide::Kinds ? bGnorman : Open(I)) : Chapter == 4 ? Known(I) : ((Chapter == 2 ? Glued : Crowned) >> I & 1) != 0); };
+	const auto Picture = [&](int I) { return Chapter == 0 ? RiderArt(All[I]) : Chapter == 1 ? (I == Tide::Kinds ? FString(TEXT("tower-gnorman")) : Art(I, 3)) : Chapter == 2 ? Art(0, 0, 0, I) : Chapter == 3 ? Art(I, 6) : FString(UTF8_TO_TCHAR(Tide::Cast[I].Art)); };
 	int Found = 0;
 	for (int I = 0; I < Many; ++I)
 	{
@@ -67,7 +69,7 @@ void FTideBoard::ShowBook(SMenuScreens& M, Sign::FPainter& P, float X)
 	if (!Knows(Entry))
 	{
 		P.Standing(Picture(Entry), { Mid - 150, At.Y + 120 }, { 300, 300 }, FLinearColor(.04f, .07f, .12f));
-		P.Text(Chapter == 0 ? TEXT("Hasn't come to your islands yet") : Chapter == 1 ? Entry == Tide::Kinds ? TEXT("Somebody hides on one of the islands") : TEXT("You'll meet this one soon") : TEXT("You haven't built this one yet"), { Mid, At.Y + 470 }, EFont::Sign, 38, Mustard, EAlign::Center);
+		P.Text(Chapter == 0 ? TEXT("Hasn't come to your islands yet") : Chapter == 1 ? Entry == Tide::Kinds ? TEXT("Somebody hides on one of the islands") : TEXT("You'll meet this one soon") : Chapter == 4 ? TEXT("Comes along when you have won more islands") : TEXT("You haven't built this one yet"), { Mid, At.Y + 470 }, EFont::Sign, 38, Mustard, EAlign::Center);
 		if (Chapter == 2)
 		{
 			const auto Named = [](int KindIdx)
@@ -78,6 +80,49 @@ void FTideBoard::ShowBook(SMenuScreens& M, Sign::FPainter& P, float X)
 			};
 			P.Text(FString::Printf(TEXT("Put %s beside %s"), *Named(Tide::Recipes[Entry].A), *Named(Tide::Recipes[Entry].B)), { Mid, At.Y + 530 }, EFont::ExtraBold, 29, Cream, EAlign::Center);
 		}
+		if (Chapter == 3) P.Wrapped(TEXT("Late in a game, one tower of each kind can become a legend. It takes a tower with six steps on one path, and two more of its kind with five steps on the other. Those two are gone then."), { Left, At.Y + 540 }, Size.X - 68, EFont::Bold, 29, Cream, 1.15f, EAlign::Center);
+		return;
+	}
+	if (Chapter == 4)
+	{
+		const Tide::Hero& H = Tide::Cast[Entry];
+		P.Standing(UTF8_TO_TCHAR(H.Art), { Left - 10, At.Y + 20 }, { 180, 190 });
+		Fitted(P, UTF8_TO_TCHAR(H.Name), { Left + 190, At.Y + 26 }, 630, EFont::Sign, 48, Mustard, EAlign::Left);
+		P.Wrapped(UTF8_TO_TCHAR(H.Line), { Left + 190, At.Y + 92 }, 630, EFont::Bold, 30, Cream, 1.1f);
+		for (int Slot = 0; Slot < 2; ++Slot)
+		{
+			const Tide::Rung& Trick = Slot ? H.Second : H.First;
+			const float Sx = Left - 12 + Slot * 424;
+			P.Fill({ Sx, At.Y + 226 }, { 410, 136 }, Sign::Hex(0x0E1B28, .5f), 16);
+			Fitted(P, UTF8_TO_TCHAR(Trick.Name), { Sx + 18, At.Y + 238 }, 270, EFont::Sign, 28, Mustard, EAlign::Left);
+			P.Text(FString::Printf(TEXT("Level %d"), Slot ? Tide::SecondTrick : Tide::FirstTrick), { Sx + 394, At.Y + 242 }, EFont::ExtraBold, 22, Foam, EAlign::Right);
+			P.Wrapped(UTF8_TO_TCHAR(Trick.Line), { Sx + 18, At.Y + 280 }, 376, EFont::Bold, 24, Cream, 1.06f);
+		}
+		for (int Tier = 0; Tier < Tide::TalentTiers; ++Tier)
+		{
+			const float Y = At.Y + 376 + Tier * 146;
+			P.Text(FString::Printf(TEXT("Level %d, one of these"), Tide::TalentTierLevel(Tier)), { Mid, Y }, EFont::ExtraBold, 23, Foam, EAlign::Center);
+			for (int I = 0; I < Tide::TalentChoices; ++I)
+			{
+				const Tide::TalentInfo& A = Tide::TalentOf(Entry, Tier, I);
+				const float Sx = Left - 12 + I * 424;
+				P.Fill({ Sx, Y + 30 }, { 410, 106 }, Sign::Hex(0x0E1B28, .5f), 16);
+				P.Image(UTF8_TO_TCHAR(A.Art), { Sx + 10, Y + 44 }, { 76, 76 });
+				Fitted(P, UTF8_TO_TCHAR(A.Name), { Sx + 96, Y + 37 }, 304, EFont::Sign, 24, Mustard, EAlign::Left);
+				P.Wrapped(UTF8_TO_TCHAR(A.Line), { Sx + 96, Y + 68 }, 304, EFont::Bold, 21, Cream, 1.04f);
+			}
+		}
+		return;
+	}
+	if (Chapter == 3)
+	{
+		const Tide::LegendInfo& L = Tide::LegendTable[Entry];
+		P.Circle({ Mid, At.Y + 226 }, 186, Mustard.CopyWithNewOpacity(.22f));
+		P.Standing(Art(Entry, 6), { Mid - 190, At.Y + 30 }, { 380, 380 });
+		Fitted(P, UTF8_TO_TCHAR(L.Name), { Mid, At.Y + 424 }, 800, EFont::Sign, 58, Mustard);
+		P.Text(FString::Printf(TEXT("What a %s can become"), UTF8_TO_TCHAR(Tide::Kits[Entry].Name)), { Mid, At.Y + 498 }, EFont::ExtraBold, 27, Foam, EAlign::Center);
+		P.Wrapped(UTF8_TO_TCHAR(L.Line), { Left, At.Y + 556 }, Size.X - 68, EFont::Bold, 35, Cream, 1.15f, EAlign::Center);
+		P.Text(FString::Printf(TEXT("%d XP and two helpers"), L.Cost), { Mid, At.Y + 690 }, EFont::Black, 33, Cream, EAlign::Center);
 		return;
 	}
 	if (Chapter == 0)
