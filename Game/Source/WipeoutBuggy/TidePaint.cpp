@@ -1,4 +1,5 @@
 #include "TideArt.h"
+#include "TideMakerShow.h"
 #include "GameSettings.h"
 #include "TowerSigns.h"
 
@@ -503,6 +504,8 @@ void FTideBoard::Little(const FPainter& P, int Which, FVector2f At, float Size)
 
 void FTideBoard::Choose(SMenuScreens& M, FPainter& P, float X)
 {
+	if (Drawn() && View == EView::Islands) View = EView::Maker; // back from a game there
+	if (View == EView::Maker) { MakerPage(M,P,X); return; }
 	// In its own level the island that was picked is right there, behind the names. Other pages lie over it.
 	const bool bLive = Eye && !bRules && View == EView::Islands;
 	if (!Eye) M.Backdrop(P,TEXT("overview"),true,.42f);
@@ -628,6 +631,7 @@ void FTideBoard::Choose(SMenuScreens& M, FPainter& P, float X)
 		M.Add("King",At,Size,[this,&M,bKing] { if (!bKing) { M.Shake("King"); return; } Island = Tide::Throne; M.Sound(TEXT("ui_click"),3); },true);
 		M.Button(P,"Book",EPlate::Navy,At+FVector2f(0,144),{390,71},TEXT("The book"),29,[this,&M] { View = EView::Book; M.Sound(TEXT("ui_click"),3); M.Spots.Focus("Page0"); },nullptr,true);
 	}
+	if (bLive) MakerDoor(M,P,{X+33,356},{390,71});
 	Doors(M,P,X);
 	M.Button(P,"Back",EPlate::Cream,{X+33,28},{200,71},TEXT("Back"),30,[this,&M] { Back(M); },nullptr,true);
 }
@@ -930,7 +934,8 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	}
 	if (Won)
 	{
-		if (Game.Play)
+		if (Drawn()) { P.Star({X+960,508},34,Mustard); }
+		else if (Game.Play)
 		{
 			P.Circle({X+960,508},38,Mustard,5,Ink); P.Star({X+960,508},24,Cream);
 			P.Text(FString::Printf(TEXT("Medal: %s"),UTF8_TO_TCHAR(Game.Rule().Name)),{X+1012,490},EFont::Sign,31,Mustard);
@@ -946,6 +951,7 @@ void FTideBoard::Paint(SMenuScreens& M, FPainter& P)
 	}
 	else { P.Text(TEXT("For next time"),{X+960,486},EFont::ExtraBold,27,Mustard,EAlign::Center); P.Wrapped(Advice(),{X+530,524},860,EFont::Bold,29,Cream,1.1f,EAlign::Center); }
 	if (Ended < (Won ? 1.2f : .8f)) return;
+	if (Drawn() && Maker) { Maker->Ending(M,P,X); return; }
 	const int After = Won ? Following() : -1;
 	if (After >= 0)
 	{

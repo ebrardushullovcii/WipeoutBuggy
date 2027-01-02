@@ -103,6 +103,14 @@ struct FTideBoard
 	void Launch(SMenuScreens& M);
 	void Back(SMenuScreens& M);
 	bool Press(SMenuScreens& M, FKey Key);
+	/** In TideMakerShow.cpp: keys for the page where players make islands, before the menus turn them into steps. */
+	bool Makes(SMenuScreens& M, FKey Key, bool bRepeat);
+	bool Makes(SMenuScreens& M, FVector2f Way);
+	TSharedPtr<struct FTideMaker> Maker;
+	void MakerPage(SMenuScreens& M, Sign::FPainter& P, float X);
+	void MakerDoor(SMenuScreens& M, Sign::FPainter& P, FVector2f At, FVector2f Size);
+	/** This game is on an island a player has drawn. It earns nothing. */
+	bool Drawn() const { return Island == Tide::Homemade; }
 	void Step(FVector2f D);
 	void Shift(FVector2f By);
 	void Tell(const FString& Words) { Message = Words; Toast = 2.2f; }
@@ -243,7 +251,7 @@ struct FTideBoard
 	void Things(const Sign::FPainter& P) const;
 	void Riders(const Sign::FPainter& P) const;
 	// TideShelf.cpp: souvenirs, the game of the day, and what the board says about the next wave.
-	enum class EView : uint8 { Islands, Souvenirs, Today, Workshop, Book };
+	enum class EView : uint8 { Islands, Souvenirs, Today, Workshop, Book, Maker };
 	EView View = EView::Islands;
 	/** The souvenirs that came along, one bit each, and the one the last win earned. */
 	unsigned Gifts = 0;

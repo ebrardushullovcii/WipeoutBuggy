@@ -117,7 +117,7 @@ private:
 	float Closer = 1;
 	FVector Aside = FVector::ZeroVector;
 	FVector4f Framed = FVector4f(0, 0, 0, 0);
-	float FramedTall = 0;
+	float FramedTall = 0, FramedSide = 0;
 	bool bPicked = false;
 	FVector Stand = FVector::ZeroVector, Steady = FVector::ZeroVector;
 };

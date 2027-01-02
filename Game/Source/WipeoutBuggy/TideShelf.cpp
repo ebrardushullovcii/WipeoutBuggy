@@ -27,8 +27,8 @@ int FTideBoard::AllStars() const
 
 unsigned FTideBoard::Taken() const
 {
-	// The game of the day is the same for everybody.
-	return Day >= 0 || Pockets == 2 ? 0u : Pockets == 1 ? (1u << Tide::Souvenirs) - 1 : Gifts;
+	// The game of the day is the same for everybody, and so is an island somebody drew.
+	return Day >= 0 || Island == Tide::Homemade || Pockets == 2 ? 0u : Pockets == 1 ? (1u << Tide::Souvenirs) - 1 : Gifts;
 }
 
 /** Counts from a Monday, so that the first two days of a week are easy and Sunday is hard. */
@@ -55,6 +55,7 @@ void FTideBoard::WinDay()
 FString FTideBoard::WonLine() const
 {
 	if (!bSaved) return TEXT("Could not save it");
+	if (Drawn()) return TEXT("Now everybody knows that it can be done.");
 	if (Day >= 0) return Ahead ? FString(TEXT("Only a try, so it doesn't count.")) : InRow() > 1 ? FString::Printf(TEXT("%s in a row!"),*Days(InRow())) : FString(TEXT("Today's game is won. Another one waits tomorrow."));
 	FString Line;
 	if (Newest >= 0) Line = FString::Printf(TEXT("New souvenir: %s!"),UTF8_TO_TCHAR(Tide::Shelf[Newest].Name));

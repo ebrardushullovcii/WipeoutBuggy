@@ -4,6 +4,7 @@
 #include "Dom/JsonObject.h"
 #include "MenuScreens.h"
 #include "TideBoard.h"
+#include "TideMakerShow.h"
 #include "TunePanel.h"
 #include "GameModes.h"
 #include "TideScene.h"
@@ -37,6 +38,16 @@ namespace
 	void Place(const FWebGeo& G) { static FWebGeo Last; static size_t At = 0; if (Ink_.size() > At && !FMemory::Memcmp(&G, &Last, sizeof G)) { return; } Last = G; Put({ 0, G.A, G.B, G.C, G.D, G.X, G.Y }); At = Ink_.size() - 1; }
 	SMenuScreens* Menu = nullptr;
 	bool bPad = false;
+}
+
+// The browser keeps its clipboard to itself, so codes only go from one page to another here.
+namespace TideClip
+{
+	static FString Ours;
+	void Copy(const FString& Text) { Ours = Text; }
+	FString Paste() { return Ours; }
+	bool Shift() { return false; }
+	bool Ctrl() { return false; }
 }
 
 // ---------------------------------------------------------------- the painter

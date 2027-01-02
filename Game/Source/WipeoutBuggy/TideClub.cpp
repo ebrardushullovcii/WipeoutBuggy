@@ -35,8 +35,8 @@ int FTideBoard::ShellsLeft() const { return ShellsEarned() - Tide::Spent(Shop); 
 
 unsigned long long FTideBoard::Improved() const
 {
-	// The game of the day is the same for everybody.
-	return Day >= 0 || Benchful == 2 ? 0ull : Benchful == 1 ? Tide::Everything : Shop;
+	// The game of the day is the same for everybody, and so is an island somebody drew.
+	return Day >= 0 || Island == Tide::Homemade || Benchful == 2 ? 0ull : Benchful == 1 ? Tide::Everything : Shop;
 }
 
 void FTideBoard::CheckJobs(SMenuScreens& M)

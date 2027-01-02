@@ -118,6 +118,7 @@ private:
 	friend class ARaceTest;
 	friend struct FUpgradeBook;
 	friend struct FTideBoard;
+	friend struct FTideMaker;
 	TSharedPtr<struct FTideBoard> Defense;
 	struct FAsk
 	{

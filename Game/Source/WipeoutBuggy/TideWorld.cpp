@@ -24,7 +24,7 @@
 #include "UObject/ConstructorHelpers.h"
 #if __has_include("TideLand.h")
 #include "TideLand.h"
-#include "TideMaker.h"
+#include "TideMakerShow.h"
 #define TIDE_LAND 1
 #else
 #define TIDE_LAND 0
@@ -340,12 +340,16 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 	if (!C) return;
 	const FVector4f Want(Wide, Pitch, Fov, Near);
 	const bool bFirst = Framed.X <= 0;
-	if (Want != Framed || Tall != FramedTall || bPicking != bPicked || FramedFor != Shown)
+	// Whoever makes an island has its pages on the right.
+	const FTideBoard* Live_ = FTideBoard::Live;
+	const TOptional<FBox2f> Room = Live_ && bPicking && Live_->View == FTideBoard::EView::Maker && Live_->Maker ? Live_->Maker->Room() : TOptional<FBox2f>();
+	const float Side = Room.IsSet() ? Room->Max.X : 0.f;
+	if (Want != Framed || Tall != FramedTall || Side != FramedSide || bPicking != bPicked || FramedFor != Shown)
 	{
-		Framed = Want; FramedTall = Tall; bPicked = bPicking; FramedFor = Shown;
+		Framed = Want; FramedTall = Tall; FramedSide = Side; bPicked = bPicking; FramedFor = Shown;
 		// The room between the bar at the top and the towers at the bottom, or the islands' names, as parts of half a screen.
 		// On a screen narrower than 16:9 the panels keep to the upper 1080, and more sea shows below them.
-		const float X0 = (Wide - 1920) * .5f + 20, X1 = X0 + 1880, Y0 = 108, Y1 = bPicking ? 640 : 950;
+		const float X0 = (Wide - 1920) * .5f + 20, X1 = Room.IsSet() ? X0 - 20 + Side : X0 + 1880, Y0 = Room.IsSet() ? Room->Min.Y : 108, Y1 = Room.IsSet() ? Room->Max.Y : bPicking ? 640 : 950;
 		const FVector2D Low(X0 / Wide * 2 - 1, 1 - Y1 / Tall * 2), High(X1 / Wide * 2 - 1, 1 - Y0 / Tall * 2);
 		const double V = FMath::Tan(FMath::DegreesToRadians(Fov * .5)) * Tall / 1080, H = V * Wide / Tall;
 		const FRotator Turn(-Pitch, 0, 0);

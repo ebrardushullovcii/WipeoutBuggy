@@ -53,6 +53,7 @@ class UProfile;
  * -MenuTest=tide     tower defense on its first island: build, upgrade, merge, pause and leave. tidefilm is a film of the mode: -MenuVideo, -FFmpeg, and -TideNotes for the sounds to mix in
  * -MenuTest=tidewin  a whole game of tower defense with the mouse and keys, won at three times the speed, its stars and the next island. -TideLevel=0 to 2
  * -MenuTest=tidepad  the same place with a gamepad: a tower, an upgrade, a wave and the way out. Start it on the Tide level
+ * -MenuTest=tidemaker islands that players make: see MenuTideMaker.cpp
  * -MenuTest=tideisles every island of tower defense in the middle of a wave, one picture each. -TideFrom=3 -TideTo=6 takes only some
  * -MenuTest=tidetrip from the title into the level of tower defense, a tower with the mouse on the real island, and back to the title's level
  * -MenuTest=tidelose the same lost with one tower, and a fresh start after it
@@ -91,6 +92,8 @@ private:
 	/** In MenuTideShow.cpp. */
 	void FillTideShow();
 	void FillTideTrip();
+	/** In MenuTideMaker.cpp. */
+	void FillTideMaker();
 	void InTheLevel();
 	FVector2f Aimed(float X, float Y) const;
 	void FillScreenWalk();
