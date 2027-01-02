@@ -352,7 +352,7 @@ namespace Tide
 				else if (!Spot(T,Reach,Way,Along)) break;
 				Shoot(Roads[Way].At(Along),.35f);
 				if (bSister) Lay(T,Item::Sister,Way,Along,1.e6f,44,P*4.6f,0,14,W.Top()*16+B);
-				else Lay(T,Item::Urchin,Way,Along,1.e6f,24,P*(B >= 1 ? 1.7f : 1.f),0,A >= 3 ? 4 : 3,A >= 3 ? 48 : B);
+				else Lay(T,Item::Urchin,Way,Along,1.e6f,24,P*(B >= 1 ? 1.7f : 1.f),0,A >= 3 ? 4 : 3,(A >= 3 ? 48 : 0) + B);
 				bDid = true;
 			}
 			if (A >= 4)
@@ -381,9 +381,10 @@ namespace Tide
 				{
 					const Point E = U->Pos - T.Pos;
 					const float S = (E.X*D.X + E.Y*D.Y)/L, Off = std::fabs(E.X*D.Y - E.Y*D.X)/L;
-					if (S < 0 || S > L+170 || Off > 27) continue;
+					if (S < 0 || S > L+170 || Off > (A >= 1 ? 39 : 27)) continue;
 					U->Wet = 3.5f; U->Shown = 1.e6f;
 					Hurt(&T,*U,B >= 4 ? Water|Heat : Water,U == &First ? Hit : Hit*.6f);
+					if (A >= 2) Push(*U,B >= 6 ? 4.f : 15.f);
 					if (B >= 4) Ignite(T,*U,3,P*.9f);
 				}
 				break;
@@ -410,10 +411,10 @@ namespace Tide
 			{
 				Shoot(First.Pos,.32f);
 				First.Iced = std::max(First.Iced, B >= 5 ? 2 : B >= 4 ? 1 : 0);
-				if (First.Boss() || First.Is(Large) || First.Linked || First.Type == Roller) { Chill(First,1,.6f); Hold(First,.3f); }
+				if (First.Boss() || First.Is(Large) || First.Linked || First.Type == Roller) { Chill(First,1,A >= 1 ? .7f : .6f); Hold(First,.3f); }
 				else First.Held = std::max(First.Held,.36f);
 				Hurt(&T,First,Cold,P*(B >= 5 ? 2.f : 1.35f));
-				for (Unit* U : Group(First.Pos,62)) if (U != &First) { Chill(*U,1.5f,.35f); Hurt(&T,*U,Cold,P*.35f); }
+				for (Unit* U : Group(First.Pos,62)) if (U != &First) { Chill(*U,1.5f,A >= 1 ? .5f : .35f); Hurt(&T,*U,Cold,P*.35f); }
 				break;
 			}
 			Shoot(First.Pos); Blast(First.Pos,A >= 3 ? 88.f : 62.f);
@@ -450,7 +451,14 @@ namespace Tide
 			{
 				Shoot(First.Pos,.28f);
 				Hold(First,.35f);
-				Hurt(&T,First,Shock,P*(B >= 5 ? 12.f : 7.f)*(B >= 5 && First.Boss() ? 1.5f : 1.f));
+				const float Hit = P*(B >= 5 ? 12.f : 7.f)*(A >= 1 ? 1.2f : 1.f)*(B >= 5 && First.Boss() ? 1.5f : 1.f);
+				Hurt(&T,First,Shock,Hit);
+				if (A >= 2)
+				{
+					Unit* Jump = nullptr; float Best = 135;
+					for (Unit* U : Group(First.Pos,135)) if (U != &First && Distance(First.Pos,U->Pos) < Best) { Best = Distance(First.Pos,U->Pos); Jump = U; }
+					if (Jump) { EffectAt(Cue::Shot,First.Pos,Jump->Pos,Zap,.18f); Hurt(&T,*Jump,Shock,Hit*.3f); Hold(*Jump,.35f); }
+				}
 			}
 			else
 			{
@@ -493,8 +501,7 @@ namespace Tide
 			{
 				if (++N > Most) break;
 				Hold(*U,A >= 2 ? 1.35f : .95f,A >= 4);
-				Hurt(&T,*U,Blow,P*(A >= 3 ? 6.f : B >= 1 ? 2.6f : 1.f));
-				if (A >= 3) Hold(*U,.3f,A >= 4);
+				Hurt(&T,*U,Blow,P*((A >= 3 ? 6.f : 1.f) + (B >= 1 ? 1.6f : 0.f)));
 				if (A >= 5 && !U->Purse) U->Purse = 2;
 			}
 			break;
@@ -541,9 +548,9 @@ namespace Tide
 				Unit& U = *Aimed[I];
 				const Point C = U.Pos; const float At = U.Along; const int Way = U.Way;
 				Shoot(C);
-				if (A >= 3) { Blast(C,68); for (Unit* F : Group(C,68)) if (F != &U) { Hurt(&T,*F,Blow|Heat,P*.75f); Ignite(T,*F,2.5f,P*.2f); } }
+				if (A >= 3) { Ignite(T,U,2.5f,P*.2f); Blast(C,68); for (Unit* F : Group(C,68)) if (F != &U) { Hurt(&T,*F,Blow|Heat,P*.75f); Ignite(T,*F,2.5f,P*.2f); } }
 				Hurt(&T,U,A >= 3 ? Blow|Heat : Blow,P*(B >= 2 ? 1.6f : 1.f)*(B >= 5 && U.Is(Large) ? 2.f : 1.f));
-				Push(U,B >= 3 ? 170.f : A >= 1 ? 62.f : 40.f,B >= 5);
+				Push(U,(B >= 3 ? 170.f : 40.f) + (A >= 1 ? 22.f : 0.f),B >= 5);
 				if (B >= 3) for (Unit& F : Pack) if (&F != &U && F.Way == Way && F.Along < At+20 && F.Along > At-190 && Can(T,W,F)) Hurt(&T,F,Blow,P*(B >= 5 ? 1.5f : .95f));
 			}
 			if (A >= 4 && W.Shots%5 == 0) { Blast(T.Pos,Reach); for (Unit* U : Group(T.Pos,Reach)) Hold(*U,.9f,true); }
@@ -628,12 +635,13 @@ namespace Tide
 			int N = 0;
 			for (Unit* U : Aimed)
 			{
-				if (N >= (B >= 3 ? 1 : A >= 3 ? 3 : A >= 1 ? 2 : 1)) break;
+				if (N >= (A >= 3 ? 3 : A >= 1 ? 2 : 1)) break;
 				if (U->Boss() || U->Is(Stays) || (U->Is(Large) && B < 4)) { continue; }
+				const bool bCaptain = B >= 3 && N == 0;
 				++N;
 				Shoot(U->Pos,.35f);
-				U->Side = U->SideFull = (3.4f + (A >= 2 ? 1.4f : 0.f) + (B >= 2 ? 1.4f : 0.f) + (B >= 3 ? 1.5f : 0.f)) / float(1+U->Worn);
-				U->SideHit = P * (B >= 3 ? 6.f : B >= 1 ? 1.6f : 1.f) * (B >= 4 && U->Is(Large) ? 1.6f : 1.f);
+				U->Side = U->SideFull = (3.4f + (A >= 2 ? 1.4f : 0.f) + (B >= 2 ? 1.4f : 0.f) + (bCaptain ? 1.5f : 0.f)) / float(1+U->Worn);
+				U->SideHit = P * (bCaptain ? 6.f : B >= 1 ? 1.6f : 1.f) * (B >= 4 && U->Is(Large) ? 1.6f : 1.f);
 				U->Team = (A >= 4 ? 1 : 0) | (A >= 5 ? 2 : 0) | (B >= 5 ? 4 : 0);
 				U->Burner = T.Id; U->Beat = 0; U->Held = 0;
 			}
@@ -726,7 +734,7 @@ namespace Tide
 			case Item::Fridge: Hold(U,Recipes[5].Hold,true); Chill(U,3,.4f); Hurt(T,U,Cold,X.Hit); break;
 			case Item::Tornado: if (U.Is(Flies)) U.Low = 3; U.Shown = 1.e6f; Hurt(T,U,Wind,X.Hit); Push(U,75,X.Rank >= 5); break;
 			case Item::Wave: U.Wet = 4; U.Shown = 1.e6f; Hurt(T,U,Water,X.Hit); Push(U,X.Rank >= 5 ? 55.f : 26.f,X.Rank >= 5); break;
-			case Item::Bus: Hurt(T,U,X.Rank >= 5 ? Blow|Spine : Blow,X.Hit*(X.Rank >= 5 && U.Is(Large) ? 1.6f : 1.f)); Push(U,30); break;
+			case Item::Bus: Hurt(T,U,Blow,X.Hit*(X.Rank >= 5 && U.Is(Large) ? 1.6f : 1.f)); Push(U,30); break;
 			default: break;
 			}
 		}

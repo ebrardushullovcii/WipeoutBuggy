@@ -59,7 +59,7 @@ namespace Tide
 			{ { "Wider bowl", "Bigger pools, and dizzy surfers take more damage" }, { "Stir it up", "Spins them for longer" }, { "Three of a kind", "Three whirlpools at once" },
 			  { "Dizzy", "They swing their boards around and hit each other" }, { "Heavy duty", "The big ones get stuck and lose their armour" }, { "Maelstrom", "Ability: swallow everyone in reach, twice the damage", 40 } },
 			{ { "Strong pull", "Hurts more" }, { "Soaked", "Stay wet for much longer" }, { "Plughole", "Nearly beaten surfers go down the drain" },
-			  { "Big gulp", "Takes a big bite out of the strongest" }, { "Blocked pipes", "Whoever goes down comes up as a geyser" }, { "Royal Flush", "Ability: flush everyone in reach back to the start, even a boss halfway", 60 } } },
+			  { "Big gulp", "Takes a big bite out of the strongest" }, { "Blocked pipes", "Whoever goes down comes up as a geyser" }, { "Royal Flush", "Ability: flush everyone in reach back to the start, even a boss halfway", 45 } } },
 		{ // Ramp
 			{ { "Springy ramp", "Knocks them farther" }, { "Score cards", "Every wipeout makes it shoot faster for a while" }, { "Ring of fire", "Burning coconuts burst" },
 			  { "Ooooh!", "Every fifth shot makes everyone stop and stare" }, { "Stunt team", "Three shots at once" }, { "Perfect Ten", "Ability: ten stunt buggies land on the path", 30 } },
@@ -69,12 +69,12 @@ namespace Tide
 			{ { "Brighter bulb", "Burns hotter" }, { "Follow spot", "A second beam" }, { "Magnifying glass", "Gets hotter the longer it stays on one" },
 			  { "Sunburn", "Burning surfers set fire to each other" }, { "Second eye", "Four beams" }, { "High Noon", "A small sun. Everyone in reach burns" } },
 			{ { "Binoculars", "Towers nearby reach farther" }, { "Signal flags", "Towers nearby see hidden surfers" }, { "Caught in the light", "Lit surfers take more damage from everything" },
-			  { "High beams", "Lights up a whole group" }, { "Foghorn", "Ability: towers nearby fire at double speed", 35 }, { "All-Seeing Eye", "Every tower reaches farther and sees everything" } } },
+			  { "High beams", "Lights up a whole group" }, { "Foghorn", "Ability: towers nearby fire at double speed", 35 }, { "All-Seeing Eye", "Every tower reaches farther and sees hidden surfers" } } },
 		{ // Lifeguard
 			{ { "Double shift", "A third lifeguard" }, { "Tough swim caps", "They hold on longer" }, { "Muscle Beach", "Strong enough for the big ones" },
 			  { "Belly flop", "Every tackle splashes everyone around" }, { "Beach closed", "Six lifeguards who go farther" }, { "The Big Hunk", "Ability: carry off an armful and wrestle a boss", 35 } },
 			{ { "First aid kit", "Patches up the tank more after each wave" }, { "On your marks", "Quicker, and farther" }, { "Rescue rings", "Big rings that stop a group" },
-			  { "Life jackets", "Towers nearby can't be put out of action" }, { "Rescue helicopter", "Drops rings anywhere on the island" }, { "Nobody Gets Left Behind", "Carries the first eight who reach the tank back to the start, every wave" } } },
+			  { "Life jackets", "Towers nearby can't be put out of action" }, { "Rescue helicopter", "Drops rings anywhere on the island" }, { "Nobody Gets Left Behind", "Saves the first eight surfers at the tank each wave (no bosses)" } } },
 		{ // Max Volume
 			{ { "Deep breath", "Towers nearby hit 22% harder" }, { "The long cable", "28% harder, and he reaches farther" }, { "Power suit", "Towers nearby hit 40% harder" },
 			  { "Group hug", "Towers nearby hit 52% harder" }, { "Bestseller", "Towers nearby hit 66% harder" }, { "Maximum Volume", "85% harder. Ability: more than twice as hard for a while", 30 } },
@@ -102,9 +102,9 @@ namespace Tide
 			  { "Request stop", "They wait for the bus in one neat heap" }, { "Double-decker", "A wider bus that flattens the big ones" }, { "Rush Hour", "Ability: buses on every path", 35 } } },
 		{ // Clamantha
 			{ { "Long gloves", "Pays 26 XP after every wave" }, { "Bigger vault", "Pays 30 XP, plus up to 45 the later it gets" }, { "Gold card", "Pays 44 XP plus the extra" },
-			  { "Coupons", "Upgrades near her cost 15% less" }, { "Rainy day fund", "Pays double while the tank is in trouble" }, { "Dividend Day", "Every wave one tower gets its next upgrade for free" } },
+			  { "Coupons", "Upgrades near her cost 15% less" }, { "Rainy day fund", "Pays double while the tank is under half" }, { "Dividend Day", "Every wave one upgrade up to 700 XP is free" } },
 			{ { "Small print", "Her shell snaps at surfers" }, { "Credit", "You may go 150 XP below zero" }, { "The loan shark", "He bites the strongest surfer" },
-			  { "Better credit", "You may go 500 XP below zero" }, { "Repo men", "Takes the armour off everyone in reach" }, { "Hostile Takeover", "Ability: take a third of the strongest surfer, a tenth of a boss", 20 } } }
+			  { "Better credit", "You may go 700 XP below zero" }, { "Repo men", "Takes the armour off everyone in reach" }, { "Hostile Takeover", "Ability: take a third of the strongest surfer, a tenth of a boss", 20 } } }
 	};
 	const Guide Guides[Kinds] = {
 		{ "Sprays a small group. Wet surfers take double damage from lightning.", { "Wider blasts and waves", "One long, hard jet" }, { ForCrowds, ForStrong }, { NoSign, ForFar } },
@@ -198,7 +198,7 @@ namespace Tide
 	{
 		int Most = 0;
 		for (const auto& T : Towers) for (const Arm* W : { static_cast<const Arm*>(&T), &T.Mate })
-			if (W->Type == Bank) Most = std::max(Most, W->B >= 4 ? 500 : W->B >= 2 ? 150 : 0);
+			if (W->Type == Bank) Most = std::max(Most, W->B >= 4 ? 700 : W->B >= 2 ? 150 : 0);
 		return Most;
 	}
 	bool Match::Plan(int Index, int Path, int Step)
