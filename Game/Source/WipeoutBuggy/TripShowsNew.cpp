@@ -5,6 +5,7 @@
 #include "Crowd.h"
 #include "FxField.h"
 #include "RoadTrip.h"
+#include "TripFoes.h"
 
 namespace
 {
@@ -70,6 +71,51 @@ void FTripShows::NewDraw(ARoadTrip& Trip, const FTripShow& S, FLive& L, float Up
 			const float A = Dice.FRand() * UE_TWO_PI, Far = Dice.FRandRange(5000.f, 11000.f);
 			const int32 Which = int32(Dice.FRand() * 5.f);
 			Fx.Burst(Car + FVector(FMath::Cos(A) * Far, FMath::Sin(A) * Far, Dice.FRandRange(2600.f, 5200.f)), 44, 4.f, Spark(Which), Spark(Which + 1), 3.f, 260.f);
+		}
+	}
+}
+
+/** The claw of Rigged Rita. It hangs over the red circle and sways, drops with the circle's last moment, and goes up again with what it got. That's a bear. It's always a bear. */
+void FTripShows::DrawDrops(ARoadTrip& Trip)
+{
+	const double Clock = Trip.Crowd()->Clock();
+	for (const FTripDanger& D : Trip.Enemies().Dangers)
+	{
+		if (!D.bFollows) continue;
+		FDrop* Is = Drops.FindByPredicate([&D](const FDrop& X) { return X.Born == D.Born; });
+		if (!Is)
+		{
+			Is = &Drops.AddDefaulted_GetRef();
+			Is->Born = D.Born; Is->Lands = D.Lands; Is->Turn = Dice.FRand() * 120.f;
+			Is->Open = Model(Trip, TEXT("Trip/Park/Claw_open")); Is->Shut = Model(Trip, TEXT("Trip/Park/Claw_shut"));
+		}
+		Is->At = D.At;
+	}
+	for (int32 i = Drops.Num() - 1; i >= 0; --i)
+	{
+		FDrop& X = Drops[i];
+		const float Share = float((Clock - X.Born) / FMath::Max(X.Lands - X.Born, .01)), After = float(Clock - X.Lands);
+		if (After > 1.9f || Clock < X.Born)
+		{
+			for (UStaticMeshComponent* C : { X.Open, X.Shut }) if (IsValid(C)) C->DestroyComponent();
+			Drops.RemoveAt(i);
+			continue;
+		}
+		const bool bShut = After > 0.f;
+		const float Comes = Soft(Share / .2f), Falls = FMath::Square(FMath::Clamp((Share - .68f) / .32f, 0.f, 1.f)), Back = Soft((After - .45f) / 1.4f);
+		const float High = bShut ? 4200.f * Back : FMath::Lerp(4200.f - 2300.f * Comes, 0.f, Falls), Sway = (1.f - Falls) * (bShut ? 2.f + 5.f * Back : 7.f);
+		const FVector P(X.At.X, X.At.Y, Trip.FloorAt(X.At) + High);
+		// It hangs from far above, so it swings about a place up there.
+		const FQuat Swing(FRotator(Sway * FMath::Sin(float(Clock - X.Born) * 3.1f), X.Turn, Sway * FMath::Cos(float(Clock - X.Born) * 2.3f)));
+		const FTransform To(Swing, P + FVector(0., 0., 3500.) - Swing.RotateVector(FVector(0., 0., 3500.)), FVector(.92f));
+		if (X.Open) { X.Open->SetWorldTransform(To); X.Open->SetVisibility(!bShut); }
+		if (X.Shut) { X.Shut->SetWorldTransform(To); X.Shut->SetVisibility(bShut); }
+		if (bShut && !X.bDone)
+		{
+			X.bDone = true;
+			Trip.Noise("VanRamHit", P);
+			const FVector Car = Trip.Car()->GetActorLocation();
+			if (FVector::Dist2D(Car, P) > 650. && FVector::Dist2D(Car, P) < 2600.) Trip.Say(TEXT("SO CLOSE!"));
 		}
 	}
 }

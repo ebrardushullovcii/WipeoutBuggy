@@ -47,7 +47,7 @@ FSeeCar::FBody FSeeCar::BodyOf(const FSurfer& S, float Share)
 	FBody B;
 	const FName Who = S.Info->Name;
 	if (Who == "SurfVan") { B.Long = 640.f; B.Wide = 330.f; B.Tall = 700.f; }
-	else if (Who == "SurferKing" || Who == "PlanetGouda") B.Long = B.Wide = 340.f;
+	else if (Who == "SurferKing" || Who == "PlanetGouda" || Who == "RiggedRita") B.Long = B.Wide = 340.f;
 	else if (Who == "SharkRider" || Who == "LordThermidor") B.Long = 330.f;
 	else if (Who == "ExcessBaggage") { const float K = S.Model % 4 == 0 ? 1.f : S.Model % 4 == 1 ? .7f : .4f; B.Long *= K; B.Wide *= K; B.Tall *= K; }
 	FVector2f Mid = FVector2f::ZeroVector;

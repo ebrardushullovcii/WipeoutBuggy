@@ -276,6 +276,7 @@ void FTripShows::Draw(ARoadTrip& Trip, float Dt)
 	const float T = float(FMath::Fmod(Clock, 400.));
 	const bool bPuff = Clock >= Puffs || Clock < Puffs - 1.;
 	if (bPuff) Puffs = Clock + .09;
+	DrawDrops(Trip);
 	AFxField& Fx = *Trip.Fx();
 	const auto OnGround = [&](const FVector2f& P, float Up = 0.f) { return FVector(P.X, P.Y, Trip.FloorAt(P) + Up); };
 	FVector Look = Trip.Car()->GetActorLocation();

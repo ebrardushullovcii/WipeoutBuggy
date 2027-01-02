@@ -237,7 +237,7 @@ void FTripBook::Forget()
 void FTripBook::OpenAll()
 {
 	for (const FTripGoalInfo& G : All()) Done.Add(G.Name);
-	for (const TCHAR* Land : { TEXT("Coast"), TEXT("Moon"), TEXT("Redwater"), TEXT("Dam"), TEXT("Ship"), TEXT("Corn"), TEXT("Airport"), TEXT("Ski") }) { float& Was = Totals.FindOrAdd(FName(*(FString(TEXT("Land@")) + Land))); Was = FMath::Max(Was, 1.f); } // that opens the routes
+	for (const FName Land : TripTables::Lands()) { float& Was = Totals.FindOrAdd(FName(*(TEXT("Land@") + Land.ToString()))); Was = FMath::Max(Was, 1.f); } // that opens the routes
 	Save();
 }
 
@@ -555,7 +555,6 @@ namespace
 		TripTables::Read(TEXT("trip_zones.csv"), [&](const FDataRow& R) { if (FName(*R.Cells[0]) == Land) Out = R.Text("DisplayName"); });
 		return Out;
 	}
-	const FName Lands[] = { "Coast", "Redwater", "Dam", "Corn", "Ship", "Airport", "Ski", "Moon" };
 }
 
 bool FTripBook::IsRouteOpen(FName Name) const
@@ -565,7 +564,7 @@ bool FTripBook::IsRouteOpen(FName Name) const
 	if (!TripSettings::bChallenges || R.Opens.IsNone() || R.Opens == "None") return true;
 	const auto Was = [this](FName Land) { const FName Key(*(TEXT("Land@") + Land.ToString())); return Totals.FindRef(Key) > 0.f || Running.FindRef(Key) > 0.f; };
 	if (R.Opens != "All") return Was(R.Opens);
-	for (const FName L : Lands) if (!Was(L)) return false;
+	for (const FName L : TripTables::Lands()) if (!Was(L)) return false;
 	return true;
 }
 
@@ -580,7 +579,7 @@ TArray<FTripChoice> FTripBook::Routes() const
 		if (!C.bOpen && R.Opens == "All")
 		{
 			C.How = TEXT("Drive through all eight lands"); C.Need = 8.f;
-			for (const FName L : Lands) C.Now += Totals.FindRef(FName(*(TEXT("Land@") + L.ToString()))) > 0.f;
+			for (const FName L : TripTables::Lands()) C.Now += Totals.FindRef(FName(*(TEXT("Land@") + L.ToString()))) > 0.f;
 		}
 		else if (!C.bOpen) { C.How = TEXT("Take an exit to ") + LandTitle(R.Opens); C.Need = 1.f; }
 		Out.Add(C);

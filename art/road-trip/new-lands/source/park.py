@@ -519,6 +519,20 @@ def Firework():
     """A rocket with second thoughts. Falls in the finale."""
     m = Model('Firework'); m.cyl(.5, 2.1, (0, 0, .6), col=CORAL, seg=14); m.lathe([(.62, 0), (0, 1.1)], GOLD, seg=14, at=(0, 0, 2.7)); m.cyl(.07, 2.6, (.45, 0, -1.6), col=WOOD, seg=6); [m.ring(.52, .09, (0, 0, z), col=CREAM, seg=14, sides=6) for z in (1., 1.6, 2.3)]; m.push((0, 0, 1.75)); [m.eye(.2, (x * .2, -.48, .1)) for x in (-1, 1)]; m.disc(.12, .1, (0, -.52, -.28), col='5a1f3c', seg=10); m.pop(); return m
 
+def claw(shut):
+    """What Rigged Rita plays with. Its middle is where it grabs, and the cable goes up into the night."""
+    m = Model('Claw_shut' if shut else 'Claw_open'); m.cyl(.16, 34, (0, 0, 7.6), col='c9d2e0', mat='metal', seg=8); m.cyl(1.5, 1.5, (0, 0, 5.6), col=VIOLET, mat='shine', seg=24, bevel=.25); m.cyl(1.75, .4, (0, 0, 5.9), col=GOLD, mat='shine', seg=24, bevel=.12); m.ball(1.25, (0, 0, 5.5), CORAL, 'shine', 20, 12); m.cyl(.5, .8, (0, 0, 7.), col=GOLD, mat='shine', seg=14)
+    m.bulbs([(1.56 * cos(a), 1.56 * sin(a), 6.7) for a in np.arange(0, tau, tau / 12)], .16, BULBS)
+    for i in range(4):
+        a = tau * i / 4 + pi / 4; path = [(1.0, 5.4), (2.5, 4.7), (2.9, 3.0), (2.2, 1.3), (.75, .25)] if shut else [(1.0, 5.4), (3.0, 5.2), (4.3, 3.9), (4.75, 2.1), (4.1, .35)]
+        m.tube([(r * cos(a), r * sin(a), z) for r, z in path], .36, 'e4eaf4', 'metal', 10); m.ball(.5, (path[0][0] * cos(a), path[0][0] * sin(a), path[0][1]), GOLD, 'shine', 12, 8); m.ball(.52, (path[-1][0] * cos(a), path[-1][0] * sin(a), path[-1][1]), RED, 'shine', 12, 8)
+    if shut: plush(m, (0, 0, 1.6), PINK, 1.5)
+    return m
+@model
+def Claw_open(): return claw(False)
+@model
+def Claw_shut(): return claw(True)
+
 
 if __name__ == '__main__':
     want = [a for a in sys.argv[1:] if not a.startswith('-')]; book = HERE.parent / 'glb' / 'park.json'; notes = json.loads(book.read_text()) if book.exists() else {}
