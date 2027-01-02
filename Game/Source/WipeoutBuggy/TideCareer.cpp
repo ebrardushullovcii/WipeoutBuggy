@@ -32,7 +32,7 @@ namespace Tide
 		case Task::NoSea: return "Win without the Backwash" + On;
 		case Task::Small: return "Win without a tower past step 4" + On;
 		case Task::Quick: return "Win within " + std::to_string(J.Much) + " minutes on the island's clock" + On;
-		case Task::Hands: return "Win without your driver beating anybody" + On;
+		case Task::Hands: return "Win without running anybody over with the car" + On;
 		case Task::Ram: return "Win and beat " + std::to_string(J.Much) + " surfers with the car" + On;
 		case Task::Crates: return "Win and open " + std::to_string(J.Much) + " crates" + On;
 		case Task::Merge: return "Win and merge " + Many(J.Much,"two towers","times") + On;
@@ -88,7 +88,7 @@ namespace Tide
 		case Strong: return "Hits 8% harder";
 		case Fast: return "Works 8% faster";
 		case Ready: return "Its abilities are ready a fifth sooner";
-		case Head: return "Comes with the first step of both sides";
+		case Head: return "Comes with the first step of both paths";
 		case Ram: return "The car hits half as hard again";
 		case Boost: return "The boost fills up half as fast again";
 		case Crates: return "What is in the crates is worth half as much again";

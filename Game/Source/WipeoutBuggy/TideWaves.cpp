@@ -107,7 +107,7 @@ namespace Tide
 				{ // Slippery Slope: fast, and then faster
 					{ "Sledge race", { { Kid, 30, .4f }, { Leader, 3, 4.f, 1 } } }, { "Out of brakes", { { Roller, 11, .9f }, { Kid, 12, .5f, 4 } } },
 					{ "Ski school", { { Leader, 5, 2.4f }, { Kid, 30, .35f, .5f } } }, { "Snowball fight", { { Kid, 44, .3f }, { Builder, 6, 2.2f, 2 } } },
-					{ "Avalanche", { { Roller, 22, .7f }, { Heavy, 14, 1.f, 1 } } }, { "Downhill final", { { Roller, 20, .7f }, { Leader, 8, 2.f, 1 }, { Twins, 30, .4f, 3 } } } },
+					{ "Snowslide", { { Roller, 22, .7f }, { Heavy, 14, 1.f, 1 } } }, { "Downhill final", { { Roller, 20, .7f }, { Leader, 8, 2.f, 1 }, { Twins, 30, .4f, 3 } } } },
 				{ // Sandcastle: builders everywhere
 					{ "Buckets and spades", { { Kid, 24, .45f }, { Heavy, 6, 1.7f, 2 } } }, { "Kitchen equipment", { { Pans, 5, 2.f }, { Kid, 20, .5f, 1 } } },
 					{ "Planning permission", { { Builder, 8, 1.8f }, { Heavy, 8, 1.4f, 2 } } }, { "Royal guard", { { Pans, 14, 1.1f }, { Builder, 5, 2.6f, 1 } } },

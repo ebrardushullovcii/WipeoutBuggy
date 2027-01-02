@@ -15,7 +15,7 @@ namespace Tide
 		{ .Name = "Pay cut", .Line = "Everything earns a fifth less XP.", .Pay = .8f },
 		{ .Name = "Piggy bank", .Line = "You get all your XP at the start. There won't be more.", .Purse = { 3600, 7000, 13000, 20000 }, .Banned = 1u << Bank },
 		{ .Name = "No breaks", .Line = "The next wave comes before you've beaten the last one.", .Nonstop = true },
-		{ .Name = "Big trouble", .Line = "The big ones and the bosses take 45% more.", .Large = 1.45f },
+		{ .Name = "Big trouble", .Line = "Big ones and bosses have 45% more health.", .Large = 1.45f },
 		{ .Name = "Hot sand", .Line = "Everybody runs 30% faster.", .Pace = 1.3f },
 		{ .Name = "Special delivery", .Line = "Every fifth surfer hides in a cardboard box.", .Boxes = true },
 		{ .Name = "Boss parade", .Line = "Every fifth wave brings a boss along.", .Parade = true },
@@ -23,7 +23,7 @@ namespace Tide
 		{ .Name = "Wind and water", .Line = "Only water cannon, freezer, fan, whirlpool and ramp.", .Banned = Without({ Cannon, Ice, Fan, Whirlpool, Ramp }) },
 		{ .Name = "Locals only", .Line = "Only the locals, and a fan against the kites.", .Banned = Without({ Fan, Volume, Urchin, Crab, Shirt, Signpost, Bank }) },
 		{ .Name = "Lucky dip", .Line = "Six towers, different ones every time.", .Dip = true },
-		{ .Name = "No mercy", .Line = "One life. No selling, no backwash, no Clamantha.", .Lives = 1, .Banned = 1u << Bank, .Pure = true }
+		{ .Name = "No mercy", .Line = "One life. No selling, Backwash, prizes, crates or Clamantha.", .Lives = 1, .Banned = 1u << Bank, .Pure = true }
 	};
 
 	const Souvenir Shelf[Souvenirs] = {
@@ -33,7 +33,7 @@ namespace Tide
 		{ "Hot dog", "snacks", "5 XP more after every wave.", 14 },
 		{ "Surf trophy", "show-off", "Your hero arrives at level 2.", 19 },
 		{ "Stopwatch", "faster-firing", "Towers put out of action are back sooner.", 25 },
-		{ "Singing fish", "loud-speakers", "The backwash starts half full.", 32 },
+		{ "Singing fish", "loud-speakers", "The Backwash starts half full.", 32 },
 		{ "Flying tire", "air-time", "Every tower reaches a little farther.", 40 },
 		{ "Stuck hourglass", "longer-lasting", "Abilities are ready a little sooner.", 49 },
 		{ "Royal sandcastle", "king-of-the-sandcastle", "Everybody is a little slower.", 60 },
@@ -41,10 +41,10 @@ namespace Tide
 		{ "Life ring", "last-stand", "Once a game the sea comes back by itself to save the tank.", 90 }
 	};
 	const Reward Rewards[Prizes] = {
-		{ "Long arms", "bigger-area", "Every tower reaches 10% farther." },
+		{ "Long reach", "bigger-area", "Every tower reaches 10% farther." },
 		{ "Overtime", "faster-firing", "Every tower works 10% faster." },
 		{ "Heavy water", "critical-hits", "Every tower hits 12% harder." },
-		{ "Snow plough", "part-armor", "Your driver's car hits twice as hard, and the boost fills up twice as fast." },
+		{ "Snow plough", "part-armor", "Your car hits twice as hard, and boost fills twice as fast." },
 		{ "Tip jar", "xp-star", "12% more XP for everything." },
 		{ "Spare tank", "big-tank", "Six more lives." },
 		{ "Cold feet", "frost-exhaust", "Whoever is slowed stays slow half as long again." },
@@ -57,9 +57,9 @@ namespace Tide
 		{ "Lone wolf", "last-stand", "Towers that stand alone hit 35% harder." },
 		{ "Good neighbours", "more-at-once", "Towers hit 5% harder for each tower next door, up to 20%." },
 		{ "Starter kit", "garage-bolt", "New towers come with the first step of both paths." },
-		{ "Piggy bank", "golden-duck", "After every wave you get 6% more of the XP you saved, up to 80." },
-		{ "Deep breath", "life-ring-8", "Every wave that loses no life brings one back." },
-		{ "Last straw", "hot-potato", "Surfers with less than an eighth of their health give up at the next hit." },
+		{ "Savings jar", "golden-duck", "After every wave you earn 6% on saved XP, up to 80 XP." },
+		{ "Second wind", "life-ring-8", "Every wave that loses no life brings one back." },
+		{ "Last straw", "hot-potato", "Surfers under an eighth of their health fold on the next hit." },
 		{ "Thin ice", "ice-crack", "Slowed surfers take 20% more damage." },
 		{ "Pit crew", "repair", "Towers near your car work 30% faster." },
 		{ "Applause", "loud-speakers", "Every ability makes all towers twice as fast for 4 seconds." },

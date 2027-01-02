@@ -303,10 +303,10 @@ void FTideMarks::Dye(ATowerActor& MergedTower, int32 Which)
 
 void FTideMarks::Tuning(FTunePage& P)
 {
-	P.Number(TEXT("Towers in their own color"), TEXT("%"), "TideDye", 5, 0, 100, 0, [] { return double(Strong) * 100.; }, [](double V) { Strong = float(V / 100.); }).Starts(74);
+	P.Number(TEXT("Towers in their own colour"), TEXT("%"), "TideDye", 5, 0, 100, 0, [] { return double(Strong) * 100.; }, [](double V) { Strong = float(V / 100.); }).Starts(74);
 	P.Number(TEXT("Brightness of the towers' paint"), TEXT("%"), "TideDyeBright", 5, 20, 150, 0, [] { return double(Bright) * 100.; }, [](double V) { Bright = float(V / 100.); }).Starts(85);
 	P.Number(TEXT("More light for towers with dark paint"), TEXT("%"), "TideDyeLift", 10, 0, 200, 0, [] { return double(Lifted) * 100.; }, [](double V) { Lifted = float(V / 100.); }).Starts(100);
-	P.Switch(TEXT("Colored stages under the towers"), "TideStages", [] { return bStages; }, [](bool b) { bStages = b; }).Starts(1);
+	P.Switch(TEXT("Coloured stages under the towers"), "TideStages", [] { return bStages; }, [](bool b) { bStages = b; }).Starts(1);
 	P.Switch(TEXT("Merged towers show only their one big thing"), "TideOneThing", [] { return bOneThing; }, [](bool b) { bOneThing = b; }).Starts(1);
 	P.Switch(TEXT("Flags and crowns for upgrades"), "TideCrowns", [] { return bCrowns; }, [](bool b) { bCrowns = b; }).Starts(1);
 }

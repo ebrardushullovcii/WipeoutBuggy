@@ -114,7 +114,7 @@ void FTideBoard::ShowShop(SMenuScreens& M, Sign::FPainter& P, float X)
 	using namespace TideArt;
 	const int Left = ShellsLeft();
 	P.Text(TEXT("Workshop"), { X + 960, 24 }, EFont::Sign, 72, Mustard, EAlign::Center, 6, 5);
-	P.Text(TEXT("What you buy here stays in every game. Stars, jobs and medals bring shells."), { X + 960, 122 }, EFont::ExtraBold, 31, Cream, EAlign::Center, 4);
+	P.Text(TEXT("Stays in every usual game. Stars, jobs, medals and daily wins bring shells."), { X + 960, 122 }, EFont::ExtraBold, 31, Cream, EAlign::Center, 4);
 	P.Plate(EPlate::Navy, { X + 1640, 28 }, { 250, 71 });
 	TideClubLocal::Shell(P, { X + 1690, 63 }, 21);
 	P.Text(FString::FromInt(Left), { X + 1728, 38 }, EFont::Black, 42, Mustard);

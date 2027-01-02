@@ -8,7 +8,7 @@ namespace Tide
 {
 	const Hero Cast[Heroes] = {
 		{ "Nana Nitro", "driver-nana-nitro", "Swings her handbag at everyone close by. Towers near her hit harder.", 280, 185, 1.1f, 19, Blow, true,
-			{ "Full throttle", "Every tower works at double speed for 6 seconds", 45 }, { "What's in that bag?", "Knocks down everyone on the island, hardest the strongest", 60 } },
+			{ "Full throttle", "Every tower works at double speed for 6 seconds", 45 }, { "What's in that bag?", "Knocks down everyone on the island, hardest on the strongest", 60 } },
 		{ "DJ Coconut", "driver-dj-coconut", "Throws coconuts to the beat. Towers near him work faster.", 250, 215, .55f, 20, Blow, true,
 			{ "Drop the beat", "Everyone in reach has to dance", 35 }, { "Encore", "Every other tower's ability is ready again", 90 } },
 		{ "Captain Crumbs", "driver-captain-crumbs", "His seagull pecks at three at a time. Finds a little XP after every wave.", 300, 230, 1, 5, Wind, true,
@@ -22,7 +22,7 @@ namespace Tide
 		{ "Scaredy Crow", "driver-scaredy-crow", "Startles them so much that they jump back.", 240, 200, 1.1f, 28, Blow, true,
 			{ "Boo!", "Everyone in reach runs back", 35 }, { "Haunted beach", "The whole island turns round and runs", 70 } },
 		{ "Auntie Gravity", "driver-auntie-gravity", "Pulls flyers down, and lets her neighbours hit them.", 270, 200, 1.7f, 11, Shock, true,
-			{ "Heavy feet", "Everyone is slower and takes more damage for 7 seconds", 65 }, { "Zero gravity", "Lifts everyone up and lets go", 85 } },
+			{ "Heavy feet", "Grounds flyers, slows everyone and makes hits hurt more", 65 }, { "Zero gravity", "Lifts everyone up and lets go", 85 } },
 		{ "Kevin the intern", "driver-kevin-the-intern", "Pretends to be one of the others, a different one each time.", 240, 200, 1, 9, Blow, true,
 			{ "Uh, this one?", "Whatever the hero he copies would do", 45 }, { "And this?", "The other thing", 60 } }
 	};
