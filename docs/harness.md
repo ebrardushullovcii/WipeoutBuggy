@@ -215,6 +215,10 @@ Plays as many full maps as fit into half an hour: every tower alone, every pair,
 
 **The words for the players** also work in a scenario: `player: random`, `player: average` and `player: planner`.
 
+### How hard each map is
+
+`python3 harness/count_139.py --run --seeds 25` plays every map on Medium and Hard with what a player owns by then, see [numbers-13.md](numbers-13.md#what-a-player-owns-on-each-map). It can stop and go on later. The rounds and the report go to `harness/runs/mixes/count-139`. All 8,000 rounds take about 200 hours of one core, and with fewer than 100 rounds a number is off by 10 points or more. The robots never use a car's own trick, so this says nothing about which car is better.
+
 ## Towers side by side
 
 ```

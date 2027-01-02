@@ -200,11 +200,10 @@ def write_report(rows_dict, report_md, summary_json, total_target, commit):
     lines = [
         f"# How hard is 13.9 really? ({status})",
         "",
-        f"Counted on `origin/next` (`{commit}`), 120 FPS (`steps=1`), fresh seeds `{SEED_BASE}..{SEED_BASE + 199}`, with what a player owns on each map (`0..8,600` Buggy garage points, `4..15` open towers, paired tower draws between `expert` and `goal builder`). Nothing in `Game/Source` or `data/` was changed.",
+        f"Counted on commit `{commit}`, 120 FPS (`steps=1`), fresh seeds `{SEED_BASE}..{SEED_BASE + 199}`, with what a player owns on each map (`0..8,600` Buggy garage points, `4..15` open towers, paired tower draws between `expert` and `goal builder`).",
         "",
         f"- **Completed rounds:** {done_n} of {total_target} (broken: {len(broken)})",
         f"- **Confidence interval:** every win rate shows ±95% normal margin (`1.96 * sqrt(p(1-p)/n)`).",
-        f"- **`count/balance-audit`:** branch does not exist on `origin` (checked with `git ls-remote origin`), so no numbers from it could be compared.",
         "",
         "## 1. Win rates by map and difficulty",
         "",
@@ -445,26 +444,6 @@ def write_report(rows_dict, report_md, summary_json, total_target, commit):
     print(f"[report] {status}: wrote {report_md}", flush=True)
 
 
-def push_snapshot(report_md, summary_json, out_file, done_n, total_target):
-    import gzip
-    try:
-        gz_path = REPO / "harness" / "counts" / "count-139.exact.jsonl.gz"
-        gz_path.parent.mkdir(parents=True, exist_ok=True)
-        if out_file.exists():
-            with out_file.open("rb") as src, gzip.open(gz_path, "wb") as dst:
-                shutil.copyfileobj(src, dst)
-        subprocess.run(["git", "-C", str(REPO), "add", str(report_md), str(summary_json), str(gz_path)], check=True)
-        diff = subprocess.run(["git", "-C", str(REPO), "diff", "--cached", "--quiet"])
-        if diff.returncode == 0:
-            return
-        msg = f"count-139: update results ({done_n}/{total_target} rounds)"
-        subprocess.run(["git", "-C", str(REPO), "commit", "-m", msg], check=True)
-        subprocess.run(["git", "-C", str(REPO), "push", "-u", "origin", "vm/count-139"], check=True)
-        print(f"[push] pushed {done_n}/{total_target} rounds to origin vm/count-139", flush=True)
-    except Exception as e:
-        print(f"[push] warning: {e}", flush=True)
-
-
 def run_batch(batch, folder, out_file, lock, fp, files, prices, worker_id):
     out = folder / f"work-{os.getpid()}-{worker_id}"
     shutil.rmtree(out, ignore_errors=True)
@@ -528,7 +507,6 @@ def main():
     ap.add_argument("--wave-size", type=int, default=25, help="interleaved seeds per wave (default 25)")
     ap.add_argument("--max-rounds", type=int, default=0, help="stop cleanly after completing at least N new rounds (0 = all)")
     ap.add_argument("--batch-size", type=int, default=4, help="rounds per map job (default 4)")
-    ap.add_argument("--push", action="store_true", help="commit and push partial reports after each wave/run")
     ap.add_argument("--name", default="count-139", help="folder name under HARNESS_RUNS/mixes/")
     args = ap.parse_args()
 
@@ -542,8 +520,8 @@ def main():
     folder = harness.RUNS / "mixes" / args.name
     folder.mkdir(parents=True, exist_ok=True)
     out_file = folder / "exact.jsonl"
-    report_md = REPO / "docs" / "findings" / "count-139-progress.md"
-    summary_json = REPO / "harness" / "counts" / "count-139-summary.json"
+    report_md = folder / "report.md"  # it belongs in docs only once enough rounds are in
+    summary_json = folder / "summary.json"
 
     if not (harness.BUILD / "play").exists():
         sys.exit(f"Harness binary not found at {harness.BUILD / 'play'}; build it first.")
@@ -624,12 +602,8 @@ def main():
                     fut.result()
 
             write_report(rows_dict, report_md, summary_json, total_target, commit)
-            if args.push:
-                push_snapshot(report_md, summary_json, out_file, len(rows_dict), total_target)
 
         write_report(rows_dict, report_md, summary_json, total_target, commit)
-        if args.push:
-            push_snapshot(report_md, summary_json, out_file, len(rows_dict), total_target)
         print(f"[done] count-139 ran +{done_this_run} ({len(rows_dict)}/{total_target}) in {(time.time() - t0) / 60.0:.1f} min", flush=True)
 
 
