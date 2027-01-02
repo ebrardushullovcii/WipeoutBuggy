@@ -70,7 +70,7 @@ int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::st
 	Menu->Open(EMenu::Title); Save("title", 3.f); Menu->Spots.Focus("TowerDefense"); Sizes("title-ways"); Menu->Spots.Focus("Races"); Save("title-races", 1.f);
 	if (Only == "phone") { Save("phone-title", 1.f, { 2556, 1179 }); Menu->Spots.Act(); Save("phone-leaving", 1.f, { 2556, 1179 }); printf("%d of %d buttons out of reach\n", Lost, Walked); return Lost > 0; } // the filter "phone" plays with a finger from the start
 	// On the way: the postcard grows, and then the level loads. Stopped just before that.
-	for (const char* Name : { "RoadTrip", "TowerDefense" }) { Menu->Open(EMenu::Title); Menu->Spots.Focus(Name); Save(std::string("way-before-") + Name, .7f); Menu->Spots.Act(); Save(std::string("way-growing-") + Name, .15f); Save(std::string("way-leaving-") + Name, .7f); }
+	for (const char* Name : { "RoadTrip", "TowerDefense" }) { Menu->Open(EMenu::Title); Menu->Spots.Focus(Name); Save(std::string("way-before-") + Name, .7f); Menu->Spots.Act(); Save(std::string("way-first-") + Name, .017f); Save(std::string("way-growing-") + Name, .15f); Save(std::string("way-leaving-") + Name, .7f); }
 	FMenuWay::Forget();
 
 	Menu->Open(EMenu::Defense); FTideBoard& B = *Menu->Defense;
