@@ -5830,6 +5830,7 @@ namespace
 		TSharedPtr<FJsonObject> Was;
 		Expect(FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Field), Was) && Was, "the field can be read back");
 		if (!Was) return;
+		Was->RemoveField(TEXT("version")); // MakeText writes one into every whole file, and here it was given only a part
 		Expect((*Kept)->GetIntegerField(TEXT("xp")) == 4321, "the newest state, not the one from before");
 		for (const auto& V : Was->Values)
 		{

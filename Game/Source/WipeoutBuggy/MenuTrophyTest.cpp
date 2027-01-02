@@ -30,10 +30,11 @@ void AMenuTest::FillTrophies()
 		{ TEXT("nothing_yet"), 1.2f, [this] { Point("Trophies"); Press(EKeys::Enter); }, [this] { return Menu->Current() == EMenu::Trophies && Menu->TrophyTab == 0 && FTrophies::Get().HowMany() == 0; } },
 		{ TEXT("maps"), .8f, Next, OnTab(1) }, { TEXT("skill"), .8f, Next, OnTab(2) }, { TEXT("collection"), .8f, Next, OnTab(3) },
 		{ TEXT("long_haul"), .8f, Next, OnTab(4) }, { TEXT("secret"), .8f, Next, OnTab(5) },
-		{ TEXT("boards"), 2.5f, [this, Next] { FTrophies::Get().Score("Race_SaltRush", 93412); Next(); }, [this] { return Menu->TrophyTab == 6 && Menu->BoardState == 2; } },
+		{ TEXT("tower_defense"), .8f, Next, OnTab(6) }, { TEXT("road_trip"), .8f, [this] { Menu->ShowTrophies(7); }, OnTab(7) }, // longer lists have two pages on a computer, and the key goes through both
+		{ TEXT("boards"), 2.5f, [this] { FTrophies::Get().Score("Race_SaltRush", 93412); Menu->ShowTrophies(8); }, [this] { return Menu->TrophyTab == 8 && Menu->BoardState == 2; } },
 		// On a phone the list goes along with the finger, and a tap on a board still picks it.
 		{ TEXT("under_the_finger"), .8f, [this, Swipe] { Menu->ShowTrophies(2); Swipe(); }, [this] { return Menu->TrophyTab == 2 && (!Fingers::Used() || Menu->RowScroll > 50.f); } },
-		{ TEXT("boards_further"), .8f, [this, Swipe] { Menu->ShowTrophies(Menu->TrophyTab + 4); Swipe(); }, [this] { return !Fingers::Used() || Menu->RowScroll > 50.f; } },
+		{ TEXT("boards_further"), .8f, [this, Swipe] { Menu->ShowTrophies(99); Swipe(); }, [this] { return !Fingers::Used() || Menu->RowScroll > 50.f; } },
 		{ TEXT("around"), .5f, Next, OnTab(0), false },
 		{ TEXT("back"), .8f, [this] { Press(EKeys::Escape); }, [this] { return Menu->Current() == EMenu::Title && Menu->Spots.Is("Trophies"); } },
 		// Earned on the title: its sign hangs there, and the pretend store has it a moment later.

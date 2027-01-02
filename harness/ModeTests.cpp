@@ -235,7 +235,7 @@ int TestModes(const std::string& InRepo, const std::string& InMaps, const std::s
 			const auto Was = Before.find(Name);
 			if (Was != Before.end() && Was->second == Text) continue;
 			if (Name.find(".previous") != std::string::npos || Name.find(".older-") != std::string::npos || Name.rfind("player/Runs/", 0) == 0) continue; // copies of the same, and the log of the round that was left
-			const bool bOwn = Name.find("Trip") != std::string::npos || Name.find("Tide") != std::string::npos;
+			const bool bOwn = Name.find("Trip") != std::string::npos || Name.find("Tide") != std::string::npos || Name.find("Trophies") != std::string::npos; // what is won there counts for the achievements
 			(bOwn ? Own : Changed) += " " + Name;
 		}
 		std::string Kept; for (const auto& [Name, Text] : Before) Kept += " " + Name + " (" + std::to_string(Text.size()) + ")";
