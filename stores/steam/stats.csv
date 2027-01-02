@@ -17,8 +17,8 @@ n_TripKills1M,INT,Client,Yes,0,"Beat 1,000,000 surfers on road trips"
 n_TripKills10M,INT,Client,Yes,0,"Beat 10,000,000 surfers on road trips"
 n_TripFar,INT,Client,Yes,0,"Drive 1,000 km on road trips"
 n_TripBosses100,INT,Client,Yes,0,Beat 100 bosses on the road
-n_Challenges25,INT,Client,Yes,0,Complete 25 challenges in Road Trip
-n_Challenges100,INT,Client,Yes,0,Complete 100 challenges in Road Trip
+n_Challenges25,INT,Client,Yes,0,Complete 25 challenges in Survival
+n_Challenges100,INT,Client,Yes,0,Complete 100 challenges in Survival
 n_TripLong,INT,Client,Yes,0,Last 25 minutes on one road trip
 n_TideFive,INT,Client,Yes,0,Hold 5 islands
 n_TideStars60,INT,Client,Yes,0,Earn 60 stars in Tower Defense

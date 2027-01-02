@@ -81,7 +81,8 @@ namespace
 			Infos.Add(G);
 		});
 		for (FTripGoalInfo& G : Infos) G.Says = SaysOf(G.Kind, G.Opens);
-		bInfos = Infos.Num() > 0;
+		// Before the game's own tables are there, a goal only knows the code name of what it opens. Then the next one who asks reads again.
+		bInfos = Infos.Num() > 0 && FGameData::Get().TripTable(TEXT("weapons")).Rows.Num() > 0;
 		return Infos;
 	}
 
@@ -112,7 +113,7 @@ namespace
 			return R ? R->Text("DisplayName") : Name.ToString();
 		}
 		if (const FTripPart* P = TripCards::Find(Name)) return P->Title;
-		for (const TCHAR* T : { TEXT("weapons"), TEXT("effects") }) if (const FDataRow* R = FGameData::Get().Table(T).Find(Name)) return R->Text("DisplayName");
+		for (const TCHAR* T : { TEXT("weapons"), TEXT("effects") }) if (const FDataRow* R = FGameData::Get().TripTable(T).Find(Name)) return R->Text("DisplayName");
 		return Name.ToString();
 	}
 

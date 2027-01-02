@@ -151,7 +151,7 @@ void FTripPages::PaintRoutes(const FPainter& P, ARoadTrip& Trip, float W, float 
 		{
 			Q.Plate(bHere ? EPlate::Mustard : EPlate::Cream, { 0, 0 }, Size);
 			Q.Fill({ 11, 11 }, { TileW - 22.f, Photo + 6.f }, Ink, 7); Q.Fill({ 14, 14 }, { TileW - 28.f, Photo }, Hex(0xE8A21C), 5);
-			Q.Fan({ TileW * .5f, 14.f + Photo * .5f }, Photo * .48f, 10, FGameSettings::Live.bCalm ? 0.f : float(FMath::Fmod(Now * 12., 360.)), Hex(0xF7C549));
+			Q.Fan({ TileW * .5f, 14.f + Photo * .5f }, FMath::Min(Photo, TileW - 28.f) * .49f, 10, FGameSettings::Live.bCalm ? 0.f : float(FMath::Fmod(Now * 12., 360.)), Hex(0xF7C549));
 			Q.Standing(TEXT("qbox"), { TileW * .5f - 52.f, 24.f - 5.f * Up }, { 104, Photo - 22.f });
 		}
 		else

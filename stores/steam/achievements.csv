@@ -56,9 +56,9 @@ TripKills10M,Traffic Report,"Beat 10,000,000 surfers on road trips",No,n_TripKil
 TripFar,Are We Still in the Same Country?,"Drive 1,000 km on road trips",No,n_TripFar,0,1000,icons/TripFar_ACHIEVED.png,icons/TripFar_UNACHIEVED.png
 TripBossOne,Roadblock Removed,Beat a boss on the road,No,,,,icons/TripBossOne_ACHIEVED.png,icons/TripBossOne_UNACHIEVED.png
 TripBosses100,Hundred-Boss Pileup,Beat 100 bosses on the road,No,n_TripBosses100,0,100,icons/TripBosses100_ACHIEVED.png,icons/TripBosses100_UNACHIEVED.png
-Challenges25,Bucket List,Complete 25 challenges in Road Trip,No,n_Challenges25,0,25,icons/Challenges25_ACHIEVED.png,icons/Challenges25_UNACHIEVED.png
-Challenges100,Bigger Bucket,Complete 100 challenges in Road Trip,No,n_Challenges100,0,100,icons/Challenges100_ACHIEVED.png,icons/Challenges100_UNACHIEVED.png
-ChallengesAll,Nothing Left to Tow,Complete every challenge in Road Trip,No,,,,icons/ChallengesAll_ACHIEVED.png,icons/ChallengesAll_UNACHIEVED.png
+Challenges25,Bucket List,Complete 25 challenges in Survival,No,n_Challenges25,0,25,icons/Challenges25_ACHIEVED.png,icons/Challenges25_UNACHIEVED.png
+Challenges100,Bigger Bucket,Complete 100 challenges in Survival,No,n_Challenges100,0,100,icons/Challenges100_ACHIEVED.png,icons/Challenges100_UNACHIEVED.png
+ChallengesAll,Nothing Left to Tow,Complete every challenge in Survival,No,,,,icons/ChallengesAll_ACHIEVED.png,icons/ChallengesAll_UNACHIEVED.png
 DareOne,Hold My Popsicle,Win a dare,No,,,,icons/DareOne_ACHIEVED.png,icons/DareOne_UNACHIEVED.png
 DaresAll,Insurance Hung Up,Win every dare,No,,,,icons/DaresAll_ACHIEVED.png,icons/DaresAll_UNACHIEVED.png
 AlbumAll,Wish You Were Here,Fill the whole album,No,,,,icons/AlbumAll_ACHIEVED.png,icons/AlbumAll_UNACHIEVED.png
