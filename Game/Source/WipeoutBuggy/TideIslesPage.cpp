@@ -203,9 +203,12 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 	bool bCan = false;
 	for (int B = 0; B < Tide::Benches; ++B) bCan |= Tide::Bought(Shop,B) < Tide::BenchSteps && ShellsLeft() >= Tide::BenchCost[Tide::Bought(Shop,B)];
 	struct FPlace { const TCHAR* Id; FString Title, Under, Art; EView To; FName First; bool bCalls; };
+	const FString Solved_ = FString::Printf(TEXT("%d of %d solved"),PuzzlesWon(),int(Tide::Puzzles.size()));
 	const FPlace Places[] =
 	{
 		{ TEXT("Today"), TEXT("Events"), EventLine(), FString(), EView::Today, "EventDay", !Beaten(Today()) },
+		{ TEXT("Journey"), TEXT("The journey"), TourLine(), TEXT("secret-map"), EView::Journey, bOnTour ? FName(Tour.Over() ? "TourAgain" : "TourGo") : FName("SetOut"), bOnTour && !Tour.Over() },
+		{ TEXT("Puzzles"), TEXT("Puzzles"), Solved_, TEXT("dominoes"), EView::Puzzles, FName(*FString::Printf(TEXT("Puzzle%d"),Puzzling)), false },
 		{ TEXT("Workshop"), TEXT("Workshop"), FString::Printf(TEXT("%d shells to spend"),ShellsLeft()), FString(), EView::Workshop, "Bench0", bCan },
 		{ TEXT("Souvenirs"), TEXT("Souvenirs"), FString::Printf(TEXT("%d of %d found"),FMath::CountBits64(uint64(Tide::Earned(AllStars()))),Tide::Souvenirs), UTF8_TO_TCHAR(Tide::Shelf[0].Art), EView::Souvenirs, "Back", false },
 		{ TEXT("Book"), TEXT("The book"), TEXT("Surfers, towers, legends"), TEXT("enemy-surfer"), EView::Book, "Page0", false },
@@ -214,7 +217,7 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 	{
 		const FPlace& Of = Places[I];
 		const FName Id(Of.Id);
-		const FVector2f At(34,128+I*112), Size(344,90);
+		const FVector2f At(34,126+I*103), Size(344,88);
 		const bool bOn = M.On(Id);
 		const FPainter Q = P.Group(At-FVector2f(0,620*(1-Come(.03f*(3-I),.4f))),Size,bOn ? 1.04f : 1.f,I%2 ? .7f : -.8f);
 		MenuKit::Ropes(Q,50,294,I ? -30.f : -34.f,6);

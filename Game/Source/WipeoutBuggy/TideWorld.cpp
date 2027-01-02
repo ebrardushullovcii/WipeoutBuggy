@@ -521,6 +521,8 @@ void ATideWorld::Rings(const FTideBoard& B)
 	struct FDisc { Tide::Point At; float Radius; FLinearColor Color; float Alpha; };
 	TArray<FDisc, TInlineAllocator<8>> Want;
 	const Tide::Match& G = B.Game;
+	// The only places to build on.
+	if (!B.bSetup && !G.Finished()) for (const Tide::Point A : G.More.Pads) Want.Add({ A, 44, FLinearColor(1, .9f, .6f), G.Ground(A) == Tide::Site::Clear ? .7f : .25f });
 	if (bRings && !B.bSetup && !G.Finished())
 	{
 		const Tide::Point C = B.Aimed();

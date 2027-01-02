@@ -2,6 +2,8 @@
 
 #include "MenuScreens.h"
 #include "TideDefense.h"
+#include "TideJourney.h"
+#include "TidePuzzles.h"
 #include "TideSound.h"
 #include "SafeFile.h"
 
@@ -176,6 +178,54 @@ struct FTideBoard
 	EAsk Asks() const { return bSetup || Game.Finished() ? EAsk::Nothing : Game.Bargaining() ? EAsk::Bargain : Game.Choosing() ? EAsk::Prize : Game.State == Tide::Phase::Ready && Game.TalentWaiting() >= 0 ? EAsk::Talent : EAsk::Nothing; }
 	EAsk Asked = EAsk::Nothing;
 	void Talents(SMenuScreens& M, Sign::FPainter& P);
+	// TidePuzzleShow.cpp: sixty small ones. Everything is built before it starts, and then nobody may get through.
+	/** The one on the board, or -1, and the one the page shows. */
+	int Riddle = -1, Puzzling = 0;
+	/** Stars for each, and the crew that was sent last. */
+	TArray<uint8> Solved;
+	Tide::Answer Tried;
+	int Spare = 0, Fails = 0;
+	bool bHint = false;
+	int PuzzlesWon() const;
+	bool PuzzleOpen(int Which) const;
+	void StartPuzzle(SMenuScreens& M, int Which);
+	/** The player is done building: the same crew once more on a fresh board, and off it goes. False when nothing stands there. */
+	bool SendPuzzle(SMenuScreens& M);
+	/** Back to building, with the crew that was there. */
+	void PlanPuzzle();
+	/** Called while one runs. True when it is over. */
+	bool FollowPuzzle(SMenuScreens& M, float Dt);
+	void ShowPuzzles(SMenuScreens& M, Sign::FPainter& P, float X);
+	void PuzzleHud(SMenuScreens& M, Sign::FPainter& P, float X);
+	void PuzzleEnd(SMenuScreens& M, Sign::FPainter& P, float X);
+	/** The places to build on, as rings. */
+	void ShowPads(const Sign::FPainter& P) const;
+	// TideJourneyShow.cpp: seven islands in a row on a map with forks. The rules are in TideJourney.h.
+	Tide::Journey Tour;
+	/** A journey is under way, the game on the board is one of its islands, the next game begins as one, and F1 helped with it. */
+	bool bOnTour = false, bTouring = false, bNextStop = false, bTourHelped = false;
+	/** Steps that were won, and the one the next journey is set to. */
+	int ToursWon = 0, TourStep = 0;
+	/** An island that waits has a file of its own. Aside is the usual game that waits meanwhile. */
+	FSafeFile Camp{ TEXT("TideJourney"), FSafeFile::IsTest() };
+	FString Camped, Aside;
+	/** F1 held the island, and the rest goes as usual. */
+	bool bFinishNow = false;
+	FString TourLine() const;
+	void NoteTour(class FJsonObject& Data) const;
+	void RecallTour(const class FJsonObject& Data);
+	void SetOut(SMenuScreens& M);
+	void GoTo(SMenuScreens& M, int Lane_);
+	void Land(SMenuScreens& M);
+	void StepOff();
+	void ResumeTour(int Lives);
+	void EndStop(SMenuScreens& M);
+	void TourEnd(SMenuScreens& M, Sign::FPainter& P, float X);
+	void ShowJourney(SMenuScreens& M, Sign::FPainter& P, float X);
+	void TourStart(SMenuScreens& M, Sign::FPainter& P);
+	void TourVisit(SMenuScreens& M, Sign::FPainter& P, FVector2f At, FVector2f Size);
+	void TourResult(SMenuScreens& M, Sign::FPainter& P);
+	FString TourAdvice() const;
 	// TideCurseShow.cpp: after the last wave every fifth one brings three prizes, each with a curse, and points for what was held.
 	void Bargains(SMenuScreens& M, Sign::FPainter& P);
 	void TakeBargain(SMenuScreens& M, int Which);
@@ -364,7 +414,7 @@ struct FTideBoard
 	/** The event this game belongs to, and the one the next game begins with. */
 	Tide::Contest Event, Ticket;
 	/** The same game for everybody, so nothing comes along that somebody else may not have. */
-	bool Shared() const { return Day >= 0 || Event.On(); }
+	bool Shared() const { return Day >= 0 || Event.On() || Riddle >= 0 || bTouring; }
 	/** The best anybody did in one event. Mark is how far they got with a giant, Time in seconds and 0 without one. */
 	struct FShowRecord { int Number = 0, Medal = 0; float Mark = 0, Time = 0; TArray<float> Splits; };
 	/** Giants, giants in extra large and time trials, the newest last. */
@@ -410,7 +460,8 @@ struct FTideBoard
 	void ShowRing(const Sign::FPainter& P, float X) const;
 	FString WonLine() const;
 	static void ShelfTuning(class FTunePage& P);
-	/** A small picture of an island, 318 by 226 at size 1. In TidePaint.cpp. */
+	/** A small map of an island, 318 by 226 at size 1, with rings where one may build. In TidePaint.cpp. */
+	static void Little(const Sign::FPainter& P, int Which, FVector2f At, float Size = 1, const std::vector<Tide::Point>& Pads = {});
 	/** The special rule picked for the next game, the page they stand on, and what was won with them: one bit each. */
 	/** Lives lost to each rider in this game. */
 	int Leaks[Tide::Riders] = {};
