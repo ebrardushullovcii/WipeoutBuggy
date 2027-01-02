@@ -228,8 +228,8 @@ bool FTideBoard::ShoutShow(const FPainter& P, float Mid, float Floor, float Size
 	if (Age >= Lasts_) return false;
 	const float In = FMath::Clamp(Age*6,.1f,1.f);
 	const FPainter F = P.Faded(FMath::Min(1.f,(Lasts_-Age)*3));
-	F.Text(bDrank ? FString::Printf(TEXT("He drinks %d!"),C.Sip) : FString(TEXT("A ring bursts!")),{Mid,Floor-170*Size},EFont::Black,76*Size*In,bDrank ? Red : Mustard,EAlign::Center,9);
-	F.Text(bDrank ? FString(TEXT("And off he goes again, just as he is")) : FString(UTF8_TO_TCHAR(Tide::Colossi[C.Boss-Tide::Van].Trick)),{Mid,Floor-74*Size},EFont::ExtraBold,34*Size,Cream,EAlign::Center,6);
+	F.Text(bDrank ? FString::Printf(TEXT("Slurp! %d lives!"),C.Sip) : FString(TEXT("A ring bursts!")),{Mid,Floor-170*Size},EFont::Black,76*Size*In,bDrank ? Red : Mustard,EAlign::Center,9);
+	F.Text(bDrank ? FString(TEXT("And off for another lap")) : FString(UTF8_TO_TCHAR(Tide::Colossi[C.Boss-Tide::Van].Trick)),{Mid,Floor-74*Size},EFont::ExtraBold,34*Size,Cream,EAlign::Center,6);
 	return true;
 }
 
@@ -286,7 +286,7 @@ void FTideBoard::ShowHud(SMenuScreens& M, FPainter& P, float X)
 	{
 		static const TCHAR* const Kinds_[] = { TEXT("water"), TEXT("cold"), TEXT("wind"), TEXT("lightning"), TEXT("heavy hits"), TEXT("spikes"), TEXT("heat") };
 		FString Line;
-		for (int B = 0; B < 7; ++B) if (C.Used >> B & 1) Line += (Line.IsEmpty() ? TEXT("He's used to ") : TEXT(" and ")) + FString(Kinds_[B]);
+		for (int B = 0; B < 7; ++B) if (C.Used >> B & 1) Line += (Line.IsEmpty() ? TEXT("Used to ") : TEXT(" and ")) + FString(Kinds_[B]);
 		if (!Line.IsEmpty()) P.Text(Line,{L+Long*.5f,164},EFont::ExtraBold,23,Cream,EAlign::Center,5);
 	}
 }
@@ -429,7 +429,7 @@ void FTideBoard::ShowEvents(SMenuScreens& M, FPainter& P, float X)
 	{
 		Small(FString(TEXT("This week on ")) + UTF8_TO_TCHAR(Tide::Islands[Big.Map].Name)); Name(UTF8_TO_TCHAR(Who.Name));
 		Facts(Tide::GiantWaves,Tide::GiantLives,TEXT("5 tiers"));
-		Said(bXl ? TEXT("In extra large he has more health and more thirst.") : TEXT("A giant who drinks at the tank and comes round again until he's beaten. Every sixth wave he is back, and tougher."),28);
+		Said(bXl ? TEXT("More health and more thirst in extra large.") : TEXT("A giant that drinks at the tank and comes round again until it's beaten. Every sixth wave it's back, and tougher."),28);
 		Rule_();
 		Small(TEXT("Every ring that bursts"));
 		P.Text(UTF8_TO_TCHAR(Who.Trick),{InX,Y},EFont::Sign,29,Mustard); Y += 46;

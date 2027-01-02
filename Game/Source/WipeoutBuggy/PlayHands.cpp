@@ -7,6 +7,7 @@
 #include "Framework/Application/SlateApplication.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformProcess.h"
+#include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/DelayedAutoRegister.h"
 #include "Misc/FileHelper.h"
@@ -14,6 +15,8 @@
 #include "UnrealClient.h"
 #include "Widgets/SWindow.h"
 
+// Only for tests: a game for players never listens to a folder. The stand-in for Unreal has no window to click in.
+#if !UE_BUILD_SHIPPING && !defined(WB_HARNESS)
 namespace PlayHandsLocal
 {
 	FString Folder;
@@ -82,3 +85,4 @@ namespace PlayHandsLocal
 		if (FParse::Value(FCommandLine::Get(), TEXT("Hands="), Folder) && !Folder.IsEmpty()) FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&Tick));
 	});
 }
+#endif

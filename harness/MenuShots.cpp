@@ -66,7 +66,7 @@ int DrawMenuShots(const std::string& Repo, const std::string& Out, const std::st
 	Menu->Open(EMenu::Title); Save("title-first", 3.f);
 	Menu->Me().SkipTutorial(); Menu->Me().SetPoints(1640); Menu->Me().Played = 9;
 	Menu->Open(EMenu::Title); Save("title", 3.f); Menu->Spots.Focus("Modes"); Save("title-ways", 1.f);
-	Menu->Open(EMenu::Modes); Sizes("way");
+	Menu->Open(EMenu::Modes); Sizes("way"); Save("phone-way", 1.f, { 1820, 840 });
 	for (const char* Name : { "Maps", "TowerDefense" }) { Menu->Spots.Focus(Name); Save(std::string("way-") + Name, 1.f); }
 	Save("way-moving", .5f);
 	// On the way: the postcard grows, and then the level loads. Stopped just before that.

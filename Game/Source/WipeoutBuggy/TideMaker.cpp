@@ -36,7 +36,7 @@ namespace Tide
 	};
 	const int CrowdKinds = int(sizeof(Crowds) / sizeof(Crowds[0]));
 	// New ones go to the end: codes count them.
-	const char* const Dresses[] = { "Sunscreen Bay", "Rubber Ring", "Lazy River", "Cactus Crossing", "Flip-Flop", "Twin Piers", "Low Tide", "Slippery Slope", "Sandcastle", "Rush Hour", "Short Cut", "Four Winds", "Roundabout", "The King's Stage" };
+	const char* const Dresses[] = { "Sunscreen Bay", "Rubber Ring", "Lazy River", "Cactus Crossing", "Flip-Flop", "Twin Piers", "Low Tide", "Slippery Slope", "Sandcastle", "Rush Hour", "Short Cut", "Four Winds", "Roundabout", "The King's Stage", "Carousel", "Stepping Stones", "Gold Mile", "Extension Cord", "Lookout", "Spring Cleaning", "Iceberg", "Lighthouse Point", "Bargain Bay", "Lost in the Corn" };
 	const int DressKinds = int(sizeof(Dresses) / sizeof(Dresses[0]));
 	int DressOf(int Look)
 	{

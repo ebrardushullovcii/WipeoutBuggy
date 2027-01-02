@@ -14,6 +14,18 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp $(bash har
 
 **Looks:** every island has its own table in `TideLooks.cpp`: light and sky, colours of meadow, sand, road and cliffs, plants, houses, landmarks, gates across the road, fields, what lies around, and the wood of its bridges. Changing one changes nothing in the rules. `-TideLand=0 -TideShots=view` takes a picture from the game's camera, `-TideHour=1` shows the last wave's light, and `-TideModels=Props/TireLoose+Props/DiscoBall` puts any models side by side with their sizes.
 
+**What makes an island full:** all of it is in the same table.
+
+- `Scenes` are small groups of models, such as a sunbed with a towel and a parasol. `TideLand` looks for the widest open places and puts one there. They're soft and disappear as soon as a tower is built on them or something else needs the room.
+- `Stone` says how the island's rocks are cut (boulders, slabs, columns, crystals or ice) and `StoneTop` what lies on them. `TideStones.cpp` cuts them when the island is built, so they need no model files. `Rubble` and `Chunk` are how many and how big.
+- `Drawn` are big patterns in the grass or snow, such as a target or a crown. They have a fixed place, so an island that gets another shape has to clear them.
+- `Hamlet` are the small houses around the big ones behind the island.
+- `Movers` go around the island. Without a `Reach` they're boats that keep off the shore by themselves. `Flocks` is how many groups of gulls fly along the shore. `TideLife.cpp` moves them.
+- `Beyond` are clouds and far islands, which mostly the driver sees. `Ship` is what the surfers arrive on, if it isn't the landing ship from the Coast.
+- `Waves`, `Clear` and `Glow` make the sea of each island its own.
+
+`-MenuTest=tideisles -TideTour` takes six pictures of every island: an early wave, a late one and a boss, each from the usual camera and from close up. `-TideFrom=3 -TideTo=5` takes only those islands. It needs about five minutes per island in the cloud, so start two at once.
+
 **Every island does something by itself.** The rules are in `TideEvents.cpp`, the picture and sound in `TideIslandShow.cpp`. A sign and a siren tell about it a wave ahead, orange light shows where, and most can be used:
 
 | Island | What happens | What to do with it |
@@ -32,6 +44,31 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp $(bash har
 | Four Winds | The wind turns with every wave | Whoever has it behind them runs |
 | The Roundabout | The exit closes: everybody takes the ring once more | Build where they come past twice |
 | The King's Stage | An encore: they walk in time with the music | Hit them when they stand |
+| Carousel | Free rides: the turntable goes all the way round | Everything on it gets a turn on every side |
+| Stepping Stones | A whale jumps over the road and throws them far back | Catch them when they come again |
+| Gold Mile | Happy hour: surfers pay the gold price everywhere | Keep your abilities for it |
+| Extension Cord | A power cut: towers far from a socket go dark | Two cables from a socket are always safe |
+| Lookout | Low clouds: high towers don't see far | The ones at the bottom don't mind |
+| Spring Cleaning | A flea market: everybody stops at three stalls | Aim there |
+| Iceberg | Black ice: they slide, but fall after one push | Slow them down |
+| Lighthouse Point | Full beam: the light gets twice as wide | More towers are in it than ever |
+| Bargain Bay | A closing sale: for a few seconds everything is half price | Buy while they walk |
+| Lost in the Corn | Something presses the corn flat | Everybody sees everything |
+
+**Ten islands have a rule of their own** that changes how you build there. The sign says it when a game begins, and so does the island page. The rules are in `TideQuirks.cpp`, the islands with their roads, waves, events and jobs in `TideFarIslands.cpp`, how they look in `TideFarLooks.cpp`, and what shows the rule in `TideQuirkShow.cpp`. An island gets one by a `Custom` in its table, and all others play exactly as before.
+
+| Island | Its rule |
+|---|---|
+| Carousel | After every wave, the turntable moves on by a quarter, with every tower on it |
+| Stepping Stones | Every rock has room for one tower |
+| Gold Mile | On gold, surfers pay triple. Before it, only half |
+| Extension Cord | A tower needs a socket close by, or a neighbour with power |
+| Lookout | The higher a tower stands, the farther it sees |
+| Spring Cleaning | Six heaps of junk lie on good places. Your driver clears one in 20 seconds by standing next to it, and it pays XP |
+| Iceberg | Every five waves a floe drifts off with its towers, and all their XP comes back |
+| Lighthouse Point | A beam goes round. In it, towers work twice as fast |
+| Bargain Bay | Every wave another tower is half price, upgrades too |
+| Lost in the Corn | Towers can't see through the corn |
 
 **How `TideCrew` shows a match:** it reads `Tide::Match` and never changes it. It fills a round that isn't played (`ARoundGame::bStage`) with the real classes: `ATowerActor` for towers, `ACrowd` for surfers and bosses, `AFxField` for effects. Each tower attacks with its own real act, and damage there counts for nothing, because the match decides who is hit. A merged tower is two real halves joined by the game's own merging. Heroes are the drivers (`FShownCar`), each in a car of their own, because from above nobody sees who's at the wheel. Everything is shown larger than it is, or it would be too small from up there. Some effects are smaller on a stage, because a cloud or tornado seen from above hides who is under it.
 
@@ -102,7 +139,7 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp $(bash har
 | Back | Esc | B |
 
 - **A game** is 20 waves on Easy, 30 on Medium, 40 on Hard and 50 on Storm, with a boss every tenth, and the rules can go on for ever after that. A new kind of surfer comes on its own first, and after a hard wave comes an easy one. All lives left give three stars, 10 or more two.
-- **Twelve islands and the king's own,** and each asks for another plan: long ones to learn on (Sunscreen Bay, Rubber Ring, Lazy River), crossings, two roads or a tide that picks the road every wave (Cactus Crossing, Flip-Flop, Twin Piers, Low Tide), little room or little time (Slippery Slope, Sandcastle, Rush Hour), and two for experts (Short Cut, Four Winds). The first seven are open from the start, the next three after two wins, the last two after five.
+- **Twenty-three islands and the king's own.** Ten have a rule of their own. The others ask for different plans: long ones to learn on (Sunscreen Bay, Rubber Ring, Lazy River), crossings, two roads or a tide that picks the road every wave (Cactus Crossing, Flip-Flop, Twin Piers, Low Tide), little room or little time (Slippery Slope, Sandcastle, Rush Hour), and two for experts (Short Cut, Four Winds). How many wins open an island is its `Opens` in the tables. There are always a few new ones to choose from, and the king waits behind 13 wins.
 - **How hard it is,** counted over 200 games for each island and level: a bot that plans, hires a hero and finishes its upgrades wins 100, 98, 97 and 80 of 100 on Easy, Medium, Hard and Storm, one that only looks for good places 99, 81, 62 and 14, and one that builds anywhere 95, 30, 7 and 0. Each island is balanced with its own health in `TideIslands.cpp`. A boss has less health on a short road, because there is less time to beat it. Count again after every change to towers or riders.
 - **Where on the road waves are stopped:** about 70% of them between a third and three quarters of the way (`play reach`). Before that, half of them never got past the first third, and four towers at the entrance won nearly every game on all three levels. Three things changed that. New surfers wear a swim ring that lets only a quarter of every hit through, until it slips off after 30% of the road (bosses have none). Whoever loses too many seconds in one place gets stubborn and walks on, and can be held again further along. And everybody walks at a slightly different pace, so a wave stretches out. Four towers at the entrance now win about 55, 10 and 10 of 100.
 - **How many surfers one can still tell apart:** about 35 to 45 at 1080p. It isn't the number that hides them, it's the pile: where towers hold a crowd, only a third of 45 kites could be seen well. So surfers push apart, whoever is held in one place for long gets stubborn, and waves are spread out so that few have more on the road at once.
@@ -129,7 +166,7 @@ c++ -std=c++20 -O2 -I Game/Source/WipeoutBuggy harness/tide/shape.cpp $(bash har
 - **Time trials** change every Monday and Friday: 15 waves on one island with eight kinds of towers and a driver that are given. The clock only runs during a wave, so thinking is free, and as soon as everybody is out of the sea the next wave can be sent. A lost life costs three seconds. Gold is a quarter over the time the waves need by themselves, silver 60 percent over it, and bronze is for holding out. They bring three, two or one shell, and the best time is kept with what the clock said at each wave.
 - **Both events are the same for everybody and need no server:** the date decides. They share the Events page with the game of the day, three postcards with the chosen one on the right, and open with the first win. Nothing from the workshop, the souvenirs or the beach bag comes along.
 - **How hard the events are** (200 games each, [`weekly.cpp`](../harness/tide/weekly.cpp)): of the average robots 98% get past the giant's first tier, 48% past the third and 4% past the last. Of the good ones 41% and 85% beat all five. With six towers picked by chance no tower is needed and none is enough: with or without any one of them the share changes by 20 points at most, and of the fifteen kinds alone only lightning and the fan ever beat all five tiers, in the hands of a good player and in at most 3 of 10 games. The robots win about nine in ten trials, and gold only when they call the waves early. `weekly` checks the rules, `weekly giants`, `weekly teams` and `weekly trials` measure, and `weekly tune` finds how much health each boss needs to be as hard as the others.
-- **Pictures of the events:** `-MenuTest=tideweek` clicks through all of it. `-TideWeeks=3` takes another week and `-TideTier=2` begins with that tier.
+- **Pictures of the events:** `-MenuTest=tideweek` clicks through all of it. `-TideWeeks=3` takes another week `-TideTier=2` begins with that tier and `-TideTrial` goes straight to the time trial.
 - **Twelve souvenirs** (their own page on the island page, and a line in F1 for all or none) come with 2 to 90 stars and then help a little in every game: some XP, two more lives, wet surfers who stay wet, or a life ring that saves the tank once. All together they lift random line-ups on Hard from about a third to about three quarters of the games, so Hard gets friendlier the more of the mode somebody has finished. The game of the day goes without them, and counts how many days in a row somebody won.
 - **Leaving:** a game is saved after every purchase between waves. The island page then has a Continue button, and it goes on with the wave you were in.
 - **Music:** songs of its own, made with code: a calm one between waves, a march and a ska song that take turns with the island's map, a tango for the king, and two endings. Their parts come in as the road fills up, and bosses have their own part. See [art/sound](../art/sound/README.md#tower-defense-and-road-trip).
@@ -156,6 +193,8 @@ node play.js out/tide.html /tmp/game 3 1 7            # island 3, Medium, the se
 ```
 
 - **New pictures for the browser:** when a tower, a surfer or an island looks different, start `/Game/Maps/Tide` with `-TideSprites=<empty folder> -TideOnly=towers -ResX=1920 -ResY=1080` (or `merged`, `heroes`, `tank`, `riders`, `bosses`, or `kind4` for one tower) and `-dpcvars=r.TextureStreaming=0`. The islands want `-TideOnly=isles -ResX=2340 -ResY=1080`. It takes everybody on a green and a purple floor and closes itself. `sprites.py <folders>` makes see-through pictures of that, and `pack.py` puts them into `harness/tideweb/real`, which is in Git.
+- **Checks of the islands' own rules:** `harness/tide/quirks.cpp` plays each one and sees whether it does what its line says. It's part of `check.sh`.
+- **Pictures of an island's rule:** the same with `-MenuTest=tideisles -TideRules -TideFrom=13 -TideTo=13`: as it lies there, with a tower in hand, and in a fight.
 - **Pictures of an island's event:** the same with `-MenuTest=tideisles -TideEvents -TideFrom=3 -TideTo=3`.
 - **Pictures of an island:** start `/Game/Maps/Tide` with `-MenuTest=tideworld -MenuTag=name`, and `-TideIsland=5` for another one. It puts up twelve towers and starts wave 14.
 - **Tests in the real game:** `Test-Menus.ps1 -Tests tide,tidewin,tidelose` builds and merges, wins a whole game with mouse and keys, and loses one.

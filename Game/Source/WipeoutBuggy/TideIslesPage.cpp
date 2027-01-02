@@ -92,11 +92,13 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 	const bool bOpen = Unlocked(Shown);
 	const FVector2f Box(W-590,118), In = Box+FVector2f(34,22);
 	const FString Line = UTF8_TO_TCHAR(Isle.Line);
-	const float Says = LineCount(Line,492,Font(EFont::Bold,28))*33.f;
+	const FString Law = UTF8_TO_TCHAR(Tide::CustomOf(Shown).Line); // some islands have a rule of their own
+	const float Joke = LineCount(Line,492,Font(EFont::Bold,28))*33.f, Says = Joke+(Law.IsEmpty() ? 0.f : LineCount(Law,492,Font(EFont::ExtraBold,28))*33.f+8);
 	const bool bRule = bOpen && !bNew;
 	R.Plate(EPlate::Rivets,Box,{560,96+Says+(bOpen ? 232.f : 78.f)+(bRule ? 78.f : 0.f)});
 	MenuKit::Fitted(R,UTF8_TO_TCHAR(Isle.Name),In,492,EFont::Sign,54,Mustard);
 	R.Wrapped(Line,In+FVector2f(0,74),492,EFont::Bold,28,Cream,1.18f);
+	if (!Law.IsEmpty()) R.Wrapped(Law,In+FVector2f(0,82+Joke),492,EFont::ExtraBold,28,Foam,1.18f);
 	float Y = In.Y+80+Says;
 	if (!bOpen)
 	{
@@ -128,7 +130,7 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 			MenuKit::Fitted(R,Grades[D],{At.X+59,At.Y+68},88,EFont::Sign,22,C,EAlign::Center);
 			if (bDares) MenuKit::Stars(R,{At.X+59,At.Y+109},11,Best[Island][D],3,!bHere);
 			else M.Lock(R,{At.X+59,At.Y+108},26);
-			M.Add(Id,At,Size,[this,D,&M,bDares,Id] { if (!bDares) { M.Shake(Id); Tell(TEXT("Win here on Hard first")); return; } Level = D; M.Sound(TEXT("ui_click"),3); },true);
+			M.Add(Id,At,Size,[this,D,&M,bDares,Id] { if (!bDares) { M.Shake(Id); Tell(TEXT("Win here on Hard first")); return; } Level = D; M.Sound(TEXT("pick_difficulty"),3,FMath::Min(D+1,3)); },true);
 		}
 		Y += 150;
 		if (bRule)
@@ -148,7 +150,7 @@ void FTideBoard::ShowIslands(SMenuScreens& M, Sign::FPainter& P)
 	const FKeyName Key = FGameSettings::Get().Hint(EAct::Accept);
 	const auto Start = [this,&M] { Day = -1; Begin(Island,Level,Twist); M.Sound(TEXT("ui_click"),3); };
 	float GoY = Old.IsEmpty() ? H-146 : H-226;
-	if (Old.IsEmpty()) M.Button(R,"StartTide",EPlate::Mustard,{W-590,H-134},{560,104},TEXT("Defend the tank"),42,Start,&Key,false);
+	if (Old.IsEmpty()) { M.Button(R,"StartTide",EPlate::Mustard,{W-590,H-134},{560,104},TEXT("Defend the tank"),42,Start,&Key,false); M.Spots.Perch(.94f); }
 	else
 	{
 		M.Button(R,"StartTide",EPlate::Cream,{W-590,H-216},{560,72},TEXT("Start a new game here"),29,Start,nullptr,true);

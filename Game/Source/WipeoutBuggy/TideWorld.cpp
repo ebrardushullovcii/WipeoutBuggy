@@ -110,7 +110,7 @@ struct FTideSight : FTideEye
 		if (ATideWorld::bRings && !G.Finished() && (bHold || G.Valid(B.Selected)))
 		{
 			const Tide::Point Mid = bHold ? C : G.Towers[B.Selected].Pos;
-			const float R = !bHold ? G.Towers[B.Selected].Reach() : B.Tool < Tide::Kinds ? Tide::Kits[B.Tool].Reach : Tide::Cast[B.Tool - Tide::Kinds].Reach;
+			const float R = !bHold ? G.Towers[B.Selected].Reach() : (B.Tool < Tide::Kinds ? Tide::Kits[B.Tool].Reach : Tide::Cast[B.Tool - Tide::Kinds].Reach) * G.View(C);
 			const FLinearColor Color = !bHold ? Mustard : G.Ground(C) == Tide::Site::Clear ? Sign::Hex(0x53FFCE) : Sign::Red;
 			TArray<FVector2f> Rim;
 			for (int I = 0; I <= 96; ++I) { const float A = I * PI / 48; Rim.Add(Spot({ Mid.X + FMath::Cos(A) * R, Mid.Y + FMath::Sin(A) * R }, 40)); }
@@ -275,7 +275,7 @@ void ATideWorld::EndPlay(const EEndPlayReason::Type Reason)
 double ATideWorld::Height(Tide::Point At) const
 {
 #if TIDE_LAND
-	if (const ATideLand* L = Cast<ATideLand>(Land)) return L->Stand(FVector2D(At.X, At.Y));
+	if (const ATideLand* L = Cast<ATideLand>(Land)) return FMath::Max(L->Stand(FVector2D(At.X, At.Y)), ATideLand::Level); // rings lie on the water, not on the ground below
 #endif
 	return 0;
 }
@@ -353,7 +353,8 @@ void ATideWorld::Look(float Wide, float Tall, bool bPicking, float Dt)
 		Framed = Want; FramedTall = Tall; bPicked = bPicking; FramedFor = Shown;
 		// The room between the bar at the top and the towers at the bottom, or the islands' names, as parts of half a screen.
 		// On a screen narrower than 16:9 the panels keep to the upper 1080, and more sea shows below them.
-		const float X0 = (Wide - 1920) * .5f + 20, X1 = X0 + 1880, Y0 = 108, Y1 = bPicking ? 640 : 950;
+		// While choosing, the island stands between the signs on the left and the ones on the right, so that none of its road is behind them.
+		const float X0 = bPicking ? 410 : (Wide - 1920) * .5f + 20, X1 = bPicking ? FMath::Max(Wide - 620, X0 + 500) : X0 + 1880, Y0 = 108, Y1 = bPicking ? 740 : 950;
 		const FVector2D Low(X0 / Wide * 2 - 1, 1 - Y1 / Tall * 2), High(X1 / Wide * 2 - 1, 1 - Y0 / Tall * 2);
 		const double V = FMath::Tan(FMath::DegreesToRadians(Fov * .5)) * Tall / 1080, H = V * Wide / Tall;
 		const FRotator Turn(-Pitch, 0, 0);
