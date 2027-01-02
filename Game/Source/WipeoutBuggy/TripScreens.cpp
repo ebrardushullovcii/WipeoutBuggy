@@ -192,8 +192,14 @@ bool FTripPages::Press(ARoadTrip& Trip, const FKey& Key)
 	}
 	else if (Key == EKeys::MouseScrollUp || Key == EKeys::MouseScrollDown)
 	{
-		// A row further, and the same place in it.
-		if (Key == EKeys::MouseScrollUp ? Selected >= Wide : Selected + Wide < N) { const int32 By = Key == EKeys::MouseScrollUp ? -1 : 1; Selected += By * Wide; FirstRow = FMath::Max(FirstRow + By, 0); }
+		// A row further, and the same place in it (or the last tile on a partial final row).
+		const bool bUp = Key == EKeys::MouseScrollUp;
+		if (bUp ? Selected >= Wide : N > 0 && Selected / Wide < (N - 1) / Wide)
+		{
+			const int32 By = bUp ? -1 : 1;
+			Selected = FMath::Clamp(Selected + By * Wide, 0, N - 1);
+			FirstRow = FMath::Max(FirstRow + By, 0);
+		}
 	}
 	else if (Key == EKeys::Enter || Key == EKeys::Gamepad_FaceButton_Bottom)
 	{
