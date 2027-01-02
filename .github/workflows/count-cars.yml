@@ -36,7 +36,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - name: Fetch head
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -127,7 +127,12 @@ jobs:
           chmod +x /tmp/ccache-bin/clang++
           export PATH="/tmp/ccache-bin:$PATH"
           python3 harness/harness.py build
-          cp harness/build/play pair-kit/play-head
+          cp harness/build/play pair-kit/play-idea
+          git fetch --depth=1 origin f4af89392bbeb038bd0abdd19fdf70bb765ee7a3
+          git checkout --force FETCH_HEAD
+          rm -rf harness/build harness/Plugins
+          python3 harness/harness.py build
+          cp harness/build/play pair-kit/play-now
           cp -r harness/defense-maps pair-kit/defense-maps
 
       - name: Upload binaries and defense maps
@@ -148,12 +153,32 @@ jobs:
       fail-fast: false
       max-parallel: 6
       matrix:
-        map: [Coast, Redwater, Dam, Ship, Corn, Airport, Ski, Moon]
-        cars:
-          - Buggy Motorcycle MonsterTruck TowTruck
-          - IceCreamTruck Lawnmower BumperCar SwanBoat
-          - Dragster StretchLimo SnowCat PopcornHarvester
-          - RunawayPiano LostLuggage FlyingSaucer ShoppingCart
+        one:
+          - {"build": "idea", "map": "Coast", "cars": "MonsterTruck Dragster", "first": 0, "rounds": 112}
+          - {"build": "idea", "map": "Redwater", "cars": "MonsterTruck Dragster", "first": 0, "rounds": 112}
+          - {"build": "idea", "map": "Dam", "cars": "MonsterTruck Dragster", "first": 0, "rounds": 112}
+          - {"build": "idea", "map": "Ship", "cars": "MonsterTruck Dragster", "first": 0, "rounds": 112}
+          - {"build": "idea", "map": "Corn", "cars": "MonsterTruck Dragster", "first": 0, "rounds": 112}
+          - {"build": "idea", "map": "Airport", "cars": "MonsterTruck Dragster", "first": 0, "rounds": 112}
+          - {"build": "idea", "map": "Ski", "cars": "MonsterTruck Dragster", "first": 0, "rounds": 112}
+          - {"build": "idea", "map": "Moon", "cars": "MonsterTruck Dragster", "first": 0, "rounds": 112}
+          - {"build": "now", "map": "Ship", "cars": "RunawayPiano LostLuggage FlyingSaucer ShoppingCart", "first": 0, "rounds": 56}
+          - {"build": "now", "map": "Corn", "cars": "Buggy Motorcycle MonsterTruck TowTruck", "first": 0, "rounds": 56}
+          - {"build": "now", "map": "Corn", "cars": "IceCreamTruck Lawnmower BumperCar SwanBoat", "first": 0, "rounds": 56}
+          - {"build": "now", "map": "Corn", "cars": "Dragster StretchLimo SnowCat PopcornHarvester", "first": 0, "rounds": 56}
+          - {"build": "now", "map": "Corn", "cars": "RunawayPiano LostLuggage FlyingSaucer ShoppingCart", "first": 0, "rounds": 56}
+          - {"build": "now", "map": "Airport", "cars": "Buggy Motorcycle MonsterTruck TowTruck", "first": 0, "rounds": 56}
+          - {"build": "now", "map": "Airport", "cars": "IceCreamTruck Lawnmower BumperCar SwanBoat", "first": 0, "rounds": 56}
+          - {"build": "now", "map": "Airport", "cars": "Dragster StretchLimo SnowCat PopcornHarvester", "first": 0, "rounds": 56}
+          - {"build": "now", "map": "Airport", "cars": "RunawayPiano LostLuggage FlyingSaucer ShoppingCart", "first": 0, "rounds": 56}
+          - {"build": "now", "map": "Ski", "cars": "Buggy Motorcycle MonsterTruck TowTruck", "first": 0, "rounds": 56}
+          - {"build": "now", "map": "Ski", "cars": "IceCreamTruck Lawnmower BumperCar SwanBoat", "first": 0, "rounds": 56}
+          - {"build": "now", "map": "Ski", "cars": "Dragster StretchLimo SnowCat PopcornHarvester", "first": 0, "rounds": 56}
+          - {"build": "now", "map": "Ski", "cars": "RunawayPiano LostLuggage FlyingSaucer ShoppingCart", "first": 0, "rounds": 56}
+          - {"build": "now", "map": "Moon", "cars": "Buggy Motorcycle MonsterTruck TowTruck", "first": 0, "rounds": 56}
+          - {"build": "now", "map": "Moon", "cars": "IceCreamTruck Lawnmower BumperCar SwanBoat", "first": 0, "rounds": 56}
+          - {"build": "now", "map": "Moon", "cars": "Dragster StretchLimo SnowCat PopcornHarvester", "first": 0, "rounds": 56}
+          - {"build": "now", "map": "Moon", "cars": "RunawayPiano LostLuggage FlyingSaucer ShoppingCart", "first": 0, "rounds": 56}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -170,15 +195,18 @@ jobs:
         with: { name: pair-kit, path: /tmp/pair-kit }
       - env:
           HARNESS_MAPS: /tmp/pair-kit/defense-maps
-          CARS: ${{ matrix.cars }}
-          MAP: ${{ matrix.map }}
+          CARS: ${{ matrix.one.cars }}
+          BUILD: ${{ matrix.one.build }}
+          FIRST: ${{ matrix.one.first }}
+          ROUNDS: ${{ matrix.one.rounds }}
+          MAP: ${{ matrix.one.map }}
         run: |
           mkdir -p harness/build
-          cp /tmp/pair-kit/play-head harness/build/play
+          cp "/tmp/pair-kit/play-$BUILD" harness/build/play
           chmod +x harness/build/play
-          python3 harness/count_cars.py play now --rounds 56 --here "$MAP" --cars $CARS -j 4 --minutes 80
+          python3 harness/count_cars.py play now --first "$FIRST" --rounds "$ROUNDS" --here "$MAP" --cars $CARS -j 4 --minutes 80
           python3 harness/count_cars.py show now
-          echo "name=${MAP}-${CARS%% *}" >> "$GITHUB_ENV"
+          echo "name=$BUILD-${MAP}-${CARS%% *}-$FIRST" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with: { name: "cars-${{ env.name }}", path: harness/runs/cars/now.jsonl, retention-days: 7 }
