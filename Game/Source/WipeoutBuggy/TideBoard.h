@@ -216,6 +216,12 @@ struct FTideBoard
 	/** The places to build on, as rings. */
 	void ShowPads(const Sign::FPainter& P) const;
 	FString PlacesLeft() const;
+	/** One of a puzzle's places where a tower can still go. */
+	bool PadFree(Tide::Point At) const { return !bSetup && !Game.Finished() && !Game.More.bFixed && Game.Ground(At) == Tide::Site::Clear; }
+	/** How brightly those places shine, in %. */
+	static inline float PadGlow = 100;
+	/** The first puzzle that is open and not solved yet, or the one that was chosen last. */
+	int FreshPuzzle() const;
 	// TideJourneyShow.cpp: seven islands in a row on a map with forks. The rules are in TideJourney.h.
 	Tide::Journey Tour;
 	/** A journey is under way, the game on the board is one of its islands, the next game begins as one, and F1 helped with it. */

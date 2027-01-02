@@ -59,6 +59,12 @@ bool FTideBoard::PuzzleOpen(int Which) const
 	return Unsolved < 5;
 }
 
+int FTideBoard::FreshPuzzle() const
+{
+	for (int I = 0; I < TidePuzzleShowLocal::All(); ++I) if (!Solved.IsValidIndex(I) || !Solved[I]) return I;
+	return Puzzling;
+}
+
 void FTideBoard::StartPuzzle(SMenuScreens& M, int Which)
 {
 	if (Which < 0 || Which >= TidePuzzleShowLocal::All()) return;
@@ -112,8 +118,10 @@ void FTideBoard::ShowPads(const FPainter& P) const
 {
 	for (const Tide::Point A : Game.More.Pads)
 	{
+		if (!PadFree(A)) continue;
 		const FVector2f At(A.X,A.Y);
-		P.Circle(At,40,Hex(0xFFF4D8,.3f),5,Cream);
+		P.Circle(At,40,Mustard.CopyWithNewOpacity(Tool >= 0 ? .6f : .3f),6,Mustard);
+		P.Fill(At-FVector2f(18,4),{36,8},Mustard,3); P.Fill(At-FVector2f(4,18),{8,36},Mustard,3);
 	}
 }
 
@@ -290,5 +298,6 @@ static FTunePageMaker PuzzlePage(TEXT("Tower Defense: puzzles"), 74, [](FTunePag
 	P.Number(TEXT("Health of the surfers"),TEXT("%"),NAME_None,5,5,1500,0,
 		[] { return FTideBoard::Live && FTideBoard::Live->Riddle >= 0 ? double(FTideBoard::Live->Game.More.Health*100) : 100.; },
 		[](double V) { if (auto* B = FTideBoard::Live; B && B->Riddle >= 0) { B->bPretend = true; B->Game.More.Health = float(V*.01); } }).Starts(100).Live();
+	P.Number(TEXT("How brightly the places to build shine"),TEXT("%"),"TidePlaces",10,0,100,0,[] { return double(FTideBoard::PadGlow); },[](double V) { FTideBoard::PadGlow = float(V); }).Starts(100);
 	P.Action(TEXT("Forget all puzzle stars"),[] { if (auto* B = FTideBoard::Live) { B->Solved.Reset(); B->Write(); } });
 }, [](UWorld*) { return !Tide::Puzzles.empty(); });

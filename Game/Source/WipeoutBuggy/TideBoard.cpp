@@ -878,7 +878,8 @@ void FTideBoard::Back(SMenuScreens& M)
 	{
 		// From a wave back to building, and from there to the list.
 		if (Game.Wave && !Game.Finished()) { PlanPuzzle(); return; }
-		M.Spots.Focus(FName(*FString::Printf(TEXT("Puzzle%d"),Riddle))); Riddle = -1; bSetup = true; View = EView::Puzzles; return;
+		if (Solved.IsValidIndex(Riddle) && Solved[Riddle]) Puzzling = FreshPuzzle(); // a solved one makes room for the next
+		M.Spots.Focus(FName(*FString::Printf(TEXT("Puzzle%d"),Puzzling))); Riddle = -1; bSetup = true; View = EView::Puzzles; return;
 	}
 	const FName Next = Drawn() ? "MakerPlay" : "StartTide";
 	if (Game.Finished() || (!Game.Wave && Bare())) { bSetup = true; M.Spots.Focus(Next); return; }
