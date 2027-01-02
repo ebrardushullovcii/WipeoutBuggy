@@ -100,7 +100,7 @@ namespace
 			const int LastW = Game.Endless ? First + 2 : std::min(Game.Last(), First + 2);
 			for (int W = First; W <= LastW; ++W)
 			{
-				const Set& S = WaveAt(W, Game.Map);
+				const Set& S = Game.Ordered(W);
 				const bool bNext = (W == First);
 				for (const Group& G : S.Groups)
 				{
@@ -1049,7 +1049,7 @@ namespace
 		void Shop()
 		{
 			if (Skill == 4) { Shop4(); return; }
-			const int Most = Cap ? std::min(Cap,Skill == 3 ? Cap : 4 + Game.Wave / 4) + (Game.Hired() >= 0 ? 1 : 0) : Skill == 3 ? 4 : 4 + Game.Wave / (Skill == 2 ? 4 : 3);
+			const int Most = Cap ? std::min(Cap,Skill == 3 ? Cap : 4 + Game.Wave / 4) + (Game.Hired() >= 0 ? 1 : 0) : Skill == 3 ? 4 : 4 + Game.Deep() / (Skill == 2 ? 4 : 3);
 			for (int I = 0; I < 90; ++I)
 			{
 				const int Count = int(Game.Towers.size());

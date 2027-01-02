@@ -1,5 +1,7 @@
 # Tower defense
 
+**More ways to play it,** each with a page of its own: [the journey](tower-defense-journey.md) over seven islands, [sixty puzzles](tower-defense-puzzles.md), and [islands that players draw](tower-defense-own-islands.md).
+
 **Being built by agents since 30 December 2026..** A mode of its own in the same game: a small island from above, surfers who follow one path to the tank, and a driver who runs them over, by himself or with you at the wheel. It uses the game's towers, surfers, bosses and merged towers, with its own prices and numbers. The usual rounds and races know nothing of it.
 
 **It's shown in the real world,** in a level of its own (`/Game/Maps/Tide`, made by `Import-Art.ps1 -Only tide`). The rules (`Tide::Match`) run on a board of 1920 by 1080, one unit of it is 12 cm. `TideWorld` holds the camera, the rings and placing, `TideLand` builds the island with the coast's paint, plants and sea, and `TideCrew` moves the game's own towers, tank and surfers. Without that level, and in the browser, the board is painted flat.
