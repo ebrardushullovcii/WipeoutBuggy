@@ -134,6 +134,7 @@ private:
 	friend class ARaceTest;
 	friend struct FUpgradeBook;
 	friend struct FTideBoard;
+	friend struct FTideMaker;
 	friend struct FMenuWay;
 	TSharedPtr<struct FTideBoard> Defense;
 	struct FAsk

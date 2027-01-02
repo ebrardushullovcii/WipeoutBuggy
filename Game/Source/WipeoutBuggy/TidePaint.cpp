@@ -1,4 +1,5 @@
 #include "TideArt.h"
+#include "TideMakerShow.h"
 #include "GameSettings.h"
 #include "TowerSigns.h"
 
@@ -511,6 +512,8 @@ void FTideBoard::Little(const FPainter& P, int Which, FVector2f At, float Size)
 
 void FTideBoard::Choose(SMenuScreens& M, FPainter& P, float X)
 {
+	if (Drawn() && View == EView::Islands) View = EView::Maker; // back from a game there
+	if (View == EView::Maker) { MakerPage(M,P,X); return; }
 	if (bRules) { Rules(M,P,X); return; }
 	if (View == EView::Souvenirs) { ShowShelf(M,P,X); return; }
 	if (View == EView::Book) { ShowBook(M,P,X); return; }

@@ -93,14 +93,14 @@ namespace TideSoundLocal
 	const FLine Sleeps(TEXT("lullaby_sleeps"), 3, .5f), Shaken(TEXT("tower_hit"), 6, .6f), Out(TEXT("tower_knocked"), 4, .45f), Awake(TEXT("tide_wakes"), 6, .4f), Free(TEXT("baggage_unpack"), 2, .8f);
 	const FLine Rescue(TEXT("lifeguard_rescue"), 1, .5f), Bites(TEXT("goose_bite"), 4, .8f), GetsOn(TEXT("hitch_on"), 4, .6f), GetsOff(TEXT("hitch_thanks"), 3, .6f), FliesOff(TEXT("hitch_off"), 5, .8f);
 	const FLine Spray(TEXT("cannon_splash"), 8, .35f), BellyFlop(TEXT("whale_flop"), 3, .9f);
-	const FLine Build(TEXT("tower_build"), 3, .7f), Step(TEXT("tower_upgrade"), 3, .6f), StepThree(TEXT("tower_transform_3"), 1, .7f), StepSix(TEXT("tower_transform_6"), 1, .8f), Fuses(TEXT("towers_merge"), 1, .9f), Clap(TEXT("loot_epic"), 1, .8f);
+	const FLine Build(TEXT("tower_build"), 3, .7f), Step(TEXT("tower_upgrade"), 3, .6f), StepThree(TEXT("tower_transform_3"), 1, .7f), StepSix(TEXT("tower_transform_6"), 1, .8f), Fuses(TEXT("towers_merge"), 1, .9f), Pair(TEXT("tide_pair"), 4, 1), Clap(TEXT("loot_epic"), 1, .8f);
 	const FLine LevelUp(TEXT("tide_level"), 5, .9f), Newcomer(TEXT("tide_level"), 5, .8f), Card(TEXT("max_flips"), 4, .9f);
 	const FLine Pause(TEXT("ui_pause"), 1, .7f), Resume(TEXT("ui_resume"), 1, .7f), Click(TEXT("ui_click"), 3, .8f), Back(TEXT("ui_back"), 2, .8f), No(TEXT("ui_denied"), 2, .8f);
 	const FLine Crowd(TEXT("crowd_far"), 1, 2.2f), Masses(TEXT("crowd_big"), 1, 1.6f), Broken(TEXT("tower_down_loop"), 1, .5f), Snores(TEXT("lullaby_snore_loop"), 1, .4f), Rides(TEXT("hitch_ride_loop"), 1, .6f);
 	const FLine Caught(TEXT("bag_lands"), 3, .9f);
 	const FLine Strikes(TEXT("tire_rammed"), 5, .6f), Cheers(TEXT("surfer_voice_cheer"), 6, .8f);
 	/** Played by the board itself: the beginning and the end of a wave and of the game. */
-	const FLine Board[] = { { TEXT("tide_wave_go"), 7, 1 }, { TEXT("tide_wave_done"), 7, 1 }, { TEXT("tank_burst"), 1, 1 }, { TEXT("music_tide_win"), 1, 1 }, { TEXT("music_tide_lose"), 1, 1 }, { TEXT("decoy_fireworks"), 4, 1 }, { TEXT("race_crowd_cheer"), 3, 1 }, { TEXT("loot_choose"), 3, 1 }, { TEXT("strike_sign"), 4, 1 }, { TEXT("unlock_new"), 1, 1 } };
+	const FLine Board[] = { { TEXT("tide_wave_go"), 7, 1 }, { TEXT("tide_wave_done"), 7, 1 }, { TEXT("tide_bargain"), 4, 1 }, { TEXT("tide_curse"), 15, 1 }, { TEXT("tide_ring_bursts"), 6, 1 }, { TEXT("tide_giant_drinks"), 4, 1 }, { TEXT("tide_tier"), 5, 1 }, { TEXT("tide_medal"), 3, 1 }, { TEXT("tank_burst"), 1, 1 }, { TEXT("music_tide_win"), 1, 1 }, { TEXT("music_tide_lose"), 1, 1 }, { TEXT("decoy_fireworks"), 4, 1 }, { TEXT("race_crowd_cheer"), 3, 1 }, { TEXT("loot_choose"), 3, 1 }, { TEXT("strike_sign"), 4, 1 }, { TEXT("unlock_new"), 1, 1 } };
 
 	/** The drivers' voices, and how many times each line was spoken. */
 	const TCHAR* const People[Heroes] = { TEXT("nana_nitro"), TEXT("dj_coconut"), TEXT("captain_crumbs"), TEXT("professor_puddle"), TEXT("pinchy"), TEXT("brrnard"), TEXT("scaredy_crow"), TEXT("auntie_gravity"), TEXT("kevin") };
@@ -337,7 +337,7 @@ void FTideSound::Follow(FTideBoard& B, SMenuScreens& M, float Dt)
 		if (Did == EDid::Refused) Play(M, No, 1);
 		else if (Did == EDid::Sold) { Usual(M, Pays); Play(M, Back, 1); }
 		else if (B.Tool != F.Tool && B.Tool >= 0) Play(M, Click, 1);
-		else if (B.bMerge && !F.bMerge) Play(M, Click, 1);
+		else if (B.bMerge && !F.bMerge) Play(M, Pair, .8f);
 		else if (B.bBag != F.bBag) Play(M, B.bBag ? Click : Back, 1);
 		else if (B.Speed != F.Speed || B.bAuto != F.bAuto) Play(M, Click, 1);
 		else if (G.Towers.size() == size_t(F.Towers.Num()) && ((F.Tool >= 0 && B.Tool < 0) || (F.bMerge && !B.bMerge))) Play(M, Back, 1); // put away again
@@ -396,6 +396,10 @@ const TArray<FTideSound::FMoment>& FTideSound::Moments()
 	Put(TEXT("The Backwash is full"), FloodFull); Put(TEXT("Backwash!"), Flood); Put(TEXT("An ability is ready"), Ready);
 	Put(TEXT("A crate falls"), Drops); Put(TEXT("The crate opens"), Opens);
 	Put(TEXT("A wave is over"), { TEXT("tide_wave_done"), 7, .9f });
+	Put(TEXT("A wave starts"), { TEXT("tide_wave_go"), 7, .7f }); Put(TEXT("Endless: a bargain"), { TEXT("tide_bargain"), 4, .9f }); Put(TEXT("Endless: a curse, any of the fifteen"), { TEXT("tide_curse"), 15, 1 });
+	Put(TEXT("Giant: a ring bursts"), { TEXT("tide_ring_bursts"), 6, .9f }); Put(TEXT("Giant: he drinks at the tank"), { TEXT("tide_giant_drinks"), 4, .9f }); Put(TEXT("Giant: a tier is done, any of the five"), { TEXT("tide_tier"), 5, 1 }); Put(TEXT("Time trial: a medal, any of the three"), { TEXT("tide_medal"), 3, 1 });
+	Put(TEXT("Newer islands: something happens, any of the ten"), { TEXT("tide_far"), 10, .9f }); Put(TEXT("Carousel: it turns"), { TEXT("tide_turn_go"), 3, .7f }); Put(TEXT("Carousel: it stops"), { TEXT("tide_turn_stop"), 3, .7f }); Put(TEXT("Lost property: all clear"), { TEXT("tide_tidy"), 4, .9f }); Put(TEXT("Extension Cord: a tower gets its cable"), { TEXT("tide_plug"), 4, .8f });
+	Put(TEXT("Ice: a floe cracks"), { TEXT("tide_floe_crack"), 3, .9f }); Put(TEXT("Ice: a floe sails away"), { TEXT("tide_floe_off"), 3, 1 }); Put(TEXT("Market: half price"), { TEXT("tide_half_price"), 5, .7f }); Put(TEXT("The merge page opens"), Pair);
 	Put(TEXT("A tower gets to step 3"), StepThree); Put(TEXT("A tower gets to step 6"), StepSix); Put(TEXT("Two towers become one"), Fuses);
 	Put(TEXT("The driver gets a level"), LevelUp); Put(TEXT("A tower wakes up"), Awake);
 	for (int I = 1; I < Tide::Moves; ++I) Put(Kept(FString::Printf(TEXT("Boss warns: %s"), UTF8_TO_TCHAR(Tide::Stunts[I].Name))), Warns[I]);

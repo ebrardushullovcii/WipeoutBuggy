@@ -117,11 +117,14 @@ void FTideBoard::RaceDoor(SMenuScreens& M, FPainter& P)
 	const Tide::Wheels Car = RealCar && Game.Hired() >= 0 ? RealCar(Game.Towers[Game.Hired()].Star) : Tide::OwnWheels();
 	const auto Gold = [&](int I) { return Tide::Lap(All[size_t(I)],Car)*Tide::Derby::Pars[0]*Game.Tune.Parole; };
 	FString Top, Under;
-	if (R.Best == Tide::Medal::None && All.size() >= 3)
+	if (R.Best == Tide::Medal::None)
 	{
-		Top = FString::Printf(TEXT("Race for %s, %s or %s"),SpoilShort[int(R.Prize[0])],SpoilShort[int(R.Prize[1])],SpoilShort[int(R.Prize[2])]);
-		const float A = Gold(0), B = Gold(1), C = Gold(2);
-		Under = FString::Printf(TEXT("%d to %d seconds, %d free %s"),FMath::RoundToInt(FMath::Min3(A,B,C)),FMath::CeilToInt(FMath::Max3(A,B,C)),R.Left,R.Left == 1 ? TEXT("try") : TEXT("tries"));
+		// A drawn island may have room for one or two courses only.
+		const int N = int(All.size());
+		float Least = 1.e6f, Most = 0;
+		Top = TEXT("Race for ");
+		for (int I = 0; I < N; ++I) { Top += FString(I == 0 ? TEXT("") : I+1 == N ? TEXT(" or ") : TEXT(", ")) + SpoilShort[int(R.Prize[I])]; Least = FMath::Min(Least,Gold(I)); Most = FMath::Max(Most,Gold(I)); }
+		Under = FString::Printf(TEXT("%d to %d seconds, %d free %s"),FMath::FloorToInt(Least),FMath::CeilToInt(Most),R.Left,R.Left == 1 ? TEXT("try") : TEXT("tries"));
 	}
 	else
 	{
