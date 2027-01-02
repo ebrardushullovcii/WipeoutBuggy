@@ -4,7 +4,7 @@
 #include "SignKit.h"
 
 class ARoundController;
-enum class EMenu : uint8 { None, Title, Map, Hard, Ride, Towers, Garage, Settings, Pause, Result, Meet, Book, Modes, Defense };
+enum class EMenu : uint8 { None, Title, Map, Hard, Ride, Towers, Garage, Settings, Pause, Result, Meet, Book, Defense };
 
 class SMenuScreens
 {

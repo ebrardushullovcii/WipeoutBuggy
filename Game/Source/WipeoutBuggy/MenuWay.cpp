@@ -21,7 +21,7 @@ namespace MenuWayLocal
 	struct FState
 	{
 		double Opened = -1;
-		TMap<FName, FString> Status, Waits;
+		TMap<FName, FString> Status, Waits, Today;
 		/** The postcard drops in again for each one that gets chosen. Where it hangs. */
 		FName Chosen;
 		double ChosenAt = 0;
@@ -135,8 +135,8 @@ namespace MenuWayLocal
 	{
 		FState& S = State();
 		if (S.Opened == Opened) return S;
-		S.Opened = Opened; S.Leaves = S.Chosen = NAME_None; S.Status.Reset(); S.Waits.Reset();
-		for (const FMenuDoor* D : FMenuWay::Doors()) { if (D->Status) S.Status.Add(D->Name, D->Status()); if (D->Waits) S.Waits.Add(D->Name, D->Waits()); }
+		S.Opened = Opened; S.Leaves = S.Chosen = NAME_None; S.Status.Reset(); S.Waits.Reset(); S.Today.Reset();
+		for (const FMenuDoor* D : FMenuWay::Doors()) { if (D->Status) S.Status.Add(D->Name, D->Status()); if (D->Waits) S.Waits.Add(D->Name, D->Waits()); if (D->Today) S.Today.Add(D->Name, D->Today()); }
 		return S;
 	}
 }
@@ -163,6 +163,7 @@ float FMenuWay::Signs(SMenuScreens& M, FPainter& P, float X, float Y, float Wide
 		const FString Waits = S.Waits.FindRef(Id), Line = Waits.IsEmpty() ? S.Status.FindRef(Id) : Waits;
 		MenuKit::Fitted(B, NameOf(Id), { 146, Line.IsEmpty() ? High * .5f - 24.f : High * .5f - 34.f }, Wide - 172.f, EFont::Sign, 34, Cream);
 		if (!Line.IsEmpty()) MenuKit::Fitted(B, Line, { 147, High * .5f + 7.f }, Wide - 172.f, EFont::ExtraBold, 23, Waits.IsEmpty() ? Hex(0xC9D2D6) : Mustard);
+		if (!S.Today.FindRef(Id).IsEmpty()) { B.Circle({ Wide - 12.f, 12.f }, 17, Red, 4, Ink); B.Text(TEXT("!"), { Wide - 12.f, -4.f }, EFont::Sign, 24, Cream, EAlign::Center); }
 		P.Layer = B.Layer;
 		FSpot Spot{ Id, At, Size, [&M, D] { Leave(M, *D); }, X > 100.f };
 		Spot.DuckAt = FVector2f(-56.f, High * .5f - 19.f); Spot.DuckSize = .54f;
@@ -210,6 +211,12 @@ bool FMenuWay::Card(SMenuScreens& M, const FPainter& P)
 	MenuKit::Fitted(Q, NameOf(D.Name), { Size.X * .5f, Photo + 24.f }, Size.X - 84.f, EFont::Sign, 48, Ink, EAlign::Center);
 	const FModeInfo* Mode = FGameModes::Find(D.Name);
 	if (Mode) Q.Wrapped(Mode->Line, { 30, Photo + 94.f }, Size.X - 60.f, EFont::Bold, 30, Ink, 1.12f, EAlign::Center);
+	// What is there for today only, on a ribbon across the lower edge.
+	if (const FString Day = S.Today.FindRef(D.Name); !Day.IsEmpty())
+	{
+		Q.Plate(EPlate::Red, { 22, Size.Y - 62.f }, { Size.X - 44.f, 58 });
+		MenuKit::Fitted(Q, TEXT("Today: ") + Day, { Size.X * .5f, Size.Y - 50.f }, Size.X - 90.f, EFont::ExtraBold, 27, Cream, EAlign::Center);
+	}
 	P.Layer = Q.Layer;
 	return true;
 }
