@@ -429,7 +429,7 @@ namespace Tide
 	bool Match::Go(Point P)
 	{
 		const int I = Hired();
-		if (Finished() || I < 0 || !std::isfinite(P.X) || !std::isfinite(P.Y) || Inland(Map,P) < 20) return false;
+		if (Finished() || I < 0 || !std::isfinite(P.X) || !std::isfinite(P.Y) || (Inland(Map,P) < 20 && !(CustomOf(Map).What == Quirk::Rocks && From(P) < 30))) return false; // between rocks the bridges are all there is
 		Structure& T = Towers[size_t(I)];
 		T.Turns = Route(T.Pos,P);
 		if (T.Turns.empty()) return false;

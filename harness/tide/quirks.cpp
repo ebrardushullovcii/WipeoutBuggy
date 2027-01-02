@@ -55,6 +55,10 @@ int main()
 		Match G = New(Quirk::Rocks); int Many = 0;
 		for (;;) { const Point P = Spot(G, { 740, 540 }); if (P.X < 0 || G.Build(0, P) < 0) break; ++Many; }
 		Want(Many >= 9 && Many <= 24, "rocks: room for " + std::to_string(Many) + " towers");
+		// The driver gets onto every bridge, or the best road would be out of reach.
+		Match H = New(Quirk::Rocks); H.Hire(0, { 271, 700 }); int Sea = 0, Goes = 0;
+		for (float X = 200; X < H.Road.Length - 200; X += 60) if (const Point P = H.Road.At(X); Inland(H.Map, P) < 0) { ++Sea; Goes += H.Go(P); }
+		Want(H.Hired() >= 0 && Sea > 5 && Goes == Sea, "rocks: the driver gets onto " + std::to_string(Goes) + " of " + std::to_string(Sea) + " places on bridges");
 	}
 	{
 		Match G = New(Quirk::Gold); const Custom& C = CustomOf(G.Map); const float L = G.Road.Length;
