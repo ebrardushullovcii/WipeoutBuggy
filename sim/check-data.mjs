@@ -86,7 +86,7 @@ const partOf = {Weapon1: 'weapons', Weapon2: 'weapons', EffectNeeded: 'effects',
 const FIXES = [ // the words of load.mjs -> how to fix it
   [/no enemy (\S+)$/, m => didYouMean(m[1], names('enemies'))], [/no driver (\S+)$/, m => didYouMean(m[1], names('drivers'))], [/no tower (\S+)$/, m => didYouMean(m[1], names('towers'))],
   [/no boss (\S+)$/, m => didYouMean(m[1], table('enemies').filter(e => e.Kind === 'Boss').map(e => e.Name))], [/no weapon (\S+)$/, m => didYouMean(m[1], names('weapons'))],
-  [/unknown boss$/, (m, r) => ['MidBoss', 'EndBoss'].filter(c => r && !names('enemies').includes(r[c])).map(c => `${c} "${r[c]}" isn't in enemies. ${didYouMean(r[c], table('enemies').filter(e => e.Kind === 'Boss').map(e => e.Name))}`).join(' ')], [/unknown kind$/, () => 'Kind is Race, Tower or Driver.'],
+  [/unknown boss$/, (m, r) => ['MidBoss', 'EndBoss'].filter(c => r && !names('enemies').includes(r[c])).map(c => `${c} "${r[c]}" isn't in enemies. ${didYouMean(r[c], table('enemies').filter(e => e.Kind === 'Boss').map(e => e.Name))}`).join(' ')], [/unknown kind$/, () => 'Kind is Map, Tower or Driver.'],
   [/no pattern (\S+)$/, m => didYouMean(m[1], ['Ring', 'Pick', 'Ball', 'Bomb', 'Line', 'Trail', 'Storm', 'Blast', 'Link', 'Ghost', 'Spray', 'Jet', 'Chain'])],
   [/cells, expected/, () => 'Every row needs as many commas as the first line. Put a text with a comma in it between "quotes".'], [/is used twice$/, () => 'Give one of them another name.'],
   [/^missing (\S+) (\S+) (\d)/, m => `Add the row ${m[1]}_${m[2]}_${m[3]} to tower_upgrades. Every path in towers needs tiers 1 to 6.`],
@@ -303,12 +303,12 @@ for (const e of table('weapon_evolutions')) {
 for (const s of table('weapon_evolution_stats')) need(row('weapon_evolutions', s.Weapon) && s.Name === `${s.Weapon}_${s.Stat}`, at('weapon_evolution_stats', s), `Its Name should be ${s.Weapon}_${s.Stat}, and ${s.Weapon} should have a row in weapon_evolutions.`, 'Correct Name, Weapon or Stat.');
 // Everything that isn't there from the start needs a way to open it, one that players can reach.
 const order = names('maps'), opens = kind => table('unlocks').filter(u => u.Kind === kind).map(u => u.Unlocks);
-for (const [t, kind] of [['maps', 'Race'], ['drivers', 'Driver']]) table(t).filter(r => !opens(kind).includes(r.Name)).slice(1).forEach(r => need(!table('unlocks').length, at(t, r), 'Nothing unlocks it, so nobody can ever pick it.', `Add a row with Kind ${kind} to unlocks.`));
+for (const [t, kind] of [['maps', 'Map'], ['drivers', 'Driver']]) table(t).filter(r => !opens(kind).includes(r.Name)).slice(1).forEach(r => need(!table('unlocks').length, at(t, r), 'Nothing unlocks it, so nobody can ever pick it.', `Add a row with Kind ${kind} to unlocks.`));
 for (const r of table('towers')) if (!r.Ready && !opens('Tower').includes(r.Name)) say(todo, at('towers', r), 'It has no row in unlocks, so it would be there from the start.', 'Add a row with Kind Tower to unlocks if players should earn it.');
 table('unlocks').forEach((u, i, all) => { need(!all.slice(0, i).some(x => x.Kind === u.Kind && x.Unlocks === u.Unlocks), at('unlocks', u), `Another row already unlocks ${u.Unlocks}.`, 'Remove one of them.');
-  if (u.Kind === 'Race') { need(u.Needs === 'StarsForRace' && !u.Amount, at('unlocks', u), 'All races share one rule, StarsForRace in rules.', 'Write StarsForRace under Needs and leave Amount at 0.'); return; }
+  if (u.Kind === 'Map') { need(u.Needs === 'StarsForMap' && !u.Amount, at('unlocks', u), 'All maps share one rule, StarsForMap in rules.', 'Write StarsForMap under Needs and leave Amount at 0.'); return; }
   if (u.Needs !== 'Stars') return; need(u.Amount <= 4*order.length, at('unlocks', u), `It needs ${u.Amount} stars, but there are only ${4*order.length}.`, 'Every map has 4 stars. Lower Amount.'); });
-for (const r of table('rules').filter(r => r.Name === 'StarsForRace')) need(r.Value >= 1 && r.Value <= 4, at('rules', r), `A map has 4 stars, so nobody can get ${r.Value}.`, 'Use 1 to 4.');
+for (const r of table('rules').filter(r => r.Name === 'StarsForMap')) need(r.Value >= 1 && r.Value <= 4, at('rules', r), `A map has 4 stars, so nobody can get ${r.Value}.`, 'Use 1 to 4.');
 
 // ---------------------------------------------------------------- words that the game or the simulation has to know
 

@@ -100,8 +100,8 @@ namespace
 				if (Most > 0) MapsRan.Add(Map.ToString());
 				Me.WinMap(Map, "Medium");
 				if (Ahead.IsEmpty()) { bEnd = true; Go(EStop::Over, 0.f); break; }
-				Say(!Me.Owns("Map", Ahead[0]) && Me.IsRaceOpen(Ahead[0]), FString::Printf(TEXT("winning it opens the race to %s, but not the map yet"), *Ahead[0].ToString()));
-				Say(Ahead.Num() < 2 || !Me.IsRaceOpen(Ahead[1]), TEXT("the race after that stays closed"));
+				Say(Me.Owns("Map", Ahead[0]), FString::Printf(TEXT("winning it opens %s"), *Ahead[0].ToString()));
+				Say(Ahead.Num() < 2 || !Me.Owns("Map", Ahead[1]), TEXT("the map after that stays closed"));
 				if (!FMenuHooks::Races(Ahead[0])) { Say(false, FString::Printf(TEXT("the menus don't know the race to %s"), *Ahead[0].ToString())); Go(EStop::Over, 0.f); break; }
 				Map = Ahead[0]; Ahead.RemoveAt(0);
 				Go(EStop::RaceComes, 6.f);
@@ -118,7 +118,6 @@ namespace
 				if (Been < 25.f) break;
 				Say(Farthest > 100.f, FString::Printf(TEXT("the rivals drive, the first one is at %.0f m of %.0f"), Farthest, Race->GetTrack()->Length));
 				if (Farthest > 100.f) RacesRan.Add(Race->Course().Title);
-				Me.Unlock("Map", Map); // what winning does, see ARaceTest::Trip
 				if (!ADriveMap::Exists(Map)) { Say(false, TEXT("there is no such level")); Go(EStop::Over, 0.f); break; }
 				Go(EStop::MapComes, 8.f);
 				ADriveMap::Travel(W, Map, true);
@@ -141,7 +140,7 @@ void FMapTour::Start(UWorld* World)
 	bRunning = true;
 	const TSharedRef<FTourist> T = MakeShared<FTourist>();
 	T->Game = World->GetGameInstance();
-	const auto Next = [](FName After) { for (const FDataRow& R : FGameData::Get().Table("unlocks").Rows) if (R.Name("Kind") == "Race" && R.Name("OpensWith") == After) return R.Name("Unlocks"); return FName(); };
+	const auto Next = [](FName After) { for (const FDataRow& R : FGameData::Get().Table("unlocks").Rows) if (R.Name("Kind") == "Map" && R.Name("OpensWith") == After) return R.Name("Unlocks"); return FName(); };
 	for (FName To = Next(T->Map); !To.IsNone() && !T->Ahead.Contains(To); To = Next(To)) T->Ahead.Add(To);
 	T->MapsInAll = T->Ahead.Num() + 1;
 	FParse::Value(FCommandLine::Get(), TEXT("TourResult="), T->File);

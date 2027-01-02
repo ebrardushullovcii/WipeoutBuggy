@@ -46,6 +46,12 @@
 // FRaceResume: interrupted race -> Continue returns to start of that race
 // ============================================================================
 
+namespace
+{
+	/** ERaceFor, as the file says it. */
+	const TArray<FString>& Kinds() { static const TArray<FString> K = { TEXT("nothing"), TEXT("cup"), TEXT("trial"), TEXT("duel"), TEXT("daily"), TEXT("free") }; return K; }
+}
+
 FRaceResume& FRaceResume::Get()
 {
 	static FRaceResume One;
@@ -75,17 +81,30 @@ void FRaceResume::Open()
 		Race = FName(*Name);
 	else
 		Race = NAME_None;
+	What = FRaceStart();
+	What.For = ERaceFor::Free; What.Name = What.Setup.Course = Race;
+	FString Kind, For, Setup;
+	FRaceSetup Was;
+	if (Race.IsNone() || !Root->TryGetStringField(TEXT("for"), Kind) || !Root->TryGetStringField(TEXT("name"), For) || !Root->TryGetStringField(TEXT("setup"), Setup)) return;
+	const int32 Found2 = Kinds().IndexOfByKey(Kind);
+	if (Found2 <= 0 || For.IsEmpty() || For.Len() >= NAME_SIZE || !FRaceSetup::FromText(Setup, Was) || Was.Course != Race) return;
+	What.For = ERaceFor(Found2); What.Name = FName(*For); What.Setup = Was;
 }
 
 void FRaceResume::Keep(FName InRace)
 {
 	if (InRace.IsNone()) { Clear(); return; }
 	Open();
-	if (Race == InRace) return;
-	Race = InRace;
+	FRaceStart Is = FRaceClub::Now;
+	if (!FRaceClub::IsOn() || Is.Setup.Course != InRace) { Is = FRaceStart(); Is.For = ERaceFor::Free; Is.Name = Is.Setup.Course = InRace; }
+	if (Race == InRace && What.For == Is.For && What.Name == Is.Name && What.Setup == Is.Setup) return;
+	Race = InRace; What = Is;
 	const TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
 	Root->SetNumberField(TEXT("version"), 1);
 	Root->SetStringField(TEXT("race"), InRace.ToString());
+	Root->SetStringField(TEXT("for"), Kinds()[int32(Is.For)]);
+	Root->SetStringField(TEXT("name"), Is.Name.ToString());
+	Root->SetStringField(TEXT("setup"), Is.Setup.ToText());
 	File.Save(Root);
 }
 
@@ -112,7 +131,15 @@ bool FRaceResume::Has(const UProfile& Me)
 	const FRaceTrackRow& Track = FRaceData::Get().Track(PendingRace);
 	if (Track.Name != PendingRace || Track.Level().IsEmpty()) return false;
 	if (!SMenuScreens::IsRaceThere(PendingRace)) return false;
-	return Me.CanRace(Track.OpensMap);
+	if (What.For == ERaceFor::Cup) { const FRaceCupRun Run = FRaceClub::Run(Me); return Run.IsOn() && Run.Cup == What.Name && !Run.IsOver(); }
+	return What.For == ERaceFor::Duel || What.For == ERaceFor::Daily || FRaceClub::IsCourseOpen(Me, PendingRace);
+}
+
+FRaceStart FRaceResume::Start(const UProfile& Me)
+{
+	Open();
+	if (What.For == ERaceFor::Cup) return FRaceClub::CupRace(FRaceClub::Run(Me));
+	return What.For == ERaceFor::Daily ? FRaceClub::DailyRace(FRaceClub::Today() + FRaceClub::DayOff) : What;
 }
 
 // ============================================================================
