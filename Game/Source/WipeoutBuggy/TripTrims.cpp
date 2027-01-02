@@ -8,6 +8,7 @@
 #include "RoadTrip.h"
 #include "TripBook.h"
 #include "TripExtras.h"
+#include "TripFreight.h"
 #include "TripSettings.h"
 #include "TripTables.h"
 #include "TunePanel.h"
@@ -33,8 +34,10 @@ namespace
 	FName Wears(FName N) { return FName(*(TEXT("Trim.On.") + N.ToString())); }
 	int32 Costs(const FTrim& T) { return FMath::RoundToInt(T.Price * TripSettings::Prices / 10.f) * 10; }
 
+	const FTrim* Hauls = nullptr;
+
 	/** What the car shows right now: what F1 tries, or what is worn. */
-	const FTrim* Shows(EKind K) { return !bTrims ? nullptr : !Try[int32(K)].IsNone() ? Find(Try[int32(K)]) : Worn(K); }
+	const FTrim* Shows(EKind K) { return K == EKind::Tow && Hauls ? Hauls : !bTrims ? nullptr : !Try[int32(K)].IsNone() ? Find(Try[int32(K)]) : Worn(K); }
 
 	const FMast& MastOf(FName Car) { All(); static const FMast Usual; const FMast* M = Masts.Find(Car); return M ? *M : Usual; }
 
@@ -174,6 +177,7 @@ namespace
 		{
 			const float Long = Art.Seconds(T.Piece, T.Clip);
 			if (Long <= .05f) return 0.f;
+			if (T.Clip == "Pan_Size" || T.Clip == "SmoothieJug_Fill") return Long - .04f;
 			// The hats only know how to bounce once, so they rest in between.
 			return T.Clip == "Hat_Bounce" ? FMath::Min(FMath::Fmod(At, 2.6f), Long) : FMath::Fmod(At, Long);
 		}
@@ -475,6 +479,11 @@ const FNow& TripTrims::Now() { return Mine().Rig.Now; }
 bool TripTrims::Honk(ARoadTrip& Trip) { return Mine().Honk(Trip); }
 void TripTrims::Party(ARoadTrip& Trip) { Mine().Party(Trip); }
 
+void TripTrims::Haul(const FTrim* What) { Hauls = What; }
+
+/** Something to deliver hangs on the same string. */
+static const FTrim* Seen(FName Look) { if (const TripFreight::FPiece* P = TripFreight::Find(Look)) return &P->Trim; return Find(Look); }
+
 void TripTrims::Dress(ABuggyPawn& Car, FPropArt& Art, FName Look)
 {
 	const FTransform Frame = FrameOf(Car);
@@ -483,7 +492,7 @@ void TripTrims::Dress(ABuggyPawn& Car, FPropArt& Art, FName Look)
 	const FCarNow C{ Frame, FVector::ZeroVector, Car.Model().Name, 0.f, Floor };
 	FRig Rig;
 	for (int32 i = 0; i < 3; ++i) Rig.Is[i] = Worn(EKind(i));
-	if (const FTrim* T = Find(Look); T && int32(T->Kind) < 3) Rig.Is[int32(T->Kind)] = T;
+	if (const FTrim* T = Seen(Look); T && int32(T->Kind) < 3) Rig.Is[int32(T->Kind)] = T;
 	Rig.Move(C, 0.f);
 	Rig.Clock = .4f;
 	// The player's camera is somewhere else, and would leave out what it can't see.
@@ -494,7 +503,7 @@ void TripTrims::Dress(ABuggyPawn& Car, FPropArt& Art, FName Look)
 FTitleCar::FDress TripTrims::Picture(FName Look)
 {
 	FTitleCar::FDress Out;
-	const FTrim* T = Find(Look);
+	const FTrim* T = Seen(Look);
 	FString Key = Look.ToString();
 	for (int32 i = 0; i < 3; ++i) if (const FTrim* On = T && int32(T->Kind) == i ? T : Worn(EKind(i))) Key += TEXT("+") + On->Name.ToString();
 	Out.Key = FName(*Key);

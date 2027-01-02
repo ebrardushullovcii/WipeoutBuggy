@@ -4,7 +4,7 @@ TinyShampoos,Tiny shampoos,Regen,0.5,None,0,70,keep-tiny-shampoos,The car repair
 EmptyGlobe,Empty snow globe,Luck,0.2,None,0,50,keep-snow-globe-of-nothing,20% more luck. The snow is still at home
 FridgeMagnet,Fridge magnet,PickupRadius,4,XpGain,0.05,50,keep-fridge-magnet,Stars come from 4 m farther away and give 5% more XP
 LuckyPebble,Very normal pebble,CritChance,0.07,None,0,60,keep-lucky-pebble,7% more chance to hit much harder
-Sunburn,Sunburn,LowHealthDamage,0.35,Regen,0.2,60,keep-sunburn,Hits up to 35% harder the worse the car looks
+Sunburn,Sunburn,LowHealthDamage,0.35,Regen,0.2,60,keep-sunburn,"Hits up to 35% harder the worse the car looks, and repairs it slowly"
 FoamFinger,Foam finger,Damage,0.12,None,0,70,keep-foam-finger,Weapons hit 12% harder. Number one
 Postcard,Unsent postcard,XpGain,0.14,None,0,60,keep-postcard,14% more XP. Wish you were here
 NeckPillow,Neck pillow,DamageTaken,-0.1,None,0,80,keep-neck-pillow,Hits hurt 10% less
@@ -12,7 +12,7 @@ SelfieStick,Selfie stick,Area,0.14,None,0,60,keep-selfie-stick,Weapons cover 14%
 OneFlipFlop,One flip flop,TopSpeed,0.07,Ram,-0.1,50,keep-flip-flop,7% faster and ramming hits 10% softer
 StrawHat,Straw hat,Duration,0.2,None,0,50,keep-straw-hat,Everything you put down lasts 20% longer
 KeyCard,Key card for room 404,Money,0.3,None,0,40,keep-key-card,30% more gas money for the garage at home
-HotSauce,Hot sauce,FireRate,0.11,None,0,70,keep-hot-sauce,Weapons fire 11% faster
+HotSauce,Chili bottle,FireRate,0.11,None,0,70,keep-hot-sauce,Weapons fire 11% faster
 ShipsWheel,Ship's wheel,Stunts,0.4,None,0,60,keep-ships-wheel,Stunts hit 40% harder
 Maracas,Maracas,SpecialRate,0.35,None,0,50,keep-maracas,The driver's special charges a third faster
 BeachBucket,Beach bucket,ExtraCount,1,Damage,-0.06,110,keep-beach-bucket,One more of everything you throw and each hits 6% softer

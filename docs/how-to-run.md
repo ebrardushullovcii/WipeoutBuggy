@@ -212,6 +212,7 @@ Blue lines differ from the default.
 | Survival own routes | What a bad rule and many lands pay, which of the five kept routes is looked at, mix a new one, copy its code, start a trip on it, and put all five back |
 | Survival car stuff | Things on the car that only look good: all on or off, try the next one on the antenna, in the air, on a string, when a boss falls and as a horn without having it, how big they are, how much the antenna swings, how long the string is, honk now, as if a boss fell, get or lose all of them |
 | Survival boss photos | The three photos of each boss: on or off, how much time the quick one has, show any of them, what the last fight was worth, get or forget all of them |
+| Survival freight | Things to deliver: on or off, how quickly they break and how well they pay, carry the next one right now, let it arrive or break, three new offers, one more delivery for every customer, forget all of it |
 | Survival weapons | Only on a trip: give the car any of its ten own weapons at any level, the last trick included, or any of its twelve merges. How hard all of them hit, how wide, and how big they look |
 | Survival weapon numbers, Survival merges | Only on a trip: every number of their tricks, and of the merges' own effects |
 | Survival dares | Start any of the 40 dares, win the running one, turn all weapons into other ones, and pack or unpack each piece of extra luggage for the next trip |
