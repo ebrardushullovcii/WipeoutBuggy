@@ -50,6 +50,8 @@ namespace Tide
 		/** How much it rises to the right and down the board, metres each metre. */
 		std::vector<float> East, South;
 		std::vector<char> Open, Road;
+		/** The middle of every bridge and the last metres before it. Between the rails a car has to stay close to it. */
+		std::vector<Point> Spans;
 		void Feel(int Map);
 		float At(Point P) const;
 		static Point Mid(int I) { return { (float(I%W)+.5f)*Cell, (float(I/W)+.5f)*Cell }; }

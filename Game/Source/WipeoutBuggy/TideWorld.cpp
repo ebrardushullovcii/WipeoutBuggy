@@ -1,4 +1,5 @@
 #include "TideWorld.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -286,11 +287,26 @@ void ATideWorld::Sweep(const std::vector<Tide::Point>& Way)
 	// Around the towers it stays clear, and Tick sees to that once it thinks that none stand there yet.
 	if (!Swept.IsEmpty()) Stood.Reset();
 	Swept.Reset();
+	for (const FAside& A : Cleared) if (UInstancedStaticMeshComponent* C = A.In.Get()) C->UpdateInstanceTransform(A.Index, A.Was, true, true, true);
+	Cleared.Reset();
+	if (Way.empty()) return;
+	TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent*> Kinds(L); // the wood of the bridges is not one of these
 	for (const Tide::Point& P : Way)
 	{
 		const FVector2D At(P.X, P.Y);
 		if (!Swept.IsEmpty() && FVector2D::Distance(Swept.Last(), At) < 45.) continue;
 		Swept.Add(At); L->MakeRoom(At, 450, true, false);
+		const FVector Here = Tide::Place(P, L->Height(At) + 60.);
+		for (UHierarchicalInstancedStaticMeshComponent* C : Kinds)
+		{
+			if (!C->GetStaticMesh() || C->GetCollisionEnabled() == ECollisionEnabled::NoCollision) continue;
+			for (const int32 I : C->GetInstancesOverlappingSphere(Here, 260.f))
+			{
+				FTransform Is; C->GetInstanceTransform(I, Is, true);
+				if (Is.GetMaximumAxisScale() < .01f) continue;
+				Cleared.Add({ C, I, Is }); Is.SetScale3D(FVector(.001f)); C->UpdateInstanceTransform(I, Is, true, true, true);
+			}
+		}
 	}
 #endif
 }

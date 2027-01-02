@@ -59,7 +59,7 @@ public:
 
 	/** Height of the ground there, in cm. */
 	double Height(Tide::Point At) const;
-	/** Takes the plants and small things off the way of a race, and puts them back when it's empty. */
+	/** Takes the plants, stones and small things off the way of a race, and puts them back when it's empty. */
 	void Sweep(const std::vector<Tide::Point>& Way);
 
 	// For F1
@@ -101,6 +101,9 @@ private:
 	UPROPERTY() TObjectPtr<ACameraActor> Eye;
 	UPROPERTY() TObjectPtr<AActor> Land;
 	TArray<FVector2D> Swept;
+	/** Stones of the cliffs that stuck out into the way. */
+	struct FAside { TWeakObjectPtr<class UInstancedStaticMeshComponent> In; int32 Index; FTransform Was; };
+	TArray<FAside> Cleared;
 	UPROPERTY() TObjectPtr<AActor> Crew;
 	/** The races between the waves, see TideRaceWorld.h. */
 	UPROPERTY() TObjectPtr<ATideRace> Race;

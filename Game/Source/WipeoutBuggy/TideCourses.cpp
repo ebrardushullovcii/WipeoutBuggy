@@ -64,14 +64,17 @@ namespace Tide
 		Shape S; S.Lay(Map);
 		High.assign(size_t(W*H),0.f); Open.assign(size_t(W*H),0); Road.assign(size_t(W*H),0);
 		const Point Tank = S.Roads.front().Nodes.back();
+		const auto Railed = [&S](size_t R, size_t K) { for (size_t N = K > 4 ? K-4 : 0; N < std::min(K+5,S.Bridge[R].size()); ++N) if (S.Bridge[R][N]) return true; return false; };
+		Spans.clear();
+		for (size_t R = 0; R < S.Roads.size(); ++R) for (size_t K = 0; K < S.Bridge[R].size(); ++K) if (Railed(R,K)) for (int N = 0; N < 3; ++N) Spans.push_back(S.Roads[R].At((float(K)+float(N)/3)/M));
 		for (int I = 0; I < W*H; ++I)
 		{
 			const Point P = Mid(I);
 			const float In = Inland(Map,P);
-			float Close = 1.e6f, Near = 1.e9f; bool bOver = false;
+			float Close = 1.e6f, Near = 1.e9f; bool bOver = false, bRails = false;
 			for (const Trail& R : S.Roads) Close = std::min(Close,R.From(P));
 			if (In < -160 && Close > 90) { High[size_t(I)] = -4; continue; }
-			if (Close < 90) for (size_t R = 0; R < S.Roads.size(); ++R) for (size_t K = 0; K < S.Climb[R].size(); ++K) if (const float F = Distance(S.Roads[R].At(float(K)/M),P); F < Near) { Near = F; bOver = S.Bridge[R][K] != 0; }
+			if (Close < 90) for (size_t R = 0; R < S.Roads.size(); ++R) for (size_t K = 0; K < S.Climb[R].size(); ++K) if (const float F = Distance(S.Roads[R].At(float(K)/M),P); F < Near) { Near = F; bOver = S.Bridge[R][K] != 0; bRails = Railed(R,K); }
 			const float D = Close*M, Pond = ToPool(Map,P);
 			float Z = S.Land(P)*Clip(-4.2f,-.4f,In*M);
 			if (Pond < 0) Z = -2.5f; else if (In*M < -12) Z = -4;
@@ -79,6 +82,7 @@ namespace Tide
 			High[size_t(I)] = Z;
 			bool bDry = In >= 14 && Pond > 2;
 			if (Close <= 26 && (In >= -60 || bOver)) bDry = true; // over bridges
+			if (bRails && Close > 18 && Close < 62) bDry = false; // and onto them only from their ends
 			for (const Pool& X : Islands[Map].Stands) if (Distance(P,X.At) < X.Radius+20) bDry = false;
 			if (Distance(P,Tank) < 112) bDry = false;
 			Open[size_t(I)] = bDry; Road[size_t(I)] = Close < 32;
@@ -185,7 +189,7 @@ namespace Tide
 		}
 		std::vector<Course> Find(int Map);
 	}
-	static bool DrawFrom(size_t First, Course& C, const Terrain& T, const std::vector<char>* Blocked)
+	static bool DrawFrom(size_t First, float Turns, Course& C, const Terrain& T, const std::vector<char>* Blocked)
 	{
 		std::vector<Gate> Kept{ C.Gates[First] };
 		std::vector<Point> Line{ C.Gates[First].At };
@@ -196,6 +200,8 @@ namespace Tide
 			const Gate &Was = Kept.back(), &Is = C.Gates[I];
 			const auto Leg = T.Way(Was.At+Was.Ahead()*Straight,Is.At-Is.Ahead()*Straight,Blocked);
 			if (Leg.size() < 2) continue; // walled in, so this gate stays dark
+			// So does one that towers turned into a place to turn round on the spot.
+			if (const size_t Few = std::min<size_t>(5,Leg.size()-1); Blocked && Few > 2 && (Bend(Head(Leg.front(),Leg[Few]),Was.Heading) > Turns || Bend(Head(Leg[Leg.size()-1-Few],Leg.back()),Is.Heading) > Turns)) continue;
 			Line.push_back(Was.At+Was.Ahead()*(Straight*.5f));
 			Line.insert(Line.end(),Leg.begin(),Leg.end());
 			Line.push_back(Is.At-Is.Ahead()*(Straight*.5f));
@@ -205,6 +211,14 @@ namespace Tide
 		}
 		if (Kept.size() < 4) return false;
 		Soften(Line,4);
+		// The soft line cuts corners, and on a bridge that's the rail.
+		for (Point& P : Line)
+		{
+			const Point* Is = nullptr; float Near = 46;
+			for (const Point& Q : T.Spans) if (const float F = Distance(P,Q); F < Near) { Near = F; Is = &Q; }
+			if (Is) P = P + (*Is-P)*.85f;
+		}
+		Soften(Line,1);
 		float Long = 0;
 		for (size_t I = 1; I < Line.size(); ++I) Long += Distance(Line[I],Line[I-1]);
 		if (Long < C.Length*.35f) return false; // too little of it is left
@@ -216,7 +230,7 @@ namespace Tide
 	bool Draw(Course& C, const Terrain& T, const std::vector<char>* Blocked)
 	{
 		// With the start between towers it begins at the next gate.
-		for (size_t First = 0; First+4 <= C.Gates.size(); ++First) if (DrawFrom(First,C,T,Blocked)) return true;
+		for (const float Turns : { 2.1f,2.7f,3.0f }) for (size_t First = 0; First+4 <= C.Gates.size(); ++First) if (DrawFrom(First,Turns,C,T,Blocked)) return true;
 		return false;
 	}
 	namespace TideCoursesLocal

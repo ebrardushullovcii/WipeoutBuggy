@@ -72,7 +72,7 @@ namespace Tide
 		if (At > Door) At = Door; // missed it, so back to it
 		const Point Gap = G.At-Pos;
 		const float Left = std::sqrt(Gap.X*Gap.X+Gap.Y*Gap.Y), Past = -(Gap.X*G.Ahead().X+Gap.Y*G.Ahead().Y);
-		bLost = (Car.Fall > 0 && At == Door && Past > 50 && Left < 260) || Near > 190 || Idle > (Car.Fall > 0 ? 1.8f : 5.f); // drove past it (the car of the board just turns round), rolled down a hill, or stands against something
+		bLost = (Car.Fall > 0 && At == Door && Past > 50 && Left < 260) || Near > 190 || Idle > (Car.Fall > 0 ? 1.8f : 2.5f); // drove past it (the car of the board just turns round), rolled down a hill, or stands against something
 		size_t To = Ahead(40 + Fast*.2f);
 		Point Aim = L[To];
 		// Through the middle of the next gate before it thinks of what comes behind it.

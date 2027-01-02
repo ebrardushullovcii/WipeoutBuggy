@@ -14,6 +14,7 @@
 #include "TideWorld.h"
 #include "TuneMenu.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/OverlapResult.h"
 #include "UnrealClient.h"
 #include "ShaderCompiler.h"
 #include "Misc/App.h"
@@ -374,6 +375,18 @@ void ATideRace::Test(FTideBoard& B, float Dt)
 			FCollisionObjectQueryParams All(FCollisionObjectQueryParams::AllObjects);
 			GetWorld()->LineTraceSingleByObjectType(Hit, Buggy->GetActorLocation(), Buggy->GetActorLocation() - FVector(0, 0, 900), All, Not);
 			const UStaticMeshComponent* On = Cast<UStaticMeshComponent>(Hit.GetComponent());
+			// What it has run into, when it suddenly stands.
+			if (static float Said = 0.f; R.Clock > .8f && FMath::Abs(Buggy->GetState().ForwardSpeed) < 150.f && FMath::Abs(Said - Try.Time) > 1.f)
+			{
+				Said = Try.Time;
+				TArray<FOverlapResult> Near_;
+				GetWorld()->OverlapMultiByObjectType(Near_, Buggy->GetActorLocation() + FVector(0, 0, 40), FQuat::Identity, All, FCollisionShape::MakeSphere(230.f), Not);
+				for (const FOverlapResult& O : Near_) if (const UPrimitiveComponent* C = O.GetComponent())
+				{
+					const UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(C);
+					UE_LOG(LogTemp, Display, TEXT("Tide stop: %s %d at %.0f %.0f: %s %s %s %d"), UTF8_TO_TCHAR(Tide::Islands[Try.Island].Name), Try.Course, B.Game.Race.Was.X, B.Game.Race.Was.Y, O.GetActor() ? *O.GetActor()->GetClass()->GetName() : TEXT("-"), *C->GetName(), Mesh && Mesh->GetStaticMesh() ? *Mesh->GetStaticMesh()->GetName() : TEXT("-"), int32(C->GetCollisionResponseToChannel(ECC_Pawn)));
+				}
+			}
 			UE_LOG(LogTemp, Display, TEXT("Tide trace: %.2f gate %d at %.0f %.0f high %.0f speed %.1f gas %.1f turn %.2f over %.1f %s"), R.Clock, R.Next, B.Game.Race.Was.X, B.Game.Race.Was.Y, Buggy->GetActorLocation().Z, Buggy->GetState().ForwardSpeed * .01f, B.Held.Gas, B.Held.Turn, Hit.Distance * .01f, On && On->GetStaticMesh() ? *On->GetStaticMesh()->GetName() : TEXT("-"));
 		}
 		if (R.Driving() || Busy()) return;
