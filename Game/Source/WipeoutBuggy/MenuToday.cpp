@@ -18,6 +18,7 @@
 #include "RaceData.h"
 #include "TripDaily.h"
 #include "TripRoute.h"
+#include "TripSave.h"
 #include "TripScreens.h"
 
 using namespace Sign;
@@ -53,11 +54,19 @@ struct FTodayGames
 		G.Done = [Kind] { return TripDaily::BestMedal(TripOf(Kind)) > 0; };
 		G.Go = [Kind](SMenuScreens& M)
 		{
-			M.Open(EMenu::Title);
-			if (!FGameModes::Start(M.World(), "RoadTrip")) return;
-			// Straight onto the road: what to drive is settled.
-			TripDares::Want(TripOf(Kind));
-			FTripPages::bFirst = false;
+			const auto Leave = [&M, Kind]
+			{
+				M.Open(EMenu::Title);
+				if (!FGameModes::Start(M.World(), "RoadTrip")) return;
+				// Straight onto the road: what to drive is settled.
+				TripDares::Want(TripOf(Kind));
+				FTripPages::bFirst = false;
+			};
+			if (!FTripSave::Has()) { Leave(); return; }
+			SMenuScreens::FAsk Q;
+			Q.Title = TEXT("A trip is still waiting for you"); Q.Lose = TEXT("It ends when this one begins."); Q.Keep = TEXT("It pays what it has earned so far.");
+			Q.Yes = TEXT("Start this one"); Q.No = TEXT("Not now"); Q.OnYes = Leave;
+			M.Ask(MoveTemp(Q));
 		};
 		return G;
 	}
