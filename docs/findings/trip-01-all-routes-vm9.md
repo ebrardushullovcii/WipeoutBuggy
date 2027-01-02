@@ -36,3 +36,7 @@ Each cell's `/tmp/trip-count.txt` rows are stored at `harness/counts/trip/<Route
 - `./build/play foes ..`: 0 failed.
 - `python3 names.py`: no output (all names clean for Windows).
 - Unproven: Unreal Editor / Windows MSVC build, visual rendering, and human player feel.
+
+## Status
+
+Stopped per coordinator instruction (new Road Trip content superseded these numbers). Final captured snapshot: `Harvest` `Medium` (`player`, 200-trip run stopped at checkpoint above; raw rows in `harness/counts/trip/Harvest-Medium.txt.gz`). All count processes terminated.
