@@ -63,6 +63,8 @@
 #include "TripSets.h"
 #include "TripSettings.h"
 #include "TripTables.h"
+#include "TripVacation.h"
+#include "TunePanel.h"
 #include "WeaponShow.h"
 #include <algorithm>
 #include <cmath>
@@ -1395,6 +1397,84 @@ namespace
 			}
 			S.TearDown();
 			Say(bOk, "regress6: starting a dare out of a running trip from mid-trip Garage works cleanly");
+		}
+
+		// Regress 7: TripDares::Swap must not delete weapons when fewer replacements exist than carried weapons
+		{
+			ResetAllTripState();
+			FTripBook& Book = FTripBook::Get(); Book.Forget(); Book.OpenAll();
+			TripDares::Want("DucksOnly");
+			FExtraSession S; S.Game = Game; S.Repo = Repo; S.Blank = Blank;
+			bool bOk = S.Open(TEXT("-TripSeed=111"), 111) && S.Step(1.f / 60.f, true);
+			const int32 BeforeGuns = bOk ? S.T->Arms()->Load.Weapons.Num() : 0;
+			if (bOk)
+			{
+				bool bRan = false;
+				if (UTunePanel* Panel = Game->GetSubsystem<UTunePanel>())
+					for (const FTunePage& P : Panel->Pages)
+						if (P.Name == TEXT("Road Trip dares"))
+							for (const FTuneLine& L : P.Lines)
+								if (L.Name.Contains(TEXT("Turn all weapons")) && L.Press) { L.Press(); bRan = true; }
+				bOk = bRan && S.Step(1.f / 60.f, true);
+			}
+			const int32 AfterGuns = bOk ? S.T->Arms()->Load.Weapons.Num() : 0;
+			S.TearDown();
+			Say(bOk && BeforeGuns > 0 && AfterGuns == BeforeGuns,
+				"regress7: TripDares::Swap keeps weapons when no replacements are allowed (" + std::to_string(BeforeGuns) + " -> " + std::to_string(AfterGuns) + ")");
+		}
+
+		// Regress 8: Starting a dare from mid-trip Garage during a Vacation stop launches the dare instead of bouncing to Vacation map
+		{
+			ResetAllTripState();
+			FTripBook& Book = FTripBook::Get(); Book.Forget(); Book.OpenAll();
+			TripVacation::Begin("LongWeekend", 42);
+			FExtraSession S; S.Game = Game; S.Repo = Repo; S.Blank = Blank;
+			bool bOk = S.Open(TEXT("-TripSeed=112"), 112);
+			if (bOk)
+			{
+				bOk = TripVacation::Choose(*S.T, 0) && S.T->bStopping;
+				S.TearDown();
+			}
+			if (bOk) bOk = S.Open(TEXT("-TripSeed=113"), 113) && S.Step(1.f / 60.f, true) && TripVacation::IsStop(TripDares::Running());
+			if (bOk)
+			{
+				S.T->Pages.Open(*S.T, FTripPages::Dares);
+				bOk = S.Step(1.f / 60.f, true);
+				FTripTilePage* Page = TheTripDares().Page(ETripShelf::Dares);
+				if (bOk && Page && Page->Tiles(0).Num() > 1)
+				{
+					const FTripTile Target = Page->Tiles(0)[1];
+					bOk = Page->Take(*S.T, Target) && S.T->bStopping;
+					S.TearDown();
+					if (bOk) bOk = S.Open(TEXT("-TripSeed=114"), 114) && S.Step(1.f / 60.f, true);
+					TripDares::FOver D;
+					bOk = bOk && TripDares::Is(D) && D.Name == Target.Name;
+				}
+				else bOk = false;
+			}
+			S.TearDown();
+			TripVacation::GoHome();
+			Say(bOk, "regress8: launching a dare from mid-trip Garage during a Vacation stop starts that dare");
+		}
+
+		// Regress 9: SlowLearner luggage (-25% XP) actually reduces XP gained instead of being ignored when Gain < 0
+		{
+			ResetAllTripState();
+			FTripBook& Book = FTripBook::Get(); Book.Forget(); Book.OpenAll();
+			FExtraSession S; S.Game = Game; S.Repo = Repo; S.Blank = Blank;
+			bool bOk = S.Open(TEXT("-TripSeed=115"), 115) && S.Step(1.f / 60.f, true);
+			if (bOk) { S.T->TakeStars(100.f, 0); bOk = S.Step(1.f / 60.f, true); }
+			const int32 BaseXp = bOk ? S.T->Xp : 0;
+			S.TearDown();
+
+			ResetAllTripState(); Book.Forget(); Book.OpenAll();
+			Book.SetNote("Luggage.SlowLearner", 1.f);
+			bool bOk2 = S.Open(TEXT("-TripSeed=115"), 115) && S.Step(1.f / 60.f, true);
+			if (bOk2) { S.T->TakeStars(100.f, 0); bOk2 = S.Step(1.f / 60.f, true); }
+			const int32 SlowXp = bOk2 ? S.T->Xp : 0;
+			S.TearDown();
+			Say(bOk && bOk2 && BaseXp >= 90 && SlowXp < BaseXp - 15 && SlowXp >= 0,
+				"regress9: SlowLearner luggage (-25% XP) reduces XP gained (" + std::to_string(BaseXp) + " -> " + std::to_string(SlowXp) + ")");
 		}
 
 		if (!CheckOut) std::printf("%d failed\n", LocalFailed);
