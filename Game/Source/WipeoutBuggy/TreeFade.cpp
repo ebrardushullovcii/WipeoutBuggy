@@ -149,6 +149,12 @@ void FTreeFade::HoldSolid(UWorld* World, float Dt)
 	if (!FadeVal.Equals(LastFade, 1e-4f)) { Inst->SetVectorParameterValue(ParamFade, FadeVal); LastFade = FadeVal; }
 }
 
+bool FTreeFade::IsThere()
+{
+	FString Pkg;
+	return FString(TreeFadeLocal::MpcPath).Split(TEXT("."), &Pkg, nullptr) && FPackageName::DoesPackageExist(Pkg);
+}
+
 void FTreeFade::Reset()
 {
 	using namespace TreeFadeLocal;
