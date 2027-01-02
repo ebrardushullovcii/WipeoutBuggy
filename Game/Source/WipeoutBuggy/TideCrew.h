@@ -81,6 +81,11 @@ public:
 	static inline bool bRanks = true;
 	/** A talent's thing flies, slams or grows when the talent works. */
 	static inline bool bTalentWork = true;
+	/** How many talents have just landed in the last picture, for the tests. */
+	static inline int32 TalentsLanded = 0;
+	/** Where the driver's face belongs right now, because that was the driver and no tower: Share goes from 0 to 1. The level's paint draws them. */
+	struct FTalentFace { Tide::Point Where; int32 Driver = 0; float Share = 0.f; FLinearColor Color; };
+	static inline TArray<FTalentFace> TalentFaces;
 	/** Wide towers stand a little back from the road. */
 	static inline bool bStepAside = true;
 	/** One small thing for each path, until the tower itself shows it. See TideKeepsake.cpp. */
@@ -104,7 +109,7 @@ public:
 
 private:
 	/** A talent at work: how long already, or below 0 for not at all. Share is for the ones that help the towers around. */
-	struct FTalentWork { float Age = -1.f, Wait = 0.f, Share = 0.f; bool bLanded = false; unsigned Whom = 0; FVector From = FVector::ZeroVector, To = FVector::ZeroVector; };
+	struct FTalentWork { float Age = -1.f, Wait = 0.f, Share = 0.f, Glow = 0.f; bool bLanded = false; unsigned Whom = 0; Tide::Point Spot; FVector From = FVector::ZeroVector, To = FVector::ZeroVector; };
 	struct FTalentsSeen { int32 Shots = 0, Role = -2, Crates = 0; float Clock = 0.f, Ready = 0.f, Again = 0.f; };
 	struct FTowerShown
 	{

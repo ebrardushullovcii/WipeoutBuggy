@@ -10,6 +10,7 @@
 #include "ModeMusic.h"
 #include "RoundController.h"
 #include "TideBoard.h"
+#include "TideCrew.h"
 #include "TideCareer.h"
 #include "TideMaker.h"
 #include "TideWorld.h"
@@ -875,12 +876,15 @@ void AMenuTest::FillTideFilm()
 		{
 			// At the wheel: from above into the car, after the crowd with the player's own keys, a jump off a terrace, and up again. Also with -UseFixedTimeStep -FPS=15.
 			FTideBoard::bAll = true;
-			int32 Wave = 9, Pictures = 24, Isle = 0;
+			int32 Wave = 9, Pictures = 24, Isle = 0, Rank = 0, Took = 0, First = 0; // -TideFirst=12 drives that many steps before the first picture, and -TideRank=9 -TideTook=1 for a driver with the second of every two talents
+			FParse::Value(FCommandLine::Get(), TEXT("TideRank="), Rank);
+			FParse::Value(FCommandLine::Get(), TEXT("TideTook="), Took);
+			FParse::Value(FCommandLine::Get(), TEXT("TideFirst="), First);
 			FParse::Value(FCommandLine::Get(), TEXT("TideIsland="), Isle);
 			FParse::Value(FCommandLine::Get(), TEXT("TideWave="), Wave);
 			FParse::Value(FCommandLine::Get(), TEXT("TidePictures="), Pictures);
 			// A good crew can finish the wave meanwhile, and then the prizes wait for somebody to choose.
-			Always = [this, Board] { if (auto* D = Board()) { if (D->Game.Choosing()) D->TakePrize(*Menu, 0); if (const int Tier = D->Game.TalentWaiting(); Tier >= 0) D->Game.PickTalent(Tier, 0); } };
+			Always = [this, Board, Rank, Took] { if (auto* D = Board()) { if (D->Game.Choosing()) D->TakePrize(*Menu, 0); if (const int H = D->Game.Hired(); H >= 0) D->Game.Towers[H].Level = FMath::Max(D->Game.Towers[H].Level, Rank); if (const int Tier = D->Game.TalentWaiting(); Tier >= 0) D->Game.PickTalent(Tier, Took); } };
 			const auto Hunt = [Board]
 			{
 				FTideBoard* D = Board();
@@ -909,7 +913,7 @@ void AMenuTest::FillTideFilm()
 				{ TEXT("jump"), .3f, [this, Board] { if (auto* D = Board()) D->bPaused = false; Press(EKeys::B); }, Drives },
 				{ TEXT("down"), .3f, Hunt, Drives }
 			};
-			for (int32 I = 0; I < Pictures; ++I) Stops.Add({ TEXT("drive"), .27f, Hunt, Drives });
+			for (int32 I = 0; I < Pictures; ++I) Stops.Add({ TEXT("drive"), .27f, Hunt, Drives, I >= First, false, [Rank] { return Rank > 0 && ATideCrew::TalentsLanded > 0; } });
 			Stops.Add({ TEXT("sign"), .1f, [Board] { if (auto* D = Board()) { D->Guest = Tide::Van; D->Entering = 2.4f; } }, Drives }); // what a boss is called, small and away from the car
 			Stops.Add({ TEXT("up"), .3f, [this] { Press(EKeys::B); }, [Board] { return Board() && !Board()->bWheel; } });
 			Stops.Add({ TEXT("above"), .8f, [] {}, Yes });

@@ -37,7 +37,7 @@ bool AMenuTest::FillTideModes()
 		const auto Big = [this, Board](bool bElsewhere) { return [this, Board, bElsewhere] { return Board() && Board()->bSetup && !Board()->Waiting().IsEmpty() && (Board()->PickedOver == Board()->Kept) == bElsewhere; }; };
 		Stops = {
 			{ TEXT("start"), 1.f, [this, Board] { Menu->Spots.Focus("StartTide"); FTideBoard::bAll = true; if (auto* D = Board()) D->Settings.Events = 0; Point("StartTide"); Press(EKeys::Enter); }, Yes, false },
-			{ TEXT("crew"), 1.f, [Board] { TideTeam(Board(), 11, 0, 24, 3.f); if (auto* D = Board()) if (const int H = D->Game.Hired(); H >= 0) for (int& One : D->Game.Towers[H].Talent) One = 0; }, Yes, false },
+			{ TEXT("crew"), 1.f, [Board] { TideTeam(Board(), 11, 0, 24, 3.f); if (auto* D = Board()) if (const int H = D->Game.Hired(); H >= 0) for (int& One : D->Game.Towers[H].Talent) One = 0; if (auto* D = Board()) D->Keep(); }, Yes, false },
 			{ TEXT("send"), 900.f, [this] { Press(EKeys::SpaceBar); }, [Board] { return Board() && Board()->Game.WaveAge > 9.f; }, false, true },
 			{ TEXT("breach"), .8f, [Board] { if (auto* D = Board()) { D->Game.Charge = D->Game.SeaAt(); D->Game.Life -= D->Game.Full / 3; } }, [Board] { return Board() && Board()->Breached == Board()->Game.Wave; } },
 			{ TEXT("waits"), 3.f, [this, Board] { if (auto* D = Board()) D->bSetup = true; Menu->Spots.Focus("Continue"); }, Big(false) },
