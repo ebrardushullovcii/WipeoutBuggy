@@ -11,6 +11,7 @@ class ADirectionalLight;
 class ASkyLight;
 class ATideCrew;
 class ATideLand;
+class ATideRace;
 class UInstancedStaticMeshComponent;
 struct FTideBoard;
 
@@ -58,6 +59,8 @@ public:
 
 	/** Height of the ground there, in cm. */
 	double Height(Tide::Point At) const;
+	/** Takes the plants, stones and small things off the way of a race, and puts them back when it's empty. */
+	void Sweep(const std::vector<Tide::Point>& Way);
 
 	// For F1
 	static inline float Pitch = 40.f, Fov = 36.f, Near = 1.f;
@@ -101,7 +104,13 @@ private:
 
 	UPROPERTY() TObjectPtr<ACameraActor> Eye;
 	UPROPERTY() TObjectPtr<AActor> Land;
+	TArray<FVector2D> Swept;
+	/** Stones of the cliffs that stuck out into the way. */
+	struct FAside { TWeakObjectPtr<class UInstancedStaticMeshComponent> In; int32 Index; FTransform Was; };
+	TArray<FAside> Cleared;
 	UPROPERTY() TObjectPtr<AActor> Crew;
+	/** The races between the waves, see TideRaceWorld.h. */
+	UPROPERTY() TObjectPtr<ATideRace> Race;
 	/** The level's round never begins, so it has no sounds of its own. */
 	UPROPERTY() TObjectPtr<class USoundBoard> Ears;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Discs;

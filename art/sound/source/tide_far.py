@@ -6,6 +6,7 @@ from loot import coins
 from racing import creak, people
 from tide_fresh import tin, toot
 from weapons import rubber, whistle
+from weapons2 import gurgle
 
 T = "Tower Defense"
 
@@ -40,10 +41,10 @@ def _far(r, i):
     elif i == 4:                                                   # low clouds: soft, and a goat bell inside
         add(x, whoosh(r, 1.7, 220, 900, .5, 1.0), .0, 1.2)
         for at in (.5, .74, 1.2): add(x, bell(620 + 30 * r.random(), .35), at, .35)
-    elif i == 5:                                                   # flea market: awnings go up, pots, a man with a good price
-        for k, at in enumerate((.03, .25, .47)): add(x, creak(r, .16, [(0, 70 + 15 * k), (.16, 130 + 15 * k)]), at, .6); add(x, _thunk(r, .22, 1.3 + .2 * k), at + .16, .8)
-        for k in range(5): f = r.uniform(500, 1000); add(x, modes([f, f * 1.5, f * 2.3], [.16, .1, .06], [1, .5, .3], .3, .0007), .7 + .09 * k, .4)
-        for at, f in ((.95, 190), (1.13, 240), (1.34, 205)): add(x, ah(r, f, f * 1.15, .17, "e", "o", .95, .15), at, .8)
+    elif i == 5:                                                   # flea market: cups and a pot, small change, and one customer who has seen better
+        for k in range(6): f = (620, 840, 700, 930, 560, 1010)[k]; add(x, modes([f, f * 1.5, f * 2.3], [.16, .1, .06], [1, .5, .3], .3, .0007), .03 + .10 * k, .5)
+        add(x, _thunk(r, .2, 1.4), .05, .6); add(x, coins(r, 7, .45, 1500, 3000), .72, .8); add(x, coins(r, 3, .15, 1300, 2600), 1.15, .7)
+        add(x, ah(r, 215, 160, .3, "e", "o", .95, .2), 1.45, .8)
     elif i == 6:                                                   # black ice: it sings, and somebody already lies there
         t = tline(.5); add(x, np.sin(TAU * np.cumsum(1500 * np.exp(-t * 2.2) + 260) / SR) * np.exp(-t / .13), .04, .6); add(x, np.sin(TAU * np.cumsum(1900 * np.exp(-t * 2.6) + 300) / SR) * np.exp(-t / .1), .3, .4)
         for k in range(14): add(x, click(r, r.uniform(1200, 2600)), .1 + .05 * k + r.uniform(0, .03), .35)
@@ -128,16 +129,21 @@ def _(r, i):
 @fx("tide_ring_bursts", T, "One of the rubber rings around the giant bursts. It was under a lot of pressure.", 6, -17, 1, 200, 3, prio="high", real=((.35, 1.3), (110, 2700), (0, .7), (.01, 1.0), "a paddling pool and a nail"), note="Instead of balloon_pops and strike_sign. Many times a game")
 def _(r, i):
     x = np.zeros(secs(1.2)); add(x, _pop(r, .5 + .05 * i), .01, 1.0); add(x, _thunk(r, .4, .6 + .06 * i), .01, 1.2); add(x, bp(white(r, secs(.1)), 400, 2400, 1) * np.exp(-tline(.1) / .02), .01, 1.0)
-    d = (.5, .38, .6, .45, .55, .4)[i]; add(x, squeak(r, [(0, 420 + 50 * i), (d * .5, 300 + 30 * i), (d, 130)], d, .4, 900), .1, .6); add(x, rubber(r, 110 + 12 * i, .3, .3, .2, .4), .12 + d, .5)
+    d = (.5, .38, .6, .45, .55, .4)[i]; add(x, squeak(r, [(0, 420 + 50 * i), (d * .5, 300 + 30 * i), (d, 130)], d, .4, 900), .1, .28); q = tline(d); c = np.interp(q, [0, d], [2300, 650]); add(x, svf(white(r, len(q)), c, 1.3)[1] * (.75 + .25 * np.sin(TAU * np.cumsum(np.interp(q, [0, d], [34, 11])) / SR)) * env([(0, 0), (.02, 1), (d * .7, .7), (d, 0)], d), .08, .8); add(x, rubber(r, 110 + 12 * i, .3, .3, .2, .4), .12 + d, .5)
     return x
 
 
-@fx("tide_giant_drinks", T, "The giant puts his mouth to your tank and drinks. He doesn't use a straw.", 4, -18, 1, 500, 0, prio="high", real=((.6, 1.7), (100, 2000), (0, 1.2), (.03, 1.5), "a cow the size of a hotel"), note="Instead of whirlpool_gulp")
+@fx("tide_giant_drinks", T, "The giant puts his mouth to your tank and drinks. He doesn't use a straw.", 4, -18, 1, 500, 0, prio="high", real=((.6, 2.0), (100, 2000), (0, 1.2), (.03, 1.5), "a cow the size of a hotel"), note="Instead of whirlpool_gulp")
 def _(r, i):
-    x = np.zeros(secs(1.7)); n = (3, 4, 3, 5)[i]; f = (120, 105, 135, 112)[i]; step = (.23, .18, .25, .15)[i]
-    for k in range(n):
-        d = .15; t = tline(d); add(x, np.sin(TAU * np.cumsum(f * (1 + 1.6 * (t / d) ** 2)) / SR) * env([(0, 0), (.03, 1), (d, 0)], d), .03 + step * k, 1.0); add(x, water(r, .12, 300, 1500), .05 + step * k, .6)
-    add(x, ah(r, f * .9, f * .7, .45, "a", "o", .65, .35), .12 + step * n, .9)
+    x = np.zeros(secs(2.0)); f = (150, 128, 172, 140)[i]
+    at = .03; add(x, gurgle(r, .35, 260, 420, 14), at, .5); at += .26                                 # the lips go in
+    for k, g in enumerate(((.25, .31, .22), (.21, .19, .33, .24), (.34, .25, .27), (.2, .29, .18, .31))[i]):
+        d = .2; q = tline(d); p = f * (1.25 - .07 * k) * (1 + .9 * (q / d) ** 1.5)                    # glug: a hollow tank, and a big bubble that goes up in it
+        b = np.sin(TAU * np.cumsum(p) / SR) * np.sin(np.pi * np.clip(q / d, 0, 1)) ** .7
+        add(x, b + .45 * svf(pink(r, len(q), -.5), p * 3.1, 5)[1] * np.sin(np.pi * q / d), at, 1.0); add(x, .35 * b, at + .07, 1.0)
+        for w in range(2): add(x, _pop(r, r.uniform(1.0, 1.7)), at + .12 + .05 * w, .35)
+        at += g
+    add(x, ah(r, f * .8, f * .58, .5, "a", "o", .62, .45), at + .14, .9)
     return x
 
 

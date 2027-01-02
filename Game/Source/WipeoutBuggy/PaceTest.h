@@ -16,4 +16,8 @@ struct FPaceTest
 	static inline bool bBlind = false;
 	/** For a test on its way to the moment it counts, so that a slow computer gets there. */
 	static void Hide(UWorld* World, bool bHide);
+	/** Counts what the world would draw right now, and writes one line about it. */
+	static void Look(UWorld* World, const FString& Name);
+	/** A mode's own clocks: a name, and the milliseconds so far. Each picture gets what came on top. */
+	static inline TArray<TPair<const TCHAR*, const double*>> Clocks;
 };

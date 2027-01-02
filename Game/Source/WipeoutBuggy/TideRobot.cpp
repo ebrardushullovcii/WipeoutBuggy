@@ -9,7 +9,7 @@ namespace Tide
 {
 	void Robot::Begin(int Map, int Level, unsigned Seed)
 	{
-		Game = Match();
+		Game = Match(); Game.Tune.Races = 0; // nobody is there to race, and finding the courses takes a while
 		Game.Begin(Map, Level, 0, Seed);
 		Dice.seed(Seed); Hero = Seed; Path.clear(); Ticks = 0; bStuck = false;
 	}
@@ -111,6 +111,17 @@ namespace Tide
 			if (Ticks > 30 * 900 * (Game.Rule().Nonstop ? 20 : 1)) bStuck = true;
 		}
 		return Game.Finished() || bStuck;
+	}
+
+	void Robot::Help(Match& Theirs)
+	{
+		if (Theirs.Finished()) return;
+		std::swap(Game, Theirs);
+		if (Game.Choosing()) Game.Take(int(Dice() % 3));
+		if (Game.State == Phase::Ready || Game.Rule().Nonstop) Shop();
+		Act();
+		if (Game.State == Phase::Ready) Game.Send();
+		std::swap(Game, Theirs);
 	}
 
 	void Verdict::Work(double Milliseconds)
