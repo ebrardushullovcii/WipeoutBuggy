@@ -48,3 +48,11 @@ TuneDamage,TuneUp,New spark plugs,0,Damage,0.06,0,0,None,0,True,Weapons hit 6% h
 TuneRate,TuneUp,Oil change,0,FireRate,0.05,0,0,None,0,True,Weapons fire 5% faster
 TuneHealth,TuneUp,New bumper,0,MaxHealth,0.08,0,0,None,0,True,8% more health and a 25% repair
 TuneArea,TuneUp,Bigger nozzle,0,Area,0.04,0,0,None,0,True,Weapons cover 4% more ground
+BuoyBell,Souvenir,Buoy bell,2,BoostRefill,0.1,0,0,Ram,0.15,True,Boost fills 10% faster and ramming hits 15% harder
+CanyonCompass,Souvenir,Canyon compass,2,TopSpeed,0.06,0,0,Area,0.08,True,The car is 6% faster and weapons cover 8% more ground
+ButterCharm,Souvenir,Butter charm,2,XpGain,0.1,0,0,Money,0.15,True,10% more XP and 15% more gas money
+MoonCheese,Souvenir,Moon cheese,2,AirDamage,0.3,0,0,Luck,0.1,True,30% more damage in the air and 10% more luck
+SecretMap,Souvenir,Folded map,2,Luck,0.08,0,0,PickupRadius,2,True,8% more luck and picks up stars from 2 m farther away
+SluiceRush,Rule,Sluice rush,1,FireRate,0.35,0,0,DamageTaken,0.15,True,Weapons fire 35% faster and boost fills 25% faster but hits hurt 15% more
+BlackDiamond,Rule,Black diamond,1,DamageAtTopSpeed,0.6,0,0,MaxHealth,-0.15,True,Hits 60% harder at top speed and 10% faster car with 15% less health
+TouristTrap,Rule,Tourist trap,1,Money,0.25,0,0,Luck,0.15,True,25% more gas money and 15% more luck with 25% bigger crowds

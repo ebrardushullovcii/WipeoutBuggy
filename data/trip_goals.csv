@@ -159,3 +159,15 @@ LocalMoon,Man in the moon,Kills@Moon,Total,60000,Local,Moon,None,False,False,"Be
 ChoosyPacker,Choosy packer,Souvenirs,Total,40,Feature,Home,None,False,False,Collect 40 souvenirs in total
 SightSeer,Seen it,Sights,Total,10,Card,SnowGlobe,None,False,True,Hold your ground at 10 sights
 KiteSeason,Kite season,Beat@KiteSurfer,Total,500,Card,Sunroof,None,False,True,Beat 500 kite surfers
+SecretCoast,Buoy ringer,SecretCoast,Total,1,Card,BuoyBell,None,True,False,Solve the secret of Sunburn Beach
+SecretMoon,Goose herder,SecretMoon,Total,1,Card,MoonCheese,None,True,False,Solve the secret of Cheddar Moon
+SecretRedwater,Dry sailor,SecretRedwater,Total,1,Card,CanyonCompass,None,True,False,Solve the secret of Redwater Canyon
+SecretDam,Duck parade,SecretDam,Total,1,Card,SluiceRush,None,True,False,Solve the secret of the Spillway
+SecretShip,Captain's tour,SecretShip,Total,1,Look,DeckCaptain,None,True,False,Solve the secret of All Aboard
+SecretCorn,Circle maker,SecretCorn,Total,1,Card,ButterCharm,None,True,False,Solve the secret of Popcorn County
+SecretAirport,Valid ticket,SecretAirport,Total,1,Look,RunwayLights,None,True,False,Solve the secret of Last Call
+SecretSki,Clean gates,SecretSki,Total,1,Card,BlackDiamond,None,True,False,Solve the secret of Powder Pass
+SecretsTwo,First hunch,Secrets,Total,2,Card,SecretMap,None,False,False,Solve secrets in 2 different lands
+SecretsFour,Road detective,Secrets,Total,4,Look,BrassCompass,None,False,False,Solve secrets in 4 different lands
+SecretsSix,Off the map,Secrets,Total,6,Card,TouristTrap,None,False,False,Solve secrets in 6 different lands
+SecretsAll,Knows every trick,Secrets,Total,8,Look,GrandExplorer,None,False,False,Solve the secret in all 8 lands
