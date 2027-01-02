@@ -1,6 +1,6 @@
 // -TideLand=0: shows one island of Tower Defense by itself and takes pictures of it.
 //
-//   <any map> -game -TideLand=<island, or several as 0+3+7> [-TideShots=play+low+close] [-TideWait=90] [-TideTag=name] [-TideHour=0..1]
+//   <any map> -game -TideLand=<island, or several as 0+3+7> [-TideShots=play+card+low+close] [-TideWait=90] [-TideTag=name] [-TideHour=0..1]
 //
 //   <any map> -game -TideModels=<Maps/Corn/Meshes/Cow+Map/Tuff_00+...> [-TideWait=40] [-TideTag=name]   the models side by side, 24 to a picture, and how big they are in the log
 //
@@ -42,6 +42,7 @@ namespace TideLandTestLocal
 	static const FView Views[] =
 	{
 		{ TEXT("play"), { 900, 545 }, -52, 0, 400, 30 },
+		{ TEXT("card"), { 742, 535 }, -52, 0, 432, 30 }, // the whole island for its postcard, cut to 560 x 352: art/screens/islands
 		{ TEXT("view"), { 740, 560 }, -38, 0, 262, 40 }, // the lower camera, with real perspective
 		{ TEXT("low"), { 330, 640 }, -34, 25, 75, 40 },
 		{ TEXT("close"), { 380, 380 }, -30, -35, 36, 45 },
@@ -131,7 +132,13 @@ namespace TideLandTestLocal
 			Waited = 0;
 		}
 		if (Player->GetViewTarget() != Cam.Get()) Player->SetViewTarget(Cam.Get());
-		if (UGameViewportClient* View = World->GetGameViewport()) View->bDisableWorldRendering = false; // the menu switches it off
+		if (UGameViewportClient* View = World->GetGameViewport())
+		{
+			// The menu switches the world off every frame, so it comes back right before each picture is drawn.
+			static bool bBack = false;
+			if (!bBack) View->OnBeginDraw().AddWeakLambda(View, [View] { View->bDisableWorldRendering = false; });
+			bBack = true;
+		}
 		if (Todo.IsEmpty())
 		{
 			if (++Waited < 3) return; // the last picture is still being written

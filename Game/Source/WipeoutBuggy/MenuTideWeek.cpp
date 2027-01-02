@@ -79,5 +79,11 @@ void AMenuTest::FillTideWeek()
 		{ TEXT("won_page"), 300.f, [] {}, [this, Board] { return Board() && Board()->Ended > 1.5f && Menu->Spots.MiddleOf("Islands").X > 0; }, true, true },
 		{ TEXT("end_events"), 3.f, Tap("Islands"), [Board] { return Board() && Board()->bSetup; } }
 	};
+	// -TideTrial: straight to the time trial, without the giant.
+	if (FParse::Param(FCommandLine::Get(), TEXT("TideTrial")))
+	{
+		const int32 From = Stops.IndexOfByPredicate([](const FStop& S) { return S.Name == TEXT("boss_again"); }), To = Stops.IndexOfByPredicate([](const FStop& S) { return S.Name == TEXT("to_trial"); });
+		if (From >= 0 && To > From) Stops.RemoveAt(From, To - From);
+	}
 	if (Weeks || Tier > 1) for (FStop& S : Stops) if (S.Name == TEXT("lost")) S.Check = [Board] { return Board() && Board()->Game.State == Tide::Phase::Lost; };
 }
