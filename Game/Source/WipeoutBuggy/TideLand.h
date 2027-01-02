@@ -47,6 +47,8 @@ public:
 	static constexpr float Unit = 12.f; // cm for one unit of the board
 	/** The water's height in cm. */
 	static constexpr float Level = -150.f;
+	/** Makes sure that a car can stand on the ground now. Otherwise that comes a few pictures after the island shows. */
+	void Firm();
 	static FVector2D ToWorld(FVector2D Board) { return FVector2D(-(Board.Y - 540.) * Unit, (Board.X - 740.) * Unit); }
 	/** The weapons' models bend by one shared table of movements. This sets one of them to its own first picture, or its points end up somewhere else. Name is the mesh, as in Props/Arcade. */
 	static void Pose(UInstancedStaticMeshComponent& C, int32 Index, const FString& Name, bool bLast = true);

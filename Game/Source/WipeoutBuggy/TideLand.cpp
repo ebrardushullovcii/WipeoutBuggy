@@ -567,7 +567,7 @@ void ATideLand::BuildGround()
 		Body->InvalidatePhysicsData();
 		Body->BodySetupGuid = FGuid::NewGuidFromHash(FBlake3::HashBuffer(High.GetData(), High.Num() * High.GetTypeSize()));
 #endif
-		Body->CreatePhysicsMeshes(); // at once, because a car may stand on it in the next picture
+		Harden(Made);
 	}
 
 	Ground = NewObject<UStaticMeshComponent>(this);
@@ -583,6 +583,7 @@ void ATideLand::BuildGround()
 	Ground->SetMaterial(0, Worn(Theme(Map).Ground));
 	if (Paved) Ground->SetMaterial(1, Worn(Paved));
 	Ground->SetCollisionProfileName("BlockAll");
+	Solid(*Ground);
 	Ground->SetCanEverAffectNavigation(false);
 	Ground->RegisterComponent();
 }
@@ -598,6 +599,15 @@ void ATideLand::Harden(UStaticMesh* Made)
 		TArray<TWeakObjectPtr<UStaticMeshComponent>> Wear;
 		if (Soon.RemoveAndCopyValue(Body, Wear)) for (const auto& C : Wear) if (C.IsValid()) C->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 	}));
+}
+
+void ATideLand::Firm()
+{
+	UBodySetup* Body = Ground && Ground->GetStaticMesh() ? Ground->GetStaticMesh()->GetBodySetup() : nullptr;
+	if (!Body || !Soon.Remove(Body)) return;
+	Body->AbortPhysicsMeshAsyncCreation();
+	Body->CreatePhysicsMeshes();
+	Ground->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 }
 
 void ATideLand::Solid(UStaticMeshComponent& C)
