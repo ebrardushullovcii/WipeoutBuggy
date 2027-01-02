@@ -38,6 +38,8 @@ struct FPhoneHeat
 	static bool Wants120();
 	/** A finger is on the screen, or something on a page moves, for so many seconds more. A page is drawn as often as the driving then, and it starts right now. */
 	static void Busy(double Seconds = 1.2);
+	/** Recomputes idle state and frame pace immediately (for FWorldOff transitions and wake-ups). */
+	static void Wake();
 	/** "60, because you chose it" */
 	static FString Why();
 	/** The step it is on right now. */

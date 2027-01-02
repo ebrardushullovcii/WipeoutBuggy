@@ -4,6 +4,7 @@
 #include "Challenges.h"
 #include "Fingers.h"
 #include "PhoneHeat.h"
+#include "WorldOff.h"
 #include "Components/AudioComponent.h"
 #include "GameSettings.h"
 #include "Profile.h"
@@ -65,9 +66,11 @@ public:
 	/** Full pictures: the world behind them isn't drawn at all. */
 	bool CoversWorld() const { return Page == EMenu::Title || Page == EMenu::Meet || IsPrep() || ((Page == EMenu::Settings || Page == EMenu::Book) && From != EMenu::Pause && From != EMenu::None); }
 	/** The phone's picture page during a round: the round stands still beside it, and every change has to show there at once. */
-	bool ShowsPicture() const { return Page == EMenu::Settings && Tabs == 3 && !CoversWorld() && FPhoneHeat::On() && Fingers::Used(); }
+	bool ShowsPicture() const { return Page == EMenu::Settings && Tabs == 3 && !CoversWorld() && (FWorldOff::ForcePhone > 0 || (FPhoneHeat::On() && Fingers::Used())); }
 	/** True while the loading/settle cover or arrival transition is still up. */
 	bool IsSettling() const { return Settle.IsUp() || bArriving; }
+	/** True when the most recent completed round was a win. */
+	bool WonLast() const { return Last.bWon; }
 	EMenu Current() const { return Page; }
 
 	bool Press(const FKey& Key, bool bRepeat = false);
@@ -163,6 +166,10 @@ private:
 	void PhoneGarage(Sign::FPainter& P);
 	/** The end of a round: what happened on the left, and on the right big buttons for what comes next. */
 	void PhoneResult(Sign::FPainter& P);
+	/** Tells FWorldOff whether the current menu or chest overlay covers the 3D world. */
+	void CoverWorld();
+	/** True while something on the open menu page is animating or a finger is touching it. */
+	bool Moves() const;
 	/** A list goes on past the edge: a button with an arrow that says so, and moves it. Way: 0 right, 1 down, 2 left, 3 up. Strip: from where and how wide it has a dark strip for itself, so it never lies on something to tap. */
 	void PhoneMore(Sign::FPainter& P, FName Id, FVector2f At, FVector2f Size, int32 Way, float& Scroll, float By, FVector2f Strip = FVector2f::ZeroVector);
 	FDelegateHandle Deactivates, Leaves;

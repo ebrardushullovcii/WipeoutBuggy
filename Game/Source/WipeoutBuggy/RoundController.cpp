@@ -14,6 +14,7 @@
 #include "Framework/Application/SlateApplication.h"
 #include "PhoneHeat.h"
 #include "Fingers.h"
+#include "WorldOff.h"
 #include "TouchControls.h"
 #include "GameSettings.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
@@ -170,6 +171,7 @@ void ARoundController::EndPlay(const EEndPlayReason::Type Reason)
 	if (Pads.IsValid()) IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().Remove(Pads);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport())
 	{
+		FWorldOff::Reset();
 		V->bDisableWorldRendering = false;
 		if (Holder) V->RemoveViewportWidgetContent(Holder.ToSharedRef());
 		if (MenuHolder) V->RemoveViewportWidgetContent(MenuHolder.ToSharedRef());

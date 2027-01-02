@@ -8,6 +8,7 @@
 #include "Framework/Application/SlateApplication.h"
 #include "PhoneHeat.h"
 #include "Fingers.h"
+#include "WorldOff.h"
 #include "TouchControls.h"
 #include "GameSettings.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
@@ -137,6 +138,7 @@ void ARaceController::ReleaseControls()
 	if (Panel) Panel->SettingsInput(EKeys::LeftMouseButton, IE_Released);
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
 	FlushPressedKeys();
+	FWorldOff::Update(GetWorld());
 }
 
 void ARaceController::PauseForWindow(const TCHAR* Why)
@@ -159,6 +161,7 @@ void ARaceController::EndPlay(const EEndPlayReason::Type Reason)
 	if (Pads.IsValid()) IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().Remove(Pads);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport(); V && Holder) V->RemoveViewportWidgetContent(Holder.ToSharedRef());
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport(); V && TouchHolder) V->RemoveViewportWidgetContent(TouchHolder.ToSharedRef());
+	FWorldOff::Reset();
 	TouchHolder.Reset(); Touch.Reset(); Holder.Reset(); Panel.Reset();
 	Super::EndPlay(Reason);
 }
@@ -185,6 +188,7 @@ void ARaceController::Stop(bool bOn, bool bAskAgain)
 	// Keys that were down when the game paused must not stay stuck afterwards.
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
 	FlushPressedKeys();
+	FWorldOff::Update(GetWorld());
 }
 
 void ARaceController::Again()
@@ -195,6 +199,7 @@ void ARaceController::Again()
 	if (ABuggyPawn* Car = Cast<ABuggyPawn>(GetPawn())) Car->ForgetKeys();
 	FlushPressedKeys();
 	if (ARaceDirector* Race = GetRace()) { if (Race->GetSound()) Race->GetSound()->Hold(false); Race->Restart(); }
+	FWorldOff::Update(GetWorld());
 }
 
 void ARaceController::ForgetResume()

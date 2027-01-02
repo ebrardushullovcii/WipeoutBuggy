@@ -27,6 +27,8 @@ public:
 	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const override;
 
 	bool IsModal() const;
+	/** True when the Race Settings Picture tab is open on a phone so the live race stays visible behind it. */
+	bool ShowsPicture() const { return Settings.ShowsPicture(); }
 	bool Press(const FKey& Key);
 	/** The settings page gets every key first while it is open. */
 	bool SettingsInput(const FKey& Key, EInputEvent Event) { return Settings.Input(Key, Event); }
