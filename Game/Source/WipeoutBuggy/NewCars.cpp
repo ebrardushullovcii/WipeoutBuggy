@@ -28,6 +28,8 @@ namespace NewCars
 	static TMap<TPair<FName, FName>, float>& Changed() { static TMap<TPair<FName, FName>, float> Is; return Is; }
 	static TPair<FName, FName> Key(FName Car, FName Column) { return { Car, Column }; }
 
+	/** A straw hat on its way. Its owner stayed behind. */
+	struct FHat { FVector At = FVector::ZeroVector, Speed = FVector::ZeroVector; float T = 0.f, Turn = 0.f; FLinearColor Band = FLinearColor::White; };
 	struct FMark { FVector At = FVector::ZeroVector; float Yaw = 0.f; double Until = 0; };
 	/** What a round remembers about its car. */
 	struct FMemory
@@ -36,6 +38,7 @@ namespace NewCars
 		TMap<TWeakObjectPtr<ATowerActor>, double> Delivered;
 		TSet<TWeakObjectPtr<ATowerActor>> LongNecks;
 		TArray<FMark> Marks;
+		TArray<FHat> Hats;
 		TWeakObjectPtr<ATowerActor> Vip;
 		/** The buggy's: how close a tower has to be in m, and how much more its bar gets there. */
 		float NeighborReach = 0.f, NeighborMore = 0.f;
@@ -249,9 +252,40 @@ void FNewCars::Advance(ARoundGame& Round, float Dt)
 	}
 	else if (Name == NewCars::Dragster)
 	{
-		// ---- burnt rubber: two black lines near towers, and nobody likes to walk through them
 		const float Speed = FMath::Abs(B.ForwardSpeed) / 100.f;
 		const FVector2f Here = NewCars::FlatOf(At);
+		// ---- the slipstream: whoever it passes closely at speed is sucked along behind it, and the hats go first
+		for (NewCars::FHat& H : M.Hats) { H.T += Dt; H.Speed.Z -= 420. * Dt; H.Speed *= FMath::Exp(-.9f * Dt); H.At += H.Speed * Dt; }
+		M.Hats.RemoveAll([](const NewCars::FHat& H) { return H.T > 1.6f; });
+		const float SlipFrom = Num(Name, "HabitValue"), SlipWide = Num(Name, "HabitRadius"), SlipShare = Num(Name, "HabitHealthShare");
+		if (SlipWide > 0.f && Speed > SlipFrom && !Round.Trick.IsOn())
+		{
+			const FTransform Inv(FRotator(0, Car->GetActorRotation().Yaw, 0), At);
+			const FVector2f Box = Car->Model().Box * Car->GetSize();
+			const FVector Side = Car->GetActorRightVector();
+			const float Hard = FMath::Min(Speed / FMath::Max(SlipFrom, 1.f), 2.f);
+			int32 Sucked = 0;
+			for (FSurfer* S : C->Gather(Here, Box.X + SlipWide * 100.f + 300.f))
+			{
+				const FVector L = Inv.InverseTransformPosition(S->Pos);
+				// Beside it, not ahead: whoever stands in the way gets run over as always.
+				if (S->Info->bBoss || C->InAir(*S) || S->Mood == ESurferMood::Fly || S->Mood == ESurferMood::Ride || S->Mood == ESurferMood::Held || Now < S->RammedUntil || L.X > Box.X || L.X < -Box.X - 200.f || FMath::Abs(L.Y) < Box.Y + 40.f || FMath::Abs(L.Y) > Box.Y + SlipWide * 100.f || FMath::Abs(L.Z) > 230.f) continue;
+				S->RammedUntil = Now + 1.;
+				C->Hurt(*S, S->MaxHealth * SlipShare * Hard, { INDEX_NONE, "Trick" });
+				if (Sucked++ < 5 && M.Hats.Num() < 40)
+				{
+					static const FLinearColor Bands[] = { FLinearColor(.9f, .05f, .08f), FLinearColor(.02f, .25f, .8f), FLinearColor(.95f, .25f, .55f), FLinearColor(.05f, .5f, .3f) };
+					M.Hats.Add({ S->Pos + FVector(0, 0, 190), B.Velocity * .55 - Side * FMath::Sign(L.Y) * 160. + FVector(0, 0, 330 + 40 * (Sucked % 3)), 0.f, float(S->Id % 360), Bands[S->Id & 3] });
+				}
+				if (!S->bDead) C->KnockDown(*S, (B.Velocity * .5 - Side * FMath::Sign(L.Y) * 260. + FVector(0, 0, 330)) * SlipPull);
+			}
+			if (Sucked)
+			{
+				Round.Noise("LimoSweep", At, FMath::Min(.5f + Sucked * .08f, 1.f));
+				Round.Fx()->Puff(At - B.Velocity.GetSafeNormal() * 350. + FVector(0, 0, 60), 120.f, FLinearColor(.9f, .95f, 1.f), .4f, .5f);
+			}
+		}
+		// ---- burnt rubber: two black lines near towers, and nobody likes to walk through them
 		if (B.GroundedWheels >= 2 && B.Ground != EBuggyGround::Water && Speed > 8.f && FVector2f::Distance(Here, M.LastMark) > 150.f
 			&& Round.AllTowers().ContainsByPredicate([&At, Reach](const ATowerActor* T) { return NewCars::Away(*T, At) < Reach; }))
 		{
@@ -451,6 +485,14 @@ void FNewCars::Draw(ARoundGame& Round, FPropArt& Art)
 		const float Left = FMath::Clamp(float(X.Until - Now), 0.f, 1.f), Track = Round.Car() ? FMath::Abs(Round.Car()->Model().Wheels[2].Y) : 100.f;
 		const FRotator Turn(0, X.Yaw, 0);
 		for (const float Side : { -Track, Track }) Shape(TEXT("Cube"), NewCars::Rubber, FTransform(Turn, X.At + Turn.RotateVector(FVector(0, Side, 1.5))), FVector(165, 40.f * Left, 2));
+	}
+	if (Name == NewCars::Dragster) for (const NewCars::FHat& H : M.Hats)
+	{
+		const FTransform Its(FRotator(25.f * FMath::Sin(H.T * 9.f + H.Turn), H.Turn + H.T * 700.f, 0), H.At);
+		const float Big = FMath::Clamp((1.6f - H.T) * 4.f, 0.f, 1.f);
+		Shape(TEXT("Cylinder"), NewCars::Straw, Its, FVector(95, 95, 4) * Big);
+		Shape(TEXT("Cylinder"), H.Band, FTransform(Its.GetRotation(), Its.TransformPosition(FVector(0, 0, 7 * Big))), FVector(52, 52, 12) * Big);
+		Shape(TEXT("Sphere"), NewCars::Straw, FTransform(Its.GetRotation(), Its.TransformPosition(FVector(0, 0, 14 * Big))), FVector(48, 48, 34) * Big);
 	}
 	if (const ATowerActor* T = M.Vip.Get(); T && Name == NewCars::Limo)
 	{

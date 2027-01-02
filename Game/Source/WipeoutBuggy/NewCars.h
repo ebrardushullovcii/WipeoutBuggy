@@ -60,6 +60,8 @@ struct FNewCars
 	/** How much of the way the swan follows a road that drops away under it. 0 is as it was: it stayed behind by what the road drops in two thirds of a second. */
 	static inline float FlyDownhill = 1.f;
 	static inline bool bSweep = true, bNormalOnesToo = true;
+	/** How hard the dragster's slipstream pulls. From which speed in m/s, how far to each side in m and which share of their health it costs are its Habit columns. */
+	static inline float SlipPull = 1.f;
 	/** The five original cars get their terrain bonuses by default, too. */
 	static inline bool bOlderCars = true;
 	static bool UsesGround(FName Car) { return bOlderCars || Is(Car); }

@@ -86,6 +86,10 @@ namespace NewCarPages
 		Line(P, FNewCars::ParasolStop, "DragsterStop", TEXT("Parasol brake: how long it takes to stop"), TEXT("s"), 0.05, 0.1, 3, 2);
 		Line(P, Car, TEXT("TrickSeconds"), TEXT("Parasol brake: how long it stays fast afterwards"), TEXT("s"), 0.5, 0.5, 15, 1);
 		Line(P, Car, TEXT("TrickRadius"), TEXT("Parasol brake: how far the exhaust reaches"), TEXT("m"), 1, 1, 40, 0);
+		Line(P, Car, TEXT("HabitValue"), TEXT("Slipstream: from which speed"), TEXT("m/s"), 1, 0, 40, 0);
+		Line(P, Car, TEXT("HabitRadius"), TEXT("Slipstream: how far to each side, 0 is off"), TEXT("m"), 0.5, 0, 20, 1);
+		Line(P, Car, TEXT("HabitHealthShare"), TEXT("Slipstream: how much of their health it costs"), TEXT("%"), 1, 0, 100, 0);
+		Line(P, FNewCars::SlipPull, "DragsterSlipPull", TEXT("Slipstream: how hard it pulls"), TEXT("%"), 10, 0, 300, 0);
 		Line(P, Car, TEXT("TowerBonusValue"), TEXT("Burnt rubber: how much slower surfers walk on it"), TEXT("%"), 5, 0, 90, 0);
 		Line(P, Car, TEXT("TowerBonusRadius"), TEXT("Burnt rubber: how close to a tower it leaves marks"), TEXT("m"), 5, 0, 200, 0);
 		Line(P, Car, TEXT("TowerBonusSeconds"), TEXT("Burnt rubber: how long the marks stay"), TEXT("s"), 1, 0, 60, 0);

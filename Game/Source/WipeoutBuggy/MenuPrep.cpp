@@ -95,14 +95,14 @@ namespace
 		return Out;
 	}
 	/** What a car's row in data/car_extras.csv says: its trick's name, what the trick does, the ground it likes and what it does for towers. "UglyTakeoff" reads as "Ugly takeoff". */
-	struct FCarWords { FString Trick, What, Ground, Towers; };
+	struct FCarWords { FString Trick, What, Ground, Towers, Habit; };
 	FCarWords WordsOfCar(FName Car)
 	{
 		FCarWords Out;
 		const FDataRow* R = FGameData::Get().Table("car_extras").Find(Car);
 		if (!R || R->Name("Trick").IsNone()) return Out;
 		for (const TCHAR C : R->Text("Trick")) { if (Out.Trick.Len() && FChar::IsUpper(C)) { Out.Trick += TEXT(' '); Out.Trick += FChar::ToLower(C); } else Out.Trick += C; }
-		Out.What = R->Text("TrickWhat"); Out.Ground = FNewCars::GroundText(Car); Out.Towers = R->Text("TowerWhat");
+		Out.What = R->Text("TrickWhat"); Out.Ground = FNewCars::GroundText(Car); Out.Towers = R->Text("TowerWhat"); Out.Habit = R->Text("HabitWhat");
 		return Out;
 	}
 
@@ -709,7 +709,7 @@ void SMenuScreens::PhoneRide(FPainter& P)
 		if (Racing.IsNone())
 		{
 			const FCarWords Says = WordsOfCar(K.Name);
-			Fitted(P, K.Feel, In + FVector2f(0, 72), Room, EFont::ExtraBold, 31, Cream);
+			Fitted(P, Says.Habit.IsEmpty() ? K.Feel : Says.Habit, In + FVector2f(0, 72), Room, EFont::ExtraBold, 31, Cream);
 			const FString Trick = Says.Trick.IsEmpty() ? FString() : Says.Trick + TEXT(": ") + Says.What;
 			PhoneText(P, Trick, In + FVector2f(0, 113), Room, 69, 29, Mustard, 1.08f);
 			Fitted(P, GroundInShort(Says.Ground), In + FVector2f(0, 182), Room, EFont::Bold, 28, Cream);
@@ -1164,7 +1164,7 @@ void SMenuScreens::Ride(FPainter& P)
 		}
 		else
 		{
-			Fitted(P, K.Feel, L + FVector2f(0, 66), Room, EFont::Bold, 27, Cream);
+			Fitted(P, Says.Habit.IsEmpty() ? K.Feel : Says.Habit, L + FVector2f(0, 66), Room, EFont::Bold, 27, Cream);
 
 			// What you buy it for, with the button that does it, like the sign that shows the trick during a round.
 			const FKeyName TrickKey = FGameSettings::Get().Hint(EAct::Trick);
