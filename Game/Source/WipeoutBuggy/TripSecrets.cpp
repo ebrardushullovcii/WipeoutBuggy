@@ -929,7 +929,7 @@ namespace
 	bool OnTripWorld(UWorld* World) { return ARoadTrip::In(World) != nullptr; }
 	bool ShowSecretsPage(UWorld* World) { return FGameModes::InMenu("RoadTrip") || OnTripWorld(World); }
 
-	FTunePageMaker SecretsTunePage(TEXT("Road Trip secrets"), 47, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker SecretsTunePage(TEXT("Survival secrets"), 47, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;

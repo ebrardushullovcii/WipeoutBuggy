@@ -10,7 +10,7 @@ namespace
 	bool ShowTrip(UWorld* World) { return FGameModes::InMenu("RoadTrip") || ARoadTrip::In(World) != nullptr; }
 	bool OnTrip(UWorld* World) { return ARoadTrip::In(World) != nullptr; }
 
-	FTunePageMaker TripPage(TEXT("Road Trip"), 44, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker TripPage(TEXT("Survival"), 44, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
@@ -70,7 +70,7 @@ namespace
 		Try(TEXT("Call the next boss"), &ARoadTrip::SkipToBoss);
 	}, ShowTrip);
 
-	FTunePageMaker TripPlaces(TEXT("Road Trip stops"), 45, [](FTunePage& P, UTunePanel& Panel)
+	FTunePageMaker TripPlaces(TEXT("Survival stops"), 45, [](FTunePage& P, UTunePanel& Panel)
 	{
 		P.Group = ETuneGroup::Modes;
 		UTunePanel* Me = &Panel;
