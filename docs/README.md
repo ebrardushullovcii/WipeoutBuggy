@@ -220,6 +220,7 @@ How to put finished code into the game, and what was checked. Most of it was wri
 | [findings/tide-04-merges.md](findings/tide-04-merges.md) | The 14 merges of the tower defense: what each does, and whether it is worth its price |
 | [findings/tide-06-bosses.md](findings/tide-06-bosses.md) | The ten bosses of the tower defense: which moves can be stopped, and with what |
 | [findings/tide-08-special-rules-and-jobs.md](findings/tide-08-special-rules-and-jobs.md) | How often the special rules, the game of the day and the 52 island jobs of the tower defense are won |
+| [findings/tide-09-after-the-last-wave.md](findings/tide-09-after-the-last-wave.md) | Endless tower defense: difficulty curve, 200-game survival by robot, wave-200 stress, and overflow/race/hang fixes |
 | [findings/tide-11-every-word.md](findings/tide-11-every-word.md) | The tower defense texts that changed, old and new |
 | [findings/tide-13-windows-review.md](findings/tide-13-windows-review.md) | What Windows would complain about in the tower defense code |
 | [findings/tide-14-unreal-review-by-reading.md](findings/tide-14-unreal-review-by-reading.md) | Bugs found by reading the tower defense code in Unreal |
