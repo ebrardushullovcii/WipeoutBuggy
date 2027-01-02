@@ -520,6 +520,8 @@ void AMenuTest::FillTideShow()
 	Stops = {
 		{ TEXT("pick"), 1.f, [Board, Island, Part] { FTideBoard::bAll = true; if (auto* D = Board()) { D->bSetup = true; D->Island = Island; D->Level = Part == 1 ? 0 : 2; } }, Yes, false },
 		{ TEXT("start"), 1.f, [this] { Point("StartTide"); Press(EKeys::Enter); }, Yes, false },
+		// On its way to the button the pointer passes over other islands and picks one of them.
+		{ TEXT("island"), .5f, [Board, Island, Part] { if (auto* D = Board(); D && D->Island != Island) { D->Begin(Island, Part == 1 ? 0 : 2); } }, [Board, Island] { return Board() && Board()->Island == Island; }, false },
 		{ TEXT("stage"), 1.5f, Stage, Yes, false },
 		// Once through, so that everything it needs is loaded and compiled. Then again from the start.
 		{ TEXT("warm"), .5f, [this, Calm] { *Calm = 0; Press(EKeys::SpaceBar); }, Yes, false },
@@ -535,7 +537,7 @@ void AMenuTest::FillTideShow()
 		Stops.Add({ MoveTemp(StopName), Seconds, MoveTemp(Do), MoveTemp(Check), bShot, bUntil });
 	};
 	const MenuTideShowLocal::FStopSink Add{ Push };
-	if (Part == 4 || Part == 7) Stops.SetNum(6); // no film, so once through is enough
+	if (Part == 4 || Part == 7) Stops.SetNum(7); // no film, so once through is enough
 	if (Part == 4)
 	{
 		MenuTideShowLocal::FillPart4(Add, Board, Yes, Picked, Calm, Ready, Only);

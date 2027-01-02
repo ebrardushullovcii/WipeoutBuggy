@@ -264,7 +264,7 @@ void FTideMarks::Curb(const FVector& Middle, float Yaw, float Long, float Lit, f
 	// On sand a bright red looks pink, so the curb stays deep red with a dark foot, and only the light that runs past shines.
 	Pool(EShape::Cube, TideInk).Add(FTransform(Lies, Middle + FVector(0, 0, 8.f * Size), FVector(Long / 100.f, 1.15f * Size, .5f * Size)));
 	Pool(EShape::Cube, Red, .3f * Lit).Add(FTransform(Lies, Middle + FVector(0, 0, 35.f * Size), FVector(Long / 100.f, .75f * Size, .9f * Size)));
-	Pool(EShape::Sphere, Lit > .55f ? TideCream : Red, .1f + .8f * Lit * Lit).Add(FTransform(Lies, Middle + FVector(0, 0, 95.f * Size), FVector((1.1f + 1.3f * Lit) * Size)));
+	Pool(EShape::Sphere, Lit > .55f ? FLinearColor(1.f, .42f, .02f) : Red, .1f + .8f * Lit * Lit).Add(FTransform(Lies, Middle + FVector(0, 0, 95.f * Size), FVector((1.1f + 1.3f * Lit) * Size)));
 }
 
 void FTideMarks::Ball(const FVector& At, const FVector& Back, float Size, const FLinearColor& Color)
