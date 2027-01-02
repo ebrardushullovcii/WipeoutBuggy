@@ -113,6 +113,17 @@ namespace Tide
 		return Game.Finished() || bStuck;
 	}
 
+	void Robot::Help(Match& Theirs)
+	{
+		if (Theirs.Finished()) return;
+		std::swap(Game, Theirs);
+		if (Game.Choosing()) Game.Take(int(Dice() % 3));
+		if (Game.State == Phase::Ready || Game.Rule().Nonstop) Shop();
+		Act();
+		if (Game.State == Phase::Ready) Game.Send();
+		std::swap(Game, Theirs);
+	}
+
 	void Verdict::Work(double Milliseconds)
 	{
 		if (Drawing != Drawings) { Drawing = Drawings; Played = Won = 0; Lost = Left = 0; bPlaying = false; }
