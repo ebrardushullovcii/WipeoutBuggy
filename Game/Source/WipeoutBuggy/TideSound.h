@@ -34,6 +34,8 @@ struct FTideSound
 	/** A tower's ability, by its path: twice the kind, plus one for the right one. */
 	static void Ability(SMenuScreens& M, int Which);
 	static void HeroAbility(SMenuScreens& M, const Tide::Structure& Hero, int Slot);
+	/** Something from the beach bag, one of Tide::Helper. */
+	static void Helps(SMenuScreens& M, int Which);
 	/** A legend does its trick. False when another one was heard a moment ago, so it can try again. */
 	static bool Legend(SMenuScreens& M, int Type);
 	/** A boss walks in, counted from the van. */

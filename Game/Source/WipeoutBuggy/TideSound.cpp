@@ -81,6 +81,9 @@ namespace TideSoundLocal
 		{ { TEXT("bubble_blow"), 6, 1.1f }, { TEXT("tsunami_wave"), 8, .8f } }, { { TEXT("crab_king"), 3, .9f }, { TEXT("crab_out"), 4, 1.3f } }, { { TEXT("freezer_freeze"), 6, 1.1f }, { TEXT("freezer_snowball_throw"), 3, 1 } },
 		{ { TEXT("ghost_start"), 4, 1.2f }, { TEXT("spare_boo"), 7, 1.1f } }, { { TEXT("ufo_fire"), 5, 1.2f }, { TEXT("ufo_drop"), 6, 1.1f } }, { { TEXT("board_flick"), 4, 1 }, { TEXT("ramp_ooh"), 3, .7f } } };
 
+	/** The beach bag: picnic, drinks, the night bus, ice, sandbags and the full moon. */
+	const FLine Helpers_[Helpers] = { { TEXT("snack_bite"), 5, 1 }, { TEXT("fan_launch"), 2, .6f }, { TEXT("norbert_bus"), 3, .8f }, { TEXT("freezer_ice_age"), 1, .7f }, { TEXT("bag_lands"), 3, 1 }, { TEXT("tsunami_cheer"), 3, .8f } };
+
 	// ---------------------------------------------------------------- the rest, by what it says
 
 	const FLine Leak(TEXT("tank_hit"), 6, .85f), Melonade(TEXT("melon_tank"), 5, .8f), Crack(TEXT("tank_crack"), 2, .7f), Alarm(TEXT("tank_alarm_loop"), 1, .8f);
@@ -94,6 +97,7 @@ namespace TideSoundLocal
 	const FLine LevelUp(TEXT("loot_rare"), 1, .9f), Newcomer(TEXT("loot_rare"), 1, .8f), Card(TEXT("max_flips"), 4, .9f);
 	const FLine Pause(TEXT("ui_pause"), 1, .7f), Resume(TEXT("ui_resume"), 1, .7f), Click(TEXT("ui_click"), 3, .8f), Back(TEXT("ui_back"), 2, .8f), No(TEXT("ui_denied"), 2, .8f);
 	const FLine Crowd(TEXT("crowd_far"), 1, 2.2f), Masses(TEXT("crowd_big"), 1, 1.6f), Broken(TEXT("tower_down_loop"), 1, .5f), Snores(TEXT("lullaby_snore_loop"), 1, .4f), Rides(TEXT("hitch_ride_loop"), 1, .6f);
+	const FLine Caught(TEXT("bag_lands"), 3, .9f);
 	const FLine Strikes(TEXT("tire_rammed"), 5, .6f), Cheers(TEXT("surfer_voice_cheer"), 6, .8f);
 	/** Played by the board itself: the beginning and the end of a wave and of the game. */
 	const FLine Board[] = { { TEXT("wave_start"), 1, 1 }, { TEXT("wave_clear"), 1, 1 }, { TEXT("tank_burst"), 1, 1 }, { TEXT("music_win"), 1, 1 }, { TEXT("music_lose"), 1, 1 }, { TEXT("decoy_fireworks"), 4, 1 }, { TEXT("race_crowd_cheer"), 3, 1 }, { TEXT("loot_choose"), 3, 1 }, { TEXT("strike_sign"), 4, 1 }, { TEXT("unlock_new"), 1, 1 } };
@@ -119,8 +123,8 @@ namespace TideSoundLocal
 		TMap<unsigned, FTower> Towers;
 		struct FLater { const FLine* Line; float In; };
 		TArray<FLater> Later;
-		bool bPaused = false, bAuto = false, bMerge = false, bFull = false, bLow = false;
-		int Speed = 1, Tool = -1, Selected = -1, Fresh = -1, Card = -1, Wave = -1;
+		bool bPaused = false, bAuto = false, bMerge = false, bBag = false, bFull = false, bLow = false;
+		int Speed = 1, Tool = -1, Selected = -1, Fresh = -1, Card = -1, Wave = -1, Bags = 0;
 		float Life = 1, Alarm = 0;
 		uint32 Seen = 0;
 	};
@@ -211,6 +215,13 @@ void FTideSound::HeroAbility(SMenuScreens& M, const Tide::Structure& Hero, int S
 	Loudly(M, Shines[FMath::Clamp(Hero.Role >= 0 ? Hero.Role : Hero.Star, 0, Tide::Heroes - 1)][Slot ? 1 : 0], 1.2f);
 }
 
+void FTideSound::Helps(SMenuScreens& M, int Which)
+{
+	using namespace TideSoundLocal;
+	Usual(M, Opens, .6f);
+	if (Which >= 0 && Which < Tide::Helpers) Ear.Later.Add({ &Helpers_[Which], .45f });
+}
+
 void FTideSound::Enters(SMenuScreens& M, int Boss) { TideSoundLocal::Loudly(M, TideSoundLocal::Entrances[Boss], 3); }
 
 bool FTideSound::Legend(SMenuScreens& M, int Type)
@@ -245,7 +256,7 @@ void FTideSound::Hear(FTideBoard& B, SMenuScreens& M, const Tide::Effect& E)
 	case Cue::Doze: Usual(M, E.Type == Tide::Lullaby ? Sleeps : E.Type == Tide::Heavy ? Shaken : Out); break;
 	case Cue::Save: Usual(M, Rescue); break;
 	case Cue::Pay: Low(M, Coin); break;
-	case Cue::Leak: Loudly(M, E.Type == Tide::Melon ? Melonade : Leak, .7f, E.Size >= 5 ? 1.2f : 1.f); break;
+	case Cue::Leak: if (B.Game.Bags < Ear.Bags) Loudly(M, Caught, .5f); else Loudly(M, E.Type == Tide::Melon ? Melonade : Leak, .7f, E.Size >= 5 ? 1.2f : 1.f); break;
 	case Cue::Horn:
 		// The same signal for very different things. The Backwash and the riders have no size, and a tower's or legend's ability is heard elsewhere.
 		if (E.Size > 0) break;
@@ -317,6 +328,7 @@ void FTideSound::Follow(FTideBoard& B, SMenuScreens& M, float Dt)
 		else if (Did == EDid::Sold) { Usual(M, Pays); Play(M, Back, 1); }
 		else if (B.Tool != F.Tool && B.Tool >= 0) Play(M, Click, 1);
 		else if (B.bMerge && !F.bMerge) Play(M, Click, 1);
+		else if (B.bBag != F.bBag) Play(M, B.bBag ? Click : Back, 1);
 		else if (B.Speed != F.Speed || B.bAuto != F.bAuto) Play(M, Click, 1);
 		else if (G.Towers.size() == size_t(F.Towers.Num()) && ((F.Tool >= 0 && B.Tool < 0) || (F.bMerge && !B.bMerge))) Play(M, Back, 1); // put away again
 		if (B.bPaused != F.bPaused && !G.Finished()) Play(M, B.bPaused ? Pause : Resume, 1);
@@ -325,7 +337,7 @@ void FTideSound::Follow(FTideBoard& B, SMenuScreens& M, float Dt)
 		if (B.Card >= 0 && B.Card != F.Card) Play(M, Card, 1);
 	}
 	Did = EDid::Nothing;
-	F.Tool = B.Tool; F.bMerge = B.bMerge; F.Speed = B.Speed; F.bAuto = B.bAuto; F.bPaused = B.bPaused; F.Selected = B.Selected; F.Fresh = B.Fresh; F.Card = B.Card;
+	F.Tool = B.Tool; F.bMerge = B.bMerge; F.Speed = B.Speed; F.bAuto = B.bAuto; F.bPaused = B.bPaused; F.Selected = B.Selected; F.Fresh = B.Fresh; F.Card = B.Card; F.bBag = B.bBag; F.Bags = G.Bags;
 
 	// ---- what is ready, who wakes up, who got better
 	TMap<unsigned, FTower> Now;

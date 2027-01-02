@@ -129,7 +129,7 @@ void FTideBoard::UseHelper(SMenuScreens& M, int Which)
 	--Bag[Which];
 	bBag = false;
 	Undone.Reset(); // or the last step back would bring what it gave, and not the helper
-	Play(M, TEXT("loot_open"), 2, .8f);
+	FTideSound::Helps(M, Which);
 	Tell(FString::Printf(TEXT("%s!  %s"), UTF8_TO_TCHAR(Tide::Bag[Which].Name), UTF8_TO_TCHAR(Tide::Bag[Which].Line)));
 	Write(); Keep();
 }
