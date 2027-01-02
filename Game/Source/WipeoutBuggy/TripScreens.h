@@ -130,7 +130,7 @@ private:
 	int32 Selected = 0;
 	/** Which tiles or challenges show, and the page that was open last in each part of the garage. */
 	int32 Filter = 0;
-	EPage LastIn[3] = { Routes, Shop, Goals };
+	EPage LastIn[4] = { Routes, Dares, Shop, Goals };
 	bool bOpen = false, bWaiting = false;
 	/** The last thing that moved in the garage was a key and not the mouse. */
 	bool bKeys = true;
